@@ -8054,4 +8054,13 @@ maps TaskManager's selected/last/completed fields to transient TaskRegistry stat
 Checked remote bank and surviving UserID targets record completion separately
 from explicit drops. Selection/admission, empty drops and retired handles prevent
 later pickup. No Lua, catalog, save or v111 gameplay identity changes are added.
-The runnable copier task/window and animation mapping remain T9b2b.
+T9b2b connects the runnable copier task/window. Its
+[presentation evidence](docs/evidence/file-copier.md#t9b2b-runnable-task-and-c-window)
+maps native view recreation, separate caption/movement, conditional pickup and
+signed progress. Binary80 arithmetic precedes the truncating FISTP; the portable
+view models masked integer-indefinite for zero work and clips reversed geometry
+without overflow. The native process exception mask remains unmeasured.
+C++ retains remote bank/slot references and preflights selected target/work
+publication; Lua still owns phases/work. Seven catalog keys add no VM host or
+saved field. T9c/T10 placement/attachment remain pending, as do native raster,
+physical/listening and platform acceptance.

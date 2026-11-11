@@ -274,6 +274,61 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     session.tasks()->remove(*task);
                     rejects([&] { session.commitRemoteFileTarget(retired); });
                 }
+                click("hud_software");
+                advance(600);
+                const auto category = button("hud_swmenu 1");
+                SDL_Event hover{};
+                hover.type = SDL_EVENT_MOUSE_MOTION;
+                hover.motion.windowID = SDL_GetWindowID(window.get());
+                check(SDL_RenderCoordinatesToWindow(renderer.get(), category->bounds.x + 1.f, category->bounds.y + 1.f,
+                                                    &hover.motion.x, &hover.motion.y));
+                desktop.event(hover, ++now);
+                advance(500);
+                click("hud_software 0");
+                const auto copier = session.tasks()->first("File_Copier");
+                if (!copier)
+                    throw std::runtime_error("Copier launch: " + desktop.takeError().value_or("no controller error"));
+                require(bool(copier) && desktop.buttons().get("filecopier_progress " + std::to_string(copier.instance)),
+                        "File server did not retain a real launched copier");
+                const auto beforeCopy = snapshot();
+                click("fileserverscreen_file 0");
+                require(session.fileCopier(copier)->phase == FileCopierPhase::Source &&
+                            session.fileCopier(copier)->required == 270 && session.tasks()->isLastTarget(copier) &&
+                            snapshot() == beforeCopy,
+                        "Real file click did not bind its source without a premature file write");
+                session.state()->speed = 1;
+                advance(101);
+                advance(1);
+                require(session.fileCopier(copier)->phase == FileCopierPhase::Downloading &&
+                            button("filecopier_progress " + std::to_string(copier.instance))->caption ==
+                                "Downloading...",
+                        "Real file target did not start the native download presentation");
+                desktop.draw();
+                std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> frame(
+                    SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+                check(bool(frame));
+                const auto ink = [&](SDL_Rect box) {
+                    unsigned count = 0;
+                    for (int y = box.y; y < box.y + box.h; ++y)
+                        for (int x = box.x; x < box.x + box.w; ++x) {
+                            Uint8 r, g, b, a;
+                            check(SDL_ReadSurfacePixel(frame.get(), x, y, &r, &g, &b, &a));
+                            if (r > 200 && g > 200 && b > 200) ++count;
+                        }
+                    return count;
+                };
+                const auto bar = button("filecopier_progress " + std::to_string(copier.instance))->bounds;
+                const auto records = session.tasks()->snapshot();
+                const auto row = std::ranges::find(records, copier, &TaskRecord::handle) - records.begin();
+                require(ink({bar.x + 5, bar.y, 110, 13}) >= 8 && ink({335, 23 + int(row) * 15, 100, 10}) >= 8,
+                        "Rendered File Copier caption or CPU task row is missing");
+                if (const auto directory = std::getenv("HE_FILE_SERVER_CAPTURE")) {
+                    const auto path = std::string(directory) + "/copier.bmp";
+                    check(SDL_SaveBMP(frame.get(), path.c_str()));
+                }
+                click("filecopier_close " + std::to_string(copier.instance));
+                require(!session.fileCopier(copier), "File Copier Close retained its task");
+                session.state()->speed = 0;
                 session.tasks()->select(tutorial);
                 auto pending = session.prepareRemoteFileTarget(RemoteFileSelection{host().files->atMemory(0)->id, 0});
                 const auto moved = host().files->atMemory(0)->data;

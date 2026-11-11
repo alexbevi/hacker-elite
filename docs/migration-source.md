@@ -1226,3 +1226,13 @@ The registry target-state mechanism and file/UserID integration are authored fro
 No original-checkout code, retail bytes or personal saves are imported. Source
 inventory, Lua API, catalogs and save fields stay unchanged. The actual task/view
 remains T9b2b.
+
+### T9b2b runnable File Copier, 2026-11-11
+
+The session task, C++ window and checked remote-file handoff are authored from
+[FileCopier/animation recovery](evidence/file-copier.md#t9b2b-runnable-task-and-c-window)
+around the selected rule and existing standalone task/target services. Seven
+catalog strings record native use sites in file-copier.json. No source-checkout
+code, retail assets or personal saves are imported. The original source
+inventory remains unchanged. Lua hosts, base/runtime v111 and body 6 are unchanged;
+actual destination publication and attachments remain T9c/T10.

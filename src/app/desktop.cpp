@@ -105,6 +105,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _tutorials.reserve(TaskCpuPolicy::maxTasks);
     _passwordBreakers.reserve(TaskCpuPolicy::maxTasks);
     _traceTrackers.reserve(TaskCpuPolicy::maxTasks);
+    _fileCopiers.reserve(TaskCpuPolicy::maxTasks);
     _taskViewOrder.reserve(TaskCpuPolicy::maxTasks);
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
@@ -132,6 +133,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop start did not prepare a remote page");
 }
 Desktop::~Desktop() {
+    _fileCopiers.clear();
     _traceTrackers.clear();
     _passwordBreakers.clear();
     _tutorials.clear();
@@ -1943,6 +1945,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 }
 bool Desktop::animating() const {
     return live() && (_session->state()->speed || _cpu->animating() ||
+                      std::ranges::any_of(_fileCopiers, [](const auto &view) { return view->animating(); }) ||
                       std::ranges::any_of(_traceTrackers, [](const auto &view) { return view->animating(); }) ||
                       std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) ||
                       (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
@@ -2026,6 +2029,8 @@ void Desktop::draw() {
     if (_dialler)
         _dialler->draw();
     for (const auto task : _taskViewOrder) {
+        for (const auto &tool : _fileCopiers)
+            if (tool->task() == task) tool->draw();
         for (const auto &tool : _traceTrackers)
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _passwordBreakers)
@@ -2059,8 +2064,10 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
     try {
         _sounds.stage(PlaySound{"sounds/runsoftware.wav", 1});
         _sounds.preparePublication();
-        const auto handle = _session->runInstalledSoftware(selection.title, selection.version,
-                                                           *_shared->content, _shared->locale);
+        if (selection.title == "File_Copier" && _gatewayDefinitions.entries().empty())
+            _gatewayDefinitions.load(*_shared->resources);
+        const auto handle = _session->runInstalledSoftware(selection.title, selection.version, *_shared->content,
+                                                           _shared->locale, &_gatewayDefinitions);
         if (!handle) {
             _sounds.discardStaged();
             return false;
@@ -2077,12 +2084,14 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     auto &tasks = *_session->tasks();
     const auto audioSize = _taskSounds.size();
     try {
-        if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
+        if (_session->fileCopier(handle)) presentFileCopier(handle, now);
+        else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
         else presentTutorial(handle, now, {});
         _cpu->synchronize(tasks.snapshot(), now);
     } catch (...) {
         _taskSounds.resize(audioSize);
+        std::erase_if(_fileCopiers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_passwordBreakers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_tutorials, [&](const auto &view) { return view->task() == handle; });
@@ -2100,6 +2109,12 @@ void Desktop::presentPasswordBreaker(TaskHandle task) {
     _passwordBreakers.push_back(std::make_unique<PasswordBreakerWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
         *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized));
+    _taskViewOrder.push_back(task);
+}
+void Desktop::presentFileCopier(TaskHandle task, std::uint32_t now) {
+    _fileCopiers.push_back(std::make_unique<FileCopierWindow>(
+        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
+        _buttons, *_session, task, now, _shared->localized));
     _taskViewOrder.push_back(task);
 }
 void Desktop::presentTraceTracker(TaskHandle task, std::uint32_t now) {
@@ -2120,6 +2135,17 @@ void Desktop::raiseTask(TaskHandle task) {
     if (found != _taskViewOrder.end()) std::rotate(found, found + 1, _taskViewOrder.end());
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
+    if (_session->tasks()->active() && _session->fileCopier(handle)) {
+        if (std::ranges::none_of(_fileCopiers, [&](const auto &view) { return view->task() == handle; })) {
+            try {
+                presentFileCopier(handle, now);
+            } catch (const std::exception &error) {
+                record("file-copier", error.what());
+                _taskFailure = true;
+            }
+        }
+        return;
+    }
     if (_session->tasks()->active() && _session->traceTracker(handle)) {
         if (std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == handle; })) {
             try {
@@ -2153,6 +2179,15 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
     }
 }
 void Desktop::serviceTasks(std::uint32_t now) {
+    for (const auto &view : _fileCopiers) {
+        try {
+            view->update(now, _messages.visible());
+        } catch (const std::exception &error) {
+            record("file-copier", error.what());
+            _taskFailure = true;
+        }
+    }
+    std::erase_if(_fileCopiers, [](const auto &view) { return !view->active(); });
     for (const auto &view : _traceTrackers) {
         try {
             view->update(now, _messages.visible());
@@ -2187,7 +2222,8 @@ void Desktop::serviceTasks(std::uint32_t now) {
     }
     std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
     std::erase_if(_taskViewOrder, [&](const auto task) {
-        return std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
+        return std::ranges::none_of(_fileCopiers, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_tutorials, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_passwordBreakers, [&](const auto &view) { return view->task() == task; });
     });
@@ -2216,9 +2252,12 @@ void Desktop::serviceTasks(std::uint32_t now) {
             record("desktop.cpu", error.what());
             _taskFailure = true;
         }
-        if (_session->tutorial(tasks->selected())) raiseTask(tasks->selected());
+        if (_session->tutorial(tasks->selected()) || _session->fileCopier(tasks->selected()))
+            raiseTask(tasks->selected());
     }
     for (const auto task : _taskViewOrder) {
+        for (const auto &view : _fileCopiers)
+            if (view->task() == task) view->raise();
         for (const auto &view : _traceTrackers)
             if (view->task() == task) view->raise();
         for (const auto &view : _passwordBreakers)

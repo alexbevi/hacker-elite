@@ -171,3 +171,94 @@ unrelated removal, self-removal during Tick and cancellation. Existing real
 file-server and Password Breaker contracts assert their completed-origin handles.
 There is no new Lua API, game rule, saved state or catalog. Full File Copier,
 physical-window, native runtime/raster and platform acceptance remain open.
+
+## T9b2b runnable task and C++ window
+
+Read-only exact-path calls reverified the reference identity above, including
+the imported hash, language/compiler, image base, 6,710 functions and saved
+revision. FileCopier::Tick/CreateInterface/ProgressDraw/BorderDraw were reread,
+with animation registration and dispatch below. No native annotations or retail
+executable execution were performed. The standalone starting commit is da31c6a.
+
+### Animation and numeric details
+
+EclRegisterMovement at 0x08178870 requests type-1 linear movement.
+EclRegisterAnimation at 0x08178450 stores binary32 displacement rates and a
+separate caption pointer at +0x38. A movement passes a null caption. Default
+EclRegisterCaptionChange at 0x08178780 uses strlen(text)*50 ms; an explicit zero
+duration becomes 1 ms. EclUpdateAllAnimations at 0x08178a20 only changes position
+or size when the corresponding rates are nonzero. A caption therefore does not
+freeze another movement or overwrite a directly assigned progress width.
+The last-target helper cancels matching non-caption animations before pickup.
+
+The C++ view owns one current movement, separately from caption reveal. It
+uses the native offsets, 1,000 ms source movement, binary32 rates, truncated
+displacements and endpoint snap. Pickup/follow cancels movement while retaining
+caption reveal. This replaces native animation-slot ownership rather than
+replicating its raw DArray slot coexistence/reuse. No general ECL compatibility
+layer or Lua animation API is introduced.
+
+Disassembly at 0x080c14d0..0x080c14fd divides integer counters in binary80 and
+multiplies by 120 before FLDCW selects truncation for FISTP. The division and
+multiplication retain round-to-nearest arithmetic; truncation applies only to
+the final signed conversion. Thus 1/3*120 yields width 40, while 21/40*120 yields
+62 after the binary80 division. Exact rational flooring alone would yield 63
+for the latter and is not the native operation sequence.
+
+With required zero, the first work unit leaves completed=1. Under masked x87
+exceptions, division by zero followed by signed FISTP produces integer-indefinite
+0x80000000. This follows Intel's documented [FIST/FISTP masked response](https://www.intel.com/content/dam/www/public/us/en/documents/manuals/itanium-architecture-vol-4-manual.pdf)
+and [IA-32 integer-indefinite encoding](https://www.intel.com/content/dam/support/us/en/documents/processors/pentium4/sb/25366521.pdf).
+An authored Intel macOS x87 instruction probe using arithmetic CW 0x037f and
+conversion CW 0x0c7f confirms widths -2147483648, 40, 120 and 62 for 1/0, 1/3,
+270/270 and 21/40. The running Linux game's exception mask/control word remains
+unmeasured. The portable view explicitly models this masked result; it does not
+claim parity with a hypothetical unmasked trap.
+
+Native ProgressDraw emits reversed GL vertices for a negative width. The SDL
+view retains the signed control width, normalizes the quad in 64-bit arithmetic
+and clips it to the viewport before drawing. A zero-work readback checks the
+leftward green region without relying on overflowing SDL geometry. The border
+uses alpha 0.85 and the recovered opposed-corner palettes: normal
+(.2,.2,.4)/(.3,.3,.5), hover (.2,.2,.5)/(.5,.5,.6), pressed
+(.5,.5,.6)/(.7,.7,.6). Only hover/pressed draw the .3,.3,.7 outline. Texture alpha
+uses an 8-bit approximation; native OpenGL raster parity has not been measured.
+
+### Ownership and supported route
+
+[FileCopierTask](../../src/game/file_copier_task.cpp) is a session-owned Task
+through the shared registry. It copies the gateway definitions at installed
+admission; source targets use the current definition name and modem. Default and
+custom providers activate through the same FileCopierRule API. C++ retains the
+remote bank's host identity and memory slot, not the initial FileId or a cloned
+Data object. Initial clicks still validate FileId, bank/grant/session scope and
+the selected task after the Lua firewall query. Later work resolves the slot
+again, including a replacement file, while retaining the initial work count.
+Connection/grant changes do not invent a requirement to remain on the source
+host. Default hidden work returns before source/disconnect checks.
+
+Target candidates use a fresh selected VM and are accepted only after checked
+commit. Deferred commands retain the task across self-removal and discard stale
+preparation. Provider/preflight failure retires without fallback or partial
+progress. Session-reset-during-preparation checks cover both returning and
+throwing callbacks. Prepared render services/session outlive the command.
+
+[FileCopierWindow](../../src/ui/file_copier_window.h) owns four native controls,
+caption timing, movement, progress, close, CPU-row recreation and conditional
+selection. Creation always shows Select source and width 120; later work follows
+the native independent view/game states. Seven file-copier.ui catalog keys have
+[native use-site provenance](../../packs/org.hackerelite.base/provenance/file-copier.json).
+Reference English is unclipped. Localized captions use whole graphemes and a
+115-pixel horizontal clip after the native x+5 text inset, with full vertical
+glyph ink. A transition retains the old caption's rendering until new text
+appears, including translated source text followed by reference English.
+
+Software / File Utilities now launches the installed copier; an authorized
+remote file row binds its actual source and starts selected Lua work. Source,
+download, ready, reset and retire presentation are connected. Store/attach
+candidates report unavailable without consuming the ready task or publishing a
+file. Gateway-memory source selection, destination publication, attachments and
+access logs remain T9c/T10 or separately queued work. Base/runtime v111, thirteen
+providers, Lua hosts and body 6 are unchanged. Transient copying is not L3's
+recurring-world-rule/save/restart proof. Focused check results and remaining
+physical/listening/platform gates are recorded in PROGRESS.md.

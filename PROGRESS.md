@@ -143,7 +143,8 @@ file/free-row projection. T9a2a adds selected read-only firewall permission;
 T9a2b now supplies the authorized page and checked target dispatch.
 T9b1 supplies the selected File Copier phase/work rule and native recovery.
 T9b2a supplies completed-target ownership in the shared C++ registry.
-T9b2b task/window integration, T9c placement and T10 mission submission follow.
+T9b2b connects installed File Copier task/window and remote source binding through
+the destination prompt. T9c placement and T10 mission submission follow.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13055,3 +13056,67 @@ File Copier task/window, including the remaining animation and zero-work
 presentation recovery. No copier launch or file publication is enabled here.
 T9c/T10, T5b's unreproduced missing-row report and physical/listening gates,
 chapters 2/3, L3/L4/M14 and both full plans remain open.
+
+## T9b2b runnable File Copier, 2026-11-11
+
+Software / File Utilities now launches the installed copier and its C++ window.
+An authorized file-server row binds the actual remote bank/memory slot, then
+the selected Lua provider advances source/downloading/ready phases through the
+shared CPU scheduler. C++ owns caption/progress/movement, close, hidden/recreated
+view lifetime and conditional last-target pickup. The task keeps a source
+reference, not an early cloned Data object. It stops at the destination prompt;
+store/attach candidates remain explicitly unavailable without consuming the
+ready task or publishing a file.
+
+[Native evidence](docs/evidence/file-copier.md#t9b2b-runnable-task-and-c-window)
+records fresh FileCopier/animation recovery, binary80 width calculation and
+masked zero-work conversion. The window retains independent caption/game state
+on recreation. Localized reveal uses whole graphemes and preserves an old shaped
+caption during transition. Seven catalog keys have native use-site provenance.
+Base/runtime v111, thirteen providers, Lua hosts and body 6 are unchanged.
+
+Checks performed:
+
+- Full Dev build/install pass using `uv run --no-project --with cmake==3.28.4`
+  with `cmake --build --preset dev` and `cmake --install build/dev`. The installed
+  app under out/dev matches the build; 92 base files, four declared license/
+  provenance additions and 29 example files match their sources.
+- Sixteen focused Dev checks pass across the suite and targeted reruns. The
+  suite uses `ctest --preset dev --parallel 2 --output-on-failure -R
+  'file-copier|file-server|software-launcher|task-registry|password-task|trace-tracker|tutorial-replay|hud-cpu|security|base-catalog|session-storage'`.
+  It exposed a stale storage fixture calling supported body version 6 unknown;
+  the same failure reproduced with the pre-slice installed probes. The fixture
+  now tests the next version, and `-R '^session-storage-probe$'` passes in 50.18
+  seconds. No storage behavior changed.
+- The six affected task/view contracts pass ASAN/UBSAN in 157.14 seconds, using
+  `ASAN_OPTIONS=detect_leaks=0`, `ctest --preset asan --parallel 2
+  --output-on-failure -R
+  '^(file-copier-task|file-server-page|software-launcher|task-registry|password-task|tutorial-replay)-contract$'`.
+  The final file-server check also asserts white caption/CPU-row pixels in one
+  full-frame readback, rather than only registered controls.
+- The new task driver checks default/installed fast providers, replacement of a
+  source slot, hidden/disconnected work, ready-phase source loss, stale view
+  commands, selected-provider failures and reset during preparation. It checks
+  native view recreation, source movement, zero-work signed rendering, 64
+  independent rational width vectors, pseudo text, a partial translation,
+  failed caption preflight and valid custom immediate completion/discard.
+- Installed-content task checks pass with synthetic dummy/software and both
+  macOS and Windows/Linux retail layouts on Intel macOS/Cocoa/Metal. The real
+  Software/menu/file-row driver passes both layouts; raw copier readbacks are
+  pixel-identical across those Metal layouts and contain the caption and both
+  Tutorial/File_Copier CPU rows. These use synthetic input/disposable profiles,
+  not physical walkthroughs. Installed asset-free dummy/software lifecycle passes.
+- Frozen pre-slice v111 generation-12 load/open JSON matches, with profile bytes
+  and mtimes unchanged. Installed selection retains digest
+  `2819feef023d902dd3ea9d3b8e58abc58a9d93c12763b106741a78f2c0a786eb`
+  and thirteen providers. Source HEAD/status/153 hashes and sixteen guarded
+  retail files remain unchanged. Ruff, affected C++ formatting, catalog hashes,
+  Markdown targets, CI YAML/embedded Python and staged whitespace checks pass.
+
+T9b2 is complete locally through remote-download readiness. Next is **T9c:
+gateway-memory targeting and late Data publication**, then T10 attachment/send.
+Gateway-memory source selection and remote access logs remain unsupported.
+Native process FPU mode/raster, physical input/listening, Linux/Windows execution
+and hosted CI remain unverified. The missing Tutorial-row report stays with T5b;
+this slice does not establish its cause. Chapters 2/3, L3 recurring gameplay,
+L4/M14 and both full plans remain open.

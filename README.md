@@ -38,10 +38,13 @@ recreation. Closing the tracker leaves tracing running. Non-test legal
 consequences remain pending. The selected security rule now also owns the
 read-only firewall permission for file targeting. The authenticated test machine now opens its
 File Server page with real files/free space, scrolling and checked targets.
-File Copier and remote access logs remain unsupported.
-The selected File Copier rule now evaluates native work and phase candidates,
-including hidden/source/disconnect checks and zero-count transfers. Actual
-File Copier launch, its C++ window and copied-file publication remain pending.
+File Copier launches from Software / File Utilities. Select a remote file to
+bind its source and download through the selected Lua work rule. C++ owns its
+window, captions, movement, CPU row and conditional pickup. Closing removes the
+task; hiding/recreating the view preserves its game counters. It currently stops
+at the destination prompt: copied-file publication and remote access logs remain
+unsupported. [The evidence](docs/evidence/file-copier.md) records source lifetime,
+numeric behavior, localization and the remaining placement/attachment work.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

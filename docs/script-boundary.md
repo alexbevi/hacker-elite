@@ -61,13 +61,16 @@ disconnect presentation under base/runtime v109. All twelve providers are game
 rules/data. T8b3 adds the C++ Trace Tracker observer. T9a2a extends the selected
 security rule with file-target permission under base/runtime v110; C++ owns
 target identity, lifetime and presentation. T9a2b connects the C++ file-server
-page and checked target command to that permission, without a Lua UI API. File
-Copier and non-test legal effects remain pending.
+page and checked target command to that permission, without a Lua UI API.
+Non-test legal effects remain pending.
 T9b1 adds the thirteenth provider, the selected File Copier work/phase rule under
 base/runtime v111. Source/target facts and candidate capabilities are C++ checks;
-Lua owns required work, phases and outcomes. Actual task/view/publication remain
-T9b2/T9c. The native source reference is retained until placement; an early cloned
-buffer would change its lifetime contract. No Lua UX host is added.
+Lua owns required work, phases and outcomes. T9b2b connects the session-owned
+task and C++ FileCopierWindow. C++ owns source references, scoped target
+publication, caption/progress/movement, selection and view lifetime. The native
+source bank/memory slot is retained until placement; an early cloned buffer
+would change its lifetime contract. T9c/T10 file publication remains pending.
+No Lua UX host is added; transient task work does not satisfy L3.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

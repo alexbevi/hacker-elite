@@ -33,3 +33,6 @@ def desktop_assets(root):
         (root / f"graphics/{stem}.tif").write_bytes(
             tiff(188, 100, 3, bytes((20, 40, 60)) * 188 * 100)
         )
+    copier = root / "graphics/software/cpy.tif"
+    copier.parent.mkdir(parents=True, exist_ok=True)
+    copier.write_bytes(tiff(20, 15, 3, bytes((30, 80, 180)) * 20 * 15))

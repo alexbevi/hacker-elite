@@ -13,11 +13,13 @@
 #include "game/session_security.h"
 #include "game/session_file_target.h"
 #include "game/trace_tracker.h"
+#include "game/file_copier_task.h"
 #include "scripts/program.h"
 #include <functional>
 #include <utility>
 
 namespace HackerElite {
+class GatewayDefinitions;
 enum class SessionOrigin { Created, Restored };
 struct SessionOpenResult {
     SessionOrigin origin;
@@ -213,11 +215,14 @@ public:
     // uses the separate live title/version admission below.
     // Selected content outlives all task contexts launched here.
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
-    std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version,
-                                                 const ContentSet &content, std::string locale);
+    // File Copier copies the supplied gateway catalog; other tools do not need it.
+    std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version, const ContentSet &content,
+                                                   std::string locale, const GatewayDefinitions *gateways = nullptr);
     const TraceTrackerState *traceTracker(TaskHandle handle) const;
     void attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view);
     void toggleTraceTrackerAudio(TaskHandle handle);
+    const FileCopierState *fileCopier(TaskHandle handle) const;
+    void attachFileCopier(TaskHandle handle, std::shared_ptr<FileCopierPresentation> view);
     // Borrowed until the next task operation/update or session replacement.
     const TutorialSnapshot *tutorial(TaskHandle handle) const;
     // UI intents only. Tick is reserved for shared CPU dispatch.
@@ -275,6 +280,11 @@ private:
     TaskHandle addPasswordTask(const ContentSet &content, float version);
     class TraceTrackerTask;
     TaskHandle addTraceTrackerTask(float version);
+    class FileCopierTask;
+    TaskHandle addFileCopierTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
+    std::unique_ptr<FileCopierTargetCommit> prepareFileCopierTarget(TaskHandle handle, std::string_view address,
+                                                                    std::int32_t memory,
+                                                                    std::optional<FileCopierPosition> position);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;

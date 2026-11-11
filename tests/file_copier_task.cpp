@@ -1,0 +1,428 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/frontend.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "ui/file_copier_window.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool ok, const char *why) {
+    if (!ok) throw std::runtime_error(why);
+}
+void check(bool ok) {
+    if (!ok) throw std::runtime_error(SDL_GetError());
+}
+template <class F> void rejects(F operation) {
+    try {
+        operation();
+    } catch (const std::exception &why) {
+        require(std::string_view(why.what()).find("copier-private-key") == std::string_view::npos,
+                "Private data leaked");
+        return;
+    }
+    throw std::runtime_error("Expected File Copier rejection");
+}
+std::string utf8(const fs::path &p) {
+    const auto s = p.u8string();
+    return {s.begin(), s.end()};
+}
+struct Commit final : FileCopierPresentationCommit {
+    std::function<void()> apply;
+    explicit Commit(std::function<void()> value) : apply(std::move(value)) {}
+    void publish() noexcept override { apply(); }
+};
+struct View final : FileCopierPresentation {
+    bool visible = true;
+    unsigned publications = 0;
+    FileCopierChange last{};
+    std::function<void()> preflight;
+    bool active() const noexcept override { return visible; }
+    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &change) override {
+        if (preflight) preflight();
+        return std::make_unique<Commit>([this, change] {
+            last = change;
+            ++publications;
+        });
+    }
+};
+struct Fixture {
+    std::unique_ptr<CatalogLoginData> shared;
+    GameSession session;
+    GatewayDefinitions definitions;
+    std::uint32_t now = 0;
+    Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &resources,
+            std::string variant, const fs::path &font, const fs::path &extra = {}, std::string locale = "en") {
+        fs::create_directory(root);
+        std::vector<std::string> args{"test",       "--login",  std::move(variant), utf8(resources),
+                                      utf8(data),   utf8(base), "--profiles",       utf8(root),
+                                      "--fallback", utf8(font), "--locale",         std::move(locale)};
+        if (!extra.empty()) args.insert(args.end(), {"--pack", utf8(extra)});
+        std::vector<char *> argv;
+        for (auto &arg : args)
+            argv.push_back(arg.data());
+        shared = loadCatalogLogin(int(argv.size()), argv.data(), 1, true);
+        OnboardingProfile profile{{"Agent", "copier-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+                "Profile setup failed");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto state =
+            createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                          SessionRandom(12345));
+        state.bootComplete = true;
+        state.speed = 1;
+        shared->sessions->save(state, *shared->content);
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        definitions.load(*shared->resources);
+        const auto *found = definitions.find(session.state()->gateway.definition);
+        require(found, "Current gateway definition is missing");
+        connect("128.185.0.4");
+        auto login = session.prepareAuthentication("admin", "rosebud");
+        require(bool(login), "Test-machine authentication failed");
+        session.commitAuthentication(*login);
+    }
+    void connect(std::string address) {
+        const bool connected = !address.empty();
+        auto change = session.prepareConnection(!connected ? std::vector<std::string>{"127.0.0.1"}
+                                                           : std::vector<std::string>{"127.0.0.1", std::move(address)},
+                                                connected, *shared->content);
+        session.commitConnection(change);
+    }
+    FileBank &bank() {
+        return *std::ranges::find_if(session.state()->hosts, [](const auto &h) {
+                    return h.address == "128.185.0.4";
+                })->files;
+    }
+    TaskHandle launch() {
+        const auto result = session.runInstalledSoftware("File_Copier", 1, *shared->content, "en", &definitions);
+        require(bool(result), "Installed File Copier was rejected");
+        return *result;
+    }
+    void bind(TaskHandle handle) {
+        session.tasks()->select(handle);
+        const auto *file = bank().atMemory(0);
+        require(file, "Source fixture is missing");
+        auto pending = session.prepareRemoteFileTarget(RemoteFileSelection{file->id, 0, FileCopierPosition{15, 140}});
+        require(pending.outcome() == FileTargetOutcome::Copier, "Copier target was ignored");
+        session.commitRemoteFileTarget(pending);
+    }
+    void step() {
+        now += 100;
+        session.updateTasks([&] { return now; });
+    }
+    void limit(std::int32_t value) {
+        const auto text =
+            "Header\nnumgateways 1\n" + session.state()->gateway.definition + "\n0 4 4 0 2 " + std::to_string(value) +
+            " 200 200 Synthetic\ncpu 1 2 3 4 5 6 7 8\nmem 1 2 3 4 5 6 7 8\nsec 1 2 3 4\nmodem 1 2\npower 3 4\n";
+        definitions.load({reinterpret_cast<const std::uint8_t *>(text.data()), text.size()});
+    }
+    auto world() { return encodeSessionRecord(*session.state(), *shared->content); }
+};
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &resources,
+         std::string variant, const fs::path &example, const fs::path &font) {
+    unsigned count = 0;
+    const auto fixture = [&](const fs::path &extra = fs::path{}, std::string locale = "en") {
+        return std::make_unique<Fixture>(root / ("profiles-" + std::to_string(++count)), data, base, resources, variant,
+                                         font, extra, std::move(locale));
+    };
+    for (bool custom : {false, true}) {
+        auto f = fixture(custom ? example : fs::path{});
+        auto &s = f->session;
+        const auto before = f->world();
+        const auto h = f->launch();
+        auto view = std::make_shared<View>();
+        s.attachFileCopier(h, view);
+        f->bind(h);
+        require(f->world() == before, "Source binding changed saved world/RNG");
+        const auto required = custom ? 135 : 270;
+        require(s.fileCopier(h)->phase == FileCopierPhase::Source && s.fileCopier(h)->required == required &&
+                    s.tasks()->isLastTarget(h) && view->last.sourcePosition->x == 15,
+                "Source binding/work differs");
+        f->step();
+        require(s.fileCopier(h)->phase == FileCopierPhase::Downloading && !s.fileCopier(h)->completed,
+                "First Tick consumed download work");
+        view->visible = false;
+        f->step();
+        require(!s.fileCopier(h)->completed, "Hidden task consumed work");
+        view->visible = true;
+        f->connect("128.185.0.8");
+        f->step();
+        require(s.fileCopier(h) && s.fileCopier(h)->completed > 0, "Copy required its original connection/grant");
+        f->connect("128.185.0.4");
+        auto auth = s.prepareAuthentication("admin", "rosebud");
+        s.commitAuthentication(*auth);
+        const auto copyWorld = f->world();
+        while (s.fileCopier(h)->phase == FileCopierPhase::Downloading)
+            f->step();
+        require(s.fileCopier(h)->completed == required && s.tasks()->selected() == h && view->last.pickup,
+                "Completed download did not reselect its last target");
+        const auto &source = f->bank().atMemory(0)->data;
+        const auto free = f->bank().findPlacement(source);
+        require(bool(free), "Placement fixture has no free memory");
+        auto unsupported = s.prepareRemoteFileTarget(RemoteFileSelection{{}, *free});
+        require(unsupported.outcome() == FileTargetOutcome::CopyUnavailable,
+                "Unimplemented placement pretended success");
+        s.commitRemoteFileTarget(unsupported);
+        require(s.fileCopier(h)->phase == FileCopierPhase::Destination && s.tasks()->selected() == h,
+                "Unavailable placement consumed ready copy");
+        require(f->world() == copyWorld, "Download or unavailable placement changed saved world/RNG");
+        // The native ready Tick defers missing-source detection to the next target.
+        f->bank().erase(f->bank().atMemory(0)->id);
+        f->step();
+        require(s.fileCopier(h), "Ready Tick prematurely read the source");
+        auto missing = s.prepareRemoteFileTarget(RemoteFileSelection{{}, 0});
+        s.commitRemoteFileTarget(missing);
+        require(!s.fileCopier(h) && view->last.retired, "Missing source target did not retire the copy");
+    }
+    for (const auto scenario : {"hidden-disconnect", "replacement", "stale", "preflight", "reset"}) {
+        auto f = fixture();
+        auto &s = f->session;
+        const auto h = f->launch();
+        auto view = std::make_shared<View>();
+        s.attachFileCopier(h, view);
+        if (std::string_view(scenario) == "stale") {
+            const auto *file = f->bank().atMemory(0);
+            auto pending = s.prepareRemoteFileTarget(RemoteFileSelection{file->id, 0});
+            auto replacement = std::make_shared<View>();
+            s.attachFileCopier(h, replacement);
+            rejects([&] { s.commitRemoteFileTarget(pending); });
+            require(*s.fileCopier(h) == FileCopierState{} && !replacement->publications,
+                    "Stale target published into a replacement view");
+            continue;
+        }
+        f->bind(h);
+        f->step();
+        if (std::string_view(scenario) == "hidden-disconnect") {
+            view->visible = false;
+            f->connect("");
+            f->step();
+            require(s.fileCopier(h), "Hidden disconnect retired native copy");
+            view->visible = true;
+            f->step();
+            require(!s.fileCopier(h), "Visible disconnect retained native copy");
+        } else if (std::string_view(scenario) == "replacement") {
+            const auto old = f->bank().atMemory(0)->id;
+            f->bank().erase(old);
+            require(f->bank().insert({"Replacement", 0, 1, 0, 0, 1, 0}, 0).has_value(), "Cannot replace source slot");
+            f->step();
+            require(s.fileCopier(h) && s.fileCopier(h)->completed > 0 && s.fileCopier(h)->required == 270,
+                    "Source reference became an early cloned file or recalculated work");
+        } else {
+            const auto publications = view->publications;
+            const auto world = f->world();
+            view->preflight = std::string_view(scenario) == "reset"
+                                  ? std::function<void()>([&] { s.reset(); })
+                                  : std::function<void()>([] { throw std::runtime_error("View preparation failed"); });
+            rejects([&] { f->step(); });
+            require(!s.fileCopier(h) && view->publications == publications,
+                    "Failed presentation published candidate progress");
+            if (s.state()) require(f->world() == world, "Failed progress changed saved world/RNG");
+        }
+    }
+    for (const auto event : {"target", "tick"}) {
+        auto f = fixture(root / ("bad-" + std::string(event)));
+        auto &s = f->session;
+        const auto before = f->world();
+        const auto h = f->launch();
+        auto view = std::make_shared<View>();
+        s.attachFileCopier(h, view);
+        if (std::string_view(event) == "target") rejects([&] { f->bind(h); });
+        else {
+            f->bind(h);
+            rejects([&] { f->step(); });
+        }
+        require(!s.fileCopier(h) && f->world() == before &&
+                    view->publications == (std::string_view(event) == "target" ? 0u : 1u),
+                "Failed selected provider published work or fell back to default");
+    }
+    for (const bool throwing : {false, true}) {
+        auto f = fixture();
+        auto &s = f->session;
+        const auto h = f->launch();
+        auto view = std::make_shared<View>();
+        s.attachFileCopier(h, view);
+        view->preflight = [&] {
+            s.reset();
+            if (throwing) throw std::runtime_error("Target reset during preparation");
+        };
+        rejects([&] { f->bind(h); });
+        require(!s.state() && !s.tasks() && !view->publications,
+                "Target reset retained a task or published a prepared view");
+    }
+    auto f = fixture();
+    const auto h = f->launch();
+    f->session.tasks()->deselect();
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit {
+        ~Quit() { SDL_Quit(); }
+    } quit;
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("File Copier", 1024, 768, 0),
+                                                                     SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    std::ifstream vectors(root / "widths.json");
+    for (const auto &v : nlohmann::json::parse(vectors))
+        require(fileCopierProgressWidth({FileCopierPhase::Downloading, v.at("required").get<std::int32_t>(),
+                                         v.at("completed").get<std::int32_t>()}) == v.at("width").get<std::int32_t>(),
+                "Native progress width differs from rational binary80 reference");
+    auto desktop =
+        std::make_unique<Desktop>(*renderer, *f->shared, f->session, *f->session.state(), 0, Desktop::Entry::Restored);
+    desktop->start(0);
+    desktop->update(0);
+    const auto progress = [&] { return desktop->buttons().get("filecopier_progress " + std::to_string(h.instance)); };
+    require(progress() && progress()->caption == "Select source" && progress()->bounds.w == 120,
+            "Initial copier view differs");
+    f->bind(h);
+    desktop->update(100);
+    desktop->update(101);
+    require(progress()->caption == "Downloading..." && progress()->bounds.w == 120,
+            "First phase did not preserve caption/width timing");
+    desktop->update(1100);
+    require(desktop->buttons().get("filecopier_title 1")->bounds.x == 15,
+            "Source movement did not finish at native origin");
+    const auto downloading = *f->session.fileCopier(h);
+    desktop.reset();
+    f->now = 1100;
+    f->step();
+    require(*f->session.fileCopier(h) == downloading, "Desktop destruction did not hide copier work");
+    desktop = std::make_unique<Desktop>(*renderer, *f->shared, f->session, *f->session.state(), 1200,
+                                        Desktop::Entry::Restored);
+    desktop->start(1200);
+    desktop->update(1200);
+    require(progress()->caption == "Select source" && progress()->bounds.w == 120,
+            "Recreation derived captions/width from game phase");
+    desktop->update(1300);
+    require(progress()->caption == "Select source" && progress()->bounds.w < 120,
+            "Recreated copy lost native independent caption state");
+    desktop->draw();
+    check(SDL_RenderPresent(renderer.get()));
+    desktop->buttons().activate("filecopier_close 1");
+    SDL_Event event{};
+    event.type = SDL_EVENT_USER;
+    desktop->event(event, 1301);
+    require(!f->session.fileCopier(h) && !progress(), "Close retained File Copier task or controls");
+    f->session.state()->gateway.modem = 100000;
+    f->limit(100000);
+    const auto zero = f->launch();
+    desktop->update(1302);
+    desktop->buttons().activate("svb_priority 0");
+    desktop->event(event, 1303);
+    f->bind(zero);
+    desktop->update(1403);
+    desktop->update(1503);
+    const auto zeroBar = desktop->buttons().get("filecopier_progress " + std::to_string(zero.instance));
+    require(f->session.fileCopier(zero)->phase == FileCopierPhase::Destination &&
+                f->session.fileCopier(zero)->completed == 1 && zeroBar && zeroBar->bounds.w == INT32_MIN,
+            "Zero-work transfer changed native counters or integer-indefinite width");
+    desktop->draw();
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(), nullptr),
+                                                                       SDL_DestroySurface);
+    check(bool(pixels));
+    Uint8 red, green, blue, alpha;
+    check(SDL_ReadSurfacePixel(pixels.get(), 5, zeroBar->bounds.y + 1, &red, &green, &blue, &alpha));
+    require(green > red + 80 && green > blue + 80,
+            "Negative-width native quad was not normalized and clipped before drawing");
+    check(SDL_RenderPresent(renderer.get()));
+    desktop.reset();
+    f.reset();
+    {
+        auto translated = fixture(root / "source-translation");
+        const auto task = translated->launch();
+        translated->session.tasks()->deselect();
+        Desktop changed(*renderer, *translated->shared, translated->session, *translated->session.state(), 0,
+                        Desktop::Entry::Restored);
+        changed.start(0);
+        changed.update(0);
+        require(changed.buttons().get("filecopier_progress 1")->caption == "Sélection é" && !changed.takeError(),
+                "Source-only translation did not prepare its UTF-8 caption");
+        translated->bind(task);
+        changed.update(100);
+        changed.update(101);
+        require(changed.buttons().get("filecopier_progress 1")->caption == "Downloading..." && !changed.takeError(),
+                "Translated source caption did not transition to the reference download caption");
+        changed.draw();
+        check(SDL_RenderPresent(renderer.get()));
+    }
+    {
+        auto pseudo = fixture({}, "en-xa");
+        const auto task = pseudo->launch();
+        pseudo->session.tasks()->deselect();
+        Desktop translated(*renderer, *pseudo->shared, pseudo->session, *pseudo->session.state(), 0,
+                           Desktop::Entry::Restored);
+        translated.start(0);
+        translated.update(0);
+        translated.draw();
+        check(SDL_RenderPresent(renderer.get()));
+        const auto label = translated.buttons().get("filecopier_progress 1");
+        if (!label) throw std::runtime_error("Pseudo copier: " + translated.takeError().value_or("missing view"));
+        require(label->caption.starts_with("⟦") && pseudo->session.tasks()->first("File_Copier") == task,
+                "Localized caption changed the task protocol identity");
+    }
+    {
+        auto invalid = fixture(root / "bad-caption");
+        const auto task = invalid->launch();
+        invalid->session.tasks()->deselect();
+        Desktop failing(*renderer, *invalid->shared, invalid->session, *invalid->session.state(), 0,
+                        Desktop::Entry::Restored);
+        failing.start(0);
+        failing.update(0);
+        invalid->bind(task);
+        const auto before = invalid->world();
+        failing.update(100);
+        require(!invalid->session.fileCopier(task) && !failing.buttons().get("filecopier_progress 1") &&
+                    failing.takeError() && invalid->world() == before,
+                "Failed caption preflight retained progress or changed world state");
+    }
+    {
+        auto instant = fixture(root / "instant");
+        const auto task = instant->launch();
+        instant->session.tasks()->deselect();
+        Desktop changed(*renderer, *instant->shared, instant->session, *instant->session.state(), 0,
+                        Desktop::Entry::Restored);
+        changed.start(0);
+        changed.update(0);
+        const auto before = instant->world();
+        instant->bind(task);
+        changed.update(1000);
+        require(instant->session.fileCopier(task)->phase == FileCopierPhase::Destination &&
+                    changed.buttons().get("filecopier_progress 1")->caption == "Select memory slot",
+                "Custom immediate completion did not use the existing C++ ready presentation");
+        instant->bind(task);
+        changed.update(2000);
+        require(*instant->session.fileCopier(task) == FileCopierState{} &&
+                    changed.buttons().get("filecopier_progress 1")->caption == "Select source" &&
+                    instant->world() == before,
+                "Custom discard did not reset presentation without fabricating a file");
+    }
+    std::cout << "Selected File Copier task, source lifetime, hidden/disconnect/preflight handling, native widths and "
+                 "C++ view passed with "
+              << variant << " resources, SDL " << SDL_GetCurrentVideoDriver() << '/'
+              << SDL_GetRendererName(renderer.get()) << '\n';
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 8) return 2;
+        const auto path = [](const char *value) {
+            const std::string_view text(value);
+            return fs::path(std::u8string(text.begin(), text.end()));
+        };
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), argv[5], path(argv[6]), path(argv[7]));
+        return 0;
+    } catch (const std::exception &why) {
+        std::cerr << why.what() << '\n';
+        return 1;
+    }
+}

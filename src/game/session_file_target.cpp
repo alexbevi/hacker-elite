@@ -14,6 +14,7 @@ struct SessionFileTarget::Data {
     FileBank bank;
     TaskHandle selected;
     FileTargetOutcome outcome = FileTargetOutcome::NoTarget;
+    std::unique_ptr<FileCopierTargetCommit> copier = {};
 };
 SessionFileTarget::SessionFileTarget(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 SessionFileTarget::SessionFileTarget(SessionFileTarget &&) noexcept = default;
@@ -51,10 +52,15 @@ SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<RemoteFileS
         (start && bank.memory()[start] == bank.memory()[start - 1]))
         throw std::invalid_argument("File target does not identify the current memory interval");
     if (data->selected) {
+        if (fileCopier(data->selected)) {
+            data->copier = prepareFileCopierTarget(data->selected, host->address, start, selection->position);
+            data->outcome = data->copier ? FileTargetOutcome::Copier : FileTargetOutcome::CopyUnavailable;
+            return SessionFileTarget(std::move(data));
+        }
         if (!tutorial(data->selected) && !passwordBreaker(data->selected) && !traceTracker(data->selected))
             throw std::runtime_error("Selected task does not support file targeting");
-        // These native tasks ignore a DataBank target. File Copier adds its
-        // typed operation separately; do not store native untyped pointers.
+        // These native tasks ignore a DataBank target. Keep typed identities
+        // instead of retaining native untyped pointers.
         data->outcome = FileTargetOutcome::Ignored;
     }
     return SessionFileTarget(std::move(data));
@@ -74,6 +80,12 @@ void GameSession::commitRemoteFileTarget(SessionFileTarget &target) {
         throw std::logic_error("File target preparation is stale or inactive");
     }
     if (d.outcome == FileTargetOutcome::Ignored) _tasks->completeTarget(d.selected);
+    try {
+        if (d.copier) d.copier->commit();
+    } catch (...) {
+        target._data.reset();
+        throw;
+    }
     target._data.reset();
 }
 } // namespace HackerElite

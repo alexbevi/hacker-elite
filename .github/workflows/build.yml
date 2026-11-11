@@ -353,6 +353,9 @@ jobs:
           copier_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_copier.py"
           copier_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.file-copier"
           subprocess.run([sys.executable, str(copier_checks), str(copier_contract), str(icu_data), str(base_pack), "--example", str(copier_example)], check=True, timeout=180)
+          copier_task_contract = contract_dir / ("file-copier-task-contract.exe" if os.name == "nt" else "file-copier-task-contract")
+          copier_task_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_copier_task.py"
+          subprocess.run([sys.executable, str(copier_task_checks), str(copier_task_contract), str(icu_data), str(base_pack), "--example", str(copier_example)], check=True, timeout=210)
           registry_contract = contract_dir / ("task-registry-contract.exe" if os.name == "nt" else "task-registry-contract")
           registry_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_registry.py"
           examples = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs"

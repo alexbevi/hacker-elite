@@ -1,0 +1,49 @@
+{
+  "base_version": "0.111.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v111",
+  "owner": "src/ui/file_copier_window.cpp",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "view": "FileCopier::CreateInterface 0x080c0d30",
+    "work": "FileCopier::Tick 0x080c1350",
+    "task": "TaskManager::RunSoftware 0x080dbd50"
+  },
+  "catalogs": {
+    "file-copier.ui.title": {
+      "function": "FileCopier::CreateInterface 0x080c0d30",
+      "native_text": "File Copier",
+      "sha256_utf8": "4e1b4649f7f51919a1e9f0024c86430763d81073a635ed9426cfe5d33f96a012"
+    },
+    "file-copier.ui.task.title": {
+      "function": "TaskManager::RunSoftware 0x080dbd50",
+      "native_text": "File_Copier",
+      "sha256_utf8": "4748a586322190c44e73c40d544c49f6d5f6e6f2602728d7862d4ab5ff714186"
+    },
+    "file-copier.ui.status.source": {
+      "function": "FileCopier::CreateInterface 0x080c0d30",
+      "native_text": "Select source",
+      "sha256_utf8": "140b762af5a2b0d2f5ef33c2c29a53d9ea80bfdaeb6d50e3a06560765bf8df4d"
+    },
+    "file-copier.ui.status.downloading": {
+      "function": "FileCopier::Tick 0x080c1350",
+      "native_text": "Downloading...",
+      "sha256_utf8": "f976eb284ebb156b24986c253d5d8a5686d9cc62e4eda4a18c0f949fd1141336"
+    },
+    "file-copier.ui.status.destination": {
+      "function": "FileCopier::Tick 0x080c1350",
+      "native_text": "Select memory slot",
+      "sha256_utf8": "49ab40ae7b323330b6d22271728600f7b21a83d5d91e84f751aec7ec9cc90e68"
+    },
+    "file-copier.ui.progress.tooltip": {
+      "function": "FileCopier::CreateInterface 0x080c0d30",
+      "native_text": "Shows the fraction of the download already completed",
+      "sha256_utf8": "1b528a1d626e25a342f0e54c07f92b0049df2bb9fb9098b01df3795d21aa143e"
+    },
+    "file-copier.ui.close.tooltip": {
+      "function": "FileCopier::CreateInterface 0x080c0d30",
+      "native_text": "Close the FileCopier (and stop downloading)",
+      "sha256_utf8": "c7409879f0b68cc05ca2c28b3b61a061d969f948352ac12a97a33849c0ac700e"
+    }
+  }
+}

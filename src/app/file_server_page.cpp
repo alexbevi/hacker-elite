@@ -309,9 +309,13 @@ struct FileServerPage::State {
             std::optional<RemoteFileSelection> selection;
             if (!changed && index < int(page->rows.size())) {
                 const auto &row = page->rows[index];
-                selection = RemoteFileSelection{row.target.file, row.target.memoryStart};
+                const auto &bounds = rows[index]->bounds;
+                selection = RemoteFileSelection{row.target.file, row.target.memoryStart,
+                                                FileCopierPosition{bounds.x, bounds.y}};
             }
             auto pending = session->prepareRemoteFileTarget(selection);
+            if (pending.outcome() == FileTargetOutcome::CopyUnavailable)
+                throw std::runtime_error("File Copier placement is not implemented");
             if (pending.outcome() == FileTargetOutcome::FirewallDenied)
                 controls.show(catalog("denied.title"), catalog("denied.body"), now);
             else if (changed) rebuild(page->offset);

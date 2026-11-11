@@ -98,9 +98,10 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
             std::string caption = task.title, language = _locale;
             bool shaped = _localized;
             const std::string_view taskKey =
-                task.title == "Password_Breaker" ? "org.hackerelite.base:password-breaker.ui.task.title"
-                : task.title == "Trace_Tracker"  ? "org.hackerelite.base:trace-tracker.ui.task.title"
-                                                 : "";
+                task.title == "File_Copier"        ? "org.hackerelite.base:file-copier.ui.task.title"
+                : task.title == "Password_Breaker" ? "org.hackerelite.base:password-breaker.ui.task.title"
+                : task.title == "Trace_Tracker"    ? "org.hackerelite.base:trace-tracker.ui.task.title"
+                                                   : "";
             if (!taskKey.empty()) {
                 const auto selected = _catalogs->lookup(_locale, taskKey);
                 caption = selected.message.text;

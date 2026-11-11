@@ -13,6 +13,7 @@
 #include "ui/gateway_layout.h"
 #include "ui/hardware_pane.h"
 #include "ui/hud_cpu.h"
+#include "ui/file_copier_window.h"
 #include "ui/hud_header.h"
 #include "ui/hud_notifications.h"
 #include "ui/hud_toolbar.h"
@@ -158,6 +159,7 @@ private:
     void raiseTask(TaskHandle task);
     void presentPasswordBreaker(TaskHandle task);
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
+    void presentFileCopier(TaskHandle task, std::uint32_t now);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
     void serviceTasks(std::uint32_t now);
@@ -221,6 +223,7 @@ private:
     std::vector<SoundCommand> _taskSounds;
     std::vector<std::unique_ptr<PasswordBreakerWindow>> _passwordBreakers;
     std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
+    std::vector<std::unique_ptr<FileCopierWindow>> _fileCopiers;
     std::vector<std::unique_ptr<TutorialDaemon>> _tutorials;
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;

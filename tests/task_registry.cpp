@@ -299,8 +299,9 @@ void sessionContracts(const ContentSet &content, const ContentSet &custom, const
     Fixture f(content, root / "session");
     auto &session = f.session;
     const auto world = encodeSessionRecord(*session.state(), content);
-    require(!session.runInstalledSoftware("File_Copier", 1, content, "en") &&
-            !session.runInstalledSoftware("Tutorial", 2, content, "en"), "Unsupported/uninstalled tool succeeded");
+    require(!session.runInstalledSoftware("File_Deleter", 1, content, "en") &&
+                !session.runInstalledSoftware("Tutorial", 2, content, "en"),
+            "Unsupported/uninstalled tool succeeded");
     const auto h = session.runInstalledSoftware("Tutorial", 1, content, "en");
     require(h && at(session, *h, "desktop.welcome") && session.tasks()->selected() == *h, "Installed Tutorial did not initialize/select");
     session.tutorialEvent(*h, TutorialEvent::Continue);

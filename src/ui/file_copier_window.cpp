@@ -1,0 +1,338 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/file_copier_window.h"
+#include "math/extended_float.h"
+#include "ui/button_background.h"
+#include "ui/caption_reveal.h"
+#include "ui/text_box.h"
+#include <algorithm>
+#include <array>
+
+namespace HackerElite {
+namespace {
+void check(bool ok) {
+    if (!ok) throw std::runtime_error(SDL_GetError());
+}
+struct Commit final : FileCopierPresentationCommit {
+    std::function<void()> operation;
+    explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
+    void publish() noexcept override { operation(); }
+};
+struct Clip {
+    SDL_Renderer &renderer;
+    bool enabled;
+    SDL_Rect previous{};
+    explicit Clip(SDL_Renderer &r) : renderer(r), enabled(SDL_RenderClipEnabled(&r)) {
+        check(SDL_GetRenderClipRect(&r, &previous));
+    }
+    ~Clip() { SDL_SetRenderClipRect(&renderer, enabled ? &previous : nullptr); }
+};
+struct Caption {
+    std::unique_ptr<CaptionReveal> reveal;
+    std::string text, language;
+    bool referenceEnglish = false, legacy = false;
+    std::optional<TextBox> shaped;
+};
+struct Movement {
+    SDL_Point from, to;
+    std::uint32_t started;
+    float xRate, yRate;
+};
+} // namespace
+std::int32_t fileCopierProgressWidth(const FileCopierState &state) {
+    if (state.required < 0 || state.completed < 0 || state.completed > std::max(1, state.required))
+        throw std::invalid_argument("Invalid File Copier progress counters");
+    if (!state.required) return INT32_MIN;
+    return ((ExtendedFloat::fromInteger(state.completed) / ExtendedFloat::fromInteger(state.required)) *
+            ExtendedFloat::fromInteger(120))
+        .truncate();
+}
+struct FileCopierWindow::State final : FileCopierPresentation, std::enable_shared_from_this<State> {
+    SDL_Renderer &renderer;
+    const IcuData &data;
+    const ContentSet &content;
+    std::string locale;
+    const FontSet &fonts;
+    ButtonManager &buttons;
+    GameSession &session;
+    TaskHandle handle;
+    std::uint64_t revision;
+    std::uint32_t now;
+    bool reference, alive = true, closeRequested = false, pickupRequested = false;
+    std::array<std::shared_ptr<Button>, 4> controls;
+    std::unique_ptr<ImageTexture> icon;
+    std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
+    TextRenderer legacy, shaped;
+    std::unique_ptr<Caption> caption;
+    std::optional<Movement> movement;
+    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f, ButtonManager &b,
+          GameSession &s, TaskHandle h, std::uint32_t time, bool local)
+        : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
+          revision(s.revision()), now(time), reference(!local && locale == "en"), legacy(r, f.get(FontRole::Small)),
+          shaped(r, f.cascade(FontRole::Small)) {}
+    ~State() { retire(); }
+    bool active() const noexcept override {
+        return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
+               session.fileCopier(handle) &&
+               std::ranges::all_of(controls, [&](const auto &b) { return b && buttons.contains(b); });
+    }
+    void retire() noexcept {
+        alive = false;
+        for (const auto &control : controls)
+            buttons.remove(control);
+    }
+    CatalogSelection selected(std::string_view key) const {
+        return content.catalogs().lookup(locale, "org.hackerelite.base:file-copier.ui." + std::string(key));
+    }
+    void frame(Caption &value) {
+        value.text = value.reveal->text();
+        value.legacy = value.referenceEnglish;
+        if (value.legacy) {
+            value.shaped.reset();
+            fonts.get(FontRole::Small).layoutLegacy(value.text);
+        } else
+            value.shaped = prepareTextLine(data, value.text, value.language, "file-copier.caption", fonts,
+                                           {0, 0, 120, 13}, FontRole::Small);
+    }
+    void paint(const Caption &value, int x, int baseline, std::uint8_t opacity = 255) {
+        Clip clip(renderer);
+        check(SDL_SetRenderClipRect(&renderer, nullptr));
+        if (value.legacy) legacy.drawLegacy(value.text, x + 5, baseline, {255, 255, 255}, opacity);
+        else {
+            const auto &box = *value.shaped;
+            const SDL_Rect bounds{x + 5, baseline - box.above, 115, box.above + box.below};
+            check(SDL_SetRenderClipRect(&renderer, &bounds));
+            const auto &line = box.lines.front();
+            const int origin = line.rightToLeft ? x + 120 - line.right : x + 5 - line.left;
+            shaped.drawShaped(line.shaped.runs, origin, baseline, {255, 255, 255}, opacity);
+        }
+    }
+    std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false) {
+        const auto value = selected(key);
+        if (value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
+            throw std::runtime_error("File Copier captions must be single lines");
+        const bool english = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+                             std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
+        auto next = std::make_unique<Caption>();
+        next->language = value.message.locale;
+        next->referenceEnglish = english;
+        next->reveal = std::make_unique<CaptionReveal>(data, value.message.text);
+        frame(*next);
+        paint(*next, 0, 9, 0);
+        if (caption) {
+            next->reveal = std::make_unique<CaptionReveal>(data, caption->text);
+            const TextBuffer text(data, value.message.text);
+            if (text.graphemes() > INT32_MAX / 50) throw std::runtime_error("File Copier caption duration exhausted");
+            next->reveal->start(value.message.text, now,
+                                immediate ? 0 : static_cast<std::uint32_t>(text.graphemes() * 50));
+            next->text = caption->text;
+            next->legacy = caption->legacy;
+            next->shaped = caption->shaped;
+        }
+        return next;
+    }
+    void moveTo(SDL_Point position) noexcept {
+        const auto width = controls[2]->bounds.w;
+        controls[0]->bounds = {position.x, position.y, 20, 15};
+        controls[1]->bounds = {position.x + 20, position.y, 120, 15};
+        controls[2]->bounds = {position.x + 20, position.y + 1, width, 13};
+        controls[3]->bounds = {position.x + 140, position.y + 1, 13, 13};
+    }
+    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &change) override {
+        if (!active()) throw std::runtime_error("File Copier view is inactive");
+        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        int width = controls[2]->bounds.w;
+        if (!change.retired) {
+            const bool changed = change.before.phase != change.after.phase;
+            if (changed && change.after.phase == FileCopierPhase::Downloading)
+                *next = prepareCaption("status.downloading", true);
+            if ((change.kind == FileCopierChangeKind::Work && change.before.phase == FileCopierPhase::Downloading) ||
+                (changed && change.after.phase == FileCopierPhase::Destination)) {
+                width = fileCopierProgressWidth(change.after);
+            }
+            if (changed && change.after.phase == FileCopierPhase::Destination)
+                *next = prepareCaption("status.destination");
+            if ((changed && change.after.phase == FileCopierPhase::Source) ||
+                change.action == FileCopierAction::ClearSource) {
+                width = 120;
+                *next = prepareCaption("status.source");
+            }
+        }
+        auto motion = movement;
+        if (change.sourcePosition) {
+            const auto to = *change.sourcePosition;
+            if (to.x < INT32_MIN + 153 || to.x > INT32_MAX - 153 || to.y < INT32_MIN + 15 || to.y > INT32_MAX - 15)
+                throw std::runtime_error("File Copier movement exceeds control coordinates");
+            const auto &from = controls[0]->bounds;
+            const auto dx = std::int64_t(to.x) - from.x, dy = std::int64_t(to.y) - from.y;
+            if (dx < INT32_MIN || dx > INT32_MAX || dy < INT32_MIN || dy > INT32_MAX)
+                throw std::runtime_error("File Copier movement exceeds native displacement range");
+            motion = Movement{
+                {from.x, from.y}, {to.x, to.y}, now, static_cast<float>(dx) / 1000.f, static_cast<float>(dy) / 1000.f};
+        }
+        if (change.pickup) motion.reset();
+        return std::make_unique<Commit>(
+            [self = shared_from_this(), next, width, motion, retired = change.retired]() mutable {
+                self->controls[2]->bounds.w = width;
+                self->movement = motion;
+                if (*next) self->caption = std::move(*next);
+                if (retired) self->retire();
+            });
+    }
+};
+FileCopierWindow::FileCopierWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
+                                   std::string locale, const FontSet &fonts, const Resources &resources,
+                                   ButtonManager &buttons, GameSession &session, TaskHandle task, std::uint32_t now,
+                                   bool localized)
+    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now,
+                                     localized)) {
+    auto &s = *_state;
+    if (!session.fileCopier(task)) throw std::runtime_error("File Copier task is not current");
+    ButtonManager::Replacement replacement(buttons, {});
+    constexpr std::array names{"filecopier_title ", "filecopier_border ", "filecopier_progress ", "filecopier_close "};
+    constexpr std::array boxes{SDL_Rect{265, 432, 20, 15}, SDL_Rect{285, 432, 120, 15}, SDL_Rect{285, 433, 120, 13},
+                               SDL_Rect{405, 433, 13, 13}};
+    const std::weak_ptr<State> weak = _state;
+    for (unsigned i = 0; i < 4; ++i) {
+        auto id = std::string(names[i]) + std::to_string(task.instance);
+        if (buttons.get(id)) throw std::runtime_error("File Copier control is already registered");
+        s.controls[i] = buttons.add(std::move(id), boxes[i]);
+        for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
+            s.controls[i]->on(action, {});
+        if (!i) continue;
+        s.controls[i]->on(PointerAction::Up, [weak, i](Button &) {
+            if (auto owner = weak.lock(); owner && owner->active()) {
+                if (i == 3) owner->closeRequested = true;
+                else owner->pickupRequested = true;
+            }
+        });
+        s.controls[i]->on(PointerAction::Move, [weak](Button &b) {
+            if (auto owner = weak.lock(); owner && owner->active())
+                owner->buttons.hover(owner->buttons.get(b.id()), owner->now);
+        });
+        s.controls[i]->on(PointerAction::Down, [weak](Button &b) {
+            if (auto owner = weak.lock(); owner && owner->active()) owner->buttons.press(owner->buttons.get(b.id()));
+        });
+    }
+    const auto image = [&](std::string name) {
+        return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
+    };
+    s.icon = image("software/cpy.tif");
+    s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
+    s.borders = {
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.2f, .2f, .4f}, {.3f, .3f, .5f})),
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.2f, .2f, .5f}, {.5f, .5f, .6f})),
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.5f, .5f, .6f}, {.7f, .7f, .6f}))};
+    for (auto [i, key] : {std::pair{0, "title"}, std::pair{2, "progress.tooltip"}, std::pair{3, "close.tooltip"}}) {
+        s.controls[i]->tooltip = s.selected(key).message.text;
+        TextBuffer validated(data, s.controls[i]->tooltip);
+    }
+    s.caption = s.prepareCaption("status.source");
+    s.controls[2]->caption = s.caption->text;
+    session.attachFileCopier(task, _state);
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+}
+FileCopierWindow::~FileCopierWindow() { _state->retire(); }
+TaskHandle FileCopierWindow::task() const { return _state->handle; }
+bool FileCopierWindow::active() const { return _state->active(); }
+bool FileCopierWindow::animating() const { return active() && (_state->movement || _state->caption->reveal->active()); }
+void FileCopierWindow::update(std::uint32_t now, bool blocked) {
+    auto &s = *_state;
+    s.now = now;
+    if (!active()) {
+        s.retire();
+        return;
+    }
+    try {
+        const bool close = std::exchange(s.closeRequested, false), pickup = std::exchange(s.pickupRequested, false);
+        if (!blocked && close) {
+            s.session.tasks()->remove(s.handle);
+            s.retire();
+            return;
+        }
+        if (!blocked && pickup) s.session.tasks()->select(s.handle);
+        if (s.movement) {
+            const auto move = *s.movement;
+            const auto elapsed = std::min(now - move.started, 1000u);
+            const SDL_Point position =
+                elapsed == 1000 ? move.to
+                                : SDL_Point{move.from.x + static_cast<int>(static_cast<double>(move.xRate) * elapsed),
+                                            move.from.y + static_cast<int>(static_cast<double>(move.yRate) * elapsed)};
+            s.moveTo(position);
+            if (elapsed == 1000) s.movement.reset();
+        }
+        if (!blocked && s.session.state()->speed && s.session.tasks()->selected() == s.handle) {
+            if (const auto pointer = s.buttons.pointerPosition()) {
+                s.movement.reset();
+                s.moveTo({pointer->x + 3, pointer->y});
+                raise();
+            }
+        }
+        s.caption->reveal->update(now);
+        if (s.caption->text != s.caption->reveal->text()) {
+            s.frame(*s.caption);
+            s.controls[2]->caption = s.caption->text;
+        }
+    } catch (...) {
+        s.retire();
+        if (auto *registry = s.session.tasks(); registry && registry->record(s.handle)) {
+            try {
+                if (registry->active()) registry->remove(s.handle);
+                else registry->cancel();
+            } catch (...) {
+                registry->cancel();
+            }
+        }
+        throw;
+    }
+}
+void FileCopierWindow::raise() {
+    if (active())
+        for (const auto &control : _state->controls)
+            _state->buttons.bringToFront(control->id());
+}
+void FileCopierWindow::draw() {
+    if (!active()) return;
+    auto &s = *_state;
+    Clip clip(s.renderer);
+    check(SDL_SetRenderClipRect(&s.renderer, nullptr));
+    SDL_BlendMode blend;
+    float r, g, b, a;
+    check(SDL_GetRenderDrawBlendMode(&s.renderer, &blend));
+    check(SDL_GetRenderDrawColorFloat(&s.renderer, &r, &g, &b, &a));
+    struct Restore {
+        SDL_Renderer &renderer;
+        SDL_BlendMode blend;
+        float r, g, b, a;
+        ~Restore() {
+            SDL_SetRenderDrawBlendMode(&renderer, blend);
+            SDL_SetRenderDrawColorFloat(&renderer, r, g, b, a);
+        }
+    } restore{s.renderer, blend, r, g, b, a};
+    const auto &icon = s.controls[0]->bounds, &border = s.controls[1]->bounds, &progress = s.controls[2]->bounds,
+               &close = s.controls[3]->bounds;
+    s.icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
+    const auto appearance = s.buttons.state(s.controls[1]);
+    s.borders[static_cast<unsigned>(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255, 255, 255}, 217);
+    check(SDL_SetRenderDrawBlendMode(&s.renderer, SDL_BLENDMODE_BLEND));
+    if (appearance != ButtonState::Normal) {
+        check(SDL_SetRenderDrawColorFloat(&s.renderer, .3f, .3f, .7f, 1));
+        const SDL_FRect outline{float(border.x), float(border.y), 120, 15};
+        check(SDL_RenderRect(&s.renderer, &outline));
+    }
+    float value = static_cast<float>(progress.w) / 100.f;
+    if (s.buttons.state(s.controls[2]) == ButtonState::Highlighted) value *= 2;
+    check(SDL_SetRenderDrawColorFloat(&s.renderer, 0, std::clamp(1.5f - value, 0.f, 1.f), std::clamp(value, 0.f, 1.f),
+                                      .6f));
+    SDL_Rect viewport{};
+    check(SDL_GetRenderViewport(&s.renderer, &viewport));
+    const auto edge = std::int64_t(progress.x) + progress.w;
+    const auto left = std::max<std::int64_t>(0, std::min<std::int64_t>(progress.x, edge));
+    const auto right = std::min<std::int64_t>(viewport.w, std::max<std::int64_t>(progress.x, edge));
+    if (right > left) {
+        const SDL_FRect rectangle{float(left), float(progress.y), float(right - left), 13};
+        check(SDL_RenderFillRect(&s.renderer, &rectangle));
+    }
+    s.paint(*s.caption, progress.x, progress.y + 9);
+    s.close[static_cast<unsigned>(s.buttons.state(s.controls[3]))]->draw(close.x, close.y, ImageDrawMode::Blend);
+}
+} // namespace HackerElite

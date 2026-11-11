@@ -3050,6 +3050,41 @@
         "level": "integer"
       },
       "context": "Positive encryption or compression level."
+    },
+    "file-copier.ui.title": {
+      "format": "plain",
+      "text": "⟦á File Copier á⟧",
+      "context": "Tooltip for the File Copier icon."
+    },
+    "file-copier.ui.task.title": {
+      "format": "plain",
+      "text": "⟦á File_Copier á⟧",
+      "context": "Program name in the CPU task list; this is not the technical task ID."
+    },
+    "file-copier.ui.status.source": {
+      "format": "plain",
+      "text": "⟦á Select source á⟧",
+      "context": "Prompt to select the source file."
+    },
+    "file-copier.ui.status.downloading": {
+      "format": "plain",
+      "text": "⟦á Downloading... á⟧",
+      "context": "Status while source work is in progress."
+    },
+    "file-copier.ui.status.destination": {
+      "format": "plain",
+      "text": "⟦á Select memory slot á⟧",
+      "context": "Prompt to choose destination memory after downloading."
+    },
+    "file-copier.ui.progress.tooltip": {
+      "format": "plain",
+      "text": "⟦á Shows the fraction of the download already completed á⟧",
+      "context": "Tooltip for the transfer progress control."
+    },
+    "file-copier.ui.close.tooltip": {
+      "format": "plain",
+      "text": "⟦á Close the FileCopier (and stop downloading) á⟧",
+      "context": "Tooltip for stopping and closing the transfer task."
     }
   }
 }

@@ -56,7 +56,8 @@ behaviors-v1 and null state_schema in base 0.111.0/runtime v111. The selected
 [FileCopierRule](../src/game/file_copier.h) activates through ContentSet::activate;
 default and replacement providers use the same context and candidate validator.
 [Native evidence](evidence/file-copier.md) supplies the default phases and numeric
-stores. This is a rule API; actual task/window/target publication remains T9b2/T9c.
+stores. T9b2b connects its session task and C++ view; destination publication
+remains T9c/T10.
 
 ```text
 evaluate(event: string, phase, required, completed: integer) -> nil
@@ -117,10 +118,43 @@ world-rule/save/restart acceptance or the full tutorial.
 
 T9b2a supplies the C++ last-target mechanism needed by the copier view. Checked
 file/UserID targets record completion separately from manual deselection. A
-future view can reselect only its still-live completed origin, with no intervening
+view can reselect only its still-live completed origin, with no intervening
 selection or explicit empty drop. Lua cannot request selection or inspect these
 handles. This adds no host, behavior, catalog, persistent field or runtime change;
-base/runtime v111 and body 6 remain current. The runnable task/window stays T9b2b.
+base/runtime v111 and body 6 remain current.
+
+T9b2b activates the selected rule through the real installed-software route.
+The task copies the selected retail gateway catalog at admission, then supplies
+current modem and definition bandwidth on each source target. File-server
+permission still runs before row/task evaluation. Source binding retains the
+session's remote host identity and memory slot; subsequent work rereads that
+slot, so replacing its file does not silently turn it into an early snapshot.
+The initial row click still validates its FileId and bank/grant/task scope.
+
+Target preparation evaluates a fresh selected instance and accepts it only at
+commit. Stale preparations discard it; provider/preflight failures retire the
+task without partial progress or fallback. Work dispatch supplies visible=false
+when no active view exists; default Lua then preserves the native hidden-task
+return. Keep copy state in the explicit arguments/outcomes, not private Lua
+locals. The transient source reference, counters and VM are not saved.
+
+C++ presents phase changes and clear/retire outcomes, including valid custom
+transitions. Scripts cannot move a window, select a task or choose captions.
+Seven file-copier.ui keys own the icon/task labels, source/downloading/destination
+captions and tooltips, with [native provenance](../packs/org.hackerelite.base/provenance/file-copier.json).
+English keeps native unclipped text; localized text clips horizontally to the
+fixed 120-pixel field while retaining vertical glyph ink. Caption reveal uses
+whole graphemes at the native 50 ms cadence; Downloading uses the native 1 ms
+minimum. An existing caption retains its rendering/language until the new text
+is revealed, including a translation followed by a reference English caption.
+Recreation starts with Select source and width 120 even during a live
+download, independently of game counters.
+
+The current target publisher accepts source/progress/retirement only. A valid
+store/attach candidate reports unavailable without consuming the ready task or
+publishing a file. Gateway-memory source selection, actual placement and mail
+attachment remain later work. Base/runtime v111, thirteen providers, body 6 and
+the Lua API are unchanged; this transient task does not close L3 acceptance.
 
 ## Security rule
 

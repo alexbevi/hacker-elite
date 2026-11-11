@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise the selected copier through session ownership and its real C++ view."""
+
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+from fractions import Fraction
+from pathlib import Path
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+from extended_float import rounded
+from gameplay_pack_fixture import gameplay_pack
+
+
+def widths():
+    cases = []
+    for required in [0, 1, 2, 3, 5, 7, 40, 45, 46, 270, 65535, 2147483647]:
+        for completed in sorted(
+            {0, 1, 21, required // 3, required // 2, required - 1, required}
+        ):
+            if not 0 <= completed <= max(1, required):
+                continue
+            width = (
+                int(rounded(rounded(Fraction(completed, required), 64) * 120, 64))
+                if required
+                else -2147483648
+            )
+            cases.append({"required": required, "completed": completed, "width": width})
+    assert (
+        next(c["width"] for c in cases if c["required"] == 3 and c["completed"] == 1)
+        == 40
+    )
+    assert (
+        next(c["width"] for c in cases if c["required"] == 40 and c["completed"] == 21)
+        == 62
+    )
+    return cases
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
+    repository = Path(__file__).resolve().parent.parent
+    resources = None
+    variant = "macos"
+    if "--retail" in sys.argv:
+        i = sys.argv.index("--retail")
+        variant, directory = sys.argv[i + 1 : i + 3]
+        resources = Path(directory).resolve(strict=True)
+    example = (
+        Path(sys.argv[sys.argv.index("--example") + 1]).resolve()
+        if "--example" in sys.argv
+        else repository / "examples/packs/org.example.file-copier"
+    )
+    with tempfile.TemporaryDirectory(prefix="hacker élite copier task ") as directory:
+        root = Path(directory)
+        if resources is None:
+            fixtures(root, base)
+            resources = root
+        write_json(root / "widths.json", widths())
+        manifest, _ = translation_fixture(
+            root / "bad-caption",
+            namespace="org.hackerelite.base",
+            locale="en",
+            messages={"file-copier.ui.status.downloading": message("\U0010ffff")},
+            replaces=["file-copier.ui.status.downloading"],
+        )
+        manifest["dependencies"] = {"org.hackerelite.base": "0.111.0"}
+        write_json(root / "bad-caption/manifest.json", manifest)
+        manifest, _ = translation_fixture(
+            root / "source-translation",
+            namespace="org.hackerelite.base",
+            locale="en",
+            messages={"file-copier.ui.status.source": message("Sélection e\u0301")},
+            replaces=["file-copier.ui.status.source"],
+        )
+        manifest["dependencies"] = {"org.hackerelite.base": "0.111.0"}
+        write_json(root / "source-translation/manifest.json", manifest)
+        for event in ["target", "tick", "instant"]:
+            folder = root / ("instant" if event == "instant" else "bad-" + event)
+            manifest = gameplay_pack(folder)
+            manifest["dependencies"] = {"org.hackerelite.base": "0.111.0"}
+            manifest["requires"].append("file-copier-v1")
+            declaration = copy.deepcopy(
+                json.loads((base / "manifest.json").read_text())["behaviors"][
+                    "tasks.file-copier"
+                ]
+            )
+            declaration["script"] = "scripts/flow.lua"
+            manifest["behaviors"] = {"copier": declaration}
+            manifest["replacements"] = {
+                "org.hackerelite.base:tasks.file-copier": "copier"
+            }
+            write_json(folder / "manifest.json", manifest)
+            source = (base / "scripts/file_copier.lua").read_text()
+            if event == "instant":
+                source = source.replace(
+                    'completed, action = 0, "bind-source"',
+                    'completed, action, phase = required, "bind-source", 2',
+                )
+                source = source.replace(
+                    'if not host.source_available() then action = "retire"',
+                    'if true then phase, required, completed, action = 0, 0, 0, "clear-source"',
+                )
+            else:
+                source = source.replace(
+                    'local action = "none"',
+                    f'if event == "{event}" then error("copier-private-key") end\n    local action = "none"',
+                )
+            (folder / "scripts/flow.lua").write_text(source)
+        result = subprocess.run(
+            [
+                str(binary),
+                str(root),
+                str(data),
+                str(base),
+                str(resources),
+                variant,
+                str(example),
+                str(repository / "tests/fixtures/calendar-fallback.ttf"),
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=180,
+            check=False,
+        )
+        assert "copier-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if result.returncode:
+            raise RuntimeError(
+                f"File Copier task exited {result.returncode}: {result.stderr}"
+            )

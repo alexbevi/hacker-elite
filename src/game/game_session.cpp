@@ -265,7 +265,8 @@ TaskHandle GameSession::startTutorial(const ContentSet &content, std::string loc
     return _tasks->add("Tutorial", 1.0f, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 }
 std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
-                                                          const ContentSet &content, std::string locale) {
+                                                            const ContentSet &content, std::string locale,
+                                                            const GatewayDefinitions *gateways) {
     if (!_state || !_state->bootComplete || !_tasks)
         throw std::logic_error("Software launch requires an active booted session");
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
@@ -276,6 +277,10 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     // Task construction is an engine capability. Catalogue/pricing and other
     // tool mechanics remain separate rules; unsupported names never succeed.
     if (found == _state->gateway.files.entries().end()) return {};
+    if (title == "File_Copier") {
+        if (!gateways) throw std::runtime_error("File Copier requires gateway definitions");
+        return addFileCopierTask(content, (*found)->data.version, *gateways);
+    }
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
     if (title == "Trace_Tracker") {
         if (version != 1 && version != 2 && version != 3 && version != 4) return {};

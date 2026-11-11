@@ -773,3 +773,20 @@ connects checked file/UserID targets. Manual drops, intervening selections and
 retired handles cancel pending pickup. This is transient UI state with no Lua,
 catalog, body-6 or v111 identity change. T9b2b must still add the runnable copier
 task/window before placement and mission effects; neither full plan closes here.
+
+T9b2b connects the installed File Copier to the shared registry and selected Lua
+rule, with scoped remote bank/slot binding and the C++ window. The source is
+reread rather than cloned at download time. Prepared target/work publication
+checks stale scope, view lifetime and selected handles; failures do not fall back.
+C++ owns native caption/progress/movement, close and conditional pickup. Seven
+catalog keys add no Lua host, body field or gameplay identity change. Native
+zero-work conversion is modeled under masked x87 exceptions; the running game's
+FPU mode and raster parity remain unmeasured.
+
+Focused Dev/sanitizer checks, installed default/custom copying and both retail
+resource-layout checks pass locally on Intel macOS. Final-frame assertions check
+the real copier caption and CPU row. This does not reproduce the user's missing
+Tutorial row or close T5b's physical/listening gate. T9c must add gateway-memory
+targeting and late Data publication, followed by T10 mission attachments/send.
+Remote access logs, chapters 2/3, L3/L4/M14 and platform acceptance remain open.
+PLAN.md and PROGRESS.md remain active.

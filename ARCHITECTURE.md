@@ -324,7 +324,8 @@ presentation preflight from checked target publication. It captures the actual
 bank, selected task and grant/security/session identities, then rechecks them
 before ending a supported ignored target. No file is copied or fabricated.
 The v4 Lua firewall query remains the sole eligibility rule; C++ owns target
-integrity and the modal. Native access logs and File Copier remain unsupported.
+integrity and the modal. Native access logs remain unsupported; the copier
+integration is described below.
 Sixteen remote.files catalog entries cover labels/templates and native filename
 aliases. Runtime/base v110, twelve providers, gameplay identity and body 6 stay
 unchanged. [The pack guide](docs/CONTENT_PACKS.md#authorized-remote-file-server)
@@ -336,14 +337,32 @@ attach/reset/retire outcomes. Lua owns the bandwidth cap, work arithmetic and
 state decisions. C++ validates bounded facts, scoped host use and effect
 capabilities; the rule cannot publish a bank. Native copying retains a source
 reference until destination targeting, when Data is cloned. A task must not
-replace that with an early downloaded snapshot. Task/view integration remains
-T9b2, followed by T9c placement and T10 mail effects. Native hidden-task,
-last-target and zero-work progress presentation need their C++ mapping there.
+replace that with an early downloaded snapshot. T9b2 supplies the task/view
+integration below; T9c placement and T10 mail effects remain pending.
 [The contract](docs/CONTENT_PACKS.md#file-copier-rule) and
 [evidence](docs/evidence/file-copier.md) separate these responsibilities.
 Base 0.111.0/runtime v111 add file-copier-v1, with thirteen providers and a fast
-copy replacement example. Body 6, catalogs and transient save/load policy stay
-unchanged. This does not add a runnable File Copier or satisfy L3.
+copy replacement example. Body 6 and transient save/load policy stay unchanged.
+This transient work rule does not satisfy L3.
+
+T9b2b connects the rule to the session-owned
+[FileCopierTask](src/game/file_copier_task.cpp) and
+[FileCopierWindow](src/ui/file_copier_window.h). Software admission copies the
+resolved gateway definition catalog; each source target uses the current gateway
+name/modem. The task retains the remote bank's host identity and memory slot,
+not an early cloned file or a UI pointer. Target preparation uses a fresh
+selected rule and publishes it only after scope/presentation checks. CPU dispatch
+passes visibility and connection facts to Lua, including hidden tasks. C++ owns
+captions, one current movement, conditional pickup and signed progress rendering.
+Progress uses the recovered binary80 order, including the masked x87 signed
+integer-indefinite result for zero required work. Drawing normalizes/clips a
+negative width without overflowing native-sized coordinates. Localized captions
+retain their shaped frame while a new caption is prepared; reveal advances whole
+graphemes. Neither decision introduces a Lua presentation host.
+Recreation preserves game counters but resets caption/width as native does.
+Placement still reports unavailable; actual writes/attachments remain T9c/T10.
+Seven file-copier.ui catalog entries add no VM host or saved state. Base/runtime
+v111, thirteen providers and body 6 remain current; this does not satisfy L3.
 
 Selected session.initialize now requires session-initialize-v3 and declares full
 initial values through gateway_file. C++ owns checked storage/publication; Lua
@@ -596,7 +615,7 @@ pending pickup. Removal/cancellation invalidates retained handles. Remote bank
 targets and surviving Password Breaker targets now use completion instead of
 manual deselection. This transient UI state is neither saved nor exposed to Lua.
 [Native evidence](docs/evidence/file-copier.md#t9b2a-last-target-ownership)
-records the contract. File Copier task/window integration remains T9b2b.
+records the contract. File Copier uses it in T9b2b's C++ view above.
 
 The selected Lua CPU policy supplies all allocation, cadence and work candidates.
 The C++ dispatcher visits a live list by increasing index. Callback removal may

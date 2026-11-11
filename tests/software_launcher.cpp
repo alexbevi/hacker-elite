@@ -294,13 +294,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         cue(desktop);
         desktop.update(3804);
         click(desktop, "hud_software 0", 3805, SDL_EVENT_MOUSE_BUTTON_UP);
-        require(!desktop.buttons().get("hud_swmenu 1") && desktop.messages().visible(),
-                "Matching rounded version did not close/report unavailable");
+        require(!desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible() &&
+                    session.tasks()->first("File_Copier"),
+                "Matching rounded File Copier version did not launch");
         desktop.update(10000);
-        require(
-            desktop.messages().text() == "File_Copier v2.0 cannot be run yet.",
-            ("Unavailable result lost selected identity/version: " + std::string(desktop.messages().text())).c_str());
-        cue(desktop, 0);
+        require(desktop.buttons().get("filecopier_progress 1") &&
+                    session.tasks()->record(session.tasks()->first("File_Copier"))->version == 2,
+                "Launched File Copier lost its native view or selected version");
+        const auto commands = desktop.takeSoundCommands();
+        require(commands.size() == 1 && std::get<PlaySound>(commands.front()).resource == "sounds/runsoftware.wav",
+                "File Copier launch did not publish its run cue");
         require(encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files,
                 "Software browsing/selection changed records or files");
     }
@@ -496,24 +499,30 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         cue(desktop);
         desktop.update(2102);
         frame(desktop);
-        const auto program = desktop.buttons().get("hud_software 0");
-        if (variant == std::string_view("translation"))
+        const bool translated = variant == std::string_view("translation");
+        const auto id = translated ? "hud_software 0" : "hud_software 1";
+        const auto program = desktop.buttons().get(id);
+        if (translated)
             require(program->caption == "Copieur e\u0301 v1.0", "Translated program label failed from frozen catalogs");
-        click(desktop, "hud_software 0", 2103);
-        if (variant != std::string_view("translation")) {
-            require(desktop.buttons().get("hud_software 0") == program && desktop.messages().visible() &&
-                        desktop.takeError(),
+        click(desktop, id, 2103);
+        if (!translated) {
+            require(desktop.buttons().get(id) == program && desktop.messages().visible() && desktop.takeError(),
                     "Failed selection preparation committed close or lost error");
         } else {
-            require(!desktop.buttons().get("hud_swmenu 1") && desktop.messages().visible(),
+            require(!desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible() &&
+                        session.tasks()->first("File_Copier"),
                     "Translated row did not resolve raw identity");
             desktop.update(10000);
-            require(desktop.messages().text() == "Copieur e\u0301 v1.0 cannot be run yet.",
+            require(session.tasks()->record(session.tasks()->first("File_Copier"))->title == "File_Copier",
                     "Translated selection used a display label as protocol identity");
             std::ofstream restored(catalog, std::ios::binary);
             restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
         }
-        cue(desktop, 0);
+        if (translated) {
+            const auto sounds = desktop.takeSoundCommands();
+            require(sounds.size() == 1 && std::get<PlaySound>(sounds.front()).resource == "sounds/runsoftware.wav",
+                    "Translated File Copier launch lost its run cue");
+        } else cue(desktop, 0);
     }
     {
         auto shared = sharedData();
