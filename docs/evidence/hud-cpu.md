@@ -3,6 +3,30 @@
 M11a2c adds the recovered title/scale as a prepared desktop component. Task
 execution, utilization values and real desktop entry remain separate work.
 
+## Running task rows
+
+T3a3b1 extends HudCpu using fresh reads of the analyzed Linux reference
+identified below. HUDInterface::Create calls SvbCreateInterface at (335,15).
+SvbCreateColumn at `0x0817c3e0` registers a 100×10 mask and a zero-width bar at
+`(335,23+15*i)` with the task title. Its arrow buttons are 10×10 at x=324 and
+x=436. The mask is passive. SvbUpdateInterface at `0x0817b6d0` updates the row
+count and requests a 500 ms width resize. The instructions at
+`0x0817b765–0x0817b785` multiply the wrapper's binary64 priority by 100 in
+extended precision and truncate toward zero. Svb_column_draw at `0x0817c7f0`
+paints the allocated share and draws the title even at zero width.
+
+Svb_increase_click and Svb_decrease_click at `0x0817c5e0` and `0x0817c670`
+change and compensate priorities, then update the controls. The standalone
+arrows publish a task handle and direction. Desktop validates the handle and
+calls the existing selected Lua allocator through TaskRegistry. C++ owns the
+row identities, rendering and resize. Each row keeps one resize from its
+current width to the latest target. Shifted rows receive new control identities
+so a retained intent or highlight cannot address another task.
+
+Tutorial step 18 highlights `svb_priority_mask 0`. The existing semantic hint
+resolves to that control. The task list and animation remain transient.
+Row release and task view hide/show are the remaining T3a3b slice.
+
 ## Native and source evidence
 
 Fresh manager status/instances/doctor and PID 9614 Uplink.rep handles identify

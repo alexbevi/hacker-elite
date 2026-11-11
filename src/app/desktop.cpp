@@ -1641,7 +1641,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
 bool Desktop::animating() const {
-    return live() && (_session->state()->speed || std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) || (_expandedActive && _expanded->animating()) ||
+    return live() && (_session->state()->speed || _cpu->animating() || std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) || (_expandedActive && _expanded->animating()) ||
                       (_composer && _composer->animating()) || (_mail && _mail->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
                       (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
                       (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
@@ -1725,13 +1725,17 @@ void Desktop::runTutorial(std::uint32_t now) {
     TaskHandle handle;
     try {
         handle = _session->startTutorial(*_shared->content, _shared->locale);
+        _cpu->synchronize(_session->tasks()->snapshot(), now);
         _tutorials.push_back(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
             _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now, _shared->localized));
     } catch (const std::exception &error) {
         record("tutorial", error.what());
         _tutorialFailure = true;
         if (handle && _session->tasks() && _session->tasks()->active()) {
-            try { _session->tasks()->remove(handle); }
+            try {
+                _session->tasks()->remove(handle);
+                _cpu->synchronize(_session->tasks()->snapshot(), now);
+            }
             catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
         }
     }
@@ -1752,8 +1756,17 @@ void Desktop::serviceTutorials(std::uint32_t now) {
                 _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:tutorial.ui.unavailable"), now);
     }
     std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
-    if (_session->tasks()) {
-        const auto selected = _session->tasks()->selected();
+    if (auto *tasks = _session->tasks()) {
+        try {
+            if (const auto request = _cpu->takePriorityRequest();
+                request && tasks->active() && tasks->record(request->task) && !_messages.visible())
+                tasks->changePriority(request->task, request->change);
+            _cpu->synchronize(tasks->snapshot(), now);
+        } catch (const std::exception &error) {
+            record("desktop.cpu", error.what());
+            _tutorialFailure = true;
+        }
+        const auto selected = tasks->selected();
         const auto found = std::ranges::find_if(_tutorials, [&](const auto &view) { return view->task() == selected; });
         if (found != _tutorials.end()) std::rotate(found, found + 1, _tutorials.end());
     }

@@ -49,8 +49,8 @@ pointer following. Left-click the title, then right-click to put it down, or
 hold the title and drag, releasing to drop. Close and Yes/No boxes have fixed
 placement.
 Shared CPU dispatch advances the Lua rule, respecting pause.
-The tutorial flashes the relevant controls as you reach each lesson. The mission
-Close and task priority hints await their views. Chapters 2 and 3 explicitly
+The tutorial flashes the relevant controls, including the first running task
+below CPU usage. The mission Close hint awaits its view. Chapters 2 and 3 explicitly
 report unavailable. Standalone saves from earlier builds can reopen if their
 format, state and saved references are supported by the current installation.
 Ordinary gateway Yes/software-menu routing remains pending.
@@ -323,8 +323,9 @@ installed title/version checks retain their separate native admission paths.
 Run `ctest --preset dev -R '^task-registry-contract$' --output-on-failure` after
 building. Its custom CPU/tutorial cases run through actual session dispatch.
 T3b1 now connects Desktop observations and the monotonic SDL clock and supplies
-the C++ daemon through `--run-tutorial`. CPU columns and ordinary launcher/gateway
-routing remain T3a3b/T3b2. Build outputs are in `build/dev`;
+the C++ daemon through `--run-tutorial`. CPU rows and priority controls use the
+live task registry. View recreation and ordinary launch routing remain pending.
+Build outputs are in `build/dev`;
 `cmake --install build/dev` refreshes the runnable install under `out/dev`.
 
 T3a2 puts CPU cadence, budget, allocation and work rules in selected Lua, backed by

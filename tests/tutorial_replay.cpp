@@ -266,10 +266,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto world = encodeSessionRecord(*session.state(), *shared->content);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
+        require(!desktop.buttons().get("svb_priority_mask 0"), "An empty session published a CPU row");
         desktop.runTutorial(0);
         const auto handle = session.tasks()->first("Tutorial");
         require(bool(handle) && !desktop.takeError(), "Tutorial view preparation failed");
         desktop.update(3000);
+        const auto taskBar = desktop.buttons().get("svb_priority 0");
+        const SDL_Rect firstTaskBounds{335, 23, 100, 10};
+        require(taskBar && taskBar->caption == "Tutorial" && SDL_RectsEqual(&taskBar->bounds, &firstTaskBounds),
+                "Running Tutorial did not occupy the native CPU row");
         require(desktop.buttons().get("tutorial_text 1")->caption.find(custom ? "Finance" : "Welcome") !=
                     std::string::npos,
                 "Selected tutorial narrative was not revealed");
@@ -372,8 +377,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             advance("tutorial_next 1");
             advance("tutorial_next 1");
             pointer(desktop, "hud_software", now + 1);
-            for (unsigned i = 0; i < 4; ++i)
+            for (unsigned i = 0; i < 3; ++i)
                 advance("tutorial_next 1");
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.cpu.tasks"), "CPU lesson was skipped");
+            const auto taskMask = desktop.buttons().get("svb_priority_mask 0")->bounds;
+            desktop.update(now += 2000);
+            const auto cpuIdle = sampleHalo(desktop, taskMask);
+            desktop.update(now += 1000);
+            require(sampleHalo(desktop, taskMask).r > cpuIdle.r + 30, "CPU lesson did not pulse the live task row");
+            advance("tutorial_next 1");
+            require(samePixel(sampleHalo(desktop, taskMask), background), "Leaving the CPU lesson retained the row hint");
             advance("worldmap_smallmap");
             advance("tutorial_next 1");
             require(session.tutorial(handle)->lesson->id.ends_with("desktop.map.close"),
@@ -399,14 +412,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Unsupported chapter changed rule state or silently succeeded");
             desktop.messages().close();
         }
-        pointer(desktop, "tutorial_part1button 1 1", 12000);
+        pointer(desktop, "tutorial_part1button 1 1", 16000);
         require(session.tutorial(handle)->lesson.has_value(), "Chapter One did not restart");
-        pointer(desktop, "tutorial_title 1", 12001);
+        pointer(desktop, "tutorial_title 1", 16001);
         SDL_Event move{};
         move.type = SDL_EVENT_MOUSE_MOTION;
         move.motion.windowID = SDL_GetWindowID(window.get());
         check(SDL_RenderCoordinatesToWindow(renderer.get(), 300, 300, &move.motion.x, &move.motion.y));
-        desktop.event(move, 12002);
+        desktop.event(move, 16002);
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
         if (title.x != 304 || title.y != 301 || desktop.buttons().get("tutorial_text 1")->bounds.y != 313) {
             const auto position = desktop.buttons().pointerPosition();
@@ -420,19 +433,53 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         right.type = SDL_EVENT_MOUSE_BUTTON_UP;
         right.button.windowID = SDL_GetWindowID(window.get());
         right.button.button = SDL_BUTTON_RIGHT;
-        desktop.event(right, 12003);
+        desktop.event(right, 16003);
         require(!session.tasks()->selected(), "Right release retained selected task");
         check(SDL_RenderCoordinatesToWindow(renderer.get(), 400, 400, &move.motion.x, &move.motion.y));
-        desktop.event(move, 12004);
+        desktop.event(move, 16004);
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == title.x,
                 "Unselected tutorial kept following the pointer");
-        pointer(desktop, "tutorial_skip 1", 12005);
-        dragWindow(desktop, session, 12010);
-        pointer(desktop, "tutorial_part1button 1 1", 12100);
+        pointer(desktop, "tutorial_skip 1", 16005);
+        dragWindow(desktop, session, 16010);
+        pointer(desktop, "tutorial_part1button 1 1", 16100);
         require(session.tutorial(handle)->lesson.has_value(), "Moved chapter controls lost their action");
-        pointer(desktop, "tutorial_close 1", 12101);
+        pointer(desktop, "tutorial_close 1", 16101);
         require(!session.tutorial(handle) && !desktop.buttons().get("tutorial_text 1"),
                 "Close retained task or controls");
+        require(!desktop.buttons().get("svb_priority_mask 0"), "Close retained a CPU row");
+        if (!custom) {
+            desktop.runTutorial(17000);
+            desktop.runTutorial(17000);
+            const auto rows = session.tasks()->snapshot();
+            require(rows.size() == 2 && rows[0].cpu.priority == .5 && rows[1].cpu.priority == .5,
+                    "Two running instances did not share the initial budget");
+            const auto first = desktop.buttons().get("svb_priority 0");
+            const auto second = desktop.buttons().get("svb_priority 1");
+            require(first && second && first->bounds.w == 0 && second->bounds.w == 0,
+                    "New priority bars did not start at zero");
+            desktop.update(17250);
+            require(first->bounds.w == 25 && second->bounds.w == 25, "Priority bars did not resize over 500 ms");
+            desktop.update(17500);
+            pointer(desktop, "svb_increase 0", 17501);
+            const auto changed = session.tasks()->snapshot();
+            require(changed[0].cpu.priority > .69 && changed[1].cpu.priority < .31 &&
+                        first->bounds.w == 50 && second->bounds.w == 50,
+                    "Increase did not apply selected allocation and preserve the starting geometry");
+            desktop.update(18001);
+            require(first->bounds.w == 69 && second->bounds.w == 29, "Priority bars did not settle at the native widths");
+            pointer(desktop, "svb_decrease 0", 18002);
+            const auto decreased = session.tasks()->snapshot();
+            require(decreased[0].cpu.priority > .53 && decreased[0].cpu.priority < .55 &&
+                        decreased[1].cpu.priority > .45 && decreased[1].cpu.priority < .46,
+                    "Decrease did not redistribute and compensate through the selected allocator");
+            require(session.tasks()->remove(rows[0].handle), "Could not retire the first task");
+            desktop.update(18102);
+            require(!desktop.buttons().contains(first) && !desktop.buttons().contains(second) &&
+                        desktop.buttons().get("svb_priority 0") && !desktop.buttons().get("svb_priority 1"),
+                    "Compacting task rows retained a retired identity");
+            require(session.tasks()->remove(rows[1].handle), "Could not retire the second task");
+            desktop.update(18202);
+        }
         require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
                 "Tutorial UI modified saved world or storage");
     }
@@ -449,7 +496,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktop.runTutorial(0);
         fs::rename(parked, image);
         require(desktop.takeError().has_value() && !session.tasks()->first("Tutorial") &&
-                    !desktop.buttons().get("tutorial_title 1"),
+                    !desktop.buttons().get("tutorial_title 1") && !desktop.buttons().get("svb_priority_mask 0"),
                 "Failed daemon preparation retained task or controls");
         desktop.update(1);
         require(desktop.messages().visible(), "Failed daemon lacked visible feedback");

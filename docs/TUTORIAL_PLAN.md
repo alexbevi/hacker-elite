@@ -20,8 +20,9 @@ locally through L1d19. L2a/L2b bank/link rule-view splits are complete locally.
 T2b chapter-1 rule/state and T3a1 portable task arithmetic are complete locally.
 T3a2 selected Lua CPU policy is also complete locally; shared ownership/dispatch
 is complete in T3a3a. T3b1 brings the replay flag, Desktop clock/observations and
-visible daemon forward at the user's request. T3a3b CPU controls and T3b2 ordinary
-launch routing remain next. Chapter-one hint rendering uses the semantic v2 outcome.
+visible daemon forward at the user's request. T3a3b1 supplies CPU rows and priority
+controls. T3a3b view recreation and T3b2 ordinary launch routing remain next.
+Chapter-one hint rendering uses the semantic v2 outcome.
 L3 recurring gameplay stays queued.
 Neither plan closes until its own acceptance criteria are verified.
 
@@ -115,10 +116,11 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T3a2: Lua CPU policy, complete locally | T3a1 | Selected Lua owns cycle eligibility/budget, add/remove/priority redistribution, compensation and work counts. Narrow numeric bindings preserve the assembly's evaluation/store order. Check default native vectors separately from custom policy and atomic failures. |
 | T3a3a: registry/session dispatch, complete locally | T2b, T3a2 | Session-owned handles, ordered live-list dispatch, installed title/version and direct Script43 admission, actual selected Tutorial tasks, clock transport and native save/load teardown. Headless default/custom checks; no visible launch. |
 | T3b1: replay flag and daemon, complete locally | T2a, T2b, T3a3a | Brought forward for `--run-tutorial`: after login/boot start one fresh selected task, show its C++ daemon, feed real Desktop observations/shared monotonic clock, support Next/Skip/chapter-one/Close/movement and explicit unavailable later chapters. No saved cursor or duplicate scheduler. |
-| T3a3b: CPU controls and view recreation | T3a3a, T3b1 | Implement CPU columns and priority/show controls with safe handles, native hide/show recreation and selection/target lifetime. Desktop clock/observations and daemon Close are already connected by T3b1. |
+| T3a3b1: CPU rows and priority controls, complete locally | T3a3a, T3b1 | Display real task names and allocated CPU share in registry order. Wire priority arrows and the first-row tutorial hint to live controls. |
+| T3a3b: task view recreation | T3a3b1 | Implement the row's show action, native hide/show recreation and selection/target lifetime. Desktop clock/observations and daemon Close are already connected by T3b1. |
 | T3a3: registry and dispatch, in progress | T3a3b | Shared task ownership plus Desktop scheduling, CPU controls and safe view/target lifetime. |
 | T3a: task ownership, in progress | T3a3 | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Implement the recovered Lua allocation policy and characterize x87 boundary arithmetic through portable numeric primitives where needed; reuse them for later tools. |
-| T3b2: ordinary launch routing and owned hints | T2a, T3a, T3b1 | Gateway Yes and the software launcher start the same selected task; No remains a skip. The C++ daemon shows the initial Lua-selected lesson, supports Next/Skip/chapter menu/Close and native movement. The chapter-one hint slice is implemented. Scoped hints clear on close/replacement/error. CPU priority and mission Close need their views. Unsupported chapters remain explicitly unavailable at this checkpoint. |
+| T3b2: ordinary launch routing and owned hints | T2a, T3a, T3b1 | Gateway Yes and the software launcher start the same selected task; No remains a skip. The C++ daemon shows the initial Lua-selected lesson, supports Next/Skip/chapter menu/Close and native movement. The chapter-one hint slice is implemented. Scoped hints clear on close/replacement/error. Mission Close awaits its view. Unsupported chapters remain explicitly unavailable at this checkpoint. |
 | T4: mission details | T2a | A C++ mission pane reads the existing real test mission, displays producer-scoped text and supports Close/Reply without inventing mission success. It is also reachable through the existing notification path. |
 | T5: finish chapter 1 | T3b2, T4 | The desktop tour reaches its real chapter-menu endpoint using existing panes/maps/mail and new task/mission views. Missing/deleted welcome mail or test mission follows recovered branches. Complete this playable checkpoint before starting the hack. |
 | T6a: Internal Services | T1b, T5 | Connect to the real initialized host, authenticate with registered credentials and present its main menu through C++ views. Lua owns authentication/permission decisions; failures do not bypass authorization. |
@@ -177,11 +179,11 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Complete T3a3b Desktop task wiring and CPU controls from T1b and the
-checked T3a3a registry/session dispatch. Keep cadence/rate/allocation/work decisions in
+skills. Continue with T3a3b task view recreation using the T3a3b1 CPU rows and
+the checked T3a3a registry/session dispatch. Keep cadence/rate/allocation/work decisions in
 selected Lua; C++ owns handles, admission, ordered callbacks/publication,
 monotonic clock transport and shared timestamp publication, targets,
 CPU controls and lifetime. Preserve the numeric ledger's pre/post-Tick states,
 native transient save/load contract and one tutorial transition per Tick.
-T3b adds the daemon. Continue queued dependencies, commit each verified slice,
+Continue through ordinary launch and the queued dependencies, commit each verified slice,
 and retain both plans until their actual acceptance gates pass.

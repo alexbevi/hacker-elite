@@ -30,8 +30,9 @@ L2a bank terms/account and L2b Links policy/view are complete locally. Selected
 tutorial rule/state (T2b) and T3a1/T3a2 numeric/CPU policy are complete locally.
 T3a3a shared registry/session dispatch and T3b1 replay/daemon are complete locally.
 The user-requested `--run-tutorial` slice brought Desktop clock/observations and
-the visible daemon forward. T3a3b CPU controls/view recreation and T3b2 ordinary
-launch routing remain next. Chapter-one lesson hints are implemented through v2.
+the visible daemon forward. T3a3b1 supplies CPU rows and priority controls.
+T3a3b view recreation and T3b2 ordinary launch routing remain next.
+Chapter-one lesson hints are implemented through v2.
 L3 recurring gameplay remains queued.
 The tutorial reuses required ownership/state work instead of adding a second
 dispatcher or tutorial-only game model. It does not complete M14 or replace the
@@ -106,8 +107,8 @@ completes autosave; L1d18 completes menu music and L1d19 completes click feedbac
 L2a bank terms/account and L2b Links policy/view are complete locally. With T3a2,
 all eight providers are game rules/data. T2b headless chapter-1 progression is
 complete locally. T3a1 numeric support and T3a2 Lua CPU policy are also complete;
-T3a3a shared tasks/session dispatch are complete; T3a3b Desktop wiring/CPU
-controls are next. L3 remains queued.
+T3a3a shared tasks/session dispatch and T3a3b1 CPU rows are complete locally.
+T3a3b task view recreation is next. L3 remains queued.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

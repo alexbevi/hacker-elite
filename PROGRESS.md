@@ -11283,3 +11283,29 @@ See [map Close evidence](docs/evidence/tutorial-hints.md#expanded-map-close).
 Checks ran on Intel macOS with synthetic UI input. The reference executable
 was inspected in Ghidra. The next tutorial slice is CPU controls and view
 recreation.
+
+### T3a3b1 running-task rows and priority controls, complete locally, 2026-11-10
+
+The CPU display now shows live task titles and animated priority bars. Tutorial
+step 18 pulses the first row. Each arrow carries its task handle to Desktop,
+which validates it and delegates redistribution and compensation to the
+selected Lua CPU policy. Removing a task retires its row and its hint target.
+See [native geometry and width conversion](docs/evidence/hud-cpu.md#running-task-rows).
+
+- `cmake --build --preset dev --parallel 6` passed with CMake 3.28.4.
+- The focused CTest run passed task-registry, task-cpu-policy,
+  tutorial-progression, hud-cpu, desktop, gateway-layout, login-restore,
+  session-exit, session-startup, session-autosave and default-launch. The final
+  hud-cpu and tutorial-replay rerun passed. Replay checks an empty HUD, real task
+  registration, the row pulse, both arrows, the 500 ms resize, compaction,
+  failed launch cleanup and Close.
+- The replay driver also passed with Cocoa/Metal using the installed base pack,
+  ICU and examples. `cmake --install build/dev` refreshed `out/dev`. The app
+  matches the build and passed asset-free `--smoke-test`. The installed
+  gameplay selection matches the previous v98 fingerprint.
+- The ScummVM checkout's HEAD, status and all 153 source hashes match the
+  recorded baseline.
+
+Local execution used synthetic input on Intel macOS. Next is T3a3b task view
+recreation, then ordinary tutorial launch. The migration acceptance gates
+remain in [the queue](docs/WORK_QUEUE.md).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "content/catalog_set.h"
+#include "game/task_registry.h"
 #include "ui/button_manager.h"
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
@@ -8,12 +9,19 @@
 namespace HackerElite {
 class HudCpu {
 public:
-    // The shared manager and fonts outlive this passive presentation.
+    struct PriorityRequest {
+        TaskHandle task;
+        TaskPriorityChange change;
+    };
+    // The shared manager and fonts outlive this presentation.
     HudCpu(const IcuData &data, const CatalogSet &catalogs, std::string_view locale, const FontSet &fonts,
            ButtonManager &buttons, bool forceLocalized = false);
     ~HudCpu();
     HudCpu(const HudCpu &) = delete;
     HudCpu &operator=(const HudCpu &) = delete;
+    void synchronize(std::span<const TaskRecord> tasks, std::uint32_t now);
+    std::optional<PriorityRequest> takePriorityRequest();
+    bool animating() const;
     void cancel();
 
 private:
@@ -23,10 +31,23 @@ private:
         std::string text;
         std::optional<TextBox> shaped;
     };
+    struct Row {
+        TaskHandle task;
+        Label title;
+        std::array<std::shared_ptr<Button>, 4> controls;
+        int startWidth = 0, targetWidth = 0;
+        std::uint32_t resizeStarted = 0;
+        void advance(std::uint32_t now);
+    };
+    const IcuData *_data;
     const FontSet *_fonts;
     ButtonManager *_buttons;
+    std::string _locale;
+    bool _localized;
     std::array<Label, 2> _labels;
     std::array<std::shared_ptr<Button>, 3> _controls;
+    std::vector<Row> _rows;
+    std::optional<PriorityRequest> _priorityRequest;
     bool _cancelled = false;
 };
 class HudCpuView {
@@ -41,5 +62,6 @@ private:
     const FontSet *_fonts;
     TextRenderer _legacy, _shaped;
     ImageTexture _scale;
+    std::array<ImageTexture, 3> _arrows;
 };
 } // namespace HackerElite

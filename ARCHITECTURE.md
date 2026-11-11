@@ -257,7 +257,8 @@ it; reset/republication retires it, and fresh construction/recreation restarts
 at 1.1. Tutorial state never enters records. T3a3a below now supplies registry
 ownership, headless CPU dispatch, launch admission and drop-on-load destruction.
 T3b1 below supplies Desktop clock/observations and a visible replay daemon.
-CPU controls and ordinary launch routing remain T3a3b/T3b2.
+CPU rows and priority controls land in T3a3b1. Task view recreation and
+ordinary launch routing remain T3a3b/T3b2.
 Base 0.96.0/runtime v96 version the new provider/API, while save fields/formats
 remain fixed. v95 saves reject unchanged. Catalog-only contributions preserve
 gameplay identity. [Evidence](docs/evidence/tutorial-progression.md) records the
@@ -369,8 +370,12 @@ Base 0.97.0/runtime v97, all eight scripts/providers, bindings and saved formats
 remain fixed; existing v97 saves still load unchanged. Default/custom registry
 and session contracts run headlessly. [Evidence](docs/evidence/task-registry.md)
 records native order, safety adapters and checks. T3b1 supplies Desktop clock/
-observation wiring and daemon selection/movement. CPU rows and hide/show view
-recreation remain T3a3b.
+observation wiring and daemon selection/movement. T3a3b1 presents the ordered
+registry in [HudCpu](src/ui/hud_cpu.h). Rows retain their controls while a task
+stays at the same index. Priority arrows issue handle-based requests to
+Desktop, which delegates allocation to the session's selected policy. C++ owns
+the 500 ms resize and the first-row hint target. Task view recreation remains
+T3a3b. See [CPU row evidence](docs/evidence/hud-cpu.md#running-task-rows).
 This does not establish L3's durable recurring-rule/restart acceptance.
 
 ## Selected task CPU policy

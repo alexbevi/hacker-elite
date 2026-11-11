@@ -298,9 +298,10 @@ clears it and an invocation with no outcome retains the accepted lesson.
 | Notifications and mission | `first-mail`, `first-mission`, `close-mission` |
 
 C++ resolves the named purpose to a live control and owns the pulse, geometry,
-input and cleanup. Missing controls are skipped for the current lesson. First
-task priority and mission Close await their corresponding views. Widget names,
-coordinates and visual parameters are outside the provider contract.
+input and cleanup. Missing controls are skipped for the current lesson.
+`first-task-priority` resolves to the first live CPU row. Mission Close awaits its
+view. Widget names, coordinates and visual parameters are outside the provider
+contract.
 
 ```lua
 host.lesson("org.example.tutorial:inspect-finance", "org.example.tutorial:finance.prompt", false)
