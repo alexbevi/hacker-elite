@@ -7699,3 +7699,14 @@ native control flow, not an observed native frame. Optional installed-content
 replay passed on Intel macOS/Cocoa/Metal with both retail resource layouts.
 Physical walkthrough/listening remains T5b; later chapters and the original
 migration acceptance are still open.
+
+## Standalone Internal Services entry recovery, 2026-11-10
+
+[The T6a1 record](docs/evidence/internal-services-entry.md) maps native host
+generation, Script33's registered-agent record at security 5, UserID validation,
+known-code prefill, Guest/10 reset on new location and main-menu thresholds.
+The lookup sanitizes semicolons before case-sensitive matching; saved access
+codes fill fields without authorizing a session. C++ owns the form/navigation;
+selected Lua must own authentication/permission decisions. The standalone
+authentication model, grant lifetime and route remain unimplemented. No new
+runtime, pack API or save format is implied by this read-only recovery.

@@ -279,7 +279,9 @@ Optional retail replay reads external resources while keeping profiles in a
 temporary directory. The default replay uses authored fixtures and checks
 missing/deleted mail and mission branches. [Acceptance evidence](docs/evidence/tutorial-chapter-one.md)
 records the native Links-row occlusion of map Close and the retained T5b
-physical walkthrough gate. No gameplay, pack API or save contract changes.
+physical walkthrough gate. Subsequent setter recovery found that the binding
+passes the first mail's subject where native checks its sender. That correction
+and independent sender/subject regressions remain before T5a acceptance.
 
 ## Tutorial replay and daemon
 

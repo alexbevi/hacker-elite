@@ -239,6 +239,12 @@ contract. No live task or persistent recurring-rule acceptance is claimed.
 
 ## Tutorial progression, chapter 1
 
+The current Tutorial binding has a pending native-field correction: it passes
+the first mail's subject, while native step 1.22 compares its sender. The
+[evidence and required follow-up](evidence/tutorial-chapter-one.md#sender-mapping-correction-required)
+supersede earlier native-subject claims. The public signature below still
+describes the implemented v2 API until its versioned replacement lands.
+
 T4's C++ MissionPane presents the existing SessionMission. The initialization
 provider retains authority over employer, description, details and attached
 host names. The `desktop.mission.*` catalogs own headers, controls, reply

@@ -1,5 +1,11 @@
 # Tutorial chapter-1 rule
 
+T5a field-layout correction is pending: the native first-mail comparison reads
+the sender at offset 0x90, not the subject. The current binding/provider below
+still use subject.key. [The correction record](tutorial-chapter-one.md#sender-mapping-correction-required)
+identifies the setters, required regression and versioned follow-up. Earlier
+claims about a native subject comparison are superseded by that finding.
+
 ## Native basis, 2026-11-10
 
 Read-only MCP inspection reverified project `/Users/alex/Uplink.gpr`, program

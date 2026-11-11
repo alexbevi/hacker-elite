@@ -11473,3 +11473,35 @@ from **T5b physical default/custom walkthrough and listening**, which remains
 open. Independent next work is **T6a Internal Services authentication/menu**.
 Later chapters, L3 recurring gameplay, L4 and M14 acceptance remain queued.
 Neither plan is closed or removed.
+
+### T6a1 Internal Services entry recovery, complete, 2026-11-10
+
+[Native entry evidence](docs/evidence/internal-services-entry.md) records fresh
+read-only UserID, record query, generated host/menu, Script33 and remote-location
+reads. The real registered agent receives security 5. Known-code clicks only
+prefill the form. Proceed queries the current computer's records, handles
+failure without navigation and publishes security before the next page. New
+locations reset to Guest/10. Menu thresholds disable Admin for an ordinary
+agent. Semicolon sanitization, quote-count prefill, byte bounds and duplicate
+record matching are explicit, not inferred from the source's opaque code text.
+
+The record separates C++ form/navigation from selected Lua authentication and
+permission decisions. No runtime/API/schema changes or dummy tests. Relative
+document links and staged diff checks passed. The original ScummVM checkout
+remains unchanged. No native execution or standalone authentication is claimed.
+
+T6a remains in progress. Next is a session-owned authentication rule and checked
+grant lifetime, followed by the real UserID/menu route. Focus/keyboard/masking,
+connection teardown, restore and login side effects need their bounded recovery
+before the runtime implementation. T5b and the migration queue stay open.
+
+T6a1's Script33 cross-check also exposed a relevant T5a defect. Fresh
+Message::SetFrom (0x081630f0) writes offset 0x90, which RunTutorial1 compares;
+SetSubject (0x08162f70) writes offset 4. Native therefore checks sender, while
+the current binding/provider and changed-subject replay case use subject.
+The ordinary tour passes because both initial references are expected. The
+[correction record](docs/evidence/tutorial-chapter-one.md#sender-mapping-correction-required)
+supersedes the earlier native-subject claim. T5a is reopened. Next correct and
+version that public binding, distinguish changed-sender from changed-subject
+regressions and rerun installed default/custom acceptance before continuing
+T6a authentication. T5b and both full plans remain open.

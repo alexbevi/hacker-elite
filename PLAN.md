@@ -33,8 +33,10 @@ The user-requested `--run-tutorial` slice brought Desktop clock/observations and
 the visible daemon forward. T3a3b1 supplies CPU rows and priority controls.
 T3a3b restores missing task views. T3b2 connects Gateway Yes and Software menu
 launch. T4 mission details and reply prefill are complete locally.
-T5a chapter-one automated acceptance is complete locally. T5b physical
-walkthrough/listening remains open; T6a Internal Services is next independent work.
+T5a replay routes pass locally, but native setter recovery found a sender/subject
+binding error. Correct that next before accepting T5a. T5b physical walkthrough/
+listening stays open. T6a1 Internal Services entry recovery is recorded; its
+runtime authentication and menu remain queued.
 Chapter-one lesson hints are implemented through v2.
 L3 recurring gameplay remains queued.
 The tutorial reuses required ownership/state work instead of adding a second

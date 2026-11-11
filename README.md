@@ -82,8 +82,9 @@ Use `--retail windows-linux /path/to/retail` for that resource layout, regardles
 of host OS. This mode reads the retail archives and creates temporary profiles.
 The default routes complete chapter one; the custom example checks its separate
 Finance objective. Both resource layouts passed locally on Intel macOS with
-scripted events and dummy audio. A physical walkthrough/listening check remains
-open. [Evidence](docs/evidence/tutorial-chapter-one.md) records the exact scope,
+scripted events and dummy audio. Native sender-field correction and a physical
+walkthrough/listening check remain open.
+[Evidence](docs/evidence/tutorial-chapter-one.md) records the exact scope,
 including Links rows covering most of the map Close halo.
 
 See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
