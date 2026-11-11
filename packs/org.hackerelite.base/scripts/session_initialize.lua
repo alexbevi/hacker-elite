@@ -43,6 +43,14 @@ return {
     for _, address in ipairs({test, internal, bank, internic, public}) do host.link(address) end
     return nil
   end,
+  initialize_files = function()
+    if host.has_host(test) and host.remote_bank(test, 20) then
+      host.remote_file(test, "Uplink test data", 1, 6, 0, 0, 1.0, 0, -1)
+      host.remote_file(test, "Random file", 1, 3, 4, 1, 1.0, 0, -1)
+      host.remote_file(test, "Sample program", 2, 2, 0, 0, 1.0, 0, -1)
+    end
+    return nil
+  end,
   deliver = function()
     host.message(1, "PLAYER", prefix .. "mail.welcome.from", prefix .. "mail.welcome.subject", prefix .. "mail.welcome.body")
     host.message_link(1, internal, true)

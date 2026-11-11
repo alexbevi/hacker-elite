@@ -22,9 +22,16 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         return Json{{"title",file.title},{"type",file.type},{"size",file.size},{"encrypted",file.encrypted},
                     {"compressed",file.compressed},{"version",file.version},{"software_type",file.softwareType}};
     };
+    const auto bankJson=[&](const FileBank &bank) {
+        auto entries=Json::array();
+        for(const auto &entry:bank.entries())
+            entries.push_back(entry ? Json{{"id",entry->id},{"data",fileData(entry->data)}} : Json(nullptr));
+        return Json{{"entries",std::move(entries)},{"memory",bank.memory()},{"formatted",bank.formatted()},{"next_id",bank.nextId()}};
+    };
     auto hosts=Json::array(),entries=Json::array(),messages=Json::array(),missions=Json::array();
     for(const auto &host:state.hosts)hosts.push_back({{"address",host.address},{"name",text(host.name)},{"owner",text(host.owner)},
-        {"x",host.location.x},{"y",host.location.y},{"listed",host.listed},{"display",host.display}});
+        {"x",host.location.x},{"y",host.location.y},{"listed",host.listed},{"display",host.display},
+        {"files",host.files ? bankJson(*host.files) : Json(nullptr)}});
     for(const auto &entry:state.gateway.files.entries())
         entries.push_back(entry ? Json{{"id",entry->id},{"data",fileData(entry->data)}} : Json(nullptr));
     for(const auto &message:state.messages)messages.push_back({{"id",message.id},{"date",message.date},{"to",message.to},
@@ -35,7 +42,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"details",text(mission.details)},{"target",mission.target},{"data",mission.data},{"display_file",mission.displayFile},{"links",mission.links}});
     return {{"agent",state.profile.registration.name},{"gateway_index",state.profile.gateway.index},{"defcon",state.profile.gateway.defcon},
         {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},{"random_state",state.randomSeed},{"date",state.date},
-        {"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
+        {"remote_files_initialized",state.remoteFilesInitialized},{"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
         {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
         {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},
             {"security",state.gateway.security},{"upgrades",state.gateway.upgrades},{"files",{{"entries",std::move(entries)},{"memory",state.gateway.files.memory()},{"formatted",state.gateway.files.formatted()},{"next_id",state.gateway.files.nextId()}}}}},

@@ -14,7 +14,8 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 standalone records convert in memory to version 2. Original retail
+supports stateless providers only. Version-1/2 standalone records convert structurally in memory to version 3.
+Session preparation separately initializes missing remote file state once. Original retail
 records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
@@ -33,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.102.0/runtime v102. All nine behaviors are game rules/data. Desktop
+base 0.103.0/runtime v103. All nine behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -293,14 +294,14 @@ Format retains capacity and the ID counter. Ordinary insertion uses first-fit
 placement without growth. Randomized insertion/relayout remains unimplemented
 until its callers and session-RNG policy are recovered.
 
-Selected session.initialize now requires session-initialize-v2 and declares full
+Selected session.initialize now requires session-initialize-v3 and declares full
 initial values through gateway_file. C++ owns checked storage/publication; Lua
 owns definitions and categories. The three known software captions retain their
 catalog IDs. Additional titles display their canonical value; a general
 catalog-backed file-label mapping remains future content work. No UX Lua rule
-is introduced. Base 0.102.0/runtime v102 version the changed host contract.
+is introduced. Base 0.103.0/runtime v103 add the separate remote-file phase below.
 
-HESESS01 now writes body version 2. Its gateway.files stores entries including
+HESESS01 now writes body version 3. Its gateway.files stores entries including
 trailing holes, the memory map, Formatted and next_id. Draft attachments store
 an owned FileData copy or null. This draft persistence is a standalone extension:
 native Message serialization omits attached Data. Source deletion cannot change
@@ -315,7 +316,7 @@ IDs begin at 1 and Formatted starts false because version 1 stored no history.
 An occupied legacy attachment slot becomes a value copy; an unused in-range
 slot becomes null, matching its old display. Malformed old fields still reject.
 Normal checked save writes the new version using the existing generation/two-slot
-publication mechanism. Older engines cannot read version 2.
+publication mechanism. Older engines cannot read version 3.
 
 Storage bounds remain deliberate engine limits: 256 sparse entries, 65,536 memory
 slots, UTF-8 titles of 1..63 bytes, nonnegative int32 metadata, size 0..65,536,
@@ -325,12 +326,34 @@ have an entry and no mapped slot; explicit nonnegative placement is valid even
 outside capacity, while automatic placement needs a candidate start. No file,
 map or ID mutation occurs on placement/capacity failure.
 
-T7a3 must distinguish an initialized empty remote bank from absent old-format
-data. Define a selected-content initialization/upgrade phase that adds missing
-file state without rerunning world initialization/delivery, overwriting existing
-banks, refilling deleted files or changing unrelated RNG/world values. Keep old
-records untouched until a normal checked save. Required conversion/provider
-failures must remain explicit, without a default fallback.
+T7a3 adds an optional owned bank per remote SessionHost and an engine-owned
+remoteFilesInitialized marker. Null means unmodeled data; an initialized empty
+bank is a real persisted bank. Localhost cannot own another bank. Host/session
+identity qualifies bank-local file IDs. The marker preserves deliberate custom
+null/empty choices across content changes and restore.
+
+[prepareRemoteFiles](src/game/session_files.h) activates the existing selected
+initializer's initialize_files() -> nil in a fresh context with only has_host,
+remote_bank and remote_file. Lua declares definitions; C++ checks ownership,
+bounds and placement in a copied candidate. Existing banks cannot be overwritten
+or resized through this phase. Gateway mutation, general world generation and RNG are unavailable.
+The default declares native test-machine metadata when that host exists; it does
+not generate an absent computer in an older custom world.
+
+New sessions run the file phase after world/date/delivery initialization. Older
+version-1/2 records decode with the marker false and remote banks null, without
+running rules. Session preparation then performs only the file phase, retaining
+the pre-upgrade snapshot for stale-storage checks. No initialization/delivery
+replay, RNG draw, generation advance or forced save occurs. A failed phase leaves
+stored files and live owners unchanged. A false marker can coexist with an
+existing bank during upgrade; even then a present empty/deleted bank stays intact.
+Normal save persists version 3 with the resulting banks and marker. Future file-
+content changes need an explicit migration, not automatic refill on selection.
+See [the public contract](docs/CONTENT_PACKS.md#remote-banks-and-one-time-file-initialization).
+
+Remote file-server presentation, live file operations, purchases and randomized
+placement are still later slices. This initialized world data does not satisfy
+the recurring-gameplay/save/restart acceptance gate.
 
 ## Tutorial gameplay
 

@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v102 runtime has nine game rules/data providers and no mixed/UI providers.
+v103 runtime has nine game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.102.0, runtime contract org.hackerelite.lua-5.5.1.v102.
+The current base is 0.103.0, runtime contract org.hackerelite.lua-5.5.1.v103.
 Its resolved gameplay SHA-256 is
-`a86d3b1b5758418d0cfcd50404d84d16347106c015b630720def6250ff8a18e9`.
+`e26bad4f870a6e53e68ff46badc3e9f7ba2f6d14284b1a21177201ae199ccba8`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -67,6 +67,13 @@ slot mappings and IDs; version 1 converts without writes or reinitialization.
 conversion and the persisted-draft extension. Remote banks and file tools remain
 upcoming tutorial work. Neither this state model nor one-time initialization
 satisfies the recurring-gameplay/save/restart acceptance gate.
+
+T7a3 adds persisted remote banks and selected initialize_files definitions. A
+one-time candidate upgrade preserves older worlds, existing empty/deleted banks
+and unrelated state without rerunning initialization/delivery or consuming RNG.
+Record version 3 reads versions 1/2. Missing hosts in older custom worlds stay
+absent. The file server, purchases and live tools remain future tutorial work;
+L3 recurring-gameplay and original platform/physical acceptance remain open.
 
 ## Source families and standalone owners
 

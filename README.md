@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.102.0/v102 runtime runs login help, navigation, profile UI,
+The current base 0.103.0/v103 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -33,9 +33,12 @@ data is not included.
 
 The gateway now stores owned file metadata in a sparse file bank. Memory,
 software menus and draft attachments use that single inventory. Draft attachments
-keep a copy even if their source disappears. Existing version-1 standalone saves
-convert in memory; normal saves write version 2, which older builds cannot read.
-Remote banks, purchases and file-transfer tasks remain upcoming tutorial work.
+keep a copy even if their source disappears. Existing version-1/2 standalone saves
+convert in memory; normal saves write version 3, which older builds cannot read.
+Remote banks now persist, with Lua defining the test machine's files. A one-time
+file phase upgrades older worlds without replaying initialization, consuming RNG
+or refilling existing empty/deleted banks. The file server, purchases and
+file-transfer tasks remain upcoming tutorial work.
 See [the file contract](docs/CONTENT_PACKS.md#gateway-file-bank-contract).
 Run the focused storage check with
 `ctest --test-dir build/dev -R '^file-bank-contract$' --output-on-failure`.

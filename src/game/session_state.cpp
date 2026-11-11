@@ -69,6 +69,10 @@ void SessionState::validate(const ContentSet &content) const {
             && host.location.x >= 0 && host.location.x < 594 && host.location.y >= 0 && host.location.y < 315
             && host.display <= 2);
         display(host.name); display(host.owner);
+        if (host.files) {
+            require(host.address != "127.0.0.1");
+            host.files->validate();
+        }
     }
     require(!gateway.definition.empty() && text(gateway.definition, 127) && !gateway.cpus.empty() && gateway.cpus.size() <= 32
         && gateway.memory && gateway.memory <= 65536 && gateway.modem && gateway.modem <= 100000

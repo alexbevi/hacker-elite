@@ -20,6 +20,7 @@
  */
 
 #include "game/session_creation.h"
+#include "game/session_files.h"
 #include "game/gateway_locations.h"
 #include "game/session_start_date.h"
 #include "resources/resources.h"
@@ -79,14 +80,7 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     }
     if (land.empty()) throw std::runtime_error("Session mask has no host locations");
     const auto gateway = resolveGatewayLocations(content, profile.gateway.defcon, cancellation)[profile.gateway.index];
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("session-initialize-v2") || selected.declaration.exports.size() != 2)
-        throw std::runtime_error("Session initialization provider requires session-initialize-v2 and initialize/deliver exports");
-    for (const auto name : {"initialize", "deliver"}) {
-        const auto found = selected.declaration.exports.find(name);
-        if (found == selected.declaration.exports.end() || !found->second.arguments.empty() || found->second.result != ScriptKind::Nil)
-            throw std::runtime_error("Session initialization exports must be initialize/deliver() -> nil");
-    }
+    validateSessionInitializer(content);
     SessionState state;
     state.profile = profile;
     Phase phase = Phase::None;
@@ -155,7 +149,7 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
             [&](std::span<const ScriptValue> a)->ScriptValue {
                 require(Phase::Initialize);if(state.findHost(string(a[0])))throw std::runtime_error("Duplicate host address");
                 append(state.hosts,SessionHost{string(a[0]),makeText(a[1]),makeText(a[2]),
-                    {static_cast<int>(positive(a[3],593,true)),static_cast<int>(positive(a[4],314,true))},positive(a[6],2,true),std::get<bool>(a[5])});return {};
+                    {static_cast<int>(positive(a[3],593,true)),static_cast<int>(positive(a[4],314,true))},positive(a[6],2,true),std::get<bool>(a[5]),{}});return {};
             }},
         {"account",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
             require(Phase::Initialize);if(account)throw std::runtime_error("Bank account was already initialized");
@@ -211,6 +205,6 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     state.date=date.date.seconds();random=date.random;
     invoke("deliver",Phase::Deliver);
     stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
-    return state;
+    return prepareRemoteFiles(content, state, cancellation);
 }
 }

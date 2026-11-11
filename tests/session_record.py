@@ -66,7 +66,7 @@ def starting_body(output, profile):
     for mission in state["missions"]:
         for key in ["employer", "description", "details"]:
             mission[key] = text(mission[key])
-    return {"version": 2, "encoding": "UTF-8", "profile": profile, "state": state}
+    return {"version": 3, "encoding": "UTF-8", "profile": profile, "state": state}
 
 
 def custom(root, state_schema=None):
@@ -168,6 +168,9 @@ class SessionRecord(unittest.TestCase):
     def test_legacy_files_convert_without_reinitializing_world(self):
         body = copy.deepcopy(self.body)
         body["version"] = 1
+        body["state"].pop("remote_files_initialized")
+        for host in body["state"]["hosts"]:
+            host.pop("files")
         bank = body["state"]["gateway"].pop("files")
         software = []
         for index, entry in enumerate(bank["entries"]):
@@ -179,6 +182,8 @@ class SessionRecord(unittest.TestCase):
             body["state"]["draft"]["attachment"] = slot
             restored = self.restore(body=body)
             self.assertEqual(restored["gateway"]["files"], self.output["gateway"]["files"])
+            self.assertFalse(restored["remote_files_initialized"])
+            self.assertTrue(all(host["files"] is None for host in restored["hosts"]))
             attachment = restored["draft"]["attachment"]
             self.assertEqual(attachment["title"] if attachment else None, title)
             for field in ["random_state", "date", "messages", "missions", "links", "account"]:
@@ -194,6 +199,16 @@ class SessionRecord(unittest.TestCase):
                          (2, 0, 0, 0))
         self.assertEqual(restored["draft"]["attachment"], custom)
         body["state"]["gateway"]["software"][0]["slot"] = 14
+        self.restore(body=body, error="invalid-fields")
+
+    def test_remote_bank_wire_ownership(self):
+        body = copy.deepcopy(self.body)
+        bank = next(host["files"] for host in body["state"]["hosts"] if host["files"])
+        home = next(host for host in body["state"]["hosts"] if host["address"] == "127.0.0.1")
+        home["files"] = bank
+        self.restore(body=body, error="invalid-fields")
+        body = copy.deepcopy(self.body)
+        body["state"]["remote_files_initialized"] = 1
         self.restore(body=body, error="invalid-fields")
 
     def test_file_bank_wire_integrity(self):
@@ -238,7 +253,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 3, "version"),
+            ("version", 4, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

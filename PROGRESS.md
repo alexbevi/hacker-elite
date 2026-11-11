@@ -128,8 +128,8 @@ the executable's runtime files. Missing data shows a native OK error dialog
 before exiting. T5a automated chapter-one acceptance is complete locally; T5b
 walkthrough/listening remains open. T6a2/T6a3 add authentication/grant publication
 and the C++ Internal Services UserID/menu route. T6b adds the test-machine
-welcome, UserID and native account/menu. T7a2 replaces the gateway inventory with an owned bank and converts old saves;
-next is T7a3 remote-bank initialization/upgrade.
+welcome, UserID and native account/menu. T7a2/T7a3 supply owned gateway/remote banks and one-time older-world file
+upgrades. Next is T7b software purchase.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
@@ -11836,3 +11836,66 @@ pending. L3/L4 and M14 acceptance also remain open; neither plan is closed.
 
 Next: **T7a3 remote-bank initialization/upgrade**, preserving initialized empty
 banks and deleted files without rerunning world initialization or delivery.
+
+### T7a3 remote banks and one-time file initialization, complete locally, 2026-11-11
+
+SessionHost owns an optional bank, with localhost retaining its separate gateway
+authority. Selected session.initialize now exposes initialize_files() -> nil in
+a fresh VM with has_host, remote_bank and remote_file. Lua declares the native
+20-unit test-machine bank and its three full records. C++ prepares/validates a
+copy, protects existing banks and marks initialization only after success. An
+older custom world without that host stays valid and does not gain a computer.
+[Fresh native evidence](docs/evidence/file-banks.md#t7a3-remote-bank-mapping)
+confirms both generator values and Computer::Save/Load's owned DataBank.
+
+Record version 3 saves host banks and remote_files_initialized. Versions 1/2
+decode without rules; session preparation upgrades pending data through only
+the selected file phase. It does not rerun world/date/delivery initialization,
+consume RNG, advance generation or force a save. Existing capacities, sparse
+entries/IDs and empty/deleted banks survive. Custom empty or absent choices stay
+initialized across restore/content changes. Failures/cancellation leave inputs,
+live owners and stored records intact. Normal save persists the prepared state.
+The [pack guide](docs/CONTENT_PACKS.md#remote-banks-and-one-time-file-initialization)
+defines the API and its intentional difference from native initialization.
+
+Base 0.103.0/runtime v103 require session-initialize-v3 and three nil-returning
+exports. Old v2 feature declarations are retired; exact examples/fixtures move
+with the dependency. Nine providers remain; gameplay SHA-256 is
+`e26bad4f870a6e53e68ff46badc3e9f7ba2f6d14284b1a21177201ae199ccba8`.
+
+Checks on Intel macOS/AppleClang 21 with CMake/CTest 3.28.4:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets. `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev --output-on-failure --parallel 4`
+  passes all 151 checks. The initial focused run exposed a fixture that omitted
+  the required explicit return nil; the corrected contract passes. A final
+  session-files-contract run also covers live preparation, failed-provider
+  isolation, normal save/restart and persisted deletion without refill.
+- `cmake --build --preset asan --target session-files-contract session-record-contract session-opening-contract hacker-elite-pack-probe --parallel 2`
+  and `ctest --test-dir build/asan -R '^(session-files-contract|session-record-contract|session-opening-contract)$' --output-on-failure`
+  pass all three with ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. The first opening harness used
+  a stale pack-probe executable; rebuilding that fixture tool resolved its v3
+  feature rejection. No sanitizer validation of the entire UI is claimed.
+- A frozen v102 probe/content/save fixture verifies actual version-2 compatibility.
+  Raw --load remains uninitialized and rule-free. --open upgrades only remote
+  files, preserving all unrelated inspected values and original bytes/timestamps.
+  Synthetic checks cover v1 decoding, missing hosts, existing/deleted/empty banks,
+  custom definitions, ownership/placement failures and cancellation.
+- `cmake --install build/dev` refreshes out/dev. Installed default/custom
+  chapter-one tours pass with both macOS and GOG Windows/Linux resource layouts
+  on Cocoa/Metal with dummy audio. The final installed application/content and
+  gameplay identity match the build/source. These are macOS executions, not
+  Linux or Windows acceptance.
+- Changed JSON/Python/local links, mechanical dependency edits and complete/staged
+  diffs pass. Original source HEAD/status and all 153 captured hashes remain
+  unchanged, as do all 16 captured retail archive sizes/hashes.
+
+T7a's supported file-bank state is complete locally. Remote file-server UI,
+purchases, live file tasks, tracing and chapters 2/3 remain pending. No hosted CI,
+current Linux/GCC or Windows/MSVC execution, Apple Silicon, native runtime,
+physical input or listening comparison ran. T5b's missing CPU-row report and
+L3/L4/M14 acceptance remain open. Neither plan is closed.
+
+Next: **T7b software purchase**, recovering catalogue/pricing and the atomic
+funds/capacity/inventory outcome before implementing its Lua rule and C++ view.

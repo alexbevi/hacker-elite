@@ -144,6 +144,33 @@ class SessionOpening(unittest.TestCase):
         )
         self.assertTrue(recovered["opening"]["recovered"])
 
+    def test_version_two_bank_upgrade_is_readonly_and_uses_only_file_phase(self):
+        body = copy.deepcopy(self.body)
+        body["version"] = 2
+        body["state"].pop("remote_files_initialized")
+        for host in body["state"]["hosts"]:
+            host.pop("files")
+        path = self.profiles / "Agent.state0"
+        path.write_bytes(records.record(body))
+        before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}
+        opened = self.invoke(mask=self.root / "missing", seed="ignored", readonly=True)
+        self.assertTrue(opened["remote_files_initialized"])
+        bank = next(host["files"] for host in opened["hosts"] if host["address"] == "128.185.0.4")
+        self.assertEqual([entry["data"]["title"] for entry in bank["entries"]],
+                         ["Uplink test data", "Random file", "Sample program"])
+        self.assertEqual((opened["date"], opened["random_state"], opened["generation"]),
+                         (body["state"]["date"], body["state"]["random_state"], 1))
+        self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}, before)
+        custom = self.root / "file-upgrade"
+        source = (BASE / "scripts/session_initialize.lua").read_text()
+        source = source.replace("initialize = function()", 'initialize = function() error("must not initialize")')
+        source = source.replace("deliver = function()", 'deliver = function() error("must not deliver")')
+        fixture.pack(custom, source=source)
+        self.invoke(mask=self.root / "missing", seed="ignored", packs=[BASE,custom], readonly=True)
+        source = source.replace("initialize_files = function()", 'initialize_files = function() error("file upgrade failure")')
+        (custom / "scripts/flow.lua").write_text(source)
+        self.invoke(mask=self.root / "missing", packs=[BASE,custom], error="file upgrade failure", readonly=True)
+
     def test_bad_existing_state_never_calls_the_new_session_factory(self):
         raw = bytearray(records.record(self.body))
         raw[-1] ^= 1

@@ -37,9 +37,9 @@ T5a chapter-one automated acceptance is complete locally with the corrected v3
 sender binding and independent sender/subject checks. T5b physical walkthrough/
 listening stays open. T6a1/T6a2 recovery and authentication/permissions now support
 T6a3's C++ Internal Services UserID/menu route. T6b adds test-machine welcome,
-UserID and its selected native account/menu. T7a1 recovers the native file-bank
-and compatibility contract. Next is T7a2 gateway/save/consumer migration, then
-T7a3 remote banks, purchase, cracking, tracing and mission mechanics.
+UserID and its selected native account/menu. T7a1/T7a2/T7a3 now supply native-backed
+gateway/remote banks, saved consumers and one-time older-world upgrades. Next is
+T7b software purchase, then cracking, tracing and mission mechanics.
 The reported missing CPU row still needs installed-window verification: native
 app inventory works, but attaching to the game window timed out twice.
 Chapter-one lesson hints retain their v2 semantics under the v3 sender binding.
@@ -114,13 +114,14 @@ L1d7 through L1d11 complete gateway layout, Hardware, Memory, Status and the Sof
 launcher; L1d12 completes the mail reader and L1d13 completes the composer.
 L1d15 completes the bank menu and L1d16 completes Desktop navigation. L1d17
 completes autosave; L1d18 completes menu music and L1d19 completes click feedback.
-L2a bank terms/account and L2b Links policy/view are complete locally. With T3a2,
-all eight providers are game rules/data. T2b headless chapter-1 progression is
+L2a bank terms/account and L2b Links policy/view are complete locally. All nine
+current providers are game rules/data. T2b headless chapter-1 progression is
 complete locally. T3a1 numeric support and T3a2 Lua CPU policy are also complete;
 T3a3a shared tasks/session dispatch and T3a3b CPU rows and task views are
 complete locally. T3b2 Gateway Yes and Software menu launch are complete locally.
-T4 mission details supply the Mission observation and Close hint. T5 still
-needs its branch and installed walkthrough acceptance. L3 remains queued.
+T4 mission details supply the Mission observation and Close hint. T5a automated
+acceptance is complete; T5b physical/listening acceptance remains open. T6 entry
+and T7a file-bank state are complete locally. L3 remains queued.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

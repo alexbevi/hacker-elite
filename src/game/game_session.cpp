@@ -21,6 +21,7 @@
 
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "game/session_files.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -87,6 +88,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     if (stored) {
         *state = std::move(stored->state);
         original = encodeSessionRecord(*state, content);
+        *state = prepareRemoteFiles(content, *state, cancellation);
     } else {
         if (!makeNew) throw std::logic_error("New session preparation requires a factory");
         *state = makeNew(cancellation);

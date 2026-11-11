@@ -50,7 +50,7 @@ def pack(root, source=None, custom_values=False):
         ]
     }
     manifest["requires"] += [
-        "session-initialize-v2",
+        "session-initialize-v3",
         "gateway-locations-v1",
         "session-start-date-v1",
     ]
@@ -74,7 +74,7 @@ def pack(root, source=None, custom_values=False):
             "script": "scripts/flow.lua",
             "exports": {
                 name: {"function": name, "arguments": [], "result": "nil"}
-                for name in ["initialize", "deliver"]
+                for name in ["initialize", "deliver", "initialize_files"]
             },
             "state_schema": None,
             "limits": {
@@ -421,10 +421,10 @@ class SessionCreation(unittest.TestCase):
                 checkpoint(self.profiles, [BASE, custom])
                 self.invoke(packs=[BASE, custom], error=error)
         (custom / "scripts/flow.lua").write_text(source)
-        manifest["requires"].remove("session-initialize-v2")
+        manifest["requires"].remove("session-initialize-v3")
         write_json(custom / "manifest.json", manifest)
         checkpoint(self.profiles, [BASE, custom])
-        self.invoke(packs=[BASE, custom], error="requires session-initialize-v2")
+        self.invoke(packs=[BASE, custom], error="requires session-initialize-v3")
 
     def test_automatic_seed_is_a_complete_candidate(self):
         state = self.invoke(seed="auto")
@@ -445,7 +445,7 @@ if __name__ == "__main__":
             pack(custom, custom_values=True)
             pack(
                 failing,
-                source='return {initialize=function() host.random(0,59);error("after draw") end,deliver=function()end}',
+                source='return {initialize=function() host.random(0,59);error("after draw") end,deliver=function()end,initialize_files=function()end}',
             )
             subprocess.run(
                 [str(binary), str(DATA), str(BASE), str(custom), str(failing)],

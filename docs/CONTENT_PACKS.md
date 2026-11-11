@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.102.0/runtime v102 has nine game rules/data providers. All mixed/UI
+Base 0.103.0/runtime v103 has nine game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -193,11 +193,11 @@ maps these limits and the C++/Lua owners.
 ## Gateway file-bank contract
 
 T7a2 implements the gateway portion of the [native bank contract](evidence/file-banks.md).
-Base 0.102.0/runtime v102 replace session-initialize-v1 with
-**session-initialize-v2**. Old feature declarations and the old software host are
-rejected; there is no compatibility host or second mutable inventory. Existing
-saved worlds reopen through explicit record conversion, not by rerunning a rule.
-The nine game-rule providers and initialize/deliver() -> nil exports are unchanged.
+T7a3 now requires **session-initialize-v3** under base 0.103.0/runtime v103.
+The old software host and v1/v2 feature declarations are rejected. There is one
+mutable inventory per bank. The existing initializer owns initialize, deliver and
+initialize_files() -> nil; the [file phase](#remote-banks-and-one-time-file-initialization)
+below supplies remote data without rerunning the world initializer.
 
 The selected `org.hackerelite.base:session.initialize` now receives:
 
@@ -234,7 +234,8 @@ Composer menus include duplicate titles in file-entry order. A click searches
 the current bank for its first exact canonical title and copies all metadata.
 No match preserves the preceding attachment.
 
-HESESS01 body **version 2** replaces gateway.software with gateway.files:
+HESESS01 body version 2 introduced gateway.files; current version 3 retains
+that gateway/draft schema and adds remote state below:
 
 ```text
 files = {entries: [null | {id: uint64, data: FileData}],
@@ -259,13 +260,69 @@ slot order because historical native indices were not stored. Missing metadata
 becomes type 2, encryption/compression 0, category 1 for File_Copier/File_Deleter,
 10 for Tutorial and explicitly unknown 0 otherwise. A valid occupied attachment
 slot becomes a copy; unused in-range slots become null. Invalid old fields reject.
-A normal checked save writes version 2. Older engines reject that new format.
+A normal checked save now writes version 3. Older engines reject that new format.
 
-T7a3 still must add selected-content remote-bank initialization/upgrade, preserving
-existing and initialized-empty banks without refilling deleted files or rerunning
-world delivery. No remote bank, authoring operation, purchase, transfer or file
-server is claimed by T7a2. Persistent file state does not close the separate L3
-recurring-gameplay/save/restart gate.
+Persistent file state does not close the separate L3 recurring-gameplay/save/
+restart gate. Purchases, runnable file tools and the remote file server remain
+later tutorial slices.
+
+## Remote banks and one-time file initialization
+
+T7a3 extends the existing selected session.initialize provider, rather than
+introducing a second starting-content rule. session-initialize-v3 requires null
+state_schema and exactly initialize/deliver/initialize_files, each taking no
+arguments and returning one nil value. Update earlier replacement manifests and
+implement initialize_files when moving from v2. No compatibility host or default
+fallback is provided for failed custom content.
+
+A new session runs its existing world/date/delivery phases, then initialize_files
+in a fresh VM. It must not depend on locals from initialize/deliver. This VM has
+only these hosts, with no general world-generation, credential, date or RNG hosts:
+
+| Host | Contract |
+| --- | --- |
+| has_host(address: string) -> boolean | Read canonical host existence in the candidate. No host is created. |
+| remote_bank(address: string, capacity: integer) -> boolean | Known non-gateway host only, capacity 0..65536. Create a missing bank and return true. Return false without changing an existing bank, including an empty or differently sized one. |
+| remote_file(address, title: string, type, size, encrypted, compressed: integer, version: number, software_type, memory_start: integer) -> nil | Add only to a bank created by this invocation. The gateway FileData bounds apply. -1 requests first-fit placement; otherwise memory_start is a nonnegative int32. Placement cannot grow capacity. Missing, existing or invalid bank/placement requests fail the complete candidate. |
+
+Default Lua checks has_host before declaring the test machine's bank. It skips
+a host absent from an older custom world, without recreating a computer or
+rerunning world generation. The default bank has 20 units and three files in
+native order: Uplink test data, Random file and Sample program. Their exact
+metadata and automatic slots 0,6,9 are in [the evidence](evidence/file-banks.md).
+A custom provider uses the same API to choose other definitions, a zero-capacity
+empty bank or no bank at all. These are one-time world definitions, not a live
+file-manipulation or mission API.
+
+HESESS01 body **version 3** adds required state.remote_files_initialized:boolean
+and a required nullable files field on each host. A present bank uses the same
+entries/memory/formatted/next_id schema as gateway.files. Localhost must keep
+files null because its gateway owns that bank. IDs are bank-local, qualified by
+the owning host and session; matching numbers in two banks are not one identity.
+A null remote bank means unmodeled/absent data, not an empty initialized bank.
+
+The engine marks remote_files_initialized only after successful candidate
+validation. True prevents reactivation even when a custom provider deliberately
+left a bank null or empty. False may coexist with existing banks during upgrade;
+the host API protects those banks and permits additions only to missing ones.
+This is engine-owned initialization state, not serialized Lua locals/provider
+state. Translation-only changes do not alter it or gameplay identity.
+
+Version-1/2 records decode structurally with null remote banks and the marker
+false. The codec/storage --load inspector activates no rules and writes nothing.
+GameSession preparation calls only initialize_files for a pending world, before
+publishing it. It preserves RNG/date, generation, profile, account, messages,
+missions and all existing banks, including holes, capacity and deleted/empty
+state. initialize, the date rule and deliver do not run. Failed preparation or
+cancellation leaves live owners and stored records intact. The existing stale-
+snapshot and generation checks still protect publication. No upgrade save is
+forced; normal autosave/explicit save writes version 3.
+
+Once initialized, replacing content does not refill or resize those banks. A
+future content-state migration needs an explicit operation. Required provider
+failures are errors, never reasons to call a default rule. The remote file server,
+remote credentials/logs, file-transfer tasks and randomized placement remain
+separate work. Persistent recurring gameplay and L3 acceptance remain open.
 
 ## Session-owned transient tasks
 
@@ -4079,7 +4136,8 @@ Catalog-only contributions remain compatible. See
 ## Implemented M9a3 session creation
 
 Historical initialization host inventory. [T7a2](#gateway-file-bank-contract)
-replaces software with gateway_file under session-initialize-v2.
+replaces software with gateway_file; T7a3 adds initialize_files under
+session-initialize-v3.
 
 Base 0.20.0/runtime v20 add gateway-locations-v1 and session-initialize-v1. Each
 requires behaviors-v1. Base state schemas are null; locals are transient and the
@@ -4166,8 +4224,9 @@ custom provider never invokes a default initializer or publishes a partial model
 
 ## Implemented M9b1 session records
 
-Historical version-1 codec. [T7a2](#gateway-file-bank-contract) now writes version 2
-and converts version 1 without writes; its field/restore contract takes precedence.
+Historical version-1 codec. [The current file contract](#remote-banks-and-one-time-file-initialization) writes
+version 3, reads versions 1/2 and separates pure decoding from the one-time
+file upgrade during session preparation.
 
 HESESS01 carries the supported SessionState independently of Lua VM instances.
 The root version-1 UTF-8 JSON object has version, encoding, profile and state,

@@ -39,6 +39,7 @@ struct SessionHost {
     WorldPoint location{};
     unsigned display = 0;
     bool listed = false;
+    std::optional<FileBank> files;
 };
 struct SessionCode { std::string address, value; };
 struct SessionGateway {
@@ -73,6 +74,7 @@ struct SessionState {
     std::uint32_t generation = 0, randomSeed = 0, date = 0;
     unsigned speed = 0, age = 0, uplinkRating = 0, neuromancerRating = 0, creditRating = 0;
     bool bootComplete = false, connected = false;
+    bool remoteFilesInitialized = false;
     SessionGateway gateway;
     SessionAccount account;
     std::vector<SessionHost> hosts;

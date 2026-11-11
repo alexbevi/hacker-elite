@@ -25,14 +25,14 @@ def variants(root, base, test_machine=False):
     ]:
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
                                            messages=messages, replaces=list(messages))
-        manifest["dependencies"]["org.hackerelite.base"] = "0.102.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.103.0"
         if any(value["format"] == "icu-mf1" for value in messages.values()):
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "permission-error"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("world-authentication-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.102.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.103.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": behavior}

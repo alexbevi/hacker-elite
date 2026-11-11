@@ -37,9 +37,10 @@ using Json = nlohmann::json;
 constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
 [[noreturn]] void fail(SessionRecordCode code = SessionRecordCode::InvalidFields) { throw SessionRecordError(code); }
 void require(bool condition) { if (!condition) fail(); }
-void fields(const Json &value, std::initializer_list<const char *> keys) {
-    require(value.is_object() && value.size() == keys.size());
+void fields(const Json &value, std::initializer_list<const char *> keys, const char *extra = nullptr) {
+    require(value.is_object() && value.size() == keys.size() + (extra ? 1 : 0));
     for (auto key : keys) require(value.contains(key));
+    if (extra) require(value.contains(extra));
 }
 void rejectNuls(const Json &value) {
     if (value.is_string()) require(value.get_ref<const std::string &>().find('\0') == std::string::npos);
@@ -214,7 +215,8 @@ Json stateJson(const SessionState &state) {
     auto hosts = Json::array(), messages = Json::array(), missions = Json::array();
     for (const auto &host : state.hosts)
         hosts.push_back({{"address", host.address}, {"name", textJson(host.name)}, {"owner", textJson(host.owner)},
-            {"x", host.location.x}, {"y", host.location.y}, {"listed", host.listed}, {"display", host.display}});
+            {"x", host.location.x}, {"y", host.location.y}, {"listed", host.listed}, {"display", host.display},
+            {"files", host.files ? bankJson(*host.files) : Json(nullptr)}});
     for (const auto &message : state.messages)
         messages.push_back({{"id", message.id}, {"date", message.date}, {"to", message.to},
             {"from", textJson(message.from)}, {"subject", textJson(message.subject)}, {"body", textJson(message.body)},
@@ -225,6 +227,7 @@ Json stateJson(const SessionState &state) {
             {"description", textJson(mission.description)}, {"details", textJson(mission.details)},
             {"target", mission.target}, {"data", mission.data}, {"display_file", mission.displayFile}, {"links", mission.links}});
     return {{"generation", state.generation}, {"random_state", state.randomSeed}, {"date", state.date},
+        {"remote_files_initialized", state.remoteFilesInitialized},
         {"boot_complete", state.bootComplete}, {"connected", state.connected}, {"speed", state.speed}, {"age", state.age},
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
         {"gateway", {{"definition", state.gateway.definition}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
@@ -234,11 +237,14 @@ Json stateJson(const SessionState &state) {
         {"messages", std::move(messages)}, {"missions", std::move(missions)},
         {"draft", {{"to", state.draft.to}, {"subject", state.draft.subject}, {"body", state.draft.body}, {"attachment", state.draft.attachment ? fileJson(*state.draft.attachment) : Json(nullptr)}}}};
 }
-SessionState state(const Json &value, OnboardingProfile profile, bool legacy) {
+SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
+    const bool legacy = version == 1;
     fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
-        "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"});
+        "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"},
+        version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
     result.profile = std::move(profile);
+    result.remoteFilesInitialized = version >= 3 && boolean(value.at("remote_files_initialized"));
     result.generation = unsigned32(value.at("generation")); require(result.generation != 0);
     result.randomSeed = unsigned32(value.at("random_state")); result.date = unsigned32(value.at("date"));
     result.bootComplete = boolean(value.at("boot_complete")); result.connected = boolean(value.at("connected"));
@@ -253,10 +259,11 @@ SessionState state(const Json &value, OnboardingProfile profile, bool legacy) {
         legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"});
     result.account = {string(account.at("bank")), unsigned32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan"))};
-    result.hosts = array(value.at("hosts"), [](const Json &item) {
-        fields(item, {"address", "name", "owner", "x", "y", "listed", "display"});
+    result.hosts = array(value.at("hosts"), [&](const Json &item) {
+        fields(item, {"address", "name", "owner", "x", "y", "listed", "display"}, version >= 3 ? "files" : nullptr);
         return SessionHost{string(item.at("address")), text(item.at("name")), text(item.at("owner")),
-            {signed32(item.at("x")), signed32(item.at("y"))}, unsigned32(item.at("display")), boolean(item.at("listed"))};
+            {signed32(item.at("x")), signed32(item.at("y"))}, unsigned32(item.at("display")), boolean(item.at("listed")),
+            version >= 3 && !item.at("files").is_null() ? std::optional(fileBank(item.at("files"))) : std::nullopt};
     });
     result.links = strings(value.at("links")); result.codes = codes(value.at("codes"));
     result.route = strings(value.at("route")); result.savedRoute = strings(value.at("saved_route"));
@@ -299,7 +306,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 2}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 3}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -320,7 +327,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") != 1 && body.at("version") != 2)) fail(SessionRecordCode::Version);
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 3)) fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
         OnboardingProfile profile;
@@ -330,7 +337,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         if (profile.registration != expected.registration || profile.gateway != expected.gateway || profile.stage != expected.stage)
             fail(SessionRecordCode::AgentMismatch);
         supported(profile);
-        auto result = state(body.at("state"), std::move(profile), body.at("version") == 1);
+        auto result = state(body.at("state"), std::move(profile), unsigned32(body.at("version")));
         result.validate(content);
         return result;
     } catch (const SessionRecordError &) { throw; }

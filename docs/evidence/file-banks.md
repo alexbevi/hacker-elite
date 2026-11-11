@@ -1,8 +1,8 @@
 # File banks and the software-list migration
 
 T7a1 recovers the native storage contract. T7a2 implements its gateway model,
-versioned save conversion and current UI consumers as mapped below. Remote banks
-and their selected initialization/upgrade remain T7a3.
+versioned save conversion and current UI consumers as mapped below. T7a3 adds
+persistent remote banks and their selected one-time initialization/upgrade.
 
 ## Reference
 
@@ -204,3 +204,33 @@ restore, native menu order and duplicate selection, custom initialization and
 old-record conversion. Exact runs and remaining native/physical/platform limits
 are recorded in PROGRESS.md. No remote bank or runnable copy/purchase operation
 is implemented by this gateway migration.
+
+## T7a3 remote bank mapping
+
+Fresh exact-program reads retain the reference identity/revision above.
+GenerateUplinkTestMachine 0x0815efb0 again confirms the 20-unit bank and three
+ordinary PutData calls with the recorded full metadata. Computer::Save/Load at
+0x0810a340/0x0810a570 call DataBank serialization for the owned bank at +0xf0.
+Remote persistence is therefore grounded in the computer's real bank, not a
+synthetic file-server list. No Ghidra annotations or native execution occurred.
+
+SessionHost now owns an optional FileBank. Base session.initialize declares the
+native test-machine values through initialize_files and the public has_host,
+remote_bank/remote_file hosts. C++ prepares a checked copy and preserves any
+bank owned before that invocation. This API/upgrade phase is an engine design,
+not a recovered native migration function. It exposes no RNG or UX operations.
+
+Record version 3 persists nullable host banks and remote_files_initialized.
+Versions 1/2 decode as uninitialized without invoking rules. Session preparation
+upgrades only missing bank state through the selected file export, then preserves
+empty/null choices on restart. It does not run initialize/date/deliver, recreate
+missing hosts, consume unrelated RNG or force a save. Existing capacities,
+entries/holes/IDs, deleted files and Formatted history remain intact. The gateway
+is never duplicated in a localhost host bank. Failure/cancellation leaves the
+input, live session and stored records unchanged.
+
+The [pack guide](../CONTENT_PACKS.md#remote-banks-and-one-time-file-initialization)
+defines exact exports/hosts/schema and custom-provider behavior. PROGRESS.md
+records default/custom, persistence, old-save and failure checks. The file server,
+password-breaking/purchase/copy tools, randomized insertion and native runtime/
+physical/listening/platform acceptance remain separate work.

@@ -25,8 +25,8 @@ the goal remains active.
    T6b adds the test-machine welcome, UserID and native account/menu.
    T7a1 recovers file-bank identity/placement/copy/persistence. T7a2 replaces the
    gateway inventory, converts old records and moves existing consumers to the bank.
-   Continue T7a3 remote-bank initialization/upgrade and
-   the remaining tutorial through T13.
+   T7a3 persists remote banks and performs selected one-time upgrades of older
+   worlds. Continue T7b software purchase and the remaining tutorial through T13.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
@@ -56,8 +56,7 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T7a3 remote-bank initialization/upgrade, then the
-remaining gameplay mechanics. Retain the missing
+Next is T7b software purchase, then the remaining gameplay mechanics. Retain the missing
 CPU-row/window-attachment investigation with T5b. T5b physical chapter-one
 acceptance remains open.
 L3 recurring gameplay remains queued. PROGRESS.md records finished

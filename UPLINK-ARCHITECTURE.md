@@ -7809,3 +7809,14 @@ historical indices use the explicit adapter in the
 [file-bank evidence](docs/evidence/file-banks.md#t7a2-standalone-mapping).
 Persisted draft copies extend native Message serialization. Remote banks,
 randomized placement and actual file tasks remain separate work.
+
+## Standalone remote file banks, 2026-11-11
+
+T7a3 persists the computer-owned DataBank recovered through Computer::Save/Load
+0x0810a340/0x0810a570 and supplies native test-machine definitions through selected
+Lua initialize_files. C++ owns checked one-time candidate preparation and storage.
+Record version 3 preserves remote banks and initialization state; versions 1/2
+upgrade during session preparation without rerunning the world or delivery.
+Existing empty/deleted banks remain intact. The
+[evidence](docs/evidence/file-banks.md#t7a3-remote-bank-mapping) distinguishes
+native persistence from the standalone upgrade API and unsupported file tools.

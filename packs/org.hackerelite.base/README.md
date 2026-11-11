@@ -1,16 +1,17 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.102.0`, runtime contract v102, contains nine
+`org.hackerelite.base` version `0.103.0`, runtime contract v103, contains nine
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
 
-Session initialization now requires session-initialize-v2. Its gateway_file host
+Session initialization now requires session-initialize-v3. Its gateway_file host
 supplies canonical title, type, size, encryption/compression, binary32 version,
 category and initial memory position. The engine owns one sparse file bank,
-checked placement and copied draft attachments. Standalone record version 1
-converts without initializing content; normal saves write version 2. Remote
-banks and runnable file operations remain separate work. See
+checked placement and copied draft attachments. Standalone record versions 1/2
+decode without running rules. A separate initialize_files phase declares missing
+remote banks once during session preparation, preserving existing banks and RNG.
+Normal saves write version 3. Runnable file operations remain separate work. See
 [the file contract](../../docs/CONTENT_PACKS.md#gateway-file-bank-contract) and
 provenance/file-banks.json.
 

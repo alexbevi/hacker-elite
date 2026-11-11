@@ -1,0 +1,21 @@
+{
+  "base_version": "0.103.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v103",
+  "behavior": "org.hackerelite.base:session.initialize",
+  "export": "initialize_files",
+  "script": "scripts/session_initialize.lua",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "generation": "WorldGenerator::GenerateUplinkTestMachine 0x0815efb0; capacity 20, three ordered PutData calls.",
+    "persistence": "Computer::Save/Load 0x0810a340/0x0810a570 serialize DataBank at +0xf0."
+  },
+  "mapping": "Selected Lua owns initial remote file metadata; C++ owns host-bank integrity, copied preparation and one-time publication.",
+  "differences": [
+    "Version-3 remote_files_initialized and initialize_files are standalone upgrade contracts, not native migration functions.",
+    "Versions 1/2 decode without rules; session preparation runs only the selected file phase for missing state.",
+    "Existing, deleted, empty and deliberately absent bank state is preserved; unrelated RNG/world initialization/delivery never reruns.",
+    "No remote file server or runnable file operation is introduced."
+  ],
+  "evidence": "docs/evidence/file-banks.md#t7a3-remote-bank-mapping"
+}
