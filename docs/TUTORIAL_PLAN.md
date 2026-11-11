@@ -41,7 +41,8 @@ T8b3 adds the purchased C++ tracker observer. T8b4 verifies installed direct
 targeting and the prescribed three-relay route, caught effects and observer
 independence. T9a1 supplies the recovered memory-order file/free-row projection;
 T9a2a adds the selected firewall query. T9a2b connects the authorized file-server
-page and checked targeting. File Copier and storage remain T9b/T9c.
+page and checked targeting. T9b1 adds the selected File Copier candidate rule and native lifetime/numeric
+recovery. Task/window integration and storage remain T9b2/T9c.
 The reported missing CPU row still needs installed-window verification. A fresh
 LaunchServices launch makes the installed bundle discoverable, but attachment
 to its exact path still times out. Chapter-one hint rendering retains its
@@ -177,7 +178,9 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T9a2: authorized page and selection, complete locally | T9a1 | Present the actual test bank through selected permission checks, native headings/rows/scrolling and catalog text. Preserve native target-by-memory semantics with stable identity/lifetime validation. Recover/split firewall eligibility before enabling targets; copying and mutable log effects remain separate explicit gaps. |
 | T9a2a: selected file-target permission, complete locally | T9a1 | Recover firewall-before-row/target ordering. Extend selected world.security with a read-only permission query; default Lua checks active type-2 systems and custom providers can override it. Phase/error/cancellation/native predicate checks pass. No page or task dispatch is enabled. |
 | T9a2b: authorized page and target dispatch, complete locally | T9a2a | Show the actual authorized bank, native catalog headings/rows/scrollbar and Close. Bind host/session/FileId/memory/task identities and recheck before dispatch. Denial or failed preparation preserves selection. Copying and mutable access logs remain explicit gaps. |
-| T9b: File Copier work | T3a, T9a | Lua drives selected-file copying and CPU-dependent progress through the recovered native phases; C++ owns the task buffer/view and valid handles. Priority controls affect the shared task policy, not a tutorial-specific timer. |
+| T9b: File Copier work, in progress | T3a, T9a | Lua drives selected-file copying and CPU-dependent progress through the recovered native phases; C++ owns the source reference/view and valid handles; native Data is cloned only at destination targeting. Priority controls affect the shared task policy, not a tutorial-specific timer. |
+| T9b1: native File Copier rule, complete locally | T9a | Recover source/phase/work/store order and numeric stores. Selected Lua owns candidate work, phases and semantic outcomes, with default/custom and failure checks. No task/view or file publication is enabled. |
+| T9b2: runnable File Copier and C++ window | T9b1 | Launch installed software through the shared registry; bind a scoped source and advance actual selected Lua work through native visible/hidden/recreated phases. C++ owns captions, progress, movement and conditional last-target reselection. Resolve zero-work progress conversion, source/disconnect lifetime and preflight/cancellation before acceptance. Destination publication remains T9c/T10. |
 | T9c: store the copied file | T7a, T9b | The real copied Data is placed into valid gateway memory through the native targeting/drop path. Full/overlapping/stale placements reject without losing or duplicating data. Tutorial observes the committed file. |
 | T10a: reply with Data | T4, T9c | Mission Reply opens the existing composer with native routing/prefill, and its file picker attaches the actual owned file instead of software-title/slot metadata alone. Preserve UTF-8 input and catalog authority. |
 | T10b: send and evaluate | T10a | A validated mail dispatch reaches the selected Lua test-mission evaluator. Matching, completion, rating/reward and resulting mail are recovered from the actual handlers and committed once. Wrong recipient/data, duplicate send, provider failure and save retry cannot create partial or repeated rewards. |
@@ -228,10 +231,12 @@ Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
 skills. T5a's automated mail/mission branches pass; retain T5b's installed
 physical walkthrough/listening and missing CPU-row investigation. Continue
-T9b from the authorized file server, playable Password Breaker, shared live
-security owner and purchased Trace Tracker. T8b4's installed direct/prescribed-route
+T9b2 from the selected File Copier rule and authorized file server, playable
+Password Breaker, shared live security owner and purchased Trace Tracker. T8b4's installed direct/prescribed-route
 checks pass locally, and T9a now supplies the authorized file server. Recover
-File Copier phases before implementing its selected Lua rule and C++ task/view.
+the remaining File Copier presentation details before implementing its C++
+task/view around the selected Lua rule. Preserve the source until destination
+targeting; do not create an early downloaded snapshot.
 Preserve the strict game-date schedule, terminal variance draws and binary80
 account-delay arithmetic; the tracker must not own or advance tracing. The test machine uses action 1,
 not a tutorial exemption. Keep code discovery separate from Proceed authentication

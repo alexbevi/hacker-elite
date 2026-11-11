@@ -121,7 +121,7 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. T7a2 supplies sparse file order and owned persisted draft copies; sending, transfer and native runtime comparison remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All eleven providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
+| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All thirteen providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
@@ -141,7 +141,8 @@ publication. T8b3 adds the purchased C++ tracker observer. T8b4 verifies install
 direct/prescribed-route tracing and caught/save effects. T9a1 supplies native
 file/free-row projection. T9a2a adds selected read-only firewall permission;
 T9a2b now supplies the authorized page and checked target dispatch.
-File Copier/storage and mission submission are next.
+T9b1 supplies the selected File Copier phase/work rule and native recovery.
+T9b2 task/window integration, T9c placement and T10 mission submission follow.
 The reported missing CPU row remains with T5b. The registered installed bundle
 is now discoverable, but exact-path window attachment still times out.
 
@@ -12930,3 +12931,50 @@ T9a is complete locally for the supported test bank and checked target path.
 Next: T9b File Copier recovery, selected Lua work and the shared C++ task/view,
 then T9c placement and mission submission. T5b's missing Tutorial CPU row and
 physical/listening check, chapters 2/3, L3/L4/M14 and both full plans remain open.
+
+## T9b1 File Copier phase/work rule, 2026-11-11
+
+Added the selected tasks.file-copier candidate rule through ContentSet::activate.
+Lua owns bandwidth-capped required work, visible-only phase transitions and
+source/disconnect/store/attachment outcomes. C++ supplies bounded facts and
+validates event-specific hosts, source bindings and effect capabilities before
+returning a candidate. This slice cannot change a bank or launch a task.
+
+[Native recovery](docs/evidence/file-copier.md) proves source-slot retention and
+late metadata cloning at destination targeting. It also records view recreation,
+conditional last-target selection and the numeric instruction sequence. A
+non-popping binary32 store leaves the live binary80 ratio intact; the rule keeps
+that value. Required work may be zero and still consumes the first positive unit.
+Exact zero-denominator progress conversion/rendering remains with T9b2.
+
+- Developer build/install and twelve focused CTests pass in 45.50 seconds,
+  covering copier/file-server, security, password tasks, CPU/registry, market,
+  gameplay selection, records and Tutorial replay. After adding target-capability
+  cases, the final copier contract passes again in 7.16 seconds. ASAN/UBSAN with
+  leak detection disabled passes that contract in 15.96 seconds.
+- The same driver passes against installed base content and the installed fast
+  copy example. It checks 288 independent rational work vectors, including the
+  7/3 case that distinguishes retained binary80 from a prematurely rounded ratio,
+  zero/partial/huge work, hidden phases, source/disconnect order, delayed reset,
+  default/custom results, cancellation, budgets and rejected provider outcomes.
+  Errors discard candidates, retire the provider and never fall back to default.
+- Installed asset-free Cocoa/Metal lifecycle and the existing bounced-tracker
+  regression pass on Intel macOS with dummy audio. These runs do not exercise a
+  File Copier window or real file copying. Linux/Windows OS execution, hosted CI,
+  physical input, listening and native raster/runtime parity remain unverified.
+- Base 0.111.0/runtime v111 add file-copier-v1 and thirteen selected game providers.
+  Ten replacement examples install with matching exact pins. Body 6 and catalogs
+  are unchanged. Installed gameplay digest is
+  2819feef023d902dd3ea9d3b8e58abc58a9d93c12763b106741a78f2c0a786eb.
+  Frozen v105..v110 load/open results and profile bytes/timestamps are unchanged;
+  the existing pre-v108 zero-counter upgrade remains the only expected delta.
+- Source HEAD/status/153 path hashes and sixteen retail archives remain unchanged.
+  Native project/program/hash/revision were checked read-only. CI adds the
+  installed copier driver; configured jobs have not run. Ruff, manifest JSON,
+  CI YAML/embedded Python, Markdown links and staged whitespace checks pass.
+  All 69 existing fixture/example diffs contain only current version-pin updates.
+  No retail data or personal profile is tracked.
+
+T9b1 is complete locally. Next: resolve the reported missing Tutorial CPU row,
+then T9b2's session-owned task and C++ window, followed by placement and mission
+effects. T5b physical/listening, chapters 2/3, L3/L4/M14 and both plans stay open.

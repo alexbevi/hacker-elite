@@ -1209,3 +1209,12 @@ and existing standalone text/control/session mechanisms. No source subsystem,
 retail data or personal profile is imported. The original checkout and captured
 inventory remain unchanged. Copy work, placement and mission effects stay in
 the remaining tutorial queue.
+
+### T9b1 File Copier rule, 2026-11-11
+
+FileCopierRule, the default/fast-copy Lua providers and checks are authored from
+[fresh native copy recovery](evidence/file-copier.md), including disassembly for
+numeric stores and the SetTarget tail-call arguments. No source implementation,
+retail bytes or personal saves are imported. The fixed source inventory is
+unchanged. This candidate-only API does not implement a runnable task or early
+copy buffer; session/view and late destination publication remain T9b2/T9c.

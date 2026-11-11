@@ -8035,3 +8035,16 @@ handlers; Password Breaker returns before work for this type. C++ keeps typed
 lifetimes rather than native object pointers. Sixteen remote.files catalogs
 localize presentation without changing v110/body-6 gameplay identity. Remote
 access logs, File Copier/storage and mission effects remain unsupported.
+
+## File Copier native/candidate mapping, 2026-11-11
+
+[T9b1 evidence](docs/evidence/file-copier.md) recovers FileCopier source references,
+phases, work/bandwidth arithmetic, visible-only progress, last-target selection,
+late metadata cloning and view recreation. Disassembly proves the retained
+binary80 ratio after a non-popping binary32 store and MoveTo tail-call arguments.
+Required zero retains its first-unit counter behavior; exact zero-denominator
+progress conversion/raster remains C++ presentation work. Selected tasks.file-copier
+under file-copier-v1/base/runtime v111 owns pure game candidates. C++ validates
+facts and effect capabilities, with no bank mutation or runnable task yet.
+Body 6 is unchanged; the new provider raises the count to thirteen. T9b2 task/view
+and T9c/T10 store/attachment publication remain pending, along with L3 acceptance.

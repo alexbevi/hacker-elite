@@ -292,7 +292,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v3" && feature != "session-clock-v1" && feature != "bank-loan-terms-v1" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v1" && feature != "world-security-v4" && feature != "world-authentication-v2" && feature != "tutorial-progression-v3" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
+        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v3" && feature != "session-clock-v1" && feature != "bank-loan-terms-v1" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v1" && feature != "file-copier-v1" && feature != "world-security-v4" && feature != "world-authentication-v2" && feature != "tutorial-progression-v3" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
@@ -304,6 +304,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("bank-loan-terms-v1") && !gameplay) fail(context, "bank-loan-terms-v1 requires behaviors-v1");
     if (features.contains("world-authentication-v2") && !gameplay) fail(context, "world-authentication-v2 requires behaviors-v1");
     if (features.contains("world-security-v4") && !gameplay) fail(context, "world-security-v4 requires behaviors-v1");
+    if (features.contains("file-copier-v1") && !gameplay) fail(context, "file-copier-v1 requires behaviors-v1");
     if (features.contains("password-breaker-v1") && !gameplay) fail(context, "password-breaker-v1 requires behaviors-v1");
     if (features.contains("software-market-v1") && !gameplay) fail(context, "software-market-v1 requires behaviors-v1");
     if (features.contains("world-link-policy-v1") && !gameplay) fail(context, "world-link-policy-v1 requires behaviors-v1");

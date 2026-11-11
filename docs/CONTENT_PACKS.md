@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.110.0/runtime v110 declares twelve game rules/data providers. All mixed/UI
+Base 0.111.0/runtime v111 declares thirteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -49,12 +49,78 @@ Raw guesses are not captions; the view projects whole graphemes.
 Tracing, password-only screens and mutable account banks remain later work.
 This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 
+## File Copier rule
+
+T9b1 implements org.hackerelite.base:tasks.file-copier under file-copier-v1,
+behaviors-v1 and null state_schema in base 0.111.0/runtime v111. The selected
+[FileCopierRule](../src/game/file_copier.h) activates through ContentSet::activate;
+default and replacement providers use the same context and candidate validator.
+[Native evidence](evidence/file-copier.md) supplies the default phases and numeric
+stores. This is a rule API; actual task/window/target publication remains T9b2/T9c.
+
+```text
+evaluate(event: string, phase, required, completed: integer) -> nil
+host.publish(phase, required, completed: integer, action: string) -> nil
+```
+
+Events are target and tick. Phases are 0 selecting source, 1 downloading,
+2 awaiting destination and 3 stored. Counts are nonnegative signed-32 integers;
+completed is at most max(required, 1), preserving the native zero-work case.
+Without a source binding, state must be phase/counts 0. A bound source may be
+unavailable; a remote/available source must also be bound. C++ owns those facts
+and rejects invalid caller extents before invoking the provider.
+
+| Read-only host | Scope and contract |
+| --- | --- |
+| source_bound(), source_remote(), source_available() -> boolean | Either event. A scoped reference exists, came from a remote file-server target, or still resolves to the intended source. No pointer or FileId is exposed. |
+| target_kind() -> string | target only; other, bank or message. Native object IDs do not become a script ABI. |
+| target_available() -> boolean; target_size() -> integer | target only; an actual file at the candidate bank interval, with size 0..65536 from the supported FileBank model. Free memory is not a file. |
+| placement_free() -> boolean | target only; C++ has validated the requested/automatic destination for the current source metadata. This is not publication authority. |
+| modem(), bandwidth_limit() -> integer | target only; installed modem 1..100000 and positive signed-32 definition cap. Default Lua takes their minimum. |
+| units() -> integer; visible(), connected() -> boolean | tick only; nonnegative signed-32 CPU work and observed view/connection facts. The rule cannot change visibility or navigate. |
+
+Target evaluation alone enables the existing bounded extended-math hosts and
+binary32 store. Handles expire at return. Default Lua stores size as binary32,
+divides by effective bandwidth in binary80, multiplies the live ratio by 45 and
+truncates to required work. A non-popping native ratio store does not round that
+live value. Required zero remains zero; its first positive download work unit
+sets completed to 1 and phase to 2. C++ progress rendering must separately recover
+the native divide-by-zero conversion rather than invent a minimum duration.
+
+Exactly one publish is required, returning nil within 1,000,000 instructions,
+8 MiB heap and 32,768 host calls. Actions are none, bind-source, store, attach,
+clear-source or retire. Bind requires a real bank file. Store requires a bound,
+available source, bank target and valid placement; attach requires that source
+and a message target. Clear releases the source and must publish unbound state.
+These are candidate requests, not successful file writes. The C++ session must
+recheck source/destination identities and publish the file plus rule state once.
+Missing/duplicate results, invalid state/action, forbidden hosts, wrong types,
+budget errors, cancellation or a late script error retire the provider without
+fallback or partial publication. Diagnostics omit provider error text.
+
+The default preserves one phase transition per Tick, visible-only work,
+source/remote checks before the phase-1 units gate, phase-2 connection-only checks,
+and next-visible-Tick reset after placement. A ready copy rereads/clones its source
+at destination targeting; it does not own a downloaded snapshot. Copying preserves
+metadata, with no encryption/compression/version work multiplier. Native
+last-target reselection, movement, captions and progress colors remain C++ UX.
+No filename, UI control, clock, RNG, arbitrary file or navigation host is exposed.
+
+[The fast-copy example](../examples/packs/org.example.file-copier/README.md) halves
+required work and uses a minimum of one. That is a deliberate custom difference;
+its other phases/outcomes match the default. Script overrides cannot bypass the
+validated C++ effect capabilities. The API has no display/narrative keys or UI
+catalog changes in this slice. Thirteen providers are game rules/data; body 6
+and saved fields stay unchanged. Transient task counters/source references are
+not serialized Lua locals. This candidate rule does not close L3 recurring
+world-rule/save/restart acceptance or the full tutorial.
+
 ## Security rule
 
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v4 under base 0.110.0/runtime v110, with null state_schema.
+world-security-v4 under current base 0.111.0/runtime v111, with null state_schema.
 T9a2a adds the read-only file-target permission export to this existing provider.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
 through ContentSet::activate. T8b2b adds session ownership, prepared publication
@@ -151,9 +217,10 @@ target dispatch and the localized denial dialog. No Lua UI host is introduced.
 T9a2b connects this query to the C++ file-server page and checked target handoff.
 
 Base 0.110.0/runtime v110 retire world-security-v3. Replacements must declare the
-new feature and all five exports; update their exact base dependency to 0.110.0.
-Examples and public fixtures use that contract. The provider count stays twelve
-and state_schema stays null. Body 6 and saved fields do not change; older
+new feature and all five exports. Current examples pin base 0.111.0; that release
+adds File Copier without changing the security API. The v110 checkpoint had
+twelve providers. Security state_schema stays null. Body 6 and saved fields
+do not change; older
 standalone saves reopen under the active rules without inspection writes.
 [The evidence](evidence/file-server.md#t9a2a-selected-file-target-permission)
 records the native predicate and its limits. This stateless query does not close

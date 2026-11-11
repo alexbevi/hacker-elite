@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "file-copier-v1"
+  ],
+  "id": "org.example.file-copier",
+  "version": "1.0.0",
+  "title": "Fast file copies",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "org.hackerelite.base": "0.111.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "copier": {
+      "script": "scripts/file_copier.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 32768
+      },
+      "state_schema": null
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:tasks.file-copier": "copier"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Authored replacement example; docs/evidence/file-copier.md records the native default."
+  }
+}

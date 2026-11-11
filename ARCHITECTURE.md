@@ -34,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.110.0/runtime v110. All twelve declared behaviors are game rules/data. Desktop
+base 0.111.0/runtime v111. All thirteen declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -329,6 +329,21 @@ Sixteen remote.files catalog entries cover labels/templates and native filename
 aliases. Runtime/base v110, twelve providers, gameplay identity and body 6 stay
 unchanged. [The pack guide](docs/CONTENT_PACKS.md#authorized-remote-file-server)
 records clipping, aliases and the deliberate typed-pointer adaptation.
+
+T9b1 adds [FileCopierRule](src/game/file_copier.h), a selected pure candidate
+rule for native copy phases, required/completed work and semantic source/store/
+attach/reset/retire outcomes. Lua owns the bandwidth cap, work arithmetic and
+state decisions. C++ validates bounded facts, scoped host use and effect
+capabilities; the rule cannot publish a bank. Native copying retains a source
+reference until destination targeting, when Data is cloned. A task must not
+replace that with an early downloaded snapshot. Task/view integration remains
+T9b2, followed by T9c placement and T10 mail effects. Native hidden-task,
+last-target and zero-work progress presentation need their C++ mapping there.
+[The contract](docs/CONTENT_PACKS.md#file-copier-rule) and
+[evidence](docs/evidence/file-copier.md) separate these responsibilities.
+Base 0.111.0/runtime v111 add file-copier-v1, with thirteen providers and a fast
+copy replacement example. Body 6, catalogs and transient save/load policy stay
+unchanged. This does not add a runnable File Copier or satisfy L3.
 
 Selected session.initialize now requires session-initialize-v3 and declares full
 initial values through gateway_file. C++ owns checked storage/publication; Lua

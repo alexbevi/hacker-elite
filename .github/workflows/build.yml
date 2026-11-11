@@ -349,6 +349,10 @@ jobs:
           breaker_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "password_breaker.py"
           breaker_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.password-breaker"
           subprocess.run([sys.executable, str(breaker_checks), str(breaker_contract), str(icu_data), str(base_pack), "--example", str(breaker_example)], check=True, timeout=180)
+          copier_contract = contract_dir / ("file-copier-contract.exe" if os.name == "nt" else "file-copier-contract")
+          copier_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_copier.py"
+          copier_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.file-copier"
+          subprocess.run([sys.executable, str(copier_checks), str(copier_contract), str(icu_data), str(base_pack), "--example", str(copier_example)], check=True, timeout=180)
           registry_contract = contract_dir / ("task-registry-contract.exe" if os.name == "nt" else "task-registry-contract")
           registry_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_registry.py"
           examples = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs"

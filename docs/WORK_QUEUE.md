@@ -42,7 +42,8 @@ the goal remains active.
    independence. T9a1 adds the native memory-order file/free-row projection.
    T9a2a adds the selected read-only firewall query.
    T9a2b adds the authorized file server and checked target publication.
-   Continue T9b's File Copier and the remaining tutorial through T13.
+   T9b1 recovers File Copier and supplies selected work/phase candidates.
+   Continue T9b2's shared task/window and the remaining tutorial through T13.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -74,7 +75,9 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T9b's native File Copier rule, task and view, followed by T9c storage.
+Next is T9b2's native File Copier task/window around the selected T9b1 rule,
+followed by T9c storage. Preserve native late cloning and resolve zero-work
+progress conversion in the C++ view.
 T8a's playable Password Breaker and T8b1's native recovery are complete locally.
 The tracker is an observer; it must not supply the trace timer. File/mission
 mechanics follow tracing.

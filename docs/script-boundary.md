@@ -63,6 +63,11 @@ security rule with file-target permission under base/runtime v110; C++ owns
 target identity, lifetime and presentation. T9a2b connects the C++ file-server
 page and checked target command to that permission, without a Lua UI API. File
 Copier and non-test legal effects remain pending.
+T9b1 adds the thirteenth provider, the selected File Copier work/phase rule under
+base/runtime v111. Source/target facts and candidate capabilities are C++ checks;
+Lua owns required work, phases and outcomes. Actual task/view/publication remain
+T9b2/T9c. The native source reference is retained until placement; an early cloned
+buffer would change its lifetime contract. No Lua UX host is added.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

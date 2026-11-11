@@ -759,3 +759,11 @@ installed tours pass on macOS; configured CI and physical/native raster results
 remain separate. Base/runtime v110, twelve providers and body 6 are unchanged.
 T9b File Copier, T9c placement and mission effects remain next; remote access
 logs, the missing Tutorial CPU row, T5b/L3/L4/M14 and both full plans stay open.
+
+T9b1 adds the selected File Copier phase/work candidate rule, with default/fast
+providers through the same API. [Native recovery](evidence/file-copier.md) proves
+late source cloning, visible-only progress and numeric stores. Base/runtime v111
+add file-copier-v1 and a thirteenth game provider; body 6/catalogs are unchanged.
+No actual task or file publication is enabled. T9b2 must connect the C++ owner/view,
+including zero-work progress rendering, before T9c placement and T10 mail effects.
+The remaining migration/tutorial, physical/listening and platform gates stay open.

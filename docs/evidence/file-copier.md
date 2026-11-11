@@ -1,0 +1,129 @@
+# File Copier
+
+## Native reference
+
+Read-only recovery uses /Users/alex/Uplink.gpr and exact /Linux/uplink.bin.x86,
+x86:LE:32:default/gcc, base 0x08048000, 6,710 analyzed functions and saved revision
+1792877132011:770c9b27:3, unsaved false. Imported/disk SHA-256 is
+ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
+Manager status/instances/doctor and exact MCP project/metadata/options identify
+the reference. Doctor retains the known basename/path mismatch. No annotations
+or original executable execution were performed.
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| FileCopier constructor / GetState | 0x080c2210 / 0x080c07d0 | Null source, memory index -1, phase/counters/remote flag zero; GetState returns phase. |
+| FileCopier::SetTarget | 0x080c1be0 | Phase 0 binds a real bank file and computes required work. Phase 2 rereads and clones the source before testing the destination. |
+| FileCopier::Tick | 0x080c1350 | Visible-only phase transitions, CPU-unit work and remote disconnect/source checks. |
+| FileCopier::CreateInterface / RemoveInterface | 0x080c0d30 / 0x080c0b10 | Create/remove four owned controls. Recreation does not reset game counters but initializes captions and width. |
+| FileCopier::IsInterfaceVisible / ShowInterface | 0x080c0860 / 0x080c08f0 | Border registration determines visibility; Show raises controls. |
+| FileCopier::BorderClick / CloseClick | 0x080c1670 / 0x080c16d0 | Select this PID / remove this task. |
+| FileCopier::MoveTo | 0x080c1eb0 | Move all four controls with fixed offsets and raise them. |
+| FileCopier::ProgressDraw / BorderDraw | 0x080c1710 / 0x080c18d0 | Width-dependent progress color and native normal/hover/pressed border palettes. |
+| FileCopier_ReSetTargetProgram | 0x080c10b0 | Reselect only when this PID is the last completed target and no task is currently selected; remove returned animation IDs for its controls first. |
+| TaskManager::SetTargetProgram / IsTargetProgramLast | 0x080dba10 / 0x080dba30 | Explicit selection clears the target-completed flag. Last-target eligibility also requires selected PID -1 and matching last PID. |
+| TaskManager::SetProgramTarget / Update / RunSoftware | 0x080dbce0 / 0x080dbbf0 / 0x080dbd50 | Forward target, remember/deselect; schedule and move following tasks; construct/version/register/select the installed tool. File Copier's launch branch enables follow-mouse. |
+| DataBank::GetData / Gateway::GetBandwidth | 0x08112640 / 0x08113700 | Resolve a memory slot through the sparse file array; use min(installed modem, definition bandwidth). |
+| Data copy constructor | 0x08112060 | Clone the metadata object when placing/attaching. There is no retail file-payload buffer in this model. |
+
+Fields at +0x1c/+0x20 are source bank/memory index; +0x24 is phase; +0x28 is
+remote-origin byte; +0x2c/+0x30 are required/completed work. Source references are
+not a downloaded snapshot. The native remote flag comes from fileserverscreen
+in the target control ID, not a translated filename.
+
+## Phases and order
+
+- Phase 0, selecting source: a bank target of object type 0x16 binds only if
+  GetData(memory index) returns a file. Free/other targets leave the source
+  unchanged. Binding resets work but leaves phase 0 until the next visible Tick.
+  SetTarget tail-calls MoveTo(target button x, y, 1000); the decompiler misses its
+  arguments, which are confirmed at 0x080c1d67..0x080c1d8e.
+- The first visible Tick with a bound source changes 0 to 1 and requests immediate
+  Downloading... text. It consumes no supplied work units and does not yet test
+  connection/data availability. A phase-0 task without a source only tries the
+  conditional C++ reselection helper.
+- Phase 1, downloading: check remote IsConnected, then source GetData, before
+  checking units. Either missing condition removes the task. Nonpositive units
+  return. Positive units increment the completed counter, update width and stop
+  at the first completed >= required. Phase becomes 2 and Select memory slot
+  is revealed through the default caption duration. Excess units are discarded.
+- Phase 2, awaiting destination: Tick checks only the remote connection. It does
+  not reread the source file until SetTarget. The last-target helper may reselect
+  the tool. A remote copy observes any live connection; native code does not
+  require the original target address or authentication grant to remain current.
+- A phase-2 target first resolves the original source slot. If absent, remove
+  the task even when the destination type is wrong. Otherwise clone Data. A bank
+  target uses requested placement, or first-fit when index is -1; native placement
+  result 0 publishes the clone and sets phase 3. Message type 0x03 attaches the
+  clone and sets phase 3. Other/occupied targets retain phase 2. Native rejected
+  paths leak that temporary clone; C++ must use RAII instead.
+- Phase 3, stored: the next visible Tick clears source/index, counters and remote
+  flag, resets width to 120, reveals Select source and tries conditional reselection.
+  Hidden Tick returns before every phase, including disconnect detection/reset.
+
+There is no encryption/compression/version multiplier in the recovered work
+path. Copying preserves metadata. Close removes the task; shared TaskManager
+save/load drops transient tasks rather than serializing source pointers/counters.
+No copier-specific sound request occurs in these methods.
+
+## Numeric stores
+
+SetTarget at 0x080c1cec first FILDs size and FSTPs it to binary32. Bandwidth is
+loaded as an exact signed integer. FDIVR computes stored-size / bandwidth in the
+live x87 stack. FST at 0x080c1d26 stores a binary32 copy without popping it; FMUL
+uses the retained binary80 ratio and the binary32 constant 45 at 0x081a2774.
+FLDCW/FISTP at 0x080c1d2f..0x080c1d35 truncates toward zero into required work.
+Do not round the live ratio through that non-popping store.
+
+Tick increments at 0x080c151f. Width calculation at 0x080c14d0..0x080c14fd loads
+both counters as integers, divides in binary80, multiplies by binary32 120 from
+0x081a2084 and truncates to signed 32 bits. A required count of zero still executes
+one positive work unit and its completion comparison. Its width calculation
+then divides by zero. Counter behavior is implemented; exact nonfinite conversion,
+FP exception mode and zero-work raster behavior must be resolved in T9b2's C++
+presentation work. No invented minimum duration is imposed on the default rule.
+
+The integer-loop result for supported counters is capped at max(required, 1).
+A constant-time Lua update produces the same final counters/phase; native dirty
+requests inside the loop do not draw intermediate frames. Public checks compare
+288 input combinations with an independent rational binary32/binary80 model,
+plus zero/partial/huge work and one-phase-per-Tick boundaries.
+
+## Presentation mapping for T9b2
+
+The icon is 265,432,20x15, using software/cpy.tif and tooltip File Copier. Border
+is 285,432,120x15. Progress is 285,433,120x13, initially Select source, with tooltip
+Shows the fraction of the download already completed. Close is 405,433,13x13,
+using close/close_h/close_c.tif and Close the FileCopier (and stop downloading).
+MoveTo uses icon origin, border/progress x+20, progress/close y+1, close x+140.
+Progress text begins x+5, baseline y+3+h/2, small font 5, without a control scissor.
+Its color derives from binary32 width/100, doubled on hover, with green=1.5-value,
+blue=value and alpha 0.6. Border alpha is 0.85; pressed takes precedence over hover.
+
+CreateInterface recreates width 120 and Select source even during a live transfer.
+Phase-1 Tick updates width without replaying the phase-0 Downloading caption;
+phase-2 Tick does not restore its ready caption. Preserve these separate C++ view
+states rather than deriving every frame's label from the game phase. Captions,
+movement, follow/last-target bookkeeping and progress rendering belong in C++,
+with a future file-copier.ui catalog family. They are not new Lua UX hosts.
+
+## Selected rule implemented in T9b1
+
+[FileCopierRule](../../src/game/file_copier.h) activates
+org.hackerelite.base:tasks.file-copier through ContentSet::activate, requiring
+file-copier-v1 under base 0.111.0/runtime v111. evaluate(event, phase, required,
+completed) consumes bounded read-only source/target/work facts and publishes one
+candidate state plus none/bind-source/store/attach/clear-source/retire. Default
+Lua owns work calculation, phase decisions and outcomes. C++ validates facts,
+source-binding/state extents, effect capabilities, budgets, types and lifetime.
+Only target evaluation has scratch extended-math/binary32-store hosts. No rule
+can read filenames, control IDs, clocks, RNG, UI controls or arbitrary world files.
+
+[The API](../CONTENT_PACKS.md#file-copier-rule) defines the engine-created extension
+point; Ghidra supplies its default behavior, not the meaning of the modding API.
+The fast-copy example halves work and uses a minimum of one, deliberately changing
+the default zero-count case. Candidate requests do not publish files or attach
+mail. Actual task/source references, C++ view and destination publication remain
+T9b2/T9c/T10. This slice adds no launch capability, UI catalog or save field;
+state_schema is null and transient rule counters are not serialized Lua locals.
+It does not establish L3 recurring-gameplay/save/restart acceptance.
