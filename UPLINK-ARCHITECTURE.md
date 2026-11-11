@@ -7951,3 +7951,12 @@ relay-revocation disassembly and the supported generators' default security.
 Selected Lua security rules and C++ session/view integration remain T8b2 onward.
 No runtime, retail execution, native raster/audio or other-binary parity is
 claimed by this recovery.
+
+## Selected security candidate mapping, 2026-11-11
+
+[T8b2a](docs/evidence/connection-tracing.md#t8b2a-selected-security-candidates)
+maps native host data, scan/trace transitions, account delays and variance to
+world_security.lua. WorldSecurity activates that selected provider and validates
+copied context/state/RNG candidates. The practice pack changes first-hop timing
+and RNG use without another C++ rule. Runtime/base v107 expose the candidate API;
+live session dispatch, durable caught effects and Trace Tracker remain pending.

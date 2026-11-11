@@ -226,14 +226,15 @@ Do not reuse the Password Breaker body-selection or title-drag behavior here.
 
 ## Standalone mapping and remaining work
 
-Proposed stable rule ID is `org.hackerelite.base:world.security`, selected through
+T8b2a's rule ID is `org.hackerelite.base:world.security`, selected through
 ContentSet::activate for both defaults and replacements. Lua owns host security
 data, trace-start eligibility, scan/trace scheduling, delay/RNG order and caught
 outcomes. C++ owns scoped connection/account snapshots, game-date dispatch,
 portable arithmetic, validation and atomic publication. No tutorial-only timer
 or hidden default-provider fallback is permitted. Export/host signatures and
-state schemas must be defined and versioned in T8b2, not inferred from function
-addresses or added as undocumented globals.
+state schemas must be explicit, not inferred from function addresses or added
+as undocumented globals. The candidate API is defined below; session and saved
+consequence ownership remain T8b2b/c.
 
 Validated relay account facts must come from the existing selected account
 authority, including credential validity. Do not copy a second account table
@@ -264,5 +265,26 @@ cracking/trace RNG order, monitor phases, prepared-disconnect failures and owner
 replacement. Default and custom rules need separate assertions. Tracker
 launch/hide/recreate/close/mute, localization and installed chapter-two routes
 follow. Physical/audio, other-platform and native raster comparisons remain
-unverified. This evidence adds no runtime API, catalog, save format or gameplay
-identity change.
+unverified. The T8b1 recovery itself changed no runtime contract.
+
+## T8b2a selected security candidates
+
+[WorldSecurity](../../src/game/world_security.h) now activates the selected
+world.security provider, requiring world-security-v1. Lua describes the native
+host subset, computes account delays through existing binary80 hosts, and owns
+trace/monitor transitions, sweep timing, nominal estimates and copied RNG order.
+The caller supplies validated account-security facts; no account definitions or
+credentials are copied into this rule. Unknown hosts explicitly return unavailable.
+
+The C++ owner validates bounded descriptions/state and returns one candidate.
+Its monitor snapshot compacts the native one-flag scan into a flagged index.
+Provider failure/cancellation publishes nothing, retires the instance and never
+falls back. Module/description/evaluation hosts are phase-scoped. See
+[the public contract](../CONTENT_PACKS.md#security-rule) for signatures and ranges.
+
+Base 0.107.0/runtime v107 add the provider/host contract; catalogs and record
+version 5 remain unchanged. The practice provider deliberately waits 90 seconds
+before every hop and consumes no RNG. Neither candidate evaluator executes a
+live disconnect, persists counters, applies legal effects or satisfies L3.
+Those consequences and session authority remain T8b2b/c, followed by the C++
+tracker and installed route acceptance. PROGRESS.md records executed checks.

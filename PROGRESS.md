@@ -12495,3 +12495,64 @@ save identity changes. Next is **T8b2 selected shared security/trace execution
 and session state**, including default/custom checks independent of a tracker.
 T8b, T5b's missing Tutorial CPU row/physical acceptance, chapters 2/3, L3/L4 and
 M14 remain open. Neither plan is closed or removed.
+
+### T8b2a selected security candidates, complete locally, 2026-11-11
+
+WorldSecurity activates the selected world.security provider through the public
+world-security-v1 API. Default Lua describes the recovered host subset and owns
+trace eligibility, strict sweep/scan/hop timing, binary80 account delays,
+variance/RNG order, nominal estimates and the caught signal. C++ validates
+captured context and one state/RNG candidate; no caller or live world changes
+on discard or failure. The monitor snapshot retains the native single flagged
+system as an index. [The contract](docs/CONTENT_PACKS.md#security-rule) records
+inputs, host phases, bounds, errors and ownership.
+
+The practice replacement delays the first and later hops by 90 game seconds,
+consumes no RNG and omits periodic scans. It uses the same selection/API as the
+default. Base 0.107.0/runtime v107 add this twelfth game-rule provider and its
+bindings. Active fixture/example dependency pins follow that version; catalogs
+and body-5 storage stay unchanged. No UI host or duplicate account table is added.
+
+Checks on Intel macOS:
+
+- Fresh read-only Ghidra Player::Update/TimeToTrace and SecurityMonitor::Update
+  reads match the expected analyzed Linux program/hash and revision
+  1792877132011:770c9b27:3. Manager status/instances succeed; doctor retains the
+  known basename/exact-path mismatch. No native execution or mutation occurred.
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 6`
+  passes, including the final full build. Twenty focused CTest contracts pass
+  with `--test-dir build/dev --parallel 2 --output-on-failure` in 138.72 s:
+  security, cracking/task/CPU/registry, authentication, clock, file/record/storage/
+  opening/creation, catalogs, Desktop, test-machine/Internal Services, market,
+  login restore, tutorial replay and window lifecycle. Six additional behavior/
+  gameplay-pack/script selection and lifecycle checks pass in 4.79 s.
+- The security contract checks 480 independent rational binary80 delay/variance
+  cases, terminal draws, discarded/repeated candidates, direct/bounced routes,
+  strict deadlines, large time jumps, scan phases, bypass/disable distinction,
+  admin matching, limits, default/custom outcomes and malformed/partial/late
+  provider errors. Budgets, cancellation, phase access, sensitive diagnostics,
+  overflow and post-publish RNG capture are included. Two fixture setup errors
+  were corrected: the practice pack uses the existing catalog-free gameplay
+  format, and incompatible public signatures reject during selection.
+- The same contract passes under AddressSanitizer in 23.41 s with
+  `ASAN_OPTIONS=detect_leaks=0`; this is not a leak-freedom claim.
+- `cmake --install build/dev` refreshes out/dev. Installed app/base/examples
+  match build/source; installed security/default/custom checks and the asset-free
+  SDL dummy/software smoke pass. The resolved base digest is
+  288b628087e43151ec593bd8def565d4bde3dc27c17b6bba06174abfccf7e357, with 12 providers.
+- Installed load/open preserves expected output from retained actual v105
+  body-4/generation-6 and v106 body-5/generation-7 writers. All four files in each
+  fixture retain bytes and mtimes. No personal save was used.
+- Changed Python/JSON, Ruff, CI YAML/embedded Python, new Markdown links/anchors
+  and complete/staged diff checks pass. The original checkout's HEAD/status and
+  153 captured hashes, and all 16 checked retail archives, are unchanged.
+- Configured CI now runs the new contract with installed base/example content.
+  Hosted CI, Linux/GCC, Windows/MSVC and Apple Silicon were not run. There was no
+  physical input/listening, live trace or native raster comparison in this slice.
+
+T8b2 remains in progress. Next is **T8b2b session authority and durable state**,
+then T8b2c live trigger/dispatch/consequence publication. The current game does
+not yet trace connections; Trace Tracker remains T8b3. Saved counters and legal/
+mutable-account/log effects are not implemented by the candidate evaluator.
+T5b's missing Tutorial CPU row/physical acceptance, chapters 2/3, L3/L4 and M14
+remain open. Neither plan is closed or removed.

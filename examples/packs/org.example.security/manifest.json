@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "world-security-v1"
+  ],
+  "id": "org.example.security",
+  "version": "1.0.0",
+  "title": "Practice security",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "org.hackerelite.base": "0.107.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "security": {
+      "script": "scripts/world_security.lua",
+      "exports": {
+        "describe": {
+          "function": "describe",
+          "arguments": [
+            "string",
+            "string"
+          ],
+          "result": "nil"
+        },
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "integer",
+            "string",
+            "boolean",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 32768
+      },
+      "state_schema": null
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:world.security": "security"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original gameplay example; contains no retail assets."
+  }
+}

@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.106.0/runtime v106 declares eleven game rules/data providers. All mixed/UI
+Base 0.107.0/runtime v107 declares twelve game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -49,16 +49,67 @@ Raw guesses are not captions; the view projects whole graphemes.
 Tracing, password-only screens and mutable account banks remain later work.
 This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 
-## Planned security rule and tracker boundary
+## Security rule
 
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
-account-delay arithmetic, caught actions and Trace Tracker presentation. Proposed
-behavior ID `org.hackerelite.base:world.security` owns game rules and host security
-data. It is not declared or runnable yet. T8b2 must define/version its exports,
-hosts, scoped candidates and save requirements, using ContentSet::activate for
-both base and replacement providers. Preserve the recovered game-date schedule,
-one-hop updates and shared RNG order. Credential validity comes from the existing
-account authority, never a duplicate security account table or a stored-code flag.
+account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
+implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
+world-security-v1 under base 0.107.0/runtime v107, with null state_schema.
+[WorldSecurity](../src/game/world_security.h) activates base and replacements
+through ContentSet::activate. It evaluates candidates; live session dispatch,
+publication and saved consequences remain T8b2b/c.
+
+```text
+describe(address, bank: string) -> nil
+evaluate(event: string, now: integer, login_name: string, tracing: boolean,
+         cursor, deadline, monitor, index, monitor_deadline, flagged,
+         next_update: integer) -> nil
+```
+
+The context supplies computer TYPE, speed, action and ordered systems, plus one
+validated account Security per route entry, including gateway and target. -1
+means no valid account. Credential validity must come from the existing account
+authority; this rule receives no secrets and must not maintain another account
+table. now/deadlines/next_update use uint32 game seconds. Cursor indexes the
+captured route of 2..256 entries. Computers allow nonnegative int32 TYPE,
+signed-int32 speed, action mask 0..31 and up to 64 systems with nonnegative
+int32 type/level and separate enabled/bypassed flags.
+
+Events are connect, password-target, login, update, end-trace and disconnect.
+The session must supply login only after accepted authentication and target only
+after accepted Password Breaker setup. Lua owns start eligibility and exact
+admin-name comparison. The default update preserves strict sweep/trace/scan
+deadlines, one hop per eligible call and the terminal variance draws. It computes
+TimeRemaining independently of elapsed/varied delay. C++ supplies portable
+binary80 operations and stages SessionRandom draws; it owns no delay formula.
+
+| Host | Availability and contract |
+| --- | --- |
+| computer(type, speed, action: integer) -> nil | describe only; exactly one computer or unavailable outcome. |
+| system(type, level: integer, enabled, bypassed: boolean) -> nil | describe only, after computer, in native order; at most 64. |
+| unavailable() -> nil | describe only; unknown host, without fabricated metadata. |
+| computer_type(), trace_speed(), trace_action(), system_count(), route_size() -> integer | evaluate only; immutable captured context. |
+| system_type(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | evaluate only; zero-based bounds-checked system lookup. |
+| account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
+| random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
+| publish(tracing: boolean, cursor, deadline, monitor, index, monitor_deadline, flagged, next_update: integer, caught: boolean, remaining: integer) -> nil | evaluate only, exactly once. All state extents/dates must be valid; remaining is nonnegative int32. Caught requires an active terminal cursor. Final RNG includes any later successful draws. |
+
+Monitor status is 0, 1 or 2. Index is valid for the captured system list, or zero
+for an empty list. Status 2 requires one valid flagged index; other statuses
+require flagged=-1. This compacts the native array whose scan flags one system
+at a time. Existing extended-math hosts and ext_store_float are available only
+during evaluate; handles expire when it returns. Descriptions cannot draw RNG,
+read evaluation context or publish state, and module load cannot call hosts.
+
+Each export returns explicit nil within its declared instruction/heap/host-call
+limits. Base limits are 1,000,000 instructions, 8 MiB heap and 32,768 host calls.
+Inputs and RNG remain unchanged on discarded/failed candidates. Provider,
+type/budget/phase, cancellation, missing/duplicate or invalid outcomes retire
+the instance without fallback. Diagnostics name the provider without its error
+text or login name. Invalid caller extents reject before invoking the provider.
+Unrepresentable dates, delay conversions, shifts or estimate sums reject instead
+of copying native overflow. The [practice example](../examples/packs/org.example.security/README.md)
+changes first-hop timing and uses no RNG through the same public API.
 
 Trace Tracker will be a C++ task/view of accepted shared trace state. Captions,
 prediction, animation and beeps belong to that owner, with a trace-tracker.ui
@@ -67,9 +118,11 @@ presentation host is needed. Hiding/closing the observer cannot stop the trace.
 
 Trace state and durable recent-hack effects need an explicit storage decision;
 native Connection Save/Load do not save the deadline, and current standalone
-restore disconnects. Recovery alone does not implement provider-state storage
-or satisfy L3's recurring-rule/restart acceptance. This slice changes no pack
-manifest, host API, VM identity, catalog or save format.
+restore disconnects. Candidate structs are not a persisted-state schema.
+Provider-state storage and L3 recurring-rule/restart acceptance remain open.
+This API adds a provider/host contract and updates active fixture/example pins;
+catalogs and record version 5 stay unchanged. It does not yet make the game trace
+a connection or permit unsupported legal/account/log consequences.
 
 ## Software market contract
 

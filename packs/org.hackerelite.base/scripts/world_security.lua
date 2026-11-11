@@ -1,0 +1,101 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Native schedule and numeric stores: docs/evidence/connection-tracing.md.
+local number, integer = host.ext_number, host.ext_integer
+local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
+local compare, truncate = host.ext_compare, host.ext_truncate
+
+local function describe(address, bank)
+    if address == "128.185.0.4" then
+        host.computer(0, 30, 1)
+        host.system(4, 1, true, false)
+    elseif address == "128.185.0.8" then
+        host.computer(0, 5, 9)
+        for _, kind in ipairs({1, 2, 4}) do host.system(kind, 5, true, false) end
+    elseif address == "458.615.48.651" then host.computer(0, 15, 3)
+    elseif address == "234.773.0.666" then host.computer(0, -1, 0)
+    elseif bank ~= "" and address == bank then
+        host.computer(8, 5, 9)
+        for _, kind in ipairs({1, 4}) do host.system(kind, 5, true, false) end
+    else host.unavailable() end
+    return nil
+end
+
+local function delay(account)
+    local value, kind = host.trace_speed(), host.computer_type()
+    if account == -1 then
+        if host.trace_action() >= 5 then value = truncate(mul(integer(value), number(0.1))) end
+    else
+        if account ~= 1 then value = truncate(mul(integer(value), number(0.7))) end
+        if kind == 4 then value = value * 4 end
+        if account == 1 and kind == 8 then value = truncate(mul(integer(value), number(1.6))) end
+    end
+    if value < -2147483648 or value > 2147483647 then error("Trace delay exceeds signed-32 range") end
+    return math.max(2, value)
+end
+
+local function variance(base)
+    local sum, last = 0.0
+    for _ = 1, 12 do
+        last = add(mul(integer(host.random31()), number(0x1p-31)), number(sum))
+        sum = host.ext_store_float(last)
+    end
+    local normal = add(mul(div(integer(10), integer(3)), sub(last, integer(6))), integer(0))
+    if compare(normal, integer(-10)) < 0 then normal = integer(-10)
+    elseif compare(normal, integer(10)) > 0 then normal = integer(10) end
+    return truncate(mul(integer(base), div(add(normal, integer(100)), integer(100))))
+end
+
+local function running_monitor(count)
+    for i = 0, count - 1 do
+        if host.system_type(i) == 4 and host.system_enabled(i) and not host.system_bypassed(i) then return true end
+    end
+    return false
+end
+
+local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)
+    local count, size, caught = host.system_count(), host.route_size(), false
+    local function begin_trace()
+        if not active and host.trace_action() > 0 then active, cursor = true, 0 end
+    end
+    if event == "connect" then
+        active, cursor, deadline = false, 0, now
+        monitor, index, flagged, scan_due = 0, 0, -1, 0
+        if count > 0 then monitor, scan_due = 1, now + 30 // count end
+        for i = 0, count - 1 do
+            if not host.system_enabled(i) then begin_trace(); break end
+        end
+    elseif event == "password-target" then
+        if running_monitor(count) then begin_trace() end
+    elseif event == "login" then
+        if name == "admin" then begin_trace() end
+    elseif event == "end-trace" then active = false
+    elseif event == "disconnect" then active, cursor, monitor, flagged = false, 0, 0, -1
+    elseif event == "update" then
+        if now > next_update then
+            if monitor == 1 and now > scan_due then
+                if running_monitor(count) then
+                    flagged, monitor, scan_due = index, 2, now + 4
+                else scan_due = now + (count == 0 and 30 or 30 // count) end
+            elseif monitor == 2 and now > scan_due then
+                if running_monitor(count) and (host.system_bypassed(flagged) or not host.system_enabled(flagged)) then begin_trace() end
+                index, flagged, monitor = (index + 1) % count, -1, 1
+                scan_due = now + 30 // count
+            end
+            if host.trace_speed() >= 0 and active then
+                if cursor < size - 1 and now > deadline then
+                    cursor = cursor + 1
+                    deadline = now + variance(delay(host.account(size - cursor - 1)))
+                end
+                caught = cursor == size - 1
+            end
+            next_update = now + 2
+        end
+    else error("Unknown security event") end
+    local remaining = 0
+    if active then
+        for i = size - cursor - 1, 0, -1 do remaining = remaining + delay(host.account(i)) end
+    end
+    host.publish(active, cursor, deadline, monitor, index, scan_due, flagged, next_update, caught, remaining)
+    return nil
+end
+return {describe=describe, evaluate=evaluate}

@@ -34,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.106.0/runtime v106. All eleven declared behaviors are game rules/data. Desktop
+base 0.107.0/runtime v107. All twelve declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -737,22 +737,32 @@ in-flight preparation retains its shared state. English ASCII cells retain nativ
 within the logical viewport and Unicode byte work projects whole graphemes.
 These documented presentation adapters do not change Lua work or RNG.
 
-## Planned shared security and tracing
+## Shared security evaluator and planned session integration
 
 [T8b1 native recovery](docs/evidence/connection-tracing.md) separates the
 connection's game-date trace from Trace Tracker's wall-clock estimate and UI.
-The planned world.security provider owns host security data, start conditions,
+T8b2a's selected world.security provider owns host security data, start conditions,
 monitor/trace schedules, account-delay arithmetic, RNG order and caught outcomes.
-GameSession owns scoped inputs, dispatch and validated publication. The tracker
-is a C++ task/view observing accepted state; it needs no Lua UX behavior.
+WorldSecurity validates context/state and returns one state/RNG candidate without
+mutating its caller. Descriptions resolve fixed native hosts and the supplied
+generated bank address. Inputs contain validated per-relay account security,
+not credential strings or a duplicate account table. Accepted state belongs to
+the caller, never VM locals. The compact monitor state retains its single
+flagged index instead of a boolean array. Rules and replacements use the same API.
+
+GameSession integration, scoped publication and durable consequences remain
+T8b2b/c. The planned tracker is a C++ task/view of accepted state and needs no
+Lua UX behavior. Evaluator ownership/API details are in
+[the pack guide](docs/CONTENT_PACKS.md#security-rule).
 
 Do not put trace progression in Tutorial or a tracker task. A direct connection
 reaches the caught branch on its first eligible hop; bounced connections add
 waiting steps. Test-machine action 1 disconnects without the legal branches,
 while still updating recent-hack counters. Native saves omit the trace deadline;
-the current standalone restore disconnects. T8b2 must define its state/restore
-and durable-counter contract explicitly. No runtime/API/save change lands in
-this recovery slice, and it does not establish L3 recurring-gameplay acceptance.
+the current standalone restore disconnects. T8b2b must define its state/restore
+and durable-counter contract explicitly. Base/runtime v107 expose the candidate
+API with null state_schema; record version 5 is unchanged. This does not
+establish L3 recurring-gameplay acceptance or enable live tracing yet.
 
 ## Default game launch
 

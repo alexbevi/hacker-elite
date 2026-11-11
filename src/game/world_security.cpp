@@ -1,0 +1,224 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_security.h"
+#include <algorithm>
+#include <array>
+#include <nlohmann/json.hpp>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+constexpr std::string_view behavior = "org.hackerelite.base:world.security";
+void require(bool condition) {
+    if (!condition) throw std::runtime_error("Invalid security contract or outcome");
+}
+std::int32_t integer(const ScriptValue &value) {
+    const auto n = std::get<std::int64_t>(value);
+    require(n >= INT32_MIN && n <= INT32_MAX);
+    return static_cast<std::int32_t>(n);
+}
+std::uint32_t date(const ScriptValue &value) {
+    const auto n = std::get<std::int64_t>(value);
+    require(n >= 0 && n <= UINT32_MAX);
+    return static_cast<std::uint32_t>(n);
+}
+bool text(std::string_view value, std::size_t limit) {
+    if (value.size() > limit || value.find('\0') != value.npos) return false;
+    try {
+        (void)nlohmann::json(value).dump();
+        return true;
+    } catch (const nlohmann::json::exception &) {
+        return false;
+    }
+}
+void computerInput(const SecurityComputer &computer) {
+    require(computer.type >= 0 && computer.action >= 0 && computer.action <= 31 &&
+            computer.systems.size() <= WorldSecurity::maxSystems);
+    for (const auto &system : computer.systems)
+        require(system.type >= 0 && system.level >= 0);
+}
+void stateInput(const SecurityState &state, const SecurityContext &context) {
+    require(state.cursor >= 0 && std::size_t(state.cursor) < context.accounts.size() && state.monitor >= 0 &&
+            state.monitor <= 2 && state.index >= 0 &&
+            std::size_t(state.index) < std::max<std::size_t>(1, context.computer.systems.size()));
+    if (state.monitor == 2) require(state.flagged >= 0 && std::size_t(state.flagged) < context.computer.systems.size());
+    else require(state.flagged == -1);
+}
+} // namespace
+WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cancellation)
+    : _cancellation(std::move(cancellation)) {
+    const auto selected = content.behavior(behavior);
+    const auto describe = selected.declaration.exports.find("describe"),
+               evaluate = selected.declaration.exports.find("evaluate");
+    require(selected.requirements.contains("world-security-v1") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 2 && describe != selected.declaration.exports.end() &&
+            evaluate != selected.declaration.exports.end() &&
+            describe->second.arguments == std::vector{ScriptKind::String, ScriptKind::String} &&
+            describe->second.result == ScriptKind::Nil && evaluate->second.result == ScriptKind::Nil &&
+            evaluate->second.arguments == std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::String,
+                                                      ScriptKind::Boolean, ScriptKind::Integer, ScriptKind::Integer,
+                                                      ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
+                                                      ScriptKind::Integer, ScriptKind::Integer});
+    auto hosts = _math.bindings();
+    hosts.push_back(_math.binary32StoreBinding());
+    hosts.push_back({"computer",
+                     {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer},
+                     ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         require(_phase == Phase::Describe && !_described);
+                         _computer = SecurityComputer{integer(a[0]), integer(a[1]), integer(a[2]), {}};
+                         computerInput(*_computer);
+                         _described = true;
+                         return {};
+                     }});
+    hosts.push_back({"unavailable", {}, ScriptKind::Nil, [this](std::span<const ScriptValue>) -> ScriptValue {
+                         require(_phase == Phase::Describe && !_described);
+                         _described = true;
+                         return {};
+                     }});
+    hosts.push_back({"system",
+                     {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean},
+                     ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         require(_phase == Phase::Describe && _computer && _computer->systems.size() < maxSystems);
+                         const SecuritySystemState system{integer(a[0]), integer(a[1]), std::get<bool>(a[2]),
+                                                          std::get<bool>(a[3])};
+                         require(system.type >= 0 && system.level >= 0);
+                         _computer->systems.push_back(system);
+                         return {};
+                     }});
+    const auto scalar = [&](std::string name, auto read) {
+        hosts.push_back(
+            {std::move(name), {}, ScriptKind::Integer, [this, read](std::span<const ScriptValue>) -> ScriptValue {
+                 require(_phase == Phase::Evaluate && _context);
+                 return std::int64_t(read(*_context));
+             }});
+    };
+    scalar("computer_type", [](const SecurityContext &c) { return c.computer.type; });
+    scalar("trace_speed", [](const SecurityContext &c) { return c.computer.speed; });
+    scalar("trace_action", [](const SecurityContext &c) { return c.computer.action; });
+    scalar("system_count", [](const SecurityContext &c) { return c.computer.systems.size(); });
+    scalar("route_size", [](const SecurityContext &c) { return c.accounts.size(); });
+    hosts.push_back(
+        {"account", {ScriptKind::Integer}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {
+             require(_phase == Phase::Evaluate && _context);
+             const auto index = integer(a[0]);
+             require(index >= 0 && std::size_t(index) < _context->accounts.size());
+             return std::int64_t(_context->accounts[index]);
+         }});
+    const auto system = [&](std::string name, ScriptKind kind, auto read) {
+        hosts.push_back(
+            {std::move(name), {ScriptKind::Integer}, kind, [this, read](std::span<const ScriptValue> a) -> ScriptValue {
+                 require(_phase == Phase::Evaluate && _context);
+                 const auto index = integer(a[0]);
+                 require(index >= 0 && std::size_t(index) < _context->computer.systems.size());
+                 return read(_context->computer.systems[index]);
+             }});
+    };
+    system("system_type", ScriptKind::Integer,
+           [](const SecuritySystemState &s) -> ScriptValue { return std::int64_t(s.type); });
+    system("system_enabled", ScriptKind::Boolean,
+           [](const SecuritySystemState &s) -> ScriptValue { return s.enabled; });
+    system("system_bypassed", ScriptKind::Boolean,
+           [](const SecuritySystemState &s) -> ScriptValue { return s.bypassed; });
+    hosts.push_back({"random31", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
+                         require(_phase == Phase::Evaluate && _random);
+                         return std::int64_t(_random->draw(0, INT32_MAX));
+                     }});
+    hosts.push_back(
+        {"publish",
+         {ScriptKind::Boolean, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
+          ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Integer},
+         ScriptKind::Nil,
+         [this](std::span<const ScriptValue> a) -> ScriptValue {
+             require(_phase == Phase::Evaluate && !_pending && _context && _random);
+             SecurityState state{std::get<bool>(a[0]), integer(a[1]), date(a[2]),    integer(a[3]),
+                                 integer(a[4]),        date(a[5]),    integer(a[6]), date(a[7])};
+             stateInput(state, *_context);
+             const auto caught = std::get<bool>(a[8]);
+             const auto remaining = integer(a[9]);
+             require(remaining >= 0 &&
+                     (!caught || (state.tracing && std::size_t(state.cursor) == _context->accounts.size() - 1)));
+             _pending = SecurityEvaluation{state, *_random, caught, remaining};
+             return {};
+         }});
+    _instance = content.activate(behavior, std::move(hosts), _cancellation);
+}
+void WorldSecurity::fail() noexcept {
+    _failed = true;
+    _phase = Phase::Idle;
+    _context = nullptr;
+    _computer.reset();
+    _pending.reset();
+    _random.reset();
+    _math.end();
+    if (_instance) _instance->cancel();
+}
+bool WorldSecurity::checkActive() {
+    if (!_failed && _cancellation && _cancellation->load()) fail();
+    return !_failed;
+}
+std::optional<SecurityComputer> WorldSecurity::describe(std::string_view address, std::string_view bank) {
+    if (address.empty() || !text(address, 23) || !text(bank, 23))
+        throw std::invalid_argument("Invalid security host input");
+    if (!checkActive()) throw std::runtime_error("Security rule is inactive");
+    try {
+        require(_phase == Phase::Idle);
+        _computer.reset();
+        _described = false;
+        _phase = Phase::Describe;
+        const std::array<ScriptValue, 2> arguments{std::string(address), std::string(bank)};
+        (void)_instance->invoke("describe", arguments, _cancellation);
+        require(_described && checkActive());
+        _phase = Phase::Idle;
+        return std::exchange(_computer, {});
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Security description failed: " + _instance->provider());
+    }
+}
+SecurityEvaluation WorldSecurity::evaluate(SecurityEvent event, const SecurityContext &context,
+                                           const SecurityState &current, SessionRandom random) {
+    constexpr std::array names{"connect", "password-target", "login", "update", "end-trace", "disconnect"};
+    const auto index = static_cast<unsigned>(event);
+    if (index >= names.size() || context.accounts.size() < 2 || context.accounts.size() > maxRoute ||
+        !text(context.loginName, 127) || std::ranges::any_of(context.accounts, [](auto value) { return value < -1; }))
+        throw std::invalid_argument("Invalid security evaluation input");
+    computerInput(context.computer);
+    stateInput(current, context);
+    if (!checkActive()) throw std::runtime_error("Security rule is inactive");
+    try {
+        require(_phase == Phase::Idle);
+        _context = &context;
+        _pending.reset();
+        _random = random;
+        _phase = Phase::Evaluate;
+        _math.begin();
+        const std::array<ScriptValue, 11> arguments{std::string(names[index]),
+                                                    std::int64_t(context.now),
+                                                    context.loginName,
+                                                    current.tracing,
+                                                    std::int64_t(current.cursor),
+                                                    std::int64_t(current.deadline),
+                                                    std::int64_t(current.monitor),
+                                                    std::int64_t(current.index),
+                                                    std::int64_t(current.monitorDeadline),
+                                                    std::int64_t(current.flagged),
+                                                    std::int64_t(current.nextUpdate)};
+        (void)_instance->invoke("evaluate", arguments, _cancellation);
+        require(_pending && checkActive());
+        // Capture the final draw cursor, including draws after publish. Outcomes
+        // and RNG are one candidate; hosts never mutate the caller's generator.
+        _pending->random = *_random;
+        auto result = std::move(*_pending);
+        _pending.reset();
+        _random.reset();
+        _context = nullptr;
+        _phase = Phase::Idle;
+        _math.end();
+        return result;
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Security evaluation failed: " + _instance->provider());
+    }
+}
+} // namespace HackerElite

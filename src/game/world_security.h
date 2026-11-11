@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "content/content_set.h"
+#include "game/session_random.h"
+#include "scripts/extended_math.h"
+
+namespace HackerElite {
+struct SecuritySystemState {
+    std::int32_t type, level;
+    bool enabled = true, bypassed = false;
+    bool operator==(const SecuritySystemState &) const = default;
+};
+struct SecurityComputer {
+    std::int32_t type, speed, action;
+    std::vector<SecuritySystemState> systems;
+    bool operator==(const SecurityComputer &) const = default;
+};
+struct SecurityState {
+    bool tracing = false;
+    std::int32_t cursor = 0;
+    std::uint32_t deadline = 0;
+    std::int32_t monitor = 0, index = 0;
+    std::uint32_t monitorDeadline = 0;
+    std::int32_t flagged = -1;
+    std::uint32_t nextUpdate = 0;
+    bool operator==(const SecurityState &) const = default;
+};
+enum class SecurityEvent { Connect, PasswordTarget, Login, Update, EndTrace, Disconnect };
+struct SecurityContext {
+    SecurityComputer computer;
+    // One fact per route entry, including gateway and target. The session must
+    // validate codes through the selected account authority; -1 means no account.
+    std::vector<std::int32_t> accounts;
+    std::uint32_t now = 0;
+    std::string loginName;
+};
+struct SecurityEvaluation {
+    SecurityState state;
+    SessionRandom random;
+    bool caught;
+    std::int32_t remaining;
+};
+// Candidate evaluation only. The caller owns accepted state, RNG and caught
+// consequences; discarding a candidate publishes nothing to a live session.
+class WorldSecurity {
+  public:
+    static constexpr std::size_t maxSystems = 64, maxRoute = 256;
+    explicit WorldSecurity(const ContentSet &content, ScriptCancellation cancellation = {});
+    WorldSecurity(const WorldSecurity &) = delete;
+    WorldSecurity &operator=(const WorldSecurity &) = delete;
+    std::optional<SecurityComputer> describe(std::string_view address, std::string_view bank);
+    SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
+                                SessionRandom random);
+    bool checkActive();
+
+  private:
+    enum class Phase { Idle, Describe, Evaluate };
+    void fail() noexcept;
+    ScriptCancellation _cancellation;
+    ScriptExtendedMath _math;
+    std::unique_ptr<BehaviorInstance> _instance;
+    const SecurityContext *_context = nullptr;
+    std::optional<SecurityComputer> _computer;
+    std::optional<SecurityEvaluation> _pending;
+    std::optional<SessionRandom> _random;
+    Phase _phase = Phase::Idle;
+    bool _described = false, _failed = false;
+};
+} // namespace HackerElite

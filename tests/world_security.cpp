@@ -1,0 +1,238 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/world_security.h"
+#include <array>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+
+namespace {
+using namespace HackerElite;
+using Json = nlohmann::json;
+namespace fs = std::filesystem;
+void require(bool ok, const char *message) {
+    if (!ok) throw std::runtime_error(message);
+}
+template <class F> void rejects(F operation, std::string_view provider = {}) {
+    try {
+        operation();
+    } catch (const std::exception &error) {
+        const std::string_view message(error.what());
+        require(message.find("security-private-name") == message.npos, "Provider input leaked in diagnostic");
+        require(message.find(provider) != message.npos, "Diagnostic omitted selected provider");
+        return;
+    }
+    throw std::runtime_error("Expected security rejection");
+}
+Json output(const SecurityEvaluation &r) {
+    const auto &s = r.state;
+    return {{"active", s.tracing},       {"cursor", s.cursor},
+            {"deadline", s.deadline},    {"monitor", s.monitor},
+            {"index", s.index},          {"scan_due", s.monitorDeadline},
+            {"flagged", s.flagged},      {"next_update", s.nextUpdate},
+            {"caught", r.caught},        {"remaining", r.remaining},
+            {"random", r.random.state()}};
+}
+void run(const fs::path &icu, const fs::path &base, const fs::path &root, const fs::path &example) {
+    const IcuData data(icu);
+    const auto content = ContentSet::load({base}, &data);
+    WorldSecurity rule(content);
+    const auto test = rule.describe("128.185.0.4", "bank");
+    require(test && *test == SecurityComputer{0, 30, 1, {{4, 1, true, false}}}, "Test machine native security differs");
+    const auto internal = rule.describe("128.185.0.8", "bank");
+    require(internal &&
+                *internal == SecurityComputer{0, 5, 9, {{1, 5, true, false}, {2, 5, true, false}, {4, 5, true, false}}},
+            "Internal Services security differs");
+    require(rule.describe("bank", "bank") == SecurityComputer{8, 5, 9, {{1, 5, true, false}, {4, 5, true, false}}} &&
+                rule.describe("458.615.48.651", "bank") == SecurityComputer{0, 15, 3, {}} &&
+                rule.describe("234.773.0.666", "bank") == SecurityComputer{0, -1, 0, {}} &&
+                !rule.describe("unknown", "bank"),
+            "Other native defaults/unknown host differ");
+    std::ifstream input(root / "reference.json");
+    const auto reference = Json::parse(input);
+    for (const auto &record : reference) {
+        SecurityContext context{{record.at("type").get<std::int32_t>(),
+                                 record.at("speed").get<std::int32_t>(),
+                                 record.at("action").get<std::int32_t>(),
+                                 {}},
+                                {record.at("account").get<std::int32_t>(), -1},
+                                1,
+                                {}};
+        SecurityState state;
+        state.tracing = true;
+        const SessionRandom random(record.at("seed").get<std::uint32_t>());
+        const auto before = state;
+        auto result = rule.evaluate(SecurityEvent::Update, context, state, random);
+        require(output(result) == record.at("expected"), "Native rational trace delay/variance differs");
+        require(state == before && random.state() == record.at("seed"), "Evaluation changed caller state/RNG");
+        require(output(rule.evaluate(SecurityEvent::Update, context, state, random)) == output(result),
+                "Discarded candidate changed default evaluation");
+    }
+    SecurityContext context{*test, {-1, -1}, 100, {}};
+    const SessionRandom random(12345);
+    auto connection = rule.evaluate(SecurityEvent::Connect, context, {}, random);
+    require(connection.state == SecurityState{false, 0, 100, 1, 0, 130, -1, 0} && !connection.caught &&
+                connection.random.state() == 12345,
+            "Connection initialization consumed RNG or started a healthy trace");
+    auto target = rule.evaluate(SecurityEvent::PasswordTarget, context, connection.state, connection.random);
+    require(target.state.tracing && target.state.deadline == 100 && target.remaining == 60,
+            "Target reset native deadline");
+    require(output(rule.evaluate(SecurityEvent::PasswordTarget, context, target.state, target.random)) ==
+                output(target),
+            "Repeated start reset progress or consumed RNG");
+    auto equal = rule.evaluate(SecurityEvent::Update, context, target.state, target.random);
+    require(!equal.caught && equal.state.cursor == 0 && equal.state.nextUpdate == 102 && equal.random.state() == 12345,
+            "Equal trace deadline advanced a direct route");
+    context.now = 102;
+    auto sweepEqual = rule.evaluate(SecurityEvent::Update, context, equal.state, equal.random);
+    require(output(sweepEqual) == output(equal), "Equal world sweep deadline advanced tracing");
+    context.now = 103;
+    auto caught = rule.evaluate(SecurityEvent::Update, context, equal.state, equal.random);
+    require(caught.caught && caught.state.cursor == 1 && caught.random.state() != 12345,
+            "Direct route did not consume terminal variance before caught outcome");
+    auto stopped = rule.evaluate(SecurityEvent::Disconnect, context, caught.state, caught.random);
+    require(!stopped.state.tracing && stopped.state.cursor == 0 && stopped.state.monitor == 0 && !stopped.caught &&
+                stopped.remaining == 0,
+            "Disconnect did not end tracing/monitor");
+    context.accounts = {-1, 5, -1, -1};
+    context.now = 100;
+    auto bounce = rule.evaluate(SecurityEvent::PasswordTarget, context, connection.state, random);
+    context.now = 10000;
+    bounce = rule.evaluate(SecurityEvent::Update, context, bounce.state, bounce.random);
+    require(bounce.state.cursor == 1 && !bounce.caught, "Large time jump drained several trace hops");
+    const auto firstDeadline = bounce.state.deadline;
+    context.now = firstDeadline;
+    auto wait = rule.evaluate(SecurityEvent::Update, context, bounce.state, bounce.random);
+    require(wait.state.cursor == 1 && wait.random.state() == bounce.random.state(), "Equal bounced deadline drew RNG");
+    context.now = wait.state.nextUpdate + 1;
+    auto second = rule.evaluate(SecurityEvent::Update, context, wait.state, wait.random);
+    require(second.state.cursor == 2 && second.remaining == 50 && !second.caught,
+            "Reverse relay order or validated non-admin delay differs");
+    // A disabled system observed during a scan starts the same shared trace.
+    context = {*internal, {-1, -1, -1}, 100, {}};
+    auto scan = rule.evaluate(SecurityEvent::Connect, context, {}, random);
+    require(scan.state.monitorDeadline == 110, "Scan did not use integer 30/system-count interval");
+    context.now = 111;
+    scan = rule.evaluate(SecurityEvent::Update, context, scan.state, scan.random);
+    require(scan.state.monitor == 2 && scan.state.flagged == 0 && scan.state.monitorDeadline == 115,
+            "Monitor did not enter the four-second observation phase");
+    context.computer.systems[0].enabled = false;
+    context.now = 115;
+    auto scanEqual = rule.evaluate(SecurityEvent::Update, context, scan.state, scan.random);
+    require(!scanEqual.state.tracing, "Equal scan deadline began tracing");
+    context.now = 118;
+    scan = rule.evaluate(SecurityEvent::Update, context, scanEqual.state, scanEqual.random);
+    require(scan.state.tracing && scan.state.cursor == 1 && scan.state.monitor == 1 && scan.state.index == 1 &&
+                scan.state.flagged == -1,
+            "Disabled monitored system did not begin/advance shared trace");
+    context.computer.systems[0].enabled = true;
+    context.computer.systems[2].bypassed = true;
+    require(!rule.evaluate(SecurityEvent::PasswordTarget, context, {}, random).state.tracing,
+            "Bypassed monitor still detected password targeting");
+    auto bypass = rule.evaluate(SecurityEvent::Connect, context, {}, random);
+    require(!bypass.state.tracing, "Bypass alone satisfied initially-disabled check");
+    context.loginName = "Admin";
+    require(!rule.evaluate(SecurityEvent::Login, context, bypass.state, random).state.tracing,
+            "Login case folded admin");
+    context.loginName = "admin";
+    require(rule.evaluate(SecurityEvent::Login, context, bypass.state, random).state.tracing,
+            "Accepted admin login required running monitor");
+    context.computer.action = 0;
+    require(!rule.evaluate(SecurityEvent::Login, context, bypass.state, random).state.tracing,
+            "Zero action started a trace");
+    context.computer.action = 1;
+    context.computer.speed = -1;
+    SecurityState active;
+    active.tracing = true;
+    auto inert = rule.evaluate(SecurityEvent::Update, context, active, random);
+    require(inert.state.cursor == 0 && inert.random.state() == 12345, "Negative trace speed advanced hops");
+    auto end = rule.evaluate(SecurityEvent::EndTrace, context, active, random);
+    require(!end.state.tracing && end.state.deadline == active.deadline, "EndTrace changed more than active flag");
+    context.computer = {0, 30, 1, std::vector<SecuritySystemState>(WorldSecurity::maxSystems, {4, 1, true, false})};
+    context.accounts.assign(WorldSecurity::maxRoute, -1);
+    auto maximum = rule.evaluate(SecurityEvent::PasswordTarget, context, {}, random);
+    require(maximum.state.tracing && maximum.remaining == 7680 && maximum.random.state() == 12345,
+            "Supported route/system limits exceeded the default rule budget");
+    context = {*test, {-1, -1}, 100, {}};
+    auto invalid = context;
+    invalid.accounts = {-2, -1};
+    rejects([&] { rule.evaluate(SecurityEvent::Update, invalid, {}, random); });
+    require(rule.checkActive(), "Invalid caller input retired rule");
+
+    const auto customContent = ContentSet::load({base, example}, &data);
+    WorldSecurity custom(customContent);
+    context = {*custom.describe("128.185.0.4", "bank"), {-1, -1}, 100, {}};
+    auto practice = custom.evaluate(SecurityEvent::Connect, context, {}, random);
+    practice = custom.evaluate(SecurityEvent::PasswordTarget, context, practice.state, practice.random);
+    context.now = 103;
+    practice = custom.evaluate(SecurityEvent::Update, context, practice.state, practice.random);
+    require(!practice.caught && practice.state.cursor == 0 && practice.random.state() == 12345,
+            "Custom provider fell back to default first-hop/RNG behavior");
+    context.now = 191;
+    practice = custom.evaluate(SecurityEvent::Update, context, practice.state, practice.random);
+    require(practice.caught && practice.random.state() == 12345, "Custom delay did not replace shared trace outcome");
+
+    for (const auto variant : {"missing", "partial", "duplicate", "cursor", "date", "monitor", "flagged", "caught",
+                               "remaining", "budget", "heap", "index", "late-error"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        WorldSecurity broken(selected);
+        auto before = active;
+        const auto seed = random.state();
+        context.loginName = "security-private-name";
+        rejects([&] { broken.evaluate(SecurityEvent::Update, context, before, random); }, "org.example.flow");
+        require(!broken.checkActive() && before == active && random.state() == seed,
+                "Failed provider published partial state/RNG");
+    }
+    for (const auto variant :
+         {"no-description", "duplicate-description", "too-many-systems", "bad-action", "describe-random"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        WorldSecurity broken(selected);
+        rejects([&] { broken.describe("128.185.0.4", "bank"); }, "org.example.flow");
+        require(!broken.checkActive(), "Failed descriptor stayed active");
+    }
+    for (const auto variant : {"signature", "schema", "module-host"}) {
+        rejects([&] {
+            const auto selected = ContentSet::load({base, root / variant}, &data);
+            WorldSecurity broken(selected);
+        });
+    }
+    const auto lateContent = ContentSet::load({base, root / "late-random"}, &data);
+    WorldSecurity late(lateContent);
+    auto lateResult = late.evaluate(SecurityEvent::Update, context, active, random);
+    require(lateResult.random.state() != 12345 && random.state() == 12345,
+            "Post-publication draws escaped the candidate RNG cursor");
+    auto cancellation = std::make_shared<std::atomic_bool>(false);
+    WorldSecurity cancelled(content, cancellation);
+    cancellation->store(true);
+    rejects([&] { cancelled.evaluate(SecurityEvent::Update, context, {}, random); });
+    require(!cancelled.checkActive(), "Cancelled rule remained active");
+    WorldSecurity overflow(content);
+    context.computer = {4, INT32_MAX, 1, {}};
+    context.accounts = {5, -1};
+    context.now = 1;
+    rejects([&] { overflow.evaluate(SecurityEvent::Update, context, active, random); },
+            "org.hackerelite.base:world.security");
+    require(!overflow.checkActive(), "Unrepresentable native shift silently wrapped");
+    WorldSecurity dateOverflow(content);
+    context.computer = *test;
+    context.now = UINT32_MAX;
+    rejects([&] { dateOverflow.evaluate(SecurityEvent::Update, context, active, random); },
+            "org.hackerelite.base:world.security");
+    require(!dateOverflow.checkActive(), "Unrepresentable deadline silently wrapped");
+    std::cout << reference.size()
+              << " rational trace cases; default/custom lifecycle, monitor and failure contracts passed\n";
+}
+} // namespace
+int main(int argc, char *argv[]) {
+    if (argc != 5) return 2;
+    try {
+        const auto path = [](const char *s) {
+            const std::string_view v(s);
+            return fs::path(std::u8string(v.begin(), v.end()));
+        };
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

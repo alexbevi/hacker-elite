@@ -1149,3 +1149,11 @@ The source checkout has no trace/monitor/tracker implementation to import.
 No source file, retail asset or personal save is copied. The source HEAD/status
 and fixed captured inventory remain unchanged. Rule/session/view integration
 is queued in the tutorial plan; this slice changes documentation only.
+
+### T8b2a selected security rule, 2026-11-11
+
+WorldSecurity, the default Lua rule and practice replacement are authored from
+the [trace recovery](evidence/connection-tracing.md#t8b2a-selected-security-candidates)
+and existing standalone candidate/numeric mechanisms. No source implementation,
+retail resource or personal save is imported. The source inventory is unchanged.
+Live session ownership, record changes and presentation are separate slices.

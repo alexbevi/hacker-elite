@@ -1,0 +1,28 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Practice rule: a fixed 90-second wait per hop, including the first.
+local function describe(address)
+    if address == "128.185.0.4" then
+        host.computer(0, 90, 1)
+        host.system(4, 1, true, false)
+    else host.unavailable() end
+    return nil
+end
+local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)
+    if event == "connect" then
+        active, cursor, deadline, monitor, index, scan_due, flagged = false, 0, now + 90, 0, 0, 0, -1
+    elseif event == "password-target" or (event == "login" and name == "admin") then active = true
+    elseif event == "disconnect" then active, cursor, monitor, flagged = false, 0, 0, -1
+    elseif event == "end-trace" then active = false end
+    local caught = false
+    if event == "update" and now > next_update then
+        if active and cursor < host.route_size() - 1 and now > deadline then
+            cursor, deadline = cursor + 1, now + 90
+        end
+        caught = active and cursor == host.route_size() - 1
+        next_update = now + 2
+    end
+    host.publish(active, cursor, deadline, monitor, index, scan_due, flagged, next_update,
+                 caught, active and (host.route_size() - cursor - 1) * 90 or 0)
+    return nil
+end
+return {describe=describe, evaluate=evaluate}
