@@ -66,7 +66,7 @@ def starting_body(output, profile):
     for mission in state["missions"]:
         for key in ["employer", "description", "details"]:
             mission[key] = text(mission[key])
-    return {"version": 4, "encoding": "UTF-8", "profile": profile, "state": state}
+    return {"version": 5, "encoding": "UTF-8", "profile": profile, "state": state}
 
 
 def custom(root, state_schema=None):
@@ -268,7 +268,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 5, "version"),
+            ("version", 6, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

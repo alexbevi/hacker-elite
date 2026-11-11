@@ -7903,3 +7903,21 @@ Lua owns numeric order, work, retargeting and outcomes. Checked task/code
 publication and C++ targeting/presentation remain T8a3/T8a4. Existing
 single-code/account limits, the session RNG adapter and native unsafe field-ID
 reuse are explicit; no runnable Password Breaker or gameplay parity is claimed.
+
+## Standalone remembered codes, 2026-11-11
+
+[T8a3a evidence](docs/evidence/access-codes.md) recovers Agent::ParseAccessCode
+(0x08100f20), GiveCode (0x08101540), generation bounds and the equal-key tree
+traversal/removal used by code lists. Two quotes use the one value as storage
+key and code; UserID prefill separately supplies admin. Four quotes use the first
+field as key and the second as code. Labels are not parsed. Exact duplicates
+are ignored, matching parsed keys are removed/reinserted and other accounts
+accumulate for one host. New standalone C++ storage preserves per-host order,
+UTF-8 bytes, bounded failure atomicity and the distinction between remembered
+text and authentication authority.
+
+HESESS01 body 5 keeps address/value entries and versions their expanded validity.
+Versions 1–4 retain original uniqueness validation and read without writes.
+Runtime v106 captures expanded initialized-bank output validity without new
+Lua hosts or providers. Live tool task/target/RNG publication remains T8a3b, and
+UI integration remains T8a4. No retail execution or other-binary parity is claimed.

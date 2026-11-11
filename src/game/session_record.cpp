@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <set>
 #include <type_traits>
 
 namespace HackerElite {
@@ -121,11 +122,16 @@ Json codesJson(const std::vector<SessionCode> &codes) {
     for (const auto &code : codes) result.push_back({{"address", code.address}, {"value", code.value}});
     return result;
 }
-std::vector<SessionCode> codes(const Json &value) {
-    return array(value, [](const Json &item) {
+std::vector<SessionCode> codes(const Json &value, unsigned version) {
+    auto result = array(value, [](const Json &item) {
         fields(item, {"address", "value"});
         return SessionCode{string(item.at("address")), string(item.at("value"))};
     });
+    if (version < 5) {
+        std::set<std::string_view> hosts;
+        for (const auto &code : result) require(hosts.emplace(code.address).second);
+    }
+    return result;
 }
 std::uint32_t little32(const std::uint8_t *p) {
     return std::uint32_t{p[0]} | (std::uint32_t{p[1]} << 8) | (std::uint32_t{p[2]} << 16) | (std::uint32_t{p[3]} << 24);
@@ -273,12 +279,12 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             {signed32(item.at("x")), signed32(item.at("y"))}, unsigned32(item.at("display")), boolean(item.at("listed")),
             version >= 3 && !item.at("files").is_null() ? std::optional(fileBank(item.at("files"))) : std::nullopt};
     });
-    result.links = strings(value.at("links")); result.codes = codes(value.at("codes"));
+    result.links = strings(value.at("links")); result.codes = codes(value.at("codes"), version);
     result.route = strings(value.at("route")); result.savedRoute = strings(value.at("saved_route"));
-    result.messages = array(value.at("messages"), [](const Json &item) {
+    result.messages = array(value.at("messages"), [version](const Json &item) {
         fields(item, {"id", "date", "to", "from", "subject", "body", "links", "codes"});
         return SessionMessage{unsigned32(item.at("id")), unsigned32(item.at("date")), string(item.at("to")),
-            text(item.at("from")), text(item.at("subject")), text(item.at("body")), strings(item.at("links")), codes(item.at("codes"))};
+            text(item.at("from")), text(item.at("subject")), text(item.at("body")), strings(item.at("links")), codes(item.at("codes"), version)};
     });
     result.missions = array(value.at("missions"), [](const Json &item) {
         fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target", "data", "display_file", "links"});
@@ -314,7 +320,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 4}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 5}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -335,7 +341,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 4)) fail(SessionRecordCode::Version);
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 5)) fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
         OnboardingProfile profile;

@@ -14,7 +14,7 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1/2/3 standalone records convert structurally in memory to version 4.
+supports stateless providers only. Version-1/2/3/4 standalone records convert structurally in memory to version 5.
 Session preparation separately initializes missing remote file state once. Original retail
 records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
@@ -34,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.105.0/runtime v105. All eleven declared behaviors are game rules/data. Desktop
+base 0.106.0/runtime v106. All eleven declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -301,7 +301,7 @@ catalog IDs. Additional titles display their canonical value; a general
 catalog-backed file-label mapping remains future content work. No UX Lua rule
 is introduced. Base 0.103.0/runtime v103 add the separate remote-file phase below.
 
-HESESS01 now writes body version 4. Its gateway.files stores entries including
+HESESS01 now writes body version 5. Its gateway.files stores entries including
 trailing holes, the memory map, Formatted and next_id. Draft attachments store
 an owned FileData copy or null. This draft persistence is a standalone extension:
 native Message serialization omits attached Data. Source deletion cannot change
@@ -347,7 +347,7 @@ the pre-upgrade snapshot for stale-storage checks. No initialization/delivery
 replay, RNG draw, generation advance or forced save occurs. A failed phase leaves
 stored files and live owners unchanged. A false marker can coexist with an
 existing bank during upgrade; even then a present empty/deleted bank stays intact.
-Normal save persists version 4 with the resulting banks and marker. Future file-
+Normal save persists version 5 with the resulting banks and marker. Future file-
 content changes need an explicit migration, not automatic refill on selection.
 See [the public contract](docs/CONTENT_PACKS.md#remote-banks-and-one-time-file-initialization).
 
@@ -665,8 +665,24 @@ progress, budgets, cancellation, custom replacements and failure ownership. Comp
 and remembers a code; it does not authenticate. Extend the existing selected
 account authority rather than adding a second credential table. Shared tracing
 and its native test-machine exception remain T8b. General account banks and the
-current one-code-per-host storage limit must be explicit. No runnable tool is
+remembered-code scope and legacy protocol limits remain explicit. No runnable tool is
 claimed by this numeric prerequisite.
+
+## Remembered codes
+
+T8a3a replaces the one-code-per-host limit with native parsed-key replacement
+and multiple values per host. C++ owns quote parsing, bounded UTF-8 protocol
+storage and record validation; Lua still decides discovery outcomes. The existing
+UserID controller shares the parser and presents independent remembered rows.
+See [the contract](docs/CONTENT_PACKS.md#remembered-code-storage) and
+[native mapping](docs/evidence/access-codes.md).
+
+HESESS01 body version 5 retains address/value fields but permits the expanded
+collection. Older versions retain their original validation and convert without
+writes. New insertion stages storage before publication, consumes no RNG and
+grants no access. Base 0.106.0/runtime v106 record the broadened initialization
+output validity; no Lua signature/source or provider-count change occurs. Task
+admission, scoped targets and accepted progress/RNG/discovery remain T8a3b.
 
 ## Default game launch
 

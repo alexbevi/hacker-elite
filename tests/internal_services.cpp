@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/access_codes.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -48,7 +49,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto scenario :
          {"default", "custom", "pseudo", "translated", "menu-failure", "permission-error", "malformed-code",
-          "admin-code", "no-known-code", "form-failure", "map", "welcome-failure"}) {
+          "admin-code", "multiple-codes", "no-known-code", "form-failure", "map", "welcome-failure"}) {
         currentScenario = scenario;
         if (std::string_view(scenario) == "welcome-failure" && !testMachine) continue;
         if (std::string_view(scenario) == "form-failure" && !retail.empty()) continue;
@@ -80,7 +81,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         state.speed = 1;
         if (testMachine &&
             (std::string_view(scenario) == "translated" || std::string_view(scenario) == "malformed-code" ||
-             std::string_view(scenario) == "admin-code"))
+             std::string_view(scenario) == "admin-code" || std::string_view(scenario) == "multiple-codes"))
             state.codes.push_back({address, "CODE:'rosebud'"});
         for (auto &code : state.codes)
             if (code.address == address) {
@@ -89,6 +90,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }
         if (std::string_view(scenario) == "no-known-code")
             std::erase_if(state.codes, [&](const auto &code) { return code.address == address; });
+        if (std::string_view(scenario) == "multiple-codes")
+            state.rememberCode({address,userIdAccessCode("other-account","wrong-code")});
         const bool hasKnownCode =
             std::ranges::any_of(state.codes, [&](const auto &code) { return code.address == address; });
         shared->sessions->save(state, *shared->content);
@@ -240,6 +243,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (const auto &command : desktop.takeSoundCommands())
             if (const auto *sound = std::get_if<PlaySound>(&command))
                 require(sound->resource != "sounds/login.wav", "Denied authentication played the accepted cue");
+        if (std::string_view(scenario) == "multiple-codes") {
+            require(desktop.buttons().get("useridscreen_code 1") && !desktop.buttons().get("useridscreen_code 2"),
+                    "Restored same-host codes did not produce distinct rows");
+            click("useridscreen_code 1");
+            desktop.update(now += 5000);
+            require(!session.remotePrincipal() && desktop.buttons().get("useridscreen_name")->caption == "other-account" &&
+                        desktop.buttons().get("useridscreen_code")->caption == "wrong-code",
+                    "Second remembered account did not prefill without granting access");
+        }
         if (!hasKnownCode)
             require(!desktop.buttons().get("useridscreen_codestitle"), "Unknown credentials fabricated a prefill list");
         else {

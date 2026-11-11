@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/remote_computer.h"
+#include "game/access_codes.h"
 #include <algorithm>
 #include <ctime>
 #include <utility>
@@ -230,15 +231,10 @@ struct RemoteComputerPage::State {
                     const auto s = weak.lock();
                     if (!s || !s->live() || s->controls.messages().visible()) return;
                     try {
-                        std::vector<std::size_t> quotes;
-                        for (std::size_t i = 0; i < value.size(); ++i)
-                            if (value[i] == '\'') quotes.push_back(i);
-                        if (quotes.size() != 2 && quotes.size() != 4) return;
-                        auto name = quotes.size() == 2 ? std::string("admin")
-                                                       : value.substr(quotes[0] + 1, quotes[1] - quotes[0] - 1);
-                        const auto first = quotes[quotes.size() - 2], last = quotes.back();
-                        s->prefill = s->input->animateFields(std::move(name), value.substr(first + 1, last - first - 1),
-                                                             50, s->now);
+                        const auto parsed = parseAccessCode(value);
+                        if (!parsed) return;
+                        auto name = parsed->hasName ? std::string(parsed->key) : std::string("admin");
+                        s->prefill = s->input->animateFields(std::move(name), std::string(parsed->code), 50, s->now);
                     } catch (...) {
                         s->failed = true;
                         s->error = "Remote credential prefill failed";

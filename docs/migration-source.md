@@ -1115,3 +1115,11 @@ existing selected authentication adapter now shares its account lookup with the
 credential query. No source implementation or retail assets are copied. The
 original frozen inventory stays fixed; native mappings and standalone API choices
 are separated in [the evidence](evidence/password-breaker.md#t8a2-implementation-and-checks).
+
+### T8a3a remembered-code storage, 2026-11-11
+
+The quote parser, storage operation and version-5 record validation are authored
+from the independent native recovery. The existing standalone UserID controller
+shares that parser; no new ScummVM implementation is copied. The frozen inventory
+stays fixed. [Evidence](evidence/access-codes.md) separates native tree/protocol
+behavior, standalone storage bounds and deferred live task publication.

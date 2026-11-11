@@ -17,7 +17,7 @@
     "password-breaker-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.105.0",
+  "version": "0.106.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

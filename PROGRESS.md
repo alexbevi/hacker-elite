@@ -121,7 +121,7 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. T7a2 supplies sparse file order and owned persisted draft copies; sending, transfer and native runtime comparison remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All nine providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
+| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All eleven providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
@@ -133,8 +133,9 @@ upgrades. T7b1 recovers the complete catalogue, purchase order and saved bank lo
 T7b2 implements selected Lua purchases and atomic file/HUD, debit and log state.
 T7b3 adds the authenticated C++ market and selected catalogue labels. T8a1 recovers
 Password Breaker and adds binary32 storage. T8a2 adds the selected work rule and
-shared credential query. Next is T8a3's task/discovery publication, then the C++
-tool window and target route.
+shared credential query. T8a3a supplies remembered-code storage and version-5
+records. Next is T8a3b's task/discovery publication, then the C++ tool window and
+target route.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts and a later native UI
 inventory that omitted the running CLI-launched game.
@@ -12258,3 +12259,71 @@ is claimed. T5b physical/listening and missing CPU-row acceptance remain open;
 a read-only UI inventory omitted the newly running CLI-launched game, so no
 window attachment or input was attempted. Chapters 2/3, L3/L4 and M14 remain
 open; neither plan is closed.
+
+### T8a3a remembered codes, complete locally, 2026-11-11
+
+[Native recovery](docs/evidence/access-codes.md) proves quote-based parsing,
+exact duplicate handling, parsed-key replacement and per-host insertion order.
+Two quotes use the one value as storage key and code; UserID prefill separately
+supplies admin. Four quotes use first and second fields. Labels are not parsed,
+no escaping is invented, and malformed values remain opaque remembered data.
+No retail execution or Ghidra mutation occurred.
+
+C++ AccessCodeFields borrows protocol views. The existing UserID controller
+shares that parser and copies fields for its reveal. SessionState::rememberCode
+requires a known host, stages erase/append before publication, ignores exact
+duplicates and replaces matching parsed keys. New values are bounded to 127
+UTF-8/NUL-free bytes; persisted 128-byte values remain readable and exact
+duplicates remain unchanged. A full 256-entry bank permits replacements and
+duplicates, but rejects additions without mutation. Initialization reuses the
+protocol constructor. Remembered text is never an account authority or grant.
+
+HESESS01 body 5 keeps address/value fields and expands collection validity.
+The player bank rejects duplicate values and parsed keys; message bundles can
+carry distinct updates for one key, with delivery still pending. Versions 1–4
+retain their original per-host validation and read without writes. Normal save
+writes version 5. Base 0.106.0/runtime v106 capture expanded initialization output
+validity; no Lua source, host signature, provider count or state schema changes.
+The eleven-provider default gameplay SHA-256 is
+`42424ae686fb5d58e37f6aa2447e80eefc3095c54b25c4fe45feb1caae47e6e3`.
+
+Checks on Intel macOS/AppleClang 21 with CMake/CTest 3.28.4:
+
+- The full dev build passes. Final dev/ASan compiler logs have no warnings/errors.
+  Commands use `uv run --no-project --with cmake==3.28.4`.
+- Focused CTest passes **17/17 in 302.61 seconds**: access-code, creation/record/
+  storage/opening contracts and probes, both UserID hosts, authentication, task
+  registry, file state, software purchase, base catalog and window lifecycle.
+  This includes a selected custom initializer emitting distinct keys at one
+  host, plus saved/reopened UserID rows with independent prefill and no grant.
+  After consolidating initialization's protocol construction, final serial
+  access-code/creation checks pass **3/3 in 81.13 seconds**.
+- ASan/UBSan access-code checks pass; the final run takes 9.22 seconds with
+  ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- An actual frozen v105 writer produces body 4/generation 6. The new engine
+  loads and opens it with identical output; all four saved files retain bytes
+  and mtimes. No original profile/save is rewritten. Unit checks also prove v4
+  rejection of multiple values at one host and v5 round-trips.
+- `cmake --install build/dev` refreshes out/dev. The installed code-bank contract
+  and asset-free window smoke pass. Installed app/base/examples match source/
+  build. Retail-backed Internal Services/macOS-resource and test-machine/
+  Windows-Linux-resource checks pass with installed content and software
+  rendering. These are local dataset checks, not native execution, physical
+  input, audible/visual parity or other-platform results.
+- Changed Python/JSON, Ruff, CI YAML/embedded Python, local links/anchors and
+  complete/staged diff checks pass. The storage-driver's pre-existing E402 is
+  ignored for Ruff because it consumes its CLI argument before importing the
+  shared fixture. Three-platform CI now includes installed code-bank checks;
+  no hosted job, Linux/GCC, Windows/MSVC or Apple Silicon execution ran here.
+- Original ScummVM HEAD/status and all 153 captured file hashes remain unchanged;
+  all 16 checked retail archives remain unchanged. No new source implementation
+  is imported and personal saves are untouched.
+
+T8a3 now has explicit storage and task/publication slices. Next: **T8a3b task
+ownership and checked discovery**, using the selected cracking/account rules
+and this code bank. Scope actual installed tasks and targets; publish accepted
+progress/RNG and codes atomically, then preserve native save/restart teardown.
+T8a4 supplies the C++ tool window/target route. No runnable Password Breaker is
+claimed here. T5b physical/listening and missing CPU-row acceptance, chapters
+2/3, L3/L4 and M14 remain open; neither plan is closed.

@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.105.0/v105 runtime runs login help, navigation, profile UI,
+The current base 0.106.0/v106 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -21,6 +21,9 @@ cadence/allocation/work rules, remote authentication/permissions and the softwar
 market catalogue/purchase rule. The selected Password Breaker rule and shared
 credential query are implemented for direct evaluation; runnable tool integration
 remains pending. See [the rule contract](docs/CONTENT_PACKS.md#password-breaker-rule).
+Remembered-code storage now supports multiple accounts per host, native key
+replacement and version-5 saves. Older records reopen without inspection writes.
+Real tool tasks and targeting remain T8a3b/T8a4.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -37,7 +40,7 @@ data is not included.
 The gateway now stores owned file metadata in a sparse file bank. Memory,
 software menus and draft attachments use that single inventory. Draft attachments
 keep a copy even if their source disappears. Existing version-1/2/3 standalone saves
-convert in memory; normal saves write version 4, which older builds cannot read.
+convert in memory; normal saves write version 5, which older builds cannot read.
 Remote banks now persist, with Lua defining the test machine's files. A one-time
 file phase upgrades older worlds without replaying initialization, consuming RNG
 or refilling existing empty/deleted banks. The selected software market now

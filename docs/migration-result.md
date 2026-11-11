@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v105 runtime declares eleven game rules/data providers and no mixed/UI providers.
+v106 runtime declares eleven game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.105.0, runtime contract org.hackerelite.lua-5.5.1.v105.
+The current base is 0.106.0, runtime contract org.hackerelite.lua-5.5.1.v106.
 Its resolved gameplay SHA-256 is
-`b34f7265417b17cd4cd32b2f19e531a67762d8bc65f78f3c77a7d8d7c384f189`.
+`42424ae686fb5d58e37f6aa2447e80eefc3095c54b25c4fe45feb1caae47e6e3`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -58,6 +58,13 @@ UserID and three-option menu. Selected Lua owns its fixed initialized account
 and operation permissions. Base 0.101.0/runtime v101 add three operation names
 without saved fields or a new provider. Tracing, login logs, mutable accounts
 and successful remote file/log/console operations remain pending.
+
+T8a3a supplies native quote parsing, parsed-key replacement and multiple codes per
+host, shared with UserID prefill. Body version 5 records the expanded validity;
+versions 1–4 retain their validation and convert without inspection writes.
+Base/runtime v106 record expanded initialization output validity without new Lua
+hosts or providers. Task/target/progress/RNG/discovery publication remains T8a3b.
+See [the code-bank evidence](evidence/access-codes.md).
 
 T7a2 replaces the gateway software list with a sparse FileBank and owned draft
 copies. Selected Lua declares full initial metadata/categories; C++ owns storage,

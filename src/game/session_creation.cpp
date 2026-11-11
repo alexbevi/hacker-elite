@@ -20,6 +20,7 @@
  */
 
 #include "game/session_creation.h"
+#include "game/access_codes.h"
 #include "game/session_files.h"
 #include "game/gateway_locations.h"
 #include "game/session_start_date.h"
@@ -160,7 +161,7 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
             if(role!="agent" && role!="account")throw std::runtime_error("Credential role must be agent or account");
             if(role=="account" && (!account || state.account.bank!=string(a[0])))throw std::runtime_error("Account credentials require the current bank");
             const auto name=role=="agent"?profile.registration.name:std::to_string(state.account.number);
-            append(state.codes,SessionCode{string(a[0]),"NAME:'"+name+"', CODE:'"+profile.registration.password+"'"});return {};
+            append(state.codes,SessionCode{string(a[0]),userIdAccessCode(name,profile.registration.password)});return {};
         }},
         {"link",{ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue { require(Phase::Initialize);append(state.links,string(a[0]));return {}; }},
         {"world_date",{},ScriptKind::Integer,[&](std::span<const ScriptValue>)->ScriptValue {require(Phase::Deliver);return std::int64_t(state.date);}},

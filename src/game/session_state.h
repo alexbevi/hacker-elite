@@ -42,7 +42,10 @@ struct SessionHost {
     bool listed = false;
     std::optional<FileBank> files;
 };
-struct SessionCode { std::string address, value; };
+struct SessionCode {
+    std::string address, value;
+    bool operator==(const SessionCode &) const = default;
+};
 struct SessionGateway {
     std::string definition;
     std::vector<std::uint32_t> cpus;
@@ -98,6 +101,9 @@ struct SessionState {
     SessionDraft draft;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
+    // Storage mechanism for a prepared world candidate. Lua decides when a
+    // discovery occurs; live publication belongs to the session/task owner.
+    bool rememberCode(SessionCode code);
     // Validate fields, references and text authority against the frozen selection.
     // Throws on failure; never mutates this state or resolves English into it.
     void validate(const ContentSet &content) const;

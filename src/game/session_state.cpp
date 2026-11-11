@@ -20,6 +20,7 @@
  */
 
 #include "game/session_state.h"
+#include "game/access_codes.h"
 #include "content/content_set.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -56,11 +57,14 @@ void SessionState::validate(const ContentSet &content) const {
         std::set<std::string_view> seen;
         for (const auto &address : values) require(findHost(address) && seen.emplace(address).second);
     };
-    const auto accessCodes = [&](const auto &values) {
+    const auto accessCodes = [&](const auto &values, bool accountKeys) {
         require(values.size() <= 256);
-        std::set<std::string_view> seen;
-        for (const auto &code : values)
-            require(findHost(code.address) && text(code.value, 128) && seen.emplace(code.address).second);
+        std::set<std::pair<std::string_view, std::string_view>> seen, keys;
+        for (const auto &code : values) {
+            require(findHost(code.address) && text(code.value, 128) && seen.emplace(code.address, code.value).second);
+            if (const auto parsed = parseAccessCode(code.value); accountKeys && parsed)
+                require(keys.emplace(code.address, parsed->key).second);
+        }
     };
     require(!hosts.empty() && hosts.size() <= 256 && findHost("127.0.0.1"));
     std::set<std::string_view> seen;
@@ -88,7 +92,7 @@ void SessionState::validate(const ContentSet &content) const {
             && log.type == 1 && log.suspicious == 0);
         display(log.description);
     }
-    addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes);
+    addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes, true);
     require(!route.empty() && route.front() == "127.0.0.1" && (!connected || route.size() >= 2)
         && (savedRoute.empty() || savedRoute.front() == "127.0.0.1"));
     require(messages.size() <= 256 && missions.size() <= 256);
@@ -96,7 +100,7 @@ void SessionState::validate(const ContentSet &content) const {
     for (const auto &message : messages) {
         require(message.id && message.date && ids.emplace(message.id).second && text(message.to, 127));
         display(message.from); display(message.subject); display(message.body);
-        addresses(message.links); accessCodes(message.codes);
+        addresses(message.links); accessCodes(message.codes, false);
     }
     ids.clear();
     for (const auto &mission : missions) {

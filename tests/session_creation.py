@@ -365,6 +365,19 @@ class SessionCreation(unittest.TestCase):
             (self.profiles / f"Agent.{suffix}").write_bytes(record(stage=stage))
         self.invoke(error="connected standalone")
 
+    def test_initializer_can_remember_distinct_accounts_at_one_host(self):
+        custom = self.root / "multiple-account-codes"
+        source = (BASE / "scripts/session_initialize.lua").read_text().replace(
+            'host.code(internal, "agent")',
+            'host.code(internal, "agent"); host.code(bank, "agent")',
+        )
+        pack(custom, source=source)
+        checkpoint(self.profiles, [BASE, custom])
+        state = self.invoke(packs=[BASE, custom])
+        bank = state["account"]["bank"]
+        self.assertEqual(state["credential_addresses"].count(bank), 2)
+        self.assertEqual(len(state["credential_addresses"]), 3)
+
     def test_selected_initializer_owns_full_file_metadata(self):
         custom = self.root / "custom-files"
         source = (BASE / "scripts/session_initialize.lua").read_text()

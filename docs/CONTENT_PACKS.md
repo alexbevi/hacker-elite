@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.105.0/runtime v105 declares eleven game rules/data providers. All mixed/UI
+Base 0.106.0/runtime v106 declares eleven game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -33,24 +33,20 @@ that result.
 
 ## Password Breaker preparation
 
-[T8a1 recovery](evidence/password-breaker.md) reserves
-`org.hackerelite.base:tasks.password-breaker` and scripts/password_breaker.lua for
-future selected game logic. Neither is present in the current manifest. Lua will
-own difficulty/security modifiers, variance, work counters, retarget progress,
-RNG order and completion/retirement decisions. C++ will own stable targets,
-registry transport, numeric primitives, validated discovery/RNG publication and
-UI presentation. Use the same selected account definitions as authentication;
-known-code strings must not become account authority. Completion fills and
-remembers a code, without granting access or clicking Proceed.
+T8a1 [recovered the native tool](evidence/password-breaker.md). T8a2 implements
+`org.hackerelite.base:tasks.password-breaker`, its selected Lua work rule and the
+shared world-authentication-v2 credential query. Lua owns difficulty/security
+modifiers, variance, counters, retarget progress, RNG order and completion.
+[The public API](#password-breaker-rule) defines bounded candidate evaluation,
+raw-byte guesses, cancellation and default/custom checks. C++ owns numeric
+primitives, stable targets, task transport and validated publication.
 
-T8a1 implements only C++ binary32 storage. It adds no numeric host, Lua export,
-feature flag, provider state, version or saved field. T8a2 must define the public
-work/credential-query contract, budgets, staged random draws and failure handling,
-then version the changed VM surface and check default/custom rules. T8a3 must
-resolve the current one-code-per-host persistence limit before claiming general
-native code insertion. UTF-8 credential/display rules also need an explicit
-contract. Tracing, password-only screens and mutable account banks remain later
-work. This transient tool does not meet L3 recurring-rule/save/restart acceptance.
+T8a3a removes the one-code-per-host storage limit through the
+[remembered-code contract](#remembered-code-storage). Task admission, scoped
+progress/RNG/discovery and C++ tool/target presentation remain T8a3b/T8a4.
+Raw guesses are not captions; the future view must project whole graphemes.
+Tracing, password-only screens and mutable account banks remain later work.
+This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 
 ## Software market contract
 
@@ -127,7 +123,7 @@ It localizes when read, including after restart. There is no native amount field
 Native data2/data3 are null, and an unedited original equals the visible record;
 editing, deletion, sparse log indices and separate modified originals are not
 implemented by this subset. Versions 1/2/3 decode with empty logs without rules,
-RNG draws, invented history or inspection writes. Normal save writes version 4.
+RNG draws, invented history or inspection writes. Current normal saves write version 5.
 
 T7b3's C++ SoftwareMarketPage owns authenticated entry, selection, version and
 scroll controls, description/feedback reveals, failure audio and Exit/Escape.
@@ -382,7 +378,7 @@ Composer menus include duplicate titles in file-entry order. A click searches
 the current bank for its first exact canonical title and copies all metadata.
 No match preserves the preceding attachment.
 
-HESESS01 body version 2 introduced gateway.files; current version 4 retains
+HESESS01 body version 2 introduced gateway.files; current version 5 retains
 that gateway/draft schema and adds remote state below:
 
 ```text
@@ -408,7 +404,7 @@ slot order because historical native indices were not stored. Missing metadata
 becomes type 2, encryption/compression 0, category 1 for File_Copier/File_Deleter,
 10 for Tutorial and explicitly unknown 0 otherwise. A valid occupied attachment
 slot becomes a copy; unused in-range slots become null. Invalid old fields reject.
-A normal checked save now writes version 4. Older engines reject that new format.
+A normal checked save now writes version 5. Older engines reject that new format.
 
 Persistent file state does not close the separate L3 recurring-gameplay/save/
 restart gate. Purchases, runnable file tools and the remote file server remain
@@ -464,7 +460,7 @@ missions and all existing banks, including holes, capacity and deleted/empty
 state. initialize, the date rule and deliver do not run. Failed preparation or
 cancellation leaves live owners and stored records intact. The existing stale-
 snapshot and generation checks still protect publication. No upgrade save is
-forced; normal autosave/explicit save writes version 4.
+forced; normal autosave/explicit save writes version 5.
 
 Once initialized, replacing content does not refill or resize those banks. A
 future content-state migration needs an explicit operation. Required provider
@@ -524,6 +520,40 @@ save/load teardown. [Evidence](evidence/task-registry.md) records the native
 mapping. Desktop clock/observation wiring, CPU-column/view/target lifecycle and
 the visible daemon remain T3a3b/T3b. These transient checks do not satisfy L3's
 durable recurring-gameplay/restart requirement.
+
+## Remembered-code storage
+
+T8a3a adds the C++ [remembered-code mechanism](../src/game/access_codes.h) and
+[its native evidence](evidence/access-codes.md). Lua decides when a discovery
+occurs; SessionState::rememberCode operates on a prepared world candidate and
+performs no authentication, RNG consumption or disk write. Live task/target
+publication remains T8a3b. It is not a new Lua behavior or direct world-write host.
+
+The player's bank can hold multiple codes per host. Exact host/value duplicates
+are unchanged. Two- or four-quote values use the first quoted field as their
+storage key; matching host/key replaces the old entry by erase/append. Other
+values append as opaque data. Labels do not define the key. A password-only
+value's key is its password, while UserID prefill separately supplies admin.
+No escaping is invented; extra apostrophes can make a value unparseable.
+New insertions and protocol construction require UTF-8/NUL-free values up to
+127 bytes. A full 256-entry bank permits duplicates/replacements, but rejects an
+additional entry without mutation. Persisted legacy values retain their 128-byte
+bound. Keys and protocol bytes are independent of translated captions.
+
+HESESS01 body version 5 keeps address/value entries and expands their collection
+validity. The player bank rejects duplicate values and colliding parsed keys;
+message bundles permit distinct updates to the same key, with delivery still
+unimplemented. Versions 1–4 retain their original per-host uniqueness checks
+when decoded. Read/open converts in memory without writes; normal save writes
+version 5. Base 0.106.0/runtime v106 record expanded initialization output validity.
+Host signatures, Lua sources, eleven providers and null state schemas stay fixed.
+Initialization's existing code(address, role) host can now declare distinct
+account/agent keys for one host. Exact duplicate definitions still fail candidate
+validation; this host is not GiveCode. message_link(..., true) still attaches the
+first declared matching-host value. Remembered values never create account records.
+Existing agents reopen with the selected content under the diagnostic-fingerprint
+policy. The UserID controller shares the quote parser and preserves independent
+row values; its existing viewport bound remains, with no new scrolling.
 
 ## Password Breaker rule
 
@@ -4441,7 +4471,7 @@ custom provider never invokes a default initializer or publishes a partial model
 ## Implemented M9b1 session records
 
 Historical version-1 codec. [The current purchase contract](#software-market-contract) writes
-version 4, reads versions 1/2/3 and separates pure decoding from the one-time
+version 5, reads versions 1/2/3/4 and separates pure decoding from the one-time
 file upgrade during session preparation.
 
 HESESS01 carries the supported SessionState independently of Lua VM instances.
