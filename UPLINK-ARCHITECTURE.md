@@ -7900,9 +7900,10 @@ under base 0.105.0/runtime v105. The query shares login account definitions;
 GenerateUplinkInternalServicesSystem (0x0815f5e0) confirms difficulty 300, while
 the test machine supplies 30. C++ stages copied progress/RNG in bounded quanta;
 Lua owns numeric order, work, retargeting and outcomes. T8a3 adds checked
-task/code publication and scoped targets; C++ presentation remains T8a4. The
+task/code publication and scoped targets; T8a4 supplies C++ presentation. The
 limited account authority, session RNG adapter and rejection of native unsafe
-field-ID reuse are explicit; no player-facing tool or gameplay parity is claimed.
+field-ID reuse are explicit; the player-facing tool now works without a full
+gameplay-parity claim.
 
 ## Standalone remembered codes, 2026-11-11
 
@@ -7922,5 +7923,16 @@ Runtime v106 captures expanded initialized-bank output validity without new
 Lua hosts or providers. T8a3b now publishes installed task progress/RNG and
 discovered codes through the shared registry after C++ presentation preflight.
 Scoped targets reject replaced forms, connections and session owners. UI
-integration remains T8a4. See [the task mapping](docs/evidence/password-breaker.md#t8a3b-task-ownership-and-checked-discovery).
+integration is supplied by T8a4. See [the task mapping](docs/evidence/password-breaker.md#t8a3b-task-ownership-and-checked-discovery).
 No retail execution or other-binary parity is claimed.
+
+
+## Standalone Password Breaker presentation, 2026-11-11
+
+[T8a4 mapping](docs/evidence/password-breaker.md#t8a4-c-tool-and-userid-route)
+records the native window/control callbacks, selection/recreation behavior,
+caption timing and standalone Unicode/viewport adapters. PasswordBreakerWindow
+owns prepared C++ rendering and character-lock cues; RemoteComputerPage owns
+UserID targeting and LoginInput's prepared Code reveal. Desktop uses one order
+for task drawing and hit controls. Lua retains byte work, RNG and outcomes.
+Security tracing remains T8b; no native raster/audio parity is claimed.

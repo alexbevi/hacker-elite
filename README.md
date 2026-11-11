@@ -20,11 +20,12 @@ providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software
 market catalogue/purchase rule. The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked
-progress/RNG/code publication. The tool window and click/launcher integration
-remain pending. See [the rule contract](docs/CONTENT_PACKS.md#password-breaker-rule).
+progress/RNG/code publication. Purchased Password Breaker launches its C++ window
+and targets the UserID image, Name or Code field. Completion reveals and remembers the code;
+Proceed separately authenticates. See [the rule contract](docs/CONTENT_PACKS.md#password-breaker-rule).
 Remembered-code storage now supports multiple accounts per host, native key
 replacement and version-5 saves. Older records reopen without inspection writes.
-T8a4 supplies the player-facing tool and target route.
+Security tracing and Trace Tracker remain the next mechanic.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

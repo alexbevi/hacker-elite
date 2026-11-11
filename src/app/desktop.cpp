@@ -101,6 +101,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     const auto &content = *shared.content;
     const auto &fonts = shared.assets->fonts;
     _tutorials.reserve(TaskCpuPolicy::maxTasks);
+    _passwordBreakers.reserve(TaskCpuPolicy::maxTasks);
+    _taskViewOrder.reserve(TaskCpuPolicy::maxTasks);
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
                                         initial, *shared.resources, 1024, shared.localized);
@@ -127,6 +129,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop start did not prepare a remote page");
 }
 Desktop::~Desktop() {
+    _passwordBreakers.clear();
     _tutorials.clear();
     _software.reset();
     _dialler.reset();
@@ -1650,7 +1653,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (capturedEvent && std::ranges::any_of(_tutorials, [](const auto &view) { return view->capturingPointer(); })) {
         _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
         for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
-        serviceTutorials(now);
+        serviceTasks(now);
         return;
     }
     _header->setEventTime(now);
@@ -1724,7 +1727,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_composer) _composer->synchronizeInput();
     consume(now);
     serviceErrors(now);
-    serviceTutorials(now);
+    serviceTasks(now);
 }
 void Desktop::update(std::uint32_t now) {
     if (!live())
@@ -1769,12 +1772,15 @@ void Desktop::update(std::uint32_t now) {
     serviceErrors(now);
     updateDialler(now);
     updateGateway(now);
-    serviceTutorials(now);
+    serviceTasks(now);
     try {
         if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation());
         else _session->updateTasks([this] { return _now; }, tutorialObservation());
-    } catch (const std::exception &error) { record("tasks", error.what()); _tutorialFailure = true; }
-    serviceTutorials(now);
+    } catch (const std::exception &error) {
+        record("tasks", error.what());
+        _taskFailure = true;
+    }
+    serviceTasks(now);
     _messages.update(now);
     _buttons.updateTooltip(now);
 }
@@ -1792,7 +1798,10 @@ void Desktop::reportClockFailure(std::uint32_t now) {
 void Desktop::serviceErrors(std::uint32_t now) {
     if (!live() || _messages.visible())
         return;
-    const char *key = _saveFailure ? "desktop.logoff.failed" : _clockFailure ? "desktop.clock.failed" : (_tutorialFailure || _marketFailure) ? "ui.action.failed.body" : nullptr;
+    const char *key = _saveFailure                       ? "desktop.logoff.failed"
+                      : _clockFailure                    ? "desktop.clock.failed"
+                      : (_taskFailure || _marketFailure) ? "ui.action.failed.body"
+                                                         : nullptr;
     if (!key)
         return;
     _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
@@ -1803,7 +1812,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_clockFailure)
         _clockFailure = false;
     else if (_marketFailure) _marketFailure = false;
-    else _tutorialFailure = false;
+    else _taskFailure = false;
 }
 bool Desktop::takeLogoffRequest() {
     const auto value = std::exchange(_logoff, false);
@@ -1812,6 +1821,9 @@ bool Desktop::takeLogoffRequest() {
 std::optional<std::string> Desktop::takeError() { return std::exchange(_error, {}); }
 std::vector<SoundCommand> Desktop::takeSoundCommands() {
     auto result = _sounds.take();
+    result.insert(result.end(), std::make_move_iterator(_taskSounds.begin()),
+                  std::make_move_iterator(_taskSounds.end()));
+    _taskSounds.clear();
     if (_market) {
         auto commands=_market->takeSoundCommands();
         result.insert(result.end(),std::make_move_iterator(commands.begin()),std::make_move_iterator(commands.end()));
@@ -1911,7 +1923,12 @@ void Desktop::draw() {
         _software->draw();
     if (_dialler)
         _dialler->draw();
-    for (const auto &tutorial : _tutorials) tutorial->draw();
+    for (const auto task : _taskViewOrder) {
+        for (const auto &tool : _passwordBreakers)
+            if (tool->task() == task) tool->draw();
+        for (const auto &tutorial : _tutorials)
+            if (tutorial->task() == task) tutorial->draw();
+    }
     _tooltips.draw(_buttons);
     _messageView.draw(_messages);
 }
@@ -1926,7 +1943,7 @@ void Desktop::runTutorial(std::uint32_t now) {
         startTutorial(now);
     } catch (const std::exception &error) {
         record("tutorial", error.what());
-        _tutorialFailure = true;
+        _taskFailure = true;
     }
 }
 void Desktop::startTutorial(std::uint32_t now) {
@@ -1954,10 +1971,14 @@ bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::
 }
 void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     auto &tasks = *_session->tasks();
+    const auto audioSize = _taskSounds.size();
     try {
-        presentTutorial(handle, now, {});
+        if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
+        else presentTutorial(handle, now, {});
         _cpu->synchronize(tasks.snapshot(), now);
     } catch (...) {
+        _taskSounds.resize(audioSize);
+        std::erase_if(_passwordBreakers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_tutorials, [&](const auto &view) { return view->task() == handle; });
         if (tasks.active()) {
             try {
@@ -1969,12 +1990,34 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         throw;
     }
 }
+void Desktop::presentPasswordBreaker(TaskHandle task) {
+    _passwordBreakers.push_back(std::make_unique<PasswordBreakerWindow>(
+        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->assets->theme,
+        *_shared->resources, _buttons, *_session, task, _taskSounds, _shared->localized));
+    _taskViewOrder.push_back(task);
+}
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate) {
     _tutorials.push_back(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
         _shared->localized, recreate));
+    _taskViewOrder.push_back(handle);
+}
+void Desktop::raiseTask(TaskHandle task) {
+    const auto found = std::ranges::find(_taskViewOrder, task);
+    if (found != _taskViewOrder.end()) std::rotate(found, found + 1, _taskViewOrder.end());
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
+    if (_session->tasks()->active() && _session->passwordBreaker(handle)) {
+        if (std::ranges::none_of(_passwordBreakers, [&](const auto &view) { return view->task() == handle; })) {
+            try {
+                presentPasswordBreaker(handle);
+            } catch (const std::exception &error) {
+                record("password-breaker", error.what());
+                _taskFailure = true;
+            }
+        }
+        return;
+    }
     if (!_session->tasks()->active() || !_session->tutorial(handle) ||
         std::ranges::any_of(_tutorials, [&](const auto &view) { return view->task() == handle; }))
         return;
@@ -1982,15 +2025,24 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
         presentTutorial(handle, now, tutorialObservation());
     } catch (const std::exception &error) {
         record("tutorial", error.what());
-        _tutorialFailure = true;
+        _taskFailure = true;
     }
 }
-void Desktop::serviceTutorials(std::uint32_t now) {
+void Desktop::serviceTasks(std::uint32_t now) {
+    for (const auto &view : _passwordBreakers) {
+        try {
+            view->update(_messages.visible());
+        } catch (const std::exception &error) {
+            record("password-breaker", error.what());
+            _taskFailure = true;
+        }
+    }
+    std::erase_if(_passwordBreakers, [](const auto &view) { return !view->active(); });
     for (const auto &view : _tutorials) {
         view->update(now, tutorialObservation());
         if (auto error = view->takeError()) {
             record("tutorial", *error);
-            _tutorialFailure = true;
+            _taskFailure = true;
             if (_session->tasks() && _session->tasks()->active()) {
                 try { _session->tasks()->remove(view->task()); }
                 catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
@@ -2001,6 +2053,10 @@ void Desktop::serviceTutorials(std::uint32_t now) {
                 _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:tutorial.ui.unavailable"), now);
     }
     std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
+    std::erase_if(_taskViewOrder, [&](const auto task) {
+        return std::ranges::none_of(_tutorials, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_passwordBreakers, [&](const auto &view) { return view->task() == task; });
+    });
     if (auto *tasks = _session->tasks()) {
         try {
             using Action = HudCpu::TaskRequest::Action;
@@ -2024,13 +2080,16 @@ void Desktop::serviceTutorials(std::uint32_t now) {
                 _cpu->synchronize(tasks->snapshot(), now);
         } catch (const std::exception &error) {
             record("desktop.cpu", error.what());
-            _tutorialFailure = true;
+            _taskFailure = true;
         }
-        const auto selected = tasks->selected();
-        const auto found = std::ranges::find_if(_tutorials, [&](const auto &view) { return view->task() == selected; });
-        if (found != _tutorials.end()) std::rotate(found, found + 1, _tutorials.end());
+        if (_session->tutorial(tasks->selected())) raiseTask(tasks->selected());
     }
-    for (const auto &view : _tutorials) view->raise();
+    for (const auto task : _taskViewOrder) {
+        for (const auto &view : _passwordBreakers)
+            if (view->task() == task) view->raise();
+        for (const auto &view : _tutorials)
+            if (view->task() == task) view->raise();
+    }
     _messages.raise();
 }
 } // namespace HackerElite

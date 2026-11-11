@@ -12391,3 +12391,61 @@ The player-facing Password Breaker is not exposed by this backend slice.
 Tracing remains T8b. Physical input/listening, native raster/audio parity and the
 reported missing CPU row remain unverified. T5b, chapters 2/3, L3/L4 and M14 stay
 open; neither plan is closed or removed.
+
+### T8a4 C++ Password Breaker and UserID route, complete locally, 2026-11-11
+
+Purchased Password Breaker now launches its real window and CPU row. Body clicks
+select it; the UserID image, Name and Code controls target it. C++ owns waiting/
+work captions, Close, hidden-view recreation, character-lock cues and prepared
+Code reveal. Lua retains cracking work, CPU/numeric semantics, RNG and outcomes.
+Completion remembers the captured code without authenticating; Proceed remains
+separate. See [the native and standalone mapping](docs/evidence/password-breaker.md#t8a4-c-tool-and-userid-route).
+
+Prepared field publication preserves unrelated Name animation, composition and
+focus. Old caption guards cannot cancel the new Code reveal. Whole-grapheme
+captions and wrapped long secrets keep UTF-8 valid and Close reachable. Shared
+task drawing/control order preserves Tutorial movement without inventing a
+Password Breaker raise-on-selection operation. Five catalog IDs cover tool text
+and its compact CPU caption. Base 0.106.0, runtime v106 and body-5 saves are unchanged.
+
+Checks on Intel macOS:
+
+- Fresh read-only Ghidra window, targeting, selection, CPU-row and bitmap-alpha
+  reads confirm the expected Linux program/hash at revision
+  1792877132011:770c9b27:3. No native binary execution or Ghidra mutation occurred.
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 6`
+  passes. Focused CTest with `--test-dir build/dev --parallel 2 --output-on-failure`
+  passes 21/21 in 130.87 s: software-market-page, test-machine, internal-services,
+  login-input, configured-input, tutorial-replay, password-task, password-breaker,
+  task-registry, task-cpu-policy, world-authentication, desktop, hud-cpu,
+  session-files, session-record, base-catalog, window-lifecycle, session-startup,
+  session-exit, session-autosave and login-restore contracts.
+- Integration cases exercise purchase/launch, default/custom rules and accounts,
+  all target controls, waiting/reveal timing, lock cues, hidden recreation, stale
+  fields, mixed task stacking, pseudo/French text, combining characters and a
+  63-byte secret. Missing-art failure retires partial task/controls and permits
+  retry. Pixel checks caught and now guard the title clip hiding body/Close.
+- The final test-machine and login-input contracts pass under AddressSanitizer,
+  2/2 in 77.32 s, with `ASAN_OPTIONS=detect_leaks=0` and `--parallel 1`.
+  This does not establish leak freedom.
+- `cmake --install build/dev` refreshes out/dev. Installed app/base/examples
+  match build/source; installed asset-free smoke passes with SDL dummy video/
+  audio and software rendering. Four installed-content scenarios pass with
+  actual Cocoa/Metal rendering: macOS default, French and Unicode content, plus
+  Windows/Linux retail resources with custom rules. The captured default frame
+  visibly contains its working cells, Close and CPU row. These are macOS runs,
+  not Windows/Linux execution; audio uses the dummy driver.
+- The current storage probe with installed content loads/opens the retained
+  v105 writer's body-4/generation-6 save with unchanged expected output. All four
+  profile files retain bytes and mtimes. The original checkout's HEAD/status
+  and 153 captured hashes, and all 16 checked retail archives, are unchanged.
+- Python/Ruff, catalogs, new Markdown links/anchors and complete/staged diff
+  checks pass. Existing configured CI exercises the expanded contracts; hosted
+  CI, Linux/GCC, Windows/MSVC and Apple Silicon were not run.
+
+T8a is complete locally. Next is **T8b shared security/tracing and Trace Tracker**,
+starting with native recovery of direct and bounced connections and the
+test-machine exception. T5b physical input/listening and the reported missing
+Tutorial CPU row remain open; the Password Breaker capture does not close that
+report. Native raster/audio parity, chapters 2/3, L3/L4 and M14 also remain open.
+Neither plan is closed or removed.

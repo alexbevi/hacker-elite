@@ -279,9 +279,19 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 "Launcher did not use the selected catalogue's installed-program label");
         const auto beforeLaunch = snapshot();
         click("hud_software 0");
-        require(desktop.messages().visible() && session.tasks()->snapshot().empty() && snapshot() == beforeLaunch,
-                "Unsupported purchased tool launched a fake task or changed state");
-        click("msgbox_close");
+        const auto task = session.tasks()->first("Password_Breaker");
+        require(!desktop.messages().visible() && task && session.passwordBreaker(task) && snapshot() == beforeLaunch &&
+                    desktop.buttons().get("svb_priority 0"),
+                "Purchased tool did not launch its real task/window/CPU row");
+        const auto suffix = std::to_string(task.instance);
+        require(button("passwordbreaker " + suffix)->caption ==
+                    shared->content->catalogs()
+                        .lookup(shared->locale, "org.hackerelite.base:password-breaker.ui.waiting")
+                        .message.text,
+                "Password tool did not show its selected waiting caption");
+        click("passwordbreaker_close " + suffix);
+        require(session.tasks()->snapshot().empty() && !desktop.buttons().get("passwordbreaker " + suffix),
+                "Close did not retire the purchased task and controls");
         require(diskSnapshot(home) == disk, "Market browsing/purchases saved implicitly");
         session.save(*shared->sessions, *shared->content);
         auto account = session.state()->account;

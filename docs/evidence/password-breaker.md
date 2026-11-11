@@ -2,7 +2,7 @@
 
 T8a1 recovers the native tool and adds the binary32 storage primitive its Lua
 rule needs. T8a2 now implements that selected rule and a shared credential query.
-T8a3 now adds live task/discovery publication. The C++ tool remains T8a4 in
+T8a3 now adds live task/discovery publication. T8a4 supplies the C++ tool in
 [the tutorial plan](../TUTORIAL_PLAN.md); tracing remains T8b.
 
 ## Reference
@@ -195,9 +195,11 @@ Fresh Init_Fonts/GciDrawText/GciFallbackDrawText reads at
 font 5. No new large cracker font is needed. The callback requests white at alpha
 0.8; this is not a listening/raster comparison or proof of effective GL blending.
 BackgroundDraw at `0x080d61e0` uses opposed (8,20,0)/(8,20,124) corners and
-border (81,138,215). Future base catalog IDs are password-breaker.ui.title,
+border (81,138,215). Base catalog IDs are password-breaker.ui.title,
 .waiting, .body.tooltip and .close.tooltip, for Password Breaker, Select target, Password Breaker and
-Close the password breaker respectively. Canonical task/file identities stay
+Close the password breaker respectively. password-breaker.ui.task.title keeps
+the compact native Password_Breaker CPU caption separately translatable.
+Canonical task/file identities stay
 independent.
 
 CloseClick at `0x080d62f0` removes the task. RemoveInterface/ShowInterface/
@@ -323,3 +325,54 @@ No task window, actual UserID click routing, launcher capability, character-lock
 sound or trace is exposed here. T8a4 supplies the C++ presentation/route; T8b
 supplies security. Password-only screens and mutable account banks remain
 unsupported. Base/runtime v106 and body-5 storage stay unchanged.
+
+
+## T8a4 C++ tool and UserID route
+
+Fresh CreateInterface/PasswordDraw/BackgroundDraw/CloseClick reads confirm the
+geometry, font fallback, colors, text, cell advance and Close operation above.
+The filename overload of button_assignbitmaps at 0x08053400 applies 0.85 alpha
+to all three Close images; the Image-pointer overload is a separate path.
+ShowInterface/RemoveInterface and UserID CodeButtonClick confirm ownership and
+the shared useridscreen_code target. SetTargetProgram (0x080dba10) only updates
+selection; it does not call ShowInterface. SvbShowTask (0x0817aea0) only calls
+CreateInterface, which returns for an already-visible Password Breaker. Body or
+visible-row clicks therefore do not raise this tool. Tutorial's own movement
+continues to raise its view. Desktop uses the same order for drawing and hit
+registration. Native retail execution has not been used to compare pixels.
+
+PasswordBreakerWindow and RemoteComputerPage now implement those C++ routes.
+Launch uses the actual installed title/version, creates the window and CPU row,
+and preloads done.wav. Body selects without dragging. All three UserID controls
+route a current task to the scoped original form. Target resizes while retaining
+the previous caption; accepted work updates it. Close removes the task. Window
+teardown hides controls; CPU-row recreation preserves progress. Character locks
+publish one quarter-gain cue per native byte, including the last-byte batch before
+completion removes the window.
+
+Completion prepares a Code-only CaptionReveal of secret-byte-length times 50 ms.
+LoginInput validates all reveal prefixes and warms glyphs before its prepared
+publication starts the owned animation. Empty-name targeting separately prepares
+admin. Name/focus and authentication are not changed by completion. Per-field pending
+reveal ownership preserves an unrelated Name animation or IME composition; the
+older prefill guard cannot cancel the newer Code request. A separate
+Proceed click authenticates through the same selected account provider.
+
+Standalone adapters: complete grapheme cells replace unsafe partial UTF-8 byte
+captions. A pending grapheme uses an unlocked ASCII working byte or x; it reveals
+the captured grapheme only when the complete bytes match. At most 29 cells fit
+one row at the native origin; longer secrets continue in 30-pixel rows so Close
+stays inside the 1024x768 logical viewport. Localized headings can widen a short
+window. ASCII secrets up to 29 characters retain native work geometry. These are
+presentation differences, not changed cracking work/RNG semantics.
+
+Synthetic contracts cover real market purchase/launch, default/custom accounts
+and rules, three target controls, retained waiting text, Code reveal timing,
+63-byte and combining-character secrets, hidden recreation, replaced field IDs,
+Close, visible body glyphs/bitmap pixels, prepared-input failure/lifetime and
+mixed task stacking. The pixel check catches a title clip left active across
+body/Close drawing. The missing-art route verifies failed-window cleanup and
+retry. PROGRESS.md records executed
+runs and their resource/platform limits. Shared trace/security remains T8b;
+password-only screens, mutable account banks and native raster/audio parity stay
+unsupported or unverified. No Lua UI host or VM/save identity change is added.

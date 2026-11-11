@@ -36,7 +36,7 @@ std::span<const RemoteOperation> remoteComputerOperations(std::string_view addre
     if (address == "128.185.0.4") return testOperations;
     throw std::invalid_argument("Unsupported remote computer");
 }
-struct RemoteComputerPage::State {
+struct RemoteComputerPage::State : PasswordTargetPresentation {
     const CatalogLoginData *shared;
     GameSession *session;
     SDL_Renderer *renderer;
@@ -62,6 +62,7 @@ struct RemoteComputerPage::State {
     std::optional<RemoteOperation> request;
     std::optional<std::string> error;
     bool userIdRequest = false;
+    std::optional<UserIdPasswordTarget> passwordTarget;
     CatalogSelection welcomeBody;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           const SessionState &snapshot, std::uint32_t time, std::optional<RemoteMenuAccess> menu, Entry entry)
@@ -90,6 +91,34 @@ struct RemoteComputerPage::State {
         if (!access) return true;
         const auto *principal = session->remotePrincipal();
         return principal && *principal == access->principal;
+    }
+    bool active() const noexcept override { return input && !access && !welcome && live(); }
+    std::unique_ptr<PasswordPresentationCommit> prepare(std::optional<std::string_view> name,
+                                                        std::optional<std::string_view> code) override {
+        if (!active()) throw std::runtime_error("Password target form is no longer current");
+        std::vector<InputFieldReplacement> values;
+        if (name) values.push_back({fields[0], std::string(*name)});
+        std::optional<InputFieldReveal> reveal;
+        if (code)
+            reveal =
+                InputFieldReveal{fields[1], std::string(*code), static_cast<std::uint32_t>(code->size() * 50), now};
+        struct Commit final : PasswordPresentationCommit {
+            std::unique_ptr<InputFieldPublication> fields;
+            explicit Commit(std::unique_ptr<InputFieldPublication> value) : fields(std::move(value)) {}
+            void publish() noexcept override { fields->publish(); }
+        };
+        return std::make_unique<Commit>(input->prepareReplacements(values, std::move(reveal)));
+    }
+    void targetSelected() {
+        if (!active() || controls.messages().visible() || credentials || !session->tasks()) return;
+        const auto task = session->tasks()->selected();
+        if (!session->passwordBreaker(task)) return;
+        try {
+            if (!passwordTarget) passwordTarget.emplace(session->openUserIdPasswordTarget(self.lock()));
+            session->targetPasswordBreaker(task, *passwordTarget, buttons->get(fields[0])->caption);
+        } catch (...) {
+            error = "Password targeting failed";
+        }
     }
     CatalogSelection lookup(std::string_view key) const {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
@@ -161,9 +190,9 @@ struct RemoteComputerPage::State {
         label("useridscreen_maintitle", prepare("title", RemoteTextStyle::Title, {130, 90, 320, 25}));
         label("useridscreen_subtitle", siteText("userid.subtitle", RemoteTextStyle::Subtitle, {130, 110, 320, 20}));
         auto image = controls.add("useridscreen_image", {168, 155, 220, 120});
-        // Tool targeting is attached when the selected cracking tool is
-        // implemented.
-        image->on(PointerAction::Up, {});
+        action(image, [weak = self](Button &) {
+            if (const auto s = weak.lock()) s->targetSelected();
+        });
         if (reference) {
             texture(0, "userid.tif");
             texture(1, "proceed.tif");
@@ -181,6 +210,9 @@ struct RemoteComputerPage::State {
             auto field = controls.add(fields[i], {227, i ? 236 : 210, 148, 15});
             tip(field, i ? "userid.code.tooltip" : "userid.name.tooltip");
             buttons->makeEditable(fields[i]);
+            action(field, [weak = self](Button &) {
+                if (const auto s = weak.lock()) s->targetSelected();
+            });
         }
         invalid = lookup("userid.invalid");
         auto empty = invalid;
@@ -293,7 +325,10 @@ RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLogi
     else _state->userId();
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
-RemoteComputerPage::~RemoteComputerPage() = default;
+RemoteComputerPage::~RemoteComputerPage() {
+    _state->passwordTarget.reset();
+    _state->started = false;
+}
 void RemoteComputerPage::start() noexcept { _state->started = true; }
 bool RemoteComputerPage::isUserId() const { return !_state->access && !_state->welcome; }
 bool RemoteComputerPage::isWelcome() const { return _state->welcome; }

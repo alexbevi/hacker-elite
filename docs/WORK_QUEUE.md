@@ -32,8 +32,8 @@ the goal remains active.
    T8a1 recovers Password Breaker and supplies its binary32 numeric prerequisite.
    T8a2 adds selected cracking and a shared account query without granting access.
    T8a3a supplies remembered-code storage; T8a3b connects installed task ownership
-   and checked discovery publication. Continue T8a4 C++ tool integration, tracing
-   and the remaining tutorial through T13.
+   and checked discovery publication. T8a4 supplies the C++ tool/target route.
+   Continue T8b tracing and the remaining tutorial through T13.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.

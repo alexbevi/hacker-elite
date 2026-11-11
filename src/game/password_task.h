@@ -12,10 +12,12 @@ struct PasswordTaskSnapshot {
     // guess is a prepared caption, a diagnostic or persisted task state.
     std::string secret;
 };
+enum class PasswordPresentationPhase { Work, Target, Attach };
 struct PasswordTaskChange {
     PasswordTaskSnapshot snapshot;
     PasswordBreakerStatus status;
     unsigned lockedEvents = 0;
+    PasswordPresentationPhase phase = PasswordPresentationPhase::Work;
 };
 class PasswordPresentationCommit {
   public:

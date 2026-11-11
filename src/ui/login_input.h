@@ -35,6 +35,19 @@ private:
     std::shared_ptr<State> _state;
 };
 
+struct InputFieldReplacement {
+    std::string id, value;
+};
+struct InputFieldReveal {
+    std::string id, value;
+    std::uint32_t duration, now;
+};
+class InputFieldPublication {
+public:
+    virtual ~InputFieldPublication() = default;
+    virtual bool current() const noexcept = 0;
+    virtual void publish() noexcept = 0;
+};
 class LoginInput {
 public:
     // Main thread. Window/renderer, fonts, manager and message box outlive this session.
@@ -54,6 +67,10 @@ public:
     void draw(std::int64_t now);
     bool animating() const;
     bool replace(std::string_view id, std::string text);
+    // Prepare all field layouts/glyphs without changing values or pending reveal.
+    // Check current() immediately before no-throw publication on the UI thread.
+    std::unique_ptr<InputFieldPublication> prepareReplacements(std::span<const InputFieldReplacement> values,
+                                                               std::optional<InputFieldReveal> reveal = {});
     // Two configured fields only. Validates both targets before replacing pending work. Caller retains the guard;
     // its cancellation/destruction cannot cancel a newer request. No focus change.
     std::unique_ptr<FieldCaptions> animateFields(std::string name, std::string code,
@@ -64,6 +81,7 @@ public:
     const std::string &lastError() const { return _error; }
 
 private:
+    struct Publication;
     struct Field {
         std::shared_ptr<Button> button;
         InputFieldStyle style;
@@ -107,6 +125,7 @@ private:
     std::vector<std::unique_ptr<Field>> _fields;
     std::string _submit;
     std::weak_ptr<FieldCaptions::State> _captions;
+    std::array<std::shared_ptr<FieldCaptions::State>,2> _committedCaptions;
     std::optional<std::string> _active;
     std::optional<Composition> _composition;
     bool _windowFocused = true;

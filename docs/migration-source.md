@@ -1131,3 +1131,12 @@ are authored from the native recovery and existing standalone mechanisms. No
 ScummVM tool implementation, retail resource or personal save is imported. The
 original source inventory remains fixed; native mapping and deliberate lifetime
 adapters are recorded in [the evidence](evidence/password-breaker.md#t8a3b-task-ownership-and-checked-discovery).
+
+
+### T8a4 Password Breaker presentation, 2026-11-11
+
+The C++ tool, UserID target adapter, prepared input publication and catalog text
+are authored from the native recovery and existing standalone controls. No source
+tool implementation or retail asset is copied. The fixed source inventory stays
+unchanged. [The mapping](evidence/password-breaker.md#t8a4-c-tool-and-userid-route)
+separates native geometry/timing from Unicode and viewport adaptations.

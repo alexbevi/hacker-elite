@@ -3861,6 +3861,31 @@
         "size": "integer"
       },
       "context": "Market column with named numeric data; no grouping in reference English."
+    },
+    "password-breaker.ui.title": {
+      "format": "plain",
+      "text": "Password Breaker",
+      "context": "Password Breaker control; native wording and addresses in docs/evidence/password-breaker.md."
+    },
+    "password-breaker.ui.waiting": {
+      "format": "plain",
+      "text": "Select target",
+      "context": "Password Breaker control; native wording and addresses in docs/evidence/password-breaker.md."
+    },
+    "password-breaker.ui.body.tooltip": {
+      "format": "plain",
+      "text": "Password Breaker",
+      "context": "Password Breaker control; native wording and addresses in docs/evidence/password-breaker.md."
+    },
+    "password-breaker.ui.close.tooltip": {
+      "format": "plain",
+      "text": "Close the password breaker",
+      "context": "Password Breaker control; native wording and addresses in docs/evidence/password-breaker.md."
+    },
+    "password-breaker.ui.task.title": {
+      "format": "plain",
+      "text": "Password_Breaker",
+      "context": "Compact CPU-row caption; canonical task identity is independent. Native TaskManager/Svb mapping in docs/evidence/password-breaker.md."
     }
   }
 }

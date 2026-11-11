@@ -34,7 +34,8 @@ Files files(const fs::path &root) {
     return result;
 }
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
-         const fs::path &examples, std::string variant, const fs::path &retail, bool testMachine) {
+         const fs::path &examples, std::string variant, const fs::path &retail, bool testMachine,
+         std::string_view only = {}) {
     const std::string address = testMachine ? "128.185.0.4" : "128.185.0.8";
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
@@ -47,19 +48,54 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    for (const auto scenario :
-         {"default", "custom", "pseudo", "translated", "menu-failure", "permission-error", "malformed-code",
-          "admin-code", "multiple-codes", "no-known-code", "form-failure", "map", "welcome-failure"}) {
+    std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
+    bool matched = false;
+    for (const auto scenario : {"default",
+                                "custom",
+                                "pseudo",
+                                "translated",
+                                "menu-failure",
+                                "permission-error",
+                                "malformed-code",
+                                "admin-code",
+                                "multiple-codes",
+                                "no-known-code",
+                                "form-failure",
+                                "map",
+                                "welcome-failure",
+                                "password",
+                                "password-custom",
+                                "password-pseudo",
+                                "password-stale",
+                                "password-recreate",
+                                "password-unicode",
+                                "password-long",
+                                "password-window-failure",
+                                "password-zorder",
+                                "password-translated"}) {
         currentScenario = scenario;
+        if (!only.empty() && only != scenario) continue;
+        const bool password = std::string_view(scenario).starts_with("password");
+        if (password && !testMachine) continue;
+        if (std::string_view(scenario) == "password-window-failure" && !retail.empty()) continue;
         if (std::string_view(scenario) == "welcome-failure" && !testMachine) continue;
         if (std::string_view(scenario) == "form-failure" && !retail.empty()) continue;
+        matched = true;
         const auto home = root / (std::string(scenario) + "-profiles");
         fs::create_directory(home);
-        const bool pseudo = std::string_view(scenario) == "pseudo", custom = std::string_view(scenario) == "custom";
+        const bool specialPassword =
+            std::string_view(scenario) == "password-unicode" || std::string_view(scenario) == "password-long";
+        const bool pseudo = std::string_view(scenario) == "pseudo" || std::string_view(scenario) == "password-pseudo",
+                   custom = std::string_view(scenario) == "custom" || std::string_view(scenario) == "password-custom" ||
+                            specialPassword;
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
                                       "--fallback", utf8(font), "--locale",   pseudo ? "en-xa" : "en"};
-        if (custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
+        if (custom && !specialPassword)
+            args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
+        if (specialPassword || std::string_view(scenario) == "password-translated")
+            args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (password && custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.password-breaker")});
         if (std::string_view(scenario) == "translated" || std::string_view(scenario) == "menu-failure" ||
             std::string_view(scenario) == "permission-error" || std::string_view(scenario) == "welcome-failure")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -98,13 +134,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
         session.publish(opening, *shared->content);
+        if (password) {
+            if (std::string_view(scenario) == "password-unicode") session.state()->gateway.cpus = {10};
+            auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, *shared->content);
+            session.commitConnection(connection);
+            auto login = session.prepareAuthentication("Agent", secret);
+            require(bool(login), "Password test market login failed");
+            session.commitAuthentication(*login);
+            auto purchase = session.prepareSoftwarePurchase("password-breaker", 1, *shared->content);
+            require(purchase.outcome() == SoftwarePurchaseOutcome::Purchased, "Password test purchase failed");
+            session.commitSoftwarePurchase(purchase, *shared->content);
+            auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
+            session.commitConnection(disconnect);
+            session.save(*shared->sessions, *shared->content);
+        }
         const auto saved = files(home);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
         std::uint32_t now = 1000;
         const auto click = [&](std::string_view id) {
             const auto button = desktop.buttons().get(id);
-            if (!button) throw std::runtime_error("Missing UserID control: " + std::string(id));
+            if (!button)
+                throw std::runtime_error("Missing UserID control: " + std::string(id) + " [" +
+                                         std::string(currentScenario) + "]");
             float x, y;
             check(
                 SDL_RenderCoordinatesToWindow(renderer.get(), button->bounds.x + 1.f, button->bounds.y + 1.f, &x, &y));
@@ -214,6 +266,197 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("useridscreen_name")->caption.empty() &&
                     desktop.buttons().get("useridscreen_code")->caption.empty(),
                 "UserID fields were not initially empty");
+        if (password) {
+            if (custom) {
+                click("useridscreen_name");
+                type("tester");
+            }
+            const auto seed = session.state()->randomSeed;
+            const std::string code = std::string_view(scenario) == "password-unicode" ? "e\u0301"
+                                     : std::string_view(scenario) == "password-long"  ? std::string(63, 'z')
+                                     : custom                                         ? "practice"
+                                                                                      : "rosebud";
+            TaskHandle task;
+            std::unique_ptr<PasswordBreakerWindow> hidden;
+            std::vector<SoundCommand> hiddenSounds;
+            if (std::string_view(scenario) == "password-recreate") {
+                task = *session.runInstalledSoftware("Password_Breaker", 1, *shared->content, shared->locale);
+                hidden = std::make_unique<PasswordBreakerWindow>(
+                    *renderer, shared->data, *shared->content, shared->locale, shared->assets->fonts,
+                    shared->assets->theme, *shared->resources, desktop.buttons(), session, task, hiddenSounds,
+                    shared->localized);
+                desktop.update(now += 100);
+            } else {
+                const auto launch = [&] {
+                    click("hud_software");
+                    desktop.update(now += 500);
+                    click("hud_swmenu 4");
+                    desktop.update(now += 250);
+                    click("hud_software 0");
+                };
+                if (std::string_view(scenario) == "password-window-failure") {
+                    const auto path = root / "graphics/close.tif", parked = root / "parked-password-close.tif";
+                    fs::rename(path, parked);
+                    launch();
+                    fs::rename(parked, path);
+                    require(desktop.messages().visible() && session.tasks()->snapshot().empty() &&
+                                !desktop.buttons().get("svb_priority 0") && session.state()->randomSeed == seed,
+                            "Failed window preparation leaked a task/CPU row/RNG");
+                    click("msgbox_close");
+                    (void)desktop.takeError();
+                    click("hud_software"); // Close the retained failed launcher before reopening it.
+                }
+                launch();
+                task = session.tasks()->first("Password_Breaker");
+            }
+            if (!task || desktop.messages().visible() || !desktop.buttons().get("svb_priority 0"))
+                throw std::runtime_error("Installed tool did not launch [" + std::string(currentScenario) +
+                                         "]: " + desktop.takeError().value_or("no controller error"));
+            const auto body = "passwordbreaker " + std::to_string(task.instance);
+            const auto waiting = desktop.buttons().get(body)->caption;
+            if (std::string_view(scenario) == "password-translated") {
+                require(waiting == "Choisissez la cible du code" &&
+                            desktop.buttons().get("passwordbreaker_fill " + std::to_string(task.instance))->caption ==
+                                "Décrypteur des mots de passe" &&
+                            desktop.buttons().get(body)->bounds.w > 130 &&
+                            desktop.buttons().get("svb_priority 0")->caption == "Décrypteur",
+                        "Tool did not prepare/widen selected localized captions");
+            }
+            if (std::string_view(scenario) == "password-zorder") {
+                desktop.runTutorial(now);
+                const auto tutorial = session.tasks()->first("Tutorial");
+                const auto title = "tutorial_title " + std::to_string(tutorial.instance);
+                const auto tutorialClose = "tutorial_close " + std::to_string(tutorial.instance);
+                const auto above = [&](std::string_view high, std::string_view low) {
+                    const auto drawing = desktop.buttons().drawing();
+                    const auto position = [&](std::string_view id) {
+                        return std::ranges::find_if(drawing, [&](const auto &item) { return item.button->id() == id; });
+                    };
+                    require(position(high) != drawing.end() && position(low) != drawing.end() &&
+                                position(high) > position(low),
+                            "Mixed task stacking differs from selected task order");
+                    frame();
+                };
+                click(body);
+                above(title, body);
+                click(title);
+                above(title, body);
+                SDL_Event drop{};
+                drop.type = SDL_EVENT_MOUSE_BUTTON_UP;
+                drop.button.windowID = SDL_GetWindowID(window.get());
+                drop.button.button = SDL_BUTTON_RIGHT;
+                desktop.event(drop, ++now);
+                click(tutorialClose);
+                click(body);
+            }
+            click("useridscreen_image");
+            require(!session.tasks()->selected() && session.passwordBreaker(task)->targeted &&
+                        desktop.buttons().get(body)->caption == waiting &&
+                        desktop.buttons().get("useridscreen_name")->caption == (custom ? "tester" : "admin"),
+                    "UserID image did not target with native waiting caption/admin fallback");
+            for (const auto field : {"useridscreen_name", "useridscreen_code"}) {
+                click(body);
+                click(field);
+                require(!session.tasks()->selected() && session.passwordBreaker(task),
+                        "UserID field did not route the selected tool");
+            }
+            desktop.update(now += 100);
+            if (std::string_view(scenario) == "password-long") {
+                const auto &bounds = desktop.buttons().get(body)->bounds;
+                require(bounds.w <= 1024 - bounds.x && bounds.h == 90,
+                        "Long secret did not keep the tool/close inside the viewport");
+            }
+            if (std::string_view(scenario) == "password-stale") {
+                const auto random = session.state()->randomSeed;
+                const auto old = desktop.buttons().get("useridscreen_code");
+                desktop.buttons().remove(old);
+                auto replacement = desktop.buttons().add("useridscreen_code", old->bounds);
+                replacement->caption = "replacement";
+                desktop.update(now += 100);
+                require(!session.passwordBreaker(task) && session.state()->randomSeed == random &&
+                            replacement->caption == "replacement",
+                        "Reused field identity accepted a stale completion");
+                continue;
+            }
+            if (hidden) {
+                const auto progress = session.passwordBreaker(task)->progress;
+                const auto random = session.state()->randomSeed;
+                hidden.reset();
+                desktop.update(now += 100);
+                require(session.passwordBreaker(task)->progress == progress && session.state()->randomSeed == random,
+                        "Hidden tool performed cracking work");
+                click("svb_priority 0");
+                require(desktop.buttons().get(body) && session.passwordBreaker(task)->progress == progress,
+                        "CPU row did not recreate the view around accepted work");
+            }
+            if (std::string_view(scenario) == "password") {
+                desktop.draw();
+                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                    SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+                check(bool(pixels));
+                const auto visiblePixels = [&](SDL_Rect rect, Uint8 minimum) {
+                    unsigned count = 0;
+                    for (int y = rect.y; y < rect.y + rect.h; ++y)
+                        for (int x = rect.x; x < rect.x + rect.w; ++x) {
+                            Uint8 red, green, blue, alpha;
+                            check(SDL_ReadSurfacePixel(pixels.get(), x * pixels->w / 1024, y * pixels->h / 768, &red,
+                                                       &green, &blue, &alpha));
+                            if (red > minimum) ++count;
+                        }
+                    return count;
+                };
+                require(visiblePixels({250, 380, 172, 20}, 100) > 0,
+                        "Working password glyphs were clipped from the rendered body");
+                const auto close = desktop.buttons().get("passwordbreaker_close " + std::to_string(task.instance));
+                require(close && visiblePixels(close->bounds, 0) > 0,
+                        "Password Close bitmap was clipped from its control");
+                check(SDL_SaveBMP(pixels.get(), utf8(root / "password-breaker.bmp").c_str()));
+                check(SDL_RenderPresent(renderer.get()));
+            }
+            unsigned events = 0;
+            const auto sounds = [&] {
+                for (const auto &command : desktop.takeSoundCommands())
+                    if (const auto *play = std::get_if<PlaySound>(&command);
+                        play && play->resource == "sounds/done.wav") {
+                        require(play->gain == .25f, "Character lock cue has the wrong native gain");
+                        ++events;
+                    }
+            };
+            sounds();
+            for (int i = 0; i < 200 && session.passwordBreaker(task); ++i) {
+                desktop.update(now += 100);
+                sounds();
+                frame();
+                if (session.passwordBreaker(task)) {
+                    const auto value = desktop.buttons().get(body)->caption;
+                    (void)TextBuffer(shared->data, value);
+                    if (std::string_view(scenario) == "password-unicode" &&
+                        session.passwordBreaker(task)->progress.locked < 3)
+                        require(value != code && value != "e",
+                                "Partially locked grapheme was revealed as a secret prefix");
+                }
+            }
+            require(!session.passwordBreaker(task) && !desktop.buttons().get(body) &&
+                        !desktop.buttons().get("svb_priority 0") && !session.remotePrincipal(),
+                    "Completion did not update the field and retire only the tool");
+            require(events == code.size(), "Completion lost character-lock cues");
+            if (custom) require(session.state()->randomSeed == seed, "Custom cracking consumed default RNG");
+            require(desktop.buttons().get("useridscreen_code")->caption.empty(),
+                    "Completion bypassed native field reveal");
+            desktop.update(now += static_cast<std::uint32_t>(code.size() * 50 - 1));
+            require(desktop.buttons().get("useridscreen_code")->caption != code,
+                    "Field reveal finished before its native duration");
+            desktop.update(++now);
+            require(desktop.buttons().get("useridscreen_code")->caption == code,
+                    "Field reveal did not finish at its native duration");
+            click("useridscreen_proceed");
+            desktop.update(now += 1500);
+            require(session.remotePrincipal() && !desktop.messages().visible(),
+                    "Proceed did not authenticate discovered credentials");
+            require(files(home) == saved, "Cracking wrote storage implicitly");
+            require(!desktop.takeError(), "Password route reported a controller error");
+            continue;
+        }
         const auto world = encodeSessionRecord(*session.state(), *shared->content);
         frame();
         if (std::string_view(scenario) == "default") {
@@ -355,6 +598,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Disconnect retained the grant or remote controls");
         require(files(home) == saved, "Disconnect unexpectedly wrote profile files");
     }
+    require(matched, "No matching supported scenario ran");
     std::cout << (testMachine ? "Test-machine" : "Internal Services")
               << " connection, UserID, native prefill, default/custom "
                  "permissions, publication and "
@@ -366,13 +610,18 @@ int main(int argc, char *argv[]) {
     try {
         const bool testMachine = argc > 1 && std::string_view(argv[argc - 1]) == "--test-machine";
         if (testMachine) --argc;
+        std::string_view only;
+        if (argc > 2 && std::string_view(argv[argc - 2]) == "--scenario") {
+            only = argv[argc - 1];
+            argc -= 2;
+        }
         if (argc != 6 && argc != 8) return 2;
         const auto path = [](const char *text) {
             const std::string_view value(text);
             return fs::path(std::u8string(value.begin(), value.end()));
         };
         run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), path(argv[5]), argc == 8 ? argv[6] : "macos",
-            argc == 8 ? path(argv[7]) : fs::path{}, testMachine);
+            argc == 8 ? path(argv[7]) : fs::path{}, testMachine, only);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

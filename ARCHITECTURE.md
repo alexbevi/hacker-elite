@@ -715,8 +715,27 @@ Completion reveals the captured full secret, remembers its account/code and neve
 grants access or invokes Proceed. Save preserves live work; restore/logoff/reset
 drop transient tasks while durable codes/RNG follow the normal save contract.
 No VM surface, base/runtime identity or record format changes in this slice.
-The real C++ window, UserID click routing, cues and launcher capability remain
-T8a4. Tracing remains T8b. These transient tasks do not satisfy L3 persistence.
+T8a4 supplies the C++ window, UserID click routing, cues and launcher capability.
+Tracing remains T8b. These transient tasks do not satisfy L3 persistence.
+
+PasswordBreakerWindow implements the native waiting/body/title/Close presentation
+and cell spacing. Body clicks select a task without dragging or raising it; CPU
+rows recreate hidden views without resetting accepted work. Desktop retains one
+order for task drawing and control stacking, including movable Tutorial views.
+A target resizes the tool but retains its caption until the first work tick.
+Character-lock outcomes enqueue quarter-gain done.wav commands in C++; prepared
+commands reserve audio capacity before progress/RNG publication.
+
+RemoteComputerPage owns the target token and original field registrations. All
+three native UserID controls target the selected tool. LoginInput prepares field
+changes and complete reveal-prefix layouts/glyphs before a no-throw publication.
+Completion starts the native 50-ms-per-secret-byte Code reveal without changing
+Name, focus or access. Unrelated Name composition and animation continue; an
+older prefill guard cannot cancel the newer Code reveal. CaptionReveal presents
+only complete graphemes. The page closes its token on teardown even if an
+in-flight preparation retains its shared state. English ASCII cells retain native geometry; long secrets wrap
+within the logical viewport and Unicode byte work projects whole graphemes.
+These documented presentation adapters do not change Lua work or RNG.
 
 ## Default game launch
 

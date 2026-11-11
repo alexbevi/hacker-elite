@@ -40,6 +40,27 @@ def variants(root, base, test_machine=False):
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text('return {authenticate=function(a,n,c,r,k) if (a=="128.185.0.8" and n==r and c==k) or (a=="128.185.0.4" and n=="admin" and c=="rosebud") then host.grant(n,5) else host.deny() end; return nil end, permits=function() error("permission preflight failed") end, credential=function() host.deny(); return nil end}')
 
+    messages={"password-breaker.ui.title":message("Décrypteur des mots de passe"),
+              "password-breaker.ui.task.title":message("Décrypteur"),
+              "password-breaker.ui.waiting":message("Choisissez la cible du code")}
+    manifest,_=translation_fixture(root / "password-translated",namespace="org.hackerelite.base",locale="en",
+                                   messages=messages,replaces=list(messages))
+    manifest["dependencies"]["org.hackerelite.base"]="0.106.0"
+    write_json(root / "password-translated/manifest.json",manifest)
+    for name, code in [("password-unicode", "e\u0301"), ("password-long", "z" * 63)]:
+        folder=root / name
+        manifest=gameplay_pack(folder)
+        declaration=copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
+        declaration["script"]="scripts/flow.lua"
+        manifest["requires"].append("world-authentication-v2")
+        manifest["dependencies"]={"org.hackerelite.base":"0.106.0"}
+        manifest["behaviors"]={"accounts":declaration}
+        manifest["replacements"]={"org.hackerelite.base:world.authentication":"accounts"}
+        write_json(folder / "manifest.json",manifest)
+        example=Path(__file__).resolve().parent.parent / "examples/packs/org.example.authentication/scripts/authentication.lua"
+        source=example.read_text().replace('return "practice", 7, 30', 'return "'+code+'", 7, 30')
+        (folder / "scripts/flow.lua").write_text(source)
+
 
 if __name__ == "__main__":
     contract, data, base = (Path(value).resolve() for value in sys.argv[1:4])
@@ -58,9 +79,13 @@ if __name__ == "__main__":
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         result = subprocess.run([str(contract), directory, str(data), str(base),
                                  str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), str(examples), *retail,
+                                 *(["--scenario",sys.argv[sys.argv.index("--scenario")+1]] if "--scenario" in sys.argv else []),
                                  *(["--test-machine"] if test_machine else [])],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
         assert "userid-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
+        if "--capture" in sys.argv and (root / "password-breaker.bmp").exists():
+            import shutil
+            shutil.copy2(root / "password-breaker.bmp", sys.argv[sys.argv.index("--capture")+1])
         if result.returncode:
             raise RuntimeError(f"Internal Services exited {result.returncode}: {result.stderr}")

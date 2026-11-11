@@ -46,7 +46,7 @@ T8a1 recovers Password Breaker and supplies direct binary32 stores. T8a2 adds
 the selected cracking rule and shared credential query, checked against rational
 work/RNG vectors and custom providers. T8a3a adds remembered-code storage;
 T8a3b connects installed tasks, scoped targets and checked discovery publication.
-Next is C++ tool integration, tracing and mission mechanics. See the
+T8a4 supplies the C++ tool and UserID route. Next is tracing and mission mechanics. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
 The reported missing CPU row still needs installed-window verification: native

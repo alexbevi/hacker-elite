@@ -56,6 +56,8 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
 LoginInput::~LoginInput() {
     *_alive = false;
     if (const auto captions = _captions.lock()) captions->cancelled = true;
+    for (const auto &captions : _committedCaptions)
+        if (captions) captions->cancelled = true;
     _textInput.stop();
 }
 
@@ -117,6 +119,140 @@ bool LoginInput::replace(std::string_view id, std::string text) {
     return false;
 }
 
+struct LoginInput::Publication final : InputFieldPublication {
+    struct Edit {
+        std::size_t index;
+        std::unique_ptr<Field> field;
+        std::string caption;
+    };
+    LoginInput *owner;
+    std::weak_ptr<bool> alive;
+    std::vector<Edit> edits;
+    std::vector<std::pair<std::size_t, std::shared_ptr<Button>>> watched;
+    std::shared_ptr<FieldCaptions::State> animation;
+    bool consumed = false;
+    bool current() const noexcept override {
+        const auto live = alive.lock();
+        if (!live || !*live || consumed) return false;
+        if (!std::ranges::all_of(watched, [&](const auto &watch) {
+                return owner->_buttons->contains(watch.second) && owner->_fields[watch.first]->button == watch.second;
+            }))
+            return false;
+        return std::ranges::all_of(edits, [&](const auto &edit) {
+            return owner->_buttons->contains(edit.field->button) &&
+                   owner->_fields[edit.index]->button == edit.field->button;
+        });
+    }
+    void publish() noexcept override {
+        if (!current()) return;
+        const auto affects = [&](std::size_t index) {
+            return (animation && index < animation->writes.size() && animation->writes[index]) ||
+                   std::ranges::any_of(edits, [&](const auto &edit) { return edit.index == index; });
+        };
+        if (owner->_composition) {
+            const auto field = std::ranges::find_if(
+                owner->_fields, [&](const auto &field) { return field->button == owner->_composition->button; });
+            if (field != owner->_fields.end() && affects(static_cast<std::size_t>(field - owner->_fields.begin()))) {
+                // The committed field wins even if the platform already lost
+                // its preedit. Unrelated fields retain their composition.
+                if (owner->_textInput.owns()) (void)SDL_ClearComposition(owner->_window);
+                owner->_composition.reset();
+            }
+        }
+        const auto cancelAffected = [&](const std::shared_ptr<FieldCaptions::State> &old) {
+            if (!old) return;
+            for (std::size_t i = 0; i < old->writes.size(); ++i)
+                if (affects(i)) {
+                    old->writes[i] = false;
+                    old->captions[i]->cancel();
+                }
+        };
+        cancelAffected(owner->_captions.lock());
+        for (const auto &old : owner->_committedCaptions)
+            cancelAffected(old);
+        if (animation) {
+            for (std::size_t i = 0; i < animation->writes.size(); ++i)
+                if (animation->writes[i]) owner->_committedCaptions[i] = animation;
+            animation.reset();
+        }
+        for (auto &edit : edits) {
+            edit.field->button->caption.swap(edit.caption);
+            owner->_fields[edit.index] = std::move(edit.field);
+        }
+        owner->_error.clear();
+        consumed = true;
+    }
+};
+std::unique_ptr<InputFieldPublication> LoginInput::prepareReplacements(std::span<const InputFieldReplacement> values,
+                                                                       std::optional<InputFieldReveal> reveal) {
+    const bool clipped = SDL_RenderClipEnabled(_renderer);
+    SDL_Rect previous{};
+    check(SDL_GetRenderClipRect(_renderer, &previous));
+    struct RestoreClip {
+        SDL_Renderer *renderer;
+        bool clipped;
+        SDL_Rect previous;
+        ~RestoreClip() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
+    } restore{_renderer, clipped, previous};
+    check(SDL_SetRenderClipRect(_renderer, nullptr));
+    auto result = std::make_unique<Publication>();
+    result->owner = this;
+    result->alive = _alive;
+    result->edits.reserve(values.size());
+    for (const auto &value : values) {
+        const auto found =
+            std::ranges::find_if(_fields, [&](const auto &field) { return field->button->id() == value.id; });
+        if (found == _fields.end() || !_buttons->contains((*found)->button))
+            throw std::runtime_error("Prepared input field is not registered");
+        const auto index = static_cast<std::size_t>(found - _fields.begin());
+        if (std::ranges::any_of(result->edits, [&](const auto &edit) { return edit.index == index; }))
+            throw std::invalid_argument("Duplicate prepared input field");
+        auto field = prepare((*found)->button, (*found)->style, value.value);
+        if (field->legacy) {
+            for (const auto &line : field->lines)
+                _text.drawLegacy(line, 64, 64, {255, 255, 255}, 0);
+        } else {
+            for (const auto &line : field->shaped->lines)
+                _text.drawShaped(line.shaped.runs, 64, 64, {255, 255, 255}, 0);
+        }
+        auto caption = field->value.text();
+        result->edits.push_back({index, std::move(field), std::move(caption)});
+    }
+    if (reveal) {
+        if (_fields.size() != 2 || reveal->value.empty() || reveal->value.size() > 127 || reveal->duration > INT32_MAX)
+            throw std::invalid_argument("Prepared reveal requires two fields and a bounded nonempty value/duration");
+        result->animation = std::make_shared<FieldCaptions::State>();
+        result->animation->start = reveal->now;
+        bool found = false;
+        for (std::size_t i = 0; i < _fields.size(); ++i) {
+            const auto &field = *_fields[i];
+            if (!_buttons->contains(field.button)) throw std::runtime_error("Prepared reveal field is not registered");
+            result->watched.emplace_back(i, field.button);
+            auto &caption = result->animation->captions[i];
+            caption = std::make_unique<CaptionReveal>(_data, field.value.text());
+            const bool writes = field.button->id() == reveal->id;
+            result->animation->writes[i] = writes;
+            const std::string target = writes ? reveal->value : std::string{};
+            if (writes) {
+                found = true;
+                const TextBuffer text(_data, target);
+                for (const auto offset : text.byteOffsets()) {
+                    const auto preview = prepare(field.button, field.style, target.substr(0, offset));
+                    if (preview->legacy) {
+                        for (const auto &line : preview->lines)
+                            _text.drawLegacy(line, 64, 64, {255, 255, 255}, 0);
+                    } else
+                        for (const auto &line : preview->shaped->lines)
+                            _text.drawShaped(line.shaped.runs, 64, 64, {255, 255, 255}, 0);
+                }
+            }
+            caption->start(target, reveal->now, reveal->duration);
+        }
+        if (!found) throw std::invalid_argument("Prepared reveal field is not configured");
+    }
+    return result;
+}
+
 void LoginInput::reject(std::string diagnostic) {
     _error = std::move(diagnostic);
     _messages->show(_rejectionTitle, _rejectionBody, static_cast<std::uint32_t>(SDL_GetTicks()));
@@ -144,45 +280,69 @@ std::unique_ptr<FieldCaptions> LoginInput::animateFields(std::string name, std::
     auto result = std::unique_ptr<FieldCaptions>(new FieldCaptions(pending));
     cancelComposition();
     if (const auto old = _captions.lock()) old->cancelled = true;
+    for (const auto &old : _committedCaptions)
+        if (old) old->cancelled = true;
+    _committedCaptions = {};
     _captions = std::move(pending);
     _error.clear();
     return result;
 }
 
 void LoginInput::updateCaptions(std::uint32_t now, bool enabled) {
-    const auto pending = _captions.lock();
-    if (!pending || pending->cancelled) return;
-    if (enabled && static_cast<std::int32_t>(now - pending->start) < 0) return;
-    try {
-        std::array<std::unique_ptr<Field>, 2> prepared;
-        std::array<std::string, 2> captions;
-        for (std::size_t i = 0; i < _fields.size(); ++i) {
-            auto &caption = *pending->captions[i];
-            if (!caption.active()) continue;
-            if (!_buttons->contains(_fields[i]->button)) { caption.cancel(); continue; }
-            caption.update(now, enabled);
-            if (pending->writes[i]) {
-                prepared[i] = prepare(_fields[i]->button, _fields[i]->style, caption.text());
-                captions[i] = prepared[i]->value.text();
+    const auto advance = [&](const std::shared_ptr<FieldCaptions::State> &pending) {
+        if (!pending || pending->cancelled) return;
+        if (enabled && static_cast<std::int32_t>(now - pending->start) < 0) return;
+        try {
+            std::array<std::unique_ptr<Field>, 2> prepared;
+            std::array<std::string, 2> captions;
+            for (std::size_t i = 0; i < _fields.size(); ++i) {
+                auto &caption = *pending->captions[i];
+                if (!caption.active()) continue;
+                if (!_buttons->contains(_fields[i]->button)) {
+                    caption.cancel();
+                    continue;
+                }
+                caption.update(now, enabled);
+                if (pending->writes[i]) {
+                    prepared[i] = prepare(_fields[i]->button, _fields[i]->style, caption.text());
+                    captions[i] = prepared[i]->value.text();
+                }
             }
+            if (_composition)
+                for (std::size_t i = 0; i < prepared.size(); ++i)
+                    if (prepared[i] && prepared[i]->button == _composition->button) {
+                        cancelComposition();
+                        break;
+                    }
+            for (std::size_t i = 0; i < prepared.size(); ++i)
+                if (prepared[i]) {
+                    prepared[i]->button->caption.swap(captions[i]);
+                    _fields[i] = std::move(prepared[i]);
+                }
+        } catch (const std::exception &failure) {
+            pending->cancelled = true;
+            reject(failure.what());
         }
-        if (_composition) for (std::size_t i = 0; i < prepared.size(); ++i)
-            if (prepared[i] && prepared[i]->button == _composition->button) { cancelComposition(); break; }
-        for (std::size_t i = 0; i < prepared.size(); ++i) if (prepared[i]) {
-            prepared[i]->button->caption.swap(captions[i]);
-            _fields[i] = std::move(prepared[i]);
-        }
-    } catch (const std::exception &failure) {
-        pending->cancelled = true; reject(failure.what());
-    }
+    };
+    const auto external = _captions.lock();
+    advance(external);
+    for (std::size_t i = 0; i < _committedCaptions.size(); ++i)
+        if (_committedCaptions[i] != external && (i == 0 || _committedCaptions[i] != _committedCaptions[0]))
+            advance(_committedCaptions[i]);
 }
 
 void LoginInput::cancelComposition() {
-    if (_composition) { _textInput.clearComposition(); _composition.reset(); }
+    if (_composition) {
+        _textInput.clearComposition();
+        _composition.reset();
+    }
 }
 
 void LoginInput::composition(const SDL_TextEditingEvent &event, const Field &field) {
-    if (!event.text || !*event.text) { _composition.reset(); return; }
+    if (!event.text || !*event.text) {
+        _composition.reset();
+        return;
+    }
     _composition = Composition{field.button, {}};
     try {
         const TextBuffer preedit(_data, event.text);
@@ -208,7 +368,9 @@ void LoginInput::composition(const SDL_TextEditingEvent &event, const Field &fie
         _composition->last = snap(prefix + scalars[start + length], length != 0);
         _composition->preview = std::move(preview);
         _error.clear();
-    } catch (const std::exception &error) { reject(error.what()); }
+    } catch (const std::exception &error) {
+        reject(error.what());
+    }
 }
 
 int LoginInput::originX(const Field &field) const {
@@ -261,11 +423,15 @@ void LoginInput::decorate(const Field &field, const Composition &composition) {
 }
 
 bool LoginInput::animating() const {
-    if (const auto pending = _captions.lock(); pending && !pending->cancelled
-        && (pending->captions[0]->active() || pending->captions[1]->active())) return true;
+    if (const auto pending = _captions.lock();
+        pending && !pending->cancelled && (pending->captions[0]->active() || pending->captions[1]->active()))
+        return true;
+    for (const auto &pending : _committedCaptions)
+        if (pending && !pending->cancelled)
+            for (std::size_t i = 0; i < pending->writes.size(); ++i)
+                if (pending->writes[i] && pending->captions[i]->active()) return true;
     const auto field = _windowFocused ? focused() : nullptr;
-    return !_composition && field && !masked(field->style)
-        && _buttons->state(field->button) != ButtonState::Pressed;
+    return !_composition && field && !masked(field->style) && _buttons->state(field->button) != ButtonState::Pressed;
 }
 
 void LoginInput::synchronize() {
@@ -273,7 +439,10 @@ void LoginInput::synchronize() {
     const std::optional<std::string> desired = field ? std::optional<std::string>(field->button->id()) : std::nullopt;
     if (_composition && (!field || field->button != _composition->button)) cancelComposition();
     if (_active != desired || (desired && !_textInput.owns())) {
-        if (_active) { _textInput.stop(); _active.reset(); }
+        if (_active) {
+            _textInput.stop();
+            _active.reset();
+        }
         if (desired) {
             struct Properties {
                 Properties() = default;

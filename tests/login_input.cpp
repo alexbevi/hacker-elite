@@ -179,6 +179,38 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     auto draw = [&] { buttons.cursorVisible(100); view.draw(&buttons); input->draw(100); return frame(*renderer); };
     view.draw(&buttons); auto reference = frame(*renderer); auto empty = draw();
     require(same(*reference, *empty), "Empty editor changed reference pixels");
+    const std::array badFields{InputFieldReplacement{"userid_name", "staged"},
+                               InputFieldReplacement{"userid_code", std::string("\xff", 1)}};
+    bool rejected = false;
+    try {
+        (void)input->prepareReplacements(badFields);
+    } catch (const std::exception &) {
+        rejected = true;
+    }
+    require(rejected && buttons.get("userid_name")->caption.empty() && buttons.get("userid_code")->caption.empty(),
+            "Failed second field preparation changed the first field");
+    const std::array edits{InputFieldReplacement{"userid_name", "A"}, InputFieldReplacement{"userid_code", "B"}};
+    auto publication = input->prepareReplacements(edits);
+    require(publication->current() && buttons.get("userid_name")->caption.empty(), "Preparation changed live input");
+    publication->publish();
+    require(!publication->current() && buttons.get("userid_name")->caption == "A" &&
+                buttons.get("userid_code")->caption == "B",
+            "Prepared fields did not publish together/consume their command");
+    require(input->replace("userid_name", "") && input->replace("userid_code", ""),
+            "Cannot restore prepared input fixture");
+    auto namePrefill=input->animateFields("AB","older",50,1000);
+    auto codeReveal=input->prepareReplacements({},InputFieldReveal{"userid_code","new",150,1025});
+    codeReveal->publish();
+    input->updateCaptions(1060);
+    require(buttons.get("userid_name")->caption=="A" && input->animating(),
+            "Code publication cancelled an unrelated Name reveal");
+    namePrefill->cancel();
+    input->updateCaptions(1175);
+    require(buttons.get("userid_code")->caption=="new" && buttons.get("userid_name")->caption=="A",
+            "Old caption cancellation stopped the newer Code request or resumed Name");
+    input->updateCaptions(1500);
+    require(buttons.get("userid_code")->caption=="new","Superseded Code prefill overwrote completion");
+    require(input->replace("userid_name","") && input->replace("userid_code",""),"Cannot restore animated input fixture");
     require(!SDL_TextInputActive(window.get()) && !text(*input, id, "A"), "Unfocused input changed a field/enabled text input");
     key(*input, id, SDLK_TAB);
     require(SDL_TextInputActive(window.get()) && buttons.highlighted()->id() == "userid_name", "Tab failed to enable Name input");
@@ -245,6 +277,13 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     editing(*input, id, "\u0301V", 1, 1); check(SDL_GetTextInputArea(window.get(), &area, &cursor));
     require(cursor > atStart, "Composition scalar cursor did not cross a joined grapheme");
     auto selectedEnd = drawAt(200); require(!same(*selectedStart, *selectedEnd), "IME cursor/selection did not change pixels");
+    const auto priorCode=buttons.get("userid_code")->caption;
+    auto isolatedCode=input->prepareReplacements({},InputFieldReveal{"userid_code","B",50,2000});
+    isolatedCode->publish();
+    input->updateCaptions(2050);
+    require(buttons.get("userid_code")->caption=="B" && buttons.highlighted()->id()=="userid_name",
+            "Code reveal changed focus or failed to complete under Name preedit");
+    require(input->replace("userid_code",priorCode),"Cannot restore isolated Code fixture");
     key(*input, id, SDLK_RETURN); key(*input, id, SDLK_BACKSPACE);
     require(proceeds == 2 && buttons.get("userid_name")->caption == "A", "IME confirmation/edit key escaped to native actions");
     text(*input, id, "\u0301V"); require(buttons.get("userid_name")->caption == "A\u0301V" && input->animating(), "IME commit duplicated/lost preedit");
@@ -285,8 +324,13 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
     require(controls.messages.text() == catalogs.lookup("en", "org.hackerelite.base:ui.input.rejected.body").message.text, "Rejection body included diagnostics/entered text");
     editing(*input, id, ""); controls.messages.close();
+    auto expiredPublication = input->prepareReplacements(edits);
+    const auto beforeExpiredName = buttons.get("userid_name")->caption;
     buttons.get("userid_proceed")->on(PointerAction::Up, [&](Button &) { input.reset(); });
     key(*input, id, SDLK_RETURN); require(!input && !SDL_TextInputActive(window.get()), "Return callback failed to tear down input safely");
+    require(!expiredPublication->current(), "Destroyed editor retained a prepared field publication");
+    expiredPublication->publish();
+    require(buttons.get("userid_name")->caption == beforeExpiredName, "Expired publication changed a surviving widget");
     auto replacement = std::make_unique<LoginInput>(*window, *renderer, data, assets.fonts, buttons, controls.messages, catalogs, assets.theme, "en", true);
     buttons.get("userid_proceed")->on(PointerAction::Up, [&](Button &) { replacement.reset(); });
     SDL_Event up{}; up.type = SDL_EVENT_MOUSE_BUTTON_UP; up.button.windowID = id; up.button.button = SDL_BUTTON_LEFT; up.button.x = 550; up.button.y = 553;

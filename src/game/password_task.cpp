@@ -86,7 +86,8 @@ class GameSession::PasswordTask final : public Task {
         if (!credential) {
             auto fieldCommit = field->prepare(fallbackName, {});
             prepared(fieldCommit);
-            auto windowCommit = window->prepare({_snapshot, PasswordBreakerStatus::Retired, 0});
+            auto windowCommit =
+                window->prepare({_snapshot, PasswordBreakerStatus::Retired, 0, PasswordPresentationPhase::Target});
             prepared(windowCommit);
             check(revision, random, scope);
             require(_registry.lock()->remove(_handle), "Password task disappeared during retirement");
@@ -110,7 +111,8 @@ class GameSession::PasswordTask final : public Task {
         auto fieldCommit =
             field->prepare(fallbackName, complete ? std::optional<std::string_view>(credential->code) : std::nullopt);
         prepared(fieldCommit);
-        auto windowCommit = window->prepare({next, result.status, result.lockedEvents});
+        auto windowCommit =
+            window->prepare({next, result.status, result.lockedEvents, PasswordPresentationPhase::Target});
         prepared(windowCommit);
         check(revision, random, scope);
         require(!before || *before == _session._state->codes, "Remembered codes changed during password preparation");

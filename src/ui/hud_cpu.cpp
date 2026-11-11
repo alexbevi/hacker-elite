@@ -19,7 +19,7 @@ void check(bool ok) {
 } // namespace
 HudCpu::HudCpu(const IcuData &data, const CatalogSet &catalogs, std::string_view locale, const FontSet &fonts,
                ButtonManager &buttons, bool force)
-    : _data(&data), _fonts(&fonts), _buttons(&buttons), _locale(locale), _localized(force || locale != "en") {
+    : _data(&data), _catalogs(&catalogs), _fonts(&fonts), _buttons(&buttons), _locale(locale), _localized(force || locale != "en") {
     for (const auto id : ids)
         if (buttons.get(id))
             throw std::runtime_error("CPU controls are already registered");
@@ -95,14 +95,24 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
         for (std::size_t i = retained; i < tasks.size(); ++i) {
             const auto &task = tasks[i];
             const int y = 23 + static_cast<int>(i) * 15;
-            Row row{task.handle, {{335, y, 100, 10}, task.title, {}}, {}};
-            if (_localized)
-                row.title.shaped = prepareTextLine(*_data, task.title, _locale, "hud.cpu.task", *_fonts,
+            std::string caption = task.title, language = _locale;
+            bool shaped = _localized;
+            if (task.title == "Password_Breaker") {
+                const auto selected = _catalogs->lookup(_locale, "org.hackerelite.base:password-breaker.ui.task.title");
+                caption = selected.message.text;
+                if (caption.find_first_of("\r\n\v\f") != std::string::npos)
+                    throw std::runtime_error("CPU task captions must be single lines");
+                language = selected.message.locale;
+                shaped = shaped || selected.provider != "org.hackerelite.base" || language != "en" ||
+                         std::ranges::any_of(caption, [](unsigned char c) { return c >= 128; });
+            }
+            Row row{task.handle, {{335, y, 100, 10}, std::move(caption), {}}, {}};
+            if (shaped)
+                row.title.shaped = prepareTextLine(*_data, row.title.text, language, "hud.cpu.task", *_fonts,
                                                    row.title.bounds, FontRole::Small);
-            else
-                _fonts->get(FontRole::Small).layoutLegacy(task.title);
-            const std::array boxes{row.title.bounds, SDL_Rect{335, y, 0, 10},
-                                   SDL_Rect{324, y, 10, 10}, SDL_Rect{436, y, 10, 10}};
+            else _fonts->get(FontRole::Small).layoutLegacy(row.title.text);
+            const std::array boxes{row.title.bounds, SDL_Rect{335, y, 0, 10}, SDL_Rect{324, y, 10, 10},
+                                   SDL_Rect{436, y, 10, 10}};
             for (std::size_t j = 0; j < boxes.size(); ++j) {
                 auto id = rowIds[j] + std::to_string(i);
                 if (_buttons->get(id))

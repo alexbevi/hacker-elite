@@ -43,9 +43,9 @@ primitives, stable targets, task transport and validated publication.
 
 T8a3a removes the one-code-per-host storage limit through the
 [remembered-code contract](#remembered-code-storage). T8a3b connects installed
-tasks, scoped targets and checked progress/RNG/discovery publication. The C++
-window, click routing and launcher capability remain T8a4.
-Raw guesses are not captions; the future view must project whole graphemes.
+tasks, scoped targets and checked progress/RNG/discovery publication. T8a4 adds
+the C++ window, click routing and launcher capability.
+Raw guesses are not captions; the view projects whole graphemes.
 Tracing, password-only screens and mutable account banks remain later work.
 This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 
@@ -563,7 +563,7 @@ T8a2 adds `org.hackerelite.base:tasks.password-breaker`, requiring behaviors-v1,
 password-breaker-v1 and null state_schema under base 0.105.0/runtime v105.
 [PasswordBreakerRule](../src/game/password_breaker.h) activates the selected
 provider through ContentSet::activate. T8a3b consumes candidates through the live
-C++ task owner described below; the window/target click route remains T8a4.
+C++ task owner described below; T8a4 connects its C++ window/target click route.
 
 ```text
 target(secret: string, difficulty: integer, security: integer, locked: integer) -> nil
@@ -652,10 +652,27 @@ cancels the affected registry rather than leaving live payloads with dead policy
 Completion does not change the name field, authenticate, click Proceed or start
 a tutorial-specific trace. Only empty-name targeting requests the native admin
 fallback. Saves keep active work running; restore/logoff/reset drop it, preserving
-durable codes/RNG under the save contract. C++ tool presentation and target clicks
-remain T8a4; security tracing remains T8b. This slice adds no Lua host/export,
+durable codes/RNG under the save contract. T8a4 supplies tool presentation and
+target clicks; security tracing remains T8b. This slice adds no Lua host/export,
 behavior ID, VM contract, base version or save format. It is transient gameplay,
 not L3's recurring persisted-world acceptance.
+
+T8a4 keeps targeting, caption timing and sounds entirely in C++. The window
+retains its caption on target and updates it on work. Semantic lock counts map
+to done.wav at quarter gain. UserID completion prepares a Code reveal lasting
+50 ms per secret byte; its prefixes use whole graphemes. Name, its active
+composition and unrelated pending animation are unchanged.
+The C++ phase marker distinguishing target/work/reattachment is not a Lua export
+or argument. No script host, behavior declaration, runtime/base version or save
+format changes. The five password-breaker.ui catalog IDs own title, waiting,
+body tooltip, Close tooltip and compact CPU caption. Canonical Password_Breaker
+remains unchanged.
+
+English ASCII work uses native cells. For a partial multibyte grapheme the view
+shows an unlocked ASCII working byte or x until the complete captured grapheme
+is available. Long secrets wrap within the logical viewport so Close remains
+reachable. These are C++ presentation adaptations; byte work, RNG, thresholds,
+completion and code identity remain selected-rule outcomes.
 
 ## Task CPU policy
 

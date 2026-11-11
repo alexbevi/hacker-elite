@@ -14,7 +14,7 @@ public:
         TaskHandle task;
         Action action;
     };
-    // The shared manager and fonts outlive this presentation.
+    // The shared manager, catalogs and fonts outlive this presentation.
     HudCpu(const IcuData &data, const CatalogSet &catalogs, std::string_view locale, const FontSet &fonts,
            ButtonManager &buttons, bool forceLocalized = false);
     ~HudCpu();
@@ -41,6 +41,7 @@ private:
         void advance(std::uint32_t now);
     };
     const IcuData *_data;
+    const CatalogSet *_catalogs;
     const FontSet *_fonts;
     ButtonManager *_buttons;
     std::string _locale;
