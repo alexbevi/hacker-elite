@@ -1,9 +1,9 @@
 # Internal Services entry
 
 T6a1 records the native login, known-code and main-menu contract before adding
-the standalone authentication model. The host is initialized today, but Desktop
-still rejects it as an unsupported destination. This record does not claim a
-working login page or chapter-two progression.
+the standalone authentication model. T6a2 below adds that backend; T6a3 adds the
+UserID/main-menu route. Chapter-two progression and later remote operations
+remain separate work.
 
 ## Reference
 
@@ -161,3 +161,65 @@ The API accepts valid UTF-8 only; a byte-truncated grant name that splits a
 character rejects rather than publishing invalid text. Future field presentation
 must preserve whole displayed characters. No native runtime, physical input,
 listening or other-platform parity is established by these checks.
+
+## UserID and main-menu route
+
+T6a3 uses the same analyzed binary/revision. Fresh Create, AccessCodeClick,
+CodeButtonClick, field draw, keyboard, menu creation/draw and generator reads
+confirm the contracts above. Additional anchors are:
+
+| Native function | Address | Observed contract |
+| --- | --- | --- |
+| UserIDScreenInterface::ReturnKeyPressed | 0x080b7990 | Call ProceedClick and return true, consuming Return. |
+| keyboard | 0x08050e80 | Remote Return precedes generic field editing; Tab traverses editable controls, Escape clears the current field and Backspace edits it. |
+| UserIDScreenInterface::CodeButtonClick | 0x080b7020 | Target the selected task at the UserID screen and useridscreen_code; this is separate from editable-field focus. |
+| UserIDScreenInterface::CodeButtonDraw / UserIDButtonDraw | 0x080b7100 / 0x080b72c0 | PasswordBoxBackground, clipped fields, default text and hover/press border. Code draws one star per native byte; name uses text_draw. |
+| textbutton_draw / text_draw | 0x080554b0 / 0x08054f10 | Clear the text-button region, wrap text at native width, draw at x+10/y+10 and clip to the control. |
+| EclRegisterCaptionChange | 0x08178780 | Default duration is target byte length times 50 ms; shared animation retains current text until update. |
+| MenuScreenInterface::DrawMenuOptionDimmed / DrawMenuOption | 0x080a5130 / 0x080a5170 | Font 7 at x/y+20, DimmedText for denied rows and MenuText for allowed rows. |
+| SgPlaySound | 0x08173680 | Cache by key and play a successful load at mixer volume 32/128. |
+
+WorldGenerator sets UserID titles Uplink / Internal Services System and menu
+titles Uplink / Internal Services Main Menu. The eight rows/tooltips map to
+`remote.internal.menu.*`; the form maps to `remote.internal.userid.*`.
+Proceed/name/code tooltips and Invalid Name or Code retain the recovered
+English. The panel labels share the retail login form's native wording.
+New unavailable/denied feedback is standalone text, not a native quotation.
+
+The C++ InternalServicesPage owns both page modes. Desktop's map and saved-link
+routes dial the real 128.185.0.8 host, then stage the unauthenticated form before
+committing the connection. Known-code callbacks carry the stored protocol value;
+they never parse a translated caption or provide an account record. Native
+two/four-quote extraction and current-prefix submission are preserved. UserID
+input and caption timing use the shared C++ mechanisms; field/prefill bounds and
+masking adapt native bytes to whole UTF-8 graphemes. Cursor blinking uses the
+same whole-second wall clock as the existing composer.
+
+On successful selected authentication, C++ previews the eight permissions using
+the still-unpublished grant. It prepares all menu text/images/controls and the
+sound queue before committing the grant and replacing the form. Failure leaves
+the form/connection intact and publishes no accepted cue or access. Denied rows
+are passive; allowed intents recheck the live permission and currently report
+an unavailable destination. No purchase, Help, mission-list or other remote
+operation is fabricated.
+
+Menu rows use native 125..1000-ms arrivals and final icon/text positions
+100,130+30*i and 140,125+30*i. Reference English uses userid.tif and the three
+Proceed images. Localized fields keep native positions inside a wider 340-pixel
+panel whose text comes from catalogs; this avoids the bitmap's English labels.
+Menu dimming uses DimmedText and passive callbacks. Denied icons receive the
+native 0.5 alpha. A fresh Image::Draw read at 0x08175530 confirms that it disables
+blending: this changes stored alpha without darkening the icon's RGB. The
+[existing image mechanism](image-presentation.md) preserves that distinction.
+Full OpenGL raster parity is not claimed.
+
+The [Desktop contract](../../tests/internal_services.cpp) drives real SDL events,
+the actual selected rules and connection publication. It checks default/custom
+permissions, wrong credentials, Return, field limits, early submission, paused
+prefill, malformed/admin/no-known-code branches, translated captions, denial,
+failed menu/form preparation, sound publication and disconnect teardown.
+Fixtures and temporary profiles contain no retail data. Retail resources can be
+supplied separately. Tool targeting remains T8a: Tutorial is currently the only
+implemented task, so field/image clicks do not fabricate a cracking target.
+Access logs, admin accounts/traces, later pages and chapter-two progression
+remain open.

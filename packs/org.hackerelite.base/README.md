@@ -10,8 +10,10 @@ Internal Services and grants native security 5. It applies case-sensitive,
 byte-truncated and semicolon-sanitized matching; known-code text is only prefill
 data. Its permits export owns the native menu thresholds. GameSession publishes
 prepared grants and revokes them across connection/session changes. No general
-record bank, login logs, trace, visible UserID page or successful remote operation
-is added yet. [The contract](../../docs/CONTENT_PACKS.md#remote-authentication-and-permissions)
+record bank, login logs, trace or successful remote operation is added yet.
+The C++ UserID/menu route now uses this rule with the same base/runtime identity.
+Its `remote.internal.*` catalogs cover labels, headings, tooltips and feedback.
+[The contract](../../docs/CONTENT_PACKS.md#remote-authentication-and-permissions)
 defines the same API for the default and custom provider; see
 provenance/world-authentication.json.
 

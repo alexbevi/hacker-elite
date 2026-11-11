@@ -343,6 +343,9 @@ jobs:
           authentication_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "world_authentication.py"
           authentication_example = examples / "org.example.authentication"
           subprocess.run([sys.executable, str(authentication_checks), str(authentication_contract), str(icu_data), str(base_pack), "--example", str(authentication_example)], check=True, timeout=150)
+          internal_contract = contract_dir / ("internal-services-contract.exe" if os.name == "nt" else "internal-services-contract")
+          internal_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "internal_services.py"
+          subprocess.run([sys.executable, str(internal_checks), str(internal_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=180)
           replay_contract = contract_dir / ("tutorial-replay-contract.exe" if os.name == "nt" else "tutorial-replay-contract")
           replay_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_replay.py"
           subprocess.run([sys.executable, str(replay_checks), str(replay_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=150)

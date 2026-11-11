@@ -17,17 +17,17 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
     if (selected.message.text.size() > 65536)
         throw std::runtime_error("Public-server text exceeds 65536 bytes");
     const auto role =
-        style == Style::Title || style == Style::MenuOption || style == Style::MiniTitle || style == Style::OverlayTitle
+        style == Style::Title || style == Style::MenuOption || style == Style::DimmedMenuOption || style == Style::MiniTitle || style == Style::OverlayTitle
             ? FontRole::Large
         : style == Style::Subtitle ? FontRole::Medium
                                    : FontRole::Small;
     const bool legacy = reference && selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
                         std::all_of(selected.message.text.begin(), selected.message.text.end(),
                                     [](unsigned char c) { return c < 128; });
-    const bool local = style == Style::LocalText || style == Style::MiniTitle;
+    const bool local = style == Style::LocalText || style == Style::MiniTitle || style == Style::ClippedText;
     RemoteText value{selected.message.text, style, role, bounds, legacy, {}, {}};
     if (legacy) {
-        value.lines = style == Style::Body || style == Style::LocalText
+        value.lines = style == Style::Body || style == Style::LocalText || style == Style::ClippedText
                           ? wrapLegacyText(value.text, bounds.w, fonts.get(role))
                           : std::vector<std::string>{value.text};
         for (const auto &line : value.lines)
@@ -36,9 +36,11 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         const auto region = style == Style::Body ? SDL_Rect{bounds.x + 10, bounds.y + 2, bounds.w - 20, bounds.h - 4}
                             : local              ? SDL_Rect{bounds.x + 10, bounds.y, bounds.w - 10, bounds.h}
                                                  : bounds;
-        value.shaped = prepareTextBox(data, value.text, selected.message.locale, "publicserver.text", fonts, region,
+        value.shaped = style == Style::ClippedText
+            ? prepareTextLine(data,value.text,selected.message.locale,"remote.text",fonts,region,role)
+            : prepareTextBox(data, value.text, selected.message.locale, "publicserver.text", fonts, region,
                                       role, style == Style::Button ? TextAlignment::Center : TextAlignment::Start);
-        if (!textFits(*value.shaped))
+        if (style == Style::ClippedText ? value.shaped->above+value.shaped->below>region.h : !textFits(*value.shaped))
             throw std::runtime_error("Public-server text does not fit its region");
         if (style == Style::Body)
             value.shaped->baseline = region.y + value.shaped->above;
@@ -58,23 +60,23 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
 }
 RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _foreground(theme.color("DefaultText").rgb()),
-      _menuText(theme.color("MenuText").rgb()), _titleText(theme.color("TitleText").rgb()),
+      _menuText(theme.color("MenuText").rgb()), _titleText(theme.color("TitleText").rgb()), _dimmedText(theme.color("DimmedText").rgb()),
       _small(renderer, fonts.cascade(FontRole::Small)), _medium(renderer, fonts.cascade(FontRole::Medium)),
       _large(renderer, fonts.cascade(FontRole::Large)) {}
 void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
-    const auto color = part.style == Style::MiniTitle ? _titleText
+    const auto color = part.style == Style::DimmedMenuOption ? _dimmedText : part.style == Style::MiniTitle ? _titleText
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
                           part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel)
                            ? Rgb{255, 255, 255}
                        : part.style == Style::Title || part.style == Style::MenuOption ? _menuText
                                                                                        : _foreground;
-    check(SDL_SetRenderClipRect(_renderer, part.style == Style::MenuOption || part.style == Style::MiniTitle ||
+    check(SDL_SetRenderClipRect(_renderer, part.style == Style::MenuOption || part.style == Style::DimmedMenuOption || part.style == Style::MiniTitle ||
                                                    part.style == Style::OverlayTitle ||
                                                    part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel
                                                ? nullptr
                                                : &part.bounds));
-    const bool inset = part.style == Style::Body || part.style == Style::LocalText || part.style == Style::MiniTitle;
+    const bool inset = part.style == Style::Body || part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::MiniTitle;
     if (part.legacy) {
         int baseline = part.style == Style::MemoryIndex   ? part.bounds.y + 9
                        : part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
@@ -82,7 +84,7 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
                        : part.style == Style::Location    ? part.bounds.y + 12
                        : inset                            ? part.bounds.y + 10
                        : part.style == Style::Button      ? part.bounds.y + part.bounds.h / 2 + 2
-                       : part.style == Style::MenuOption  ? part.bounds.y + 20
+                       : part.style == Style::MenuOption || part.style == Style::DimmedMenuOption ? part.bounds.y + 20
                                                           : part.bounds.y + 5 + part.bounds.h / 2;
         for (const auto &line : part.lines) {
             const int x = inset ? part.bounds.x + 10

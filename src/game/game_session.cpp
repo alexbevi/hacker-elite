@@ -220,6 +220,17 @@ bool GameSession::permitsRemote(RemoteOperation operation) {
         throw;
     }
 }
+bool GameSession::permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation) {
+    (void)remoteOperationName(operation);
+    if (!currentAuthentication(authentication) || !_authentication || !_authentication->checkActive())
+        throw std::logic_error("Permission preview requires a current authentication preparation");
+    try {
+        return _authentication->permits(authentication._route.back(), authentication._principal, operation);
+    } catch (...) {
+        if (!_authentication->checkActive()) revokeAuthentication();
+        throw;
+    }
+}
 TaskHandle GameSession::startTutorial(const ContentSet &content, std::string locale) {
     if (!_state || !_state->bootComplete || !_tasks)
         throw std::logic_error("Tutorial requires an active booted session");

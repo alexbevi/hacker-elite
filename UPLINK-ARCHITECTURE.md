@@ -7743,3 +7743,20 @@ restore disconnects and starts fresh without changing saved fields.
 Default/custom, failure and lifetime checks cover this backend. The C++ UserID
 form/main-menu route, login logs, record-bank/admin/trace models and later remote
 operations remain unimplemented. No UI Lua host or durable provider state is added.
+
+## Standalone Internal Services UserID/menu, 2026-11-10
+
+T6a3 connects map/saved-link dialling to the real Internal Services host. C++
+InternalServicesPage owns fields, known-code prefill, Return, failure reveal,
+menu controls and 125..1000-ms movement. The selected authentication rule still
+owns credential and permission decisions. Desktop preflights all menu work
+before committing a grant and publishing the success cue. Failed preparation
+retains the form without access. Known-code parsing uses saved protocol bytes,
+independently of translated display text. Field bounds, editing, masking and
+prefill preserve whole graphemes; reference English retains retail form art.
+
+[Evidence](docs/evidence/internal-services-entry.md#userid-and-main-menu-route)
+records the additional native callbacks and C++ adapters. The 34 new catalog IDs
+add no Lua binding, provider or saved field, preserving base 0.100.0/runtime v100
+and gameplay identity. Menu destination pages, tool targeting, access logs,
+admin/trace models and chapter-two progression remain unsupported.

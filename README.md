@@ -31,13 +31,15 @@ presentation uses separately supplied retail data. The migration starts from the
 ScummVM Uplink implementation, including its captured pending work. Original game
 data is not included.
 
-Session-owned authentication now supports the initialized agent account on
-Internal Services, with selected Lua credential/permission rules and C++ grant
-revocation on reconnect, disconnect or restore. The visible UserID form/menu
-is next; Desktop still reports this destination as unavailable. See
+Internal Services now connects through the map or saved link. Its C++ UserID
+form accepts the initialized agent account through selected Lua authentication;
+known codes prefill the fields without logging in. Successful login opens the
+main menu with Lua-selected permissions. The menu's destination pages remain
+unimplemented and report that explicitly. Reconnect, disconnect and restore
+revoke the session's grant. See
 [the contract](docs/CONTENT_PACKS.md#remote-authentication-and-permissions).
-Run its synthetic default/custom checks with
-`ctest --test-dir build/dev -R '^world-authentication-contract$' --output-on-failure`.
+Run the synthetic default/custom checks with
+`ctest --test-dir build/dev -R '^(world-authentication|internal-services)-contract$' --output-on-failure`.
 
 The [tutorial plan](docs/TUTORIAL_PLAN.md) covers all three native chapters.
 To restart the tutorial after logging into an agent, launch with:

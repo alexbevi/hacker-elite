@@ -143,6 +143,7 @@ Desktop::~Desktop() {
     _account.reset();
     _bankView.reset();
     _bank.reset();
+    _internal.reset();
     _public.reset();
     removeGateway();
 }
@@ -205,6 +206,8 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextDialMode = DialMode::Map;
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
+            owner._nextAuthentication.reset();
+            owner._nextInternalAccess.reset();
         }
     } call(*this);
     try {
@@ -404,11 +407,30 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             if (kind == "unavailable")
                 stageMessage("desktop.destination.unavailable");
             else {
-                prepareConnection(kind == "gateway" ? "links" : "about");
+                prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" ? "userid" : "about");
+                if (kind == "internal-services") _sounds.stage(CacheSound{"sounds/login.wav"});
                 _effect = Effect::Connect;
             }
         } else
             throw std::runtime_error("Connection completion mode changed");
+    } else if (source == "internal-services") {
+        if (!_internal || !_session->state()->connected || destination() != "internal-services")
+            throw std::runtime_error("Internal Services requires its current connection");
+        if (action == "login" && _internal->isUserId() && _internalCredentials) {
+            auto authentication = _session->prepareAuthentication(_internalCredentials->name,_internalCredentials->password);
+            if (!authentication) _effect = Effect::InternalDenied;
+            else {
+                InternalMenuAccess access{authentication->principal(),{}};
+                for (unsigned i=0;i<internalServicesOperations.size();++i)
+                    access.permitted[i]=_session->permitsRemote(*authentication,internalServicesOperations[i]);
+                _nextInternalAccess=std::move(access);
+                _nextAuthentication.emplace(std::move(*authentication));
+                _sounds.stage(PlaySound{"sounds/login.wav",.25f});
+                _effect=Effect::Internal;
+            }
+        } else if (action == "page" && !_internal->isUserId() && _internalOperation) {
+            stageMessage(_session->permitsRemote(*_internalOperation)?"remote.internal.unavailable":"remote.internal.denied");
+        } else throw std::runtime_error("Invalid Internal Services request");
     } else if (source == "public-server") {
         if (!_session->state()->connected || destination() != "public-server")
             throw std::runtime_error("Public navigation requires the connected public server");
@@ -717,6 +739,7 @@ std::string Desktop::destination(std::string_view address) const {
         return "unavailable";
     if (address == "127.0.0.1")
         return "gateway";
+    if (address == "128.185.0.8") return "internal-services";
     return address == "234.773.0.666" ? "public-server" : "unavailable";
 }
 std::string Desktop::linkAddress() const {
@@ -753,9 +776,10 @@ void Desktop::prepareConnection(std::string page) {
     }
     const auto kind = destination(candidate.route.back());
     if ((kind == "gateway" && page != "links") ||
-        (kind == "public-server" && page != "about" && page != "menu" && page != "membership") || kind == "unavailable")
+        (kind == "public-server" && page != "about" && page != "menu" && page != "membership") ||
+        (kind == "internal-services" && page != "userid") || kind == "unavailable")
         throw std::runtime_error("Connection page does not belong to the supported destination");
-    candidate.connected = kind == "public-server";
+    candidate.connected = kind != "gateway";
     candidate.validate(*_shared->content);
     _nextConnection =
         std::make_unique<Connection>(Connection{candidate, model.route, _header->prepareLocation(candidate),
@@ -768,6 +792,8 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _links->registrations();
     if (_public)
         return _public->registrations();
+    if (_internal)
+        return _internal->registrations();
     if (_bank)
         return _bank->registrations();
     if (_account)
@@ -775,6 +801,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
+    _internal.reset();
     _accountView.reset();
     _account.reset();
     _bankView.reset();
@@ -784,6 +811,29 @@ void Desktop::clearRemote() {
     _linksView.reset();
     _links.reset();
     _public.reset();
+}
+void Desktop::installInternal(std::uint32_t now, Connection *connection) {
+    if (!live() || (!connection && (!_internal || !_internal->isUserId() || !_nextAuthentication || !_nextInternalAccess)))
+        throw std::logic_error("Internal Services publication requires a connection or accepted login");
+    auto removed=remoteRegistrations();
+    const auto animation=_expandedActive?_expanded->animation():_map->animation();
+    if (_expandedActive) {
+        const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons,removed);
+    if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
+    auto next=std::make_unique<InternalServicesPage>(*_renderer,*_shared,_buttons,_messages,*_session,
+        connection?connection->candidate:*_session->state(),now,_nextInternalAccess);
+    next->draw();
+    if (connection) {
+        _session->commitConnection(connection->change);
+        _header->publishLocation(std::move(connection->location));
+        _map->publishConnectionCaption(std::move(connection->mapCaption));
+    } else _session->commitAuthentication(*_nextAuthentication);
+    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
+    _expandedActive=false;
+    clearRemote(); _internal=std::move(next); _internal->start();
+    replacement.commit();
 }
 std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view page, std::uint32_t now) {
     auto next = std::make_unique<PublicPage>();
@@ -1224,9 +1274,12 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Public || _effect == Effect::Connect) {
+        if (_nextPublic == "userid") { installInternal(now,_nextConnection.get()); return; }
         installPublic(_nextPublic, now, _nextConnection.get());
         return;
     }
+    if (_effect == Effect::Internal) { installInternal(now); return; }
+    if (_effect == Effect::InternalDenied) { _internal->invalidCredentials(now); return; }
     if (_effect == Effect::Disconnect) {
         installDisconnection();
         return;
@@ -1396,6 +1449,19 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
+    if (_internal) {
+        if (auto error=_internal->takeError()) record("desktop.internal-services",*error);
+        if (auto credentials=_internal->takeCredentials()) {
+            _internalCredentials=std::move(credentials);
+            request("internal-services","login",now);
+            _internalCredentials.reset();
+        }
+        if (_internal) if (auto operation=_internal->takeRequest()) {
+            _internalOperation=operation;
+            request("internal-services","page",now);
+            _internalOperation.reset();
+        }
+    }
     if (_software)
         if (auto error = _software->takeError()) record("desktop.software", *error);
     if (auto e = _header->takeError())
@@ -1582,9 +1648,14 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             request("gateway", "continue", now);
         return;
     }
+    if (_internal && _internal->isUserId() && enter && !_messages.visible()) {
+        _internal->event(event,now); consume(now); serviceErrors(now); return;
+    }
     if (_composer && enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
     if (_links)
         _links->event(event, now);
+    else if (_internal)
+        _internal->event(event,now);
     else
         _buttons.event(*_renderer, event);
     for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
@@ -1626,6 +1697,8 @@ void Desktop::update(std::uint32_t now) {
         _public->update(now);
     if (_bank)
         _bank->update(now);
+    if (_internal)
+        _internal->update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
     consume(now);
@@ -1695,7 +1768,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 bool Desktop::animating() const {
     return live() && (_session->state()->speed || _cpu->animating() || std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) || (_expandedActive && _expanded->animating()) ||
                       (_composer && _composer->animating()) || (_mail && _mail->animating()) || (_mission && _mission->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
-                      (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
+                      (_bank && _bank->animating()) || (_internal && _internal->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
                       (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
@@ -1739,6 +1812,8 @@ void Desktop::draw() {
         drawGateway(*_gateway);
     else if (_public)
         _public->draw();
+    else if (_internal)
+        _internal->draw();
     else if (_bank)
         _bankView->draw(*_bank);
     else if (_account)

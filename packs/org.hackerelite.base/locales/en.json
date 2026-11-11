@@ -2964,6 +2964,179 @@
       "format": "plain",
       "text": "Scroll down",
       "context": "Shared scroll-text tooltip used by MissionPane."
+    },
+    "remote.internal.title": {
+      "format": "plain",
+      "text": "Uplink",
+      "context": "Heading shared by Internal Services login and its main menu."
+    },
+    "remote.internal.userid.subtitle": {
+      "format": "plain",
+      "text": "Internal Services System",
+      "context": "Subtitle above the remote login form."
+    },
+    "remote.internal.menu.subtitle": {
+      "format": "plain",
+      "text": "Internal Services Main Menu",
+      "context": "Subtitle above the Internal Services menu choices."
+    },
+    "remote.internal.userid.panel.heading": {
+      "format": "plain",
+      "text": "User authorisation required",
+      "context": "Localized replacement for the heading baked into userid.tif."
+    },
+    "remote.internal.userid.name.label": {
+      "format": "plain",
+      "text": "Name",
+      "context": "Label beside the editable agent name."
+    },
+    "remote.internal.userid.code.label": {
+      "format": "plain",
+      "text": "Code",
+      "context": "Label beside the masked access code."
+    },
+    "remote.internal.userid.name.tooltip": {
+      "format": "plain",
+      "text": "Enter your userID here",
+      "context": "Tooltip for the remote user ID field."
+    },
+    "remote.internal.userid.code.tooltip": {
+      "format": "plain",
+      "text": "Enter your access code here",
+      "context": "Tooltip for the remote access code field."
+    },
+    "remote.internal.userid.proceed": {
+      "format": "plain",
+      "text": "Proceed",
+      "context": "Submit the current remote login fields."
+    },
+    "remote.internal.userid.proceed.tooltip": {
+      "format": "plain",
+      "text": "Click here when done",
+      "context": "Tooltip for submitting the remote login form."
+    },
+    "remote.internal.userid.invalid": {
+      "format": "plain",
+      "text": "Invalid Name or Code",
+      "context": "Inline feedback after a rejected remote login."
+    },
+    "remote.internal.userid.known-codes": {
+      "format": "plain",
+      "text": "Known Access Codes",
+      "context": "Heading above the saved credential shortcuts."
+    },
+    "remote.internal.userid.known-code.tooltip": {
+      "format": "plain",
+      "text": "Use this code",
+      "context": "Tooltip for a saved credential shortcut; clicking only prefills the form."
+    },
+    "remote.internal.menu.news.label": {
+      "format": "plain",
+      "text": "News Server",
+      "context": "Internal Services menu label for news."
+    },
+    "remote.internal.menu.news.tooltip": {
+      "format": "plain",
+      "text": "Read the latest news",
+      "context": "Tooltip for the Internal Services menu choice for news."
+    },
+    "remote.internal.menu.missions.label": {
+      "format": "plain",
+      "text": "Mission list",
+      "context": "Internal Services menu label for missions."
+    },
+    "remote.internal.menu.missions.tooltip": {
+      "format": "plain",
+      "text": "View a list of available missions",
+      "context": "Tooltip for the Internal Services menu choice for missions."
+    },
+    "remote.internal.menu.software.label": {
+      "format": "plain",
+      "text": "Software upgrades",
+      "context": "Internal Services menu label for software."
+    },
+    "remote.internal.menu.software.tooltip": {
+      "format": "plain",
+      "text": "Buy new Software",
+      "context": "Tooltip for the Internal Services menu choice for software."
+    },
+    "remote.internal.menu.hardware.label": {
+      "format": "plain",
+      "text": "Hardware upgrades",
+      "context": "Internal Services menu label for hardware."
+    },
+    "remote.internal.menu.hardware.tooltip": {
+      "format": "plain",
+      "text": "Buy new Hardware",
+      "context": "Tooltip for the Internal Services menu choice for hardware."
+    },
+    "remote.internal.menu.gateway.label": {
+      "format": "plain",
+      "text": "Gateway upgrades",
+      "context": "Internal Services menu label for gateway."
+    },
+    "remote.internal.menu.gateway.tooltip": {
+      "format": "plain",
+      "text": "Exchange your gateway for a better model",
+      "context": "Tooltip for the Internal Services menu choice for gateway."
+    },
+    "remote.internal.menu.rankings.label": {
+      "format": "plain",
+      "text": "Rankings",
+      "context": "Internal Services menu label for rankings."
+    },
+    "remote.internal.menu.rankings.tooltip": {
+      "format": "plain",
+      "text": "View the scores of the finest Uplink agents",
+      "context": "Tooltip for the Internal Services menu choice for rankings."
+    },
+    "remote.internal.menu.help.label": {
+      "format": "plain",
+      "text": "Help",
+      "context": "Internal Services menu label for help."
+    },
+    "remote.internal.menu.help.tooltip": {
+      "format": "plain",
+      "text": "Read documents on a wide range of skills",
+      "context": "Tooltip for the Internal Services menu choice for help."
+    },
+    "remote.internal.menu.admin.label": {
+      "format": "plain",
+      "text": "Admin",
+      "context": "Internal Services menu label for admin."
+    },
+    "remote.internal.menu.admin.tooltip": {
+      "format": "plain",
+      "text": "Access Administrator services (security level 1 required)",
+      "context": "Tooltip for the Internal Services menu choice for admin."
+    },
+    "remote.internal.unavailable.title": {
+      "format": "plain",
+      "text": "Page unavailable",
+      "context": "Dialog title for a remote page that is not implemented."
+    },
+    "remote.internal.unavailable.body": {
+      "format": "plain",
+      "text": "This Internal Services page is not implemented yet.",
+      "context": "Feedback while the requested remote page remains unsupported."
+    },
+    "remote.internal.denied.title": {
+      "format": "plain",
+      "text": "Access denied",
+      "context": "Dialog title after a live operation permission check rejects."
+    },
+    "remote.internal.denied.body": {
+      "format": "plain",
+      "text": "Your current account cannot use this service.",
+      "context": "Feedback after the current account loses permission for a service."
+    },
+    "remote.internal.userid.known-code": {
+      "format": "icu-mf1",
+      "text": "{code}",
+      "arguments": {
+        "code": "string"
+      },
+      "context": "Literal saved credential prefill data. Preserve the code argument; translated captions are never parsed for authentication."
     }
   }
 }

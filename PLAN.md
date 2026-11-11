@@ -35,8 +35,9 @@ T3a3b restores missing task views. T3b2 connects Gateway Yes and Software menu
 launch. T4 mission details and reply prefill are complete locally.
 T5a chapter-one automated acceptance is complete locally with the corrected v3
 sender binding and independent sender/subject checks. T5b physical walkthrough/
-listening stays open. T6a1 Internal Services entry recovery and T6a2 session-owned
-authentication/permissions are implemented. T6a3's C++ UserID/menu route is next.
+listening stays open. T6a1/T6a2 recovery and authentication/permissions now support
+T6a3's C++ Internal Services UserID/menu route. Next is T6b test-machine entry,
+followed by the actual file, purchase, cracking, tracing and mission mechanics.
 The reported missing CPU row still needs installed-window verification: native
 app inventory works, but attaching to the game window timed out twice.
 Chapter-one lesson hints retain their v2 semantics under the v3 sender binding.

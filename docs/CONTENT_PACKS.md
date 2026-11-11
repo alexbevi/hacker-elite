@@ -115,7 +115,45 @@ public API. It is transient authentication policy, not L3 recurring saved-game
 acceptance. The [contract](../tests/world_authentication.py) checks native default
 vectors separately from custom rules, publication, failure and save/restore.
 [Evidence](evidence/internal-services-entry.md) records the native mapping and
-remaining UserID/menu work. No UI flow, widget or presentation host is added.
+remaining record-bank, log and trace work. No UI flow, widget or presentation
+host is added.
+
+### Internal Services presentation
+
+T6a3 connects the existing world.authentication API to the C++
+[InternalServicesPage](../src/app/internal_services.h). No rule, export, host,
+feature or saved field is added. Base 0.100.0/runtime v100, its nine providers
+and gameplay digest stay fixed. The 34 new `remote.internal.*` catalog IDs own
+UserID/menu headings, labels, tooltips and feedback. The named string argument
+`code` in `remote.internal.userid.known-code` is literal saved prefill data.
+Changing that caption, including its quotes, does not change parsing or login.
+
+Known-code clicks retain the native two-quote admin and four-quote name/code
+branches. Other quote counts leave fields alone. They animate whole graphemes
+at 50 ms each, without an authentication call or forced focus. Proceed/Return
+submits the current visible fields, bounded to 127/63 bytes without splitting
+graphemes. It does not finish pending prefill. A denied login reveals the
+native failure caption; an accepted grant and its menu publish together after
+all fallible presentation work. The login cue publishes only on success.
+
+GameSession::permitsRemote(prepared, operation) evaluates a current unpublished
+grant for menu preparation. Stale, foreign or inactive values reject. This is
+permission preview, not live access. The operation-only overload still requires
+a committed grant, and future backend actions must enforce it themselves.
+Permission queries may repeat during preflight and operation checks; providers
+must not treat query count as gameplay progression.
+The menu displays the eight recovered rows; denied choices have no callbacks.
+Allowed choices currently show page-unavailable feedback. Permission failure
+does not invoke a fallback or publish a grant.
+
+Reference English retains retail UserID/Proceed art. Translated panel labels use
+a 340-pixel C++ panel and plain button rendering; the 148×15 fields keep their
+native positions. Other text uses the existing shaping/fallback rules. Known
+codes clip horizontally rather than rejecting an otherwise valid long code.
+The [evidence record](evidence/internal-services-entry.md#userid-and-main-menu-route)
+maps native callbacks, clocks, art and explicit adaptations. Tool targeting,
+login logs, administrator records/traces and later destination pages remain
+separate work. Neither these transient permissions nor translated UI close L3.
 
 ## Session-owned transient tasks
 

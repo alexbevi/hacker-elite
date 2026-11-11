@@ -190,6 +190,8 @@ public:
     // Guest, an invalidated scope, or a retired/cancelled authentication rule.
     const RemotePrincipal *remotePrincipal();
     bool permitsRemote(RemoteOperation operation);
+    // Presentation preflight for an unpublished grant; never authorizes an operation.
+    bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
     // Null means denied. Unknown/stale saved identity rejects before rule execution.
     std::optional<SessionLinkRemoval> prepareLinkRemoval(std::size_t index, std::string_view address);
     // Recheck owner/revision/full saved list before one no-throw swap. Stale,

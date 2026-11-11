@@ -91,6 +91,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(!live.session.prepareAuthentication("Agent", "forged"), "Known-code text became an account record");
     auto pending = live.session.prepareAuthentication("Agent", secret);
     require(bool(pending) && !live.session.remotePrincipal(), "Prepared authentication became live");
+    require(live.session.permitsRemote(*pending,RemoteOperation::ReadHelp) &&
+                !live.session.permitsRemote(*pending,RemoteOperation::AdministerHost) && !live.session.remotePrincipal(),
+            "Permission preflight published access or changed native thresholds");
+    rejects([&] { foreign.session.permitsRemote(*pending,RemoteOperation::ReadHelp); });
     rejects([&] { foreign.session.commitAuthentication(*pending); });
     auto moved = std::move(*pending);
     rejects([&] { live.session.commitAuthentication(*pending); });
@@ -111,6 +115,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(!live.session.remotePrincipal(), "Same-route reconnect kept access");
     rejects([&] { live.session.commitConnection(reconnect); });
     rejects([&] { live.session.commitAuthentication(*old); });
+    rejects([&] { live.session.permitsRemote(*old,RemoteOperation::ReadHelp); });
     live.login();
     auto staleConnection = live.session.prepareConnection({"127.0.0.1"}, false, content);
     rejects([&] { foreign.session.commitConnection(staleConnection); });

@@ -42,8 +42,20 @@ T6a2 adds session-owned WorldAuthentication. Selected Lua matches the actual
 registered-agent credentials and decides security/operation permissions; C++
 validates the connection and publishes a prepared grant once. The current
 profile supplies the initialized account subset until remote record banks exist.
-Known-code text is prefill data, never the account authority. This does not yet
-add a visible Internal Services login or successful remote operations.
+Known-code text is prefill data, never the account authority. T6a3's
+[InternalServicesPage](src/app/internal_services.h) owns the form, keyboard,
+caption reveal, native menu movement and permission-based controls in C++.
+Desktop preflights the menu, textures, captions and sound queue before committing
+the prepared grant. Permission preview accepts a current unpublished grant but
+never authorizes an operation. Menu intents recheck the live session permission.
+The menu's destination pages and their game operations remain unsupported.
+
+Reference English uses the UserID/Proceed bitmaps. Localized presentation uses
+catalog text and a wider panel without baked English, retaining field positions.
+Known-code rows parse the stored protocol value, independently of their formatted
+caption. Shared LoginInput provides grapheme editing, password masking and SDL
+input ownership. All form/menu registrations and callbacks belong to the page;
+teardown releases them without retiring the session's authentication rule.
 
 Prepared connection changes carry the source route, connection state, session
 revision and access epoch. All Desktop connection writers now commit through

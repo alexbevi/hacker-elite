@@ -34,7 +34,10 @@ semantic hints alongside its lessons. The C++ view resolves the targets and
 draws the pulse. The v99 binding corrects the first-mail input to its sender
 reference; Lua still owns the branch decision. T6a2 adds selected authentication
 and operation permissions under base 0.100.0/runtime v100. C++ validates and
-publishes connection-scoped grants; the visible UserID form/menu remains next.
+publishes connection-scoped grants. T6a3's InternalServicesPage owns the UserID
+form, input, prefill, menu movement and login cue in C++. Its permission preview
+prepares the menu without publishing access; the same Lua API supplies default
+and custom eligibility. Destination pages and their operations remain pending.
 All nine providers are game rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

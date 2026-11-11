@@ -1,0 +1,370 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/internal_services.h"
+#include <algorithm>
+#include <ctime>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+constexpr std::string_view prefix = "org.hackerelite.base:remote.internal.";
+constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
+constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gateway", "rankings", "help", "admin"};
+void check(bool ok) {
+    if (!ok) throw std::runtime_error(SDL_GetError());
+}
+RemoteText positioned(RemoteText text, SDL_Rect bounds) {
+    const int dx = bounds.x - text.bounds.x, dy = bounds.y - text.bounds.y;
+    text.bounds = bounds;
+    if (text.shaped) {
+        text.shaped->bounds.x += dx;
+        text.shaped->bounds.y += dy;
+        if (text.shaped->baseline) *text.shaped->baseline += dy;
+    }
+    return text;
+}
+} // namespace
+struct InternalServicesPage::State {
+    const CatalogLoginData *shared;
+    GameSession *session;
+    SDL_Renderer *renderer;
+    ButtonManager *buttons;
+    PublicServerControls controls;
+    RemoteTextPainter painter;
+    ButtonBackgrounds backgrounds;
+    std::weak_ptr<State> self;
+    std::vector<std::string> route;
+    std::uint64_t revision;
+    std::uint32_t now, startedAt;
+    bool started = false, failed = false, reference;
+    std::optional<InternalMenuAccess> access;
+    std::vector<RemoteText> text;
+    std::vector<std::shared_ptr<Button>> rows, icons;
+    std::array<std::unique_ptr<ImageTexture>, 4> textures;
+    std::unique_ptr<LoginInput> input;
+    std::unique_ptr<FieldCaptions> prefill;
+    std::unique_ptr<CaptionReveal> failure;
+    CatalogSelection invalid;
+    std::optional<AgentRegistration> credentials;
+    std::optional<RemoteOperation> request;
+    std::optional<std::string> error;
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
+          const SessionState &snapshot, std::uint32_t time, std::optional<InternalMenuAccess> menu)
+        : shared(&s), session(&game), renderer(&r), buttons(&b),
+          controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
+          painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme), route(snapshot.route),
+          revision(game.revision()), now(time), startedAt(time), reference(!s.localized && s.locale == "en"),
+          access(std::move(menu)) {
+        if (!snapshot.connected || route.size() < 2 || route.back() != "128.185.0.8")
+            throw std::logic_error("Internal Services requires its prepared remote connection");
+    }
+    bool registered() const {
+        return std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons->contains(b); });
+    }
+    bool current() const {
+        const auto *state = session->state();
+        return state && state->bootComplete && revision == session->revision() && state->connected &&
+               state->route == route;
+    }
+    bool live() const {
+        if (!started || failed || !registered() || !current()) return false;
+        if (!access) return true;
+        const auto *principal = session->remotePrincipal();
+        return principal && *principal == access->principal;
+    }
+    CatalogSelection lookup(std::string_view key) const {
+        return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
+    }
+    RemoteText prepare(std::string_view key, RemoteTextStyle style, SDL_Rect bounds) const {
+        return prepareRemoteText(shared->data, shared->assets->fonts, lookup(key), style, bounds, reference);
+    }
+    std::shared_ptr<Button> label(std::string id, RemoteText value) {
+        auto button = controls.add(std::move(id), value.bounds);
+        button->caption = value.text;
+        for (auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move})
+            button->on(action, {});
+        text.push_back(std::move(value));
+        return button;
+    }
+    void tip(const std::shared_ptr<Button> &button, std::string_view key) {
+        auto value = lookup(key).message.text;
+        buttons->validateTooltip(value);
+        button->tooltip = std::move(value);
+    }
+    void action(const std::shared_ptr<Button> &button, Button::Callback callback) {
+        button->on(PointerAction::Up, std::move(callback));
+        button->on(PointerAction::Down, [weak = self](Button &b) {
+            if (const auto s = weak.lock(); s && s->live()) s->buttons->press(s->buttons->get(b.id()));
+        });
+        button->on(PointerAction::Move, [weak = self](Button &b) {
+            if (const auto s = weak.lock(); s && s->live()) s->buttons->hover(s->buttons->get(b.id()), s->now);
+        });
+    }
+    void texture(unsigned index, const char *path, float alpha = 1.f) {
+        auto image = decodeTiff(shared->resources->read(std::string("graphics/") + path), path);
+        image.setAlpha(alpha);
+        textures[index] = std::make_unique<ImageTexture>(*renderer, image);
+    }
+    void userId() {
+        for (const auto key : {"userid.panel.heading", "userid.name.label", "userid.code.label", "userid.proceed"}) {
+            const auto selected = lookup(key);
+            reference = reference && selected.provider == "org.hackerelite.base" && selected.message.locale == "en";
+        }
+        label("useridscreen_maintitle", prepare("title", RemoteTextStyle::Title, {130, 90, 320, 25}));
+        label("useridscreen_subtitle", prepare("userid.subtitle", RemoteTextStyle::Subtitle, {130, 110, 320, 20}));
+        auto image = controls.add("useridscreen_image", {168, 155, 220, 120});
+        // Tool targeting is attached when the selected cracking tool is implemented.
+        image->on(PointerAction::Up, {});
+        if (reference) {
+            texture(0, "userid.tif");
+            texture(1, "proceed.tif");
+            texture(2, "proceed_h.tif");
+            texture(3, "proceed_c.tif");
+        } else {
+            label("useridscreen_panel_heading",
+                  prepare("userid.panel.heading", RemoteTextStyle::Subtitle, {140, 165, 320, 25}));
+            label("useridscreen_name_label",
+                  prepare("userid.name.label", RemoteTextStyle::LocalText, {130, 210, 90, 15}));
+            label("useridscreen_code_label",
+                  prepare("userid.code.label", RemoteTextStyle::LocalText, {130, 236, 90, 15}));
+        }
+        for (unsigned i = 0; i < fields.size(); ++i) {
+            auto field = controls.add(fields[i], {227, i ? 236 : 210, 148, 15});
+            tip(field, i ? "userid.code.tooltip" : "userid.name.tooltip");
+            buttons->makeEditable(fields[i]);
+        }
+        invalid = lookup("userid.invalid");
+        auto empty = invalid;
+        empty.message.text.clear();
+        label("useridscreen_message", prepareRemoteText(shared->data, shared->assets->fonts, empty,
+                                                        RemoteTextStyle::ClippedText, {168, 280, 120, 15}, reference));
+        failure = std::make_unique<CaptionReveal>(shared->data);
+        // Validate the full failure caption before accepting a connection.
+        (void)prepareRemoteText(shared->data, shared->assets->fonts, invalid, RemoteTextStyle::ClippedText,
+                                {168, 280, 120, 15}, reference);
+        auto proceed =
+            label("useridscreen_proceed", prepare("userid.proceed", RemoteTextStyle::Button, {308, 280, 80, 15}));
+        tip(proceed, "userid.proceed.tooltip");
+        action(proceed, [weak = self](Button &) {
+            if (auto s = weak.lock(); s && s->live() && !s->controls.messages().visible() && !s->credentials) {
+                const auto bounded = [&](const char *id, std::size_t limit) {
+                    const auto &value = s->buttons->get(id)->caption;
+                    const TextBuffer text(s->shared->data, value);
+                    const auto end = std::upper_bound(text.byteOffsets().begin(), text.byteOffsets().end(), limit);
+                    return value.substr(0, *std::prev(end));
+                };
+                AgentRegistration value{bounded(fields[0], 127), bounded(fields[1], 63)};
+                if (s->input->replace(fields[0], value.name) && s->input->replace(fields[1], value.password))
+                    s->credentials = std::move(value);
+            }
+        });
+        input = std::make_unique<LoginInput>(
+            *SDL_GetRenderWindow(renderer), *renderer, shared->data, shared->assets->fonts, *buttons,
+            controls.messages(), shared->content->catalogs(), shared->assets->theme, shared->locale, reference,
+            InputConfiguration{{{fields[0], InputFieldStyle::LoginName}, {fields[1], InputFieldStyle::LoginCode}},
+                               "useridscreen_proceed"});
+        unsigned index = 0;
+        for (const auto &code : session->state()->codes)
+            if (code.address == route.back()) {
+                if (!index)
+                    label("useridscreen_codestitle",
+                          prepare("userid.known-codes", RemoteTextStyle::ClippedText, {200, 310, 250, 15}));
+                if (330 + static_cast<int>(index) * 15 + 15 > 768)
+                    throw std::runtime_error("Known access codes exceed the viewport");
+                const auto selected = shared->content->catalogs().format(
+                    shared->locale, std::string(prefix) + "userid.known-code", {{"code", code.value}});
+                auto row =
+                    label("useridscreen_code " + std::to_string(index),
+                          prepareRemoteText(shared->data, shared->assets->fonts, selected, RemoteTextStyle::ClippedText,
+                                            {200, 330 + static_cast<int>(index) * 15, 250, 15}, reference));
+                tip(row, "userid.known-code.tooltip");
+                action(row, [weak = self, value = code.value](Button &) {
+                    const auto s = weak.lock();
+                    if (!s || !s->live() || s->controls.messages().visible()) return;
+                    try {
+                        std::vector<std::size_t> quotes;
+                        for (std::size_t i = 0; i < value.size(); ++i)
+                            if (value[i] == '\'') quotes.push_back(i);
+                        if (quotes.size() != 2 && quotes.size() != 4) return;
+                        auto name = quotes.size() == 2 ? std::string("admin")
+                                                       : value.substr(quotes[0] + 1, quotes[1] - quotes[0] - 1);
+                        const auto first = quotes[quotes.size() - 2], last = quotes.back();
+                        s->prefill = s->input->animateFields(std::move(name), value.substr(first + 1, last - first - 1),
+                                                             50, s->now);
+                    } catch (...) {
+                        s->failed = true;
+                        s->error = "Internal Services credential prefill failed";
+                    }
+                });
+                ++index;
+            }
+    }
+    void menu() {
+        label("menuscreen_maintitle", prepare("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
+        label("menuscreen_subtitle", prepare("menu.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
+        texture(0, "menuscreenoption.tif", .85f);
+        texture(1, "menuscreenoption_h.tif", .85f);
+        texture(2, "menuscreenoption_c.tif", .85f);
+        texture(3, "menuscreenoption.tif", .5f);
+        for (unsigned i = 0; i < menuKeys.size(); ++i) {
+            const auto page = std::array{11, 4, 6, 7, 8, 12, 20, 13}[i];
+            const auto suffix = std::to_string(i) + " " + std::to_string(page) + " 128.185.0.8";
+            const auto key = "menu." + std::string(menuKeys[i]);
+            auto icon = controls.add("menuscreenimage " + suffix, {-350, 120 + 30 * static_cast<int>(i), 16, 16});
+            auto row =
+                label("menuscreentext " + suffix,
+                      prepare(key + ".label",
+                              access->permitted[i] ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption,
+                              {-300, 115 + 30 * static_cast<int>(i), 300, 32}));
+            tip(icon, key + ".tooltip");
+            tip(row, key + ".tooltip");
+            if (access->permitted[i])
+                for (const auto &button : {icon, row})
+                    action(button, [weak = self, operation = internalServicesOperations[i]](Button &) {
+                        if (const auto s = weak.lock(); s && s->live() && !s->controls.messages().visible())
+                            s->request = operation;
+                    });
+            else
+                for (const auto &button : {icon, row})
+                    for (auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move})
+                        button->on(action, {});
+            icons.push_back(std::move(icon));
+            rows.push_back(std::move(row));
+        }
+    }
+};
+InternalServicesPage::InternalServicesPage(SDL_Renderer &renderer, const CatalogLoginData &shared,
+                                           ButtonManager &buttons, MessageBox &messages, GameSession &session,
+                                           const SessionState &snapshot, std::uint32_t now,
+                                           std::optional<InternalMenuAccess> access)
+    : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, now, std::move(access))) {
+    _state->self = _state;
+    ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
+    if (_state->access)
+        _state->menu();
+    else
+        _state->userId();
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+}
+InternalServicesPage::~InternalServicesPage() = default;
+void InternalServicesPage::start() noexcept { _state->started = true; }
+bool InternalServicesPage::isUserId() const { return !_state->access; }
+bool InternalServicesPage::event(const SDL_Event &event, std::uint32_t now) {
+    _state->now = now;
+    if (_state->live() && _state->input) return _state->input->event(event);
+    return _state->buttons->event(*_state->renderer, event);
+}
+void InternalServicesPage::update(std::uint32_t now) {
+    auto &s = *_state;
+    s.now = now;
+    if (!s.live()) return;
+    try {
+        if (s.input) s.input->updateCaptions(now);
+        if (s.failure && s.failure->active()) {
+            s.failure->update(now);
+            auto value = s.invalid;
+            value.message.text = s.failure->text();
+            auto next = prepareRemoteText(s.shared->data, s.shared->assets->fonts, value, RemoteTextStyle::ClippedText,
+                                          {168, 280, 120, 15}, s.reference);
+            auto &shown = *std::ranges::find_if(
+                s.text, [](const auto &part) { return part.bounds.x == 168 && part.bounds.y == 280; });
+            s.buttons->get("useridscreen_message")->caption = next.text;
+            shown = std::move(next);
+        }
+        for (unsigned i = 0; i < s.rows.size(); ++i) {
+            const auto duration = (i + 1) * 125, elapsed = now - s.startedAt;
+            if (elapsed >= 0x80000000U) continue;
+            const auto position = [&](int origin, int distance) {
+                return elapsed >= duration ? origin + distance
+                                           : origin + static_cast<int>(static_cast<double>(elapsed) *
+                                                                       static_cast<float>(double(distance) / duration));
+            };
+            s.icons[i]->bounds = {position(-350, 450), position(120 + 30 * i, 10), 16, 16};
+            s.rows[i]->bounds = {position(-300, 440), position(115 + 30 * i, 10), 300, 32};
+        }
+    } catch (...) {
+        s.failed = true;
+        s.error = "Internal Services presentation failed";
+    }
+}
+bool InternalServicesPage::animating() const {
+    const auto &s = *_state;
+    return s.live() && ((s.input && s.input->animating()) || (s.failure && s.failure->active()) ||
+                        (s.access && s.now - s.startedAt < 1000));
+}
+void InternalServicesPage::invalidCredentials(std::uint32_t now) {
+    auto &s = *_state;
+    if (!s.live() || !s.failure) throw std::logic_error("Invalid credentials require the live UserID form");
+    const auto graphemes = TextBuffer(s.shared->data, s.invalid.message.text).graphemes();
+    if (graphemes > UINT32_MAX / 50) throw std::runtime_error("Invalid-credential caption exceeds its animation bound");
+    s.failure->start(s.invalid.message.text, now, static_cast<std::uint32_t>(graphemes * 50));
+}
+std::optional<AgentRegistration> InternalServicesPage::takeCredentials() {
+    auto value = std::exchange(_state->credentials, {});
+    return _state->live() ? std::move(value) : std::nullopt;
+}
+std::optional<RemoteOperation> InternalServicesPage::takeRequest() {
+    auto value = std::exchange(_state->request, {});
+    return _state->live() ? value : std::nullopt;
+}
+std::optional<std::string> InternalServicesPage::takeError() {
+    if (_state->error)
+        _state->controls.show(_state->shared->content->catalogs().lookup(_state->shared->locale,
+                                                                         "org.hackerelite.base:ui.action.failed.title"),
+                              _state->shared->content->catalogs().lookup(_state->shared->locale,
+                                                                         "org.hackerelite.base:ui.action.failed.body"),
+                              _state->now);
+    return std::exchange(_state->error, {});
+}
+const std::vector<std::shared_ptr<Button>> &InternalServicesPage::registrations() const {
+    return _state->controls.registrations();
+}
+void InternalServicesPage::draw() {
+    auto &s = *_state;
+    if (!s.registered() || (s.started && !s.current())) return;
+    const bool clipped = SDL_RenderClipEnabled(s.renderer);
+    SDL_Rect previous{};
+    check(SDL_GetRenderClipRect(s.renderer, &previous));
+    struct Restore {
+        SDL_Renderer *renderer;
+        bool clipped;
+        SDL_Rect previous;
+        ~Restore() { SDL_SetRenderClipRect(renderer, clipped ? &previous : nullptr); }
+    } restore{s.renderer, clipped, previous};
+    if (!s.access) {
+        if (s.reference) {
+            const SDL_Rect area{168, 155, 220, 120};
+            check(SDL_SetRenderClipRect(s.renderer, &area));
+            s.textures[0]->draw(area.x, area.y, ImageDrawMode::Opaque);
+            const auto proceed = s.buttons->get("useridscreen_proceed");
+            check(SDL_SetRenderClipRect(s.renderer, &proceed->bounds));
+            s.textures[1 + static_cast<unsigned>(s.buttons->state(proceed))]->draw(308, 280, ImageDrawMode::Opaque);
+        } else {
+            const SDL_FRect panel{130, 155, 340, 120};
+            const auto color = s.shared->assets->theme.color("PasswordBoxBackground").rgb();
+            check(SDL_SetRenderClipRect(s.renderer, nullptr));
+            check(SDL_SetRenderDrawColor(s.renderer, color.r, color.g, color.b, 255));
+            check(SDL_RenderFillRect(s.renderer, &panel));
+            const auto proceed = s.buttons->get("useridscreen_proceed");
+            s.backgrounds.button(proceed->bounds, s.buttons->state(proceed));
+        }
+        for (const auto &part : s.text) {
+            if (s.reference && part.bounds.x == 308 && part.bounds.y == 280) continue;
+            s.painter.draw(part);
+        }
+        check(SDL_SetRenderClipRect(s.renderer, nullptr));
+        s.input->draw(std::time(nullptr));
+    } else {
+        s.painter.draw(s.text[0]);
+        s.painter.draw(s.text[1]);
+        for (unsigned i = 0; i < s.rows.size(); ++i) {
+            const auto &icon = s.icons[i];
+            if (icon->bounds.x >= 0) {
+                check(SDL_SetRenderClipRect(s.renderer, &icon->bounds));
+                const auto image = s.access->permitted[i] ? static_cast<unsigned>(s.buttons->state(icon)) : 3;
+                s.textures[image]->draw(icon->bounds.x, icon->bounds.y, ImageDrawMode::Opaque);
+            }
+            if (s.rows[i]->bounds.x >= 0) s.painter.draw(positioned(s.text[2 + i], s.rows[i]->bounds));
+        }
+    }
+}
+} // namespace HackerElite

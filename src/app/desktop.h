@@ -28,6 +28,7 @@
 #include "ui/public_server_menu.h"
 #include "ui/tooltip.h"
 #include "ui/tutorial_daemon.h"
+#include "app/internal_services.h"
 
 namespace HackerElite {
 class Desktop {
@@ -73,6 +74,8 @@ private:
         Disconnect,
         Dial,
         Connect,
+        Internal,
+        InternalDenied,
         Public,
         Local,
         Bank,
@@ -114,6 +117,7 @@ private:
     std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
     void clearRemote();
     void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
+    void installInternal(std::uint32_t now, Connection *connection = nullptr);
     void installDial();
     void updateDialler(std::uint32_t now);
     void installDisconnection();
@@ -154,6 +158,11 @@ private:
     std::unique_ptr<Disconnection> _nextDisconnect;
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;
+    std::unique_ptr<InternalServicesPage> _internal;
+    std::optional<AgentRegistration> _internalCredentials;
+    std::optional<RemoteOperation> _internalOperation;
+    std::optional<SessionAuthentication> _nextAuthentication;
+    std::optional<InternalMenuAccess> _nextInternalAccess;
     std::unique_ptr<BankMenu> _bank;
     std::unique_ptr<BankMenuView> _bankView;
     std::unique_ptr<BankAccountPage> _account;

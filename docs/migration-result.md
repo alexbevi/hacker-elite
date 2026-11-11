@@ -46,6 +46,13 @@ v97 save compatibility pass locally without changing the eight scripts, bindings
 base/runtime identity or saved formats. Desktop wiring/CPU controls and visible
 daemon remain T3a3b/T3b; the persistent recurring-rule gate remains open.
 
+T6a adds the native-backed Internal Services UserID/menu route. C++ owns
+presentation, field/connection lifetime and checked grant publication. Selected
+Lua owns authentication and operation eligibility. Default/custom rules and
+catalog-only translations use that same route. The initialized agent account
+subset is supported; logs, general/admin record banks, trace and destination
+pages remain separate work. This does not close L3 or platform acceptance.
+
 ## Source families and standalone owners
 
 Source filenames below are relative to engines/uplink. Integration-only detection,
@@ -128,16 +135,16 @@ rules must use the same selected-provider path, without another active default.
 | Archive precedence, legacy decoding, bitmap/font layout, clipping, hit tests and motion interpolation | Mechanisms over explicit resources, prepared text and controls. Geometry does not decide mission outcomes. See Resources, UI and layout targets in CMakeLists.txt. |
 | Thirty-day calendar, portable RNG, UI ticks and state field/range/reference validation | Representation and deterministic services. Selected start-date/initialization/clock rules choose values, draws and steps. Full native RNG/world/event scheduling is not implemented. |
 | Profile filenames, checkpoint/session wire formats, identity checks, two-slot writes and publication | Storage and integrity. Scripts request validated operations and cannot rewrite a model or identity. Storage is single-writer; no cross-process locking or power-loss guarantee is claimed. |
-| Supported destination kinds, borrowed-owner lifetimes, staged effects and error notices | Host authority and failure boundaries. Lua selects intents and normal framing; C++ rejects unsupported/stale operations and selects catalog-owned engine failure notices. |
-| SDL audio lifetime, gain validation, cache/voice ownership and fixed device configuration | Device mechanism. Lua chooses supported track/cue requests, pacing and enablement; user gain settings feed the validated mechanism. |
+| Supported destination kinds, borrowed-owner lifetimes, staged effects and error notices | C++ owns navigation and presentation. Selected Lua supplies gameplay permissions/outcomes; C++ rejects unsupported/stale operations and presents catalog-owned feedback. |
+| SDL audio lifetime, gain validation, cache/voice ownership and fixed device configuration | C++ owns UI music/cues and presentation timing. User gain settings feed the validated mechanism; game rules add no audio host. |
 | Native file placement/size/version metadata | The migrated source model lacks native sparse file indices and copied Data. Slot ordering remains an explicit source adapter, not a second native rule. |
 
 ## String inventory and exceptions
 
 The base [English catalog](../packs/org.hackerelite.base/locales/en.json) contains
-486 messages: 433 plain and 53 typed ICU MessageFormat 1 entries. Every message
-has a semantic ID/context. There are 305 entries in
-[en-xa](../packs/org.hackerelite.base/locales/en-xa.json): 282 plain and 23 formatted.
+588 messages: 527 plain and 61 typed ICU MessageFormat 1 entries. Every message
+has a semantic ID/context. There are 407 entries in
+[en-xa](../packs/org.hackerelite.base/locales/en-xa.json): 376 plain and 31 formatted.
 The remaining 181 IDs use English fallback, including 30 formatted entries.
 Prefix counts below partition all English IDs exactly once. Values are snapshot
 counts, not translated-language or visual-fit claims.
@@ -151,11 +158,12 @@ counts, not translated-language or visual-fit claims.
 | desktop.compose | 29 | 0 |
 | desktop.destination | 2 | 2 |
 | desktop.finance | 13 | 13 |
-| desktop.gateway | 17 | 17 |
+| desktop.gateway | 15 | 15 |
 | desktop.hardware | 14 | 0 |
 | desktop.logoff | 1 | 1 |
 | desktop.mail | 25 | 0 |
 | desktop.memory | 10 | 0 |
+| desktop.mission | 23 | 23 |
 | desktop.public | 2 | 2 |
 | desktop.software | 23 | 0 |
 | desktop.status | 35 | 0 |
@@ -169,8 +177,10 @@ counts, not translated-language or visual-fit claims.
 | preferences | 2 | 2 |
 | public-server | 16 | 16 |
 | registration | 25 | 25 |
+| remote.internal | 34 | 34 |
 | session | 30 | 30 |
-| ui | 27 | 27 |
+| tutorial | 48 | 48 |
+| ui | 26 | 26 |
 
 [Pack provenance](../packs/org.hackerelite.base/provenance),
 [login literal inventory](evidence/login-strings.json) and the registry's evidence

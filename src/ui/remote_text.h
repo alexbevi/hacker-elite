@@ -14,6 +14,8 @@ enum class RemoteTextStyle {
     Body,
     Button,
     MenuOption,
+    DimmedMenuOption,
+    ClippedText,
     Location,
     Text,
     LocalText,
@@ -44,7 +46,7 @@ public:
 private:
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
-    Rgb _foreground, _menuText, _titleText;
+    Rgb _foreground, _menuText, _titleText, _dimmedText;
     TextRenderer _small, _medium, _large;
 };
 } // namespace HackerElite

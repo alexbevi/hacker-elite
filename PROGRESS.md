@@ -126,8 +126,9 @@ remain open.
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
 before exiting. T5a automated chapter-one acceptance is complete locally; T5b
-walkthrough/listening remains open. T6a2 adds authentication/grant publication.
-Next continue T6a3's C++ UserID/menu route. The reported missing CPU row remains
+walkthrough/listening remains open. T6a2/T6a3 add authentication/grant publication
+and the C++ Internal Services UserID/menu route. Next is T6b test-machine entry.
+The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
 ## M0, 2026-11-01
@@ -11614,3 +11615,59 @@ focus/masking, captions, sound and checked grant/page publication. Internal
 Services remains unavailable through Desktop until that route lands. Logs,
 record-bank/admin/trace models and later menu operations remain unsupported.
 T5b, chapters 2/3, L3/L4 and M14 acceptance stay open. Neither plan is closed.
+
+### T6a3 Internal Services UserID and main menu, complete locally, 2026-11-10
+
+Map and saved-link connections now reach the real Internal Services UserID
+screen. The C++ InternalServicesPage owns editable/masked fields, Return/Proceed,
+saved-code prefill, failure reveal and menu movement. Selected Lua still decides
+authentication and operation permissions. Desktop prepares the entire menu and
+success cue before publishing the grant; failed preparation retains the form
+without access. Allowed menu choices report unavailable destinations; denied
+choices have no input callbacks. No remote purchase or mission operation is
+invented.
+
+[Native evidence](docs/evidence/internal-services-entry.md#userid-and-main-menu-route)
+records the field callbacks, keyboard order, caption timing, menu layout and
+image-alpha behavior. Known-code parsing uses stored protocol values rather than
+translated captions. Editing, masking, field bounds and reveal preserve whole
+graphemes. Reference English retains retail form art; translated panel labels
+come from catalogs. The 34 new catalog IDs add no Lua API, provider or saved
+field. Base 0.100.0/runtime v100 and the nine-provider gameplay selection remain
+unchanged.
+
+Checks on Intel macOS/AppleClang:
+
+- The dev build passes. The final full
+  `ctest --test-dir build/dev --parallel 4 --output-on-failure` run passes all
+  148 checks. The authentication/Internal Services focused rerun also passes.
+- The Internal Services driver covers 11 synthetic scenarios: default/custom
+  permissions, pseudo-locale and translated prefill, wrong credentials, Return,
+  current-prefix submission, field limits, paused reveal, malformed/admin/missing
+  codes, menu/provider/form failures, map entry and disconnect teardown. Profile
+  bytes/times and unrelated world state remain unchanged; credentials stay out
+  of diagnostics.
+- Address/undefined-behavior sanitizer checks pass for the same driver with leak
+  detection disabled. They exposed a Desktop teardown use-after-free: the new
+  page now releases its registrations before the shared ButtonManager dies.
+- Installed-content checks pass with both macOS and GOG Windows/Linux resource
+  layouts on macOS/Cocoa/Metal. CI includes the installed contract but no hosted
+  job or other operating system was run.
+- `cmake --install build/dev` refreshes `out/dev`; its application matches the
+  build. Asset-free and both retail-layout startup/clean-exit checks pass on
+  Cocoa/Metal with dummy audio and disposable profile/preferences directories.
+  A real v99 save restores with identical inspection output, bytes and times.
+- The source checkout's HEAD/status and all 153 recorded hashes remain
+  unchanged. All 16 retail archives retain their sizes/hashes. Catalog counts,
+  new links, provenance and the complete staged diff were checked.
+
+The user's missing task row remains a separate T5b acceptance issue. Fresh
+Ghidra reads confirm that the list belongs beneath CPU usage, starting at
+335,23, with one titled allocation bar and priority arrows per task. The HUD CPU
+and tutorial replay checks pass again, including the Tutorial row and its lesson
+hint. These synthetic checks do not explain its absence in the supplied window.
+Physical input, listening and native raster parity remain unverified.
+
+Next: **T6b test-machine entry**. Tool targeting, access logs, general/admin
+records, tracing and the Internal Services destination pages remain separate
+work. T5b, chapters 2/3, L3/L4 and M14 stay open; neither plan is closed.

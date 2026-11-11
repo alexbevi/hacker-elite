@@ -602,3 +602,11 @@ unavailable notice and synthetic checks are authored here. No source Tutorial
 implementation, retail images or audio is copied. See
 packs/org.hackerelite.base/provenance/tutorial-daemon.json and
 docs/evidence/tutorial-replay.md.
+
+The Internal Services UserID/menu controller and synthetic checks are authored
+from native recovery. Recovered headings, labels, tooltips and login failure
+text remain original Introversion Software wording; the panel labels reuse the
+existing retail-image transcription. The unavailable/denied feedback and
+pseudo-locale are authored project content. No retail image or sound is included.
+See packs/org.hackerelite.base/provenance/internal-services.json and
+docs/evidence/internal-services-entry.md.
