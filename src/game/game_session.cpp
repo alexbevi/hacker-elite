@@ -277,6 +277,10 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     // tool mechanics remain separate rules; unsupported names never succeed.
     if (found == _state->gateway.files.entries().end()) return {};
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
+    if (title == "Trace_Tracker") {
+        if (version != 1 && version != 2 && version != 3 && version != 4) return {};
+        return addTraceTrackerTask(version);
+    }
     if (title != "Tutorial") return {};
     return _tasks->add((*found)->data.title, (*found)->data.version, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 }
@@ -298,6 +302,12 @@ void GameSession::tutorialEvent(TaskHandle handle, TutorialEvent event, Tutorial
 }
 void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observation) {
     if (!_state || !_state->bootComplete || !_tasks) return;
+    if (_taskDispatchClock) throw std::logic_error("Task dispatch cannot be reentered");
+    _taskDispatchClock = &clock;
+    struct DispatchClock {
+        const TaskClock *&value;
+        ~DispatchClock() { value = nullptr; }
+    } dispatchClock{_taskDispatchClock};
     validateObservation(observation);
     std::uint64_t speed = 0;
     for (const auto cpu : _state->gateway.cpus) speed += cpu;

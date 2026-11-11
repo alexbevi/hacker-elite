@@ -577,6 +577,35 @@ position. See [CPU row evidence](docs/evidence/hud-cpu.md#running-task-rows)
 and [task view evidence](docs/evidence/tutorial-task-lifecycle.md#standalone-task-view-recreation).
 This does not establish L3's durable recurring-rule/restart acceptance.
 
+## Trace Tracker observer
+
+T8b3 adds [TraceTrackerState](src/game/trace_tracker.h) and a session-owned C++
+task for purchased Trace_Tracker versions 1..4. It reads accepted SessionSecurity
+after world updates and never drives tracing or game RNG. The shared selected
+CPU policy still decides cadence/work. A hidden view, pause or zero allocation
+stops observer Tick; closing removes only that task. Save keeps live tasks;
+restore drops them and tracing while retaining purchased inventory.
+
+GameSession borrows the caller's TaskClock only during updateTasks, under a
+scoped reset/reentrancy guard. The observer uses separate reads at recovered
+prediction/beep/caption sites. Its value state extends uint32 clock rollover,
+rejects ambiguous backwards/large gaps and rejects predictions outside native
+signed-32 millisecond range. These bounds prevent integer overflow without
+changing Lua's game-date trace schedule. Failed presentation candidates do not
+publish observer state or sound. Registry failure handling retires the payload.
+
+[TraceTrackerWindow](src/ui/trace_tracker_window.h) borrows the Desktop services
+and owns weak callbacks, bitmap/glyph caches and prepared caption/audio commits.
+The task retains mute/prediction across window destruction and recreation;
+Desktop's CPU-row Show reattaches its missing view. The passive display cannot
+select a target or drag. Movement uses the 1024x768 logical canvas and native
+500-ms entrance; the audio icon ignores hover and reflects mute. Native English
+and localized ICU captions share the trace-tracker.ui catalog family. Whole
+translated lines are centered/clipped to the native display, with possible
+overflow clipping. No Lua UX provider, host, dependency, runtime/base version,
+gameplay digest or save schema changes. See [native evidence](docs/evidence/trace-tracker.md)
+and [content contract](docs/CONTENT_PACKS.md#trace-tracker-presentation).
+
 ## Selected task CPU policy
 
 T3a2 activates `org.hackerelite.base:tasks.cpu-policy` through

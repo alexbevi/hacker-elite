@@ -58,7 +58,7 @@ world-security-v3 under base 0.109.0/runtime v109, with null state_schema.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
 through ContentSet::activate. T8b2b adds session ownership, prepared publication
 and saved caught counters. T8b2c connects real target/login/calendar dispatch and
-prepared C++ disconnect presentation. Trace Tracker remains a later observer.
+prepared C++ disconnect presentation. T8b3 adds the separate C++ tracker observer.
 
 ```text
 describe(address, bank: string) -> nil
@@ -192,18 +192,44 @@ transient. Saving keeps them live; restore deliberately disconnects and creates
 a fresh owner with no trace. This preserves standalone restore policy rather
 than claiming native deadline restoration. The caught counters survive restore.
 
-Trace Tracker will be a C++ task/view of accepted shared trace state. Captions,
-prediction, animation and beeps belong to that owner, with a trace-tracker.ui
-catalog family and named numeric arguments. No Lua tracker UX provider or
-presentation host is needed. Hiding/closing the observer cannot stop the trace.
-
 Provider-state storage and L3 recurring-rule/restart acceptance remain open.
 Transient traces plus saved counters do not satisfy that gate. This API retires
 world-security-v1/v2, updates active fixture/example pins and adds the remote-
 termination catalog entry without changing body-6 records. Rules replacing
-security now declare all four
-exports, including idle. Other legal/account/log effects and Trace Tracker remain
-unsupported; live tracing alone does not complete chapter 2.
+security now declare all four exports, including idle. Other legal/account/log
+effects remain unsupported; live tracing alone does not complete chapter 2.
+
+### Trace Tracker presentation
+
+T8b3 admits installed canonical Trace_Tracker versions 1..4 through GameSession
+and the shared task registry. This C++ observer reads the accepted selected
+security snapshot; it does not start/advance tracing, consume game RNG or choose
+caught consequences. Custom security providers use this same view unchanged.
+Unknown versions remain explicitly unavailable.
+
+TraceTrackerState owns presentation prediction, caption throttling, beep phase
+and mute state. Tick observes only while its view is present and the selected
+CPU policy supplies work. Pause and zero allocation stop observation; hiding or
+closing the observer cannot stop shared tracing. View recreation retains timers
+and mute, starts with the native title and repeats the entrance movement.
+Save retains live tasks; restore drops the tracker and transient trace, retaining
+purchased software. TraceTrackerWindow owns controls, glyph/bitmap preparation,
+500-ms movement, clipping and quarter-gain tracebleep.wav requests. A failed
+preparation publishes neither caption state nor a beep; dispatch retires a
+failed task through the existing registry contract.
+
+The trace-tracker.ui catalog family contains title, task.title, close.tooltip,
+audio.tooltip and status.traced/none/begun/progress/imminent/percentage/seconds/
+estimate. Percentage takes integer percentage; seconds takes integer seconds;
+estimate takes integer seconds and estimate. Templates suppress digit grouping.
+English retains native wording; translated single lines are shaped whole and
+clipped to the native 100x13 display, which can clip long translations. Canonical
+file/task/control/resource identities remain independent of text.
+[Evidence](evidence/trace-tracker.md) and
+[caption provenance](../packs/org.hackerelite.base/provenance/trace-tracker.json)
+record the native mapping. This adds no Lua UX behavior, public host, feature,
+runtime/base version or saved field. Base 0.109.0/runtime v109 and body 6 remain
+unchanged; catalog changes do not change gameplay identity.
 
 ## Software market contract
 

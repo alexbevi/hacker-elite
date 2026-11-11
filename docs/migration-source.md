@@ -1174,3 +1174,13 @@ disconnect reuse standalone owners and fresh native control flow. No source
 implementation or retail asset is imported. [The mapping](evidence/connection-tracing.md#t8b2c-live-dispatch-and-disconnect-presentation)
 records world-before-task ordering and the standalone public API. The original
 inventory and read-only comparison checkout are unchanged.
+
+### T8b3 Trace Tracker observer, 2026-11-11
+
+TraceTrackerState, its session-owned task, TraceTrackerWindow and caption catalogs
+are authored from [fresh native evidence](evidence/trace-tracker.md). The source
+checkout has no tracker implementation to import. Shared registry, security,
+bitmap/text/audio and purchase owners remain standalone implementations. No
+retail bytes or personal saves are tracked. The source HEAD/status, 153 recorded
+path hashes and 16 retail archive hashes remain unchanged; the original manifest
+is retained as historical provenance.

@@ -29,6 +29,7 @@
 #include "ui/tooltip.h"
 #include "ui/tutorial_daemon.h"
 #include "ui/password_breaker_window.h"
+#include "ui/trace_tracker_window.h"
 #include "app/remote_computer.h"
 #include "app/software_market_page.h"
 
@@ -153,6 +154,7 @@ private:
     void installTask(TaskHandle handle, std::uint32_t now);
     void raiseTask(TaskHandle task);
     void presentPasswordBreaker(TaskHandle task);
+    void presentTraceTracker(TaskHandle task, std::uint32_t now);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
     void serviceTasks(std::uint32_t now);
@@ -214,6 +216,7 @@ private:
     std::vector<TaskHandle> _taskViewOrder;
     std::vector<SoundCommand> _taskSounds;
     std::vector<std::unique_ptr<PasswordBreakerWindow>> _passwordBreakers;
+    std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
     std::vector<std::unique_ptr<TutorialDaemon>> _tutorials;
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;

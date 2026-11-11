@@ -7986,5 +7986,20 @@ v3 idle/evaluate exports. The C++ disconnected-page preflight precedes publicati
 of RNG, counters, route and access revocation; errors preserve accepted state.
 Base/runtime v109 add that contract and the distinct page-2 remote-termination
 catalog entry without changing body-6 saves.
-Trace Tracker remains a future C++ observer, and non-test legal/account/log
+T8b3 supplies the C++ observer described below. Non-test legal/account/log
 consequences remain unsupported. This is not full-world or native runtime parity.
+
+## Trace Tracker standalone mapping, 2026-11-11
+
+[Focused evidence](docs/evidence/trace-tracker.md) maps TraceTracker constructor,
+Tick, CreateInterface, MoveTo, TraceDraw and audio callbacks to C++
+TraceTrackerState, the GameSession-owned task and TraceTrackerWindow. Selected Lua
+still owns shared trace/monitor progression and CPU allocation; no tracker rule
+or UI host is added. The view reads accepted tracing, retains native timer/mute
+state across hiding/recreation and cannot stop tracing when closed. It admits
+purchased versions 1..4 and rejects other versions explicitly. Status templates
+and tooltips map to trace-tracker.ui catalogs with named integer arguments.
+Base/runtime v109, gameplay identity and body-6 saves are unchanged. The
+evidence documents clock bounds, native numeric sites and remaining physical,
+audible and raster acceptance. Installed T8b4 and chapter-2 file/mission work
+remain separate gates.

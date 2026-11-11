@@ -2894,6 +2894,76 @@
       "format": "plain",
       "text": "⟦Password_Breaker⟧",
       "context": "Compact CPU-row caption; canonical task identity is independent. Native TaskManager/Svb mapping in docs/evidence/password-breaker.md."
+    },
+    "trace-tracker.ui.title": {
+      "format": "plain",
+      "text": "⟦á Trace Tracker á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.task.title": {
+      "format": "plain",
+      "text": "⟦á Trace_Tracker á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.close.tooltip": {
+      "format": "plain",
+      "text": "⟦á Close the TraceTracker á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.audio.tooltip": {
+      "format": "plain",
+      "text": "⟦á Toggle audio beeps á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.status.traced": {
+      "format": "plain",
+      "text": "⟦á Traced á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.status.none": {
+      "format": "plain",
+      "text": "⟦á No Traces á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.status.begun": {
+      "format": "plain",
+      "text": "⟦á Trace begun á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.status.progress": {
+      "format": "plain",
+      "text": "⟦á In progress á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.status.imminent": {
+      "format": "plain",
+      "text": "⟦á Trace Imminent á⟧",
+      "context": "Native Trace Tracker presentation. See docs/evidence/trace-tracker.md."
+    },
+    "trace-tracker.ui.status.percentage": {
+      "format": "icu-mf1",
+      "text": "[á Trace: {percentage,number,::precision-integer group-off}% á]",
+      "arguments": {
+        "percentage": "integer"
+      },
+      "context": "Native Trace Tracker caption; integer values use named arguments without grouping."
+    },
+    "trace-tracker.ui.status.seconds": {
+      "format": "icu-mf1",
+      "text": "[á Trace: {seconds,number,::precision-integer group-off} secs á]",
+      "arguments": {
+        "seconds": "integer"
+      },
+      "context": "Native Trace Tracker caption; integer values use named arguments without grouping."
+    },
+    "trace-tracker.ui.status.estimate": {
+      "format": "icu-mf1",
+      "text": "[á Trace: {seconds,number,::precision-integer group-off}s ({estimate,number,::precision-integer group-off}) á]",
+      "arguments": {
+        "seconds": "integer",
+        "estimate": "integer"
+      },
+      "context": "Native Trace Tracker caption; integer values use named arguments without grouping."
     }
   }
 }

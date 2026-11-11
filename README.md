@@ -31,8 +31,11 @@ versions 1..5 gain zero counters without inspection writes. Restore drops the
 transient trace and disconnects. Targeting Password Breaker or authenticating as
 admin now starts the shared Lua trace. Calendar updates advance it independently
 of tasks; getting caught prepares and publishes the C++ disconnected screen with
-its route, RNG and counters. Bounced routes add waiting hops. Trace Tracker and
-non-test legal consequences remain pending.
+its route, RNG and counters. Bounced routes add waiting hops. Purchased Trace
+Tracker versions 1..4 now launch from Software > Security. Their C++ display
+observes the same trace, with native captions, prediction, mute and CPU-row
+recreation. Closing the tracker leaves tracing running. Non-test legal
+consequences remain pending.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

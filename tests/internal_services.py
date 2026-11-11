@@ -38,6 +38,12 @@ def variants(root, base, test_machine=False):
         ("menu-failure", {site + "menu.subtitle": message("Too many lines\n" * 20)}),
         ("welcome-failure", {"remote.test.welcome.subtitle": message("Too many lines\n" * 20)}),
         ("password-trace-view-failure", {"desktop.gateway.disconnected.remote.body": message("")}),
+        ("tracker-caption-failure", {"trace-tracker.ui.status.percentage": {
+            "format": "icu-mf1", "text": "{percentage,number,::precision-integer group-off}\ninvalid",
+            "arguments": {"percentage": "integer"}, "context": "Reject before publishing the tool."}}),
+        ("tracker-update-failure", {"trace-tracker.ui.status.percentage": {
+            "format": "icu-mf1", "text": "{percentage,plural, =50{invalid\ncaption} other{Trace: # %}}",
+            "arguments": {"percentage": "integer"}, "context": "Reject an update without publishing its beep."}}),
     ]:
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
                                            messages=messages, replaces=list(messages))
@@ -91,6 +97,12 @@ if __name__ == "__main__":
         variants(root, base, test_machine)
         if not retail:
             fixtures(root, base)
+            (root / "graphics/software").mkdir(exist_ok=True)
+            for family in ("audioon", "audiooff"):
+                for index, suffix in enumerate(("", "_h", "_c")):
+                    color = [40 + index * 30, 70, 90] if family == "audioon" else [50, 80 + index * 30, 100]
+                    (root / f"graphics/software/{family}{suffix}.tif").write_bytes(
+                        tiff(20, 13, 3, bytes(color) * 20 * 13))
             for name, width, height in [("userid",220,120),("proceed",80,15),("proceed_h",80,15),("proceed_c",80,15)]:
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         result = subprocess.run([str(contract), directory, str(data), str(base),
@@ -100,8 +112,10 @@ if __name__ == "__main__":
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
         assert "userid-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
-        if "--capture" in sys.argv and (root / "password-breaker.bmp").exists():
+        if "--capture" in sys.argv:
             import shutil
-            shutil.copy2(root / "password-breaker.bmp", sys.argv[sys.argv.index("--capture")+1])
+            for name in ("password-breaker.bmp", "trace-tracker.bmp"):
+                if (root / name).exists():
+                    shutil.copy2(root / name, sys.argv[sys.argv.index("--capture")+1])
         if result.returncode:
             raise RuntimeError(f"Internal Services exited {result.returncode}: {result.stderr}")

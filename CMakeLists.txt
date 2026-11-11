@@ -96,7 +96,7 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
-add_library(hacker-elite-login STATIC src/ui/password_breaker_window.cpp src/ui/tutorial_daemon.cpp src/ui/mail_picker.cpp src/ui/mail_composer.cpp src/ui/text_input_owner.cpp src/ui/wrapped_text.cpp src/ui/mail_reader.cpp src/ui/mission_pane.cpp src/ui/scroll_text.cpp src/ui/software_launcher.cpp src/ui/status_pane.cpp src/ui/memory_pane.cpp src/ui/gateway_layout.cpp src/ui/hardware_pane.cpp src/ui/bank_account.cpp src/ui/bank_menu.cpp src/ui/finance_pane.cpp src/ui/desktop_dialler.cpp src/ui/expanded_map.cpp src/ui/links.cpp src/ui/compact_map.cpp src/ui/hud_cpu.cpp src/ui/hud_notifications.cpp src/ui/hud_toolbar.cpp src/ui/hud_header.cpp src/ui/gateway_boot.cpp src/ui/gateway_explanation.cpp src/ui/nearest_gateway.cpp src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/public_server_membership.cpp src/ui/public_server_menu.cpp src/ui/remote_text.cpp src/ui/public_server_about.cpp src/ui/loading_sequence.cpp src/ui/loading_scene.cpp src/ui/phone_dialler.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
+add_library(hacker-elite-login STATIC src/ui/trace_tracker_window.cpp src/ui/password_breaker_window.cpp src/ui/tutorial_daemon.cpp src/ui/mail_picker.cpp src/ui/mail_composer.cpp src/ui/text_input_owner.cpp src/ui/wrapped_text.cpp src/ui/mail_reader.cpp src/ui/mission_pane.cpp src/ui/scroll_text.cpp src/ui/software_launcher.cpp src/ui/status_pane.cpp src/ui/memory_pane.cpp src/ui/gateway_layout.cpp src/ui/hardware_pane.cpp src/ui/bank_account.cpp src/ui/bank_menu.cpp src/ui/finance_pane.cpp src/ui/desktop_dialler.cpp src/ui/expanded_map.cpp src/ui/links.cpp src/ui/compact_map.cpp src/ui/hud_cpu.cpp src/ui/hud_notifications.cpp src/ui/hud_toolbar.cpp src/ui/hud_header.cpp src/ui/gateway_boot.cpp src/ui/gateway_explanation.cpp src/ui/nearest_gateway.cpp src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/public_server_membership.cpp src/ui/public_server_menu.cpp src/ui/remote_text.cpp src/ui/public_server_about.cpp src/ui/loading_sequence.cpp src/ui/loading_scene.cpp src/ui/phone_dialler.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-elite-content hacker-elite-layout hacker-elite-ui)
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime hacker-elite-session)
@@ -126,7 +126,7 @@ target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
 add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-session STATIC src/game/session_security.cpp src/game/world_security.cpp src/game/password_task.cpp src/game/access_codes.cpp src/game/password_breaker.cpp src/game/software_market.cpp src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
+add_library(hacker-elite-session STATIC src/game/trace_tracker.cpp src/game/session_security.cpp src/game/world_security.cpp src/game/password_task.cpp src/game/access_codes.cpp src/game/password_breaker.cpp src/game/software_market.cpp src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
     src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
 target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles hacker-elite-math miniz nlohmann_json::nlohmann_json)
@@ -311,6 +311,10 @@ if(BUILD_TESTING)
     add_test(NAME password-task-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/password_task.py"
         "$<TARGET_FILE:password-task-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(password-task-contract PROPERTIES TIMEOUT 180)
+    add_executable(trace-tracker-contract tests/trace_tracker.cpp)
+    target_link_libraries(trace-tracker-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets trace-tracker-contract)
+    add_test(NAME trace-tracker-contract COMMAND trace-tracker-contract)
     add_executable(session-security-contract tests/session_security.cpp)
     target_link_libraries(session-security-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets session-security-contract)

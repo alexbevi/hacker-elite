@@ -137,7 +137,8 @@ shared credential query. T8a3a supplies remembered-code storage and version-5
 records. T8a3b connects task/discovery publication; T8a4 adds the C++ tool and
 target route. T8b2a/b add selected security candidates, session authority and
 body-6 caught counters. T8b2c connects live dispatch and prepared C++ disconnect
-publication. Next is T8b3's C++ tracker.
+publication. T8b3 adds the purchased C++ tracker observer. Next is T8b4 installed
+trace acceptance.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts and a later native UI
 inventory that omitted the running CLI-launched game.
@@ -12688,3 +12689,45 @@ T8b2 is complete locally. Next is **T8b3: purchased C++ Trace Tracker observer**
 then T8b4 installed trace acceptance and the remaining file/mission mechanics.
 Physical input/listening, native raster comparison, T5b's missing Tutorial CPU
 row, chapters 2/3 and L3/L4/M14 remain open. Neither plan is closed.
+
+### T8b3 purchased Trace Tracker, complete locally, 2026-11-11
+
+Purchased versions 1..4 launch through Software > Security and the shared
+registry. C++ owns the passive display, native status/prediction/beep timing,
+mute, entrance movement and CPU-row recreation. The task retains timing/mute
+when hidden; hidden or zero-CPU observers stop updating while shared Lua tracing
+continues. Close removes only the tracker. Captions use twelve new English/pseudo
+catalog entries with named numeric arguments. No Lua UX API, dependency,
+runtime/base version or saved field changes. [Evidence](docs/evidence/trace-tracker.md)
+and [provenance](packs/org.hackerelite.base/provenance/trace-tracker.json) record
+the native functions, assembly, strings and transport bounds.
+
+Checks:
+
+- Pinned CMake 3.28.4 Dev build/install passes and refreshes out/dev. Installed
+  app/base/examples match. The twelve selected providers and gameplay digest
+  595c958ff2af9467e7281686280c8cd2f6e5aafd29bc5db9d27b41e5acdc531c are unchanged.
+- Twenty-seven focused CTest contracts pass across tracker, purchase/launch,
+  cracking, shared security, tasks/CPU, tutorial/replay, HUD/Desktop, sessions,
+  restore and default launch. The new headless trace-tracker-contract checks
+  timing, mute/recreation, rollover/failure atomicity and all 32,385 bounded
+  nonterminal percentages against recovered binary80/binary32 operations.
+  test-machine-contract adds twelve purchased tracker scenarios: versions 1..4,
+  pseudo/custom, recreation, pause, zero CPU and construction/update failures.
+  It checks staged quarter-gain cues, clicked/off bitmap blending, no implicit
+  saves and native transient task/trace teardown with purchased inventory retained.
+- ASAN with leak detection disabled passes the observer and eight integrated
+  tracker scenarios. Sixteen installed-content retail scenarios pass on
+  macOS/Cocoa/Metal using both macOS and Windows/Linux resource layouts and
+  dummy audio. Pre-present retail readbacks show the working tracker and CPU row.
+  These use synthetic input; no physical-input, listening, native raster or
+  actual Windows/Linux runtime result is claimed.
+- Frozen v105..109 load/open inspections retain expected output, profile bytes
+  and nanosecond mtimes. Body 6 is unchanged. Installed Cocoa/Metal asset-free
+  lifecycle passes. Ruff/Python/JSON, 2,066 documentation links, caption provenance,
+  source HEAD/status/153 hashes and 16 retail archive hashes pass. Existing CI
+  consumes the expanded test-machine contract; no hosted CI job ran here.
+
+Next: **T8b4 installed trace acceptance**, then the file server/copy/mission
+mechanics. T5b's missing Tutorial CPU row remains unresolved; a visible tracker
+row does not close that report. Chapters 2/3, L3/L4/M14 and both plans remain open.

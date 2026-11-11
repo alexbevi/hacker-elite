@@ -1,0 +1,80 @@
+{
+  "base_version": "0.109.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v109",
+  "owner": "src/ui/trace_tracker_window.cpp",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "observer": "TraceTracker::Tick 0x080dcd30",
+    "view": "TraceTracker::CreateInterface 0x080dca00 / TraceDraw 0x080dd950",
+    "audio": "TraceTracker::AudioClick 0x080dd760 / AudioDraw 0x080dd8a0"
+  },
+  "catalogs": {
+    "trace-tracker.ui.title": {
+      "address": "0x081a4968",
+      "native_text": "Trace Tracker",
+      "sha256_utf8": "7d9fc88a3203b10989a6809ea81ca8c982b7b95082ed7e9acb53ed08f584980e"
+    },
+    "trace-tracker.ui.task.title": {
+      "address": "0x0818f935",
+      "native_text": "Trace_Tracker",
+      "sha256_utf8": "80ca4f532cdca97922e952a15f9b5444a85006bd2b7e4d04bb537c5215210cff"
+    },
+    "trace-tracker.ui.close.tooltip": {
+      "address": "0x081a4976",
+      "native_text": "Close the TraceTracker",
+      "sha256_utf8": "b900fbb005a0426a6b9efd6bb0a8d752f11b7fc2d1bbf7daef49f785341ce690"
+    },
+    "trace-tracker.ui.audio.tooltip": {
+      "address": "0x081a498d",
+      "native_text": "Toggle audio beeps",
+      "sha256_utf8": "11ff2617c194aebce829913cf6c73e2c233dca7d5a3aaa3efbf5ee5f9ad9bf1b"
+    },
+    "trace-tracker.ui.status.traced": {
+      "address": "0x081a49f9",
+      "native_text": "Traced",
+      "sha256_utf8": "3e4f34dfa1fd29847995b7edadf680f34d7362b75aa41ceb858cad3531315bec"
+    },
+    "trace-tracker.ui.status.imminent": {
+      "address": "0x081a4a00",
+      "native_text": "Trace Imminent",
+      "sha256_utf8": "646b3ab979f1c90aa1d2ffc9c44a9d93e7d05ed21d491b50963f16e0c53cd988"
+    },
+    "trace-tracker.ui.status.progress": {
+      "address": "0x081a4a0f",
+      "native_text": "In progress",
+      "sha256_utf8": "c1f88e9d6c4145cf0530ae020155384d5688d70ed82a07a35d783bbc4b32238c"
+    },
+    "trace-tracker.ui.status.percentage": {
+      "address": "0x081a4a1b",
+      "native_text": "Trace: %d%%",
+      "sha256_utf8": "5e928ea06d56e836fc9bd1928365bb65374de1f196247f22cffa3bc42300fefc"
+    },
+    "trace-tracker.ui.status.seconds": {
+      "address": "0x081a4a27",
+      "native_text": "Trace: %d secs",
+      "sha256_utf8": "24c2b0ae61ca5a41bdd66410df9b7678737c8604363deb28e25e8a76569fb496"
+    },
+    "trace-tracker.ui.status.estimate": {
+      "address": "0x081a4a36",
+      "native_text": "Trace: %ds (%d)",
+      "sha256_utf8": "984d7f7af379d92b014d3a933edbb3b317d56a3f5193e98e6969eff85592abbb"
+    },
+    "trace-tracker.ui.status.begun": {
+      "address": "0x081a4a46",
+      "native_text": "Trace begun",
+      "sha256_utf8": "49eb084500782593e5f5a23094a9d17be597d410bfd80275836838cad8ce2162"
+    },
+    "trace-tracker.ui.status.none": {
+      "address": "0x081a4a52",
+      "native_text": "No Traces",
+      "sha256_utf8": "8393d83afd080432b4761487690ecafd0cd0514ddfe655808da25d09b591ebe5"
+    }
+  },
+  "presentation": "C++ observer only; ICU templates replace native numeric placeholders with named integer arguments without grouping.",
+  "evidence": "docs/evidence/trace-tracker.md",
+  "limits": [
+    "Unknown installed versions are unavailable.",
+    "Synthetic input and staged cues do not establish physical input, native raster or audible parity."
+  ]
+}

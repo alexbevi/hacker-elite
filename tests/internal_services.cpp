@@ -81,18 +81,37 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "password-trace-expanded",
                                 "password-trace-custom",
                                 "password-trace-custom-bounced",
-                                "password-trace-view-failure"}) {
+                                "password-trace-view-failure",
+                                "tracker-v1",
+                                "tracker-v2",
+                                "tracker-v3",
+                                "tracker-v4",
+                                "tracker-pseudo",
+                                "tracker-custom",
+                                "tracker-recreate",
+                                "tracker-pause",
+                                "tracker-zero-cpu",
+                                "tracker-window-failure",
+                                "tracker-caption-failure",
+                                "tracker-update-failure"}) {
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
         const bool password = std::string_view(scenario).starts_with("password");
+        const bool tracker = std::string_view(scenario).starts_with("tracker-");
+        const float trackerVersion = std::string_view(scenario) == "tracker-v1"   ? 1.f
+                                     : std::string_view(scenario) == "tracker-v3" ? 3.f
+                                     : std::string_view(scenario) == "tracker-v4" ? 4.f
+                                                                                  : 2.f;
         const bool tracing = std::string_view(scenario).starts_with("password-trace-");
         const bool bounced = std::string_view(scenario) == "password-trace-bounced" ||
                              std::string_view(scenario) == "password-trace-order" ||
-                             std::string_view(scenario) == "password-trace-custom-bounced";
+                             std::string_view(scenario) == "password-trace-custom-bounced" || tracker;
         const bool customTrace = std::string_view(scenario) == "password-trace-custom" ||
-                                 std::string_view(scenario) == "password-trace-custom-bounced";
+                                 std::string_view(scenario) == "password-trace-custom-bounced" ||
+                                 std::string_view(scenario) == "tracker-custom";
         const bool failedTraceView = std::string_view(scenario) == "password-trace-view-failure";
-        if (password && !testMachine) continue;
+        if ((password || tracker) && !testMachine) continue;
+        if (std::string_view(scenario) == "tracker-window-failure" && !retail.empty()) continue;
         if (std::string_view(scenario) == "password-window-failure" && !retail.empty()) continue;
         if (std::string_view(scenario) == "welcome-failure" && !testMachine) continue;
         if (std::string_view(scenario) == "form-failure" && !retail.empty()) continue;
@@ -102,7 +121,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool specialPassword =
             std::string_view(scenario) == "password-unicode" || std::string_view(scenario) == "password-long";
         const bool pseudo = std::string_view(scenario) == "pseudo" || std::string_view(scenario) == "password-pseudo" ||
-                            std::string_view(scenario) == "password-trace-pseudo",
+                            std::string_view(scenario) == "password-trace-pseudo" ||
+                            std::string_view(scenario) == "tracker-pseudo",
                    custom = std::string_view(scenario) == "custom" || std::string_view(scenario) == "password-custom" ||
                             specialPassword;
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -115,6 +135,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (password && custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.password-breaker")});
         if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
         if (failedTraceView) args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (std::string_view(scenario) == "tracker-caption-failure" ||
+            std::string_view(scenario) == "tracker-update-failure")
+            args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (std::string_view(scenario) == "translated" || std::string_view(scenario) == "menu-failure" ||
             std::string_view(scenario) == "permission-error" || std::string_view(scenario) == "welcome-failure")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -153,14 +176,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
         session.publish(opening, *shared->content);
-        if (password) {
+        if (password || tracker) {
             if (std::string_view(scenario) == "password-unicode") session.state()->gateway.cpus = {10};
             auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, *shared->content);
             session.commitConnection(connection);
             auto login = session.prepareAuthentication("Agent", secret);
             require(bool(login), "Password test market login failed");
             session.commitAuthentication(*login);
-            auto purchase = session.prepareSoftwarePurchase("password-breaker", 1, *shared->content);
+            auto purchase = session.prepareSoftwarePurchase(tracker ? "trace-tracker" : "password-breaker",
+                                                            tracker ? trackerVersion : 1, *shared->content);
             require(purchase.outcome() == SoftwarePurchaseOutcome::Purchased, "Password test purchase failed");
             session.commitSoftwarePurchase(purchase, *shared->content);
             auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
@@ -285,6 +309,188 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("useridscreen_name")->caption.empty() &&
                     desktop.buttons().get("useridscreen_code")->caption.empty(),
                 "UserID fields were not initially empty");
+        if (tracker) {
+            const auto seed = session.state()->randomSeed;
+            const auto beforeLaunch = encodeSessionRecord(*session.state(), *shared->content);
+            const auto launch = [&] {
+                click("hud_software");
+                desktop.update(now += 500);
+                click("hud_swmenu 3");
+                desktop.update(now += 250);
+                click("hud_software 0");
+            };
+            if (std::string_view(scenario) == "tracker-window-failure" ||
+                std::string_view(scenario) == "tracker-caption-failure") {
+                const auto path = root / "graphics/software/audioon.tif", parked = root / "parked-audioon.tif";
+                if (std::string_view(scenario) == "tracker-window-failure") fs::rename(path, parked);
+                (void)desktop.takeSoundCommands();
+                launch();
+                if (std::string_view(scenario) == "tracker-window-failure") fs::rename(parked, path);
+                require(desktop.messages().visible() && session.tasks()->snapshot().empty() &&
+                            !desktop.buttons().get("svb_priority 0") && desktop.buttons().get("useridscreen_name") &&
+                            encodeSessionRecord(*session.state(), *shared->content) == beforeLaunch,
+                        "Failed tracker preparation leaked a task, CPU row or game state");
+                for (const auto &command : desktop.takeSoundCommands())
+                    if (const auto *cache = std::get_if<CacheSound>(&command))
+                        require(cache->resource != "sounds/tracebleep.wav", "Failed tracker published its audio cache");
+                require(files(home) == saved, "Failed tracker launch saved implicitly");
+                continue;
+            }
+            TaskHandle task;
+            std::unique_ptr<TraceTrackerWindow> hidden;
+            std::vector<SoundCommand> hiddenSounds;
+            if (std::string_view(scenario) == "tracker-recreate") {
+                task = *session.runInstalledSoftware("Trace_Tracker", trackerVersion, *shared->content, shared->locale);
+                hidden = std::make_unique<TraceTrackerWindow>(
+                    *renderer, shared->data, *shared->content, shared->locale, shared->assets->fonts,
+                    *shared->resources, desktop.buttons(), session, task, hiddenSounds, now, shared->localized);
+            } else {
+                launch();
+                task = session.tasks()->first("Trace_Tracker");
+            }
+            require(task && session.traceTracker(task) && !desktop.messages().visible(),
+                    "Purchased tracker did not launch");
+            const auto suffix = std::to_string(task.instance), body = "tracetracker_display " + suffix;
+            desktop.update(now += 501);
+            if (hidden) hidden->update(now, false);
+            const auto caption = [&](std::string_view key, const MessageArguments &args = {}) {
+                return shared->content->catalogs()
+                    .format(shared->locale, "org.hackerelite.base:trace-tracker.ui." + std::string(key), args)
+                    .message.text;
+            };
+            const SDL_Rect destination{909, 753, 100, 13};
+            require(desktop.buttons().get(body) && SDL_RectsEqual(&desktop.buttons().get(body)->bounds, &destination) &&
+                        desktop.buttons().get(body)->caption == caption("status.none") &&
+                        desktop.buttons().get("svb_priority 0")->caption == caption("task.title") &&
+                        encodeSessionRecord(*session.state(), *shared->content) == beforeLaunch,
+                    "Tracker movement, localized caption, CPU row or observer isolation differs");
+            frame();
+            session.tasks()->deselect();
+            click(body);
+            require(!session.tasks()->selected(), "Passive tracker display selected a targeting task");
+            click("useridscreen_name");
+            type("admin");
+            click("useridscreen_code");
+            type("rosebud");
+            click("useridscreen_proceed");
+            require(session.remotePrincipal() && session.security()->progress.tracing,
+                    "Real test-machine login did not start shared tracing");
+            (void)desktop.takeSoundCommands();
+            hiddenSounds.clear();
+            desktop.update(now += 101);
+            require(session.traceTracker(task)->caption == TraceTrackerCaption::Begun &&
+                        desktop.buttons().get(body)->caption == caption("status.begun"),
+                    "Tracker did not observe the real login trigger");
+            auto cues = hidden ? std::move(hiddenSounds) : desktop.takeSoundCommands();
+            require(std::ranges::any_of(cues,
+                                        [](const auto &command) {
+                                            const auto *play = std::get_if<PlaySound>(&command);
+                                            return play && play->resource == "sounds/tracebleep.wav" &&
+                                                   play->gain == .25f;
+                                        }),
+                    "Tracker did not stage its native quarter-gain beep");
+            click("tracetracker_audio " + suffix);
+            if (hidden) hidden->update(now, false);
+            require(!session.traceTracker(task)->audio, "Audio control did not mute the observer");
+            const auto progress = session.security()->progress;
+            if (std::string_view(scenario) == "tracker-pause") {
+                session.state()->speed = 0;
+                desktop.update(now += 10000);
+                require(session.security()->progress == progress &&
+                            session.traceTracker(task)->caption == TraceTrackerCaption::Begun,
+                        "Pause advanced shared tracing or tracker observation");
+                session.state()->speed = 1;
+            }
+            if (std::string_view(scenario) == "tracker-zero-cpu") {
+                (void)session.startTutorial(*shared->content, shared->locale);
+                for (int i = 0; i < 20; ++i)
+                    session.tasks()->changePriority(task, TaskPriorityChange::Decrease);
+                require(session.tasks()->record(task)->cpu.priority == 0, "Priority arrows policy did not reach zero");
+            }
+            if (hidden) hidden.reset();
+            (void)desktop.takeSoundCommands();
+            session.state()->date = customTrace ? progress.deadline + 1 : progress.nextUpdate + 1;
+            desktop.update(now += 501);
+            require(session.state()->connected && session.security()->progress.cursor == 1,
+                    "Bounced trace did not advance independently of tracker work");
+            if (std::string_view(scenario) == "tracker-update-failure") {
+                require(!session.traceTracker(task) && !desktop.buttons().get(body),
+                        "Failed tracker update retained a live task or stale controls");
+                desktop.update(++now);
+                require(desktop.messages().visible(), "Failed tracker update did not report its error");
+                for (const auto &command : desktop.takeSoundCommands())
+                    if (const auto *play = std::get_if<PlaySound>(&command))
+                        require(play->resource != "sounds/tracebleep.wav",
+                                "Failed tracker update published its staged beep");
+                require(files(home) == saved, "Failed tracker update saved implicitly");
+                continue;
+            }
+            if (std::string_view(scenario) == "tracker-recreate" || std::string_view(scenario) == "tracker-zero-cpu") {
+                require(session.traceTracker(task)->caption == TraceTrackerCaption::Begun,
+                        "Hidden or zero-CPU tracker performed observation");
+                if (std::string_view(scenario) == "tracker-recreate") {
+                    click("svb_priority 0");
+                    require(desktop.buttons().get(body) && !session.traceTracker(task)->audio,
+                            "CPU row recreation lost the live task or mute state");
+                } else session.tasks()->changePriority(task, TaskPriorityChange::Increase);
+                desktop.update(now += 501);
+            }
+            const auto expected = trackerVersion == 1   ? TraceTrackerCaption::Imminent
+                                  : trackerVersion == 2 ? TraceTrackerCaption::Percentage
+                                  : trackerVersion == 3 ? TraceTrackerCaption::Seconds
+                                                        : TraceTrackerCaption::Estimate;
+            require(session.traceTracker(task)->caption == expected && !session.traceTracker(task)->audio,
+                    "Version caption or retained mute differs after a real trace hop");
+            if (trackerVersion == 2)
+                require(desktop.buttons().get(body)->caption ==
+                            caption("status.percentage", {{"percentage", std::int64_t(50)}}),
+                        "Percentage caption lost its named integer argument or locale");
+            if (customTrace) require(session.state()->randomSeed == seed, "Custom tracker path consumed default RNG");
+            (void)desktop.takeSoundCommands();
+            desktop.update(now += 10000);
+            for (const auto &command : desktop.takeSoundCommands())
+                if (const auto *play = std::get_if<PlaySound>(&command))
+                    require(play->resource != "sounds/tracebleep.wav", "Muted tracker emitted a beep");
+            frame();
+            if (std::string_view(scenario) == "tracker-v2") {
+                desktop.draw();
+                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                    SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+                check(bool(pixels));
+                check(SDL_SaveBMP(pixels.get(), utf8(root / "trace-tracker.bmp").c_str()));
+                if (retail.empty()) {
+                    Uint8 red, green, blue, alpha;
+                    check(SDL_ReadSurfacePixel(pixels.get(), 891 * pixels->w / 1024, 759 * pixels->h / 768, &red,
+                                               &green, &blue, &alpha));
+                    const auto background = shared->assets->theme.color("Background").rgb();
+                    const auto blended = [](int source, int destination) {
+                        return (source * 216 + destination * 39) / 255;
+                    };
+                    require(std::abs(int(red) - blended(50, background.r)) <= 1 &&
+                                std::abs(int(green) - blended(140, background.g)) <= 1 &&
+                                std::abs(int(blue) - blended(100, background.b)) <= 1,
+                            "Muted audio icon did not use its native clicked/off image and alpha");
+                }
+            }
+            click("tracetracker_close " + suffix);
+            require(!session.traceTracker(task) && !desktop.buttons().get(body) && session.security()->progress.tracing,
+                    "Closing the observer cancelled tracing or retained its controls");
+            require(files(home) == saved && !desktop.takeError(),
+                    "Tracker operation saved or reported an unexpected failure");
+            if (trackerVersion == 4) {
+                const auto live = *session.runInstalledSoftware("Trace_Tracker", 4, *shared->content, shared->locale);
+                session.save(*shared->sessions, *shared->content);
+                require(session.traceTracker(live) && session.security()->progress.tracing,
+                        "Saving dropped the transient tracker or trace");
+                const auto inventory = session.state()->gateway.files;
+                auto reload = prepareSession(*shared->sessions, *shared->content, profile, {});
+                session.publish(reload, *shared->content);
+                require(session.tasks()->snapshot().empty() && !session.security() && !session.traceTracker(live) &&
+                            session.state()->gateway.files == inventory,
+                        "Restore retained tracker/trace or lost purchased software");
+            }
+            continue;
+        }
         if (password) {
             if (custom) {
                 click("useridscreen_name");

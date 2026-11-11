@@ -97,8 +97,12 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
             const int y = 23 + static_cast<int>(i) * 15;
             std::string caption = task.title, language = _locale;
             bool shaped = _localized;
-            if (task.title == "Password_Breaker") {
-                const auto selected = _catalogs->lookup(_locale, "org.hackerelite.base:password-breaker.ui.task.title");
+            const std::string_view taskKey =
+                task.title == "Password_Breaker" ? "org.hackerelite.base:password-breaker.ui.task.title"
+                : task.title == "Trace_Tracker"  ? "org.hackerelite.base:trace-tracker.ui.task.title"
+                                                 : "";
+            if (!taskKey.empty()) {
+                const auto selected = _catalogs->lookup(_locale, taskKey);
                 caption = selected.message.text;
                 if (caption.find_first_of("\r\n\v\f") != std::string::npos)
                     throw std::runtime_error("CPU task captions must be single lines");

@@ -11,6 +11,7 @@
 #include "game/tutorial_progression.h"
 #include "game/password_task.h"
 #include "game/session_security.h"
+#include "game/trace_tracker.h"
 #include "scripts/program.h"
 #include <functional>
 #include <utility>
@@ -213,6 +214,9 @@ public:
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version,
                                                  const ContentSet &content, std::string locale);
+    const TraceTrackerState *traceTracker(TaskHandle handle) const;
+    void attachTraceTracker(TaskHandle handle, std::shared_ptr<TraceTrackerPresentation> view);
+    void toggleTraceTrackerAudio(TaskHandle handle);
     // Borrowed until the next task operation/update or session replacement.
     const TutorialSnapshot *tutorial(TaskHandle handle) const;
     // UI intents only. Tick is reserved for shared CPU dispatch.
@@ -265,6 +269,8 @@ public:
 private:
     class PasswordTask;
     TaskHandle addPasswordTask(const ContentSet &content, float version);
+    class TraceTrackerTask;
+    TaskHandle addTraceTrackerTask(float version);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
@@ -282,6 +288,8 @@ private:
     std::optional<SessionAuthentication> _remoteAccess;
     std::uint64_t _accessEpoch = 0;
     TutorialObservation _taskObservation;
+    // Borrowed only during synchronous dispatch; observer tasks share its clock.
+    const TaskClock *_taskDispatchClock = nullptr;
     // An active update retains this owner if a task callback resets the session.
     // Payloads borrow this GameSession, which must outlive the update call.
     std::shared_ptr<TaskRegistry> _tasks;

@@ -721,3 +721,13 @@ C++ preflights and publishes the native remote-termination notice with supported
 caught state, collapsing an expanded map and acknowledging to Links. Body 6 is unchanged; old records remain read-only on inspection.
 Trace Tracker, non-test consequences and installed/physical acceptance remain
 separate. Transient tracing still does not complete L3 or either full plan.
+
+T8b3 adds the purchased C++ Trace Tracker for versions 1..4. It observes selected
+default/custom tracing through the shared task registry, with native status,
+prediction, beeps, mute and window recreation. Closing/hiding or reducing CPU
+allocation does not stop tracing. C++ owns the observer/presentation, with twelve
+new English/pseudo catalog entries; no Lua UX provider or runtime/save change.
+[Evidence](evidence/trace-tracker.md) and PROGRESS.md distinguish local synthetic,
+sanitizer and installed renderer checks from physical/listening/native raster
+acceptance. T8b4, the missing Tutorial CPU row, file/mission mechanics and the
+original migration gates remain open.
