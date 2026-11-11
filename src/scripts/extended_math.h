@@ -12,6 +12,8 @@ public:
     ScriptExtendedMath(const ScriptExtendedMath &) = delete;
     ScriptExtendedMath &operator=(const ScriptExtendedMath &) = delete;
     std::vector<ScriptHostFunction> bindings();
+    // Supplied only to contexts whose contract includes binary32 stores.
+    ScriptHostFunction binary32StoreBinding();
     void begin();
     void end() noexcept;
 

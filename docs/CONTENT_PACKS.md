@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.104.0/runtime v104 has ten game rules/data providers. All mixed/UI
+Base 0.105.0/runtime v105 declares eleven game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -162,11 +162,12 @@ window/listening acceptance.
 ## Remote authentication and permissions
 
 T6a2 adds `org.hackerelite.base:world.authentication`, requiring behaviors-v1,
-world-authentication-v1 and null state_schema. It exports exactly:
+world-authentication-v2 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
 permits(address: string, name: string, security: integer, operation: string) -> boolean
+credential(address, name, registered_name, registered_code: string) -> nil
 ```
 
 The game-owned [WorldAuthentication](../src/game/world_authentication.h) activates
@@ -187,7 +188,8 @@ grant(name: string, security: integer) -> nil
 deny() -> nil
 ```
 
-Hosts are available only during authenticate, not module load or permits.
+grant is available only during authenticate. deny is available during authenticate
+or credential. Neither is available during module load or permits.
 Names must be nonempty UTF-8, at most 127 bytes, without NUL. Security is an
 integer in 0..INT32_MAX. Input strings are UTF-8/NUL-free and bounded by 65536
 bytes, with addresses at most 23 bytes. These are engine bounds. Default Lua
@@ -197,6 +199,24 @@ level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
 level 1; the agent's credentials do not apply there. Other account/host
 combinations deny. General administrator records, bank-password login, account
 mutation, login logs and traces remain unsupported.
+
+T8a2's credential query shares the same account function as authentication.
+It emits one `credential(name: string, code: string, security: integer,
+difficulty: integer) -> nil` or deny(), then returns nil. The query cannot call
+grant, and authenticate cannot call credential. The queried name is exact,
+UTF-8/NUL-free and at most 127 bytes; the returned name is nonempty with the same
+bound, code is nonempty UTF-8/NUL-free up to 63 bytes, security is 0..INT32_MAX,
+and difficulty is signed-32. Registered inputs retain the authenticate bounds.
+The default returns security 5/difficulty 300 for the registered Internal Services
+account and security 1/difficulty 30 for test-machine admin/rosebud. Unknown
+records deny without retiring the rule. Malformed, missing, duplicate or errored
+outcomes retire it; errors omit credentials and never fall back. This component
+query creates no grant, discovered code, task target or saved mutation. T8a3
+must bind the returned value to live session/connection/field identity before
+publication. The initialized account adapter still does not support mutable
+remote record banks. world-authentication-v1 is now rejected; examples and
+installed checks use v2. Existing standalone saves remain structurally compatible
+under the current diagnostic-fingerprint policy.
 
 Default permits uses the native menu thresholds for these semantic game
 operations. C++ passes canonical values from RemoteOperation, not translated
@@ -212,11 +232,11 @@ captions or control IDs.
 The other eight operations apply only to Internal Services. Host identity is
 part of the permission decision; a level-1 principal alone grants no operation
 on another host. These three added canonical operation names are part of base
-0.101.0/runtime v101. Export signatures, hosts and world-authentication-v1 stay
-unchanged. Repeated permission calls remain queries, not game progression.
+0.101.0/runtime v101. That revision retained world-authentication-v1; T8a2
+replaces it with v2 and the credential query below. Repeated permission calls remain queries, not game progression.
 
-Permission is not successful execution. Purchases and the later page/mechanics
-remain unimplemented. Their future validated backend operations must enforce
+Permission is not successful execution. T7b implements software purchases;
+other destination mechanics remain separate work. Their future validated backend operations must enforce
 permission themselves; dimming a menu is not that authority.
 
 GameSession::prepareAuthentication returns a move-only accepted outcome, or
@@ -505,6 +525,74 @@ mapping. Desktop clock/observation wiring, CPU-column/view/target lifecycle and
 the visible daemon remain T3a3b/T3b. These transient checks do not satisfy L3's
 durable recurring-gameplay/restart requirement.
 
+## Password Breaker rule
+
+T8a2 adds `org.hackerelite.base:tasks.password-breaker`, requiring behaviors-v1,
+password-breaker-v1 and null state_schema under base 0.105.0/runtime v105.
+[PasswordBreakerRule](../src/game/password_breaker.h) activates the selected
+provider through ContentSet::activate. This is candidate evaluation only. Live
+task admission/discovery and the C++ window/target route remain T8a3/T8a4.
+
+```text
+target(secret: string, difficulty: integer, security: integer, locked: integer) -> nil
+advance(secret: string, nominal: integer, threshold: integer, counter: integer,
+        locked: integer, guess: string, work: integer, visible: boolean,
+        target_alive: boolean) -> nil
+```
+
+C++ supplies captured account data and accepted progress. secret is nonempty,
+NUL-free UTF-8 up to 63 bytes. difficulty, nominal, threshold and counter are
+signed-32 values; security is nonnegative signed-32; locked is 0..63. The cursor
+can exceed a new shorter secret after retargeting. guess is a NUL-free byte buffer
+of exactly the secret's byte length. It can contain partial UTF-8 while native
+byte work runs; it is not a caption or a saved text value. The future C++ view
+must project complete graphemes. A complete outcome reveals the captured secret,
+even when retargeting left the working guess with an unrevealed prefix.
+
+The exports return explicit nil after exactly one outcome:
+
+```text
+publish(nominal: integer, threshold: integer, counter: integer, locked: integer,
+        guess: string, status: string, locked_events: integer) -> nil
+random31() -> integer
+```
+
+Status is active, idle, complete or retired. locked_events is 0..63, for C++ to
+present character-lock cues after publication. No host grants access, changes
+world state, targets controls, presents UI or plays audio. random31 consumes one
+inclusive 0..INT32_MAX draw from a private SessionRandom copy. The accepted result
+contains candidate progress and RNG state; evaluating or discarding it does not
+mutate caller inputs. SessionRandom preserves the existing saved RNG sequence,
+not native libc rand's sequence. The default preserves native draw order/count.
+
+advance accepts nonnegative signed-32 work. C++ transports it in consecutive
+quanta of at most 128, with fresh numeric scratch/VM budgets each time and no
+other task interleaving. It stops on idle/complete/retired and aggregates lock
+counts across the evaluation. The default declares 1,000,000 instructions,
+32,768 host calls and an 8 MiB heap per invocation. Remaining work is never
+silently dropped on an active outcome. Provider state must be in the supplied
+progress/outcome values; call partitioning is not a game clock. VM locals are
+transient, not serialized or rolled back. A failed quantum discards the entire
+candidate and retires that context. A caller abandoning publication after a
+custom provider ran must retire that context before retrying.
+
+The rule receives the CPU context's ten extended numeric hosts plus
+`ext_store_float(value: integer) -> number`, a direct nearest-even binary32 store
+returned as an exact double. Scratch IDs follow the same per-invocation bounds
+and cannot cross calls or quanta. These hosts are inactive during module load.
+Overflow, invalid handles, malformed/duplicate/missing outcomes, provider errors,
+budget exhaustion and observed cancellation retire the rule without fallback.
+Diagnostics omit secret/guess values and provider exception text. Default
+security modifiers cover 0..10; other levels or signed-32 numeric overflow fail
+explicitly. These bounds do not define additional native account support.
+
+The [native evidence](evidence/password-breaker.md) records exact numeric stores,
+retarget cursor retention, signed counter wrap, randomization order, final-byte
+variance and next-unit completion. The [custom example](../examples/packs/org.example.password-breaker/README.md)
+uses two units per byte without RNG draws through the same API. Independent
+rational vectors check the default; replacement and failure checks are separate.
+Neither direct evaluation nor transient task cancellation proves L3 persistence.
+
 ## Task CPU policy
 
 Target `org.hackerelite.base:tasks.cpu-policy` requires behaviors-v1 and
@@ -597,8 +685,8 @@ there is no C++ permission or fallback calculation hiding behind this host.
 
 T3a1's [finite binary80 helper](evidence/task-arithmetic.md) now has narrow
 primitive bindings in [ScriptExtendedMath](../src/scripts/extended_math.h).
-They are supplied only to this selected CPU context, not added to Lua globals
-or other behaviors. Numeric IDs refer to scratch values, not tasks or pointers:
+They are supplied to the selected CPU and Password Breaker contexts, not added
+to Lua globals or unrelated behaviors. Numeric IDs refer to scratch values, not tasks or pointers:
 
 | Host | Signature and result |
 | --- | --- |

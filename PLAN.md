@@ -42,13 +42,15 @@ gateway/remote banks, saved consumers and one-time older-world upgrades. T7b1
 recovers the full software market, purchase order and bank-log side effect.
 T7b2 implements the selected rule and atomic persisted purchase. T7b3 adds the
 real C++ sales route, selected catalogue labels and live inventory/balance views.
-T8a1 recovers Password Breaker and supplies direct binary32 stores. Next is
-T8a2's selected cracking rule/account query, then task/discovery and C++ tool
-integration, tracing and mission mechanics. See the
+T8a1 recovers Password Breaker and supplies direct binary32 stores. T8a2 adds
+the selected cracking rule and shared credential query, checked against rational
+work/RNG vectors and custom providers. Next is T8a3 task/discovery publication,
+then C++ tool integration, tracing and mission mechanics. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
 The reported missing CPU row still needs installed-window verification: native
-app inventory works, but attaching to the game window timed out twice.
+app inventory works, but attaching to the game window timed out twice. A later
+inventory also omitted the newly running CLI-launched game.
 Chapter-one lesson hints retain their v2 semantics under the v3 sender binding.
 L3 recurring gameplay remains queued.
 The tutorial reuses required ownership/state work instead of adding a second

@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v104 runtime has ten game rules/data providers and no mixed/UI providers.
+v105 runtime declares eleven game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.104.0, runtime contract org.hackerelite.lua-5.5.1.v104.
+The current base is 0.105.0, runtime contract org.hackerelite.lua-5.5.1.v105.
 Its resolved gameplay SHA-256 is
-`91ffebbe09f4862e042aef48dc1ac934b0652cfe88809598778e404ada1a5034`.
+`b34f7265417b17cd4cd32b2f19e531a67762d8bc65f78f3c77a7d8d7c384f189`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -114,8 +114,8 @@ controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving fou
 rules/data providers, 5 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are ten declared rules
-and ten Lua files. Each listed host calls ContentSet::activate for the target;
+All IDs here have prefix org.hackerelite.base:. There are eleven declared rules
+and eleven Lua files. Each listed host calls ContentSet::activate for the target;
 that method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -135,6 +135,7 @@ a successful synthetic run does not establish native executable parity.
 | [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
 | [world.authentication](../packs/org.hackerelite.base/scripts/world_authentication.lua) | [world_authentication.cpp](../src/game/world_authentication.cpp), GameSession | [world-authentication-contract](../tests/world_authentication.py), [evidence](evidence/internal-services-entry.md#session-owned-authentication) |
 | [tutorial.progression](../packs/org.hackerelite.base/scripts/tutorial.lua) | [tutorial_progression.cpp](../src/game/tutorial_progression.cpp), independent GameSession task context | [tutorial-progression-contract](../tests/tutorial_progression.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
+| [tasks.password-breaker](../packs/org.hackerelite.base/scripts/password_breaker.lua) | [password_breaker.cpp](../src/game/password_breaker.cpp), direct candidate evaluation; task/view pending | [password-breaker-contract](../tests/password_breaker.py), [evidence](evidence/password-breaker.md) |
 | [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
 | desktop.navigation, retired by L1d16 | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/cpp-desktop-navigation.md) |
 | session.autosave, retired by L1d17 | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/cpp-autosave.md) |

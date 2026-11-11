@@ -30,8 +30,9 @@ the goal remains active.
    T7b2 adds the selected purchase/backend, with atomic item/HUD, debit and saved
    log. T7b3 connects the authenticated C++ market, selected labels and live views.
    T8a1 recovers Password Breaker and supplies its binary32 numeric prerequisite.
-   Continue T8a2's selected work rule/account query, then task/discovery and the
-   C++ tool integration, tracing and the remaining tutorial through T13.
+   T8a2 adds selected cracking and a shared account query without granting access.
+   Continue T8a3's task/discovery publication, then C++ tool integration, tracing
+   and the remaining tutorial through T13.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.

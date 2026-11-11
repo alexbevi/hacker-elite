@@ -7894,8 +7894,12 @@ RandomNormalNumber's first eleven sums are reloaded from binary32 stores; the
 twelfth remains live in x87 after FST. ApplyVariance uses that live result before
 signed truncation. ExtendedFloat::toFloat now supplies the direct binary32 store
 without double rounding, host-FPU changes or game policy. Exact rational/x87
-checks cover it. No Lua binding, behavior, base/runtime identity or saved field is
-added. Selected tasks.password-breaker rules/account queries, checked task/code
-publication and C++ targeting/presentation remain T8a2/T8a3/T8a4. Existing
+checks cover it. T8a1 added no Lua binding or saved field. T8a2 now implements
+selected tasks.password-breaker work and a shared authentication credential query
+under base 0.105.0/runtime v105. The query shares login account definitions;
+GenerateUplinkInternalServicesSystem (0x0815f5e0) confirms difficulty 300, while
+the test machine supplies 30. C++ stages copied progress/RNG in bounded quanta;
+Lua owns numeric order, work, retargeting and outcomes. Checked task/code
+publication and C++ targeting/presentation remain T8a3/T8a4. Existing
 single-code/account limits, the session RNG adapter and native unsafe field-ID
 reuse are explicit; no runnable Password Breaker or gameplay parity is claimed.

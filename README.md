@@ -8,17 +8,19 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.104.0/v104 runtime runs login help, navigation, profile UI,
+The current base 0.105.0/v105 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-Links is C++, with selected Lua removal permission owned by the session. All ten
+Links is C++, with selected Lua removal permission owned by the session. All eleven
 providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software
-market catalogue/purchase rule.
+market catalogue/purchase rule. The selected Password Breaker rule and shared
+credential query are implemented for direct evaluation; runnable tool integration
+remains pending. See [the rule contract](docs/CONTENT_PACKS.md#password-breaker-rule).
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

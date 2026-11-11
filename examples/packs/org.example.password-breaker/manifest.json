@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "id": "org.example.password-breaker",
+  "version": "1.0.0",
+  "title": "Two-unit password cracking",
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "password-breaker-v1"
+  ],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "org.hackerelite.base": "0.105.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "cracking": {
+      "script": "scripts/password_breaker.lua",
+      "exports": {
+        "target": {
+          "function": "target",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "string",
+            "integer",
+            "boolean",
+            "boolean"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 32768
+      },
+      "state_schema": null
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:tasks.password-breaker": "cracking"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original gameplay example; contains no retail assets."
+  }
+}

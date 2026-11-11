@@ -132,10 +132,12 @@ welcome, UserID and native account/menu. T7a2/T7a3 supply owned gateway/remote b
 upgrades. T7b1 recovers the complete catalogue, purchase order and saved bank log.
 T7b2 implements selected Lua purchases and atomic file/HUD, debit and log state.
 T7b3 adds the authenticated C++ market and selected catalogue labels. T8a1 recovers
-Password Breaker and adds binary32 storage. Next is T8a2's selected work rule and
-credential query.
+Password Breaker and adds binary32 storage. T8a2 adds the selected work rule and
+shared credential query. Next is T8a3's task/discovery publication, then the C++
+tool window and target route.
 The reported missing CPU row remains
-queued with T5b after two game-window attachment timeouts.
+queued with T5b after two game-window attachment timeouts and a later native UI
+inventory that omitted the running CLI-launched game.
 
 ## M0, 2026-11-01
 
@@ -12180,3 +12182,79 @@ chapters 2/3, L3/L4 and M14 remain open; neither plan is closed.
 Next: **T8a2 selected cracking rule and credential query**, with a versioned
 public game API, default/native numeric vectors, staged RNG and custom-provider
 failure/outcome checks before real task/view integration.
+
+### T8a2 selected cracking and shared credentials, complete locally, 2026-11-11
+
+Base 0.105.0/runtime org.hackerelite.lua-5.5.1.v105 add the selected
+org.hackerelite.base:tasks.password-breaker rule and world-authentication-v2.
+The account query and login share one Lua lookup. Native test-machine difficulty
+is 30; fresh GenerateUplinkInternalServicesSystem (0x0815f5e0) recovery confirms
+300 for that host. The query grants no access and known-code text remains prefill
+data. The [evidence](docs/evidence/password-breaker.md#t8a2-implementation-and-checks)
+and [pack guide](docs/CONTENT_PACKS.md#password-breaker-rule) describe the actual
+API, native mappings and remaining account limits.
+
+Lua owns nominal difficulty, variance, byte locking/randomization, counter wrap,
+retarget cursor retention and next-unit completion. C++ supplies exact numeric
+operations, including the new context-only ext_store_float binding, and validates
+single outcomes against signed-32/byte/event bounds. Work is transported in
+consecutive 128-unit quanta with fresh scratch/budgets. Candidates use copied RNG;
+a late error discards all proposed progress/RNG and retires the context. Raw guess
+bytes can contain partial UTF-8 and are not rendered in this slice. No UI/audio
+host, grant, discovered code or saved field is added. VM heap rollback is not
+promised; abandoned custom publication must retire its context.
+
+The original two-unit custom provider changes work and consumes no RNG through
+the same selected API. Authentication's replacement example shares its custom
+records with the new credential export. Old world-authentication-v1 is rejected,
+not adapted or silently replaced. Exact example/fixture dependencies and the
+installed CI checks move to v105. All eleven declared providers are game rules/data.
+The resolved default gameplay SHA-256 is
+`b34f7265417b17cd4cd32b2f19e531a67762d8bc65f78f3c77a7d8d7c384f189`.
+
+Checks on Intel macOS/AppleClang 21 with CMake/CTest 3.28.4:
+
+- `cmake --build --preset dev --parallel 2` passes, including the final guard
+  change; final dev/ASan compiler logs contain no warnings/errors. Commands use
+  `uv run --no-project --with cmake==3.28.4` for the pinned local CMake/CTest.
+- `ctest --test-dir build/dev --output-on-failure --parallel 2` passes 153/154
+  in 1577.03 seconds; message-probe hits its existing 120-second timeout. Its
+  formatter executable predates this slice and was not rebuilt. The final serial
+  `-R '^(message-probe|password-breaker-contract)$'` run passes 2/2 in 105.21
+  seconds, including message-probe in 82.30 seconds under the same timeout.
+  No formatter code or timeout changes are made.
+- The new cracking contract compares **213** complete progress/RNG results with
+  an independent Fraction rounding/store model. Default/custom, quantum
+  partitioning, maximum-byte work, cursor retention, counter wrap, Unicode raw
+  bytes, extra final variance and next-unit completion pass. Late/aggregate
+  failures preserve caller state/RNG and identify the failed provider. Credential
+  checks cover shared default/custom records, query/login phase restrictions,
+  ordinary denial, invalid outcomes, cancellation and budget failures.
+- ASan/UBSan cracking and authentication checks pass with leak checking disabled.
+  The final cracking/aggregate-guard run passes in 46.59 seconds with
+  ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- A frozen actual v104 writer/base checkpoint loads and opens generation 5 with
+  identical output. All four profile/save files retain bytes and mtimes. No wire
+  format, saved state, RNG or code is migrated by this slice.
+- `cmake --install build/dev` refreshes out/dev. Installed app/base/examples match
+  build/source files and the selected eleven-provider identity above. Installed
+  cracking and authentication contracts pass with their installed examples.
+  Asset-free window smoke and both macos/windows-linux retail login smokes exit
+  cleanly with isolated profiles/preferences. These do not prove audible/visual
+  parity, a running cracking tool, another OS or native retail execution.
+- Changed Python/JSON, Ruff, CI YAML/embedded Python, local links/anchors and
+  complete/staged diff checks pass. The three-platform CI now includes installed
+  cracking/replacement checks; no hosted job, Linux/GCC, Windows/MSVC or Apple
+  Silicon execution ran here. Original ScummVM HEAD/status and all 153 captured
+  hashes remain unchanged, as do all 16 checked retail archives. Personal saves
+  are untouched.
+
+T8a remains in progress. Next: **T8a3 task ownership and discovered codes**,
+including real installed admission, scoped targets, atomic accepted progress/RNG,
+code storage scope and native transient-task save/restart. T8a4 then supplies the
+C++ tool/target route. No runnable Password Breaker or completed chapter-two hack
+is claimed. T5b physical/listening and missing CPU-row acceptance remain open;
+a read-only UI inventory omitted the newly running CLI-launched game, so no
+window attachment or input was attempted. Chapters 2/3, L3/L4 and M14 remain
+open; neither plan is closed.

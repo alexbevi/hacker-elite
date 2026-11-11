@@ -3,15 +3,19 @@ local internal_operations = {
     ["news.read"] = true, ["missions.list"] = true, ["software.purchase"] = true,
     ["gateway.exchange"] = true, ["rankings.read"] = true, ["help.read"] = true,
 }
+local function account(address, name, registered_name, registered_code)
+    if address == "128.185.0.8" and name == registered_name then return registered_code, 8, 300
+    elseif address == "128.185.0.4" and name == "tester" then return "practice", 7, 30 end
+end
 return {
     authenticate = function(address, name, code, registered_name, registered_code)
-        if address == "128.185.0.8" and name == registered_name and code == registered_code then
-            host.grant(name, 8)
-        elseif address == "128.185.0.4" and name == "tester" and code == "practice" then
-            host.grant(name, 7)
-        else
-            host.deny()
-        end
+        local password, security = account(address,name,registered_name,registered_code)
+        if password ~= nil and password == code then host.grant(name,security) else host.deny() end
+        return nil
+    end,
+    credential = function(address, name, registered_name, registered_code)
+        local code, security, difficulty = account(address,name,registered_name,registered_code)
+        if code ~= nil then host.credential(name,code,security,difficulty) else host.deny() end
         return nil
     end,
     permits = function(address, name, security, operation)

@@ -25,20 +25,20 @@ def variants(root, base, test_machine=False):
     ]:
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
                                            messages=messages, replaces=list(messages))
-        manifest["dependencies"]["org.hackerelite.base"] = "0.104.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.105.0"
         if any(value["format"] == "icu-mf1" for value in messages.values()):
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "permission-error"
     manifest = gameplay_pack(folder)
-    manifest["requires"].append("world-authentication-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.104.0"}
+    manifest["requires"].append("world-authentication-v2")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.105.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": behavior}
     manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
     write_json(folder / "manifest.json", manifest)
-    (folder / "scripts/flow.lua").write_text('return {authenticate=function(a,n,c,r,k) if (a=="128.185.0.8" and n==r and c==k) or (a=="128.185.0.4" and n=="admin" and c=="rosebud") then host.grant(n,5) else host.deny() end; return nil end, permits=function() error("permission preflight failed") end}')
+    (folder / "scripts/flow.lua").write_text('return {authenticate=function(a,n,c,r,k) if (a=="128.185.0.8" and n==r and c==k) or (a=="128.185.0.4" and n=="admin" and c=="rosebud") then host.grant(n,5) else host.deny() end; return nil end, permits=function() error("permission preflight failed") end, credential=function() host.deny(); return nil end}')
 
 
 if __name__ == "__main__":

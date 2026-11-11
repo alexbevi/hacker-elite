@@ -68,6 +68,16 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const auto principal = policy.authenticate("128.185.0.8", "Agent", "code", "Agent", "code");
     require(principal == std::optional(RemotePrincipal{"Agent",5}), "Native registered-agent security differs");
     require(!policy.authenticate("234.773.0.666", "Agent", "code", "Agent", "code"), "Default rule authenticated an unsupported record bank");
+    const auto credential = policy.credential("128.185.0.8", "Agent", "Agent", "code");
+    require(credential == std::optional(RemoteCredential{"Agent", "code", 5, 300}), "Internal account query differs from authentication");
+    require(policy.credential("128.185.0.4", "admin", "Agent", "code") ==
+                std::optional(RemoteCredential{"admin", "rosebud", 1, 30}), "Native test-machine credential/difficulty differs");
+    require(!policy.credential("128.185.0.4", "Agent", "Agent", "code") &&
+                !policy.credential("unknown", "admin", "Agent", "code") && policy.checkActive(),
+            "Missing account query fell back or retired authentication");
+    const auto utf8 = policy.credential("128.185.0.8", "Agént", "Agént", "clé");
+    require(utf8 && policy.authenticate("128.185.0.8", utf8->name, utf8->code, "Agént", "clé"),
+            "Credential query did not share UTF-8 account definitions with authentication");
     const auto sanitized = policy.authenticate("128.185.0.8", "Agent", "a;b", "Agent", "a.b");
     require(bool(sanitized) && !policy.authenticate("128.185.0.8", "Agent", "a;b", "Agent", "a;b"), "Semicolon sanitization lost native asymmetry");
     const auto longName = std::string(127, 'a'), longCode = std::string(63, 'b');
@@ -179,6 +189,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(!loggingOff.session.remotePrincipal(), "Successful logoff retained access");
 
     const auto custom = ContentSet::load({base, example}, &data);
+    WorldAuthentication customAccounts(custom);
+    require(customAccounts.credential("128.185.0.4", "tester", "Agent", "code") ==
+                std::optional(RemoteCredential{"tester", "practice", 7, 30}) &&
+                !customAccounts.credential("128.185.0.4", "admin", "Agent", "code"),
+            "Custom account query fell back to default credentials");
+    const auto customAccount = customAccounts.credential("128.185.0.8", "Agent", "Agent", "code");
+    require(customAccount && customAccount->security == 8 &&
+                customAccounts.authenticate("128.185.0.8", customAccount->name, customAccount->code, "Agent", "code"),
+            "Custom query and authentication used different account definitions");
     Fixture replacement(custom, root / "custom");
     replacement.connect(); replacement.login();
     require(replacement.session.remotePrincipal()->security == 8 &&

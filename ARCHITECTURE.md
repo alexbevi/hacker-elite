@@ -34,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.104.0/runtime v104. All ten behaviors are game rules/data. Desktop
+base 0.105.0/runtime v105. All eleven declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -649,13 +649,19 @@ binary32 boundaries.
 The same pinned SoftFloat archive supplies four additional unmodified C sources,
 bringing the subset to 47. Exact rational and x87 tests cover ties, signed zero,
 subnormals, overflow and double-rounding boundaries without changing host modes.
-This C++ primitive is not exposed to Lua yet; the current ten numeric bindings,
-base/runtime identity and save formats stay unchanged.
+T8a1 did not expose the primitive to Lua. T8a2 adds ext_store_float only to the
+selected cracking context under base 0.105.0/runtime v105; CPU keeps its existing
+ten hosts. Save fields and formats stay unchanged.
 
 [Password Breaker recovery](docs/evidence/password-breaker.md) specifies account
 targeting, character work/RNG order, retargeting, visibility, field completion and
-known-code insertion. The selected work rule remains T8a2, registry/discovery
-publication T8a3 and C++ tool/target/launcher integration T8a4. Completion reveals
+known-code insertion. T8a2 implements the selected work rule and the shared v2 account query.
+Registry/discovery publication remains T8a3 and C++ tool/target/launcher integration
+T8a4. PasswordBreakerRule returns checked candidates using copied RNG and
+128-unit quanta with fresh numeric scratch. It has no UI or world-mutation host.
+The credential query shares login definitions without granting access.
+[The public contracts](docs/CONTENT_PACKS.md#password-breaker-rule) specify byte
+progress, budgets, cancellation, custom replacements and failure ownership. Completion reveals
 and remembers a code; it does not authenticate. Extend the existing selected
 account authority rather than adding a second credential table. Shared tracing
 and its native test-machine exception remain T8b. General account banks and the

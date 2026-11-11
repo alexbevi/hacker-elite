@@ -1106,3 +1106,12 @@ and rational/x87 checks extend existing standalone arithmetic; four additional
 unmodified C files come from the already pinned SoftFloat 3e archive. No new
 ScummVM implementation or retail assets are copied. The source inventory stays
 fixed; the original HEAD/status and 153 captured hashes remain unchanged.
+
+### T8a2 selected cracking and shared credentials, 2026-11-11
+
+PasswordBreakerRule, its Lua default/replacement and contract checks are authored
+from the independent native recovery, without importing a ScummVM tool. The
+existing selected authentication adapter now shares its account lookup with the
+credential query. No source implementation or retail assets are copied. The
+original frozen inventory stays fixed; native mappings and standalone API choices
+are separated in [the evidence](evidence/password-breaker.md#t8a2-implementation-and-checks).

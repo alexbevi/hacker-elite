@@ -50,7 +50,9 @@ T7b3 adds the C++ SoftwareMarketPage and Desktop route, with preflighted feedbac
 before purchase publication. The launcher uses selected catalogue names while
 keeping canonical task identities. No Lua UI API or gameplay identity changes.
 This one-shot purchase does not satisfy L3.
-All ten providers are game rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
+T8a2 adds selected cracking and a shared authentication credential query. C++
+validates copied progress/RNG candidates; task/discovery/view integration remains
+pending. All eleven providers are game rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and

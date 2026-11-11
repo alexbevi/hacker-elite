@@ -1,8 +1,9 @@
 # Password Breaker
 
 T8a1 recovers the native tool and adds the binary32 storage primitive its Lua
-rule will need. It does not enable the tool, reveal credentials or implement
-tracing. T8a2 through T8a4 remain in [the tutorial plan](../TUTORIAL_PLAN.md).
+rule needs. T8a2 now implements that selected rule and a shared credential query.
+Live task/discovery publication and the C++ tool remain T8a3/T8a4 in
+[the tutorial plan](../TUTORIAL_PLAN.md); tracing remains T8b.
 
 ## Reference
 
@@ -49,7 +50,11 @@ using the table's binary32 value in extended arithmetic. It is not multiplied by
 the installed program version. No PasswordBreaker work path reads that version.
 The test-machine generator at `0x0815efb0` supplies difficulty 30 and the
 admin/rosebud record with security 1, giving nominal difficulty 60. This follows
-the account and screen data, not the tutorial's narration.
+the account and screen data, not the tutorial's narration. A fresh read of
+GenerateUplinkInternalServicesSystem at `0x0815f5e0` confirms its UserID
+SetDifficulty(300). The selected account adapter uses that value for Internal
+Services. The generic company-machine generator is a different path and does
+not supply this named host's difficulty.
 
 | Record security | Modifier | Binary32 bits |
 | --- | --- | --- |
@@ -205,11 +210,11 @@ are durable world data, while active cracking state is dropped on restore.
 
 ## Standalone mapping and delivered prerequisite
 
-Reserve `org.hackerelite.base:tasks.password-breaker` and
-scripts/password_breaker.lua for the selected work rule. These are planned
-identities, absent from the current manifest. T8a2 must define the bounded public
-signature, feature/runtime versions, staged RNG/error contract and custom example.
-The exact new API is not established merely by these native function names.
+T8a2 declares `org.hackerelite.base:tasks.password-breaker` and
+scripts/password_breaker.lua under password-breaker-v1, base 0.105.0/runtime v105.
+[The public API](../CONTENT_PACKS.md#password-breaker-rule) defines the selected
+rule, separate from these native function names. PasswordBreakerRule stages
+progress and copied RNG; it does not own a live task or publish discovered codes.
 The current arithmetic arena allows 16,384 scratch values per invocation;
 large CPU budgets and long secrets can require more operations than a normal
 Tutorial tick. Define bounded work transport/scratch lifetime and publication
@@ -244,3 +249,36 @@ No Lua binding, default rule, gameplay digest, runtime version or save schema
 changes in this slice. The exact rational and x87 checks are in
 [extended_float](../../tests/extended_float.cpp); PROGRESS.md records executed
 checks and remaining platform/runtime limits.
+
+## T8a2 implementation and checks
+
+world-authentication-v2 adds a credential query to the selected account authority.
+Default/custom authentication and credential exports share one account function.
+The default test-machine account has difficulty 30 and Internal Services 300.
+No query grants access. C++ validates phase, field bounds and a single outcome.
+Unknown records deny; malformed/error outcomes retire the rule without fallback.
+
+Lua computes nominal work, variance, byte locking/randomization, retarget cursor
+retention and completion. ScriptExtendedMath adds ext_store_float only to this
+context, preserving direct binary32 stores. A work call transports signed-32 units
+in consecutive quanta up to 128 with fresh scratch/budgets, without interleaving
+other tasks. IDs remain unique across invocations. Native signed counter wrap is
+explicit. Final-character variance still draws before next-unit completion.
+No Lua UI/audio host or additional account authority is introduced.
+
+The working guess is raw bytes and may contain partial UTF-8. It never becomes
+a caption in this slice. The later view must project whole graphemes; completion
+uses the captured secret, including after retargeting with an old cursor. Native
+libc RNG identity, ambient retail FPU mode, arbitrary account banks and actual
+field/code publication are not established by these checks.
+
+The independent Fraction reference in tests/password_breaker.py checks numeric
+rounding/store boundaries and complete progress/RNG outcomes. It includes all
+security modifiers, negative/zero/-1 work thresholds, counter wrap, byte-order
+Unicode work, hidden/missing fields and last-byte completion. C++ compares
+partitioned work, discarded candidates, custom replacement and error/cancellation
+retirement. A late-quantum failure preserves caller progress/RNG. VM heap rollback
+is not promised; providers keep authoritative progress in supplied values, and
+failed or abandoned custom contexts cannot be retried as if they never ran.
+The two-unit custom example deliberately changes cracking speed and consumes
+no random values. Executed checks and installation limits are in PROGRESS.md.

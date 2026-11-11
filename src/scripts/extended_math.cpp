@@ -59,4 +59,10 @@ std::vector<ScriptHostFunction> ScriptExtendedMath::bindings() {
         [this](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(get(std::get<std::int64_t>(a[0])).truncate()); }});
     return result;
 }
+ScriptHostFunction ScriptExtendedMath::binary32StoreBinding() {
+    return {"ext_store_float", {ScriptKind::Integer}, ScriptKind::Number,
+        [this](std::span<const ScriptValue> a) -> ScriptValue {
+            return static_cast<double>(get(std::get<std::int64_t>(a[0])).toFloat());
+        }};
+}
 } // namespace HackerElite

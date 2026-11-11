@@ -10,6 +10,10 @@ test machine, this example accepts `tester` / `practice`, grants security 7 and
 permits files/console while denying logs. These are deliberate custom rules,
 not recovered native behavior.
 
+The v2 credential query and login share the same account lookup. Tools receive
+these custom credentials/security values instead of the default records, without
+being granted access by the query. Screen difficulties remain 300/30.
+
 The C++ welcome, UserID and menu views are unchanged. Permission controls do not
 implement their destination pages. Authentication is transient: disconnect,
 reconnect or restore revokes the grant. This example has no persisted rule state

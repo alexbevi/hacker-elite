@@ -33,9 +33,9 @@ def fixtures(root, base):
     for name, body in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.104.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.105.0"}
         if name != "feature":
-            manifest["requires"].append("world-authentication-v1")
+            manifest["requires"].append("world-authentication-v2")
         if name == "requires":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)
@@ -47,7 +47,7 @@ def fixtures(root, base):
         manifest["behaviors"] = {"authentication": behavior}
         manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
         permission = 'error("permission failure")' if name == "permission-error" else 'host.deny(); return true' if name == "permission-host" else "return true"
-        source = 'return {authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end}'
+        source = 'return {authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end, credential=function() host.deny(); return nil end}'
         if name == "module-error":
             source = 'error("authentication module failed")'
         write_json(folder / "manifest.json", manifest)
