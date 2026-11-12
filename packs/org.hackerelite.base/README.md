@@ -1,6 +1,6 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.116.0`, runtime contract v116, contains fifteen
+`org.hackerelite.base` version `0.117.0`, runtime contract v117, contains fifteen
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
@@ -75,8 +75,15 @@ Saved gameplay fingerprints remain diagnostic. See
 T11b's `tutorial-progression-v4` keeps the advance signature and adds bounded
 read-only connection/page, file, task/phase/selection, route, launcher and live
 attachment snapshots. Lua chooses identities, thresholds and objectives. The
-default chapter-two rule/menu remains T11c; v3 requirements retire. See
+default chapter-two rule/menu followed in T11c; v3 requirements retired. See
 [the query contract](../../docs/CONTENT_PACKS.md#chapter-two-observation-reads).
+
+T11c's tutorial-progression-v5 runs both chapters through the same provider. Lua
+owns the 75 chapter-two branches and native retries; C++ owns select-hack input,
+reveal and the six added hint bindings. Seventy-five new narrative catalog entries
+retain original English with authored pseudo-localization. Chapter three remains
+unavailable, and the whole actual hack still requires T11d acceptance. See
+[the progression contract](../../docs/CONTENT_PACKS.md#chapter-two-progression).
 
 The selected tasks.cpu-policy rule owns 100 ms cycle eligibility, CPU-speed/10
 budget, allocation, player priority adjustment,

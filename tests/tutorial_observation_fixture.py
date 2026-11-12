@@ -11,7 +11,7 @@ from gameplay_pack_fixture import gameplay_pack
 def observation_pack(folder, base):
     manifest = gameplay_pack(folder)
     base_manifest = json.loads((base / "manifest.json").read_text())
-    manifest["requires"].append("tutorial-progression-v4")
+    manifest["requires"].append("tutorial-progression-v5")
     manifest["dependencies"] = {"org.hackerelite.base": base_manifest["version"]}
     declaration = copy.deepcopy(base_manifest["behaviors"]["tutorial.progression"])
     declaration["script"] = "scripts/flow.lua"

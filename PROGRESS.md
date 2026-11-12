@@ -155,8 +155,9 @@ independently of displayed From text. T10b4c1 supplies checked mail admission an
 one-shot publication. T10b4c2 connects actual composer Send with rollback/retry
 and installed default/custom/localized restart checks. T10b4 is complete locally;
 T11a maps chapter-two facts to current owners. T11b's bounded read-only snapshots
-are complete locally under v4/base/runtime v116. Next is T11c progression/daemon,
-then complete hack acceptance.
+are complete locally under v4/base/runtime v116. T11c adds chapter-two Lua
+progression/menu/reveal/hints under v5/base/runtime v117. Next is T11d's complete
+actual-hack acceptance.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13877,3 +13878,63 @@ T11b is complete locally. Next is **T11c: chapter-two Lua progression, catalogs
 and C++ daemon wiring**, then T11d's whole hack/committed-file acceptance.
 Physical/listening, the missing CPU-row report, other-platform/native results,
 L3/L4/M14 and both plans remain open. No source checkout or retail data is changed.
+
+## T11c chapter-two progression and daemon, 2026-11-12
+
+The existing selected tutorial provider now runs both chapters. Lua owns all 75
+chapter-two entry/completion branches, inherited flags, exact predicates and
+wrong-site/route-reset retries. C++ dispatches select-hack from both menu labels,
+owns reveal durations and binds six semantic hints, including the native third
+registry row's increase arrow. Chapter 3 retains explicit unavailable feedback.
+Seventy-five new narrative IDs preserve the original English and add authored
+pseudo-localization. Base 0.117.0/runtime v117 require tutorial-progression-v5;
+v1/v2/v3/v4 retire and exact example/fixture pins advance. Fourteen snapshot
+queries, advance/outcome signatures, fifteen providers and body 7 stay unchanged.
+
+The [evidence](docs/evidence/tutorial-chapter-two.md#t11c-progression-and-daemon)
+records fresh RunTutorial2/menu/Tick and EclRemoveButton reads. Silent entry 2.4
+changes the private token without restarting the prior caption or Next state.
+Wrong-site retry restores logical step 3; size-one route entries return to 43.
+First-copier phase and any-selected-copier pickup remain distinct. Composer
+closure alone can reach completion narration; no mission, mail, payment or RNG
+effect is awarded. Native negative-version file admission remains unsupported by
+the existing positive-version storage model, with the exception retained in Lua.
+
+- Pinned CMake 3.28.4 full Dev build/install to out/dev pass. Thirteen related
+  tutorial, task/copier, desktop-world, session opening/storage/record, pack,
+  script and catalog contracts pass in 97.40 seconds. Focused progression/replay
+  checks also pass after menu/reveal and semantic-hint assertions were added.
+- Headless English/en-xa runs exercise the complete graph through selected rules
+  and real snapshot owners, with authored page/world facts and real installed
+  copier payloads using synthetic presentations. Checks cover wrong-site retry,
+  all three route reset entries, silent entry, inherited latch while connected,
+  minimum/duplicate higher versions, first versus later copier, any selected
+  copier, missing committed Data and wrong attachments. Closing without Send
+  leaves missions/messages/account/RNG unchanged. Save/restore drops chapter/task
+  state and starts chapter 1 without rewriting the stored files.
+- The real replay menu accepts both chapter-two labels, finishes the English/
+  en-xa welcome reveal, handles Skip/menu cleanup and retains chapter-three
+  feedback. Existing chapter-one default/custom, hint, movement and transient
+  restore checks remain. Both affected ASAN/UBSAN contracts pass serially in
+  113.02 seconds, with leak detection disabled.
+- Installed-content progression and replay checks pass. Replay uses both macOS
+  and Windows/Linux retail resource layouts on Intel macOS with dummy video/audio
+  and software rendering. The installed asset-free lifecycle exits zero. These
+  do not prove other OS execution, native raster/audio or physical input.
+- All 75 new English/provenance hashes and NUL-terminated ELF addresses agree.
+  C++ timing matches every entry in both native ledgers. The initial static check
+  used a generic-mail narrative ID as a timing key; it was corrected to the
+  semantic lesson ID used by the runtime, and all comparisons pass. JSON/Python,
+  document paths, exact pins, staged diff and whitespace are checked.
+- The installed fifteen-provider gameplay digest is
+  036a5b52385e5547aadda18aa79c49d48a11cd1248294ebd9dc26a62459f76f4.
+  Frozen v111 generation-12 inspection and four profile hashes/mtimes remain
+  unchanged. The original checkout and retail data remain unchanged; no source
+  implementation or retail binary/archive is imported. Existing installed CI
+  drivers include the extended checks; hosted jobs did not run.
+
+T11c is complete locally. Next is **T11d: the complete actual hack through the
+installed engine**, including purchase, direct failure, bounced success, Memory
+placement/default copied-file observation and independently evaluated Send.
+The headless graph is not that walkthrough. T9c/T11/T12/T13, T5b's missing-row/
+physical/listening, L3/L4/M14 and both full plans remain open.

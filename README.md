@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.116.0/v116 runtime runs login help, navigation, profile UI,
+The current base 0.117.0/v117 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -18,9 +18,11 @@ The account view is C++, with selected Lua bank loan terms owned by the session.
 Links is C++, with selected Lua removal permission owned by the session. All fifteen
 providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software
-market catalogue/purchase rule. Tutorial v4 supplies bounded read-only snapshots
-for connection/pages, files, tasks, routes and live attachments; chapter two's
-progression/menu remains pending. See [the observation API](docs/CONTENT_PACKS.md#chapter-two-observation-reads).
+market catalogue/purchase rule. Tutorial v5 runs chapters one and two from selected
+Lua through read-only connection/page, file, task, route and live attachment
+snapshots. C++ owns the chapter menu, reveal and hint binding. Chapter two's
+complete actual-hack acceptance remains T11d; chapter three remains unavailable.
+See [the progression API](docs/CONTENT_PACKS.md#chapter-two-progression).
 The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked
 progress/RNG/code publication. Purchased Password Breaker launches its C++ window

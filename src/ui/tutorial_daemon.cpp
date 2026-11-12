@@ -12,7 +12,7 @@ void check(bool value) {
     if (!value)
         throw std::runtime_error(SDL_GetError());
 }
-enum class Intent { None, Title, Next, Skip, Close, Desktop, Unavailable };
+enum class Intent { None, Title, Next, Skip, Close, Desktop, Hack, Unavailable };
 constexpr std::array names{"tutorial_title",   "tutorial_skip",          "tutorial_close",   "tutorial_text",
                            "tutorial_next",    "tutorial_part1button 1", "tutorial_part1 1", "tutorial_part2button 2",
                            "tutorial_part2 2", "tutorial_part3button 3", "tutorial_part3 3"};
@@ -21,19 +21,20 @@ constexpr std::array rects{SDL_Rect{200, 400, 235, 13}, SDL_Rect{435, 400, 40, 1
                            SDL_Rect{290, 415, 190, 14}, SDL_Rect{210, 431, 80, 14}, SDL_Rect{290, 431, 190, 14},
                            SDL_Rect{210, 447, 80, 14},  SDL_Rect{290, 447, 150, 14}};
 std::uint32_t revealDuration(std::string_view id) {
-    constexpr std::array<std::pair<std::string_view, std::uint32_t>, 8> shorter{{{"memory.open", 1000},
-                                                                                 {"status.open", 1000},
-                                                                                 {"finance.open", 1000},
-                                                                                 {"finance.balance", 2000},
-                                                                                 {"location", 2000},
-                                                                                 {"map.open", 2000},
-                                                                                 {"mail.open", 2000},
-                                                                                 {"mail.open-generic", 2000}}};
-    constexpr std::string_view prefix = "org.hackerelite.base:tutorial.desktop.";
+    constexpr std::array<std::pair<std::string_view, std::uint32_t>, 23> shorter{{
+        {"desktop.memory.open", 1000},     {"desktop.status.open", 1000},       {"desktop.finance.open", 1000},
+        {"desktop.finance.balance", 2000}, {"desktop.location", 2000},          {"desktop.map.open", 2000},
+        {"desktop.mail.open", 2000},       {"desktop.mail.open-generic", 2000}, {"hack.connection.disconnect", 1000},
+        {"hack.connection.opening", 2000}, {"hack.software.open-menu", 1000},   {"hack.route.disconnect", 1000},
+        {"hack.route.map", 1000},          {"hack.connection.bypass", 1000},    {"hack.password.start", 1000},
+        {"hack.files.copier-start", 1500}, {"hack.files.target", 1500},         {"hack.files.pickup", 1000},
+        {"hack.files.store", 1500},        {"hack.connection.leave", 1500},     {"hack.mission.reply", 1000},
+        {"hack.mission.send", 1000},       {"hack.mission.complete", 1500},
+    }};
+    constexpr std::string_view prefix = "org.hackerelite.base:tutorial.";
     if (id.starts_with(prefix))
         for (const auto &[name, duration] : shorter)
-            if (id.substr(prefix.size()) == name)
-                return duration;
+            if (id.substr(prefix.size()) == name) return duration;
     return 3000;
 }
 } // namespace
@@ -155,7 +156,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
         if (visible) {
             try {
                 for (std::size_t i = 5; i < controls.size(); ++i)
-                    create(i, i < 7 ? Intent::Desktop : Intent::Unavailable);
+                    create(i, i < 7 ? Intent::Desktop : i < 9 ? Intent::Hack : Intent::Unavailable);
             } catch (...) {
                 for (std::size_t i = 5; i < controls.size(); ++i)
                     buttons.remove(controls[i]);
@@ -215,14 +216,41 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
             controls[4]->bounds = next.bounds;
     }
     void setHints(const TutorialLesson &lesson) {
-        constexpr std::array<std::string_view, 19> controlIds{
-            "", "hud_hardware", "hud_memory", "hud_status", "hud_finance", "hud_sendmail", "hud_software",
-            "hud_date", "hud_location", "hud_speed 0", "hud_speed 1", "hud_speed 2", "hud_speed 3",
-            "svb_priority_mask 0", "worldmap_smallmap", "worldmap_close", "hud_message 0", "hud_mission 0", "mission_close"};
+        constexpr std::array<std::string_view, 25> controlIds{"",
+                                                              "hud_hardware",
+                                                              "hud_memory",
+                                                              "hud_status",
+                                                              "hud_finance",
+                                                              "hud_sendmail",
+                                                              "hud_software",
+                                                              "hud_date",
+                                                              "hud_location",
+                                                              "hud_speed 0",
+                                                              "hud_speed 1",
+                                                              "hud_speed 2",
+                                                              "hud_speed 3",
+                                                              "svb_priority_mask 0",
+                                                              "worldmap_smallmap",
+                                                              "worldmap_close",
+                                                              "hud_message 0",
+                                                              "hud_mission 0",
+                                                              "mission_close",
+                                                              "worldmap_connect",
+                                                              "",
+                                                              "svb_increase 2",
+                                                              "mission_reply",
+                                                              "sendmail_file",
+                                                              "sendmail_send"};
         hintButtons = {};
         for (std::size_t i = 0; i < lesson.hints.size(); ++i) {
             const auto hint = lesson.hints[i];
-            hintButtons[i] = hint == TutorialHint::Body ? controls[3] : buttons.get(controlIds[static_cast<std::size_t>(hint)]);
+            if (hint == TutorialHint::WelcomeContinue) {
+                const auto &route = session.state()->route;
+                if (session.state()->connected && !route.empty())
+                    hintButtons[i] = buttons.get("messagescreen_click 1 " + route.back());
+            } else
+                hintButtons[i] =
+                    hint == TutorialHint::Body ? controls[3] : buttons.get(controlIds[static_cast<std::size_t>(hint)]);
         }
     }
     bool visibleHint(const std::shared_ptr<Button> &button) const {
@@ -403,6 +431,9 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
             break;
         case Intent::Desktop:
             s.session.tutorialEvent(s.handle, TutorialEvent::SelectDesktop, observation);
+            break;
+        case Intent::Hack:
+            s.session.tutorialEvent(s.handle, TutorialEvent::SelectHack, observation);
             break;
         case Intent::Unavailable:
             s.unavailable = true;

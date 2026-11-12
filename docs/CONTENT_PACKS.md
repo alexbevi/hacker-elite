@@ -1754,7 +1754,7 @@ draw order. Abandonment consequences remain with the later mission rules.
 [Evidence](evidence/mission-details.md) records the native mapping and limits.
 
 Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
-`tutorial-progression-v4` and a null state schema. It exports `advance`.
+`tutorial-progression-v5` and a null state schema. It exports `advance`.
 
 ```text
 advance(state: integer, event: string, pane: string, map: string,
@@ -1782,7 +1782,7 @@ providers may choose another encoding. VM locals are never durable state.
 
 | Input | Values and ownership |
 | --- | --- |
-| event | `start` is constructor-only. Typed caller events are `tick`, `continue`, `skip`, `select-desktop`, `recreate`. Later chapters are unsupported. |
+| event | `start` is constructor-only. Typed caller events are `tick`, `continue`, `skip`, `select-desktop`, `select-hack`, `recreate`. Start/recreate select chapter 1; the two selection events start chapters 1/2 without prerequisites. Chapter 3 remains unsupported. |
 | pane | C++ reports `none`, `hardware`, `memory`, `status`, `finance`, `mail`, `mission`, `composer` or `other`. These are observations, not navigation commands. |
 | map | C++ reports `hidden`, `compact` or `expanded`. Hidden does not satisfy the default close-map objective. |
 | first mail sender | The first actual SessionMessage.from.key, or empty only when there is no mail. No translated text or C++ classification is passed. The subject does not select the default branch. |
@@ -1816,6 +1816,7 @@ clears it and an invocation with no outcome retains the accepted lesson.
 | Header | `date`, `location`, `pause`, `normal-speed`, `fast-speed`, `fastest-speed` |
 | Tasks and map | `first-task-priority`, `open-map`, `close-map` |
 | Notifications and mission | `first-mail`, `first-mission`, `close-mission` |
+| Chapter-two actions | `disconnect`, `welcome-continue`, `third-task-increase`, `mission-reply`, `attach-file`, `send-mail` |
 
 C++ resolves the named purpose to a live control and owns the pulse, geometry,
 input and cleanup. Missing controls are skipped for the current lesson.
@@ -1831,8 +1832,8 @@ host.hint("finance")
 Base 0.99.0 and runtime `org.hackerelite.lua-5.5.1.v99` version the corrected
 sender argument. Primitive arity/types, hints and saved fields/formats stay fixed.
 That revision required v3 and migrated the fifth argument to sender references.
-T11b now requires v4 as described below; v1/v2/v3 declarations are rejected.
-The installed custom Finance example uses v4 too.
+T11b introduced v4 observations below; T11c now requires v5 and rejects
+v1/v2/v3/v4 declarations. The installed custom Finance example uses v5 too.
 Older saved gameplay metadata remains diagnostic; restoring supported world
 state binds fresh rules to the current selection and never restores a tutorial
 cursor. Catalog-only contributions still preserve gameplay identity.
@@ -1877,10 +1878,10 @@ See [replay evidence](evidence/tutorial-replay.md) for UI and acceptance limits.
 
 ### Chapter-two observation reads
 
-T11b implements `tutorial-progression-v4` under base 0.116.0/runtime v116. The
+T11b introduced `tutorial-progression-v4` under base 0.116.0/runtime v116. The
 advance signature, lesson/hint/suspend operations and null state schema remain
-unchanged. The default script still runs chapter one; chapter-two selection,
-progression and presentation follow in T11c. This API reports facts needed by
+unchanged in current v5. T11c adds chapter-two selection/progression below.
+These reads report facts needed by
 [the recovered predicates](evidence/tutorial-chapter-two.md), without deciding
 whether an objective is complete.
 
@@ -1939,10 +1940,50 @@ requires positive finite versions up to 1000. T11b does not broaden that format
 or claim negative-version file support. Existing valid metadata is transported
 without rounding or filtering beyond the owning model's validation.
 
-Update replacement requirements to v4 and the exact base 0.116.0 dependency.
-No chapter-two event/hint/catalog or persisted field is added here. Fifteen
+Current replacements require v5 and the exact base 0.117.0 dependency.
+T11b added no chapter-two event/hint/catalog or persisted field. Fifteen
 providers and body 7 remain. Saved gameplay fingerprints stay diagnostic; restore
 binds fresh current providers and drops transient tasks as before.
+
+### Chapter-two progression
+
+T11c extends the same selected `tutorial.progression` provider under base
+0.117.0/runtime v117 and tutorial-progression-v5. `select-hack` begins chapter
+two at its welcome; `select-desktop` begins chapter one. The C++ chapter picker
+dispatches those intents and still reports chapter three as unavailable. The
+custom Finance example handles both selections through the same public API.
+
+Default Lua owns all 75 chapter-two entry/completion branches, inherited Next
+and latch flags, exact host/title/version predicates and wrong-site/route-reset
+retries. It uses the read-only snapshot API above. Its opaque token now includes
+the chapter; no C++ code decodes that packing and no saved bookmark is added.
+Each eligible Tick advances once, including entry-time cursor redirects. The
+silent already-disconnected entry changes the token without restarting the
+previous caption, hint or Next state. Next can latch before caption reveal ends.
+
+Lua chooses the first matching copier for phase checks, but accepts any currently
+selected File_Copier for pickup. Stored title possession and the live attachment
+title are distinct gates. Composer closure satisfies the native Send narration
+gate even without actual Send. The tutorial cannot complete a mission, deliver
+mail, pay, grant software or change RNG; selected mail/mission/security/tool rules
+remain the authorities for those effects. T11d retains the complete actual-hack
+acceptance gate independently of this progression.
+
+The six new hint purposes map in C++ to the live disconnect control, current
+welcome continuation, third registry row's increase arrow, Mission Reply, File
+picker and Send. The third-row hint deliberately does not search for a copier by
+title. Missing/replaced controls follow the existing weak-registration lifetime.
+Later narration drops Send attention once the composer is removed; it cannot
+rebind that old hint to a newly opened composer.
+
+The 75 `tutorial.hack.*.prompt` catalog entries retain exact native English and
+separately authored en-xa text. C++ owns their recovered reveal durations
+(1000/1500/2000/3000 ms), layout, dragging, focus and pulse timing. The existing
+tutorial.ui.unavailable key now describes chapter three only. The
+[evidence](evidence/tutorial-chapter-two.md#t11c-progression-and-daemon) and pack
+provenance map native branches/strings to the implemented owners. No new host,
+provider, persisted field or format is added; the event/hint contract versions
+from v4 to v5 and all current exact base pins advance together.
 
 T2b introduced the original `tutorial-progression-v1` provider in base 0.96.0
 and runtime v96. The current [public example](../examples/packs/org.example.tutorial/manifest.json)

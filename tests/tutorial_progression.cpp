@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include "resources/gateway_definitions.h"
 #include <iostream>
 #include <map>
 
@@ -95,9 +96,223 @@ bool same(const TutorialSnapshot &a, const TutorialSnapshot &b) {
                       a.lesson->narrative.message.text == b.lesson->narrative.message.text && a.lesson->canContinue == b.lesson->canContinue &&
                       a.lesson->hints == b.lesson->hints));
 }
+struct CopierCommit final : FileCopierPresentationCommit {
+    void publish() noexcept override {}
+};
+struct CopierView final : FileCopierPresentation {
+    bool visible = true;
+    bool active() const noexcept override { return visible; }
+    std::unique_ptr<FileCopierPresentationCommit> prepare(const FileCopierChange &) override {
+        return std::make_unique<CopierCommit>();
+    }
+};
+void chapterTwo(const ContentSet &content, const fs::path &home, std::string locale) {
+    Fixture fixture(content, home);
+    auto &session = fixture.session;
+    auto &state = *session.state();
+    const auto stored = files(home);
+    const auto account = state.account;
+    const auto random = state.randomSeed;
+    const auto missionCount = state.missions.size(), messageCount = state.messages.size();
+    state.connected = true;
+    state.route = {"127.0.0.1", "128.185.0.8"};
+    state.speed = 1;
+    const auto source = state.gateway.files.insert({"Copy source", 1, 1, 0, 0, 1, 0});
+    require(source.has_value(), "Cannot prepare copier source");
+    GatewayDefinitions definitions;
+    const auto text = "Header\nnumgateways 1\n" + state.gateway.definition +
+                      "\n0 4 4 0 2 200 200 200 Synthetic\ncpu 1 2 3 4 5 6 7 8\nmem 1 2 3 4 5 6 7 8\nsec 1 2 3 4\nmodem "
+                      "1 2\npower 3 4\n";
+    definitions.load({reinterpret_cast<const std::uint8_t *>(text.data()), text.size()});
+    TutorialProgression rule(content, session, locale);
+    TutorialObservation observation;
+    std::uint32_t now = 0;
+    TaskHandle copier, second;
+    auto firstView = std::make_shared<CopierView>(), secondView = std::make_shared<CopierView>();
+    const auto cpu = [&] {
+        now += 101;
+        session.updateTasks([&] { return now; });
+    };
+    const auto launch = [&](std::string title, float version) {
+        const auto task = session.runInstalledSoftware(title, version, content, locale, &definitions);
+        require(task.has_value(), "Cannot launch the real installed task for the chapter predicate");
+        return *task;
+    };
+    const auto bind = [&](TaskHandle task) {
+        session.tasks()->select(task);
+        const auto index = std::ranges::find_if(state.gateway.files.entries(),
+                                                [&](const auto &entry) { return entry && entry->id == *source; }) -
+                           state.gateway.files.entries().begin();
+        const auto slot = state.gateway.files.memoryIndex(static_cast<std::int32_t>(index));
+        auto target = session.prepareGatewayFileTarget({*source, slot});
+        session.commitFileTarget(target);
+    };
+    const auto advance = [&] {
+        if (rule.snapshot().lesson->canContinue) {
+            next(rule, observation);
+            return;
+        }
+        const auto id = lesson(rule);
+        const auto expectedHint = id.ends_with("connection.disconnect") || id.ends_with("software.disconnect") ||
+                                          id.ends_with("route.disconnect")
+                                      ? TutorialHint::Disconnect
+                                  : id.ends_with("connection.opening") ? TutorialHint::WelcomeContinue
+                                  : id.ends_with("files.copying")      ? TutorialHint::ThirdTaskIncrease
+                                  : id.ends_with("mission.reply")      ? TutorialHint::MissionReply
+                                  : id.ends_with("mission.attach")     ? TutorialHint::AttachFile
+                                  : id.ends_with("mission.send")       ? TutorialHint::SendMail
+                                                                       : TutorialHint::Body;
+        if (expectedHint != TutorialHint::Body)
+            require(rule.snapshot().lesson->hints == std::vector{expectedHint},
+                    "Chapter-two lesson lost its semantic hint");
+        if (id.ends_with("mission.open") || id.ends_with("mission.reopen")) observation.pane = TutorialPane::Mission;
+        else if (id.ends_with("connection.disconnect") || id.ends_with("software.disconnect") ||
+                 id.ends_with("password.target") || id.ends_with("route.disconnect") ||
+                 id.ends_with("connection.leave")) {
+            state.connected = false;
+            state.route = {"127.0.0.1"};
+        } else if (id.ends_with("connection.test")) {
+            state.connected = true;
+            state.route = {"127.0.0.1", "128.185.0.4"};
+        } else if (id.ends_with("connection.opening") || id.ends_with("connection.return") ||
+                   id.ends_with("connection.bypass")) {
+            state.connected = true;
+            state.route.back() = "128.185.0.4";
+            observation.remotePage = TutorialRemotePage::UserId;
+        } else if (id.ends_with("software.internal")) {
+            state.connected = true;
+            state.route = {"127.0.0.1", "128.185.0.8"};
+        } else if (id.ends_with("internal.login")) observation.remotePage = TutorialRemotePage::MainMenu;
+        else if (id.ends_with("software.upgrades") || id.ends_with("trace.shop")) {
+            state.connected = true;
+            state.route = {"127.0.0.1", "128.185.0.8"};
+            observation.remotePage = TutorialRemotePage::SoftwareSales;
+        } else if (id.ends_with("software.buy-password")) {
+            require(state.gateway.files.insert({"Password_Breaker", 2, 0, 0, 0, 1, 3}).has_value(),
+                    "Cannot prepare installed breaker");
+        } else if (id.ends_with("software.open-menu")) observation.softwareMenuOpen = true;
+        else if (id.ends_with("software.launch-password") || id.ends_with("password.start"))
+            launch("Password_Breaker", 1);
+        else if (id.ends_with("trace.launch")) launch("Trace_Tracker", 1);
+        else if (id.ends_with("route.map")) observation.map = TutorialMap::Expanded;
+        else if (id.ends_with("route.internic")) state.route.push_back("458.615.48.651");
+        else if (id.ends_with("route.public")) state.route.push_back("234.773.0.666");
+        else if (id.ends_with("route.internal")) state.route.push_back("128.185.0.8");
+        else if (id.ends_with("route.target")) state.route.push_back("128.185.0.4");
+        else if (id.ends_with("route.connect")) state.connected = true;
+        else if (id.ends_with("password.target-again")) observation.remotePage = TutorialRemotePage::MainMenu;
+        else if (id.ends_with("files.open")) observation.remotePage = TutorialRemotePage::FileServer;
+        else if (id.ends_with("files.copier-start")) {
+            copier = launch("File_Copier", 1);
+            session.attachFileCopier(copier, firstView);
+        } else if (id.ends_with("files.target")) {
+            bind(copier);
+            cpu();
+        } else if (id.ends_with("files.copying")) {
+            for (unsigned n = 0; n < 1000 && session.fileCopier(copier)->phase != FileCopierPhase::Destination; ++n)
+                cpu();
+        } else if (id.ends_with("files.memory")) observation.pane = TutorialPane::Memory;
+        else if (id.ends_with("files.pickup")) session.tasks()->select(second);
+        else if (id.ends_with("files.store")) {
+            require(state.gateway.files.insert({"Uplink test data", 1, 0, 0, 0, 1, 0}).has_value(),
+                    "Cannot prepare committed possession");
+        } else if (id.ends_with("mission.reply")) observation.pane = TutorialPane::Composer;
+        else if (id.ends_with("mission.attach")) observation.attachmentTitle = "Uplink test data";
+        else if (id.ends_with("mission.send")) {
+            observation.pane = TutorialPane::None;
+            observation.attachmentTitle.clear();
+        } else throw std::runtime_error("Unhandled chapter-two objective: " + id);
+        const auto revision = rule.snapshot().revision;
+        rule.update(TutorialEvent::Tick, observation);
+        require(rule.snapshot().revision == revision + 1,
+                "Chapter predicate failed or cascaded through multiple lessons");
+    };
+    const auto reachHack = [&](std::string_view destination) {
+        for (unsigned n = 0; n < 90 && !at(rule, destination); ++n) {
+            require(rule.snapshot().lesson.has_value(), "Chapter suspended before checkpoint");
+            advance();
+        }
+        require(at(rule, destination), "Chapter-two checkpoint was not reached");
+    };
+    rule.update(TutorialEvent::SelectHack);
+    require(at(rule, "hack.welcome"), "Chapter two required completion of chapter one");
+    reachHack("hack.connection.test");
+    state.connected = true;
+    state.route = {"127.0.0.1", "128.185.0.8"};
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.connection.wrong-site") && rule.snapshot().lesson->canContinue,
+            "Wrong site did not offer the native retry");
+    advance();
+    require(at(rule, "hack.connection.disconnect"), "Wrong-site retry did not rewind through disconnect");
+    rule.update(TutorialEvent::SelectHack);
+    reachHack("hack.mission.aim");
+    state.connected = false;
+    state.route = {"127.0.0.1"};
+    const auto silent = rule.snapshot().revision;
+    rule.update(TutorialEvent::Continue, observation);
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.mission.aim") && rule.snapshot().revision == silent,
+            "Disconnected entry invented a caption or flag outcome");
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.connection.test"), "Silent entry cascaded or lost its actual completion predicate");
+    reachHack("hack.password.target");
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.password.target"), "Inherited Next latch bypassed the actual disconnect predicate");
+    reachHack("hack.trace.buy");
+    require(state.gateway.files.insert({"Trace_Tracker", 2, 0, 0, 0, 1, 2}).has_value(), "Cannot prepare low tracker");
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.trace.buy"), "Tracker below the minimum satisfied the purchase gate");
+    require(state.gateway.files.insert({"Trace_Tracker", 2, 0, 0, 0, 3, 2}).has_value(),
+            "Cannot prepare higher duplicate tracker");
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.trace.launch"), "Higher duplicate version did not satisfy the native minimum");
+    for (const auto reset : {"hack.route.public", "hack.route.internal", "hack.route.target"}) {
+        reachHack(reset);
+        state.route = {"127.0.0.1"};
+        rule.update(TutorialEvent::Tick, observation);
+        require(at(rule, "hack.route.explain"), "Size-one reset did not re-enter the route explanation");
+    }
+    reachHack("hack.files.target");
+    second = launch("File_Copier", 1);
+    session.attachFileCopier(second, secondView);
+    firstView->visible = false;
+    bind(second);
+    cpu();
+    require(session.fileCopier(second)->phase == FileCopierPhase::Downloading, "Second copier did not begin work");
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.files.target"), "A later copier satisfied the first copier's phase predicate");
+    firstView->visible = true;
+    reachHack("hack.files.store");
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.files.store"), "Download/selection impersonated committed file possession");
+    reachHack("hack.mission.attach");
+    observation.attachmentTitle = "Other";
+    rule.update(TutorialEvent::Tick, observation);
+    require(at(rule, "hack.mission.attach"), "An unrelated attachment satisfied the exact-title gate");
+    reachHack("hack.mission.complete");
+    require(rule.snapshot().lesson->hints.empty(), "Composer removal left a Send hint in later narration");
+    require(state.missions.size() == missionCount && state.messages.size() == messageCount &&
+                state.account == account && state.randomSeed == random,
+            "Optimistic narration completed a mission, sent mail, paid or changed RNG");
+    reachHack("hack.complete");
+    advance();
+    require(!rule.snapshot().lesson && files(home) == stored,
+            "Chapter two failed to return to the menu or wrote storage");
+    rule.update(TutorialEvent::SelectHack);
+    session.save(SessionStorage(home), content);
+    const auto saved = files(home);
+    auto opening = prepareSession(SessionStorage(home), content, fixture.profile, {});
+    session.publish(opening, content);
+    require(!rule.checkActive() && files(home) == saved, "Restore retained chapter-two state or rewrote the profile");
+    TutorialProgression restarted(content, session, locale);
+    require(at(restarted, "desktop.welcome") && !session.tasks()->first("File_Copier"),
+            "Restore resumed a chapter/task bookmark");
+}
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, const fs::path &example) {
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
+    chapterTwo(content, root / "hack-en", "en");
+    chapterTwo(content, root / "hack-pseudo", "en-xa");
     Fixture fixture(content, root / "active");
     auto &session = fixture.session;
     const auto disk = files(fixture.home);
@@ -316,7 +531,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(encodeSessionRecord(*invalid.session.state(), selected) == beforeWorld && files(invalid.home) == beforeDisk, "Provider failure mutated world/storage");
     }
     rejects([&] { ContentSet::load({base, root / "signature"}, &data); }, "incompatible public contract");
-    for (const auto variant : {"retired-v1", "retired-v2", "retired-v3"})
+    for (const auto variant : {"retired-v1", "retired-v2", "retired-v3", "retired-v4"})
         rejects([&] { ContentSet::load({base, root / variant}, &data); }, "unsupported or duplicate required feature");
     for (const auto variant : {"feature", "module", "module-host", "module-query", "no-start"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);

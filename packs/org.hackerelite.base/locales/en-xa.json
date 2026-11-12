@@ -1834,7 +1834,7 @@
     },
     "tutorial.ui.unavailable": {
       "format": "plain",
-      "text": "⟦Tutorial chapters 2 and 3 are not available yet.⟧",
+      "text": "⟦Tutorial chapter 3 is not available yet.⟧",
       "context": "Explicit unsupported chapter notice; authored engine text."
     },
     "desktop.mission.title": {
@@ -3238,6 +3238,381 @@
       "arguments": {
         "value": "string"
       }
+    },
+    "tutorial.hack.authentication.hack.prompt": {
+      "format": "plain",
+      "text": "⟦ÍÍn rééáálííty, yóóúú wííll áálmóóst néévéér háávéé áá\ngéénúúíínéé úúséérnááméé áánd páásswóórd.\nYóóúú'll háávéé tóó hááck yóóúúr wááy íín.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.authentication.success.prompt": {
+      "format": "plain",
+      "text": "⟦Théé páásswóórd háás béééén bróókéén áánd wéé'réé íín.\nNóótéé théé tráácéé íís nóów íín próógrééss. Thíís íís óónly\náá téést mááchíínéé sóó íít wííll béé áá slóów tráácéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.authentication.user-id.prompt": {
+      "format": "plain",
+      "text": "⟦Thíís íís áá ÚÚséér ÍÍD scréééén.  Yóóúú wííll nééééd\náá úúséérnááméé áánd páásswóórd tóó géét páást,\nwhíích wéé dóón't háávéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.complete.prompt": {
+      "format": "plain",
+      "text": "⟦Thíís íís théé éénd óóf Páárt2 óóf théé túútóórííáál.\nÍÍn páárt3 yóóúú'll lééáárn hóów tóó stáárt máákííng\nmóónééy áás áán ÚÚplíínk áágéént.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.connection.bypass.prompt": {
+      "format": "plain",
+      "text": "⟦Bypááss théé óópéénííng scréééén.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.connection.disconnect.prompt": {
+      "format": "plain",
+      "text": "⟦Dííscóónnééct fróóm yóóúúr cúúrréént síítéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.connection.leave.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé'véé nóów góót théé fííléé. Dííscóónnééct fróóm\nthíís cóómpúútéér systéém.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.connection.opening.prompt": {
+      "format": "plain",
+      "text": "⟦Clííck óón théé 'Stáárt théé téést' búúttóón\ntóó bypááss thíís scréééén.\n⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.connection.return.prompt": {
+      "format": "plain",
+      "text": "⟦Dííscóónnééct fróóm hééréé áánd cóónnééct tóó théé ÚÚplíínk\nTéést mááchíínéé.  Bypááss théé óópéénííng tééxt scréééén.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.connection.test.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé'réé góóííng tóó stáárt by cóónnééctííng tóó théé táárgéét.\nSéélééct 'ÚÚplíínk Téést Mááchíínéé' fróóm théé lííst\nóóf bóóóókmáárkééd líínks óón scréééén.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.connection.verify.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé'réé nóów dííáállééd íín tóó théé Téést Mááchíínéé.\nYóóúú shóóúúld rééáád théé óópéénííng tééxt mééssáágéé\nbééfóóréé clííckííng nééxt.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.connection.wrong-site.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóúú'véé cóónnééctééd tóó théé wróóng síítéé.\nThéé óónéé wéé wáánt íís théé 'ÚÚplíínk Téést Mááchíínéé'.\nClííck nééxt tóó try áágááíín.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.files.copier-start.prompt": {
+      "format": "plain",
+      "text": "⟦Stáárt théé Fííléé Cóópííéér úútíílííty fróóm yóóúúr\nsóóftwááréé méénúú, úúndéér 'Fííléé ÚÚtíílíítííéés'⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.files.copying.prompt": {
+      "format": "plain",
+      "text": "⟦Théé fííléé íís nóów bééííng cóópííééd.\nYóóúú cáán spééééd thíís úúp by clííckííng óón thíís búúttóón\náát théé tóóp tóó díívéért móóréé CPÚÚ tííméé tóó thíís táásk.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.files.memory.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé'véé fíínííshééd cóópyííng théé fííléé. Wéé nóów wáánt\ntóó dúúmp íít ííntóó óóúúr méémóóry báánks. Brííng úúp théé\nMéémóóry báánks scréééén.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.files.objective.prompt": {
+      "format": "plain",
+      "text": "⟦Théé fííléé wéé háávéé tóó stééáál íís náámééd\n'ÚÚplíínk Téést Dáátáá'. Wéé'll nééééd tóó úúséé áá\nFííléé Cóópííéér tóó dóównlóóáád théé fííléé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.files.open.prompt": {
+      "format": "plain",
+      "text": "⟦ÍÍf yóóúú réécááll théé mííssííóón dééscrííptííóón, wéé háávéé tóó\nstééáál áá fííléé fróóm thíís systéém. Clííck óón\n'ÁÁccééss Fííléé Séérvéér'.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.files.pickup.prompt": {
+      "format": "plain",
+      "text": "⟦Pííck úúp théé Fííléé Cóópííéér by clííckííng óón íít⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.files.store.prompt": {
+      "format": "plain",
+      "text": "⟦Nóów clííck óón áá clééáár áárééáá óóf méémóóry\ntóó dúúmp théé fííléé íín tóó.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.files.target.prompt": {
+      "format": "plain",
+      "text": "⟦Táárgéét théé fííléé íín qúúééstííóón by clííckííng óón íít.\n(ÚÚplíínk Téést Dáátáá)⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.hack.prepare.prompt": {
+      "format": "plain",
+      "text": "⟦Thíís túútóórííáál wííll nóów shóów yóóúú hóów tóó hááck\nííntóó áá cóómpúútéér wííthóóúút bééííng cááúúght íín\náány wááy.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.internal.accepted.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé'réé íín.  Yóóúúr ááúúthóóríísáátííóón háás béééén ááccééptééd\náánd yóóúúr ááctííóóns ááréé bééííng móóníítóórééd by ÚÚplíínk's\ncééntráál cóómpúútéér systéém.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.internal.credentials.prompt": {
+      "format": "plain",
+      "text": "⟦ÚÚnlííkéé móóst síítéés, yóóúú dóó háávéé áá váálííd\nÚÚséérnááméé áánd páásswóórd béécááúúséé yóóúú ááréé áá\nréégíístéérééd ÚÚplíínk ÁÁgéént.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.internal.login.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóúú cáán ééííthéér typéé yóóúúr úúséérnááméé/páásswóórd\nóór júúst clííck óón théém tóó ééntéér ááúútóómáátíícáálly.\nDóó thíís nóów théén clííck óón próócééééd.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.internal.services.prompt": {
+      "format": "plain",
+      "text": "⟦Thíís cóómpúútéér systéém próóvíídéés áá núúmbéér óóf\nváálúúáábléé séérvíícéés tóó théé hááckéér cóómmúúnííty,\níínclúúdííng sóóftwááréé tóóóóls whíích wéé nééééd.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.internal.work.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóúú cáán ááccééss ÚÚplíínk-rééláátééd nééws stóórííéés,\nááccéépt wóórk fróóm cóóntrááctóórs, áánd úúpgráádéé yóóúúr\ncóómpúútéér systéém.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.logs.cleanup.prompt": {
+      "format": "plain",
+      "text": "⟦ÍÍn áá rééáál-wóórld hááck, wéé'd nóów háávéé tóó\nmáákéé sóóméé ááttéémpt tóó dééléétéé théé ááccééss lóógs\ntháát wéé'véé júúst lééft bééhíínd.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.logs.records.prompt": {
+      "format": "plain",
+      "text": "⟦ÉÉvééry tííméé yóóúú lóóg óón tóó áá systéém, cóópy\náá fííléé óór máákéé áány cháángéés, yóóúú lééáávéé\nbééhíínd ááccééss lóógs.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.logs.traces.prompt": {
+      "format": "plain",
+      "text": "⟦Thééséé lóógs cáán béé úúsééd by óóthéér ÁÁgéénts\ntóó tráácéé yóóúú áánd púút yóóúú íín jááííl. Yóóúú mááy\néévéén éénd úúp tráácííng áánóóthéér ÁÁgéént óónéé dááy.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.aim.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóúúr shóóúúld rééáád théé dééscrííptííóón cáárééfúúlly, búút\nthéé báásííc ááíím íís tóó brééáák ííntóó théé ÚÚplíínk Téést\nMááchíínéé áánd stééáál áá fííléé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.attach.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé nééééd tóó ááttáách théé stóóléén fííléé tóó thíís\néémááííl bééfóóréé wéé séénd íít. Clííck óón théé Fííléé\nbúúttóón áánd séélééct 'ÚÚplíínk Téést Dáátáá'.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.complete.prompt": {
+      "format": "plain",
+      "text": "⟦Théé mííssííóón háás nóów béééén cóómpléétééd.\nYóóúú'll réécééíívéé twóó éémááííls, bóóth fróóm ÚÚplíínk.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.future.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóúú shóóúúld nóów góó tóó théé ÚÚplíínk ÍÍntéérnáál\nSéérvíícéés Systéém áánd lóóóók thróóúúgh théé wóórk\náávááííláábléé tóó yóóúú.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.open.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóúúr fíírst hááck wííll béé théé ÚÚplíínk téést mííssííóón.\nClííck óón théé mííssííóón dééscrííptííóón tóó rééáád théé\ndéétááííls.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.payment.prompt": {
+      "format": "plain",
+      "text": "⟦Théé fíírst íís cóóngráátúúláátííng yóóúú óón cóómpléétííng\nthéé mííssííóón, áánd íínfóórmííng yóóúú tháát yóóúú'véé béééén\npááííd. (ÍÍn thíís cááséé, nóóthííng).⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.rating.prompt": {
+      "format": "plain",
+      "text": "⟦Théé séécóónd íís íínfóórmííng yóóúú tháát yóóúúr ráátííng\nháás góónéé úúp, áánd yóóúú'll nóów béé áábléé tóó dóó sóóméé\nmóóréé dáángééróóúús/próófíítáábléé wóórk.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.reopen.prompt": {
+      "format": "plain",
+      "text": "⟦Bááck tóó théé mííssííóón. ÓÓúúr fíínáál táásk íís tóó\nséénd théé cóópííééd fííléé bááck tóó théé cúústóóméér.\nBrííng úúp théé mííssííóón dééscrííptííóón.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.reply.prompt": {
+      "format": "plain",
+      "text": "⟦Clííck óón 'rééply'.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.mission.send.prompt": {
+      "format": "plain",
+      "text": "⟦Nóów clííck óón séénd.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.password.start.prompt": {
+      "format": "plain",
+      "text": "⟦Stáárt théé páásswóórd brééáákéér nóów.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.password.target-again.prompt": {
+      "format": "plain",
+      "text": "⟦Táárgéét théé páásswóórd bóóx. ÁÁs sóóóón áás yóóúú dóó thíís,\nthééy wííll béégíín tráácííng yóóúú. Clííck óón Próócééééd\nwhéén íít háás fíínííshééd.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.password.target.prompt": {
+      "format": "plain",
+      "text": "⟦Clííck óón théé óónéé óóf théé tééxt bóóxéés\nláábééllééd NÁÁMÉÉ óór CÓÓDÉÉ.  Thíís wííll stáárt\nthéé hááck ááttéémpt.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.bounce.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé dóó thíís by 'Cááll Bóóúúncííng'. Thíís íínvóólvéés\nééxtééndííng óóúúr cóónnééctííóón ááróóúúng théé wóórld, tóó\ncóónfúúséé théé óóppóónéént.\n⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.connect.prompt": {
+      "format": "plain",
+      "text": "⟦ÍÍt wííll táákéé théé óóppóónéént áá lóót lóóngéér tóó\ntráácéé áánd dííscóónnééct úús thíís tííméé.  Clííck óón\n'Cóónnééct' tóó ééstááblíísh théé líínk.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.disconnect.prompt": {
+      "format": "plain",
+      "text": "⟦Fíírst, dííscóónnééct fróóm thíís systéém.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.explain.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé nééééd tóó ééstááblíísh áá lóóng díístááncéé cóónnééctííóón\ntóó óóúúr táárgéét (théé ÚÚplíínk Téést Mááchíínéé), bóóúúncééd\nthróóúúgh séévééráál ííntéérméédííáátéé systééms.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.internal.prompt": {
+      "format": "plain",
+      "text": "⟦Clííck óón théé lóócáátííóón\n'ÚÚplíínk ÍÍntéérnáál Séérvíícéés Systéém'.\nClííck 'Cááncéél' ííf yóóúú máákéé áá míístáákéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.internic.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé búúííld thíís cóónnééctííóón by clííckííng óón ééáách\nóóf théé ííntéérméédííáátéé nóódéés íín sééqúúééncéé.\nClííck óón théé lóócáátííóón 'ÍÍntéérNÍÍC'.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.map.prompt": {
+      "format": "plain",
+      "text": "⟦Brííng úúp théé Glóóbáál Cóómmúúníícáátííóóns mááp.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.prepare.prompt": {
+      "format": "plain",
+      "text": "⟦Háávííng áá wáárnííng systéém íís áá stéép íín théé rííght\ndíírééctííóón. Wéé áálsóó nééééd tóó slóów dóówn áány tráácéés\ntháát ááréé bééííng péérfóórmééd óón úús.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.public.prompt": {
+      "format": "plain",
+      "text": "⟦Clííck óón théé lóócáátííóón\n'ÚÚplíínk Púúblííc ÁÁccééss Séérvéér'.\nClííck 'Cááncéél' ííf yóóúú máákéé áá míístáákéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.ready.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé'véé nóów séét úúp áá lóóng díístááncéé cóónnééctííóón\ntóó théé táárgéét, bóóúúncééd thróóúúgh thréééé\nííntéérméédííáátéé nóódéés.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.route.target.prompt": {
+      "format": "plain",
+      "text": "⟦Fíínáálly, clííck óón théé táárgéét\n'ÚÚplíínk Téést Mááchíínéé'.\nClííck 'Cááncéél' ííf yóóúú máákéé áá míístáákéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.buy-password.prompt": {
+      "format": "plain",
+      "text": "⟦Scróóll dóówn théé lííst áánd séélééct théé Páásswóórd\nBrééáákéér.  Théé cúúrréént príícéé fóór thíís tóóóól íís\n1500 créédííts.  Clííck 'púúrchááséé'.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.disconnect.prompt": {
+      "format": "plain",
+      "text": "⟦ÍÍn óórdéér tóó hááck óóúúr wááy íín, wéé'll nééééd tóó\nbúúy sóóméé sóóftwááréé.\nDííscóónnééct fróóm thíís mááchíínéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.internal.prompt": {
+      "format": "plain",
+      "text": "⟦Théé béést pláácéé tóó búúy sóóftwááréé fóór hááckííng\nÍÍs théé 'ÚÚplíínk ÍÍntéérnáál Séérvíícéés Systéém'.\nCóónnééct tóó tháát síítéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.launch-password.prompt": {
+      "format": "plain",
+      "text": "⟦Stáárt yóóúúr nééw Páásswóórd Brééáákéér by séélééctííng íít\nfróóm théé méénúú.  ÍÍt wííll béé úúndéér théé 'Crááckéérs'\nsúúb-méénúú.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.open-menu.prompt": {
+      "format": "plain",
+      "text": "⟦Clííck óón théé sóóftwááréé Rúún búúttóón.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.password-installed.prompt": {
+      "format": "plain",
+      "text": "⟦Tháát sóóftwááréé tóóóól háás nóów béééén úúplóóáádééd ííntóó\nyóóúúr méémóóry báánks, áánd 1500c háás béééén déédúúctééd.\nWéé cáán nóów try brééáákííng tháát páásswóórd.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.password-running.prompt": {
+      "format": "plain",
+      "text": "⟦Théé Páásswóórd Brééáákéér íís nóów rúúnnííng.\nWéé nóów nééééd tóó gíívéé íít áá táárgéét.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.password.prompt": {
+      "format": "plain",
+      "text": "⟦Théé fíírst tóóóól yóóúú wííll nééééd íís óónéé óóf théé\nbáásííc ÚÚplíínk ÁÁgéént tóóóóls - \nthéé Páásswóórd Brééáákéér.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.run-menu.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé wáánt tóó rúún óóúúr Páásswóórd Brééáákéér sóóftwááréé\nóón thíís scréééén.  ÓÓúúr nééw sóóftwááréé wííll ááppééáár\níín óóúúr Sóóftwááréé méénúú.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.sales.prompt": {
+      "format": "plain",
+      "text": "⟦Thíís scréééén líísts ááll óóf théé sóóftwááréé tóóóóls\ntháát ÚÚplíínk cúúrrééntly háás fóór sááléé.  ÍÍtééms\níín grééy ááréé óóúút óóf yóóúúr príícéé ráángéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.software.upgrades.prompt": {
+      "format": "plain",
+      "text": "⟦Wéé wáánt tóó úúpgráádéé óóúúr sóóftwááréé sóó wéé cáán\nhááck ÚÚséérÍÍD scrééééns.  Clííck óón 'Sóóftwááréé\nÚÚpgráádéés' fróóm théé méénúú.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.buy.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóúú cáán ááffóórd áá Tráácéé Trááckéér V2.0.  ÚÚséé théé\n'Nééxt Véérsííóón' búúttóón tóó séélééct Véérsííóón 2.0, théén\nclííck óón 'púúrchááséé'.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.detected.prompt": {
+      "format": "plain",
+      "text": "⟦Thééy nóótíícééd théé fááct tháát yóóúú wééréé tryííng\ntóó hááck thééíír páásswóórd scréééén, áánd kííckééd yóóúú\nóóff thééíír systéém.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.disconnected.prompt": {
+      "format": "plain",
+      "text": "⟦ÓÓh dééáár. Yóóúú'véé béééén dííscóónnééctééd by théé\ncóómpúútéér yóóúú wééréé tryííng tóó hááck íín tóó.\n⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.launch.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóúú'véé nóów bóóúúght tháát íítéém óóf sóóftwááréé.\nYóóúú shóóúúld rúún íít strááííght ááwááy fróóm théé\nsóóftwááréé méénúú, úúndéér 'Séécúúrííty'.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.running.prompt": {
+      "format": "plain",
+      "text": "⟦Théé Tráácéé Trááckéér íís nóów rúúnnííng.  ÍÍt íís\ncúúrrééntly tééllííng yóóúú tháát nóóbóódy íís tryííng\ntóó tráácéé yóóúúr lóócáátííóón áát thíís tííméé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.select.prompt": {
+      "format": "plain",
+      "text": "⟦Scróóll dóówn théé lííst áánd clííck óón\n'Tráácéé Trááckéér'.  Thíís íítéém óóf sóóftwááréé cáán tééll\nyóóúú hóów clóóséé yóóúú ááréé tóó bééííng tráácééd.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.shop.prompt": {
+      "format": "plain",
+      "text": "⟦Cóónnééct tóó théé ÚÚplíínk ÍÍntéérnáál Séérvíícéés Systéém\náánd góó tóó théé Sóóftwááréé Sááléés méénúú, áás bééfóóréé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.test-exception.prompt": {
+      "format": "plain",
+      "text": "⟦Béécááúúséé thíís íís áá TÉÉST mááchíínéé, yóóúú wóón't béé\npúúnííshééd íín áány wááy.  ÍÍn théé rééáál wóórld, yóóúú\ncóóúúld nóów fáácéé áá fíínéé óór éévéén jááííl tííméé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.versions.prompt": {
+      "format": "plain",
+      "text": "⟦Thééréé ááréé séévééráál Véérsííóóns óóf thíís íítéém.\nHííghéér véérsííóóns háávéé móóréé fééáátúúréés búút\nááréé móóréé ééxpéénsíívéé.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.trace.warning.prompt": {
+      "format": "plain",
+      "text": "⟦Théé fíírst thííng wéé nééééd íís áá wáárnííng systéém,\nsóó wéé cáán tééll ííf thééy ááréé áábóóúút tóó cáátch úús.\nWéé cáán búúy sóóftwááréé tháát wííll dóó thíís.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.hack.welcome.prompt": {
+      "format": "plain",
+      "text": "⟦Wéélcóóméé tóó Páárt 2 óóf théé túútóórííáál.\nWéé wííll nóów shóów yóóúú hóów tóó cóómpléétéé yóóúúr\nfíírst hááck fóór ÚÚplíínk.⟧",
+      "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
     }
   }
 }

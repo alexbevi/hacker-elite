@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local function advance(state, event, pane)
-    if event == "start" or event == "recreate" or event == "select-desktop" then
+    if event == "start" or event == "recreate" or event == "select-desktop" or event == "select-hack" then
         host.lesson("org.example.tutorial:inspect-finance", "org.example.tutorial:finance.prompt", false)
         host.hint("finance")
         return 0

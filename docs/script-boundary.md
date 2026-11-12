@@ -114,6 +114,11 @@ published page/launcher/live attachment state; Lua retains predicates, canonical
 identities, thresholds and first-match choices. No navigation, UI mutation,
 credentials or live handles are exposed. The default still runs chapter one;
 this observation API does not complete chapter two or recurring-rule L3.
+T11c extends that same provider to chapter two under v5/base/runtime v117. Lua
+owns its 75 branch predicates, flag inheritance and retries; C++ owns menu intents,
+reveal durations and hint binding. The tutorial has no mission/payment/mail/RNG
+mutation host. Its optimistic Send narration cannot award an outcome. Policy/menu
+checks remain separate from T11d's whole hack and recurring-rule L3 acceptance.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

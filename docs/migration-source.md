@@ -1343,3 +1343,14 @@ the existing standalone session/task/view owners from
 No ScummVM source, retail bytes or personal saves are imported. Base/runtime v116
 version the new tutorial-progression-v4 hosts and retire v3 requirements; fifteen
 providers and body 7 remain. The original checkout stays read-only and unchanged.
+
+### T11c chapter-two progression, 2026-11-12
+
+The chapter-two Lua table/predicates are authored from the existing native ledger
+and fresh exact-program reads, with [explicit source mapping](evidence/tutorial-chapter-two.md#t11c-progression-and-daemon).
+Seventy-five narrative entries retain original Introversion text and separately
+authored pseudo-localization; their native addresses/hashes are in pack provenance.
+C++ menu, timing and hint adapters extend existing standalone owners. No ScummVM
+implementation, retail archive/executable or personal save is imported. Runtime/
+base v117 version select-hack and six hint purposes under tutorial-progression-v5.
+Fifteen providers and body 7 remain; whole-hack acceptance stays T11d.

@@ -8221,3 +8221,14 @@ Lua retains native title/threshold/first-match decisions; C++ owns validation an
 invocation lifetime. Current positive-version FileData/storage limits remain
 explicit. The default still runs chapter one; T11c adds progression/daemon and
 T11d retains complete hack acceptance. Fifteen providers and body 7 remain.
+
+T11c [implements chapter-two progression](docs/evidence/tutorial-chapter-two.md#t11c-progression-and-daemon)
+under tutorial-progression-v5/base/runtime v117. Lua owns all 75 entry/completion
+branches, inherited flags and retries through the existing snapshot queries.
+C++ dispatches select-hack, binds six semantic hints and retains native reveal
+durations. Fresh EclRemoveButton 0x081790e0 confirms Send highlight removal with
+its control; later narration drops that hint. Seventy-five new narrative entries
+match the recorded English/ELF hashes, with authored pseudo-localization. The
+headless policy and real menu/reveal checks do not prove the actual hack: T11d
+still must verify purchase, direct failure, bounced success, copied-file
+observation and independently evaluated submission through the installed engine.

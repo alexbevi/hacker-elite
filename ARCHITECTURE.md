@@ -813,12 +813,19 @@ v116. C++ captures accepted connection, route, file/task metadata and published
 page/launcher/live-attachment facts once per invocation. Lua chooses identities,
 thresholds, first matches and objectives. No credentials, mutation or live handles
 are exposed; index/query errors retire without publishing. The default still
-runs chapter one; T11c extends the same selected Lua provider and C++ daemon.
+runs chapter one at that checkpoint. T11c extends the same selected Lua provider
+and C++ daemon to chapter two under v5/base/runtime v117. Lua owns its 75 entry/
+predicate branches, inherited flags and retries; C++ dispatches select-hack and
+owns reveal durations and six new semantic hint bindings. Its native third-row
+hint stays index-based. Send narration observes composer closure, while selected
+mail/mission rules retain the actual result. No new provider/host/save field is
+added. [The contract](docs/CONTENT_PACKS.md#chapter-two-progression) keeps T11d's
+whole-hack acceptance separate from policy/daemon checks.
 Committed file possession, live composer attachment and deferred mission success
 are separate observations/results. No second tutorial scheduler or UI Lua host
 is introduced. T11d retains the full real-hack acceptance gate.
 
-The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v4`.
+The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v5`.
 TutorialDaemon binds the result to the current controls. Weak registrations let
 the halo follow movement and expire on retirement, even when a later control
 reuses a name. Desktop draws the shared two-second, three-pixel halo behind its

@@ -94,5 +94,476 @@
     },
     "compatibility": "v1/v2/v3 requirements retired; all current exact base pins advance. Six advance arguments, outcome hosts, fifteen providers and body 7 stay unchanged. Default chapter two remains pending; saved fingerprints diagnostic and tasks transient.",
     "storage_limit": "Current FileData/storage admits positive finite versions up to 1000; native negative-version files are not representable."
+  },
+  "chapter_two_followup": {
+    "base_version": "0.117.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v117",
+    "feature": "tutorial-progression-v5",
+    "event": "select-hack",
+    "evidence": "docs/evidence/tutorial-chapter-two.md#t11c-progression-and-daemon",
+    "native": "Tutorial::RunTutorial2 0x080e03d0, MenuButtonClick 0x080e2de0, Tick 0x080e2000; EclRemoveButton 0x081790e0 clears owned super-highlights.",
+    "ownership": "Lua owns chapters, flags, predicates/retries and narrative/hint outcomes. C++ owns menu/input, reveal duration and scoped weak hint binding. No game effects are awarded by narration.",
+    "hints": [
+      "disconnect",
+      "welcome-continue",
+      "third-task-increase",
+      "mission-reply",
+      "attach-file",
+      "send-mail"
+    ],
+    "catalogs": {
+      "tutorial.hack.authentication.hack.prompt": {
+        "addresses": [
+          "0x081a5d08"
+        ],
+        "sha256_utf8": "fbd8db481c7baf7d3006123ac7a4c84726d50881592db29ea9a4f0c6a7cfa2ff"
+      },
+      "tutorial.hack.authentication.success.prompt": {
+        "addresses": [
+          "0x081a6e80"
+        ],
+        "sha256_utf8": "26155d600976ccaacd2d9967e4dd79d9aa40e37858594223ab975c673605fa0d"
+      },
+      "tutorial.hack.authentication.user-id.prompt": {
+        "addresses": [
+          "0x081a5ca4"
+        ],
+        "sha256_utf8": "7eec74c941a6d2695ba959d3947880910fd7762a39e75eb3a93a9219bd960b4c"
+      },
+      "tutorial.hack.complete.prompt": {
+        "addresses": [
+          "0x081a7614"
+        ],
+        "sha256_utf8": "660e385b529d0283c60c7e98a602a57198099f76030dbcce1de03496d7eca4f6"
+      },
+      "tutorial.hack.connection.bypass.prompt": {
+        "addresses": [
+          "0x081a4d76"
+        ],
+        "sha256_utf8": "4ddb6157dd25ac20ba12455c2e79536b102be563e6dd794666dde82cd024c7d2"
+      },
+      "tutorial.hack.connection.disconnect.prompt": {
+        "addresses": [
+          "0x081a5aec"
+        ],
+        "sha256_utf8": "3e721c60595ad23f9f2a3b1f88e9127c2fee36113bc96a42f07e8060bbd2b46c"
+      },
+      "tutorial.hack.connection.leave.prompt": {
+        "addresses": [
+          "0x081a71d8"
+        ],
+        "sha256_utf8": "9eab02771f12da2d40702f333bf9dda676ba26c1d6d0d3d979365b42013db637"
+      },
+      "tutorial.hack.connection.opening.prompt": {
+        "addresses": [
+          "0x081a5c64"
+        ],
+        "sha256_utf8": "bb035aff6f673e8c48346359981b0b220d9910a48a9124f59c4290e03b90d2bf"
+      },
+      "tutorial.hack.connection.return.prompt": {
+        "addresses": [
+          "0x081a62d4"
+        ],
+        "sha256_utf8": "b53cf995647b1bca5d1f0ae78bda70c8aa039e77073d8c37ce5a49e331a55311"
+      },
+      "tutorial.hack.connection.test.prompt": {
+        "addresses": [
+          "0x081a5b10"
+        ],
+        "sha256_utf8": "cb90b0c797a7ce56d8b4596e50d09841c6081120224df18e5ca9919b24eecf6a"
+      },
+      "tutorial.hack.connection.verify.prompt": {
+        "addresses": [
+          "0x081a5b8c"
+        ],
+        "sha256_utf8": "17163bd7d228acfcee6f2abea22baaae6d41fc2fe16d8dc9171cf863068d9544"
+      },
+      "tutorial.hack.connection.wrong-site.prompt": {
+        "addresses": [
+          "0x081a5bf8"
+        ],
+        "sha256_utf8": "c822b961612f5f399780b346424104f4ff26c3228cf8892b9a1d9f3cfb29441b"
+      },
+      "tutorial.hack.files.copier-start.prompt": {
+        "addresses": [
+          "0x081a6fe8"
+        ],
+        "sha256_utf8": "8371e17bb0da87d6872c35304960b35dabdb88d42adc366df4a7ae9db6816c9d"
+      },
+      "tutorial.hack.files.copying.prompt": {
+        "addresses": [
+          "0x081a707c"
+        ],
+        "sha256_utf8": "10f975982fef7018dca231bd2add24e32e5ba8e1580f6eebcb7f2a6e1ac57980"
+      },
+      "tutorial.hack.files.memory.prompt": {
+        "addresses": [
+          "0x081a70fc"
+        ],
+        "sha256_utf8": "9c0d58cd9eba6d0003d19329246ff3e9a15f973e42ce34a0a913026e6fdb60a3"
+      },
+      "tutorial.hack.files.objective.prompt": {
+        "addresses": [
+          "0x081a6f78"
+        ],
+        "sha256_utf8": "446b515ee2fb47d61b9590cb3ebbf39c5000d9447f97ca3b3b882ca56130b2e3"
+      },
+      "tutorial.hack.files.open.prompt": {
+        "addresses": [
+          "0x081a6f08"
+        ],
+        "sha256_utf8": "3af366be7c37e8e3ede6ae1614cd5b3ee0ec25b4ef30df4723fc4f1f531cb837"
+      },
+      "tutorial.hack.files.pickup.prompt": {
+        "addresses": [
+          "0x081a7170"
+        ],
+        "sha256_utf8": "0d227a1b5a7b8bb063172f49c79fb781d09fbb38811548af98712649a9168eef"
+      },
+      "tutorial.hack.files.store.prompt": {
+        "addresses": [
+          "0x081a719c"
+        ],
+        "sha256_utf8": "b74b86eba2c531bff6f63ea05a8017978f718d7eb694e42f667deca635129384"
+      },
+      "tutorial.hack.files.target.prompt": {
+        "addresses": [
+          "0x081a7038"
+        ],
+        "sha256_utf8": "ed2ea6258e784f84a875a24d83cd775d3d8dbc29aea42051f4bf21fc19b9b3c1"
+      },
+      "tutorial.hack.hack.prepare.prompt": {
+        "addresses": [
+          "0x081a6624"
+        ],
+        "sha256_utf8": "6bf769e0cf00bc5249cb82137da47848d6fcffdd402279125e7947bfc2494593"
+      },
+      "tutorial.hack.internal.accepted.prompt": {
+        "addresses": [
+          "0x081a5f20"
+        ],
+        "sha256_utf8": "5cc53b9e86c0eb9f7c2a8ff0aecb3ce759a950291467660f923f3656db4d53ec"
+      },
+      "tutorial.hack.internal.credentials.prompt": {
+        "addresses": [
+          "0x081a5e3c"
+        ],
+        "sha256_utf8": "2ba89631468403db0b3637dfdab6358669c0f695512708a4f6748fff25261bf2"
+      },
+      "tutorial.hack.internal.login.prompt": {
+        "addresses": [
+          "0x081a5ea4"
+        ],
+        "sha256_utf8": "1b1aa0f1bc903491078fc4f06c093de517580003b3e82e428d108f8605516dab"
+      },
+      "tutorial.hack.internal.services.prompt": {
+        "addresses": [
+          "0x081a5f9c"
+        ],
+        "sha256_utf8": "8ae25b748d98f9795c527d229e5cbf95e1001984dd9e41d3057e7620aaef8012"
+      },
+      "tutorial.hack.internal.work.prompt": {
+        "addresses": [
+          "0x081a601c"
+        ],
+        "sha256_utf8": "62be88cf5634416c47ee3a7b23340539d32c54fab98f942d48863528087a3eca"
+      },
+      "tutorial.hack.logs.cleanup.prompt": {
+        "addresses": [
+          "0x081a7218"
+        ],
+        "sha256_utf8": "39f31fa689df969bdbfba2c26a78cb31b35369b3a39063a1e1534921d8c08d39"
+      },
+      "tutorial.hack.logs.records.prompt": {
+        "addresses": [
+          "0x081a7288"
+        ],
+        "sha256_utf8": "bf33b2ee79e7d6d6bb8316b6ce7e778601d9b13bba6f1debad95db9ed480a35c"
+      },
+      "tutorial.hack.logs.traces.prompt": {
+        "addresses": [
+          "0x081a72ec"
+        ],
+        "sha256_utf8": "30ddf37fd3bd98b86ef0cc96425d2cc35a8193a1713981d45c7f248da917413f"
+      },
+      "tutorial.hack.mission.aim.prompt": {
+        "addresses": [
+          "0x081a5a70"
+        ],
+        "sha256_utf8": "ba47ad91ecc3856c3a9babe47d529bddbbdf633aa131b212667eda23cd33acea"
+      },
+      "tutorial.hack.mission.attach.prompt": {
+        "addresses": [
+          "0x081a73e0"
+        ],
+        "sha256_utf8": "c6ef709036c58c679d419a87741fa0e2948797251a9fc43cad5ada6c86f42dcd"
+      },
+      "tutorial.hack.mission.complete.prompt": {
+        "addresses": [
+          "0x081a745c"
+        ],
+        "sha256_utf8": "dec04392a1c4bb688acdce91b3f5c0673dda9f9f102f7ab3bc913b35bd5b8803"
+      },
+      "tutorial.hack.mission.future.prompt": {
+        "addresses": [
+          "0x081a75ac"
+        ],
+        "sha256_utf8": "a342f0e50f6e8c67ea6061ca8ded39260907500b2e32cd89abd25030315c20a0"
+      },
+      "tutorial.hack.mission.open.prompt": {
+        "addresses": [
+          "0x081a5a08"
+        ],
+        "sha256_utf8": "f2fbe4566b170497f4d2a5f974e5b57d618fe61f249edbfbf486845e53a118dd"
+      },
+      "tutorial.hack.mission.payment.prompt": {
+        "addresses": [
+          "0x081a74b0"
+        ],
+        "sha256_utf8": "290785f3ecd5fd2cee0b9be7500fa3f105ebb0b219433a5707334bab019f632d"
+      },
+      "tutorial.hack.mission.rating.prompt": {
+        "addresses": [
+          "0x081a7530"
+        ],
+        "sha256_utf8": "42811e4cfa2b43971f27dbbb311b9034324ed31385044c05308af0140cfab868"
+      },
+      "tutorial.hack.mission.reopen.prompt": {
+        "addresses": [
+          "0x081a7368"
+        ],
+        "sha256_utf8": "647e7b92bedfefc86c75a00d9108629c3f250e78edef94a89e3f1c9165248806"
+      },
+      "tutorial.hack.mission.reply.prompt": {
+        "addresses": [
+          "0x081a4da0"
+        ],
+        "sha256_utf8": "8d19eacab2ba2cf4265f92096b9a367516f497ad09355128a70c8d06fcf43379"
+      },
+      "tutorial.hack.mission.send.prompt": {
+        "addresses": [
+          "0x081a4db2"
+        ],
+        "sha256_utf8": "24cc868918ac0b1d90f71b01df6ecec8fb903af974e45d9ffafd900162201d5e"
+      },
+      "tutorial.hack.password.start.prompt": {
+        "addresses": [
+          "0x081a6de8"
+        ],
+        "sha256_utf8": "cabfdba749abfed62168596b45cdf0e444d456d64c7bbe156798954cced3f171"
+      },
+      "tutorial.hack.password.target-again.prompt": {
+        "addresses": [
+          "0x081a6e08"
+        ],
+        "sha256_utf8": "9444e05365982aef6e94c3a42860dfc09ad1dc591e66a37287529f0bbb53d931"
+      },
+      "tutorial.hack.password.target.prompt": {
+        "addresses": [
+          "0x081a6480"
+        ],
+        "sha256_utf8": "c4c82c48c5950eeff27731908615c98ea1a92ac760d86a33130d08609ec57bb5"
+      },
+      "tutorial.hack.route.bounce.prompt": {
+        "addresses": [
+          "0x081a6a30"
+        ],
+        "sha256_utf8": "5194a5df97b4d0e34316be4a303cd402ccfc962393f2b585bc863c19a4ee4fb6"
+      },
+      "tutorial.hack.route.connect.prompt": {
+        "addresses": [
+          "0x081a6d70"
+        ],
+        "sha256_utf8": "05b7b2fa60ffdce85ddfe222805624e238d29a5e7de8140a3cfac59aa551292d"
+      },
+      "tutorial.hack.route.disconnect.prompt": {
+        "addresses": [
+          "0x081a6aa4"
+        ],
+        "sha256_utf8": "322296364ccc8a9ae862a982b8fc688ed41f48a48bfdb4f6161be05159b092b2"
+      },
+      "tutorial.hack.route.explain.prompt": {
+        "addresses": [
+          "0x081a6af0"
+        ],
+        "sha256_utf8": "1509c0033eb0a2689fc8af7b6e9f8d055517af6f12a263b9a47a3e1b46429a0c"
+      },
+      "tutorial.hack.route.internal.prompt": {
+        "addresses": [
+          "0x081a6c4c"
+        ],
+        "sha256_utf8": "e1eaffce95345a57e62c51479683ab169adc8cffc2e89d38a964b476aa130deb"
+      },
+      "tutorial.hack.route.internic.prompt": {
+        "addresses": [
+          "0x081a6b78"
+        ],
+        "sha256_utf8": "57406f6bdbd686762b3be18fc53cebbacc2964de88a1ea98f058c834628d537e"
+      },
+      "tutorial.hack.route.map.prompt": {
+        "addresses": [
+          "0x081a6ac8"
+        ],
+        "sha256_utf8": "dbb494279016c49f1e6783d4b4dbe942286545972698e18f69f111738d6f83dc"
+      },
+      "tutorial.hack.route.prepare.prompt": {
+        "addresses": [
+          "0x081a69b0"
+        ],
+        "sha256_utf8": "815f18fd9c75988062ad422412066a8783939633f9aa7a324d7962d6edc70384"
+      },
+      "tutorial.hack.route.public.prompt": {
+        "addresses": [
+          "0x081a6bf0"
+        ],
+        "sha256_utf8": "3afa37bf4dd6b926a2150810d23aac37d7146cb136bbce38c66bf519309abe54"
+      },
+      "tutorial.hack.route.ready.prompt": {
+        "addresses": [
+          "0x081a6d08"
+        ],
+        "sha256_utf8": "7f20923959c385d2587fd1576c8967b72ee4d4a7c7a93a311c9c923641a6616b"
+      },
+      "tutorial.hack.route.target.prompt": {
+        "addresses": [
+          "0x081a6cac"
+        ],
+        "sha256_utf8": "23df350abe183bcb22d87c975b63fd8ef8964aa1d07a620ef4361af3f6b8e988"
+      },
+      "tutorial.hack.software.buy-password.prompt": {
+        "addresses": [
+          "0x081a61d0"
+        ],
+        "sha256_utf8": "5fbc35721e80dcebe8d6a21a9d4631627619a71d4281b7fa4353b0e57363ae1f"
+      },
+      "tutorial.hack.software.disconnect.prompt": {
+        "addresses": [
+          "0x081a5d74"
+        ],
+        "sha256_utf8": "400906217e9e1162c1fe940a4a94757201681ecf59e0363ff80cf8c236872628"
+      },
+      "tutorial.hack.software.internal.prompt": {
+        "addresses": [
+          "0x081a5dd0"
+        ],
+        "sha256_utf8": "2597e6f05fe5ebff59321f9333a2d3c3b344ca8a7c526ba83635bb42be7a93bf"
+      },
+      "tutorial.hack.software.launch-password.prompt": {
+        "addresses": [
+          "0x081a63cc"
+        ],
+        "sha256_utf8": "3877c57e2381c5c0d30e2257f502fd2a47158fafc06f029950929220891d91e7"
+      },
+      "tutorial.hack.software.open-menu.prompt": {
+        "addresses": [
+          "0x081a63a8"
+        ],
+        "sha256_utf8": "0b7b56e54678e3ce10cffc31338ed18a79bddebb4fa29cd86c46466e59344cf4"
+      },
+      "tutorial.hack.software.password-installed.prompt": {
+        "addresses": [
+          "0x081a624c"
+        ],
+        "sha256_utf8": "47b635770ce4c7d5e2459ec08844d6ede6140df9ed28de2c075eb94fed197248"
+      },
+      "tutorial.hack.software.password-running.prompt": {
+        "addresses": [
+          "0x081a6438"
+        ],
+        "sha256_utf8": "110765edc5dc43eabd4d62e7bdccd0ee0a06ac1c015d9bc468b437f74f693c52"
+      },
+      "tutorial.hack.software.password.prompt": {
+        "addresses": [
+          "0x081a6170"
+        ],
+        "sha256_utf8": "7d014f0f288ec5dc4105244f216b0f0bcaf2d36c41d45c263195d72b06dc3600"
+      },
+      "tutorial.hack.software.run-menu.prompt": {
+        "addresses": [
+          "0x081a6334"
+        ],
+        "sha256_utf8": "a3be929464f977dc325d4d90f9d35498f35a7eb1c479bbf1dbe721fe16aede0c"
+      },
+      "tutorial.hack.software.sales.prompt": {
+        "addresses": [
+          "0x081a60f4"
+        ],
+        "sha256_utf8": "b0503499f63078dd4df236af64eb034d614331fc76f4356c3d01bd3bbf594fba"
+      },
+      "tutorial.hack.software.upgrades.prompt": {
+        "addresses": [
+          "0x081a6088"
+        ],
+        "sha256_utf8": "648d0bc82fff98bc0b610727cf2da37a88192e372560d9415138b4d161ce5ebe"
+      },
+      "tutorial.hack.trace.buy.prompt": {
+        "addresses": [
+          "0x081a6848"
+        ],
+        "sha256_utf8": "ac2f5fd1934ae7f2a7e8989183fa7a0e626c2aa0905ce04bf8cbe122d30a6b02"
+      },
+      "tutorial.hack.trace.detected.prompt": {
+        "addresses": [
+          "0x081a6534"
+        ],
+        "sha256_utf8": "594afc1bb56a00aa4bccb1ebb8e930926274f26c2b0c72c8785acbf715cdfbbb"
+      },
+      "tutorial.hack.trace.disconnected.prompt": {
+        "addresses": [
+          "0x081a64e0"
+        ],
+        "sha256_utf8": "cb265aa51b7b56d164f46cd9d5c6bc976711902634546d4b222e9b27fad8e8ac"
+      },
+      "tutorial.hack.trace.launch.prompt": {
+        "addresses": [
+          "0x081a68c0"
+        ],
+        "sha256_utf8": "22a0e94ea356369bd9b69bb8d30610a96a2b52a8a27ebf8e77aab6df8209463b"
+      },
+      "tutorial.hack.trace.running.prompt": {
+        "addresses": [
+          "0x081a6934"
+        ],
+        "sha256_utf8": "0868d54cabefa302500ef0baccbff8cca7d85cc30bccc3548ad62e93e62435d6"
+      },
+      "tutorial.hack.trace.select.prompt": {
+        "addresses": [
+          "0x081a6768"
+        ],
+        "sha256_utf8": "a58774d1dded1c50b5560c22252c6541d94bd58e03ae92436a9a0fd13c775bc3"
+      },
+      "tutorial.hack.trace.shop.prompt": {
+        "addresses": [
+          "0x081a6708"
+        ],
+        "sha256_utf8": "72269219aeaa3a8a8c8a462126b7470d127757ad0455c65fc6608576e409b775"
+      },
+      "tutorial.hack.trace.test-exception.prompt": {
+        "addresses": [
+          "0x081a65a0"
+        ],
+        "sha256_utf8": "3646df8747bedbf0365fee8d19b881bdcc11d4adf15e4ac8971f9211d21f7cb8"
+      },
+      "tutorial.hack.trace.versions.prompt": {
+        "addresses": [
+          "0x081a67e4"
+        ],
+        "sha256_utf8": "22e7e2978920e2ff89e9291105bd28bb344b73ef546972baa88f7f0395175dac"
+      },
+      "tutorial.hack.trace.warning.prompt": {
+        "addresses": [
+          "0x081a6684"
+        ],
+        "sha256_utf8": "f6455e7ab984f1d7210cf4a1269fd34d1b35a37dfc1555acaf32cbfcb3b54408"
+      },
+      "tutorial.hack.welcome.prompt": {
+        "addresses": [
+          "0x081a59a4"
+        ],
+        "sha256_utf8": "08ed2bf1e4866e7f56466c26cc6551bc2824d873b3d5cb1e28e5a468be6774af"
+      }
+    },
+    "origin": "Original Introversion Software text; not re-licensed. Pseudo-localization authored by Hacker Elite.",
+    "compatibility": "v1/v2/v3/v4 requirements retired. Query/export/outcome signatures, fifteen providers and body 7 stay fixed. Tutorial remains transient; no saved chapter bookmark. Chapter 3 and T11d full hack acceptance remain pending."
   }
 }

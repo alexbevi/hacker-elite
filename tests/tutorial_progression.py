@@ -50,15 +50,15 @@ def fixtures(root, base):
         "module-host": start + '; return {advance=function() return 0 end}',
         "module-query": 'host.remote_host(); return {advance=function() return 0 end}',
         "feature": source, "signature": source, "schema": source, "requires": source,
-        "retired-v1": source, "retired-v2": source, "retired-v3": source,
+        "retired-v1": source, "retired-v2": source, "retired-v3": source, "retired-v4": source,
         "sender-input": 'return {advance=function(state,event,pane,map,sender) host.lesson("org.example.flow:sender",sender,true); return state end}',
     })
     for name, script in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.116.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.117.0"}
         if name != "feature":
-            manifest["requires"].append("tutorial-progression-v4")
+            manifest["requires"].append("tutorial-progression-v5")
         if name.startswith("retired-"):
             manifest["requires"][-1] = "tutorial-progression-" + name.removeprefix("retired-")
         if name == "requires":
@@ -84,7 +84,7 @@ def fixtures(root, base):
                "tutorial.desktop.welcome.prompt": message("A\u0301 translated lesson")}
     folder = root / "translation"
     manifest, _ = translation_fixture(folder, "org.example.translation", "org.hackerelite.base", "en", entries, list(entries))
-    manifest["dependencies"]["org.hackerelite.base"] = "0.116.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.117.0"
     write_json(folder / "manifest.json", manifest)
     observation_pack(root / "observations", base)
 

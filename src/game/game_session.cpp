@@ -293,7 +293,7 @@ const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {
 }
 void GameSession::tutorialEvent(TaskHandle handle, TutorialEvent event, TutorialObservation observation) {
     validateTutorialObservation(observation);
-    if (event == TutorialEvent::Tick || static_cast<unsigned>(event) > static_cast<unsigned>(TutorialEvent::Recreate))
+    if (event == TutorialEvent::Tick || static_cast<unsigned>(event) > static_cast<unsigned>(TutorialEvent::SelectHack))
         throw std::invalid_argument("Tutorial intent cannot dispatch Tick or an unknown event");
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<TutorialTask *>(entry->task.get()) : nullptr;

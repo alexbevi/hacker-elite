@@ -4,14 +4,36 @@
 
 namespace HackerElite {
 class GameSession;
-enum class TutorialEvent { Tick, Continue, Skip, SelectDesktop, Recreate };
+enum class TutorialEvent { Tick, Continue, Skip, SelectDesktop, Recreate, SelectHack };
 enum class TutorialPane { None, Hardware, Memory, Status, Finance, Mail, Mission, Other, Composer };
 enum class TutorialMap { Hidden, Compact, Expanded };
 enum class TutorialRemotePage { None, Welcome, UserId, MainMenu, SoftwareSales, FileServer, Other };
 enum class TutorialHint {
-    Body, Hardware, Memory, Status, Finance, Compose, Software, Date, Location,
-    Pause, NormalSpeed, FastSpeed, FastestSpeed, FirstTaskPriority, OpenMap, CloseMap,
-    FirstMail, FirstMission, CloseMission
+    Body,
+    Hardware,
+    Memory,
+    Status,
+    Finance,
+    Compose,
+    Software,
+    Date,
+    Location,
+    Pause,
+    NormalSpeed,
+    FastSpeed,
+    FastestSpeed,
+    FirstTaskPriority,
+    OpenMap,
+    CloseMap,
+    FirstMail,
+    FirstMission,
+    CloseMission,
+    Disconnect,
+    WelcomeContinue,
+    ThirdTaskIncrease,
+    MissionReply,
+    AttachFile,
+    SendMail
 };
 inline constexpr std::size_t maxTutorialHints = 8;
 struct TutorialObservation {

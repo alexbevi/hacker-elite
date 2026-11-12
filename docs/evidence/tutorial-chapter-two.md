@@ -179,3 +179,64 @@ actual welcome/UserID/menu/files, Software, first/hidden duplicate copiers,
 unpublished/committed Memory placement and owned attachment/Send. The original
 default run remains separate. Exact results and remaining limits are recorded
 in PROGRESS.md; this observer is not chapter-two or L3 acceptance.
+
+## T11c progression and daemon
+
+Base 0.117.0/runtime v117 add tutorial-progression-v5. Fresh exact-program
+RunTutorial2 0x080e03d0, MenuButtonClick 0x080e2de0 and Tick 0x080e2000 reads
+retain the identity and saved revision above. EclRemoveButton 0x081790e0 checks
+and removes a control's super-highlight before removal. This confirms that later
+mission narration must not reattach Send attention after the composer closes.
+No Ghidra annotations, original bytes or native execution are changed.
+
+The same selected Lua module now owns chapters 1 and 2. Its private token packs
+chapter, cursor, Next eligibility and latch; C++ still treats it as opaque.
+The 74 narrated entries plus menu return preserve the ledger's writes and
+predicates. The already-disconnected entry accepts a new token without emitting
+a lesson, preserving caption/reveal/Next state. Wrong-site text stores logical
+cursor 3; route-size-one entries 46/47/48 re-enter 43. Each eligible Tick performs
+one transition; a redirect does not advance the destination again.
+
+Snapshot queries supply exact file titles/versions and registry order. Lua scans
+all matching versions for the tracker minimum, chooses the first copier for
+phase checks, and accepts any currently selected copier for pickup. Committed
+possession and live attachment title remain separate predicates. Neither a
+completed download nor an unrelated attachment satisfies those gates. Closing
+the composer alone can reach the native completion narrative, with no delivery,
+mission removal, payment or RNG change. T10's selected rules retain that authority.
+The existing positive-version file/storage limit still excludes negative-version
+fixtures, despite retaining the native exception in Lua's comparison.
+
+C++ maps both chapter-two menu labels to SelectHack/select-hack. Both chapter
+choices are available without an earlier-chapter prerequisite. Skip returns to
+the common menu; recreation/reload starts chapter 1. Chapter 3 keeps explicit
+unavailable feedback. TutorialDaemon owns the ledger's 23 short-duration entries
+across both chapters; other lessons retain 3000 ms. It also binds disconnect,
+current-host welcome continuation, third-row increase, Mission Reply, attachment
+picker and Send hints to live weak registrations. The third-row lookup is literal
+svb_increase 2, not title-based copier selection. No UI Lua host is added.
+
+The 75 new tutorial.hack.*.prompt catalog entries match the recorded English
+bytes/hashes and ELF addresses; en-xa text is authored separately. The existing
+tutorial.ui.unavailable key now names chapter 3 only. Pack provenance records the
+catalog mapping. v1/v2/v3/v4 declarations retire, exact base pins advance, and the
+Finance replacement accepts both selection intents through v5. Fourteen read
+queries, advance/outcome signatures, fifteen providers and body 7 stay unchanged.
+
+Headless English/en-xa runs exercise all gates through the real selected rule and
+snapshot owners. Authored world/page inputs and installed task facts drive the
+policy; real copier payloads with synthetic active presentations exercise the
+first-versus-later phase and any-selected-copier distinctions. Negative checks
+cover wrong-site retries, all three route reset entries, inherited Next while
+connected, insufficient/duplicate higher tracker versions, missing committed
+Data and wrong attachments. Completion narration leaves the real mission,
+messages, account and RNG unchanged. Explicit save/restore drops chapter/task
+state and preserves stored files. These fixtures do not perform an actual hack.
+
+The replay driver checks both chapter-two menu labels, complete English/en-xa
+welcome reveal, Skip/menu cleanup and chapter-three feedback. The existing
+default/custom chapter-one and transient restore checks remain. Static timing
+and catalog checks compare the ledger/ELF with the implemented mapping. Exact
+build/sanitizer/installed checks and their limits are in PROGRESS.md.
+T11c does not close T11d's real purchase/direct-failure/bounced-success/copy/Send
+walkthrough, T5b's physical/listening/missing-row report, L3/L4/M14 or either plan.

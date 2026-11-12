@@ -16,11 +16,21 @@ constexpr std::array<std::string_view, 3> maps{"hidden", "compact", "expanded"};
 constexpr std::array<std::string_view, 7> pages{"none",           "welcome",     "user-id", "main-menu",
                                                 "software-sales", "file-server", "other"};
 constexpr std::array<std::string_view, 4> copierPhases{"source", "downloading", "destination", "stored"};
-constexpr std::array<std::string_view, 5> events{"tick", "continue", "skip", "select-desktop", "recreate"};
-constexpr std::array<std::string_view, 19> hints{
-    "tutorial-body", "hardware", "memory", "status", "finance", "compose", "software", "date", "location",
-    "pause", "normal-speed", "fast-speed", "fastest-speed", "first-task-priority", "open-map", "close-map",
-    "first-mail", "first-mission", "close-mission"};
+constexpr std::array<std::string_view, 6> events{"tick",           "continue", "skip",
+                                                 "select-desktop", "recreate", "select-hack"};
+constexpr std::array<std::string_view, 25> hints{"tutorial-body",    "hardware",
+                                                 "memory",           "status",
+                                                 "finance",          "compose",
+                                                 "software",         "date",
+                                                 "location",         "pause",
+                                                 "normal-speed",     "fast-speed",
+                                                 "fastest-speed",    "first-task-priority",
+                                                 "open-map",         "close-map",
+                                                 "first-mail",       "first-mission",
+                                                 "close-mission",    "disconnect",
+                                                 "welcome-continue", "third-task-increase",
+                                                 "mission-reply",    "attach-file",
+                                                 "send-mail"};
 template <class E, std::size_t N> std::string_view name(E value, const std::array<std::string_view, N> &names) {
     const auto index = static_cast<std::size_t>(value);
     if (index >= N)
@@ -117,10 +127,10 @@ TutorialProgression::TutorialProgression(const ContentSet &content, const GameSe
     const auto operation = selected.declaration.exports.find("advance");
     const std::vector signature{ScriptKind::Integer, ScriptKind::String, ScriptKind::String,
                                 ScriptKind::String, ScriptKind::String, ScriptKind::String};
-    if (!selected.requirements.contains("tutorial-progression-v4") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains("tutorial-progression-v5") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 1 || operation == selected.declaration.exports.end() ||
         operation->second.arguments != signature || operation->second.result != ScriptKind::Integer)
-        throw std::runtime_error("Tutorial requires tutorial-progression-v4 and "
+        throw std::runtime_error("Tutorial requires tutorial-progression-v5 and "
                                  "advance(integer,string,string,string,string,string) -> integer");
     std::vector<ScriptHostFunction> hosts;
     const auto query = [&](std::string key, std::vector<ScriptKind> arguments, ScriptKind result, auto read) {

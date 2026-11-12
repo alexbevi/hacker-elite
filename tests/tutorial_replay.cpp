@@ -595,10 +595,25 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part1button 1 1"),
                     "Chapter one did not finish at the real menu");
             afterTour = std::max(afterTour, now + 10);
-            pointer(desktop, "tutorial_part2button 2 1", now + 2);
+            pointer(desktop, "tutorial_part3button 3 1", now + 2);
             require(desktop.messages().visible() && !session.tutorial(handle)->lesson,
                     "Unsupported chapter changed rule state or silently succeeded");
             desktop.messages().close();
+            for (const auto control : {"tutorial_part2button 2 1", "tutorial_part2 2 1"}) {
+                pointer(desktop, control, now += 3);
+                require(!desktop.messages().visible() && session.tutorial(handle)->lesson &&
+                            session.tutorial(handle)->lesson->id.ends_with("hack.welcome") &&
+                            !desktop.buttons().get("tutorial_part2button 2 1"),
+                        "Chapter-two menu choice did not start the selected rule");
+                desktop.update(now += 3000);
+                require(desktop.buttons().get("tutorial_text 1")->caption ==
+                            session.tutorial(handle)->lesson->narrative.message.text,
+                        "Chapter-two welcome did not finish its C++ caption reveal");
+                pointer(desktop, "tutorial_skip 1", now += 3);
+                require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part2button 2 1"),
+                        "Chapter-two Skip did not return to the shared menu");
+            }
+            afterTour = std::max(afterTour, now + 10);
         }
         pointer(desktop, "tutorial_part1button 1 1", afterTour);
         require(session.tutorial(handle)->lesson.has_value(), "Chapter One did not restart");
