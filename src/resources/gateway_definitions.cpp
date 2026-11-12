@@ -49,7 +49,12 @@ public:
         return token;
     }
 
-    bool empty() const { return _text.find_first_not_of(whitespace) == std::string_view::npos; }
+    std::string_view remainder() const {
+        const auto start = _text.find_first_not_of(whitespace);
+        return start == std::string_view::npos ? std::string_view{} : _text.substr(start);
+    }
+
+    bool empty() const { return remainder().empty(); }
 
 private:
     std::string_view _text;
@@ -165,7 +170,12 @@ void GatewayDefinitions::load(std::span<const std::uint8_t> bytes) {
         if (fields[1] > 64 || fields[2] > 1024 || fields[4] > 64 || fields[5] < 1 || fields[6] < 1 || fields[7] < 1 ||
             fields[6] > 4096 || fields[7] > 4096)
             reader.fail("invalid slot count, bandwidth or dimensions");
-        // Cost, upgrade capacity and the rest of this description line are not presented yet.
+        const auto description = values.remainder();
+        if (description.size() > 255)
+            reader.fail("gateway description exceeds 255 bytes");
+        entry.description = description;
+        entry.cost = fields[0];
+        entry.maxUpgrades = fields[3];
         entry.bandwidth = fields[5];
         entry.width = fields[6];
         entry.height = fields[7];

@@ -1428,3 +1428,16 @@ The standalone parser currently omits cost, upgrade capacity and descriptions.
 No ScummVM implementation is imported or changed by this documentation slice.
 T12a3b/c will implement the missing data/rules and C++ page separately; runtime,
 provider count and body remain unchanged here.
+
+### T12a3b1 retained gateway metadata, 2026-11-12
+
+The existing standalone resource adapter now retains cost, upgrade capacity and
+raw legacy description bytes. Fresh native loader recovery confirms field order
+and the description buffer; same-line/unsigned parsing remains the documented
+stricter dialect. The probe reports numeric fields and hexadecimal bytes without
+applying game content or pricing decisions. No additional ScummVM code or retail
+files are imported. Existing GPL notices remain. See
+[the metadata mapping](evidence/gateway-catalogue.md#t12a3b1-retained-resource-metadata).
+Selected rules/catalogs and the C++ page remain T12a3b2/c. Runtime v118, base
+0.119.0, sixteen providers and body 8 stay unchanged; the original checkout is
+read-only and unchanged.

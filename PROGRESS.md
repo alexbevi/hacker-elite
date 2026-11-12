@@ -14384,3 +14384,43 @@ catalogue/quote rules**, then T12a3c's C++ view and chapter-three progression/T1
 No production code, dependency, Lua API/provider, runtime v118, base 0.119.0,
 sixteen-provider selection, body 8 or gameplay identity changes here. Actual
 exchange/dynamic discovery, T5b, L3/L4/M14 and both full plans remain open.
+
+## T12a3b1 retained gateway metadata, 2026-11-12
+
+GatewayDefinition now retains cost, upgrade capacity and raw legacy descriptions.
+The asset probe exposes cost/max_upgrades and description_hex, preserving source
+order, padded identities, image indices and resource precedence. Description
+parsing keeps internal/trailing bytes after leading ASCII whitespace, accepts
+empty same-line text and rejects more than 255 bytes before copying. Failed
+reloads retain the complete preceding catalogue and borrowed entries.
+
+Fresh read-only LoadGatewayDefinition recovery confirms field order and native
+buffer capacity. Existing unsigned/same-line restrictions remain explicit. The
+parser does not apply the VIRTUANET correction, sort usable definitions or compute
+quotes. Those game/content decisions remain selected Lua/catalog work in T12a3b2.
+No additional source code or retail files are imported. Base 0.119.0, runtime
+v118, sixteen providers, body 8 and gameplay identity are unchanged.
+
+Checks on Intel macOS:
+
+- Full Dev build and install pass with CMake 3.28.4; out/dev is updated.
+- Six focused CTests pass in 26.49 s: gateway-definitions-contract/probe,
+  hardware-contract, gateway-layout-contract, resources-probe/lifecycle.
+  Command: ctest --test-dir build/dev --output-on-failure --parallel 2
+  -R '^(gateway-definitions-(contract|probe)|hardware-contract|gateway-layout-contract|resources-probe|resources-lifecycle)$'.
+- The parser/probe pair passes ASAN/UBSAN in 3.67 s with leak detection disabled,
+  UBSAN halt_on_error=1:print_stacktrace=1. Synthetic checks cover raw high-bit
+  bytes, whitespace, empty/maximum/oversized descriptions, numeric bounds,
+  declaration/image order, failed replacement and malformed resource precedence.
+- Installed --gateways probes match all ten ledger entries in both retail
+  resource layouts, including numeric metadata and uncorrected VIRTUANET bytes.
+  These are macOS data checks, not Windows/Linux OS or visual/gameplay parity.
+- Python syntax/Ruff 0.14.4, changed C++ formatting with clang-format 21.1.8,
+  added documentation links and whitespace checks pass. Complete/staged diffs
+  reviewed. Original source HEAD/status and 153 guarded files, sixteen retail
+  archives and the reference ELF remain unchanged.
+
+T12a3b1 is complete locally. Next is **T12a3b2: selected catalogue/quote and
+localized text contracts**, then the C++ page and chapter-three progression/T13.
+Actual exchange/dynamic definitions, T5b physical/listening and the unreproduced
+missing-row report, L3/L4/M14 and both full plans stay open.

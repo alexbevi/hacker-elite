@@ -106,15 +106,16 @@ must not be silently advertised as implemented by the base-table view.
 
 ## Standalone slices and limits
 
-GatewayDefinitions currently discards cost, upgrade capacity and description.
-Retain these before implementing a catalogue. Its existing stricter numeric,
+At recovery, GatewayDefinitions discarded cost, upgrade capacity and description.
+T12a3b1 below now retains them. Its existing stricter numeric,
 allocation and legacy-name constraints are documented in
 [the parser evidence](gateway-definitions.md); native admission/sorting is a
-separate contract. Both installed parser reports match the recovered names,
+separate contract. Both recovery-time installed reports match the recovered names,
 image indices, slot counts, bandwidth and dimensions, but expose none of the
 discarded fields.
 
-- **T12a3b:** retain metadata and define selected catalogue/quote rules through
+- **T12a3b1:** retain raw resource metadata and expose it through the probe below.
+- **T12a3b2:** define selected catalogue/quote rules through
   ContentSet::activate. Keep stable resource identity separate from localized
   names/descriptions. Define the catalogue/string contract before enabling it,
   including the native description correction, unknown/custom definitions and
@@ -133,7 +134,37 @@ recovered BuyConfirmClick 0x0808d750 changes balance, schedules an event after
 cancellation, completion/equipment transfer and reconnect behavior are outside
 this slice. Return-to-menu and catalogue viewing do not require them.
 
-This documentation/data checkpoint changes no production code, Lua API, runtime,
-provider, catalog or save field. Static control flow, assembly, vtable/global
+T12a3a changed no production code, Lua API, runtime, provider, catalog or save
+field. Static control flow, assembly, vtable/global
 reads and resource byte/probe comparisons do not establish native runtime,
 raster/audio, physical input or other-platform parity. Both full plans stay open.
+
+## T12a3b1 retained resource metadata
+
+GatewayDefinition now owns cost, maxUpgrades and the raw legacy description.
+Fresh LoadGatewayDefinition recovery confirms the eight integer fields and
+256-byte description buffer under the same reference revision, unsaved false.
+The standalone parser retains its stricter same-line/unsigned dialect: it takes
+the numeric line's remainder after leading ASCII whitespace, retains internal
+and trailing bytes and permits an empty description without consuming slot data.
+More than 255 bytes reject rather than truncate or partially replace the catalogue.
+Cost/upgrade capacity retain the existing 0..999999999 bounds.
+
+Resource precedence, declaration order, exact names, source image indices and
+coordinate semantics are unchanged. This mechanism does not apply the VIRTUANET
+rewrite, admit/sort usable definitions or calculate quotes. Those decisions and
+their localized text contract remain selected-rule work in T12a3b2. C++ owns byte
+validation; base Lua/catalogs will own game content and price policy.
+
+The public --gateways probe adds cost, max_upgrades and description_hex. Both
+legacy byte fields are hex so non-UTF-8 input cannot corrupt JSON output. It
+prepares the whole report before printing; rejected input has no partial report.
+Synthetic checks cover high-bit bytes, whitespace, empty/bounded/oversized
+descriptions, numeric bounds, retained old entries and both dataset precedences.
+Retail checks compare all ten entries against the committed ledger, including
+the uncorrected VIRTUANET description. Exact commands/results and limitations
+are recorded in [PROGRESS.md](../../PROGRESS.md).
+
+No original implementation or retail files are imported. No new dependency,
+Lua API/host, provider, catalog entry, saved field or gameplay identity is added.
+The catalogue view, actual exchange and dynamic definition discovery stay pending.

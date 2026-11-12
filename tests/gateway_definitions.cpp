@@ -39,7 +39,7 @@ void load(GatewayDefinitions &catalog, std::string_view text) {
     catalog.load(std::span(reinterpret_cast<const std::uint8_t *>(text.data()), text.size()));
 }
 
-std::string one(std::string_view fields = "0 0 0 0 0 1 200 200 ignored description") {
+std::string one(std::string_view fields = "0 0 0 0 0 1 200 200 Raw description") {
     return "Columns\nnumgateways 1\nEmpty slots  \n" + std::string(fields) + "\nmodem 32767 0\npower 0 32767\n";
 }
 
@@ -47,12 +47,14 @@ void preservedFormat() {
     GatewayDefinitions catalog;
     load(catalog, "Columns\r\nnumgateways 2\r\n\r\nGateway ALPHA       \r\n15000 1 4 0 0 1 200 200 Description\r\n"
                   "cpu 86 80\r\nmem 33 142 57 142\r\n81 142 105 142\r\nmodem 137 49\r\npower 15 28\r\n\r\n"
-                  "Other\r\n1 0 0 0 1 2 300 230 Description\r\nsec 10 20\r\nmodem 1 2\r\npower 3 4\r\n");
+                  "Other\r\n1 0 0 7 1 2 300 230 \tOther  description  \t\r\nsec 10 20\r\nmodem 1 2\r\npower 3 4\r\n");
     const auto *first = catalog.find("Gateway ALPHA       ");
     require(first && catalog.entries().size() == 2, "missing ordered entries");
     require(!catalog.find("Gateway ALPHA") && !catalog.find("gateway ALPHA       "), "lookup trimmed or folded name");
     require(first->imageIndex == 0 && first->width == 200 && first->height == 200 && first->bandwidth == 1,
             "incorrect first metadata");
+    require(first->cost == 15000 && first->maxUpgrades == 0 && first->description == "Description",
+            "first catalogue metadata lost");
     require(first->cpus == std::vector<GatewayPoint>{{86, 80}} &&
                 first->memory == std::vector<GatewayPoint>{{33, 142}, {57, 142}, {81, 142}, {105, 142}} &&
                 first->security.empty() && first->modem == GatewayPoint{137, 49} &&
@@ -62,6 +64,8 @@ void preservedFormat() {
     require(second && second->imageIndex == 1 && second->cpus.empty() && second->memory.empty() &&
                 second->security == std::vector<GatewayPoint>{{10, 20}} && second->bandwidth == 2,
             "zero groups or image order lost");
+    require(second->cost == 1 && second->maxUpgrades == 7 && second->description == "Other  description  \t",
+            "description bytes or declaration order changed");
 
     auto text = one();
     for (auto &c : text)
@@ -75,6 +79,12 @@ void preservedFormat() {
     text.replace(text.find("Empty slots  "), 13, std::string("Legacy ") + char(0xe9) + "  ");
     load(catalog, text);
     require(catalog.find(std::string("Legacy ") + char(0xe9) + "  "), "legacy bytes transcoded");
+    const std::string description = std::string("Legacy ") + char(0xe9) + "  \t";
+    load(catalog, one("9 0 0 12 0 1 200 200 \t" + description));
+    require(catalog.entries().front().description == description, "legacy description bytes transcoded or trimmed");
+    load(catalog, one("0 0 0 0 0 1 200 200 \t"));
+    require(catalog.entries().front().description.empty() && catalog.entries().front().power == GatewayPoint{0, 32767},
+            "empty description consumed a slot line");
 }
 
 void acceptedBounds() {
@@ -87,7 +97,8 @@ void acceptedBounds() {
     require(catalog.entries().size() == 128 && catalog.entries().back().imageIndex == 127 &&
                 catalog.entries().back().bandwidth == 999999999,
             "catalog or number bound rejected");
-    text = "Columns\nnumgateways 1\n" + std::string(127, 'n') + "\n0 64 1024 0 64 1 4096 4096\n";
+    text = "Columns\nnumgateways 1\n" + std::string(127, 'n') + "\n999999999 64 1024 999999999 64 1 4096 4096 " +
+           std::string(255, 'd') + "\n";
     const auto group = [&](std::string_view label, int count) {
         text += label;
         for (int i = 0; i < count; ++i)
@@ -103,6 +114,8 @@ void acceptedBounds() {
     require(entry.name.size() == 127 && entry.cpus.size() == 64 && entry.memory.size() == 1024 &&
                 entry.security.size() == 64 && entry.memory.back() == GatewayPoint{32767, 32767},
             "name or slot bound rejected");
+    require(entry.cost == 999999999 && entry.maxUpgrades == 999999999 && entry.description == std::string(255, 'd'),
+            "catalogue metadata bound rejected");
 }
 
 void failedReloads() {
@@ -116,7 +129,8 @@ void failedReloads() {
         } catch (const std::runtime_error &error) {
             require(std::string_view(error.what()).starts_with("Gateway definitions:"), "unexpected parser error");
         }
-        require(catalog.entries().size() == 1 && catalog.find("Empty slots  ") == old && old->bandwidth == 1,
+        require(catalog.entries().size() == 1 && catalog.find("Empty slots  ") == old && old->bandwidth == 1 &&
+                    old->description == "Raw description" && old->cost == 0 && old->maxUpgrades == 0,
                 "failed reload replaced or invalidated catalog");
     };
     for (const auto count : {"0", "129", "-1", "1 extra", "1000000000", "+1"})
@@ -132,6 +146,9 @@ void failedReloads() {
     reject("");
     reject("numgateways 1\n");
     reject("Columns\nnumgateways 1\n" + std::string(128, 'n') + "\n0 0 0 0 0 1 200 200\nmodem 1 2\npower 3 4");
+    reject(one("0 0 0 0 0 1 200 200 " + std::string(256, 'd')));
+    reject(one("1000000000 0 0 0 0 1 200 200"));
+    reject(one("0 0 0 1000000000 0 1 200 200"));
     auto duplicate = one();
     duplicate.replace(duplicate.find("numgateways 1"), 13, "numgateways 2");
     duplicate += one().substr(one().find("Empty slots"));

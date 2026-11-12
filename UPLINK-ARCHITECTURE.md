@@ -8317,9 +8317,13 @@ gateway quotes. Assembly proves no intermediate binary32 store despite the
 decompiler cast. World admission sorts valid definitions by cost/name, preserving
 their source image identity; loading corrects the VIRTUANET anonymity claim.
 
-Both retail layouts contain the same ten-definition table; the existing resource
-parser discards cost, upgrade capacity and description. T12a3b must retain them
-and define selected catalogue/quote/text contracts, then T12a3c adds the C++ view.
+Both retail layouts contain the same ten-definition table. T12a3b1 now retains
+cost, upgrade capacity and raw description bytes in the resource parser/probe,
+without applying the native semantic rewrite or reordering source image indices.
+The same-line description allows up to 255 bytes after leading ASCII whitespace;
+larger input rejects atomically. Existing unsigned numeric/parser restrictions
+remain deliberate differences from native. T12a3b2 must define selected
+catalogue/quote/text contracts, then T12a3c adds the C++ view.
 Native purchase/event completion and dynamic definition discovery remain separate
-unsupported work. The recovery/metadata ledger changes no production behavior,
-runtime v118, base 0.119.0, sixteen providers or body 8.
+unsupported work. Recovery/resource retention add no Lua API, provider, catalog
+or saved field; runtime v118, base 0.119.0, sixteen providers and body 8 remain.

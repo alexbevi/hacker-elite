@@ -39,6 +39,9 @@ struct GatewayPoint {
 struct GatewayDefinition {
     // Exact legacy bytes, including padding. This is a resource key, not localized text.
     std::string name;
+    // Raw legacy description, before any selected content correction or localization.
+    std::string description;
+    int cost = 0, maxUpgrades = 0;
     int bandwidth = 0, width = 0, height = 0;
     std::vector<GatewayPoint> cpus, memory, security;
     GatewayPoint modem, power;

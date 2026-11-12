@@ -657,13 +657,15 @@ out/dev/bin/hacker-elite-probe --gateways /path/to/data.dat data/gatewaydefs.txt
 ```
 
 The dataset form uses the normal loose-file/archive precedence. Output is an
-ordered JSON array with `name_hex`, `image_index`, `bandwidth`, `width`, `height`,
-CPU/memory/security slot arrays and modem/power coordinates. Names use hex to
-preserve padding and legacy bytes without claiming UTF-8. Failed parsing produces
-an error and no partial report. Desktop loads this catalog on first hardware
-inspection. Dynamic definitions and hardware purchases remain
-later work. Run the
-synthetic checks with
+ordered JSON array with `name_hex`, `description_hex`, `cost`, `max_upgrades`,
+`image_index`, `bandwidth`, `width`, `height`, CPU/memory/security slot arrays and
+modem/power coordinates. Names and raw descriptions use hex to preserve legacy
+bytes without claiming UTF-8. Descriptions retain internal/trailing whitespace
+and allow at most 255 bytes after leading whitespace. The probe preserves source
+order and reports raw data before any selected rule's sorting, pricing or text
+correction. Failed parsing produces an error and no partial report. Desktop loads
+this catalog on first hardware inspection. Dynamic definitions and hardware
+purchases remain later work. Run the synthetic checks with
 `ctest --preset dev --output-on-failure -R '^gateway-definitions-(contract|probe)$'`.
 See [the catalog evidence](docs/evidence/gateway-definitions.md) for supported
 format and limits.

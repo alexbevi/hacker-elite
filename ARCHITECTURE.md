@@ -1427,8 +1427,9 @@ supplies the diagram index. Values own their slot vectors and retain bandwidth,
 width and height. Parsing preserves the source adapter's limits and same-line
 coordinate pairs, with continuation between pairs. Input also has the shared
 64 MiB resource limit and rejects embedded NUL bytes. LF, CRLF and CR lines work.
-Cost, upgrade capacity and the remaining description line are consumed without
-presentation. Dynamic gateway files and signed metadata remain unsupported.
+Cost, upgrade capacity and the remaining description line were initially consumed
+without presentation. [T12a3b1](#gateway-catalogue-recovery) now retains them.
+Dynamic gateway files and signed metadata remain unsupported.
 
 The existing asset probe adds `--gateways` JSON output with hexadecimal legacy
 names. Its JSON dependency stays in the executable; the resource library has no
@@ -5714,22 +5715,31 @@ needed. Chapter-three observations/progression and the remaining plans stay open
 ## Gateway catalogue recovery
 
 T12a3a [recovers the catalogue](docs/evidence/gateway-catalogue.md) and its
-[ten-definition metadata](docs/evidence/gateway-catalogue.json). The current
-resource parser discards cost, upgrade capacity and descriptions; these must be
-retained before a view can show native data. Keep padded legacy names and source
-image indices as identities. Native world admission checks usable capacity, then
-sorts by cost/name; sorted rows must not change image identity.
+[ten-definition metadata](docs/evidence/gateway-catalogue.json). T12a3b1 now retains
+cost, upgrade capacity and raw legacy descriptions in GatewayDefinition. The
+description is the remainder of the numeric line after leading ASCII whitespace,
+with internal/trailing bytes preserved. It may be empty; it never consumes a slot
+line. Inputs above the native buffer's 255-byte capacity reject the whole reload,
+preserving old entries and borrowed pointers. Existing unsigned numeric bounds
+and resource precedence remain unchanged.
+
+The probe exposes cost/max_upgrades and description_hex alongside existing fields.
+It does not rewrite descriptions, sort definitions or compute quotes. Padded
+legacy names and source image indices remain identities. Native world admission
+checks usable capacity, then sorts by cost/name; sorted rows must not change image
+identity. Selected catalogue rules remain T12a3b2.
 
 The selected base catalogue rule will own availability, ordering and trade-in
 quotes. C++ owns parsing, definition integrity, current access, stable lookups and
 the view's rows/scrolling/selection/reveal. Native price is new cost minus a
 truncated three-quarter credit, with no intermediate binary32 store. Names and
 descriptions need an explicit string-table mapping, including the native VIRTUANET
-description correction. Define/version that authoring contract in T12a3b rather
+description correction. Define/version that authoring contract in T12a3b2 rather
 than putting semantic text rewrites or a second price policy into C++.
 
 T12a3c will implement the actual C++ page after that data foundation. Current
 gateway selection, process-transient scroll state, unaffordable selection,
 negative quotes and stale/failure behavior must remain explicit. Actual exchange
-and dynamic definition discovery are still unsupported. This recovery adds no
-dependency, runtime, provider or saved field.
+and dynamic definition discovery are still unsupported. Recovery and metadata
+retention add no dependency, Lua API, runtime, provider, catalog or saved field.
+Base 0.119.0/runtime v118 and body 8 remain.

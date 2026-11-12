@@ -1,8 +1,10 @@
 # Gateway definition catalog
 
-M12a1a supplies the retail metadata needed by hardware inspection. The standalone
-Desktop does not load or consume it yet. [Source comparison](../source-revisions/2026-11-06-gateway-definitions.json)
-records the unchanged bounded parser, tests and consulted resource/hardware inputs.
+M12a1a supplies the retail metadata needed by hardware inspection; M12a1b later
+connects Desktop. [Source comparison](../source-revisions/2026-11-06-gateway-definitions.json)
+records the initial bounded parser, tests and consulted resource/hardware inputs.
+T12a3b1 extends it with cost, upgrade capacity and raw descriptions for the
+[gateway catalogue](gateway-catalogue.md#t12a3b1-retained-resource-metadata).
 
 ## Native identity and reachable contract
 
@@ -49,8 +51,13 @@ The adapted source format has these intentional restrictions:
   captions or translatable strings.
 - All eight numeric fields use 1..9 ASCII decimal digits, without signs. CPU and
   security counts are at most 64; memory count at most 1024. Bandwidth is positive;
-  width/height are 1..4096. Cost/upgrade capacity are validated but not retained.
-  Remaining tokens on that numeric line are ignored description bytes.
+  width/height are 1..4096. Cost and upgrade capacity are retained as validated.
+- The description is the remainder of that same numeric line after leading ASCII
+  whitespace. Internal/trailing bytes are preserved, without UTF-8 conversion or
+  semantic correction. Empty descriptions are accepted without consuming the
+  following slot line. More than 255 description bytes reject, matching the
+  native buffer capacity without truncating. Cross-line description input remains
+  outside this stricter parser dialect, unlike native std::ws followed by getline.
 - Nonempty slot groups require exact labels cpu, mem and sec in that order.
   Zero-count groups consume no label. Modem and power each require one pair.
   Coordinates are 0..32767. Continuation is allowed between complete pairs;
@@ -62,9 +69,10 @@ The adapted source format has these intentional restrictions:
 
 The asset probe adds `--gateways ARCHIVE MEMBER` and
 `--gateways --dataset windows-linux|macos DIRECTORY`. The latter calls the real
-resource-loading overload. JSON reports ordered metadata/coordinates and `name_hex`
-to preserve every legacy name byte. It prepares the whole report before output;
-malformed input produces an error with no partial catalog or archive fallback.
+resource-loading overload. JSON reports ordered metadata/coordinates, cost and
+max_upgrades. `name_hex` and `description_hex` preserve legacy bytes. It prepares
+the whole report before output; malformed input produces an error with no partial
+catalog or archive fallback.
 The probe reuses pinned nlohmann-json; the resource library gains no dependency.
 
 No pack behavior, script host, string ID, session field or persistent schema is

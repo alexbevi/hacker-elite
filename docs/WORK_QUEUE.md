@@ -69,8 +69,9 @@ the goal remains active.
    timing/input and rollback checks. T12a2c's checked receipts also pass, including
    selected sender/routing, retained drafts, notification rollback and localized
    saved MailReader rendering. Help is complete locally. T12a3a now recovers the
-   gateway catalogue and identifies discarded cost/description data. Next is
-   T12a3b's retained metadata/selected rules, then T12a3c's C++ page.
+   gateway catalogue and identifies discarded cost/description data. T12a3b1 now
+   retains the raw metadata and reports it through the probe. Next is T12a3b2's
+   selected catalogue/quote/text contract, then T12a3c's C++ page.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -128,8 +129,8 @@ T12a1a recovers the native company board and its missing standalone state.
 T12a1b's selected offer data/visibility and body-8 bank are complete locally.
 T12a1c's C++ page/session binding and T12a2a/b/c's Help recovery, C++ tree and checked
 receipts are complete locally. The gateway catalogue follows before chapter-three
-progression. T12a3a recovers missing catalogue metadata and splits data/rules from
-the C++ page in T12a3b/c. Narration still cannot
+progression. T12a3a recovers missing catalogue metadata; T12a3b1 retains it. Selected
+rules in T12a3b2 precede the C++ page in T12a3c. Narration still cannot
 award a mission.
 The computer-only API still rejects pending mail; it cannot consume
 the shared cursor while omitting recipients.

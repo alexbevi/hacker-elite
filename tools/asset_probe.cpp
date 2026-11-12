@@ -13,18 +13,23 @@
 #include <iomanip>
 #include <iostream>
 #include <string>
+#include <string_view>
 
 namespace {
+
+std::string legacyHex(std::string_view bytes) {
+    std::string result;
+    constexpr char hex[] = "0123456789abcdef";
+    for (const unsigned char c : bytes) {
+        result += hex[c >> 4];
+        result += hex[c & 15];
+    }
+    return result;
+}
 
 nlohmann::json gatewayReport(const HackerElite::GatewayDefinitions &definitions) {
     auto report = nlohmann::json::array();
     for (const auto &entry : definitions.entries()) {
-        std::string nameHex;
-        constexpr char hex[] = "0123456789abcdef";
-        for (const unsigned char c : entry.name) {
-            nameHex += hex[c >> 4];
-            nameHex += hex[c & 15];
-        }
         const auto point = [](const HackerElite::GatewayPoint &p) { return nlohmann::json::array({p.x, p.y}); };
         const auto slots = [&](const std::vector<HackerElite::GatewayPoint> &points) {
             auto result = nlohmann::json::array();
@@ -32,10 +37,19 @@ nlohmann::json gatewayReport(const HackerElite::GatewayDefinitions &definitions)
                 result.push_back(point(p));
             return result;
         };
-        report.push_back({{"name_hex", nameHex}, {"image_index", entry.imageIndex}, {"bandwidth", entry.bandwidth},
-                          {"width", entry.width}, {"height", entry.height}, {"cpu", slots(entry.cpus)},
-                          {"memory", slots(entry.memory)}, {"security", slots(entry.security)},
-                          {"modem", point(entry.modem)}, {"power", point(entry.power)}});
+        report.push_back({{"name_hex", legacyHex(entry.name)},
+                          {"description_hex", legacyHex(entry.description)},
+                          {"cost", entry.cost},
+                          {"max_upgrades", entry.maxUpgrades},
+                          {"image_index", entry.imageIndex},
+                          {"bandwidth", entry.bandwidth},
+                          {"width", entry.width},
+                          {"height", entry.height},
+                          {"cpu", slots(entry.cpus)},
+                          {"memory", slots(entry.memory)},
+                          {"security", slots(entry.security)},
+                          {"modem", point(entry.modem)},
+                          {"power", point(entry.power)}});
     }
     return report;
 }

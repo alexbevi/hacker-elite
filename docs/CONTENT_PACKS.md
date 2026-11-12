@@ -8390,9 +8390,16 @@ state field or compatibility conversion is needed. See
 
 T12a3a's [native contract](evidence/gateway-catalogue.md) and
 [resource ledger](evidence/gateway-catalogue.json) establish the page, ordered
-definitions, current-gateway lookup, price and description behavior. T12a3b must
-retain the currently discarded resource metadata and define a selected catalogue/
-quote API. The proposed org.hackerelite.base:gateway.catalogue target is not yet
+definitions, current-gateway lookup, price and description behavior. T12a3b1 now
+retains costs, upgrade capacities and raw legacy descriptions in the C++ resource
+catalogue/probe. It preserves source order, resource precedence and image indices;
+it performs no semantic description correction, quote or catalogue admission.
+The same-line description is bounded to 255 bytes, independently of translations.
+There is no new pack API, catalog entry, saved field or provider in that slice.
+Base 0.119.0/runtime v118, sixteen providers and body 8 stay unchanged.
+
+T12a3b2 must define the selected catalogue/quote and localized text contract.
+The proposed org.hackerelite.base:gateway.catalogue target is not yet
 registered or an authoring contract. Define its inputs/outputs, identity, bounds,
 text ownership and feature/version requirements before enabling it.
 
