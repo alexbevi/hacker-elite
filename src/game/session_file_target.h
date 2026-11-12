@@ -6,12 +6,14 @@
 
 namespace HackerElite {
 class GameSession;
-struct RemoteFileSelection {
+struct FileSelection {
+    // Remote pages select interval starts; gateway rows select individual slots.
+    // A gateway destination of -1 requests the native first valid placement.
     std::optional<FileId> file;
     std::int32_t memoryStart;
     std::optional<FileCopierPosition> position = {};
 };
-enum class FileTargetOutcome { NoTarget, FirewallDenied, Ignored, Copier, CopyUnavailable };
+enum class FileTargetOutcome { NoTarget, FirewallDenied, Ignored, Copier };
 // The session outlives this prepared click. Presentation may preflight before
 // commit; stale banks, grants or selected tasks cannot consume another target.
 // Prepared UI services/renderers also outlive this command.
@@ -23,6 +25,8 @@ class SessionFileTarget {
     SessionFileTarget(const SessionFileTarget &) = delete;
     SessionFileTarget &operator=(const SessionFileTarget &) = delete;
     FileTargetOutcome outcome() const;
+    // Proposed destination, borrowed until commit/destruction; null means no write.
+    const FileBank *bankAfter() const;
 
   private:
     friend class GameSession;

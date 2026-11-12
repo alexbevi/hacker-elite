@@ -1236,3 +1236,12 @@ catalog strings record native use sites in file-copier.json. No source-checkout
 code, retail assets or personal saves are imported. The original source
 inventory remains unchanged. Lua hosts, base/runtime v111 and body 6 are unchanged;
 actual destination publication and attachments remain T9c/T10.
+
+### T9c1 bank placement and Memory targets, 2026-11-12
+
+The source-reference extension, prepared bank publication and row-click/preflight
+code are authored from [native FileCopier/Memory/DataBank recovery](evidence/file-copier.md#t9c1-bank-placement-2026-11-12).
+Existing standalone banks, task registry, selected copier and C++ pane owners are
+reused. No source-checkout code, retail bytes or personal saves are imported.
+The original source inventory stays unchanged. No Lua surface, catalog or save
+field changes; mail targets and chapter-two observation remain T10/T11.

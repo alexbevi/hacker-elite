@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <type_traits>
 
 namespace HackerElite {
 namespace {
@@ -117,32 +118,32 @@ struct MemoryPane::State {
     RemoteText text(CatalogSelection selection, RemoteTextStyle style, SDL_Rect bounds) {
         return prepareRemoteText(data, *fonts, selection, style, bounds, reference);
     }
-    int groupAt(int slot) const {
-        if (slot < 0 || slot >= int(snapshot.memory))
-            return 0;
-        return snapshot.files.memory()[slot] + 1;
+    static int groupAt(const SessionGateway &inventory, int slot) {
+        if (slot < 0 || slot >= int(inventory.memory)) return 0;
+        return inventory.files.memory()[slot] + 1;
     }
-    Page prepare(int offset) {
+    int groupAt(int slot) const { return groupAt(snapshot, slot); }
+    Page prepare(int offset, const SessionGateway &inventory) {
         Page candidate;
-        candidate.capacity = text(catalog("capacity", {{"memory", std::int64_t(snapshot.memory)}}),
+        candidate.capacity = text(catalog("capacity", {{"memory", std::int64_t(inventory.memory)}}),
                                   RemoteTextStyle::LocalText, capacityBounds);
         for (int index = 0; index < rowCount; ++index) {
             auto &row = candidate.rows[std::size_t(index)];
             auto b = rowBounds(index);
             const auto slot = offset + index;
-            if (slot >= int(snapshot.memory)) {
-                if (slot == int(snapshot.memory) * 5) {
+            if (slot >= int(inventory.memory)) {
+                if (slot == int(inventory.memory) * 5) {
                     b.w = 1024 - b.x;
                     b.h = 15;
                     row.notice = text(catalog("ruined"), RemoteTextStyle::MemoryLabel, b);
                 }
                 continue;
             }
-            row.group = groupAt(slot);
-            const auto *stored = snapshot.files.at(row.group - 1);
+            row.group = groupAt(inventory, slot);
+            const auto *stored = inventory.files.at(row.group - 1);
             row.palette = !stored ? 0 : stored->data.type == 2 ? 1 : stored->data.type == 1 ? 2 : 3;
-            row.first = row.group && groupAt(slot - 1) != row.group;
-            row.last = row.group && groupAt(slot + 1) != row.group;
+            row.first = row.group && groupAt(inventory, slot - 1) != row.group;
+            row.last = row.group && groupAt(inventory, slot + 1) != row.group;
             b.w = 30;
             b.h = 15;
             row.number = text(catalog("slot", {{"slot", std::int64_t(slot)}}), RemoteTextStyle::MemoryIndex, b);
@@ -171,6 +172,52 @@ struct MemoryPane::State {
             dialog = buttons->get("msgbox_title");
     }
     bool inputReady() const { return live() && !failed && !requested && !messages->visible(); }
+    void preflight(const Page &candidate) {
+        const bool clipped = SDL_RenderClipEnabled(renderer);
+        SDL_Rect clip{};
+        check(SDL_GetRenderClipRect(renderer, &clip));
+        struct Restore {
+            SDL_Renderer *renderer;
+            bool clipped;
+            SDL_Rect clip;
+            ~Restore() { SDL_SetRenderClipRect(renderer, clipped ? &clip : nullptr); }
+        } restore{renderer, clipped, clip};
+        painter.draw(*candidate.capacity);
+        for (const auto &row : candidate.rows)
+            for (const auto *value : {&row.number, &row.label, &row.version, &row.notice})
+                if (*value) painter.draw(**value);
+    }
+    void click(int index) {
+        if (!inputReady()) return;
+        try {
+            if (!registered()) throw std::runtime_error("Memory registrations changed");
+            if (!sameInventory(snapshot, session->state()->gateway)) {
+                refresh(view.offset);
+                return;
+            }
+            const auto slot = view.offset + index;
+            const auto *file = snapshot.files.atMemory(slot);
+            const auto bounds = rowBounds(index);
+            auto pending = session->prepareGatewayFileTarget(
+                {file ? std::optional(file->id) : std::nullopt, slot, FileCopierPosition{bounds.x, bounds.y}});
+            if (const auto *bank = pending.bankAfter()) {
+                auto next = snapshot;
+                next.files = *bank;
+                auto candidate = prepare(view.offset, next);
+                auto caption = candidate.capacity->text;
+                preflight(candidate);
+                if (!live() || !registered()) throw std::runtime_error("Memory target preparation is stale");
+                session->commitFileTarget(pending);
+                static_assert(std::is_nothrow_move_assignable_v<Page> &&
+                              std::is_nothrow_move_assignable_v<SessionGateway>);
+                snapshot = std::move(next);
+                page = std::move(candidate);
+                controls[2]->caption.swap(caption);
+            } else session->commitFileTarget(pending);
+        } catch (const std::exception &why) {
+            failure(why);
+        }
+    }
     void close() {
         if (!inputReady())
             return;
@@ -211,7 +258,7 @@ struct MemoryPane::State {
         try {
             if (!registered())
                 throw std::runtime_error("Memory registrations changed");
-            auto candidate = prepare(nextOffset);
+            auto candidate = prepare(nextOffset, snapshot);
             if (!live())
                 throw std::runtime_error("Memory owner was cancelled");
             auto caption = candidate.capacity->text;
@@ -244,7 +291,7 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
                     s.catalog("scroll.down").message.text};
     for (const auto *tip : {&s.closeTooltip, &s.scrollText.up, &s.scrollText.track, &s.scrollText.down})
         buttons.validateTooltip(*tip);
-    s.page = s.prepare(s.view.offset);
+    s.page = s.prepare(s.view.offset, s.snapshot);
     if (!s.live())
         throw std::runtime_error("Memory was cancelled during preparation");
     constexpr int width = 234;
@@ -299,7 +346,9 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
         capacity->on(action, {});
     for (int i = 0; i < rowCount; ++i) {
         auto row = add("memory_block " + std::to_string(i), rowBounds(i));
-        row->on(PointerAction::Up, {});
+        row->on(PointerAction::Up, [weak = s.self, i](Button &) {
+            if (auto s = weak.lock()) s->click(i);
+        });
         row->on(PointerAction::Move, [weak = s.self, i](Button &) {
             if (auto s = weak.lock())
                 s->hover(i);

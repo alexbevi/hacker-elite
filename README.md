@@ -41,10 +41,12 @@ File Server page with real files/free space, scrolling and checked targets.
 File Copier launches from Software / File Utilities. Select a remote file to
 bind its source and download through the selected Lua work rule. C++ owns its
 window, captions, movement, CPU row and conditional pickup. Closing removes the
-task; hiding/recreating the view preserves its game counters. It currently stops
-at the destination prompt: copied-file publication and remote access logs remain
-unsupported. [The evidence](docs/evidence/file-copier.md) records source lifetime,
-numeric behavior, localization and the remaining placement/attachment work.
+task; hiding/recreating the view preserves its game counters. When ready, open
+Memory and click a valid destination slot to store the current source metadata.
+Local sources and authorized remote destinations use the same rule. Copied files
+survive save/reload; the running tool does not. Mail attachments/submission and
+remote access logs remain pending. [The evidence](docs/evidence/file-copier.md)
+records source lifetime, placement, numeric behavior and localization.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

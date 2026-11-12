@@ -4,15 +4,19 @@
 
 namespace HackerElite {
 struct SessionFileTarget::Data {
+    struct Remote {
+        std::shared_ptr<SessionSecurity> security;
+        std::uint64_t epoch, access;
+        std::vector<std::string> route;
+        RemotePrincipal principal;
+    };
     GameSession *session;
-    std::shared_ptr<SessionSecurity> security;
     std::shared_ptr<TaskRegistry> tasks;
-    std::uint64_t revision, epoch, access;
+    std::uint64_t revision;
     AgentRegistration registration;
-    std::vector<std::string> route;
-    RemotePrincipal principal;
     FileBank bank;
     TaskHandle selected;
+    std::optional<Remote> remote;
     FileTargetOutcome outcome = FileTargetOutcome::NoTarget;
     std::unique_ptr<FileCopierTargetCommit> copier = {};
 };
@@ -24,7 +28,26 @@ FileTargetOutcome SessionFileTarget::outcome() const {
     if (!_data) throw std::logic_error("Consumed file target preparation");
     return _data->outcome;
 }
-SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<RemoteFileSelection> selection) {
+const FileBank *SessionFileTarget::bankAfter() const {
+    if (!_data) throw std::logic_error("Consumed file target preparation");
+    return _data->copier ? _data->copier->bankAfter() : nullptr;
+}
+void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection selection,
+                                        std::optional<std::string_view> address) {
+    auto &data = *target._data;
+    if (!data.selected) return;
+    if (fileCopier(data.selected)) {
+        data.copier = prepareFileCopierTarget(data.selected, address, selection.memoryStart, selection.position);
+        data.outcome = FileTargetOutcome::Copier;
+        return;
+    }
+    if (!tutorial(data.selected) && !passwordBreaker(data.selected) && !traceTracker(data.selected))
+        throw std::runtime_error("Selected task does not support file targeting");
+    // These native tasks ignore a DataBank target. Keep typed identities
+    // instead of retaining native untyped pointers.
+    data.outcome = FileTargetOutcome::Ignored;
+}
+SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<FileSelection> selection) {
     if (!_state || !_state->bootComplete || !security() || !_tasks || !_tasks->active() ||
         !permitsRemote(RemoteOperation::ListFiles))
         throw std::logic_error("File targeting requires current authorized remote access");
@@ -33,8 +56,8 @@ SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<RemoteFileS
     if (!host || !host->files || !principal) throw std::logic_error("Remote file bank is unavailable");
     host->files->validate();
     auto data = std::make_unique<SessionFileTarget::Data>(SessionFileTarget::Data{
-        this, _security, _tasks, _revision, _security->_epoch, _accessEpoch, _state->profile.registration,
-        _state->route, *principal, *host->files, _tasks->selected()});
+        this, _tasks, _revision, _state->profile.registration, *host->files, _tasks->selected(),
+        SessionFileTarget::Data::Remote{_security, _security->_epoch, _accessEpoch, _state->route, *principal}});
     const auto computer = _security->_computers.find(host->address);
     if (computer == _security->_computers.end() || !computer->second)
         throw std::logic_error("Selected security rule does not describe the file target");
@@ -51,31 +74,40 @@ SessionFileTarget GameSession::prepareRemoteFileTarget(std::optional<RemoteFileS
     if ((selection->file && (!file || file->id != *selection->file)) || (!selection->file && file) ||
         (start && bank.memory()[start] == bank.memory()[start - 1]))
         throw std::invalid_argument("File target does not identify the current memory interval");
-    if (data->selected) {
-        if (fileCopier(data->selected)) {
-            data->copier = prepareFileCopierTarget(data->selected, host->address, start, selection->position);
-            data->outcome = data->copier ? FileTargetOutcome::Copier : FileTargetOutcome::CopyUnavailable;
-            return SessionFileTarget(std::move(data));
-        }
-        if (!tutorial(data->selected) && !passwordBreaker(data->selected) && !traceTracker(data->selected))
-            throw std::runtime_error("Selected task does not support file targeting");
-        // These native tasks ignore a DataBank target. Keep typed identities
-        // instead of retaining native untyped pointers.
-        data->outcome = FileTargetOutcome::Ignored;
-    }
-    return SessionFileTarget(std::move(data));
+    SessionFileTarget result(std::move(data));
+    prepareFileTaskTarget(result, *selection, host->address);
+    return result;
 }
-void GameSession::commitRemoteFileTarget(SessionFileTarget &target) {
+SessionFileTarget GameSession::prepareGatewayFileTarget(FileSelection selection) {
+    if (!_state || !_state->bootComplete || !_tasks || !_tasks->active())
+        throw std::logic_error("File targeting requires an active booted session");
+    const auto &bank = _state->gateway.files;
+    bank.validate();
+    const auto *file = bank.atMemory(selection.memoryStart);
+    if (selection.memoryStart < -1 || (selection.file && (!file || file->id != *selection.file)) ||
+        (!selection.file && file))
+        throw std::invalid_argument("Gateway file target does not identify the displayed memory slot");
+    SessionFileTarget result(std::make_unique<SessionFileTarget::Data>(
+        SessionFileTarget::Data{this, _tasks, _revision, _state->profile.registration, bank, _tasks->selected(), {}}));
+    prepareFileTaskTarget(result, selection, {});
+    return result;
+}
+void GameSession::commitFileTarget(SessionFileTarget &target) {
     if (!target._data) throw std::logic_error("Consumed file target preparation");
     const auto &d = *target._data;
-    const auto *principal = remotePrincipal();
-    const auto *host =
-        _state && _state->connected && !_state->route.empty() ? _state->findHost(_state->route.back()) : nullptr;
-    if (d.session != this || !_state || !_state->bootComplete || _revision != d.revision || _accessEpoch != d.access ||
-        _security != d.security || _tasks != d.tasks || !security() || _security->_epoch != d.epoch ||
-        !_tasks->active() || _tasks->selected() != d.selected || (d.selected && !_tasks->record(d.selected)) ||
-        _state->route != d.route || _state->profile.registration != d.registration || !principal ||
-        *principal != d.principal || !host || !host->files || *host->files != d.bank) {
+    bool current = d.session == this && _state && _state->bootComplete && _revision == d.revision &&
+                   _tasks == d.tasks && _tasks->active() && _tasks->selected() == d.selected &&
+                   (!d.selected || _tasks->record(d.selected)) && _state->profile.registration == d.registration;
+    if (current && d.remote) {
+        const auto &remote = *d.remote;
+        const auto *principal = remotePrincipal();
+        const auto *host =
+            _state->connected && !_state->route.empty() ? _state->findHost(_state->route.back()) : nullptr;
+        current = _accessEpoch == remote.access && _security == remote.security && security() &&
+                  _security->_epoch == remote.epoch && _state->route == remote.route && principal &&
+                  *principal == remote.principal && host && host->files && *host->files == d.bank;
+    } else if (current) current = _state->gateway.files == d.bank;
+    if (!current) {
         target._data.reset();
         throw std::logic_error("File target preparation is stale or inactive");
     }

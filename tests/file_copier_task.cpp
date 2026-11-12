@@ -111,9 +111,9 @@ struct Fixture {
         session.tasks()->select(handle);
         const auto *file = bank().atMemory(0);
         require(file, "Source fixture is missing");
-        auto pending = session.prepareRemoteFileTarget(RemoteFileSelection{file->id, 0, FileCopierPosition{15, 140}});
+        auto pending = session.prepareRemoteFileTarget(FileSelection{file->id, 0, FileCopierPosition{15, 140}});
         require(pending.outcome() == FileTargetOutcome::Copier, "Copier target was ignored");
-        session.commitRemoteFileTarget(pending);
+        session.commitFileTarget(pending);
     }
     void step() {
         now += 100;
@@ -165,23 +165,132 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             f->step();
         require(s.fileCopier(h)->completed == required && s.tasks()->selected() == h && view->last.pickup,
                 "Completed download did not reselect its last target");
-        const auto &source = f->bank().atMemory(0)->data;
-        const auto free = f->bank().findPlacement(source);
-        require(bool(free), "Placement fixture has no free memory");
-        auto unsupported = s.prepareRemoteFileTarget(RemoteFileSelection{{}, *free});
-        require(unsupported.outcome() == FileTargetOutcome::CopyUnavailable,
-                "Unimplemented placement pretended success");
-        s.commitRemoteFileTarget(unsupported);
-        require(s.fileCopier(h)->phase == FileCopierPhase::Destination && s.tasks()->selected() == h,
-                "Unavailable placement consumed ready copy");
-        require(f->world() == copyWorld, "Download or unavailable placement changed saved world/RNG");
+        auto occupied = s.prepareRemoteFileTarget(FileSelection{f->bank().atMemory(0)->id, 0});
+        require(occupied.outcome() == FileTargetOutcome::Copier && !occupied.bankAfter(),
+                "Occupied target prepared a file write");
+        s.commitFileTarget(occupied);
+        require(s.fileCopier(h)->phase == FileCopierPhase::Destination && s.tasks()->isLastTarget(h),
+                "Rejected placement consumed ready copy or lost completed-target ownership");
+        require(f->world() == copyWorld, "Download or rejected placement changed saved world/RNG");
+        f->step();
         // The native ready Tick defers missing-source detection to the next target.
         f->bank().erase(f->bank().atMemory(0)->id);
         f->step();
         require(s.fileCopier(h), "Ready Tick prematurely read the source");
-        auto missing = s.prepareRemoteFileTarget(RemoteFileSelection{{}, 0});
-        s.commitRemoteFileTarget(missing);
+        auto missing = s.prepareRemoteFileTarget(FileSelection{{}, 0});
+        s.commitFileTarget(missing);
         require(!s.fileCopier(h) && view->last.retired, "Missing source target did not retire the copy");
+    }
+    for (const bool custom : {false, true}) {
+        auto f = fixture(custom ? example : fs::path{});
+        auto &s = f->session;
+        const auto h = f->launch();
+        auto view = std::make_shared<View>();
+        s.attachFileCopier(h, view);
+        f->bind(h);
+        while (s.fileCopier(h)->phase != FileCopierPhase::Destination)
+            f->step();
+        const FileData replacement{"Replacement", 1, 2, 4, 3, 1.25f, 9};
+        f->bank().erase(f->bank().atMemory(0)->id);
+        require(f->bank().insert(replacement, 0).has_value(), "Cannot replace downloaded source");
+        const auto before = f->world();
+        auto outside = s.prepareGatewayFileTarget({{}, std::int32_t(s.state()->gateway.memory) - 1});
+        require(!outside.bankAfter(), "Out-of-bank placement prepared a write");
+        s.commitFileTarget(outside);
+        f->step();
+        require(f->world() == before && s.fileCopier(h)->phase == FileCopierPhase::Destination,
+                "Rejected placement changed the bank or consumed the source");
+        auto stale = s.prepareGatewayFileTarget({{}, 0});
+        require(stale.bankAfter() && stale.bankAfter()->atMemory(0)->data == replacement && f->world() == before,
+                "Placement did not clone current source metadata during preparation");
+        auto &gateway = s.state()->gateway.files;
+        auto sparse = gateway;
+        gateway.format();
+        require(gateway.insert({"Full", 0, std::int32_t(s.state()->gateway.memory)}, 0).has_value(),
+                "Cannot fill destination bank");
+        const auto full = f->world();
+        auto noRoom = s.prepareGatewayFileTarget({{}, -1});
+        require(!noRoom.bankAfter(), "Full automatic placement prepared a write");
+        s.commitFileTarget(noRoom);
+        require(f->world() == full && s.fileCopier(h)->phase == FileCopierPhase::Destination,
+                "Full destination lost data or consumed the ready copy");
+        f->step();
+        gateway = std::move(sparse);
+        stale = s.prepareGatewayFileTarget({{}, 0});
+        const auto blocker = gateway.insert({"Blocker", 0, 1}, 0);
+        require(blocker.has_value(), "Cannot occupy pending destination");
+        const auto blocked = f->world();
+        rejects([&] { s.commitFileTarget(stale); });
+        require(f->world() == blocked && s.fileCopier(h)->phase == FileCopierPhase::Destination,
+                "Stale destination published a copy or consumed the task");
+        gateway.erase(*blocker);
+        auto changedSource = s.prepareGatewayFileTarget({{}, -1});
+        f->bank().erase(f->bank().atMemory(0)->id);
+        require(f->bank().insert(replacement, 0).has_value(), "Cannot change prepared source identity");
+        const auto changed = f->world();
+        rejects([&] { s.commitFileTarget(changedSource); });
+        require(f->world() == changed, "Changed source published stale metadata");
+        auto pending = s.prepareGatewayFileTarget({{}, -1});
+        const auto expected = *pending.bankAfter();
+        auto competing = s.prepareGatewayFileTarget({{}, 2});
+        f->connect("");
+        s.commitFileTarget(pending);
+        require(gateway == expected && gateway.atMemory(0)->data == replacement &&
+                    s.fileCopier(h)->phase == FileCopierPhase::Stored && s.tasks()->isLastTarget(h),
+                "Native first-fit store lost metadata, phase or target ownership");
+        rejects([&] { s.commitFileTarget(competing); });
+        require(gateway == expected, "Competing prepared target duplicated the stored file");
+        rejects([&] { s.commitFileTarget(pending); });
+        f->step();
+        require(*s.fileCopier(h) == FileCopierState{} && s.tasks()->selected() == h,
+                "Stored copy did not reset and reselect on the next visible Tick");
+        const auto savedBank = gateway;
+        f->shared->sessions->save(*s.state(), *f->shared->content);
+        const auto profile = s.state()->profile;
+        auto restored = prepareSession(*f->shared->sessions, *f->shared->content, profile, {});
+        s.publish(restored, *f->shared->content);
+        require(s.state()->gateway.files == savedBank && s.tasks()->snapshot().empty(),
+                "Reload lost the stored file or revived a transient copier");
+    }
+    {
+        auto f = fixture();
+        auto &s = f->session;
+        const auto h = f->launch();
+        auto view = std::make_shared<View>();
+        s.attachFileCopier(h, view);
+        const auto file = *s.state()->gateway.files.atMemory(17);
+        auto local = s.prepareGatewayFileTarget({file.id, 18});
+        s.commitFileTarget(local);
+        while (s.fileCopier(h)->phase != FileCopierPhase::Destination)
+            f->step();
+        const auto gateway = s.state()->gateway.files;
+        const auto start = f->bank().findPlacement(file.data);
+        require(start.has_value(), "Cannot place remote copy");
+        auto remote = s.prepareRemoteFileTarget(FileSelection{{}, *start});
+        require(remote.bankAfter() && remote.bankAfter()->atMemory(*start)->data == file.data,
+                "Remote destination did not prepare copied metadata");
+        s.commitFileTarget(remote);
+        require(f->bank().atMemory(*start)->data == file.data && s.state()->gateway.files == gateway &&
+                    s.fileCopier(h)->phase == FileCopierPhase::Stored,
+                "Remote store changed its source or lost copied metadata");
+    }
+    {
+        auto f = fixture();
+        auto &s = f->session;
+        const auto h = f->launch();
+        auto view = std::make_shared<View>();
+        s.attachFileCopier(h, view);
+        const auto &file = *s.state()->gateway.files.atMemory(17);
+        auto local = s.prepareGatewayFileTarget({file.id, 18});
+        s.commitFileTarget(local);
+        f->connect("");
+        while (s.fileCopier(h)->phase != FileCopierPhase::Destination)
+            f->step();
+        require(s.fileCopier(h), "Local source incorrectly required a remote connection");
+        const auto before = f->world();
+        view->preflight = [] { throw std::runtime_error("Store presentation failed"); };
+        rejects([&] { s.prepareGatewayFileTarget({{}, 0}); });
+        require(!s.fileCopier(h) && f->world() == before, "Failed store presentation wrote the destination");
     }
     for (const auto scenario : {"hidden-disconnect", "replacement", "stale", "preflight", "reset"}) {
         auto f = fixture();
@@ -191,10 +300,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         s.attachFileCopier(h, view);
         if (std::string_view(scenario) == "stale") {
             const auto *file = f->bank().atMemory(0);
-            auto pending = s.prepareRemoteFileTarget(RemoteFileSelection{file->id, 0});
+            auto pending = s.prepareRemoteFileTarget(FileSelection{file->id, 0});
             auto replacement = std::make_shared<View>();
             s.attachFileCopier(h, replacement);
-            rejects([&] { s.commitRemoteFileTarget(pending); });
+            rejects([&] { s.commitFileTarget(pending); });
             require(*s.fileCopier(h) == FileCopierState{} && !replacement->publications,
                     "Stale target published into a replacement view");
             continue;
@@ -337,6 +446,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_RenderPresent(renderer.get()));
     desktop.reset();
     f.reset();
+    {
+        auto invalid = fixture();
+        auto &s = invalid->session;
+        invalid->bank().erase(invalid->bank().atMemory(0)->id);
+        require(invalid->bank().insert({"\xf4\x8f\xbf\xbf", 0, 1}, 0).has_value(), "Cannot set unsupported title");
+        const auto task = invalid->launch();
+        s.tasks()->deselect();
+        Desktop failing(*renderer, *invalid->shared, s, *s.state(), 0, Desktop::Entry::Restored);
+        failing.start(0);
+        failing.update(0);
+        invalid->bind(task);
+        while (s.fileCopier(task)->phase != FileCopierPhase::Destination)
+            invalid->step();
+        failing.update(1000);
+        failing.buttons().activate("hud_memory");
+        failing.event(event, 1000);
+        require(bool(failing.buttons().get("memory_block 0")), "Cannot open Memory for store preflight");
+        const auto before = invalid->world();
+        failing.buttons().activate("memory_block 0");
+        failing.event(event, 1001);
+        require(failing.messages().visible() && failing.takeError() && invalid->world() == before &&
+                    s.fileCopier(task)->phase == FileCopierPhase::Destination && s.tasks()->selected() == task,
+                "Failed Memory caption preflight published the bank or consumed a ready copy");
+    }
     {
         auto translated = fixture(root / "source-translation");
         const auto task = translated->launch();

@@ -55,8 +55,9 @@ effects. T9a1 adds file/free rows; T9a2a splits file-target permission into Lua.
 T9a2b supplies authorized file-server presentation and checked targeting.
 T9b1 supplies the selected File Copier candidate rule and its native lifetime/
 numeric mapping. T9b2a adds native completed-target ownership to the shared C++
-registry. T9b2b connects the runnable task and C++ window; T9c storage and T10
-mission effects follow. See the
+registry. T9b2b connects the runnable task and C++ window; T9c1 adds checked bank
+storage and Memory targeting. T10 mail effects and T11's committed-file tutorial
+observation follow. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail

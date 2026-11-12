@@ -226,7 +226,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "A bank click without a selected task changed state");
             const auto fake = session.tasks()->add("Tutorial", 1, std::make_unique<UnmodeledTask>());
             session.tasks()->select(fake);
-            rejects([&] { session.prepareRemoteFileTarget(RemoteFileSelection{host().files->atMemory(0)->id, 0}); });
+            rejects([&] { session.prepareRemoteFileTarget(FileSelection{host().files->atMemory(0)->id, 0}); });
             require(session.tasks()->selected() == fake, "An unmodeled task consumed selection by its title");
             session.tasks()->remove(fake);
         }
@@ -270,9 +270,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                 snapshot() == before,
                             "Unsupported tool bank target started work or changed state");
                     session.tasks()->select(*task);
-                    auto retired = session.prepareRemoteFileTarget(RemoteFileSelection{{}, 11});
+                    auto retired = session.prepareRemoteFileTarget(FileSelection{{}, 11});
                     session.tasks()->remove(*task);
-                    rejects([&] { session.commitRemoteFileTarget(retired); });
+                    rejects([&] { session.commitFileTarget(retired); });
                 }
                 click("hud_software");
                 advance(600);
@@ -326,17 +326,62 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     const auto path = std::string(directory) + "/copier.bmp";
                     check(SDL_SaveBMP(frame.get(), path.c_str()));
                 }
+                for (unsigned tick = 0;
+                     tick < 1000 && session.fileCopier(copier)->phase != FileCopierPhase::Destination; ++tick)
+                    advance(100);
+                require(session.fileCopier(copier)->phase == FileCopierPhase::Destination &&
+                            session.tasks()->selected() == copier,
+                        "Real download did not become ready");
+                session.state()->speed = 0;
+                click("hud_memory");
+                advance(1000);
+                const auto data = host().files->atMemory(0)->data;
+                const auto slot = session.state()->gateway.files.findPlacement(data);
+                require(slot && *slot < 48, "No visible memory placement for the test file");
+                const auto sourceBank = *host().files;
+                click("memory_block " + std::to_string(*slot));
+                const auto *stored = session.state()->gateway.files.atMemory(*slot);
+                require(stored && stored->data == data && *host().files == sourceBank &&
+                            session.fileCopier(copier)->phase == FileCopierPhase::Stored,
+                        "Real Memory click did not publish copied Data exactly once");
+                advance(1000);
+                require(session.fileCopier(copier)->phase == FileCopierPhase::Stored,
+                        "Paused placement advanced the copier reset");
+                session.state()->speed = 1;
+                advance(1000);
+                require(*session.fileCopier(copier) == FileCopierState{}, "Stored task did not return to source phase");
+                // Move the following tool off Memory before checking the stored label.
+                SDL_Event move{};
+                move.type = SDL_EVENT_MOUSE_MOTION;
+                move.motion.windowID = SDL_GetWindowID(window.get());
+                check(SDL_RenderCoordinatesToWindow(renderer.get(), 240, 400, &move.motion.x, &move.motion.y));
+                desktop.event(move, ++now);
+                SDL_Event drop{};
+                drop.type = SDL_EVENT_MOUSE_BUTTON_UP;
+                drop.button.windowID = SDL_GetWindowID(window.get());
+                drop.button.button = SDL_BUTTON_RIGHT;
+                desktop.event(drop, ++now);
+                require(!session.tasks()->selected(), "Right release did not drop the reset copier");
+                desktop.draw();
+                frame.reset(SDL_RenderReadPixels(renderer.get(), nullptr));
+                check(bool(frame));
+                require(ink({763, 237 + *slot * 10, 210, 10}) >= 8,
+                        "Stored file label is missing from the Memory view");
+                if (const auto directory = std::getenv("HE_FILE_SERVER_CAPTURE")) {
+                    const auto path = std::string(directory) + "/stored.bmp";
+                    check(SDL_SaveBMP(frame.get(), path.c_str()));
+                }
                 click("filecopier_close " + std::to_string(copier.instance));
                 require(!session.fileCopier(copier), "File Copier Close retained its task");
                 session.state()->speed = 0;
                 session.tasks()->select(tutorial);
-                auto pending = session.prepareRemoteFileTarget(RemoteFileSelection{host().files->atMemory(0)->id, 0});
+                auto pending = session.prepareRemoteFileTarget(FileSelection{host().files->atMemory(0)->id, 0});
                 const auto moved = host().files->atMemory(0)->data;
                 const auto oldId = host().files->atMemory(0)->id;
                 require(host().files->erase(oldId) && host().files->insert(moved, 0).has_value(),
                         "Cannot replace target fixture");
                 const auto replacement = snapshot();
-                rejects([&] { session.commitRemoteFileTarget(pending); });
+                rejects([&] { session.commitFileTarget(pending); });
                 require(snapshot() == replacement && session.tasks()->selected() == tutorial,
                         "Stale target consumed selection or changed replacement");
                 const auto oldRow = button("fileserverscreen_file 0");
@@ -347,15 +392,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(!session.tasks()->selected(), "Rebuilt row did not accept the live identity");
                 auto consumed = session.prepareRemoteFileTarget(std::nullopt);
                 auto movedCommand = std::move(consumed);
-                rejects([&] { session.commitRemoteFileTarget(consumed); });
-                session.commitRemoteFileTarget(movedCommand);
-                rejects([&] { session.commitRemoteFileTarget(movedCommand); });
-                rejects([&] { session.prepareRemoteFileTarget(RemoteFileSelection{oldId, 0}); });
-                rejects([&] { session.prepareRemoteFileTarget(RemoteFileSelection{{}, 1}); });
+                rejects([&] { session.commitFileTarget(consumed); });
+                session.commitFileTarget(movedCommand);
+                rejects([&] { session.commitFileTarget(movedCommand); });
+                rejects([&] { session.prepareRemoteFileTarget(FileSelection{oldId, 0}); });
+                rejects([&] { session.prepareRemoteFileTarget(FileSelection{{}, 1}); });
                 session.tasks()->select(tutorial);
-                auto changedSelection = session.prepareRemoteFileTarget(RemoteFileSelection{{}, 11});
+                auto changedSelection = session.prepareRemoteFileTarget(FileSelection{{}, 11});
                 session.tasks()->deselect();
-                rejects([&] { session.commitRemoteFileTarget(changedSelection); });
+                rejects([&] { session.commitFileTarget(changedSelection); });
             }
             if (scenario == "scroll") {
                 require(bool(desktop.buttons().get("scrolldown fileserverscreen_scroll")),
@@ -381,10 +426,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             }
             if (scenario == "access") {
                 session.tasks()->select(tutorial);
-                auto pending = session.prepareRemoteFileTarget(RemoteFileSelection{host().files->atMemory(0)->id, 0});
+                auto pending = session.prepareRemoteFileTarget(FileSelection{host().files->atMemory(0)->id, 0});
                 auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
                 session.commitConnection(disconnect);
-                rejects([&] { session.commitRemoteFileTarget(pending); });
+                rejects([&] { session.commitFileTarget(pending); });
                 auto reconnect = session.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, *shared->content);
                 session.commitConnection(reconnect);
                 auto auth = session.prepareAuthentication("admin", "rosebud");

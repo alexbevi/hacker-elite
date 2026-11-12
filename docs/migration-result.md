@@ -790,3 +790,14 @@ Tutorial row or close T5b's physical/listening gate. T9c must add gateway-memory
 targeting and late Data publication, followed by T10 mission attachments/send.
 Remote access logs, chapters 2/3, L3/L4/M14 and platform acceptance remain open.
 PLAN.md and PROGRESS.md remain active.
+
+T9c1 implements checked gateway/remote bank placement and native Memory row
+targeting. The selected copier decides store/reset; C++ clones current source
+metadata at destination targeting, preflights proposed text/assets and publishes
+the candidate bank with scoped identity checks. Full/overlapping/stale commands
+cannot partially insert or duplicate a pending copy. Local sources do not need
+a connection; remote targets keep selected permission and firewall ordering.
+Copied metadata survives body-6 save/reload, while the running copier drops.
+Base/runtime v111, Lua hosts, providers and catalogs are unchanged. T9c's tutorial
+observation remains required in T11; T10 mail targets/submission and the remaining
+chapters, L3/L4/M14 and platform/physical/listening gates remain open.

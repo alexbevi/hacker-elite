@@ -5,6 +5,13 @@ slot/group lookup, numeric/file captions, first/last outlines, hover and Close.
 Text remains in base-qualified catalogs. [Source comparison](../source-revisions/2026-11-07-cpp-memory-pane.json)
 records read-only inputs; no new source code was imported.
 
+T9c1 adds [native bank targeting](file-copier.md#t9c1-bank-placement-2026-11-12)
+to row releases. C++ forwards the displayed absolute slot and file identity to
+the selected task, preflights a proposed destination page, then accepts the page
+with checked bank publication. Lua File Copier rules choose the game outcome.
+Local sources, paused placement and metadata persistence are implemented; mail
+targets remain separate. The L1d9 scope described below is historical.
+
 ## Native reference
 
 Read-only recovery on 2026-11-07 verified `/Users/alex/Uplink.gpr`, exact program

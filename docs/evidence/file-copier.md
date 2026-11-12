@@ -262,3 +262,53 @@ access logs remain T9c/T10 or separately queued work. Base/runtime v111, thirtee
 providers, Lua hosts and body 6 are unchanged. Transient copying is not L3's
 recurring-world-rule/save/restart proof. Focused check results and remaining
 physical/listening/platform gates are recorded in PROGRESS.md.
+
+## T9c1 bank placement, 2026-11-12
+
+Exact-path inspection reverified the reference program, imported SHA-256 and
+image base above. Fresh MemoryInterface::MemoryBlockClick 0x0807af10 forwards
+baseoffset + the clicked row to TaskManager::SetProgramTarget. It does not round
+to the first block of a file or require a remote grant. FileCopier::SetTarget
+0x080c1be0 rereads its retained source in phase 2 and copies all seven Data fields
+before destination dispatch. A missing source retires the task. Bank index -1
+uses FindValidPlacement 0x08111b80; IsValidPlacement 0x08111ac0 must return zero
+before PutData 0x081124a0 and phase 3. Rejection retains phase 2. The
+[bank ledger](file-banks.md#bank-identity-placement-and-deletion) supplies sparse
+insertion, status order, zero-size and persistence contracts. No native binary
+execution or annotations were performed.
+
+The standalone source reference now distinguishes gateway memory from a remote
+host bank. Both resolve the current memory slot, so a replacement accepted
+before targeting supplies the new metadata. The existing selected Lua rule
+receives local/remote facts and decides store/reset outcomes. C++ prepares a
+copied destination bank with a new bank-scoped FileId and validates the resulting
+session. It does not duplicate a downloaded snapshot or copy a translated name.
+Native rejected-clone leaks are replaced with RAII; malformed/integrity failures
+cannot leave a partial file-array insertion.
+
+SessionFileTarget captures bank/registry/session scope. Remote targets retain
+route, principal, access/security epochs and firewall-before-row ordering.
+Gateway targets validate the displayed FileId at any individual block; -1 is an
+explicit first-fit request in the C++ API. They do not borrow a remote grant.
+Targeting a ready remote copy does not invent an IsConnected check absent from
+native SetTarget; visible Tick still owns the disconnection branch. Preparation
+and commit are separate, and changed source/destination/task/view scopes reject
+without publishing a bank or consuming a different task.
+
+The read-only bankAfter preview lives only until command commit/destruction.
+Memory prepares/renders candidate labels before commit, then publishes its page
+without allocation. File Server prepares candidate rows and newly required
+scrollbar assets; its next update rebuilds controls from the committed bank.
+Failed presentation preserves the ready copy and world. The existing standalone
+whole-UI out-of-memory boundary is unchanged; exhaustive allocation-failure
+rollback is not claimed.
+
+Successful store records target completion and enters phase 3. The next visible
+eligible Tick clears source/counters, restores the source prompt and conditionally
+reselects the copier. Paused placement can retain phase 3. A selected following
+tool must be dropped with right release before clicking its Close control.
+Copied metadata persists in existing body-6 banks; ordinary restore drops running
+tasks. Default and fast-copy providers use the same API and checked publication.
+There are no new Lua hosts, catalogs or saved fields; base/runtime v111 stays
+current. Mail targets remain T10, and chapter-two committed-file observation
+must still be implemented/verified in T11. This does not close L3 or either plan.

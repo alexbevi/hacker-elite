@@ -69,8 +69,12 @@ Lua owns required work, phases and outcomes. T9b2b connects the session-owned
 task and C++ FileCopierWindow. C++ owns source references, scoped target
 publication, caption/progress/movement, selection and view lifetime. The native
 source bank/memory slot is retained until placement; an early cloned buffer
-would change its lifetime contract. T9c/T10 file publication remains pending.
-No Lua UX host is added; transient task work does not satisfy L3.
+would change its lifetime contract. T9c1 adds checked bank publication and C++
+Memory/File Server preflight. Lua still chooses store/reset outcomes; C++ owns
+metadata cloning, identity/placement integrity, cached pages and input. Existing
+body-6 records preserve copied files; transient task state is not restored.
+T10 attachments and T11 tutorial observation remain pending. No Lua UX host is
+added; transient task work does not satisfy L3.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

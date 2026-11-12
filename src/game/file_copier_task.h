@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/file_copier.h"
+#include "game/file_bank.h"
 #include <optional>
 
 namespace HackerElite {
@@ -30,6 +31,7 @@ class FileCopierPresentation {
 class FileCopierTargetCommit {
   public:
     virtual ~FileCopierTargetCommit() = default;
+    virtual const FileBank *bankAfter() const noexcept = 0;
     virtual void commit() = 0;
 };
 } // namespace HackerElite

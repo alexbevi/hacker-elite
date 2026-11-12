@@ -8064,3 +8064,13 @@ C++ retains remote bank/slot references and preflights selected target/work
 publication; Lua still owns phases/work. Seven catalog keys add no VM host or
 saved field. T9c/T10 placement/attachment remain pending, as do native raster,
 physical/listening and platform acceptance.
+
+T9c1 [connects bank placement](docs/evidence/file-copier.md#t9c1-bank-placement-2026-11-12).
+MemoryBlockClick forwards any absolute slot; ready SetTarget rereads/clones the
+source, resolves first fit for -1 and stores only after IsValidPlacement returns
+zero. C++ now stages/validates that bank and its view before publication. Lua
+retains store/reset decisions. Source/destination identity guards reject stale
+commands; bank-scoped IDs and existing body-6 storage preserve the copied Data.
+Local sources and authorized remote destinations use the same selected rule.
+T10 mail targets and T11's actual tutorial observation remain pending. No Lua
+surface, catalog, runtime v111 or saved-field change is added.

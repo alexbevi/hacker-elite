@@ -213,10 +213,8 @@ struct FileServerPage::State {
             if (auto s = weak.lock(); s && s->interactive()) s->buttons->hover(s->buttons->get(button.id()), s->now);
         });
     }
-    void rebuild(int offset) {
-        if (generation == UINT64_MAX) throw std::runtime_error("File-server row generation exhausted");
-        const auto token = generation + 1;
-        auto next = std::make_unique<Page>(Page{bank(), 0, 0, {}});
+    std::unique_ptr<Page> prepare(FileBank bank, int offset) {
+        auto next = std::make_unique<Page>(Page{std::move(bank), 0, 0, {}});
         const auto all = fileServerRows(next->bank);
         next->count = static_cast<int>(all.size());
         next->offset = std::clamp(offset, 0, std::max(0, next->count - visibleRows));
@@ -241,6 +239,25 @@ struct FileServerPage::State {
                                    line(catalog("size", {{"size", std::int64_t(target.size)}}), {165, y, 96, 14}),
                                    line(encrypted, {265, y, 76, 14}), line(compressed, {345, y, 70, 14})}});
         }
+        return next;
+    }
+    void prepareScrollImages() {
+        if (!scrollImages) {
+            auto images = std::make_shared<ScrollBarImages>();
+            constexpr std::array suffixes{".tif", "_h.tif", "_c.tif"};
+            for (unsigned i = 0; i < 3; ++i) {
+                const auto up = "graphics/up" + std::string(suffixes[i]),
+                           down = "graphics/down" + std::string(suffixes[i]);
+                images->up[i] = std::make_shared<Image>(decodeTiff(shared->resources->read(up), up));
+                images->down[i] = std::make_shared<Image>(decodeTiff(shared->resources->read(down), down));
+            }
+            scrollImages = std::move(images);
+        }
+    }
+    void rebuild(int offset) {
+        if (generation == UINT64_MAX) throw std::runtime_error("File-server row generation exhausted");
+        const auto token = generation + 1;
+        auto next = prepare(bank(), offset);
         auto removed = rows;
         if (scroll) removed.insert(removed.end(), scroll->registrations().begin(), scroll->registrations().end());
         ButtonManager::Replacement replacement(*buttons, removed);
@@ -268,17 +285,7 @@ struct FileServerPage::State {
             ~Preparing() { value = false; }
         } preparingScope{preparing};
         if (next->count >= visibleRows) {
-            if (!scrollImages) {
-                auto images = std::make_shared<ScrollBarImages>();
-                constexpr std::array suffixes{".tif", "_h.tif", "_c.tif"};
-                for (unsigned i = 0; i < 3; ++i) {
-                    const auto up = "graphics/up" + std::string(suffixes[i]),
-                               down = "graphics/down" + std::string(suffixes[i]);
-                    images->up[i] = std::make_shared<Image>(decodeTiff(shared->resources->read(up), up));
-                    images->down[i] = std::make_shared<Image>(decodeTiff(shared->resources->read(down), down));
-                }
-                scrollImages = std::move(images);
-            }
+            prepareScrollImages();
             nextScroll = std::make_unique<ScrollBar>(
                 *buttons, "fileserverscreen_scroll", SDL_Rect{420, 140, 15, 225}, visibleRows, scrollImages,
                 [weak = self, token](int index) {
@@ -306,21 +313,23 @@ struct FileServerPage::State {
         if (!interactive() || token != generation) return;
         try {
             const bool changed = bank() != page->bank;
-            std::optional<RemoteFileSelection> selection;
+            std::optional<FileSelection> selection;
             if (!changed && index < int(page->rows.size())) {
                 const auto &row = page->rows[index];
                 const auto &bounds = rows[index]->bounds;
-                selection = RemoteFileSelection{row.target.file, row.target.memoryStart,
-                                                FileCopierPosition{bounds.x, bounds.y}};
+                selection =
+                    FileSelection{row.target.file, row.target.memoryStart, FileCopierPosition{bounds.x, bounds.y}};
             }
             auto pending = session->prepareRemoteFileTarget(selection);
-            if (pending.outcome() == FileTargetOutcome::CopyUnavailable)
-                throw std::runtime_error("File Copier placement is not implemented");
             if (pending.outcome() == FileTargetOutcome::FirewallDenied)
                 controls.show(catalog("denied.title"), catalog("denied.body"), now);
             else if (changed) rebuild(page->offset);
-            else preflight(*page, rows, scroll.get(), scrollView.get());
-            session->commitRemoteFileTarget(pending);
+            else if (const auto *after = pending.bankAfter()) {
+                auto candidate = prepare(*after, page->offset);
+                if (candidate->count >= visibleRows) prepareScrollImages();
+                preflight(*candidate, rows, scroll.get(), scrollView.get());
+            } else preflight(*page, rows, scroll.get(), scrollView.get());
+            session->commitFileTarget(pending);
         } catch (const std::exception &why) {
             failure(why);
         }

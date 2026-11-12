@@ -236,8 +236,9 @@ public:
     // Requires the selected installed task. False means a missing account removed
     // it; errors never publish progress/RNG/code or fall back to a default rule.
     bool targetPasswordBreaker(TaskHandle handle, const UserIdPasswordTarget &target, std::string_view name);
-    SessionFileTarget prepareRemoteFileTarget(std::optional<RemoteFileSelection> selection);
-    void commitRemoteFileTarget(SessionFileTarget &target);
+    SessionFileTarget prepareRemoteFileTarget(std::optional<FileSelection> selection);
+    SessionFileTarget prepareGatewayFileTarget(FileSelection selection);
+    void commitFileTarget(SessionFileTarget &target);
     // Shared game-rule evaluation, independent of any account page.
     std::int32_t bankLoanRate(std::int32_t loan);
     SessionConnectionChange prepareConnection(std::vector<std::string> route, bool connected,
@@ -282,7 +283,10 @@ private:
     TaskHandle addTraceTrackerTask(float version);
     class FileCopierTask;
     TaskHandle addFileCopierTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
-    std::unique_ptr<FileCopierTargetCommit> prepareFileCopierTarget(TaskHandle handle, std::string_view address,
+    void prepareFileTaskTarget(SessionFileTarget &target, FileSelection selection,
+                               std::optional<std::string_view> address);
+    std::unique_ptr<FileCopierTargetCommit> prepareFileCopierTarget(TaskHandle handle,
+                                                                    std::optional<std::string_view> address,
                                                                     std::int32_t memory,
                                                                     std::optional<FileCopierPosition> position);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;

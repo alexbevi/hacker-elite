@@ -2,6 +2,8 @@
 #include "game/file_copier_task.h"
 #include "game/game_session.h"
 #include "resources/gateway_definitions.h"
+#include <algorithm>
+#include <type_traits>
 
 namespace HackerElite {
 namespace {
@@ -10,7 +12,10 @@ void require(bool value, const char *message) {
 }
 struct TargetCommit final : FileCopierTargetCommit {
     std::function<void()> operation;
-    explicit TargetCommit(std::function<void()> value) : operation(std::move(value)) {}
+    std::shared_ptr<FileBank> destination;
+    TargetCommit(std::function<void()> value, std::shared_ptr<FileBank> bank)
+        : operation(std::move(value)), destination(std::move(bank)) {}
+    const FileBank *bankAfter() const noexcept override { return destination.get(); }
     void commit() override {
         require(bool(operation), "Consumed File Copier target");
         auto pending = std::move(operation);
@@ -18,9 +23,14 @@ struct TargetCommit final : FileCopierTargetCommit {
     }
 };
 struct Source {
-    std::string host;
+    std::optional<std::string> host;
     std::int32_t memory;
 };
+FileBank *fileBank(SessionState &state, std::optional<std::string_view> address) {
+    if (!address) return &state.gateway.files;
+    const auto host = std::ranges::find(state.hosts, *address, &SessionHost::address);
+    return host != state.hosts.end() && host->files ? &*host->files : nullptr;
+}
 } // namespace
 class GameSession::FileCopierTask final : public Task {
   public:
@@ -42,15 +52,18 @@ class GameSession::FileCopierTask final : public Task {
         _view = std::move(view);
         ++_serial;
     }
+    FileBank *bank(std::optional<std::string_view> address) const {
+        if (!_session._state) return nullptr;
+        return fileBank(*_session._state, address);
+    }
     const FileBank *sourceBank() const {
-        const auto *host = _source && _session._state ? _session._state->findHost(_source->host) : nullptr;
-        return host && host->files ? &*host->files : nullptr;
+        return _source ? bank(_source->host ? std::optional<std::string_view>(*_source->host) : std::nullopt) : nullptr;
     }
     const FileInstance *sourceFile() const {
         const auto *bank = sourceBank();
         return bank ? bank->atMemory(_source->memory) : nullptr;
     }
-    FileCopierSource sourceFacts() const { return {bool(_source), bool(_source), bool(sourceFile())}; }
+    FileCopierSource sourceFacts() const { return {bool(_source), _source && bool(_source->host), bool(sourceFile())}; }
     bool sameSource(const std::optional<FileInstance> &before) const {
         const auto *now = sourceFile();
         return before ? now && *now == *before : !now;
@@ -94,7 +107,7 @@ class GameSession::FileCopierTask final : public Task {
         if (presentation) presentation->publish();
     }
     std::unique_ptr<FileCopierTargetCommit> prepareTarget(std::shared_ptr<TaskRegistry::Entry> entry,
-                                                          std::string_view address, std::int32_t memory,
+                                                          std::optional<std::string_view> address, std::int32_t memory,
                                                           std::optional<FileCopierPosition> position) {
         require(current() && !_busy && _serial != UINT64_MAX, "File Copier target is stale or reentered");
         _busy = true;
@@ -102,24 +115,32 @@ class GameSession::FileCopierTask final : public Task {
             bool &busy;
             ~Leave() { busy = false; }
         } leave{_busy};
-        const auto *host = _session._state->findHost(address);
-        require(host && host->files, "File Copier target bank is missing");
-        const auto &bank = *host->files;
+        const auto *destination = bank(address);
+        require(destination, "File Copier target bank is missing");
         const auto *gateway = _gateways.find(_session._state->gateway.definition);
         require(gateway && gateway->bandwidth > 0, "Current File Copier gateway definition is missing");
-        const auto *file = bank.atMemory(memory);
+        const auto *file = destination->atMemory(memory);
         const auto *source = sourceFile();
         const auto sourceBefore = source ? std::optional(*source) : std::nullopt;
-        const bool free = source && bank.placement(source->data, memory) == FileBank::Placement::Free;
+        const auto start = memory == -1 && source ? destination->findPlacement(source->data).value_or(-1) : memory;
+        const bool free = source && destination->placement(source->data, start) == FileBank::Placement::Free;
         auto rule =
             std::make_shared<std::unique_ptr<FileCopierRule>>(std::make_unique<FileCopierRule>(_content, _token));
         const auto result = (*rule)->target(
             _state, sourceFacts(), {FileCopierTargetKind::Bank, bool(file), free, file ? file->data.size : 0},
             {static_cast<std::int32_t>(_session._state->gateway.modem), gateway->bandwidth});
-        // Placement/attachment needs the separate checked publication in T9c/T10.
-        if (result.action == FileCopierAction::Store || result.action == FileCopierAction::Attach) return {};
+        require(result.action != FileCopierAction::Attach, "File Copier attachments are not implemented");
+        auto targetHost = address ? std::optional(std::string(*address)) : std::nullopt;
+        std::shared_ptr<FileBank> after;
+        if (result.action == FileCopierAction::Store) {
+            after = std::make_shared<FileBank>(*destination);
+            require(after->insert(source->data, start).has_value(), "File Copier destination is full");
+            auto candidate = *_session._state;
+            *fileBank(candidate, address) = *after;
+            candidate.validate(_content);
+        }
         auto nextSource = _source;
-        if (result.action == FileCopierAction::BindSource) nextSource = Source{std::string(address), memory};
+        if (result.action == FileCopierAction::BindSource) nextSource = Source{targetHost, memory};
         if (result.action == FileCopierAction::ClearSource) nextSource.reset();
         const auto serial = _serial;
         const auto view = _view.lock();
@@ -134,23 +155,30 @@ class GameSession::FileCopierTask final : public Task {
             require(bool(*presentation), "Missing File Copier target presentation");
         }
         // A deferred command retains its payload even if publication removes it.
-        return std::make_unique<TargetCommit>([this, entry = std::move(entry), result, serial, view, visible, modem,
-                                               definition, sourceBefore, nextSource = std::move(nextSource), rule,
-                                               presentation]() mutable {
-            require(current() && serial == _serial && sameSource(sourceBefore) && _view.lock() == view &&
-                        (!view || view->active() == visible) && _registry.lock()->selected() == _handle &&
-                        _session._state->gateway.modem == modem && _session._state->gateway.definition == definition,
-                    "File Copier target preparation is stale");
-            auto registry = _registry.lock();
-            if (result.action == FileCopierAction::Retire)
-                require(registry->remove(_handle), "File Copier disappeared during target retirement");
-            else registry->completeTarget(_handle);
-            _source.swap(nextSource);
-            _state = result.state;
-            _rule.swap(*rule);
-            ++_serial;
-            if (*presentation) (*presentation)->publish();
-        });
+        return std::make_unique<TargetCommit>(
+            [this, entry = std::move(entry), result, serial, view, visible, modem, definition, sourceBefore,
+             nextSource = std::move(nextSource), rule, presentation, targetHost, after]() mutable {
+                require(current() && serial == _serial && sameSource(sourceBefore) && _view.lock() == view &&
+                            (!view || view->active() == visible) && _registry.lock()->selected() == _handle &&
+                            _session._state->gateway.modem == modem &&
+                            _session._state->gateway.definition == definition,
+                        "File Copier target preparation is stale");
+                auto registry = _registry.lock();
+                if (result.action == FileCopierAction::Retire)
+                    require(registry->remove(_handle), "File Copier disappeared during target retirement");
+                else registry->completeTarget(_handle);
+                if (after) {
+                    static_assert(std::is_nothrow_swappable_v<FileBank>);
+                    using std::swap;
+                    swap(*bank(targetHost ? std::optional<std::string_view>(*targetHost) : std::nullopt), *after);
+                }
+                _source.swap(nextSource);
+                _state = result.state;
+                _rule.swap(*rule);
+                ++_serial;
+                if (*presentation) (*presentation)->publish();
+            },
+            after);
     }
     void retireAfterError() noexcept {
         if (auto registry = _registry.lock()) {
@@ -200,7 +228,7 @@ void GameSession::attachFileCopier(TaskHandle handle, std::shared_ptr<FileCopier
     task->attach(std::move(view));
 }
 std::unique_ptr<FileCopierTargetCommit>
-GameSession::prepareFileCopierTarget(TaskHandle handle, std::string_view address, std::int32_t memory,
+GameSession::prepareFileCopierTarget(TaskHandle handle, std::optional<std::string_view> address, std::int32_t memory,
                                      std::optional<FileCopierPosition> position) {
     auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<FileCopierTask *>(entry->task.get()) : nullptr;

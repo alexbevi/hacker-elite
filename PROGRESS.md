@@ -118,7 +118,7 @@ remain open.
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including format, agent, schema and reference checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; M10d6 notification arrival effects complete locally; remaining audible/native and platform acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
-| M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
+| M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. T8/T9 add selected task execution and bank placement; loan/transfer and hardware purchase remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. T7a2 supplies sparse file order and owned persisted draft copies; sending, transfer and native runtime comparison remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
 | Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All thirteen providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
@@ -143,8 +143,9 @@ file/free-row projection. T9a2a adds selected read-only firewall permission;
 T9a2b now supplies the authorized page and checked target dispatch.
 T9b1 supplies the selected File Copier phase/work rule and native recovery.
 T9b2a supplies completed-target ownership in the shared C++ registry.
-T9b2b connects installed File Copier task/window and remote source binding through
-the destination prompt. T9c placement and T10 mission submission follow.
+T9b2b connects installed File Copier task/window and remote source binding.
+T9c1 adds checked bank placement and native Memory targets; T10 mail effects and
+T11 committed-file tutorial observation follow.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13120,3 +13121,61 @@ Native process FPU mode/raster, physical input/listening, Linux/Windows executio
 and hosted CI remain unverified. The missing Tutorial-row report stays with T5b;
 this slice does not establish its cause. Chapters 2/3, L3 recurring gameplay,
 L4/M14 and both full plans remain open.
+
+## T9c1 checked bank placement and Memory targets, 2026-11-12
+
+A ready File Copier can now store into gateway memory or an authorized remote
+bank. Memory row releases select the absolute slot, including continuation
+blocks when choosing a local source. The selected Lua rule still decides
+store/reset; C++ clones current source metadata at destination targeting and
+validates a copied destination before publication. Remote permission/firewall
+ordering remains unchanged. Local targets do not borrow a remote grant.
+
+SessionFileTarget now shares the checked commit path across both bank types and
+offers a read-only proposed bank for C++ view preparation. Memory preflights its
+new captions/glyphs and accepts the prepared page with the bank. File Server
+preflights candidate rows and newly required scrollbar assets. Stale commands
+cannot publish or consume another file/task; full/occupied/outside placement
+retains readiness. Store enters phase 3, which can remain paused; the next visible
+eligible Tick resets and conditionally reselects the tool. Copied metadata uses
+existing body-6 storage and survives reload; running tasks remain transient.
+[The native mapping](docs/evidence/file-copier.md#t9c1-bank-placement-2026-11-12)
+records the recovered trigger/order and ownership adaptation.
+
+Checks performed:
+
+- Full Dev build and install pass with the pinned CMake 3.28.4 wrapper,
+  `cmake --build --preset dev` and `cmake --install build/dev`. out/dev is refreshed.
+- Fourteen focused Dev contracts pass in 153.63 seconds with
+  `ctest --preset dev --parallel 2 --output-on-failure -R
+  '^(file-copier(-task)?|file-server-(rows|page)|memory|software-launcher|task-registry|tutorial-replay|password-task|trace-tracker|session-files|session-record|session-security|world-security)-contract$'`.
+  Copier, File Server and Memory pass ASAN/UBSAN in 161.38 seconds using
+  `ASAN_OPTIONS=detect_leaks=0` and the asan preset. The final rendered-file
+  assertion passes targeted File Server reruns in 34.16 seconds on Dev and
+  69.20 seconds on ASAN/UBSAN.
+- Default and fast-copy providers check late source replacement/all metadata,
+  first fit, full/outside rejection, changed source/destination, competing and
+  consumed commands, local-source work after disconnect, remote placement,
+  failed copier/Memory presentation and save/reload without task revival.
+  The real Software/File Server/Memory input path checks paused storage, reset,
+  right-drop and Close. Final-frame pixels verify the stored filename after
+  moving the following tool away from it.
+- Installed-content task checks pass with synthetic dummy/software and both
+  retail layouts on Intel macOS/Cocoa/Metal. The real click-path driver also
+  passes both layouts with installed base content. An inspected readback shows
+  Uplink test data in gateway memory while the remote source remains present.
+  These use synthetic input and disposable profiles. Installed asset-free
+  dummy/software lifecycle passes; no physical input or listening is claimed.
+- Pre-slice v111 load/open JSON and profile hashes/mtimes remain unchanged.
+  Gameplay digest remains
+  `2819feef023d902dd3ea9d3b8e58abc58a9d93c12763b106741a78f2c0a786eb`.
+  Base/runtime v111, thirteen providers, Lua hosts, catalogs and body 6 are
+  unchanged. Source HEAD/status/153 hashes and sixteen retail files are unchanged.
+  Formatting, documentation targets, installed bytes and staged diff checks pass.
+
+T9c1's placement mechanism is complete locally. T9c's committed-file tutorial
+observation remains a T11 requirement. Next is **T10a: owned Data attachments**,
+then actual mail dispatch/mission evaluation and chapter-two progression.
+Chapters 2/3, remote access logs, L3/L4/M14, T5b physical/listening and the
+unreproduced missing Tutorial row remain open. No actual Linux/Windows execution,
+hosted CI or native runtime/raster comparison ran here. Neither full plan closes.

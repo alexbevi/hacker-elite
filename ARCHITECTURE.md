@@ -338,7 +338,7 @@ state decisions. C++ validates bounded facts, scoped host use and effect
 capabilities; the rule cannot publish a bank. Native copying retains a source
 reference until destination targeting, when Data is cloned. A task must not
 replace that with an early downloaded snapshot. T9b2 supplies the task/view
-integration below; T9c placement and T10 mail effects remain pending.
+integration below; T9c publishes bank placement and T10 mail effects remain pending.
 [The contract](docs/CONTENT_PACKS.md#file-copier-rule) and
 [evidence](docs/evidence/file-copier.md) separate these responsibilities.
 Base 0.111.0/runtime v111 add file-copier-v1, with thirteen providers and a fast
@@ -360,9 +360,29 @@ negative width without overflowing native-sized coordinates. Localized captions
 retain their shaped frame while a new caption is prepared; reveal advances whole
 graphemes. Neither decision introduces a Lua presentation host.
 Recreation preserves game counters but resets caption/width as native does.
-Placement still reports unavailable; actual writes/attachments remain T9c/T10.
+T9c adds checked bank publication below; mail attachments remain T10.
 Seven file-copier.ui catalog entries add no VM host or saved state. Base/runtime
 v111, thirteen providers and body 6 remain current; this does not satisfy L3.
+
+T9c1 extends [SessionFileTarget](src/game/session_file_target.h) to gateway slots
+and remote banks, with one commit path and a read-only proposed bank for view
+preflight. Remote targets retain grant/security/route/firewall checks. Local
+memory targets do not borrow a remote grant; any occupied block can select its
+file. A ready copier resolves its retained source slot and clones the current
+metadata into a candidate destination. Lua decides whether to store; C++ checks
+placement, new bank-scoped identity and whole-session integrity. Commit rechecks
+the task, source, destination and view before no-throw bank/state publication.
+Full/occupied/outside placements retain readiness; stale commands cannot insert
+or consume a different file. A subsequent visible Tick resets the stored phase.
+
+Memory preflights the proposed labels/glyphs, then publishes its cached page
+with the accepted bank. FileServerPage preflights proposed rows and any newly
+needed scrollbar assets; normal bank-change detection rebuilds its controls.
+These UI owners never choose a game outcome or clone a downloaded buffer. Store
+failure preserves the bank and source; native rejected-clone leaks are replaced
+with RAII. Copied metadata persists through existing body-6 storage; reload drops
+the transient copier. There is no new Lua host, catalog or save field. Chapter-two
+tutorial observation/acceptance remains with T11; this does not satisfy L3.
 
 Selected session.initialize now requires session-initialize-v3 and declares full
 initial values through gateway_file. C++ owns checked storage/publication; Lua

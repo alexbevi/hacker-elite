@@ -56,8 +56,8 @@ behaviors-v1 and null state_schema in base 0.111.0/runtime v111. The selected
 [FileCopierRule](../src/game/file_copier.h) activates through ContentSet::activate;
 default and replacement providers use the same context and candidate validator.
 [Native evidence](evidence/file-copier.md) supplies the default phases and numeric
-stores. T9b2b connects its session task and C++ view; destination publication
-remains T9c/T10.
+stores. T9b2b connects its session task and C++ view; T9c1 publishes bank placement.
+Mail attachment publication remains T10.
 
 ```text
 evaluate(event: string, phase, required, completed: integer) -> nil
@@ -150,11 +150,32 @@ is revealed, including a translation followed by a reference English caption.
 Recreation starts with Select source and width 120 even during a live
 download, independently of game counters.
 
-The current target publisher accepts source/progress/retirement only. A valid
-store/attach candidate reports unavailable without consuming the ready task or
-publishing a file. Gateway-memory source selection, actual placement and mail
-attachment remain later work. Base/runtime v111, thirteen providers, body 6 and
-the Lua API are unchanged; this transient task does not close L3 acceptance.
+T9c1 accepts store candidates through checked gateway-memory and remote-bank
+targets. A source can be local or remote. C++ supplies source_remote from the
+typed bank reference, not a translated control/file name. Gateway targets can
+select any occupied block, and an explicit destination -1 uses native first fit.
+The remote page still requires a displayed interval start and runs the selected
+firewall query before target evaluation. Local targets do not acquire or require
+remote grants. Default remote disconnection checks remain in visible work, not
+an extra C++ target policy.
+
+Placement clones current source metadata at target preparation and exposes a
+read-only candidate bank for C++ presentation preflight. A slot replacement
+accepted before this preparation therefore supplies the new Data; changes during
+preparation make the command stale. Commit rechecks the bank/task/source/view
+scope and swaps the prepared bank with its new bank-scoped FileId. No accepted
+copy points into the original bank. Occupied, full and outside placements retain
+the ready state, record native target completion and permit conditional pickup.
+Successful storage enters phase 3; the next visible eligible Tick clears the
+source/counters and requests pickup. Pausing can retain phase 3 after storage.
+
+Memory and File Server preflight their proposed text before durable publication;
+Memory also accepts its prepared page at commit. Provider/preflight failure does
+not insert a file or call another provider. Copied Data uses existing body-6
+storage and survives save/reload; transient copier state still drops on restore.
+Mail attachment targets remain T10. Base/runtime v111, thirteen providers and the
+Lua API are unchanged. Custom work changes are checked separately from default
+native timing; this transient task does not close L3 recurring-rule acceptance.
 
 ## Security rule
 
