@@ -18,10 +18,11 @@
     "world-security-v4",
     "file-copier-v1",
     "file-mission-v1",
-    "world-mail-v2"
+    "world-mail-v2",
+    "mission-board-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.117.0",
+  "version": "0.118.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -447,6 +448,33 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 32768
+      }
+    },
+    "missions.board": {
+      "script": "scripts/mission_board.lua",
+      "state_schema": null,
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "visible": {
+          "function": "visible",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "boolean"
+        }
+      },
+      "limits": {
+        "instructions": 200000,
+        "host_calls": 4096,
+        "heap_bytes": 1048576
       }
     }
   }

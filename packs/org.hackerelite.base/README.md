@@ -1,9 +1,17 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.117.0`, runtime contract v117, contains fifteen
+`org.hackerelite.base` version `0.118.0`, runtime contract v118, contains sixteen
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
+
+missions.board supplies missing available-offer data and the native inclusive
+viewing-rank comparison through mission-board-v1. The current default explicitly
+declares an empty supported bank; it does not implement native world generation.
+C++ owns validation, stable IDs and body-8 persistence. Known saved banks survive
+selection changes. The C++ page and Accept/Contact remain later work. See
+[the API](../../docs/CONTENT_PACKS.md#mission-board-data-and-visibility) and
+[replacement example](../../examples/packs/org.example.mission-board/README.md).
 
 Session initialization v4 adds a host-free message_sender query for raw identity
 facts. New/restored worlds fill only missing facts on initializer-owned messages;

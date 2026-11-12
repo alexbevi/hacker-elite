@@ -61,8 +61,9 @@ the goal remains active.
    and independent deferred mission result, closing T9c/T11 locally. Next is
    T12a's Internal Services mission-list, Help and gateway catalogue pages,
    split into independent slices, then chapter-three progression and T13.
-   T12a1a recovers the mission board. Next is T12a1b's selected offer data and
-   saved bank, separate from assigned missions, then T12a1c's C++ page/route.
+   T12a1a recovers the mission board. T12a1b implements selected offer data,
+   visibility and body-8 storage, separate from assigned missions. Next is
+   T12a1c's C++ page/session binding and authenticated route.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -116,8 +117,9 @@ default/custom checks are complete locally. T11c's chapter-two progression/daemo
 is also complete locally. T11d's whole installed hack now passes default/pseudo/
 custom-market checks, including the independent evaluated mission result.
 T12a1a recovers the native company board and its missing standalone state.
-T12a1b's selected offer data/saved bank is next, followed by its C++ page and the
-remaining Internal Services pages. Narration still cannot award a mission.
+T12a1b's selected offer data/visibility and body-8 bank are complete locally.
+T12a1c's C++ page/session binding and the remaining Internal Services pages follow.
+Narration still cannot award a mission.
 The computer-only API still rejects pending mail; it cannot consume
 the shared cursor while omitting recipients.
 Use the existing shared world-update cursor for computer-before-person order;

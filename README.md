@@ -8,14 +8,14 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.117.0/v117 runtime runs login help, navigation, profile UI,
+The current base 0.118.0/v118 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-Links is C++, with selected Lua removal permission owned by the session. All fifteen
+Links is C++, with selected Lua removal permission owned by the session. All sixteen
 providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software
 market catalogue/purchase rule. Tutorial v5 runs chapters one and two from selected
@@ -24,6 +24,11 @@ snapshots. C++ owns the chapter menu, reveal and hint binding. Chapter two's
 automated walkthrough now covers the actual hack and deferred mission result;
 chapter three remains unavailable.
 See [the progression API](docs/CONTENT_PACKS.md#chapter-two-progression).
+The mission-board prerequisite now saves available offers separately from assigned
+missions. Selected Lua supplies missing data and viewing permission. The default
+bank is explicitly empty; native startup generation and the C++ board page remain
+upcoming. A [custom example](examples/packs/org.example.mission-board/README.md)
+supplies authored offers through the same API.
 The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked
 progress/RNG/code publication. Purchased Password Breaker launches its C++ window
@@ -100,8 +105,8 @@ data is not included.
 
 The gateway now stores owned file metadata in a sparse file bank. Memory,
 software menus and draft attachments use that single inventory. Draft attachments
-keep a copy even if their source disappears. Existing version-1/2/3/4/5/6 standalone saves
-convert in memory; normal saves write version 7, which older builds cannot read.
+keep a copy even if their source disappears. Existing version-1 through version-7
+standalone saves convert in memory; normal saves write version 8, which older builds cannot read.
 Remote banks now persist, with Lua defining the test machine's files. A one-time
 file phase upgrades older worlds without replaying initialization, consuming RNG
 or refilling existing empty/deleted banks. The selected software market now

@@ -14041,3 +14041,69 @@ T12a1a is complete. Next is **T12a1b: selected offer data and saved mission bank
 then the actual page. T12a1/T12/T13, T5b's missing-row/physical/listening gates,
 L3/L4/M14 and both full plans remain open. No native runtime or board UI parity
 is claimed by this static recovery.
+
+## T12a1b selected offer data and saved bank, 2026-11-12
+
+Available offers now have their own saved bank, separate from assigned missions.
+The selected missions.board provider supplies missing data and viewing permission
+under mission-board-v1. C++ owns candidate validation, typed/producer-authorized
+text, stable IDs and persistence. The default explicitly declares an empty
+supported-world bank and uses the native inclusive rank comparison. A public
+replacement supplies two authored offers and a different viewing threshold.
+No fabricated default jobs or Lua UI hosts are added.
+
+Body 8 stores unknown versus known-empty/populated state and a monotonic cursor
+above every assigned/offered/draft/queued-claim ID. Exhaustion never wraps.
+Bodies 1..7 decode unknown without Lua or writes. New/restored session preparation
+initializes only missing state in memory; known banks survive provider changes.
+Explicit saves use body 8. Base 0.118.0/runtime v118 has sixteen selected game
+providers; initializer-v4, Lua numeric patches and dependency pins are unchanged.
+The [API](docs/CONTENT_PACKS.md#mission-board-data-and-visibility),
+[evidence](docs/evidence/mission-board.md#t12a1b-selected-data-and-saved-bank),
+provenance and public example record ownership, bounds and deliberate differences.
+
+Checks on Intel macOS:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  and `cmake --install build/dev` pass, installing to out/dev.
+- Fourteen focused CTest contracts pass across the initial run and two corrected
+  fixture reruns: mission-board, session-record/storage/opening/creation/files,
+  session-mail, desktop-world, file-mission, world-mail, tutorial-progression,
+  gameplay-pack, base-catalog and script-program. Initial session-mail and
+  desktop-world fixtures directly authored extra IDs without advancing the new
+  cursor; fixing those fixtures preserves their original reward/mail assertions.
+- ASAN/UBSAN mission-board and session-record checks pass, 2/2 in 25.48 s, with
+  ASAN_OPTIONS=detect_leaks=0 and UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+  These focused checks cover selected data/visibility, typed/localized text,
+  256/257 capacity, bad hosts/signatures/fields/references, cancellation/retirement,
+  identity/claim/cursor bounds, exhaustion, wire failure and read-only restoration.
+- `python3 tests/mission_board.py build/dev/mission-board-contract
+  out/dev/share/hacker-elite/icu/icudt79l.dat
+  out/dev/share/hacker-elite/packs/org.hackerelite.base --example
+  out/dev/share/hacker-elite/examples/packs/org.example.mission-board` passes.
+- The installed-content `tests/tutorial_hack.py` default, en-xa and custom-market
+  paths pass with `--retail macos game-data`, dummy video/audio and software
+  rendering. This rechecks purchase, direct failure, bounced crack, copier/Memory,
+  Reply/Data/Send, deferred mission result and fresh Tutorial after body-8 restore.
+  Installed `--smoke-test` also passes without retail data. These are synthetic
+  input/controller checks; Windows/Linux retail layouts were not rerun here.
+- Installed selection resolves sixteen providers with gameplay SHA-256
+  `4fd113f40695e32dc4e4ea1598fc54a024f6565919c4164f1674c8a8156a390b`.
+  Frozen v111 load inspection matches its captured output and leaves bytes/mtimes
+  unchanged. Source HEAD/status and all 153 guarded files, sixteen retail archives
+  and the reference ELF identity remain unchanged.
+
+- Ruff 0.14.4, Python/JSON syntax, clang-format 21.1.8 on the new C++ files,
+  changed documentation links and diff whitespace checks pass. Existing Python
+  fixtures change only their current base/runtime pins, apart from the explicit
+  record-version boundaries. CI YAML, installed Python syntax/invocation and
+  example pins pass; Linux/GCC, Windows/MSVC and macOS/AppleClang remain configured,
+  with no hosted job or other-OS execution claimed. Full and staged diffs inspected.
+
+T12a1b is complete locally. Next is **T12a1c: authenticated C++ mission-board
+page and session-bound visibility**. MissionBoardRule is not yet a retained
+GameSession owner. Native startup/recurring generation, Accept/Contact, transfer
+into assigned missions and the remaining Internal Services pages stay separate.
+T12/T13, the missing CPU-row/physical/listening T5b report, L3/L4/M14, other-platform
+and hosted CI acceptance and both full plans remain open. This one-time data rule
+does not close L3. No native runtime, board UI or audio parity is claimed.

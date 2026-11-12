@@ -1354,3 +1354,14 @@ C++ menu, timing and hint adapters extend existing standalone owners. No ScummVM
 implementation, retail archive/executable or personal save is imported. Runtime/
 base v117 version select-hack and six hint purposes under tutorial-progression-v5.
 Fifteen providers and body 7 remain; whole-hack acceptance stays T11d.
+
+### T12a1b mission-board data, 2026-11-12
+
+The selected initializer/visibility owner, available-bank values and codec are
+authored from [native board evidence](evidence/mission-board.md#t12a1b-selected-data-and-saved-bank)
+around existing standalone SessionState/SessionText/storage boundaries. No
+ScummVM implementation, retail narrative, archive or personal save is copied.
+Base/runtime v118 and body 8 version the new contract; session-initialize-v4
+remains unchanged. The read-only source checkout and captured inputs remain
+unchanged. The default explicitly empty bank is a supported-world subset, not a
+claim that native startup generates no offers.

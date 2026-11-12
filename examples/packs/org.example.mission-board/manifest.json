@@ -1,0 +1,59 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "messageformat-v1",
+    "behaviors-v1",
+    "mission-board-v1"
+  ],
+  "id": "org.example.mission-board",
+  "version": "1.0.0",
+  "title": "Training mission offers",
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json",
+    "en-xa": "locales/en-xa.json"
+  },
+  "dependencies": {
+    "org.hackerelite.base": "0.118.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "board": {
+      "script": "scripts/board.lua",
+      "state_schema": null,
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "visible": {
+          "function": "visible",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "boolean"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 200000,
+        "host_calls": 4096
+      }
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:missions.board": "board"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Authored training offers and changed visibility rule. Native default evidence: docs/evidence/mission-board.md."
+  }
+}

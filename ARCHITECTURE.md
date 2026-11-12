@@ -14,9 +14,11 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1/2/3/4/5/6 standalone records convert structurally in memory to version 7.
-Session preparation separately initializes missing remote file state and raw
-sender facts through selected rules, without rewriting the inspected record.
+supports stateless providers only. Version-1 through version-7 standalone records
+convert structurally in memory to version 8. Session preparation separately
+initializes missing remote files, raw sender facts and mission-board state through
+selected rules, without rewriting the inspected record. A known saved board,
+including an empty one, is preserved. Its domain state is not a serialized Lua VM.
 Original retail records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
@@ -806,16 +808,33 @@ script/binding bytes, gameplay identity and existing save formats.
 
 ## Mission board
 
-T12a1a's [mission-board recovery](docs/evidence/mission-board.md) identifies a
-company-owned available list separate from assigned SessionState::missions.
-The body-7 model has no such bank. Add selected Lua offer data/eligibility around
-a C++ owned, saved bank before presenting it. Missing older state is distinct
-from a selected provider explicitly declaring a known-empty current-world bank;
-native startup generation is not reproduced by that deliberate subset.
-Preserve stable mission identity through future acceptance and reserve saved
-claim IDs. C++ owns the board view and navigation; Accept/Contact and recurring
-generation remain separate gameplay work. This is a required design boundary,
-not an implemented schema/API or permission to create a Lua UI behavior.
+T12a1b implements the data boundary recovered in
+[the mission-board evidence](docs/evidence/mission-board.md). SessionState owns an
+optional available bank, separate from assigned missions. Offers retain creation
+date, public details, minimum viewing rank and automatic-accept rank beside the
+supported type-1 mission payload. Lua emission order is retained. Public and
+assigned instructions use separate producer-authorized SessionText recipes.
+
+The selected `org.hackerelite.base:missions.board` provider supplies missing data
+and a pure visibility decision under mission-board-v1. C++ allocates stable IDs,
+validates candidates and serializes the bank in body 8. A saved cursor reserves
+assigned, offered and draft/queued claim identities, including retired IDs. Bodies
+1..7 decode with unknown board state. Selected session preparation fills it in
+memory; inspection never invokes Lua or writes files. Known banks never rerun the
+initializer, even after provider changes.
+
+The default explicitly declares an empty bank for the supported world subset and
+uses the native inclusive rank comparison. That empty subset does not reproduce
+native NewGame mission generation. The public replacement example supplies two
+authored offers and a different threshold through the same activation API. See
+[the implemented API](docs/CONTENT_PACKS.md#mission-board-data-and-visibility).
+Base 0.118.0/runtime v118 has sixteen game providers; session-initialize-v4 is
+unchanged. No RNG, filesystem or UI capability is exposed by the new hosts.
+
+T12a1c must add the authenticated C++ page and a session-owned live visibility
+context. MissionBoardRule is currently an independent selected-rule owner used
+by focused checks; GameSession does not yet retain it for a view. Accept/Contact,
+transfer into assigned missions and recurring generation remain separate work.
 
 ## Tutorial button hints
 

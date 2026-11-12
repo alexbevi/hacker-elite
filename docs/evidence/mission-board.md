@@ -112,3 +112,61 @@ establishes the missing state. The original source checkout and guarded retail
 archives remain unchanged. Documentation links, source provenance and diff checks
 apply here; no dummy runtime test is added. No native execution, standalone
 board, visual/audio parity, platform result or tutorial completion is claimed.
+
+## T12a1b selected data and saved bank
+
+Base 0.118.0/runtime v118 adds missions.board/mission-board-v1, the sixteenth
+selected game provider. Fresh exact-program ClickBBSButton at 0x0808c060 retains
+the saved revision above and reconfirms the inclusive player Uplink-rank versus
+minimum-rating branch. The original ELF hash still matches. The native available
+list, public versus assigned instructions and stored thresholds motivate the
+world fields; the primitive authoring API and standalone ID cursor are new
+engine contracts, not native functions mirrored into Lua.
+
+SessionState now owns optional SessionMissionBoard state, separate from assigned
+missions. [prepareMissionBoard](../../src/game/mission_board.cpp) creates an
+isolated candidate through ContentSet::activate when the bank is unknown.
+Selected initialization explicitly declares the bank and emits supported type-1
+offers through bounded hosts. The candidate carries ordered offers, public text,
+creation date and both thresholds. C++ owns allocated IDs, references and final
+validation; no host can mutate the caller, consume RNG, navigate or write files.
+The default declares an empty supported subset and visible returns rank >=
+minimum. It does not claim native NewGame generates no work. The independent
+visibility owner exposes no initialization hosts.
+
+Body 8 retains the bank and a monotonic next-mission cursor. Assigned/offered IDs
+are disjoint, and offers cannot reuse draft/queued claim IDs. Missing-state
+preparation starts above all existing identities; the cursor survives deletion
+and supports an exhausted UINT32_MAX+1 sentinel. Bodies 1..7 decode with unknown
+board state. Inspection never activates an initializer or writes files. Known
+banks, including empty banks, survive provider changes. Normal explicit saves
+publish body 8. No persistent Lua VM/schema is introduced.
+
+The [pack guide](../CONTENT_PACKS.md#mission-board-data-and-visibility) defines
+signatures, host phases, typed text/reference arguments and failure semantics.
+The [public example](../../examples/packs/org.example.mission-board/README.md)
+emits two authored offers in newest-first order and deliberately changes viewing
+to one rank earlier. Its catalogs remain separate from mission identity.
+
+Checks on Intel macOS:
+
+- Full Dev build passes. The new board contract plus session-record/storage,
+  session opening/creation/files, mail/file-mission, tutorial progression,
+  gameplay-pack, base-catalog and script-program checks pass. Two mail fixtures
+  were corrected to advance the cursor when authoring extra assigned missions;
+  their existing mail/reward expectations are unchanged, and both reruns pass.
+- Board and record contracts pass ASAN/UBSAN. Board cases include native/custom
+  boundaries, typed public/assigned text, candidate rollback, missing/known-empty
+  preparation, retained IDs/claims, 256/257 capacity, exhaustion, malformed wire
+  data, provider failures/cancellation and explicit save/read-only restore.
+- CMake install, installed board checks and the complete default/pseudo/custom
+  chapter-two hack pass with macOS retail resources and dummy/software SDL.
+  The installed asset-free smoke check passes. Frozen v111 inspection preserves
+  decoded output and all bytes/mtimes; guarded source and sixteen retail archives
+  remain unchanged. Current selection resolves sixteen providers.
+
+T12a1b is complete locally. T12a1c must bind live visibility to GameSession and
+add the actual authenticated C++ page. No board interaction, native generation,
+Accept/Contact, native runtime/raster/audio parity, physical-window acceptance,
+other OS or hosted CI result is established here. T5b and both full plans remain
+open.

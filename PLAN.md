@@ -78,8 +78,9 @@ selected clock, including T9c's committed-file observation and independent
 deferred mission result. T9c/T11 are complete locally. Next is T12a's Internal
 Services tour pages, split by page family, then chapter-three progression/T13.
 T12a1a's [mission-board recovery](docs/evidence/mission-board.md) establishes a
-missing company offer bank, separate from assigned missions. Next is T12a1b's
-selected offer data/visibility and saved bank, then T12a1c's C++ page. Native
+company offer bank, separate from assigned missions. T12a1b now supplies selected
+offer data/visibility and body-8 storage, including unknown versus known-empty
+banks and reserved claim identities. Next is T12a1c's C++ page/session binding. Native
 startup offer generation remains outside this tutorial page slice.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.

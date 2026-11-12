@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v117 runtime declares fifteen game rules/data providers and no mixed/UI providers.
+v118 runtime declares sixteen game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.109.0, runtime contract org.hackerelite.lua-5.5.1.v109.
+The current base is 0.118.0, runtime contract org.hackerelite.lua-5.5.1.v118.
 Its resolved gameplay SHA-256 is
-`595c958ff2af9467e7281686280c8cd2f6e5aafd29bc5db9d27b41e5acdc531c`.
+`4fd113f40695e32dc4e4ea1598fc54a024f6565919c4164f1674c8a8156a390b`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -135,11 +135,13 @@ controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving fou
 rules/data providers, 5 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are fifteen declared rules
-and fifteen Lua files. Each listed host calls ContentSet::activate for the target;
+All IDs here have prefix org.hackerelite.base:. There are sixteen declared rules
+and sixteen Lua files. Each listed host calls ContentSet::activate for the target;
 that method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
-transient flow state, not a persistent mission VM.
+transient flow state, not a persistent mission VM. The mission-board initializer
+has a short candidate lifetime; its visibility owner is independent until the
+C++ page/session binding lands. The bank is canonical saved world state.
 
 The contract column identifies existing focused checks and recovery records.
 Some drivers cover several exports or rules. Their custom-provider cases prove
@@ -169,6 +171,7 @@ a successful synthetic run does not establish native executable parity.
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
 | [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
+| [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and independent visibility owner; C++ page/session binding next | [mission-board-contract](../tests/mission_board.py), [evidence](evidence/mission-board.md#t12a1b-selected-data-and-saved-bank) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),

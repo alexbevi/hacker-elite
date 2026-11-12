@@ -293,7 +293,7 @@ void custom(const ContentSet &base, const ContentSet &selected, const fs::path &
             "Custom effects did not survive save/reload");
     Fixture ordered(selected, root / "ordered");
     auto second = ordered.session.state()->missions[0];
-    second.id = 2;
+    second.id = static_cast<std::uint32_t>(ordered.session.state()->missionBoard->nextMissionId++);
     second.contact = "training@example";
     second.details.arguments["contact"] = second.contact;
     ordered.session.state()->missions.push_back(second);

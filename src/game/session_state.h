@@ -95,6 +95,17 @@ struct SessionMission {
     std::vector<std::string> links;
     std::int32_t paymentStatus = 0;
 };
+struct SessionMissionOffer {
+    SessionMission mission;
+    std::uint32_t date = 0;
+    SessionText publicDetails;
+    std::int32_t minimumRating = 0, acceptRating = -1;
+};
+struct SessionMissionBoard {
+    // UINT32_MAX+1 represents an exhausted ID space without reusing an old claim.
+    std::uint64_t nextMissionId = 1;
+    std::vector<SessionMissionOffer> offers;
+};
 struct SessionDraft {
     std::string to, subject, body;
     std::optional<FileData> attachment;
@@ -132,6 +143,8 @@ struct SessionState {
     // Missing scores require selected initialization, not a codec-side guess.
     std::optional<SessionMailState> mail;
     std::uint32_t worldNextUpdate = 0;
+    // Absent in older records; selected preparation supplies only missing state.
+    std::optional<SessionMissionBoard> missionBoard;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Storage mechanism for a prepared world candidate. Lua decides when a

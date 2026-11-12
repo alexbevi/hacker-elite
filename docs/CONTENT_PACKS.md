@@ -476,20 +476,93 @@ signature, feature, provider/schema, runtime/base version, numeric patch or
 body-7 field changes. Fifteen providers remain. Incoming player attachments,
 plot recipients and other mission families remain explicitly unsupported.
 
-## Mission board recovery
+## Mission board data and visibility
 
-T12a1a [recovers the company mission board](evidence/mission-board.md), whose
-available offers are separate from assigned missions. No board API is implemented
-yet. Its next slice must define selected Lua offer data and visibility decisions,
-with C++ validation/storage and a separately owned C++ page. Public offer details,
-creation date, viewing rank and automatic-accept rank are distinct saved facts.
-Do not use translations as identities or reuse a saved mission/claim ID.
-Known saved offers must survive provider changes; absent legacy state needs
-selected preparation without inspection writes. An explicitly empty supported
-default bank does not establish native NewGame generation. Accept/Contact and
-recurring generation remain unsupported; they are not implicit in ListMissions
-permission or in rendering a row. The primitive API/schema/version is defined
-when T12a1b implements it, with default/custom/error/restore checks.
+T12a1b adds `org.hackerelite.base:missions.board` with mission-board-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.118.0/runtime
+org.hackerelite.lua-5.5.1.v118 now has sixteen providers. Existing initializer-v4,
+Lua numeric patches and dependency pins are unchanged. Providers export exactly:
+
+```text
+initialize(next_mission_id: integer, world_date: integer) -> nil
+visible(uplink_rank: integer, minimum_rating: integer) -> boolean
+```
+
+[prepareMissionBoard](../src/game/mission_board.cpp) activates the selected
+initializer only for unknown board state, during new/restored session preparation.
+It operates on an isolated candidate. Call bank exactly once, emit any offers,
+and return explicit nil. Module-load calls, omitted/duplicate declarations,
+invalid data, errors, budget exhaustion or cancellation reject the candidate;
+there is no default fallback. The caller's world and RNG remain unchanged.
+A known bank, including a known-empty bank, is validated and retained without
+instantiating the initializer. Catalog/producer references must still resolve.
+
+Only initialization has these hosts:
+
+```text
+bank() -> nil
+offer(created_date, minimum_rating, accept_rating, type, difficulty, payment: integer,
+      employer_id, contact, description_id, public_details_id, assigned_details_id,
+      target_host, data_title, display_file: string) -> integer
+offer_link(offer_id: integer, address: string) -> nil
+offer_text(offer_id: integer, field, argument, value: string) -> nil
+offer_integer(offer_id: integer, field, argument: string, value: integer) -> nil
+offer_reference(offer_id: integer, field, argument, qualified_string_id: string) -> nil
+```
+
+C++ allocates the returned nonzero uint32 identity. Lua cannot supply or reuse it.
+A bank holds at most 256 offers, in emission order. Native CreateMission inserts
+newest first, retaining equal-date insertion order; a provider must emit its
+ordered candidate because C++ does not impose game-policy sorting. Only the
+existing type-1 file mission is supported. Creation dates are 1..UINT32_MAX;
+minimum rating/difficulty are 0..65535; accept rating is -1..65535; payment is
+signed int32. Viewing and acceptance thresholds remain distinct facts. The latter
+is stored, but automatic acceptance and Contact are not implemented yet.
+
+Text IDs are qualified catalog IDs, independent of resource paths and translated
+captions. The recipe producer is the stable missions.board target, resolved to
+the selected provider by the existing authority checks. Fields for the argument
+hosts are exactly public-details, description and employer. Argument names are
+unique across literal/reference maps, 1..64 UTF-8 bytes, with at most 64 per
+recipe. Text/integer hosts retain their primitive type. A reference supplies a
+leaf SessionText recipe under the same producer; nested reference emission is
+not exposed. Assigned details retain the existing exact target_file/contact
+string arguments, populated from display_file/contact. Links use known host
+addresses. Existing SessionState bounds, UTF-8, formatting and producer checks
+apply to every completed candidate.
+
+[MissionBoardRule](../src/game/mission_board.h) activates the same selected
+provider for visible with no hosts. Inputs are rank/minimum 0..65535. The default
+returns rank >= minimum, including equality. Bad caller inputs reject before Lua;
+provider failures or cancellation retire that rule owner. UI code must consume
+the result without duplicating the threshold. The C++ board page/session binding
+is the next slice; no presentation host is added here.
+
+Body 8 stores mission_board as null for unknown state or an object containing
+next_mission_id and offers. Each offer holds the existing mission payload, date,
+public_details, minimum_rating and accept_rating. Offers and assigned missions
+have disjoint IDs; no offer may use a saved draft or queued claim's identity.
+The cursor is strictly above every assigned/offered/claim ID, survives emptying
+the bank and never decreases. UINT32_MAX+1 is a saved exhausted sentinel; further
+allocation rejects. Initial preparation seeds it above every existing assigned
+mission and draft/queued claim. This reserves retired claim identities without
+inventing an available job. Future acceptance must transfer the same identity.
+
+Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
+Session preparation fills only that missing state; normal explicit saves write
+body 8. A changed provider cannot refill an already known-empty bank. These are
+canonical world values, not persistent provider state; non-null state_schema
+remains unsupported. The HESESS01 envelope/checksum is unchanged.
+
+The [native evidence](evidence/mission-board.md) separates a constructor's empty
+list from populated NewGame startup. The default declares an explicitly empty
+current-world subset; full native startup/recurring generation is unsupported.
+The [public example](../examples/packs/org.example.mission-board/README.md) emits
+two authored offers and deliberately permits viewing one rank earlier. It owns
+English/pseudo catalogs and uses typed arguments/references. The focused contract
+checks both policies, bounds/failures, unchanged caller/RNG, identity exhaustion,
+known/unknown restore and read-only inspection. These checks do not establish
+native generation, Accept/Contact, board UI or complete tutorial acceptance.
 
 ## File-mission acceptance
 
@@ -5769,9 +5842,12 @@ record and checks the format, version, checksum, agent and gateway. A different
 fingerprint in the current installation is allowed. Login leaves the records
 intact, and subsequent saves use the normal two-slot publication path.
 
-Current pack resolution selects the providers for the live session. Saved world
-values are restored without rerunning initialization or delivery. Any referenced
-catalog entry still needs to resolve with the expected arguments and producer
+Current pack resolution selects the providers for the live session. Known saved
+world values are restored without rerunning initialization or delivery. Structural
+conversion accepts bodies 1..7 and normal saves emit body 8. Selected session
+preparation may initialize explicitly missing domain facts, including the board,
+in memory; codec/storage inspection invokes no rules and writes nothing. Any
+referenced catalog entry still needs to resolve with the expected arguments and producer
 authority. A missing pack matters when it leaves a required reference unresolved.
 Required saved or selected provider state still rejects because the current
 record format cannot transport that state. Legacy records require explicit import.

@@ -23,6 +23,7 @@
 #include "game/game_session.h"
 #include "game/session_files.h"
 #include "game/session_mail.h"
+#include "game/mission_board.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -99,6 +100,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         origin = SessionOrigin::Created;
     }
     *state = prepareMailState(content, *state, cancellation);
+    *state = prepareMissionBoard(content, *state, cancellation);
     disconnect(*state);
     state->validate(content);
     auto clock = std::make_unique<SessionClock>(content, cancellation);

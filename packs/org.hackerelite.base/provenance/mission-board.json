@@ -1,0 +1,26 @@
+{
+  "base_version": "0.118.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v118",
+  "behavior": "org.hackerelite.base:missions.board",
+  "feature": "mission-board-v1",
+  "state_schema": null,
+  "record_body": 8,
+  "owners": [
+    "src/game/mission_board.cpp",
+    "src/game/session_state.h",
+    "src/game/session_record.cpp"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "evidence": "docs/evidence/mission-board.md#t12a1b-selected-data-and-saved-bank",
+  "native": {
+    "CompanyUplink::GetMission": "0x08103340",
+    "CompanyUplink::CreateMission": "0x08103920",
+    "CompanyUplink::Save / Load": "0x08103540 / 0x081035c0",
+    "BBSScreenInterface::DrawBBSButton / ClickBBSButton": "0x0808bbc0 / 0x0808c060",
+    "Mission::SetMinRating / SetAcceptRating": "0x08104130 / 0x08104150"
+  },
+  "source": "Authored Lua/native inclusive viewing comparison and explicit empty supported-world initializer. C++ validation, authoring hosts and ID cursor are new standalone contracts. No copied retail narrative.",
+  "catalogs": {},
+  "limits": "No native NewGame/recurring generation, C++ board page, live GameSession visibility binding, acceptance transfer or Contact. The explicit empty subset does not establish native startup state."
+}

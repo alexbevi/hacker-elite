@@ -32,6 +32,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     state.missions[0].payment = INT32_MAX;
     state.draft = {"agent@fixture", "Résumé", "A draft\nwith Unicode 👩🏽‍💻", state.gateway.files.at(0)->data};
     state.draft.claims = {{1, "Captured claim\nRésumé 👩🏽‍💻"}, {999, "A mission removed before delivery"}};
+    state.missionBoard->nextMissionId = 1000;
     state.messages[0].sender = "internal@Uplink.net";
     state.messages[1].body = {"org.hackerelite.base:world.mail", "org.hackerelite.base:mail.completed.full",
         {{"payment", std::int64_t{0}}}, {{"employer", state.missions[0].employer}}};

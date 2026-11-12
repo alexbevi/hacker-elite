@@ -78,7 +78,7 @@ struct Fixture {
             const auto first = state.missions.front();
             for (unsigned i = 1; i < count; ++i) {
                 auto mission = first;
-                mission.id += i;
+                mission.id = static_cast<std::uint32_t>(state.missionBoard->nextMissionId++);
                 state.missions.push_back(std::move(mission));
             }
         }

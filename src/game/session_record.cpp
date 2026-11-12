@@ -280,6 +280,38 @@ SessionMailState mailValue(const Json &value) {
                                          draftValue(item.at("draft"), 7)};
             })};
 }
+Json missionJson(const SessionMission &mission) {
+    return {{"id", mission.id}, {"type", mission.type}, {"difficulty", mission.difficulty},
+            {"payment", mission.payment}, {"payment_status", mission.paymentStatus}, {"employer", textJson(mission.employer)},
+            {"contact", mission.contact}, {"description", textJson(mission.description)}, {"details", textJson(mission.details)},
+            {"target", mission.target}, {"data", mission.data}, {"display_file", mission.displayFile}, {"links", mission.links}};
+}
+SessionMission missionValue(const Json &item, unsigned version) {
+    fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target", "data", "display_file", "links"}, version >= 7 ? "payment_status" : nullptr);
+    return {unsigned32(item.at("id")), unsigned32(item.at("type")), unsigned32(item.at("difficulty")), signed32(item.at("payment")),
+            text(item.at("employer"), version), text(item.at("description"), version), text(item.at("details"), version),
+            string(item.at("contact")), string(item.at("target")), string(item.at("data")), string(item.at("display_file")),
+            strings(item.at("links")), version >= 7 ? signed32(item.at("payment_status")) : 0};
+}
+Json boardJson(const SessionMissionBoard &board) {
+    auto offers = Json::array();
+    for (const auto &offer : board.offers)
+        offers.push_back({{"mission", missionJson(offer.mission)}, {"date", offer.date},
+                          {"public_details", textJson(offer.publicDetails)}, {"minimum_rating", offer.minimumRating},
+                          {"accept_rating", offer.acceptRating}});
+    return {{"next_mission_id", board.nextMissionId}, {"offers", std::move(offers)}};
+}
+SessionMissionBoard boardValue(const Json &value) {
+    fields(value, {"next_mission_id", "offers"});
+    const auto &next = value.at("next_mission_id");
+    require(next.is_number_unsigned() && next >= 1 && next <= std::uint64_t(UINT32_MAX) + 1);
+    return {next.get<std::uint64_t>(), array(value.at("offers"), [](const Json &item) {
+        fields(item, {"mission", "date", "public_details", "minimum_rating", "accept_rating"});
+        return SessionMissionOffer{missionValue(item.at("mission"), 8), unsigned32(item.at("date")),
+                                   text(item.at("public_details"), 8), signed32(item.at("minimum_rating")),
+                                   signed32(item.at("accept_rating"))};
+    })};
+}
 Json stateJson(const SessionState &state) {
     auto hosts = Json::array(), messages = Json::array(), missions = Json::array(), logs = Json::array();
     for (const auto &log : state.account.logs)
@@ -303,14 +335,11 @@ Json stateJson(const SessionState &state) {
         messages.push_back({{"id", message.id}, {"date", message.date}, {"to", message.to}, {"sender", message.sender},
             {"from", textJson(message.from)}, {"subject", textJson(message.subject)}, {"body", textJson(message.body)},
             {"links", message.links}, {"codes", codesJson(message.codes)}});
-    for (const auto &mission : state.missions)
-        missions.push_back({{"id", mission.id}, {"type", mission.type}, {"difficulty", mission.difficulty},
-            {"payment", mission.payment}, {"payment_status", mission.paymentStatus}, {"employer", textJson(mission.employer)}, {"contact", mission.contact},
-            {"description", textJson(mission.description)}, {"details", textJson(mission.details)},
-            {"target", mission.target}, {"data", mission.data}, {"display_file", mission.displayFile}, {"links", mission.links}});
+    for (const auto &mission : state.missions) missions.push_back(missionJson(mission));
     return {{"generation", state.generation}, {"random_state", state.randomSeed}, {"date", state.date},
         {"remote_files_initialized", state.remoteFilesInitialized},
         {"world_next_update", state.worldNextUpdate}, {"mail", state.mail ? mailJson(*state.mail) : Json(nullptr)},
+        {"mission_board", state.missionBoard ? boardJson(*state.missionBoard) : Json(nullptr)},
         {"boot_complete", state.bootComplete}, {"connected", state.connected}, {"speed", state.speed}, {"age", state.age},
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
         {"gateway", {{"definition", state.gateway.definition}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
@@ -325,7 +354,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     if (version >= 7)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
-            "remote_files_initialized", "world_next_update", "mail"});
+            "remote_files_initialized", "world_next_update", "mail"}, version >= 8 ? "mission_board" : nullptr);
     else fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
         "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"},
         version >= 3 ? "remote_files_initialized" : nullptr);
@@ -387,12 +416,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         return SessionMessage{unsigned32(item.at("id")), unsigned32(item.at("date")), string(item.at("to")),
             text(item.at("from"), version), text(item.at("subject"), version), text(item.at("body"), version), strings(item.at("links")), codes(item.at("codes"), version), version >= 7 ? string(item.at("sender")) : std::string{}};
     });
-    result.missions = array(value.at("missions"), [version](const Json &item) {
-        fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target", "data", "display_file", "links"}, version >= 7 ? "payment_status" : nullptr);
-        return SessionMission{unsigned32(item.at("id")), unsigned32(item.at("type")), unsigned32(item.at("difficulty")), signed32(item.at("payment")),
-            text(item.at("employer"), version), text(item.at("description"), version), text(item.at("details"), version), string(item.at("contact")), string(item.at("target")),
-            string(item.at("data")), string(item.at("display_file")), strings(item.at("links")), version >= 7 ? signed32(item.at("payment_status")) : 0};
-    });
+    result.missions = array(value.at("missions"), [version](const Json &item) { return missionValue(item, version); });
+    if (version >= 8 && !value.at("mission_board").is_null()) result.missionBoard = boardValue(value.at("mission_board"));
     const auto &draft = value.at("draft");
     result.draft = draftValue(draft, version);
     if (legacy) {
@@ -421,7 +446,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 7}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 8}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -442,7 +467,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 7))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 8))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

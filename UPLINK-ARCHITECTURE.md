@@ -8251,3 +8251,14 @@ and automatic-accept rank require standalone offer state that body 7 lacks.
 Selected Lua must own offer data/eligibility around a C++ saved bank; the C++ page
 follows that prerequisite. No board implementation, catalog, API or format is
 added by the recovery, and T12a1 remains incomplete.
+
+T12a1b implements [selected board data and visibility](docs/evidence/mission-board.md#t12a1b-selected-data-and-saved-bank)
+under missions.board/mission-board-v1, base 0.118.0/runtime v118. C++ owns the
+optional available bank, validated type-1 payloads, producer-authorized public
+versus assigned text, monotonic mission IDs and body-8 storage. Codec inspection
+leaves older missing state unknown; selected preparation fills it without writes.
+Known banks survive provider changes. Default visibility matches the native
+inclusive Uplink-rank comparison. Its explicitly empty supported bank does not
+reproduce NewGame generation; the custom example supplies authored offers and
+changed permission separately. The C++ page/session-bound live permission,
+Accept/Contact and native generation remain future work.

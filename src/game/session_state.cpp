@@ -118,7 +118,7 @@ void SessionState::validate(const ContentSet &content) const {
         addresses(message.links); accessCodes(message.codes, false);
     }
     ids.clear();
-    for (const auto &mission : missions) {
+    const auto missionFields = [&](const SessionMission &mission) {
         require(mission.id && mission.type == 1 && mission.difficulty <= 65535 && ids.emplace(mission.id).second
             && findHost(mission.target) && text(mission.data, 63) && text(mission.displayFile, 127) && text(mission.contact, 127));
         const auto argumentMatches = [&](std::string_view key, std::string_view expected) {
@@ -129,7 +129,8 @@ void SessionState::validate(const ContentSet &content) const {
         require(mission.details.arguments.size() == 2 && argumentMatches("target_file", mission.displayFile)
             && argumentMatches("contact", mission.contact));
         display(mission.employer); display(mission.description); display(mission.details); addresses(mission.links);
-    }
+    };
+    for (const auto &mission : missions) missionFields(mission);
     draft.validate();
     if (mail) {
         require(mail->nextQueueId && mail->nextMessageId && mail->pending.size() <= 256);
@@ -142,6 +143,26 @@ void SessionState::validate(const ContentSet &content) const {
             queued.draft.validate();
             previous = queued.id;
         }
+    }
+    if (missionBoard) {
+        require(missionBoard->nextMissionId && missionBoard->nextMissionId <= std::uint64_t(UINT32_MAX) + 1 &&
+                missionBoard->offers.size() <= 256);
+        std::set<std::uint32_t> claims;
+        const auto reserveClaims = [&](const SessionDraft &value) {
+            for (const auto &claim : value.claims) {
+                require(claim.mission < missionBoard->nextMissionId);
+                claims.insert(claim.mission);
+            }
+        };
+        reserveClaims(draft);
+        if (mail) for (const auto &message : mail->pending) reserveClaims(message.draft);
+        for (const auto &offer : missionBoard->offers) {
+            require(offer.date && offer.minimumRating >= 0 && offer.minimumRating <= 65535 &&
+                    offer.acceptRating >= -1 && offer.acceptRating <= 65535 && !claims.contains(offer.mission.id));
+            missionFields(offer.mission);
+            display(offer.publicDetails);
+        }
+        for (const auto id : ids) require(id < missionBoard->nextMissionId);
     }
 }
 }

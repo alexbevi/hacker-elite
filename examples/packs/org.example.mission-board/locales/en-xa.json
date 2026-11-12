@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "locale": "en-xa",
+  "messages": {
+    "employer": {
+      "format": "plain",
+      "text": "⟦Trààïïnïïng tèèààm⟧",
+      "context": "Authored training board example"
+    },
+    "description": {
+      "format": "plain",
+      "text": "⟦Cööpy àà trààïïnïïng fïïlèè⟧",
+      "context": "Authored training board example"
+    },
+    "public": {
+      "format": "icu-mf1",
+      "text": "⟦ÀÀ {label} ööffèèr pààys {payment,number,::precision-integer group-off} crèèdïïts ààt {rank}.⟧",
+      "context": "Authored training board example",
+      "arguments": {
+        "payment": "integer",
+        "label": "string",
+        "rank": "string"
+      }
+    },
+    "assigned": {
+      "format": "icu-mf1",
+      "text": "⟦Sèènd {target_file} töö {contact}.⟧",
+      "context": "Authored training board example",
+      "arguments": {
+        "target_file": "string",
+        "contact": "string"
+      }
+    },
+    "rank": {
+      "format": "plain",
+      "text": "⟦Trààïïnïïng ràànk⟧",
+      "context": "Authored rank reference in a training offer"
+    }
+  }
+}
