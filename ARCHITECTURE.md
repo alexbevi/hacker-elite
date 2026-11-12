@@ -807,14 +807,18 @@ script/binding bytes, gameplay identity and existing save formats.
 ## Tutorial button hints
 
 T11a's [chapter-two boundary](docs/evidence/tutorial-chapter-two.md) maps the
-remaining native observations to the current session/task/view owners. The v3
-runtime still supports chapter one only. T11b must supply bounded read-only
-semantic facts; T11c extends the same selected Lua provider and C++ daemon.
+remaining native observations to the current session/task/view owners. T11b adds
+bounded read-only snapshot queries under tutorial-progression-v4 and base/runtime
+v116. C++ captures accepted connection, route, file/task metadata and published
+page/launcher/live-attachment facts once per invocation. Lua chooses identities,
+thresholds, first matches and objectives. No credentials, mutation or live handles
+are exposed; index/query errors retire without publishing. The default still
+runs chapter one; T11c extends the same selected Lua provider and C++ daemon.
 Committed file possession, live composer attachment and deferred mission success
 are separate observations/results. No second tutorial scheduler or UI Lua host
 is introduced. T11d retains the full real-hack acceptance gate.
 
-The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v3`.
+The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v4`.
 TutorialDaemon binds the result to the current controls. Weak registrations let
 the halo follow movement and expire on retirement, even when a later control
 reuses a name. Desktop draws the shared two-second, three-pixel halo behind its

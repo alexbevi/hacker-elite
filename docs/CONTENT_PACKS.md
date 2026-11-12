@@ -1754,7 +1754,7 @@ draw order. Abandonment consequences remain with the later mission rules.
 [Evidence](evidence/mission-details.md) records the native mapping and limits.
 
 Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
-`tutorial-progression-v3` and a null state schema. It exports `advance`.
+`tutorial-progression-v4` and a null state schema. It exports `advance`.
 
 ```text
 advance(state: integer, event: string, pane: string, map: string,
@@ -1783,7 +1783,7 @@ providers may choose another encoding. VM locals are never durable state.
 | Input | Values and ownership |
 | --- | --- |
 | event | `start` is constructor-only. Typed caller events are `tick`, `continue`, `skip`, `select-desktop`, `recreate`. Later chapters are unsupported. |
-| pane | C++ reports `none`, `hardware`, `memory`, `status`, `finance`, `mail`, `mission` or `other`. These are observations, not navigation commands. |
+| pane | C++ reports `none`, `hardware`, `memory`, `status`, `finance`, `mail`, `mission`, `composer` or `other`. These are observations, not navigation commands. |
 | map | C++ reports `hidden`, `compact` or `expanded`. Hidden does not satisfy the default close-map objective. |
 | first mail sender | The first actual SessionMessage.from.key, or empty only when there is no mail. No translated text or C++ classification is passed. The subject does not select the default branch. |
 | first mission employer | The first actual SessionMission.employer.key, or empty only when there is no mission. |
@@ -1830,9 +1830,9 @@ host.hint("finance")
 
 Base 0.99.0 and runtime `org.hackerelite.lua-5.5.1.v99` version the corrected
 sender argument. Primitive arity/types, hints and saved fields/formats stay fixed.
-Use `tutorial-progression-v3` and the new exact base dependency in replacements;
-v1/v2 feature declarations are rejected. Migrate any use of the fifth argument
-to sender references. The installed custom Finance example uses v3 too.
+That revision required v3 and migrated the fifth argument to sender references.
+T11b now requires v4 as described below; v1/v2/v3 declarations are rejected.
+The installed custom Finance example uses v4 too.
 Older saved gameplay metadata remains diagnostic; restoring supported world
 state binds fresh rules to the current selection and never restores a tutorial
 cursor. Catalog-only contributions still preserve gameplay identity.
@@ -1875,18 +1875,74 @@ contributions retain the selected gameplay identity.
 Default/custom replay contracts exercise the same selected tutorial/CPU APIs.
 See [replay evidence](evidence/tutorial-replay.md) for UI and acceptance limits.
 
-### Planned chapter-two observations
+### Chapter-two observation reads
 
-[T11a recovery](evidence/tutorial-chapter-two.md) maps the next extension to the
-same selected tutorial provider. The current v3 API still supports chapter one
-only. No new host, event, hint, feature or persisted state is enabled by that
-recovery. T11b must define bounded read-only semantic connection/page, file,
-task/phase/selection, route, software-menu and live-attachment observations;
-Lua retains identities, thresholds, retries and objective decisions. C++ reports
-accepted state without navigation, credentials, writes or mechanic advancement.
-Snapshot/lifetime, absence/error semantics, runtime/base revision and replacement
-checks must land with the implemented API. Chapter selection, catalogs and daemon
-presentation follow in T11c, with full hack acceptance in T11d.
+T11b implements `tutorial-progression-v4` under base 0.116.0/runtime v116. The
+advance signature, lesson/hint/suspend operations and null state schema remain
+unchanged. The default script still runs chapter one; chapter-two selection,
+progression and presentation follow in T11c. This API reports facts needed by
+[the recovered predicates](evidence/tutorial-chapter-two.md), without deciding
+whether an objective is complete.
+
+Every advance invocation captures an owned snapshot before entering Lua. Queries
+read only that snapshot, including files/tasks in their accepted order and the
+current presentation observations. They cannot navigate, launch, target, copy,
+Send, modify the clock/RNG, access credentials or save. They reject during module
+initialization/outside invocation. Cancelled/stale owners cannot publish a token
+or outcome. A failed query preserves the previous accepted snapshot and retires
+the provider with no fallback.
+
+| Host | Result |
+| --- | --- |
+| is_connected() -> boolean | Committed session connection state. |
+| remote_host() -> string | Connected route's final host; gateway while disconnected, even if the prospective route has more nodes. |
+| remote_page() -> string | Published `none`, `welcome`, `user-id`, `main-menu`, `software-sales`, `file-server` or `other`. It is independent of captions and pending navigation. |
+| software_menu_open() -> boolean | Actual launcher overlay visibility. |
+| attachment_title() -> string | Live composer's owned Data title, or empty for no attachment/composer. The `composer` pane distinguishes those cases. No draft storage occurs. |
+| route_count() -> integer | Accepted route length, including the gateway; 1..256. |
+| route_host(index: integer) -> string | Address at that 1-based route index, at most 23 UTF-8 bytes. |
+| file_count() -> integer | Occupied gateway file count, 0..256. Sparse holes are omitted. |
+| file_title(index: integer) -> string | Canonical Data title at that 1-based occupied-file index, preserving sparse-array order; at most 63 UTF-8 bytes. |
+| file_version(index: integer) -> number | Stored binary32 version widened exactly to binary64. No threshold or title classification is performed. |
+| task_count() -> integer | Live registry count, 0..256, including hidden tasks. |
+| task_title(index: integer) -> string | Canonical task name at that 1-based registry index; at most 63 ASCII bytes. |
+| task_phase(index: integer) -> string | File Copier's `source`, `downloading`, `destination` or `stored`; empty for another task implementation. A title alone does not make a task a copier. |
+| selected_task() -> integer | Current selected task's snapshot index; zero for no valid selection. Remembered last targets are excluded. |
+
+Indexed reads require an integer in 1..the corresponding count. Zero, negative,
+fractional, wrong-type and out-of-range inputs fail rather than returning a
+sentinel file/task/host. Read selected_task zero before indexing. Missing titles
+are discovered by enumeration, not by translated labels. Duplicate titles remain
+visible; Lua chooses the first task or scans all file versions as native requires.
+Indices belong to one invocation; recalculate them after list changes.
+No live pointer, task handle, file ID or callback escapes the invocation.
+
+The base declaration allows 4096 host calls, with the existing 8 MiB heap and
+100000 instruction limit. This accommodates full bounded enumeration. Replacements
+choose their own supported limits and must budget their queries accordingly.
+Queries still count against those limits, and repeated reads do not advance work.
+
+```lua
+local function has_tracker()
+    for i = 1, host.file_count() do
+        if host.file_title(i) == "Trace_Tracker" then
+            local version = host.file_version(i)
+            if version < 0 or version >= 2 then return true end
+        end
+    end
+    return false
+end
+```
+
+The negative-version branch is native, but current standalone FileData/storage
+requires positive finite versions up to 1000. T11b does not broaden that format
+or claim negative-version file support. Existing valid metadata is transported
+without rounding or filtering beyond the owning model's validation.
+
+Update replacement requirements to v4 and the exact base 0.116.0 dependency.
+No chapter-two event/hint/catalog or persisted field is added here. Fifteen
+providers and body 7 remain. Saved gameplay fingerprints stay diagnostic; restore
+binds fresh current providers and drops transient tasks as before.
 
 T2b introduced the original `tutorial-progression-v1` provider in base 0.96.0
 and runtime v96. The current [public example](../examples/packs/org.example.tutorial/manifest.json)

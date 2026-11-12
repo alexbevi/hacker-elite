@@ -292,7 +292,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v4" && feature != "session-clock-v1" && feature != "bank-loan-terms-v1" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v1" && feature != "file-copier-v1" && feature != "file-mission-v1" && feature != "world-mail-v2" && feature != "world-security-v4" && feature != "world-authentication-v2" && feature != "tutorial-progression-v3" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
+        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v4" && feature != "session-clock-v1" && feature != "bank-loan-terms-v1" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v1" && feature != "file-copier-v1" && feature != "file-mission-v1" && feature != "world-mail-v2" && feature != "world-security-v4" && feature != "world-authentication-v2" && feature != "tutorial-progression-v4" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
@@ -310,7 +310,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("password-breaker-v1") && !gameplay) fail(context, "password-breaker-v1 requires behaviors-v1");
     if (features.contains("software-market-v1") && !gameplay) fail(context, "software-market-v1 requires behaviors-v1");
     if (features.contains("world-link-policy-v1") && !gameplay) fail(context, "world-link-policy-v1 requires behaviors-v1");
-    if (features.contains("tutorial-progression-v3") && !gameplay) fail(context, "tutorial-progression-v3 requires behaviors-v1");
+    if (features.contains("tutorial-progression-v4") && !gameplay) fail(context, "tutorial-progression-v4 requires behaviors-v1");
     if (features.contains("task-cpu-policy-v1") && !gameplay) fail(context, "task-cpu-policy-v1 requires behaviors-v1");
     if (features.contains("session-clock-v1") && !gameplay) fail(context, "session-clock-v1 requires behaviors-v1");
     if (features.contains("session-start-date-v1") && !gameplay) fail(context, "session-start-date-v1 requires behaviors-v1");

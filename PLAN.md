@@ -70,9 +70,9 @@ save/reload. T10b4b adds selected raw sender facts and C++ Reply routing,
 independently of translated From text. T10b4c1 supplies checked admission and
 publication. T10b4c2 connects actual composer Send, rollback/retry and installed
 default/custom/localized save/reload checks under that same gate. T10b4 is
-complete locally. T11a maps chapter-two predicates to the current owners; T11b's
-semantic observation contract is next, followed by progression/daemon and full
-hack acceptance. The committed-file observation remains required to close T9c.
+complete locally. T11a maps chapter-two predicates to the current owners; T11b
+supplies semantic snapshots under base/runtime v116. Next is T11c progression/
+daemon and full hack acceptance. The committed-file observation still gates T9c.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail

@@ -56,8 +56,10 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    for (const std::string scenario : {"default", "pseudo", "translated", "firewall", "override", "permission-error",
-                                       "bad-entry", "bad-denial", "scroll", "missing-bank", "access", "file-denied"}) {
+    for (const std::string scenario :
+         {"default", "observations", "pseudo", "translated", "firewall", "override", "permission-error", "bad-entry",
+          "bad-denial", "scroll", "missing-bank", "access", "file-denied"}) {
+        const bool full = scenario == "default" || scenario == "observations";
         std::cout << "Checking " << scenario << std::endl;
         const auto home = root / (scenario + "-profiles");
         std::filesystem::create_directory(home);
@@ -67,6 +69,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (scenario == "firewall" || scenario == "override" || scenario == "permission-error" ||
             scenario == "translated" || scenario == "bad-entry" || scenario == "file-denied")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (scenario == "observations") args.insert(args.end(), {"--pack", utf8(root / "observations")});
         if (scenario == "bad-denial")
             args.insert(args.end(), {"--pack", utf8(root / "firewall"), "--pack", utf8(root / "bad-denial")});
         std::vector<char *> argv;
@@ -100,7 +103,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(host().files->insert({"Repeated title", 0, 1, 0, 0, 1, 0}, 2 * i).has_value(),
                         "Cannot prepare fragmented bank");
         }
-        if (scenario == "default") {
+        if (full) {
             auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, *shared->content);
             session.commitConnection(connection);
             auto auth = session.prepareAuthentication("Agent", "file-page-private-key");
@@ -152,20 +155,40 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             check(SDL_RenderPresent(renderer.get()));
         };
         const auto snapshot = [&] { return encodeSessionRecord(*session.state(), *shared->content); };
+        TaskHandle observer;
+        const auto observed = [&](std::int64_t present, std::int64_t absent = 0) {
+            if (scenario != "observations") return;
+            click("tutorial_next " + std::to_string(observer.instance));
+            const auto *facts = session.tutorial(observer);
+            if (!facts || (facts->state & present) != present || (facts->state & absent))
+                throw std::runtime_error("Tutorial facts expected " + std::to_string(present) + " without " +
+                                         std::to_string(absent) + ", received " +
+                                         (facts ? std::to_string(facts->state) : "retired"));
+        };
+
         click("okbutton 0 0 127.0.0.1");
         advance(1000);
+        if (scenario == "observations") {
+            desktop.runTutorial(now);
+            observer = session.tasks()->first("Tutorial");
+            session.tasks()->deselect();
+            observed(8192 | 1024, 1 | 2);
+        }
         const auto link = std::ranges::find(session.state()->links, "128.185.0.4");
         require(link != session.state()->links.end(), "Test machine is absent from real links");
         click("linksscreen_link " + std::to_string(link - session.state()->links.begin()));
         for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i)
             advance(110);
         advance(1000);
+        observed(1 | 2 | 32768);
         click("messagescreen_click 1 128.185.0.4");
         advance(1000);
+        observed(1 | 2 | 65536);
         click("useridscreen_code 0");
         advance(5000);
         click("useridscreen_proceed");
         advance(1500);
+        observed(1 | 2 | 131072);
         require(session.remotePrincipal() != nullptr, "Real test login did not publish its principal");
         if (scenario == "file-denied") {
             const auto before = snapshot();
@@ -220,7 +243,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             const auto path = std::string(directory) + "/" + scenario + ".bmp";
             check(SDL_SaveBMP(surface.get(), path.c_str()));
         }
-        if (scenario == "default") {
+        if (full) {
             const auto before = snapshot();
             click("fileserverscreen_file 0");
             require(snapshot() == before && !session.tasks()->selected(),
@@ -231,9 +254,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(session.tasks()->selected() == fake, "An unmodeled task consumed selection by its title");
             session.tasks()->remove(fake);
         }
-        const auto tutorial = session.startTutorial(*shared->content, "en");
+        TaskHandle tutorial;
+        if (scenario == "observations") tutorial = observer;
+        else tutorial = session.startTutorial(*shared->content, "en");
         session.tasks()->select(tutorial);
         advance(0);
+        observed(1 | 2 | 4, 32);
         const auto beforeClick = snapshot();
         click("fileserverscreen_file 0");
         if (scenario == "firewall" || scenario == "bad-denial" || scenario == "permission-error") {
@@ -260,7 +286,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             click("fileserverscreen_file 14");
             if (scenario != "scroll")
                 require(session.tasks()->selected() == tutorial, "Invalid row consumed selection");
-            if (scenario == "default") {
+            if (full) {
                 for (const auto title : {"Password_Breaker", "Trace_Tracker"}) {
                     const auto task = session.runInstalledSoftware(title, 1, *shared->content, "en");
                     require(bool(task), "Purchased tool launch failed");
@@ -277,6 +303,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 }
                 click("hud_software");
                 advance(600);
+                observed(8);
                 const auto category = button("hud_swmenu 1");
                 SDL_Event hover{};
                 hover.type = SDL_EVENT_MOUSE_MOTION;
@@ -291,6 +318,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     throw std::runtime_error("Copier launch: " + desktop.takeError().value_or("no controller error"));
                 require(bool(copier) && desktop.buttons().get("filecopier_progress " + std::to_string(copier.instance)),
                         "File server did not retain a real launched copier");
+                observed(1 | 2 | 4 | 512, 32 | 128 | 256);
                 const auto beforeCopy = snapshot();
                 click("fileserverscreen_file 0");
                 require(session.fileCopier(copier)->phase == FileCopierPhase::Source &&
@@ -304,6 +332,21 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                             button("filecopier_progress " + std::to_string(copier.instance))->caption ==
                                 "Downloading...",
                         "Real file target did not start the native download presentation");
+                if (scenario == "observations") {
+                    session.state()->speed = 0;
+                    GatewayDefinitions definitions;
+                    definitions.load(*shared->resources);
+                    const auto second =
+                        session.runInstalledSoftware("File_Copier", 1, *shared->content, "en", &definitions);
+                    require(second.has_value(), "Cannot launch the duplicate copier observation fixture");
+                    observed(1 | 2 | 4 | 128, 32 | 256 | 512 | 1024);
+                    session.tasks()->remove(*second);
+                    observed(128 | 1024, 512);
+                    // The duplicate's explicit selection cleared last-target
+                    // eligibility. Resume this fixture with the first selected.
+                    session.tasks()->select(copier);
+                    session.state()->speed = 1;
+                }
                 desktop.draw();
                 std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> frame(
                     SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
@@ -333,6 +376,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(session.fileCopier(copier)->phase == FileCopierPhase::Destination &&
                             session.tasks()->selected() == copier,
                         "Real download did not become ready");
+                observed(1 | 2 | 4 | 256 | 512, 32 | 128);
                 session.state()->speed = 0;
                 click("hud_memory");
                 advance(1000);
@@ -340,11 +384,16 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 const auto slot = session.state()->gateway.files.findPlacement(data);
                 require(slot && *slot < 48, "No visible memory placement for the test file");
                 const auto sourceBank = *host().files;
+                if (scenario == "observations") {
+                    auto pending = session.prepareGatewayFileTarget({{}, *slot});
+                    observed(256 | 512, 32);
+                }
                 click("memory_block " + std::to_string(*slot));
                 const auto *stored = session.state()->gateway.files.atMemory(*slot);
                 require(stored && stored->data == data && *host().files == sourceBank &&
                             session.fileCopier(copier)->phase == FileCopierPhase::Stored,
                         "Real Memory click did not publish copied Data exactly once");
+                observed(32, 128 | 256);
                 advance(1000);
                 require(session.fileCopier(copier)->phase == FileCopierPhase::Stored,
                         "Paused placement advanced the copier reset");
@@ -491,7 +540,17 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (scenario != "permission-error" && scenario != "bad-denial")
             require(!desktop.takeError(), "File-server tour reported a controller error");
         require(diskSnapshot(home) == disk, "File-server browsing saved implicitly");
-        if (scenario == "default") {
+        if (full) {
+            if (scenario == "observations") {
+                click("hud_sendmail");
+                const auto attachment = session.state()->draft.attachment;
+                observed(16 | 2048, 32);
+                session.state()->draft.attachment.reset();
+                observed(2048, 16 | 32);
+                session.state()->draft.attachment = attachment;
+                observed(16 | 2048, 32);
+                click("sendmail_close");
+            }
             const auto draft = session.state()->draft;
             session.save(*shared->sessions, *shared->content);
             const auto restored = shared->sessions->load(session.state()->profile, *shared->content);

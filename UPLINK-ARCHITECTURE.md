@@ -8212,3 +8212,12 @@ Step 2.61 observes a committed gateway file; 2.68 observes live attached Data;
 2.69 observes pane zero without proving mission acceptance. T11b/T11c/T11d now
 separate observations, progression/presentation and full hack acceptance. No
 runtime, catalog, provider or save contract changes in this recovery.
+
+T11b [implements semantic observation snapshots](docs/evidence/tutorial-chapter-two.md#t11b-semantic-snapshot-implementation)
+under tutorial-progression-v4 and base/runtime v116. Fourteen bounded read-only
+hosts expose accepted connection/route, sparse-order file metadata, registry-order
+tasks/phases/current selection and published page/launcher/live attachment facts.
+Lua retains native title/threshold/first-match decisions; C++ owns validation and
+invocation lifetime. Current positive-version FileData/storage limits remain
+explicit. The default still runs chapter one; T11c adds progression/daemon and
+T11d retains complete hack acceptance. Fifteen providers and body 7 remain.

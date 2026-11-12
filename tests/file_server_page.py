@@ -13,6 +13,7 @@ from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 from gameplay_pack_fixture import gameplay_pack
+from tutorial_observation_fixture import observation_pack
 from tiff_probe import tiff
 
 
@@ -32,12 +33,12 @@ def variants(root, base):
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.115.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.116.0"
         write_json(root / name / "manifest.json", manifest)
     folder = root / "file-denied"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("world-authentication-v2")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.115.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.116.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][
             "world.authentication"
@@ -61,7 +62,7 @@ def variants(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append("world-security-v4")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.115.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.116.0"}
         declaration = copy.deepcopy(
             json.loads((base / "manifest.json").read_text())["behaviors"][
                 "world.security"
@@ -97,6 +98,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="hacker élite file server ") as directory:
         root = Path(directory)
         variants(root, base)
+        observation_pack(root / "observations", base)
         if not retail:
             fixtures(root, base)
             for name, width, height in [

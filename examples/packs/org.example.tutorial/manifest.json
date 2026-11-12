@@ -1,23 +1,24 @@
 {
   "format_version": 1,
   "id": "org.example.tutorial",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "A Finance tutorial objective",
   "provenance": {
     "author": "Hacker Elite contributors",
     "license": "GPL-3.0-or-later",
     "source": "Original custom objective and narrative; contains no retail assets."
   },
-  "requires": ["catalogs-v1", "behaviors-v1", "tutorial-progression-v3"],
+  "requires": ["catalogs-v1", "behaviors-v1", "tutorial-progression-v4"],
   "default_locale": "en",
   "catalogs": {"en": "locales/en.json"},
-  "dependencies": {"org.hackerelite.base": "0.115.0"},
+  "dependencies": {"org.hackerelite.base": "0.116.0"},
   "script_api": 1,
   "lua": "5.5",
   "behaviors": {
     "tutorial": {
       "script": "scripts/tutorial.lua",
       "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 4096},
       "exports": {
         "advance": {
           "function": "advance",

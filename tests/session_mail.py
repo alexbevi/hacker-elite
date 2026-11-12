@@ -31,7 +31,7 @@ def sender_fixtures(root, base):
         pack = gameplay_pack(directory)
         pack["id"] = "org.example.sender"
         pack["requires"].append("session-initialize-v4")
-        pack["dependencies"] = {"org.hackerelite.base": "0.115.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.116.0"}
         pack["behaviors"] = {"initialize": copy.deepcopy(declaration)}
         pack["behaviors"]["initialize"]["script"] = "scripts/sender.lua"
         pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}

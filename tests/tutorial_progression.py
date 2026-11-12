@@ -10,6 +10,7 @@ import tempfile
 from catalog_fixture import message, write_json
 from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import gameplay_pack
+from tutorial_observation_fixture import observation_pack
 
 
 def fixtures(root, base):
@@ -17,6 +18,12 @@ def fixtures(root, base):
     source = (base / "scripts/tutorial.lua").read_text()
     start = 'host.lesson("org.example.flow:lesson", "org.hackerelite.base:tutorial.desktop.welcome.prompt", true); host.hint("tutorial-body")'
     variants = {
+        "file-zero": "host.file_title(0); return 1",
+        "file-fraction": "host.file_version(1.0); return 1",
+        "task-high": "host.task_title(9223372036854775807); return 1",
+        "phase-missing": "host.task_phase(1); return 1",
+        "route-negative": "host.route_host(-1); return 1",
+        "query-budget": "for i=1,5000 do host.remote_host() end; return 1",
         "error": 'host.suspend(); error("tutorial fault")',
         "negative": "host.suspend(); return -1",
         "fraction": "host.suspend(); return 1.0",
@@ -41,16 +48,17 @@ def fixtures(root, base):
         "no-start": "return {advance=function() return 0 end}",
         "module": 'error("tutorial module")',
         "module-host": start + '; return {advance=function() return 0 end}',
+        "module-query": 'host.remote_host(); return {advance=function() return 0 end}',
         "feature": source, "signature": source, "schema": source, "requires": source,
-        "retired-v1": source, "retired-v2": source,
+        "retired-v1": source, "retired-v2": source, "retired-v3": source,
         "sender-input": 'return {advance=function(state,event,pane,map,sender) host.lesson("org.example.flow:sender",sender,true); return state end}',
     })
     for name, script in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.115.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.116.0"}
         if name != "feature":
-            manifest["requires"].append("tutorial-progression-v3")
+            manifest["requires"].append("tutorial-progression-v4")
         if name.startswith("retired-"):
             manifest["requires"][-1] = "tutorial-progression-" + name.removeprefix("retired-")
         if name == "requires":
@@ -76,8 +84,9 @@ def fixtures(root, base):
                "tutorial.desktop.welcome.prompt": message("A\u0301 translated lesson")}
     folder = root / "translation"
     manifest, _ = translation_fixture(folder, "org.example.translation", "org.hackerelite.base", "en", entries, list(entries))
-    manifest["dependencies"]["org.hackerelite.base"] = "0.115.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.116.0"
     write_json(folder / "manifest.json", manifest)
+    observation_pack(root / "observations", base)
 
 
 if __name__ == "__main__":

@@ -108,6 +108,12 @@ T10b4c2 connects visible click capture, notification/UI preflight, rollback/retr
 and composer retirement entirely in C++. Selected Lua still owns routing, bounce
 narrative and deferred mission outcomes. Default/custom and localized restart
 checks do not add a UI VM surface or satisfy recurring-rule L3 acceptance.
+T11b adds read-only tutorial observations under tutorial-progression-v4 and
+base/runtime v116. C++ snapshots accepted connection/route/file/task facts and
+published page/launcher/live attachment state; Lua retains predicates, canonical
+identities, thresholds and first-match choices. No navigation, UI mutation,
+credentials or live handles are exposed. The default still runs chapter one;
+this observation API does not complete chapter two or recurring-rule L3.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

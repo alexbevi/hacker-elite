@@ -2090,9 +2090,27 @@ void Desktop::draw() {
     _messageView.draw(_messages);
 }
 TutorialObservation Desktop::tutorialObservation() const {
-    const auto pane = _hardware ? TutorialPane::Hardware : _memory ? TutorialPane::Memory : _status ? TutorialPane::Status
-        : _finance ? TutorialPane::Finance : _mail ? TutorialPane::Mail : _mission ? TutorialPane::Mission : _composer ? TutorialPane::Other : TutorialPane::None;
-    return {pane, _layout ? TutorialMap::Hidden : _expandedActive ? TutorialMap::Expanded : TutorialMap::Compact};
+    const auto pane = _hardware   ? TutorialPane::Hardware
+                      : _memory   ? TutorialPane::Memory
+                      : _status   ? TutorialPane::Status
+                      : _finance  ? TutorialPane::Finance
+                      : _mail     ? TutorialPane::Mail
+                      : _mission  ? TutorialPane::Mission
+                      : _composer ? TutorialPane::Composer
+                                  : TutorialPane::None;
+    const auto page = _computer                        ? (_computer->isWelcome()  ? TutorialRemotePage::Welcome
+                                                          : _computer->isUserId() ? TutorialRemotePage::UserId
+                                                                                  : TutorialRemotePage::MainMenu)
+                      : _market                        ? TutorialRemotePage::SoftwareSales
+                      : _files                         ? TutorialRemotePage::FileServer
+                      : (_public || _bank || _account) ? TutorialRemotePage::Other
+                                                       : TutorialRemotePage::None;
+    const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
+    return {pane,
+            _layout           ? TutorialMap::Hidden
+            : _expandedActive ? TutorialMap::Expanded
+                              : TutorialMap::Compact,
+            page, _software && _software->visible(), attachment ? attachment->title : ""};
 }
 void Desktop::runTutorial(std::uint32_t now) {
     if (!live()) return;

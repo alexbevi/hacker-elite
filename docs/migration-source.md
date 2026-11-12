@@ -1334,3 +1334,12 @@ saves are imported. Two temporary Send-unavailable strings retire; no new string
 Lua surface, schema, body or base/runtime version is added. The original checkout
 and guarded source inventory remain unchanged. T11 follows; both full plans stay
 open.
+
+### T11b tutorial observations, 2026-11-12
+
+The semantic snapshot adapter and public read-only queries are authored around
+the existing standalone session/task/view owners from
+[chapter-two evidence](evidence/tutorial-chapter-two.md#t11b-semantic-snapshot-implementation).
+No ScummVM source, retail bytes or personal saves are imported. Base/runtime v116
+version the new tutorial-progression-v4 hosts and retire v3 requirements; fifteen
+providers and body 7 remain. The original checkout stays read-only and unchanged.

@@ -61,5 +61,38 @@
     "native_field": "RunTutorial1 reads offset 0x90, written by SetFrom; SetSubject writes offset 4.",
     "evidence": "docs/evidence/tutorial-chapter-one.md#sender-mapping-correction",
     "compatibility": "v1/v2 feature requirements are retired. Existing save fields/formats stay fixed; saved gameplay metadata remains diagnostic."
+  },
+  "observation_followup": {
+    "base_version": "0.116.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v116",
+    "feature": "tutorial-progression-v4",
+    "evidence": "docs/evidence/tutorial-chapter-two.md#t11b-semantic-snapshot-implementation",
+    "contract": "Owned read-only invocation snapshot: connection/page, route, sparse-order files, registry-order tasks/phases/current selection and published launcher/live attachment facts. Lua owns identities, thresholds and predicates.",
+    "hosts": [
+      "is_connected() -> boolean",
+      "remote_host() -> string",
+      "remote_page() -> string",
+      "software_menu_open() -> boolean",
+      "attachment_title() -> string",
+      "route_count() -> integer",
+      "route_host(integer) -> string",
+      "file_count() -> integer",
+      "file_title(integer) -> string",
+      "file_version(integer) -> number",
+      "task_count() -> integer",
+      "task_title(integer) -> string",
+      "task_phase(integer) -> string",
+      "selected_task() -> integer"
+    ],
+    "limits": {
+      "max_route": 256,
+      "max_files": 256,
+      "max_tasks": 256,
+      "host_calls": 4096,
+      "heap_bytes": 8388608,
+      "instructions": 100000
+    },
+    "compatibility": "v1/v2/v3 requirements retired; all current exact base pins advance. Six advance arguments, outcome hosts, fifteen providers and body 7 stay unchanged. Default chapter two remains pending; saved fingerprints diagnostic and tasks transient.",
+    "storage_limit": "Current FileData/storage admits positive finite versions up to 1000; native negative-version files are not representable."
   }
 }

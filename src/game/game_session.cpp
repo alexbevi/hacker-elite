@@ -38,11 +38,6 @@ void disconnect(SessionState &state) {
     state.connected = false;
     state.route = {"127.0.0.1"};
 }
-void validateObservation(TutorialObservation observation) {
-    if (static_cast<unsigned>(observation.pane) > static_cast<unsigned>(TutorialPane::Other) ||
-        static_cast<unsigned>(observation.map) > static_cast<unsigned>(TutorialMap::Expanded))
-        throw std::invalid_argument("Invalid task observation");
-}
 class TutorialTask final : public Task {
 public:
     TutorialTask(const ContentSet &content, const GameSession &session, std::string locale,
@@ -297,7 +292,7 @@ const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {
     return task ? &task->snapshot() : nullptr;
 }
 void GameSession::tutorialEvent(TaskHandle handle, TutorialEvent event, TutorialObservation observation) {
-    validateObservation(observation);
+    validateTutorialObservation(observation);
     if (event == TutorialEvent::Tick || static_cast<unsigned>(event) > static_cast<unsigned>(TutorialEvent::Recreate))
         throw std::invalid_argument("Tutorial intent cannot dispatch Tick or an unknown event");
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;
@@ -315,7 +310,7 @@ void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observ
         const TaskClock *&value;
         ~DispatchClock() { value = nullptr; }
     } dispatchClock{_taskDispatchClock};
-    validateObservation(observation);
+    validateTutorialObservation(observation);
     std::uint64_t speed = 0;
     for (const auto cpu : _state->gateway.cpus) speed += cpu;
     if (speed > INT32_MAX) throw std::invalid_argument("Gateway CPU total exceeds task range");

@@ -50,6 +50,10 @@ struct Fixture {
         session.state()->bootComplete = true;
     }
 };
+struct IdleTask final : Task {
+    void tick(std::int32_t) override {}
+    void cancel() noexcept override {}
+};
 std::string lesson(const TutorialProgression &rule) {
     return rule.snapshot().lesson ? rule.snapshot().lesson->id : std::string{};
 }
@@ -238,9 +242,68 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     replacement.update(TutorialEvent::Tick, {TutorialPane::Finance});
     require(!replacement.snapshot().lesson && encodeSessionRecord(*customFixture.session.state(), custom) == customWorld, "Custom observation/effect contract failed");
 
-    for (const auto variant : {"error", "negative", "fraction", "wrong", "duplicate", "missing-text", "foreign-text",
-                              "invalid-id", "oversized-id", "formatted-text", "host", "budget",
-                              "unknown-hint", "orphan-hint", "duplicate-hint", "hint-failure", "hint-limit"}) {
+    {
+        const auto selected = ContentSet::load({base, root / "observations"}, &data);
+        Fixture observed(selected, root / "observed-active");
+        auto &world = *observed.session.state();
+        const auto stored = files(observed.home);
+        TutorialProgression facts(selected, observed.session, "en");
+        const auto sample = [&](TutorialObservation input = {}) {
+            const auto before = encodeSessionRecord(world, selected);
+            facts.update(TutorialEvent::Tick, input);
+            require(encodeSessionRecord(world, selected) == before && files(observed.home) == stored,
+                    "Read-only tutorial facts changed world/RNG/storage");
+            return facts.snapshot().state;
+        };
+        world.connected = false;
+        world.route = {"127.0.0.1", "458.615.48.651", "128.185.0.4"};
+        require((sample() & (1 | 2 | 64 | 8192)) == 64,
+                "Disconnected prospective route impersonated an established remote host");
+        world.connected = true;
+        require((sample() & (1 | 2 | 64)) == (1 | 2 | 64), "Accepted connection/route facts were not refreshed");
+        const auto file = world.gateway.files.insert({"Uplink test data", 1, 0, 0, 0, 1, 0});
+        const auto low = world.gateway.files.insert({"Trace_Tracker", 2, 0, 0, 0, 1, 0});
+        const auto high = world.gateway.files.insert({"Trace_Tracker", 2, 0, 0, 0, 3, 0});
+        require(file && low && high && (sample() & (32 | 16384)) == (32 | 16384),
+                "Lua could not inspect duplicate file titles and choose its own version threshold");
+        world.gateway.files.erase(*high);
+        require((sample() & 16384) == 0, "File snapshot cached an erased higher version");
+        world.gateway.files.erase(*file);
+        TutorialObservation input{TutorialPane::Composer, TutorialMap::Compact, TutorialRemotePage::FileServer, true,
+                                  "Uplink test data"};
+        require((sample(input) & (4 | 8 | 16 | 32 | 2048)) == (4 | 8 | 16 | 2048),
+                "Live presentation facts were replaced by gateway possession or cached draft state");
+        const auto accepted = facts.snapshot();
+        input.remotePage = static_cast<TutorialRemotePage>(99);
+        rejects([&] { facts.update(TutorialEvent::Tick, input); }, "Invalid tutorial");
+        input.remotePage = TutorialRemotePage::None;
+        input.pane = TutorialPane::None;
+        rejects([&] { facts.update(TutorialEvent::Tick, input); }, "open composer");
+        require(facts.checkActive() && same(accepted, facts.snapshot()), "Bad presentation facts poisoned the rule");
+        input = {TutorialPane::Composer};
+        input.attachmentTitle = std::string(64, 'x');
+        rejects([&] { facts.update(TutorialEvent::Tick, input); }, "Invalid tutorial attachment");
+        input.attachmentTitle = "\xff";
+        rejects([&] { facts.update(TutorialEvent::Tick, input); }, "Invalid tutorial attachment");
+        const auto task = observed.session.tasks()->add("File_Copier", 1, std::make_unique<IdleTask>());
+        require((sample() & (128 | 256 | 512 | 4096)) == (512 | 4096),
+                "A task title fabricated copier phases or lost current selection");
+        observed.session.tasks()->completeTarget(task);
+        require(observed.session.tasks()->isLastTarget(task) && (sample() & (512 | 1024)) == 1024,
+                "Remembered last-target eligibility impersonated a current selected task");
+        observed.session.tasks()->remove(task);
+        while (world.gateway.files.entries().size() < FileBank::maxFiles)
+            require(world.gateway.files.insert({"Other", 1, 0, 0, 0, 1, 0}).has_value(),
+                    "Cannot fill observation bank");
+        require((sample() & 16384) == 0, "Bounded full-bank enumeration exceeded the selected host budget");
+        observed.session.reset();
+        rejects([&] { facts.update(TutorialEvent::Tick); }, "inactive");
+    }
+    for (const auto variant :
+         {"error",         "negative",    "fraction",       "wrong",          "duplicate",   "missing-text",
+          "foreign-text",  "invalid-id",  "oversized-id",   "formatted-text", "host",        "budget",
+          "unknown-hint",  "orphan-hint", "duplicate-hint", "hint-failure",   "hint-limit",  "file-zero",
+          "file-fraction", "task-high",   "phase-missing",  "route-negative", "query-budget"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
         Fixture invalid(selected, root / (std::string(variant) + "-active"));
         const auto beforeDisk = files(invalid.home);
@@ -253,9 +316,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(encodeSessionRecord(*invalid.session.state(), selected) == beforeWorld && files(invalid.home) == beforeDisk, "Provider failure mutated world/storage");
     }
     rejects([&] { ContentSet::load({base, root / "signature"}, &data); }, "incompatible public contract");
-    for (const auto variant : {"retired-v1", "retired-v2"})
+    for (const auto variant : {"retired-v1", "retired-v2", "retired-v3"})
         rejects([&] { ContentSet::load({base, root / variant}, &data); }, "unsupported or duplicate required feature");
-    for (const auto variant : {"feature", "module", "module-host", "no-start"}) {
+    for (const auto variant : {"feature", "module", "module-host", "module-query", "no-start"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
         Fixture invalid(selected, root / (std::string(variant) + "-active"));
         rejects([&] { TutorialProgression broken(selected, invalid.session, "en"); });

@@ -140,3 +140,42 @@ navigation, animation or audio host is needed.
 The earlier migration still requires L3 recurring-rule/save/reload acceptance,
 L4 inventory and the remaining M14 gates. This static recovery does not satisfy
 them or resolve T5b's missing-row report. Both plans remain open.
+
+## T11b semantic snapshot implementation
+
+Base 0.116.0/runtime v116 implement tutorial-progression-v4. The six primitive
+advance arguments and lesson/hint/suspend outcomes stay unchanged. Fourteen
+[read-only hosts](../CONTENT_PACKS.md#chapter-two-observation-reads) expose an
+owned invocation snapshot. Queries are unavailable at module initialization or
+outside invocation. C++ validates indices, text, session identity and cancellation;
+Lua retains title/host matching, version thresholds, first-task choice and gates.
+
+TutorialProgression captures connected/remote host, accepted route, occupied
+gateway files in sparse-array order, all registry tasks and current selection.
+Only a real File Copier payload supplies a phase; a matching task title is
+insufficient. Versions widen binary32 to binary64 without loss. Current FileData
+and body-7 validation admit only positive finite versions up to 1000, so native
+negative-version files remain unrepresentable. This slice preserves that explicit
+storage limit instead of claiming the negative-version branch was exercised.
+
+Desktop reports the actual published remote page, software overlay and a distinct
+composer pane. An open composer supplies its owned Data title through draft();
+the attachment is backed by SessionState::draft, while visible text can differ
+during reveal/editing. A closed composer reports no attachment, even with a
+retained draft. Neither a picker caption nor a stale attachment label is a fact.
+Observation never stores draft fields, grants access or changes the world.
+
+The default script/narratives still implement chapter one. No chapter-two event,
+hint, catalog or saved field is added. v1/v2/v3 requirements retire; current
+examples/fixtures pin base 0.116.0. The base Tutorial budget allows 4096 host calls
+for full bounded enumeration, with its existing heap/instruction bounds.
+
+The headless selected test provider exercises duplicate versions, route edits,
+typed input/query failures, full-bank enumeration, last-target versus current
+selection and stale/cancelled ownership without world/RNG/storage writes. Its
+private token records observed facts; C++ does not decode the default rule token.
+The existing file-server contract adds a separate custom-observer run through
+actual welcome/UserID/menu/files, Software, first/hidden duplicate copiers,
+unpublished/committed Memory placement and owned attachment/Send. The original
+default run remains separate. Exact results and remaining limits are recorded
+in PROGRESS.md; this observer is not chapter-two or L3 acceptance.

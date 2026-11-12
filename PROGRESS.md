@@ -154,8 +154,9 @@ missing raw sender facts through selected data and uses them for C++ Reply,
 independently of displayed From text. T10b4c1 supplies checked mail admission and
 one-shot publication. T10b4c2 connects actual composer Send with rollback/retry
 and installed default/custom/localized restart checks. T10b4 is complete locally;
-T11a maps chapter-two facts to current owners. Next is T11b's semantic observation
-contract, then progression/daemon and complete hack acceptance.
+T11a maps chapter-two facts to current owners. T11b's bounded read-only snapshots
+are complete locally under v4/base/runtime v116. Next is T11c progression/daemon,
+then complete hack acceptance.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13817,3 +13818,62 @@ Chapter two remains unavailable until progression and daemon wiring land.
 T9c/T11/T12/T13, T5b's missing-row/physical/listening, L3/L4/M14 and both full plans
 remain open. This recovery establishes no native execution/raster/audio,
 physical input or other-platform acceptance.
+
+## T11b semantic tutorial observations, 2026-11-12
+
+TutorialProgression now captures an owned snapshot for each selected invocation.
+Fourteen read-only hosts expose committed connection/route, ordered file/version
+and task/phase/current-selection facts, plus published page/launcher/live
+attachment observations. Lua chooses canonical identities, version thresholds,
+first matches and objectives. C++ owns bounded indexing, UTF-8, integrity and
+lifetime. Queries reject outside invocation, and errors/cancellation retain the
+last accepted result and retire without fallback. No world/RNG/storage mutation
+or navigation host is introduced.
+
+The [API](docs/CONTENT_PACKS.md#chapter-two-observation-reads) defines signatures,
+1-based ephemeral indices, absence/error semantics and the 4096-call base budget.
+Base 0.116.0/runtime v116 require tutorial-progression-v4 and retire v1/v2/v3.
+Current examples/fixtures advance exact pins; the Finance example remains a
+separate custom objective. Advance/outcome signatures, fifteen providers and body
+7 remain. Default Lua still runs chapter one; T11c adds chapter-two progression.
+Current FileData/storage still requires positive finite versions up to 1000;
+native negative-version files remain explicitly unrepresentable.
+
+- Pinned CMake 3.28.4 full Dev build/install to out/dev pass. Thirteen affected
+  contracts pass in 107.00 seconds: tutorial-progression, tutorial-replay,
+  file-server-page, file-copier-task, task-registry, task-cpu-policy,
+  session-record, session-storage, session-opening, gameplay-pack,
+  script-program, base-catalog and desktop-world.
+- Selected custom-query checks cover duplicate versions, disconnected route edits,
+  invalid typed inputs/indices, initialization/query-budget errors, full 256-file
+  enumeration, spoofed task titles, last-target versus current selection and stale
+  ownership without world/RNG/profile writes. Existing default/custom chapter-one
+  progression, localization, cancellation and transient restore checks remain.
+- The existing file-server driver retains its default run and adds a selected
+  custom observer through actual welcome/UserID/menu/files, Software visibility,
+  first/hidden duplicate copiers, unpublished versus committed Memory placement,
+  owned attachments and Send/reload. Initial fixture assumptions about direct
+  task/view creation, duplicate-selection eligibility and attachment backing were
+  corrected. Clearing owned Data now proves a stale label cannot satisfy the
+  observation. This is controlled synthetic input/date acceptance, not chapter two.
+- ASAN/UBSAN tutorial-progression passes in 86.92 seconds. File-server initially
+  hits its 150-second driver timeout alongside the full build/other checks; that
+  process is terminal and its isolated rerun passes in 66.79 seconds. Leak
+  detection is disabled. No sanitizer finding is reported.
+- Both tutorial drivers pass against installed ICU/base/examples. The file-server
+  driver passes with installed content and both macOS and Windows/Linux retail
+  resource layouts on Intel macOS with dummy video/audio and software rendering.
+  The installed asset-free lifecycle exits zero. These are resource-layout tests,
+  not Linux/Windows execution, native raster comparison or physical listening.
+- Installed selection has fifteen providers and gameplay digest
+  429e6405ae4319336f3debeee4823ce14850b23aa25f4f0bb2025b07e48eb05e.
+  Frozen v111 generation-12 structural inspection/four profile hashes and mtimes,
+  original source HEAD/status/153 guarded files and sixteen retail archives stay
+  unchanged. Changed JSON/Python, exact pins, document paths, provenance and staged
+  diff/whitespace checks pass. Existing installed CI drivers include this coverage;
+  hosted jobs did not run.
+
+T11b is complete locally. Next is **T11c: chapter-two Lua progression, catalogs
+and C++ daemon wiring**, then T11d's whole hack/committed-file acceptance.
+Physical/listening, the missing CPU-row report, other-platform/native results,
+L3/L4/M14 and both plans remain open. No source checkout or retail data is changed.

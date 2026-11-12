@@ -5,8 +5,9 @@
 namespace HackerElite {
 class GameSession;
 enum class TutorialEvent { Tick, Continue, Skip, SelectDesktop, Recreate };
-enum class TutorialPane { None, Hardware, Memory, Status, Finance, Mail, Mission, Other };
+enum class TutorialPane { None, Hardware, Memory, Status, Finance, Mail, Mission, Other, Composer };
 enum class TutorialMap { Hidden, Compact, Expanded };
+enum class TutorialRemotePage { None, Welcome, UserId, MainMenu, SoftwareSales, FileServer, Other };
 enum class TutorialHint {
     Body, Hardware, Memory, Status, Finance, Compose, Software, Date, Location,
     Pause, NormalSpeed, FastSpeed, FastestSpeed, FirstTaskPriority, OpenMap, CloseMap,
@@ -16,7 +17,11 @@ inline constexpr std::size_t maxTutorialHints = 8;
 struct TutorialObservation {
     TutorialPane pane = TutorialPane::None;
     TutorialMap map = TutorialMap::Compact;
+    TutorialRemotePage remotePage = TutorialRemotePage::None;
+    bool softwareMenuOpen = false;
+    std::string attachmentTitle{};
 };
+void validateTutorialObservation(const TutorialObservation &observation);
 struct TutorialLesson {
     std::string id, narrativeId;
     CatalogSelection narrative;
@@ -44,6 +49,8 @@ public:
     bool checkActive();
 
 private:
+    struct Facts;
+    Facts capture(const TutorialObservation &observation) const;
     void advance(std::string_view event, TutorialObservation observation, bool starting = false);
     void stage(std::optional<TutorialLesson> lesson);
     const ContentSet &_content;
@@ -54,6 +61,8 @@ private:
     std::unique_ptr<BehaviorInstance> _instance;
     TutorialSnapshot _snapshot;
     std::optional<TutorialLesson> _pending;
+    // Borrowed from advance's stack only while Lua is invoking.
+    const Facts *_facts = nullptr;
     bool _invoking = false, _emitted = false, _failed = false;
 };
 } // namespace HackerElite
