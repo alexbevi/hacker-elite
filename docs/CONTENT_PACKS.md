@@ -1875,6 +1875,19 @@ contributions retain the selected gameplay identity.
 Default/custom replay contracts exercise the same selected tutorial/CPU APIs.
 See [replay evidence](evidence/tutorial-replay.md) for UI and acceptance limits.
 
+### Planned chapter-two observations
+
+[T11a recovery](evidence/tutorial-chapter-two.md) maps the next extension to the
+same selected tutorial provider. The current v3 API still supports chapter one
+only. No new host, event, hint, feature or persisted state is enabled by that
+recovery. T11b must define bounded read-only semantic connection/page, file,
+task/phase/selection, route, software-menu and live-attachment observations;
+Lua retains identities, thresholds, retries and objective decisions. C++ reports
+accepted state without navigation, credentials, writes or mechanic advancement.
+Snapshot/lifetime, absence/error semantics, runtime/base revision and replacement
+checks must land with the implemented API. Chapter selection, catalogs and daemon
+presentation follow in T11c, with full hack acceptance in T11d.
+
 T2b introduced the original `tutorial-progression-v1` provider in base 0.96.0
 and runtime v96. The current [public example](../examples/packs/org.example.tutorial/manifest.json)
 changes the objective to Finance and supplies its own narrative using the same

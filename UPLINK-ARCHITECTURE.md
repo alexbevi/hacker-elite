@@ -8201,3 +8201,14 @@ Actual copy/Memory/Reply/attachment/Send and default/custom/localized restart
 checks complete T10b4 locally. No new Lua surface, schema or gameplay identity;
 body 7 and base/runtime v115 remain. T11 still owns the committed-file observation
 and chapter-two progression. Physical/native/platform gates remain separate.
+
+T11a's [chapter-two owner mapping](docs/evidence/tutorial-chapter-two.md) rechecks
+RunTutorial2 0x080e03d0, HasCompletedCurrentSection 0x080ddd40 and its lookup
+callees against the current standalone mechanisms. Title presence uses
+DataBank::GetData(char*) 0x08112f40; it is distinct from memory-slot GetData
+0x08112640. ContainsData 0x08112ea0 accepts a minimum version or negative stored
+version. The first matching copier and current selected task are distinct.
+Step 2.61 observes a committed gateway file; 2.68 observes live attached Data;
+2.69 observes pane zero without proving mission acceptance. T11b/T11c/T11d now
+separate observations, progression/presentation and full hack acceptance. No
+runtime, catalog, provider or save contract changes in this recovery.

@@ -1,0 +1,142 @@
+# Chapter-two implementation boundary
+
+T11a, 2026-11-12. The tools, file banks and test-mission Send now work independently
+of tutorial narration. This recovery maps the remaining chapter-two observations
+to those owners before extending the selected tutorial rule. It does not enable
+chapter two or claim a complete walkthrough.
+
+## Native reference
+
+Read-only Ghidra queries identify `/Users/alex/Uplink.gpr`, exact program
+`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base `0x08048000`, 6,710 functions,
+Analyzed true and saved revision `1792877132011:770c9b27:3`, unsaved false.
+Imported SHA-256 and a fresh hash of the original ELF agree:
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Manager status/instances identify PID 9614. Doctor retains the known
+basename/exact-path mismatch; exact MCP project/program calls succeed.
+No annotations, types, original bytes or native runtime state are changed.
+
+| Fresh function | Address | Contract |
+| --- | --- | --- |
+| Tutorial::MenuButtonClick / RunTutorial | 0x080e2de0 / 0x080e1ef0 | Remove the picker, leave menu mode, store chapter/step and dispatch that chapter at step 1. No earlier-chapter prerequisite. |
+| Tutorial::RunTutorial2 | 0x080e03d0 | All 75 entry branches, inherited flags, wrong-host/reset redirects, text durations and highlight changes. |
+| Tutorial::HasCompletedCurrentSection / Tick | 0x080ddd40 / 0x080e2000 | Observe the current chapter/step; one successful transition per eligible Tick, with no caption-completion gate. |
+| DataBank::GetData(char*) | 0x08112f40 | First exact title in sparse file-array order; not the memory-slot overload at 0x08112640. |
+| DataBank::ContainsData | 0x08112ea0 | Scan all valid files for exact title and stored version below zero or at least the requested version. |
+| SvbGetTask(char*) / FileCopier::GetState | 0x0817bbe0 / 0x080c07d0 | First matching task in registry order; read its phase. A later matching copier cannot satisfy a phase check for the first one. |
+| TaskManager::GetTargetProgram / GetTargetProgramName | 0x080dbbd0 / 0x080dbb70 | Current selected PID only; no selection means null, regardless of the remembered last target. |
+| SendMailInterface::sGetMessage | 0x0807d6e0 | The live composer's message, including its current owned attachment. |
+| Person::GetRemoteHost / Connection::Disconnect | 0x08164380 / 0x0811fff0 | Remote host is a separate person field. Disconnect resets it to the owner's local host; it is not an unconnected route's prospective final node. |
+
+The existing [75-step ledger](tutorial-transitions.md#chapter-2) and
+[entry/string record](tutorial-steps.json) remain the complete branch inventory.
+Fresh decompilation agrees with their chapter-two conditions and flag writes.
+ContainsData disassembly at 0x08112f00–0x08112f16 confirms the negative-version
+exception and inclusive minimum comparison. ELF load-segment checks match every
+chapter-two caption address, terminator and recorded text hash. These are static
+checks, not execution of the original tutorial.
+
+## Preserve the native gates
+
+- Entry 2.4 emits no new caption or flag writes when already disconnected.
+  Keep the accepted presentation while advancing its private cursor; do not
+  invent a lesson or loop immediately through the next step.
+- Entry 2.6 at the wrong host emits retry text and stores cursor 2.3. Its next
+  accepted Next therefore leads to disconnect at 2.4, not the UserID lesson.
+- Entries 2.46, 2.47 and 2.48 with connection size 1 re-enter 2.43. The preceding
+  route gates intentionally admit that reset state. Do not replace membership
+  tests with a requirement that every node already appear in the narrated order.
+- 2.20 observes title possession. 2.36 observes Trace_Tracker at minimum 2.0,
+  including the negative stored-version exception. Neither requires another
+  purchase event if the qualifying file already exists.
+- 2.57 and 2.58 distinguish the first File Copier's Downloading and Destination
+  phases. 2.60 requires a currently selected File_Copier, not a remembered target,
+  a visible window, or any running copier.
+- 2.61 checks committed gateway possession of the exact title `Uplink test data`.
+  A bound remote source, completed download, destination prompt or pending bank
+  candidate is insufficient. It does not require that the file was copied during
+  this tutorial run or inspect its encryption/version.
+- 2.68 checks the live composer and attached Data's exact title. It does not
+  inspect the gateway picker selection, cached SessionState draft, body claim,
+  encryption or recipient. Those stronger checks belong to mission evaluation.
+- 2.69 checks local pane zero. Closing the composer can satisfy it without Send;
+  later optimistic completion/payment narration must never award a mission.
+  T10's deferred selected mail result remains the independent authority.
+
+## Standalone owners and missing observations
+
+The current TutorialObservation carries only pane and map enums. The v3 binding
+adds first-mail sender and first-mission employer references. It cannot yet
+express chapter two. Its C++ daemon still routes the second menu choice to
+explicit unsupported feedback. Keep that feedback until the chapter's rule and
+observation path can be checked together.
+
+| Native fact | Current owner | Required adapter |
+| --- | --- | --- |
+| Local pane, map mode | Desktop::tutorialObservation | Add a distinct composer pane instead of collapsing it into `other`. Retain existing pane/map meanings. |
+| Connected state, remote host | GameSession / SessionState | Supply committed connection facts; disconnected map editing must not impersonate a remote connection. |
+| UserID/main menu, software sales, file server | RemoteComputerPage, SoftwareMarketPage, FileServerPage | Report the published semantic page, independently of labels, selected menu items or pending preflight. Never expose credentials or native screen numbers. |
+| Software menu visible | SoftwareLauncher::visible | Report actual overlay visibility, not whether its button was clicked. |
+| Installed title/version | SessionState::gateway.files | Read owned file metadata. Lua chooses the title and threshold; preserve sparse-array lookup and the recovered minimum-version semantics. |
+| Running task and first copier phase | TaskRegistry::first / GameSession::fileCopier | Use actual registry order, with an explicit missing-task result. Window hiding does not remove a task. |
+| Selected task name | TaskRegistry::selected / record | Validate the current handle, not last-target eligibility or a caption. |
+| Route count and membership | SessionState::route | Include the gateway as native connection size does. Read accepted route edits, not a dialler candidate or saved-route buffer. |
+| Composer attachment | MailComposer::draft | Capture the live owned Data title without storing draft state as an observation side effect. An absent composer is distinct from an open composer without Data. |
+
+GameSession's shared dispatcher must sample presentation facts at its existing
+boundary. Each rule invocation must read a consistent accepted snapshot, discard
+borrowed pointers before returning, and revalidate session/cancellation before
+publication. Queries must be bounded, read-only and unavailable during module
+initialization or outside invocation. They cannot launch tools, navigate, purchase,
+copy, Send, mutate the RNG or write files. Repeated queries cannot advance any
+mechanic. Preserve one shared task cadence and the existing world-update order.
+
+The exact primitive query signatures are **not implemented or frozen here**.
+T11b must choose them from these recovered facts and document their bounds,
+absence/error semantics and custom-provider behavior in CONTENT_PACKS.md. Keep
+hostnames, canonical tool/file names and numeric thresholds in Lua. C++ owns
+reference integrity, typed observations and mechanism queries.
+
+## Rule, catalogs and C++ presentation
+
+Extend the existing `org.hackerelite.base:tutorial.progression` selected through
+ContentSet::activate; do not add a second chapter-specific active provider.
+Lua owns chapter selection state, all 75 transitions, inherited Next/latch
+values, predicates, redirects and semantic lesson/hint outcomes. Keep its token
+opaque, bounded and transient. Save/reload still drops Tutorial and relaunch
+starts chapter 1; committed purchases, files and mission results survive.
+
+Use the ledger's `tutorial.hack.*` narrative IDs in the base catalogs with exact
+native English and separately authored pseudo-localization. Record their native
+addresses/hashes in pack provenance. Do not use translated file/tool names as
+identities. A changed host/feature contract requires a runtime/base revision,
+updated explicit replacement examples and retired-feature rejection checks.
+
+C++ owns the chapter menu, text reveal durations, focus/movement and halo binding.
+The native chapter-two highlights name disconnect, welcome continuation, Software,
+map open, Memory, first mission, Mission Reply, attachment picker and Send.
+The copier-allocation hint names `svb_increase 2` literally: it targets the third
+registry row, not a title-based search for any copier. Preserve that distinction
+in the semantic hint adapter and check missing/replaced controls. No Lua widget,
+navigation, animation or audio host is needed.
+
+## Remaining slices and acceptance
+
+1. **T11b observation contract:** bounded semantic reads, runtime/feature revision,
+   base/custom declarations, C++ live observation wiring and rollback/lifetime
+   checks. Cover disconnected route editing, hidden and duplicate tasks, first
+   copier versus selected task, live attachments and unpublished bank candidates.
+2. **T11c progression and daemon:** selected chapter-two Lua, native catalogs,
+   entry/redirect/Next predicates, chapter-menu input, C++ reveal and semantic
+   hints. Check wrong-site/reset retries, pre-existing actions and independent
+   mission-outcome handling; retain chapter 3's unsupported feedback.
+3. **T11d complete hack acceptance:** installed default/custom paths from actual
+   mission selection through purchase, direct failure, bounced success, copied
+   bank placement and submission. Verify the copied-file observation and deferred
+   mission result separately. Check fresh replay after restore, retained committed
+   files/results and no saved task bookmark. This closes T9c and T11 only after
+   their gates pass; physical/listening and other-platform results stay separate.
+
+The earlier migration still requires L3 recurring-rule/save/reload acceptance,
+L4 inventory and the remaining M14 gates. This static recovery does not satisfy
+them or resolve T5b's missing-row report. Both plans remain open.

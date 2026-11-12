@@ -54,7 +54,9 @@ the goal remains active.
    retains actual Mission Reply claims. T10b4b supplies selected raw sender facts
    and C++ Reply routing. T10b4c1 supplies checked mail admission/publication;
    T10b4c2 connects composer Send/installed acceptance and completes T10b4 locally.
-   T11 through T13 remain.
+   T11a maps chapter-two native facts to the current owners. T11b's semantic
+   observations are next, then T11c progression/daemon and T11d complete hack
+   acceptance. T12/T13 remain.
    T11 must still implement the tutorial's committed-file observation to close T9c.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
@@ -101,9 +103,11 @@ From text, preserving known saved facts. T10b4c1 adds checked direct/queued/boun
 admission and one-shot publication without advancing the clock or evaluating
 recipient missions inline. T10b4c2 connects the actual composer snapshot, checked
 notification/UI publication, close and failure/edit/retry. Installed default/
-custom, copied-file and locale-change/restart checks pass locally. Next is T11's
-chapter-two progression and committed-file observation; tutorial narration still
-does not stand in for the evaluated mission result.
+custom, copied-file and locale-change/restart checks pass locally.
+[T11a's recovery](evidence/tutorial-chapter-two.md) now maps the remaining facts
+and splits implementation into T11b observations, T11c progression/daemon and
+T11d complete hack acceptance. Next is T11b; tutorial narration still does not
+stand in for the evaluated mission result.
 The computer-only API still rejects pending mail; it cannot consume
 the shared cursor while omitting recipients.
 Use the existing shared world-update cursor for computer-before-person order;

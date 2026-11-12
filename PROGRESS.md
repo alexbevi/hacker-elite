@@ -154,7 +154,8 @@ missing raw sender facts through selected data and uses them for C++ Reply,
 independently of displayed From text. T10b4c1 supplies checked mail admission and
 one-shot publication. T10b4c2 connects actual composer Send with rollback/retry
 and installed default/custom/localized restart checks. T10b4 is complete locally;
-T11's chapter-two progression and committed-file observation remain next.
+T11a maps chapter-two facts to current owners. Next is T11b's semantic observation
+contract, then progression/daemon and complete hack acceptance.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13778,3 +13779,41 @@ reproduced and remains with T5b. T10b4 is complete locally. Next is **T11:
 chapter-two progression and committed-file observation**, followed by chapter 3
 and the remaining acceptance/ownership work. T9c/T11/T12/T13, T5b, L3/L4/M14 and
 both full plans remain open.
+
+## T11a chapter-two current-owner recovery, 2026-11-12
+
+The [focused evidence](docs/evidence/tutorial-chapter-two.md) maps the 75 native
+chapter-two branches to current C++ session/task/view owners and the selected
+Lua tutorial. The existing binding supplies only pane/map and first-mail/mission
+references; the missing observations are explicit. Split T11 into T11b bounded
+read-only facts, T11c selected progression/daemon and T11d real hack acceptance.
+No runtime/API/catalog/schema/provider change or chapter-two enablement occurs.
+
+Fresh exact-program Ghidra reads cover RunTutorial2, completion/Tick, menu entry,
+file-title/minimum-version lookup, first-task/phase, selected-task and live-message
+access. ContainsData disassembly confirms the negative-version exception and
+inclusive threshold. Person::GetRemoteHost/Connection::Disconnect distinguish the
+actual remote host from a disconnected prospective route. No annotations or
+native runtime are changed. Imported/disk executable SHA-256 agree at the recorded
+saved revision. The source checkout stays clean at its guarded HEAD.
+
+The ownership mapping preserves no-output entry 2.4, wrong-host cursor rewind,
+size-one route reset, first matching copier, current selection, committed gateway
+file possession and live attachment identity. Composer closure is only the native
+narrative gate; selected mail still decides actual acceptance and reward. Lua
+will own identities, thresholds and transitions; C++ retains bounded facts,
+reveal/menu/input and semantic hint binding, including the native third-row hint.
+
+- Static ELF checks pass for all 75 chapter-two caption records/addresses,
+  NUL terminators and recorded UTF-8 hashes; the ledger contains steps 1..75.
+  Fresh decompilation agrees with its chapter-two branch/flag inventory.
+- Changed document paths, evidence JSON and staged whitespace/diff checks pass.
+  This documentation-only slice adds no dummy tests and needs no rebuild. The
+  preceding Send slice's build/installed contracts remain its separate evidence.
+
+T11a is complete. Next is **T11b: the semantic observation contract and live
+wiring**, with exact API, runtime/base and replacement changes in the same slice.
+Chapter two remains unavailable until progression and daemon wiring land.
+T9c/T11/T12/T13, T5b's missing-row/physical/listening, L3/L4/M14 and both full plans
+remain open. This recovery establishes no native execution/raster/audio,
+physical input or other-platform acceptance.
