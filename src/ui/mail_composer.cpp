@@ -120,7 +120,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     std::optional<Replacement> replacement;
     std::array<std::unique_ptr<CaptionReveal>, 3> captions, stagedCaptions;
     std::array<bool, 3> captionWrites{}, stagedWrites{};
-    std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
+    std::optional<SessionDraft> stagedSend, sendRequest;
     std::weak_ptr<Button> dialog;
     std::optional<std::string> error;
     Rgb border, foreground, hover, pressed;
@@ -150,6 +150,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         cancelled = true;
         stopCaptions();
         requested = false;
+        sendRequest.reset();
         input.stop();
         composition.reset();
         addresses.reset();
@@ -197,7 +198,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         return text.text().substr(0, *std::prev(std::upper_bound(offsets.begin(), offsets.end(), byteLimits[index])));
     }
     void stageAddresses() {
-        if (replacement || notice || stagedClose || closeAddresses || fileMenu || closeFiles)
+        if (replacement || stagedSend || stagedClose || closeAddresses || fileMenu || closeFiles)
             throw std::runtime_error("Composer accepts one action effect");
         if (!addressMenu)
             addressMenu = AddressMenu{offeredContacts, {}};
@@ -227,7 +228,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         transaction.commit(ButtonManager::Replacement::Interaction::Retain);
     }
     void stageFiles() {
-        if (replacement || notice || stagedClose || addressMenu || closeAddresses || closeFiles)
+        if (replacement || stagedSend || stagedClose || addressMenu || closeAddresses || closeFiles)
             throw std::runtime_error("Composer accepts one action effect");
         if (!fileMenu)
             fileMenu = FileMenu{offeredFiles, {}};
@@ -366,8 +367,8 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         closeFiles = false;
         for (auto &caption : stagedCaptions)
             caption.reset();
-        notice.reset();
         stagedClose = false;
+        stagedSend.reset();
         struct Call {
             State &s;
             explicit Call(State &owner) : s(owner) {}
@@ -384,8 +385,8 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                 s.closeFiles = false;
                 for (auto &caption : s.stagedCaptions)
                     caption.reset();
-                s.notice.reset();
                 s.stagedClose = false;
+                s.stagedSend.reset();
             }
         } scope(*this);
         try {
@@ -446,11 +447,9 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                 if (replacement->clearAttachment != bool(replacement->file))
                     throw std::runtime_error("Attachment reset requires its staged label");
                 apply(std::move(*replacement));
-            } else if (notice) {
-                if (!messages->show(notice->first, notice->second, now))
-                    throw std::runtime_error("Composer notice could not publish");
-                dialog = buttons->get("msgbox_title");
-            } else if (stagedClose)
+            } else if (stagedSend)
+                sendRequest = std::move(stagedSend);
+            else if (stagedClose)
                 requested = true;
         } catch (const std::exception &why) {
             if (operation == Operation::Start || operation == Operation::Prefill)
@@ -512,8 +511,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         return {key, std::move(text), std::move(tooltip), duration};
     }
     void activate(std::string_view action) {
-        if (messages->visible())
-            return;
+        if (messages->visible() || sendRequest) return;
         invoke(Operation::Activate, [&] {
             if (action == "close")
                 stagedClose = true;
@@ -522,7 +520,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                                                 labelBounds[6], reference);
                 replacement = Replacement{{" ", " ", " "}, true, std::move(label)};
             } else if (action == "send")
-                notice = std::pair{catalog("send.unavailable.title"), catalog("send.unavailable.body")};
+                stagedSend = draft();
             else if (action == "to") {
                 if (addresses)
                     closeAddresses = true;
@@ -883,6 +881,10 @@ bool MailComposer::animating() const {
            ((s.files && s.files->animating()) || (s.addresses && s.addresses->animating()) ||
             std::ranges::any_of(s.captions, [](const auto &c) { return c && c->active(); }) ||
             (focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed));
+}
+std::optional<SessionDraft> MailComposer::takeSendRequest() {
+    auto request = std::exchange(_state->sendRequest, {});
+    return _state->live() && !_state->failed ? std::move(request) : std::nullopt;
 }
 bool MailComposer::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
 std::optional<std::string> MailComposer::takeError() { return std::exchange(_state->error, {}); }

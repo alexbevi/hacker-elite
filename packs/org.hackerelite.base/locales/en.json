@@ -2517,16 +2517,6 @@
       "text": "Scroll down",
       "context": "Mail composer control or explicit migration boundary."
     },
-    "desktop.compose.send.unavailable.title": {
-      "format": "plain",
-      "text": "Mail sending unavailable",
-      "context": "Mail composer control or explicit migration boundary."
-    },
-    "desktop.compose.send.unavailable.body": {
-      "format": "plain",
-      "text": "Sending mail is not available yet. Your draft has been kept.",
-      "context": "Mail composer control or explicit migration boundary."
-    },
     "desktop.compose.picker.unavailable.title": {
       "format": "plain",
       "text": "Mail picker unavailable",

@@ -65,7 +65,7 @@ in memory without writing files or guessing missing gameplay facts.
 prepareWorldUpdate now stages recipient effects with security under the shared
 world gate; commitSecurity validates and publishes that result once. The backend
 checks use authored queues. Desktop now preflights notifications, local views and
-cues before publication. Actual Send remains pending.
+cues before publication. Composer Send now uses that checked publication path.
 Run `ctest --test-dir build/dev -R '^session-mail-contract$' --output-on-failure`.
 Email Reply uses a stored raw sender independently of translated From text.
 Selected initialization prepares missing sender facts for supported older/new
@@ -73,17 +73,21 @@ messages without inspection writes. Known saved senders remain unchanged.
 Missing sender identities produce explicit Reply feedback while the reader
 remains usable. See [the sender contract](docs/CONTENT_PACKS.md#raw-sender-facts).
 Checked mail admission now prepares direct delivery, selected bounces or owned
-recipient queues, with one-shot publication and save/reload checks. The composer
-Send handoff is still pending. See [the API](docs/CONTENT_PACKS.md#send-admission).
+recipient queues, with one-shot publication and save/reload checks. Send captures
+visible fields and closes only after notification/UI preflight and accepted
+publication. Failures retain the composer for editing/retry; custom provider
+errors never fall back to default rules. Incoming player attachments remain
+unsupported. See [the API](docs/CONTENT_PACKS.md#composer-send).
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
 
 The runtime supports login/roster operations, New User onboarding/boot,
 engine-created checkpoint/session restoration, Desktop navigation/inspection and
-mail reader/draft/picker operations. Unsupported tasks, mission execution, full
-simulation, bank transfers/interest, mail sending/transfer and native save import remain
-explicit. Probes and synthetic checks can run without retail assets; actual game
+mail reader/draft/picker operations, selected tasks and the test-mission Send
+path. Other tasks/mission families, full simulation, bank transfers/interest,
+incoming player attachments and native save import remain unsupported.
+Probes and synthetic checks can run without retail assets; actual game
 presentation uses separately supplied retail data. The migration starts from the
 ScummVM Uplink implementation, including its captured pending work. Original game
 data is not included.
@@ -2522,7 +2526,8 @@ the next normal save persists that change.
 The reader replaces other local panes. Reply opens the retained composer with
 the sender and a quoted subject, preserving the original message. Frozen catalogs
 and producer-owned mail text remain localizable. Failed preparation preserves the
-accepted pane and draft. Sending and incoming attached data remain unsupported.
+accepted pane and draft. Send uses [checked publication](docs/CONTENT_PACKS.md#composer-send);
+incoming player attachments remain unsupported.
 Code order retains the source adapter's byte sort; native BTree traversal differs.
 
 Run `ctest --preset dev --output-on-failure -R '^(mail-reader-contract|mail-composer-contract|mail-files-contract|desktop-contract)$'`.
@@ -2571,9 +2576,10 @@ duplicate versions. Selection resolves the captured raw title against current
 files and retains the lowest matching slot, or clears metadata when missing.
 Translated labels do not change lookup. An empty list shows No files. File and
 address lists can coexist; Clear leaves them open and detaches. Selection stores
-visible committed text while pending reply reveals continue. Native uses separate
-file indices and copied Data; that model, sending and attached-data transfer
-remain later work.
+visible committed text while pending reply reveals continue. The later bank model
+now retains native file identity/order and owned Data copies. Send captures the
+visible draft, preflights publication and closes only after acceptance; failures
+retain editable fields. Incoming player attachments remain unsupported.
 
 Run `ctest --preset dev --output-on-failure -R '^(mail-files-contract|mail-address-book-contract|mail-composer-contract|desktop-contract)$'`
 for authored checks. C++ owns composer actions, prefill and pickers. Catalog-only

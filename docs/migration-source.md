@@ -1324,3 +1324,13 @@ code, retail bytes or personal save is imported. The literal mail.authored catal
 recipe is authored formatting machinery. Base/runtime v115, Lua APIs, schemas and
 the guarded source inventory stay unchanged. The composer/installed Send gate
 remains T10b4c2.
+
+### T10b4c2 composer Send, 2026-11-12
+
+The owned UI request, Desktop publication/rollback and shared presentation
+preflight are authored from [fresh SendClick/Message::Send reads](evidence/mission-mail.md#t10b4c2-composer-send)
+around the existing standalone owners. No ScummVM code, retail bytes or personal
+saves are imported. Two temporary Send-unavailable strings retire; no new string,
+Lua surface, schema, body or base/runtime version is added. The original checkout
+and guarded source inventory remain unchanged. T11 follows; both full plans stay
+open.

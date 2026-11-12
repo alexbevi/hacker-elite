@@ -24,8 +24,6 @@
     "org.hackerelite.base:desktop.compose.scroll.up",
     "org.hackerelite.base:desktop.compose.scroll.track",
     "org.hackerelite.base:desktop.compose.scroll.down",
-    "org.hackerelite.base:desktop.compose.send.unavailable.title",
-    "org.hackerelite.base:desktop.compose.send.unavailable.body",
     "org.hackerelite.base:desktop.compose.picker.unavailable.title",
     "org.hackerelite.base:desktop.compose.picker.unavailable.body",
     "org.hackerelite.base:desktop.compose.file.attached"
@@ -138,5 +136,23 @@
     "owner": "src/app/desktop.cpp",
     "evidence": "docs/evidence/cpp-desktop-navigation.md",
     "contract": "The navigation behavior/script/features/hosts recorded above are historical. Current UI routing is fixed C++; separate Links/bank-account rule providers remain pending their L2 split."
+  },
+  "retired_send_notice_by_T10b4c2": [
+    "org.hackerelite.base:desktop.compose.send.unavailable.title",
+    "org.hackerelite.base:desktop.compose.send.unavailable.body"
+  ],
+  "T10b4c2": {
+    "base_version": "0.115.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v115",
+    "evidence": "docs/evidence/mission-mail.md#t10b4c2-composer-send",
+    "owners": [
+      "MailComposer::takeSendRequest",
+      "Desktop::sendMail",
+      "Desktop::prepareWorldPresentation"
+    ],
+    "native": "SendMailInterface::SendClick 0x0807dee0 captures visible captions, sends, replaces the draft and returns local screen zero.",
+    "contract": "Owned committed click snapshot; notification/UI preflight and rollback; accepted one-shot publication closes without storing old fields. Immediate arrival versus deferred mission cues; no default fallback after provider error.",
+    "limits": "No Lua host/feature/schema/provider/body or gameplay identity change. Incoming player Data remains unsupported. Physical/native/platform and T11/L3/L4/M14 gates stay separate.",
+    "supersedes": "The Send-unavailable/deferred dispatch statements above describe the historical v87 checkpoint. Current Send uses the checked backend; temporary notice keys retire."
   }
 }

@@ -53,7 +53,8 @@ the goal remains active.
    T10b3b2's C++ world-result preflight is complete locally. T10b4a captures and
    retains actual Mission Reply claims. T10b4b supplies selected raw sender facts
    and C++ Reply routing. T10b4c1 supplies checked mail admission/publication;
-   T10b4c2's composer Send/installed acceptance precedes T11 through T13.
+   T10b4c2 connects composer Send/installed acceptance and completes T10b4 locally.
+   T11 through T13 remain.
    T11 must still implement the tutorial's committed-file observation to close T9c.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
@@ -98,8 +99,11 @@ through editing and locale/catalog save/reload. T10b4b prepares missing sender
 facts through the selected initializer and routes Reply independently of displayed
 From text, preserving known saved facts. T10b4c1 adds checked direct/queued/bounced
 admission and one-shot publication without advancing the clock or evaluating
-recipient missions inline. Next is T10b4c2's composer handoff and installed Send
-acceptance, then chapter-two progression.
+recipient missions inline. T10b4c2 connects the actual composer snapshot, checked
+notification/UI publication, close and failure/edit/retry. Installed default/
+custom, copied-file and locale-change/restart checks pass locally. Next is T11's
+chapter-two progression and committed-file observation; tutorial narration still
+does not stand in for the evaluated mission result.
 The computer-only API still rejects pending mail; it cannot consume
 the shared cursor while omitting recipients.
 Use the existing shared world-update cursor for computer-before-person order;

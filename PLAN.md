@@ -68,8 +68,10 @@ prepared-world dispatch. T10b3b2 adds C++ notification/view/audio preflight and
 Desktop adoption. T10b4a retains actual Mission Reply claims through editing and
 save/reload. T10b4b adds selected raw sender facts and C++ Reply routing,
 independently of translated From text. T10b4c1 supplies checked admission and
-publication. The actual composer Send handoff and installed acceptance remain
-T10b4c2 under that same gate.
+publication. T10b4c2 connects actual composer Send, rollback/retry and installed
+default/custom/localized save/reload checks under that same gate. T10b4 is
+complete locally; T11's chapter-two progression and committed-file observation
+remain next.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail

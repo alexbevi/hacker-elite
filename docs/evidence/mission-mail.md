@@ -517,3 +517,68 @@ the old draft again, then complete all parent installed default/custom/locale
 acceptance. No Send button is enabled by this backend slice. These checks do not
 complete a physical tutorial or establish native raster/audio, other-platform,
 hosted CI or L3 acceptance.
+
+## T10b4c2 composer Send
+
+Fresh read-only SendMailInterface::SendClick 0x0807dee0 and Message::Send
+0x08163620 queries on 2026-11-12 retain the exact Linux identity above, original
+executable hash and saved revision 1792877132011:770c9b27:3, unsaved false.
+Current project/open-program metadata still identify Uplink and
+/Linux/uplink.bin.x86, x86:LE:32:default/gcc at 0x08048000 with 6,710 functions.
+No native execution or Ghidra mutation occurs.
+
+SendClick takes To/Subject/Body from the current controls, sets raw From PLAYER
+and calls Send. It then replaces the draft with a fresh Message and returns
+local screen zero. No Close or mission-success sound is requested by this
+callback. Recipient evaluation remains deferred as recovered above.
+
+MailComposer stages an owned SessionDraft at the click. It reads committed visible
+captions, including a partial reveal, with owned claims/Data. IME preedit and
+future caption targets do not enter the request. Pending requests coalesce and
+retired/failed owners cannot hand them off. C++ owns this UX; selected rules
+retain routing, bounce narrative and later mission evaluation.
+
+Desktop::sendMail uses checked admission, then detaches composer/picker controls
+through ButtonManager::Replacement. prepareWorldPresentation is shared with
+the existing world publisher and preflights notification registration, callbacks,
+tooltips and rendering plus any active Finance/Status view. A failed preflight
+restores the old controls and leaves state/files untouched. Existing feedback
+permits explicit editing/repair/retry without automatically resending.
+Selected-provider failure retains retirement and no default fallback.
+
+An interleaving regression first reproduced a computer-only Update command
+prepared before Send publishing its cursor afterward without recipient work.
+SessionSecurityChange now retains its event and rechecks pending mail at commit.
+That old command rejects once Send admits a queue entry. The existing combined
+world command retains full-world binding and computer-before-person publication,
+as confirmed by a fresh World::Update 0x081702f0 read. This is a standalone
+command-lifetime fix, not a new native scheduling rule or Lua API.
+
+After accepted commit, C++ publishes notifications and destroys the composer
+without ordinary draft storage. Selection/input retire afterward. Immediate
+delivery/bounce uses native HUD arrival cues; queued completion retains world
+success-before-arrival ordering. No send-success shortcut is added.
+The two temporary desktop.compose.send.unavailable title/body entries retire.
+Fifteen providers, null schemas, body 7, numeric patches and base/runtime v115
+are unchanged.
+
+Checks cover actual UI Reply/attachment/Send, manual and partial/edited claims,
+missing/wrong/encrypted Data, direct/unknown recipients, duplicate clicks and
+IME preedit. Late registration/glyph/capacity failures preserve the composer
+and permit explicit repair/retry; a failed custom route cannot use PLAYER as a
+default fallback. Default/custom queued saves reopen under en-xa and reach the
+same selected results and Finance UI. A French reply still completes after its
+translation pack is removed. Accepted Send is not repeated by failed-save retry
+or a later restart.
+
+The existing real File Copier/Memory/Reply/picker route now submits its owned
+copy through Send, completes the test mission and reopens the saved result.
+The zero-credit reward preserves the balance after earlier tool purchases and
+adds one log to that existing account. Earlier page Escape coverage runs before
+advancing world time, since the later computer update may disconnect the hack.
+Installed-content and both retail resource-layout checks are listed in PROGRESS.
+
+These are synthetic input/controlled-date checks on Intel macOS, not physical
+application input, listening, native raster comparison, other OS execution or
+hosted CI. T10b4 is complete locally; T11 must still connect chapter two and its
+committed-file observation. T5b, L3/L4/M14 and both full plans stay open.

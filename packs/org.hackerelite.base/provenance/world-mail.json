@@ -122,7 +122,7 @@
       "sha256_utf8": "db9a5a9b5a4cce07bf37a9a971eca3fcb9a404acf91b2afb1e3828dee0ff78b2"
     }
   },
-  "limits": "Checked admission and prepared world publication. Default native recipient subset is internal@Uplink.net; custom mailbox key order is a standalone extension. Composer Send, incoming player Data, plot hooks and other mission evaluation remain pending. Pseudo-locale authored by Hacker Elite.",
+  "limits": "Checked composer admission, UI preflight and prepared world publication. Incoming player Data, plot recipients and other mission evaluation remain unsupported. Native raster/audio, physical and other-platform acceptance remain separate.",
   "targetability": {
     "source": "WorldGenerator::GenerateUplinkTestMachine 0x0815efb0 / Computer::SetIsTargetable 0x08109a10",
     "128.185.0.4": false,
@@ -136,5 +136,19 @@
     "native": "SendMailInterface::SendClick 0x0807dee0; Message::Send 0x08163620; Person::GiveMessage 0x081645f0; Agent::GiveMessage 0x081019e0; Message::Save 0x08162cb0.",
     "contract": "Selected routing/bounce; immediate player delivery or bounce versus owned deferred recipient mail. Checked one-shot publication clears the draft without changing the clock/cursor. Existing claim snapshots survive locale changes.",
     "limits": "No VM/host/feature/schema/provider/body change. Incoming player Data remains unsupported. Composer Send and installed UI acceptance remain T10b4c2."
+  },
+  "T10b4c2": {
+    "base_version": "0.115.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v115",
+    "evidence": "docs/evidence/mission-mail.md#t10b4c2-composer-send",
+    "owners": [
+      "MailComposer::takeSendRequest",
+      "Desktop::sendMail",
+      "Desktop::prepareWorldPresentation"
+    ],
+    "native": "SendMailInterface::SendClick 0x0807dee0 captures visible captions, sends, replaces the draft and returns local screen zero.",
+    "contract": "Owned committed click snapshot; notification/UI preflight and rollback; accepted one-shot publication closes without storing old fields. Immediate arrival versus deferred mission cues; no default fallback after provider error.",
+    "limits": "No Lua host/feature/schema/provider/body or gameplay identity change. Incoming player Data remains unsupported. Physical/native/platform and T11/L3/L4/M14 gates stay separate.",
+    "ordering_guard": "Held computer-only Update commands recheck pending recipients at commit; newly admitted mail requires the combined world path. Native World::Update 0x081702f0 retains computer-before-person order."
   }
 }

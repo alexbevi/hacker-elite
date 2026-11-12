@@ -104,6 +104,10 @@ the existing selected route/bounce policy. Missing manual claims capture text
 once; Lua retains actual matching/outcomes. Direct player delivery transports
 literal authored text. No VM surface changes; composer/installed Send acceptance
 remains T10b4c2. See [the contract](CONTENT_PACKS.md#send-admission).
+T10b4c2 connects visible click capture, notification/UI preflight, rollback/retry
+and composer retirement entirely in C++. Selected Lua still owns routing, bounce
+narrative and deferred mission outcomes. Default/custom and localized restart
+checks do not add a UI VM surface or satisfy recurring-rule L3 acceptance.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

@@ -101,6 +101,13 @@ saved senders survive provider changes. C++ Reply uses the raw identity while
 displayed From stays localizable. Unknown facts retain the reader/draft and show
 failure feedback. This does not enable Send or close tutorial/L3 acceptance.
 
+T10b4c2 now connects actual composer Send through the checked admission backend
+and C++ notification/UI preflight. Default/custom, rejected submissions, copied
+Data, failed-provider/late rollback, explicit retry and saved localized restart
+are checked through installed-content frontend drivers. The original migration
+gates and L3 remain open; these checks do not establish physical/native or other
+platform acceptance. See [the evidence](evidence/mission-mail.md#t10b4c2-composer-send).
+
 Source filenames below are relative to engines/uplink. Integration-only detection,
 plugin, Engine/OSystem and module.mk code is replaced by the application/build,
 not imported as a ScummVM compatibility layer.
@@ -160,8 +167,8 @@ a successful synthetic run does not establish native executable parity.
 | [bank.loan-terms](../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) | [bank_loan_terms.cpp](../src/game/bank_loan_terms.cpp), GameSession | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
 | [world.security](../packs/org.hackerelite.base/scripts/world_security.lua) | [world_security.cpp](../src/game/world_security.cpp), GameSession | [world-security-contract](../tests/world_security.py), [evidence](evidence/connection-tracing.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
-| [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by the prepared-world backend; Desktop/Send pending | [file-mission-contract](../tests/file_mission.py), [evidence](evidence/mission-mail.md) |
-| [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp) and [session_mail.cpp](../src/game/session_mail.cpp), selected facts and prepared-world publication; Desktop adoption pending | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [evidence](evidence/mission-mail.md#t10b3b1-prepared-world-dispatch) |
+| [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
+| [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),

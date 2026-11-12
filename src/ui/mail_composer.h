@@ -27,6 +27,7 @@ public:
     bool animating() const;
     void storeState();
     SessionDraft draft() const;
+    std::optional<SessionDraft> takeSendRequest();
     bool takeCloseRequest();
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const;

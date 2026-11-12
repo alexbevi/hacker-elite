@@ -380,7 +380,7 @@ T10b4c1 implements GameSession::prepareMailSend(draft, locale) and commitMailSen
 The caller supplies an owned snapshot of accepted visible text, attachment and
 claims. Preparation publishes nothing. Its move-only SessionMailSend exposes a
 read-only proposed world and Queued/Delivered/Bounced outcome for C++ preflight.
-The composer is not connected until T10b4c2.
+T10b4c2 connects the composer through [the C++ Send path](#composer-send).
 
 Selected world.mail route chooses the canonical destination, independently of
 active missions and translations. PLAYER or the selected player alias delivers
@@ -428,9 +428,53 @@ The existing world dispatcher consumes queued recipient heads under its strict
 computer-before-person gate; no timer is added. Default/custom admitted Data and
 manual claims reach that same path after save/reload. No Lua signature, host,
 feature, schema, provider, base/runtime version or body version changes. Only the
-literal catalog recipe is added under base/runtime v115. UI notification/cue
-preflight, visible click capture, close and installed Send acceptance remain
-T10b4c2; T10b4c and the parent T10b4 are still incomplete.
+literal catalog recipe is added under base/runtime v115. T10b4c2 below supplies
+the UI handoff and completes T10b4's local automated acceptance.
+
+### Composer Send
+
+MailComposer now emits one owned SessionDraft from the committed captions at the
+Send click. It captures the visible prefix of a reveal, not its future target,
+and excludes IME preedit. Claims and Data are copied with those fields. A pending
+request coalesces duplicate callbacks; cancellation, failed ownership or teardown
+discards it. C++ owns this UX path, with no new Lua UI behavior or host.
+
+Desktop passes the snapshot to checked admission, temporarily detaches the
+composer/picker registrations, and prepares prospective notification callbacks,
+tooltips and rendering through the same path as world-result publication.
+Only after acceptance does it commit mail, publish notifications and destroy the
+composer. Ordinary close storage is deliberately bypassed so old visible fields
+cannot overwrite the cleared draft. Selection/input retire with the controls.
+
+Preflight or capacity failure leaves live game state, retained draft, controls
+and files intact. Existing generic failure feedback appears once; the user can
+dismiss it, edit or repair capacity and click Send again. No automatic Send retry
+occurs. A selected provider error retains the existing retirement/no-fallback
+contract, including when the next request addresses PLAYER.
+Previously prepared computer-only updates recheck the queue at commit. If Send
+has admitted recipient mail, those commands reject instead of advancing the
+shared cursor without recipient processing. The combined world path remains the
+only update authority for pending mail.
+
+Send itself adds no Close or success cue. Immediate player/bounce arrivals use
+the HUD's native arrival cues. Recipient outcomes still publish later under the
+shared gate, with success cues before arrival cues. Save failure after accepted
+Send does not resubmit or restore the draft; a later explicit save persists the
+already accepted queue/outcome.
+
+Default/custom UI checks exercise actual Mission Reply, copied and owned Data,
+manual and partial/edited claims, wrong/missing/encrypted Data, direct/unknown
+recipients, rollback, explicit retry and duplicate clicks. A saved French reply
+still completes after its translation pack is removed and the locale changes
+to en-xa. Installed-content frontend drivers check default/custom queued and
+completed restart, the existing Finance presentation and no repeated outcome.
+These use synthetic input and controlled game dates; physical listening/native
+raster and other-platform acceptance remain separate.
+
+The temporary desktop.compose.send.unavailable.title/body keys retire. No Lua
+signature, feature, provider/schema, runtime/base version, numeric patch or
+body-7 field changes. Fifteen providers remain. Incoming player attachments,
+plot recipients and other mission families remain explicitly unsupported.
 
 ## File-mission acceptance
 

@@ -8190,3 +8190,14 @@ routing and bounce policy. Claim capture precedes later Lua acceptance. Literal
 player text uses the new mail.authored catalog recipe; incoming player attachments
 reject explicitly. Body 7, fifteen providers and base/runtime v115 remain.
 Composer Send and full installed acceptance remain T10b4c2.
+
+T10b4c2 [connects composer Send](docs/evidence/mission-mail.md#t10b4c2-composer-send).
+Fresh SendClick 0x0807dee0 reads confirm visible caption capture followed by
+Message::Send and a fresh draft/local-screen-zero handoff. C++ snapshots the
+committed prefix, claims and Data, preflights notification/UI publication, then
+commits once and closes without storing old fields. Failure rolls controls/draft
+back and retains explicit retry; failed custom providers never fall back.
+Actual copy/Memory/Reply/attachment/Send and default/custom/localized restart
+checks complete T10b4 locally. No new Lua surface, schema or gameplay identity;
+body 7 and base/runtime v115 remain. T11 still owns the committed-file observation
+and chapter-two progression. Physical/native/platform gates remain separate.

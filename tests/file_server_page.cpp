@@ -493,12 +493,39 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(diskSnapshot(home) == disk, "File-server browsing saved implicitly");
         if (scenario == "default") {
             const auto draft = session.state()->draft;
-            shared->sessions->save(*session.state(), *shared->content);
+            session.save(*shared->sessions, *shared->content);
             const auto restored = shared->sessions->load(session.state()->profile, *shared->content);
             require(restored && restored->state.draft.attachment == draft.attachment && draft.attachment &&
                         restored->state.draft.to == draft.to && restored->state.draft.subject == draft.subject &&
                         restored->state.draft.body == draft.body,
                     "Saved copied-Data attachment or mission reply fields did not survive reload");
+            const auto cursor = session.state()->worldNextUpdate;
+            const auto account = session.state()->account;
+            const auto savedFiles = diskSnapshot(home);
+            click("hud_sendmail");
+            click("sendmail_send");
+            require(!desktop.buttons().get("sendmail_title") && session.state()->draft == SessionDraft{} &&
+                        session.state()->mail->pending.size() == 1 &&
+                        session.state()->mail->pending[0].draft.attachment == draft.attachment &&
+                        session.state()->worldNextUpdate == cursor,
+                    "Copied Data was not admitted by the actual Send control");
+            session.state()->speed = 1;
+            session.state()->date = std::max(session.state()->date, cursor + 1);
+            advance(0);
+            require(session.state()->mail->pending.empty() && session.state()->missions.empty() &&
+                        session.state()->account.logs.size() == account.logs.size() + 1 &&
+                        session.state()->messages.size() == 3 && session.state()->account.balance == account.balance &&
+                        session.state()->uplinkRating == 2 && diskSnapshot(home) == savedFiles &&
+                        !desktop.messages().visible() && !desktop.takeError(),
+                    "The real copy/Memory/Reply/attachment/Send path did not complete the test mission");
+            session.save(*shared->sessions, *shared->content);
+            GameSession completed;
+            auto accepted = prepareSession(*shared->sessions, *shared->content, profile, {});
+            completed.publish(accepted, *shared->content);
+            require(completed.state()->mail->pending.empty() && completed.state()->missions.empty() &&
+                        completed.state()->draft == SessionDraft{} &&
+                        completed.state()->account == session.state()->account,
+                    "Completed copied-Data Send did not survive session reload");
         }
     }
     std::cout << "Authorized file server, native rows, default/custom firewall, targeting, stale lifetimes, scrolling "

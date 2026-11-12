@@ -134,6 +134,8 @@ private:
     void updateDialler(std::uint32_t now);
     void installDisconnection(SessionSecurityChange *security = nullptr);
     void serviceSecurity();
+    std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
+    void sendMail(SessionDraft draft);
     void updateGateway(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installEffect(std::uint32_t now);
@@ -203,7 +205,7 @@ private:
     SoundCommandQueue _sounds;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     bool _saveFailure = false, _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _marketFailure = false, _fileFailure = false;
+         _marketFailure = false, _fileFailure = false, _mailFailure = false;
     bool _securityFailureReported = false;
     ButtonManager _buttons;
     MessageBox _messages;

@@ -1654,7 +1654,12 @@ void Desktop::consume(std::uint32_t now) {
     }
     if (_composer) {
         if (auto error = _composer->takeError()) record("desktop.compose", *error);
-        if (!_messages.visible() && _composer->takeCloseRequest()) request("composer", "close", now);
+        if (!_messages.visible()) {
+            if (auto draft = _composer->takeSendRequest())
+                sendMail(std::move(*draft));
+            else if (_composer->takeCloseRequest())
+                request("composer", "close", now);
+        }
     }
     if (_mail) {
         if (auto error = _mail->takeError()) record("desktop.mail", *error);
@@ -1860,23 +1865,44 @@ void Desktop::update(std::uint32_t now) {
     _messages.update(now);
     _buttons.updateTooltip(now);
 }
+std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const SessionState &after) {
+    const auto &before = *_session->state();
+    std::optional<HudNotifications::Change> notifications;
+    if (before.messages.size() != after.messages.size() || before.missions.size() != after.missions.size()) {
+        notifications.emplace(_notifications->prepareChange(after, _now));
+        _notificationView->preflight(*notifications);
+    }
+    if (_finance && before.account != after.account) _financeView->preflight(*_finance, after);
+    if (_status && (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
+        _statusView->preflight(*_status, after);
+    return notifications;
+}
+void Desktop::sendMail(SessionDraft draft) {
+    if (!_composer || !live() || _messages.visible()) return;
+    try {
+        auto change = _session->prepareMailSend(std::move(draft), _shared->locale);
+        const auto removed = _composer->registrations();
+        ButtonManager::Replacement retirement(_buttons, removed);
+        auto notifications = prepareWorldPresentation(change.state());
+        _session->commitMailSend(change);
+        if (notifications) _notifications->publishChange(*notifications);
+        // The accepted candidate already cleared the draft. Ordinary pane
+        // retirement would store the old visible fields over that result.
+        _composer.reset();
+        _toolbar->setSelection(HudAction::None);
+        _notifications->setSelection({});
+        retirement.commit();
+    } catch (const std::exception &error) {
+        record("desktop.compose.send", error.what());
+        _mailFailure = true;
+    }
+}
 void Desktop::serviceSecurity() {
     if (!_session->state()->speed) return;
     try {
         auto change = _session->prepareWorldUpdate();
-        const auto &before = *_session->state();
         const auto &after = change.state();
-        const bool notificationsChanged =
-            before.messages.size() != after.messages.size() || before.missions.size() != after.missions.size();
-        std::optional<HudNotifications::Change> notifications;
-        if (notificationsChanged) {
-            notifications.emplace(_notifications->prepareChange(after, _now));
-            _notificationView->preflight(*notifications);
-        }
-        if (_finance && before.account != after.account) _financeView->preflight(*_finance, after);
-        if (_status &&
-            (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
-            _statusView->preflight(*_status, after);
+        auto notifications = prepareWorldPresentation(after);
         for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
             _sounds.stage(PlaySound{"sounds/success.wav", .25f});
         _sounds.preparePublication();
@@ -1914,10 +1940,10 @@ void Desktop::reportClockFailure(std::uint32_t now) {
 void Desktop::serviceErrors(std::uint32_t now) {
     if (!live() || _messages.visible())
         return;
-    const char *key = _saveFailure                                       ? "desktop.logoff.failed"
-                      : _clockFailure                                    ? "desktop.clock.failed"
-                      : (_taskFailure || _marketFailure || _fileFailure) ? "ui.action.failed.body"
-                                                                         : nullptr;
+    const char *key = _saveFailure                                                       ? "desktop.logoff.failed"
+                      : _clockFailure                                                    ? "desktop.clock.failed"
+                      : (_taskFailure || _marketFailure || _fileFailure || _mailFailure) ? "ui.action.failed.body"
+                                                                                         : nullptr;
     if (!key)
         return;
     _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
@@ -1929,6 +1955,8 @@ void Desktop::serviceErrors(std::uint32_t now) {
         _clockFailure = false;
     else if (_marketFailure) _marketFailure = false;
     else if (_fileFailure) _fileFailure = false;
+    else if (_mailFailure)
+        _mailFailure = false;
     else _taskFailure = false;
 }
 bool Desktop::takeLogoffRequest() {

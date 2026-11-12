@@ -102,8 +102,9 @@ The pane supplies account dial and account overview. Hardware/layout, memory,
 status and software browsing are implemented locally. Adopted mail now includes
 reader, retained editable draft, reply and address/file metadata pickers. Native
 file-bank ownership, copied Data attachments and checked queued mission results
-are supplied by T7 through T10. Sending, remaining world simulation and platform
-acceptance remain open.
+are supplied by T7 through T10. Composer Send now completes the test mission
+through checked admission and deferred world processing. Other mission families,
+remaining world simulation and platform acceptance remain open.
 
 | Stage | Status |
 | --- | --- |
@@ -120,9 +121,9 @@ acceptance remain open.
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; M10d6 notification arrival effects complete locally; remaining audible/native and platform acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. T8/T9 add selected task execution and bank placement; loan/transfer and hardware purchase remain unsupported; native/platform acceptance remains separate |
-| M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. T7a2 supplies sparse file order and owned persisted draft copies; sending, transfer and native runtime comparison remain unsupported or unverified |
+| M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file flows and the test-mission Send path. T7a2 supplies sparse file order and owned persisted draft copies; incoming player attachments remain unsupported, and native runtime/platform comparison remains unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All thirteen providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
+| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All fifteen providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
@@ -151,7 +152,9 @@ T10b3b2 now connects prepared world results to Desktop after notification/view/
 cue preparation. T10b4a captures and retains Mission Reply claims. T10b4b prepares
 missing raw sender facts through selected data and uses them for C++ Reply,
 independently of displayed From text. T10b4c1 supplies checked mail admission and
-one-shot publication; composer Send/installed acceptance remain T10b4c2.
+one-shot publication. T10b4c2 connects actual composer Send with rollback/retry
+and installed default/custom/localized restart checks. T10b4 is complete locally;
+T11's chapter-two progression and committed-file observation remain next.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13713,3 +13716,65 @@ default/custom, wrong-body/file, locale-change and installed save/reload gate.
 The Send button remains disconnected. Native raster/audio, physical/listening,
 other-platform/hosted CI and L3 are unverified. T10b4c/T10b4, T9c/T11/T12/T13,
 T5b's missing-row/physical gate, L3/L4/M14 and both plans remain open.
+
+## T10b4c2 composer Send and installed acceptance, 2026-11-12
+
+MailComposer captures an owned draft at the actual Send click, including committed
+visible prefixes, claims and Data. Pending IME text and unrevealed targets are
+excluded. Duplicate callbacks coalesce; cancelled/failed owners discard requests.
+Desktop prepares checked admission and notification/UI publication while composer
+controls are temporarily detached through a rollback transaction. Failed
+preflight restores the controls and leaves world/files intact for explicit
+edit/repair/retry. Selected-provider errors remain retired without fallback.
+Accepted publication destroys the composer without storing its old fields over
+the cleared draft. Immediate arrivals use HUD cues; recipient outcomes still
+arrive later with success-before-arrival ordering. No Send/Close cue is added.
+
+The [native mapping](docs/evidence/mission-mail.md#t10b4c2-composer-send) records
+fresh visible-caption SendClick/Message::Send reads and the C++ owners. A new
+interleaving regression reproduced a held computer-only Update consuming the
+world gate after Send queued a recipient. Commit now rechecks pending mail and
+rejects that old partial command; combined world publication retains native
+computer-before-person order. No Lua signature, host, feature, provider, schema,
+numeric patch or body/base/runtime version changes. Two temporary Send-unavailable
+catalog entries retire. Fifteen providers and body 7 remain under v115.
+
+- Pinned CMake 3.28.4 full Dev build/install to out/dev pass. Eleven affected
+  contracts pass in 153.93 seconds: desktop-world, session-security, session-mail,
+  file-server-page, mail-composer, mission-pane, mail-reader, mail-files,
+  hud-notifications, notification-sounds and tutorial-replay. The later focused
+  tutorial-replay check also passes in 26.24 seconds.
+- Actual UI checks cover Reply/picker/Send, manual and partial/edited claims,
+  wrong/missing/encrypted Data, direct/unknown recipients, duplicate clicks and
+  IME. Registration/glyph/capacity failures retain draft/controls without cues
+  and permit explicit retry; a failed custom route never falls back to PLAYER.
+  Default/custom queues survive failed-save retry and restart, reach the selected
+  outcome, update Finance, and do not repeat after another save/reopen. A French
+  reply completes after removing its translation pack and switching to en-xa.
+- The real File Copier/Memory/Reply/picker/Send route completes the test mission
+  and reopens the saved result. Its zero-credit payment preserves the balance
+  after earlier tool purchases and adds one account log. Initial fixture
+  assertions about untouched balance/logs and a follow-on Escape were corrected;
+  the final contract preserves earlier Escape coverage before advancing time.
+- ASAN/UBSAN pass all three affected UI contracts in 171.87 seconds, with leak
+  detection disabled. Desktop-world passes again against installed ICU/base/mail
+  example after the ordering fix. Installed composer/app startup-close and the
+  asset-free dummy video/audio/software lifecycle checks pass. Both macOS and
+  Windows/Linux retail resource layouts pass the copied-file route on Intel
+  macOS using dummy video/audio and software rendering; these are resource-layout
+  checks, not Windows/Linux OS execution or physical input.
+- The installed fifteen-provider digest remains
+  4e67c90416c08f471524ced62b866ffa86acdf056745b2d861d4ef799fc7931f.
+  Frozen v111 generation-12 structural inspection and four profile hashes/mtimes,
+  original source HEAD/status/153 guarded hashes, native executable hash and
+  sixteen retail archive sizes/hashes remain unchanged. Python lint/parsing,
+  changed provenance/catalog JSON, document links and staged diff are checked.
+  Existing installed-content CI calls include these drivers; hosted jobs did not run.
+
+These checks use synthetic input and controlled game dates. Native execution,
+raster/audio parity, physical input/listening, other OS execution and recurring
+gameplay L3 remain unverified. The supplied missing Tutorial CPU row is still not
+reproduced and remains with T5b. T10b4 is complete locally. Next is **T11:
+chapter-two progression and committed-file observation**, followed by chapter 3
+and the remaining acceptance/ownership work. T9c/T11/T12/T13, T5b, L3/L4/M14 and
+both full plans remain open.

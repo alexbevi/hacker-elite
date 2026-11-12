@@ -224,10 +224,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         focus(desktop, "sendmail_body box", 1016);
         type(desktop, " retained", 1017);
         draw(desktop);
-        click(desktop, "sendmail_send", 1018);
-        require(desktop.messages().visible() && desktop.buttons().get("sendmail_title") && model.messages.size() == 1,
-                "Send fabricated delivery or retired the draft");
-        desktop.messages().close();
         click(desktop, "sendmail_file", 1019);
         require(!desktop.messages().visible() && desktop.buttons().get("sendmail_file 0"), "File picker did not open");
         const auto body = text(desktop, "sendmail_body box");
@@ -301,7 +297,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     desktop.messages().visible() && desktop.takeError(),
                 "Composer preparation replaced the accepted pane or published partial controls");
     }
-    for (const auto variant : {"bad-clear-label", "bad-send-title", "bad-send-body", "translation"}) {
+    for (const auto variant : {"bad-clear-label", "translation"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
@@ -323,8 +319,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                         text(desktop, "sendmail_title") == "Courrier e\u0301",
                     "Frozen composer translation changed identity or presentation");
         }
-        const bool send = std::string_view(variant).starts_with("bad-send");
-        click(desktop, send ? "sendmail_send" : "sendmail_clear", 1002);
+        click(desktop, "sendmail_clear", 1002);
         if (variant == std::string_view("translation")) {
             require(model.draft.attachment == std::nullopt && text(desktop, "sendmail_to") == " ",
                     "Translated composer could not clear");

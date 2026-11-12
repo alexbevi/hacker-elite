@@ -14,6 +14,7 @@ struct SessionSecurity::Connection {
 };
 struct SessionSecurityChange::Data {
     GameSession *session;
+    SecurityEvent event;
     std::shared_ptr<SessionSecurity> owner;
     std::uint64_t revision, epoch, access;
     std::unique_ptr<SessionState> before, after;
@@ -76,6 +77,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         current.generation = d.before->generation;
         if (encodeSessionRecord(current, *d.owner->_content) != d.original) return false;
     }
+    if (!d.world && d.event == SecurityEvent::Update && _state->mail && !_state->mail->pending.empty()) return false;
     for (const auto &address : d.before->route)
         if (!_state->findHost(address)) return false;
     return !d.target || (*d.target < _state->hosts.size() &&
@@ -121,6 +123,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         throw std::logic_error("Security event does not match the connection lifetime");
     auto data = std::make_unique<SessionSecurityChange::Data>();
     data->session = this;
+    data->event = event;
     data->owner = owner;
     data->revision = _revision;
     data->epoch = owner->_epoch;

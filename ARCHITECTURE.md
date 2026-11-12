@@ -189,7 +189,33 @@ player attachments remain unsupported and reject before publication. Body 7,
 base/runtime v115 and the fifteen providers are unchanged. See
 [the contract](docs/CONTENT_PACKS.md#send-admission) and
 [evidence](docs/evidence/mission-mail.md#t10b4c1-checked-mail-admission).
-Composer capture, preflight and close remain T10b4c2; the button is still disabled.
+T10b4c2 below connects composer capture, preflight and close.
+
+T10b4c2 connects MailComposer's owned click snapshot to Desktop::sendMail. The
+request contains the committed visible captions, claims and Data, including a
+partially revealed reply; pending IME text and unrevealed targets are excluded.
+C++ coalesces the request and discards it when its owner retires or fails.
+
+Desktop temporarily detaches every composer/picker registration through a
+rollback transaction. The shared prepareWorldPresentation path checks proposed
+notifications, callbacks, tooltips and rendering before committing mail. Failure
+restores the controls and draft, reports existing failure feedback once and
+allows editing and explicit retry. A failed selected provider stays retired and
+cannot fall back to default routing. Successful publication updates notifications,
+destroys the composer without storing its old fields, clears selection and ends
+input. Send itself emits no Close or mission-success cue. Immediate mail arrivals
+use HUD cues; queued missions retain world-update success-before-arrival order.
+Computer-only update commands also recheck pending mail at commit. A command
+prepared before Send cannot later consume the shared gate while omitting the
+newly admitted recipient; only the combined world operation may publish it.
+
+The [Send evidence](docs/evidence/mission-mail.md#t10b4c2-composer-send)
+and [pack contract](docs/CONTENT_PACKS.md#composer-send) record actual copy/Reply/
+attachment/Send, default/custom, rejection, locale-change, rollback and restart
+checks. Temporary Send-unavailable catalogs retire. Body 7, fifteen providers and
+base/runtime v115 remain unchanged. Incoming player attachments, other mission
+families and the remaining tutorial/platform/physical gates remain outside this
+slice.
 
 ## Current C++ and Lua boundary
 

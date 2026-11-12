@@ -12,16 +12,36 @@ from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as desktop_fixtures
 from links import scroll_images
+from gameplay_pack_fixture import gameplay_pack
 
 
 def fixtures(root, base):
     desktop_fixtures(root, base)
     scroll_images(root)
+    manifest = json.loads((base / "manifest.json").read_text())
+    directory = root / "send-provider"
+    pack = gameplay_pack(directory)
+    pack["id"] = "org.example.send-error"
+    pack["requires"].append("world-mail-v2")
+    pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    declaration = copy.deepcopy(manifest["behaviors"]["world.mail"])
+    declaration["script"] = "scripts/send.lua"
+    pack["behaviors"] = {"mail": declaration}
+    pack["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
+    write_json(directory / "manifest.json", pack)
+    source = (base / manifest["behaviors"]["world.mail"]["script"]).read_text()
+    source = source.replace(
+        "route = function(recipient, agent)\n",
+        'route = function(recipient, agent)\n    error("send-provider-private-marker")\n',
+    )
+    (directory / "scripts/send.lua").write_text(source)
     original = json.loads((base / "locales/en.json").read_text(encoding="utf-8"))[
         "messages"
     ]
     for name, entries in [
         ("bad-status", {"desktop.status.rating.uplink.beginner": "\U0010ffff"}),
+        ("send-glyph", {"mail.returned.subject": "\U0010ffff"}),
+        ("send-french", {"session.mission.test.description": "Mission Uplink -\nCopiez les données du serveur"}),
         (
             "bad-finance",
             {
@@ -72,6 +92,7 @@ if __name__ == "__main__":
             check=False,
         )
         assert "world-ui-private-key" not in result.stdout + result.stderr
+        assert "send-provider-private-marker" not in result.stdout + result.stderr
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)

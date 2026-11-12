@@ -44,7 +44,9 @@ struct Fixture {
         shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
         std::vector<fs::path> packs{base};
         if (custom) packs.push_back(example);
-        if (name == "bad-status" || name == "bad-finance") packs.push_back(root / name);
+        if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
+            name == "send-provider")
+            packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
                                   {3, true},
@@ -138,6 +140,326 @@ void completed(Fixture &f, Desktop &desktop, bool custom) {
             "Desktop did not publish the selected world result and notification set together");
     require(!desktop.takeError() && !desktop.messages().visible(), "World presentation failed");
     cues(desktop, custom ? 1 : 2);
+}
+void edit(Desktop &desktop, SDL_Renderer &renderer, std::string_view field, std::string value, std::uint32_t now) {
+    const auto button = desktop.buttons().get(field);
+    require(bool(button), "Expected editable composer field is missing");
+    SDL_Event event{};
+    event.type = SDL_EVENT_MOUSE_MOTION;
+    event.motion.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+    check(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + 1.f, button->bounds.y + 1.f, &event.motion.x,
+                                        &event.motion.y));
+    desktop.event(event, now);
+    event = {};
+    event.type = SDL_EVENT_KEY_DOWN;
+    event.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+    event.key.key = SDLK_ESCAPE;
+    desktop.event(event, now);
+    event = {};
+    event.type = SDL_EVENT_TEXT_INPUT;
+    event.text.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+    event.text.text = value.c_str();
+    desktop.event(event, now);
+}
+void sendFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
+               const fs::path &font, const fs::path &example) {
+    for (const std::string name : {"send-default", "send-custom", "send-partial", "send-edited", "send-missing",
+                                   "send-wrong", "send-encrypted"}) {
+        const bool custom = name == "send-custom", success = name == "send-default" || custom;
+        Fixture f(root, data, base, font, example, name, custom);
+        auto &state = *f.session.state();
+        if (custom) {
+            state.missions[0].contact = "training@example";
+            state.missions[0].details.arguments["contact"] = state.missions[0].contact;
+        }
+        FileData attachment{"Uplink test data", 1, 6, 0, 0, 1, 0};
+        if (name == "send-wrong") attachment.title = "Wrong data";
+        if (name == "send-encrypted") attachment.encrypted = 2;
+        const auto file = state.gateway.files.insert(attachment);
+        require(bool(file), "Cannot prepare authored attachment");
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(desktop, renderer);
+        click(desktop, renderer, "hud_mission 0", 1001);
+        click(desktop, renderer, "mission_reply", 1002);
+        desktop.update(name == "send-partial" ? 1004 : 3002);
+        if (name == "send-edited") edit(desktop, renderer, "sendmail_body box", "Edited without the claim", 3003);
+        if (name != "send-missing" && name != "send-partial") {
+            click(desktop, renderer, "sendmail_file", 3004);
+            desktop.update(4004);
+            std::string row;
+            for (unsigned i = 0; i < state.gateway.files.entries().size(); ++i)
+                if (const auto control = desktop.buttons().get("sendmail_file " + std::to_string(i));
+                    control && control->caption == attachment.title)
+                    row = control->id();
+            require(!row.empty(), "Attachment picker lost the authored Data");
+            click(desktop, renderer, row, 4005);
+        }
+        state.gateway.files.erase(*file);
+        desktop.takeSoundCommands();
+        std::optional<SessionSecurityChange> oldComputer;
+        if (name == "send-default") {
+            state.date = state.worldNextUpdate + 1;
+            oldComputer.emplace(f.session.prepareSecurity(SecurityEvent::Update));
+        }
+        const auto cursor = state.worldNextUpdate, random = state.randomSeed;
+        const auto files = disk(root / "active");
+        const auto send = desktop.buttons().get("sendmail_send");
+        SDL_Event duplicate{};
+        duplicate.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        duplicate.button.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+        duplicate.button.button = SDL_BUTTON_LEFT;
+        check(SDL_RenderCoordinatesToWindow(&renderer, send->bounds.x + 1.f, send->bounds.y + 1.f, &duplicate.button.x,
+                                            &duplicate.button.y));
+        click(desktop, renderer, "sendmail_send", name == "send-partial" ? 1005 : 4006);
+        require(!desktop.buttons().get("sendmail_title") && !desktop.messages().visible() && !desktop.takeError() &&
+                    state.draft == SessionDraft{} && state.mail->pending.size() == 1 && state.messages.size() == 1 &&
+                    state.missions.size() == 1 && state.account.logs.empty() && state.worldNextUpdate == cursor &&
+                    state.randomSeed == random && disk(root / "active") == files,
+                "Send did not publish once, close cleanly or preserve deferred evaluation");
+        const auto owned = state.mail->pending.front().draft;
+        require(owned.attachment ==
+                        (name == "send-missing" || name == "send-partial" ? std::optional<FileData>{} : attachment) &&
+                    owned.to == state.missions[0].contact && owned.claims.size() == 1,
+                "Click capture lost the reply claim or owned Data");
+        desktop.event(duplicate, 4007);
+        desktop.storeState();
+        require(state.mail->pending.size() == 1 && state.draft == SessionDraft{} && desktop.takeSoundCommands().empty(),
+                "Duplicate click or retirement restored/sent the old draft or played premature success");
+        if (oldComputer) {
+            bool rejected = false;
+            try {
+                f.session.commitSecurity(*oldComputer);
+            } catch (const std::exception &) {
+                rejected = true;
+            }
+            require(rejected && state.worldNextUpdate == cursor && state.mail->pending.size() == 1,
+                    "Held computer-only update consumed the world gate after Send admitted recipient mail");
+        } else {
+            state.date = state.worldNextUpdate;
+            desktop.update(4008);
+            require(state.mail->pending.size() == 1, "UI admission bypassed the strict shared world boundary");
+            ++state.date;
+        }
+        desktop.update(4009);
+        require(state.mail->pending.empty() && state.missions.empty() == success &&
+                    state.account.logs.size() == (success ? 1 : 0) && state.account.balance == (custom ? 3025 : 3000) &&
+                    !desktop.messages().visible() && !desktop.takeError(),
+                "Actual Send did not reach selected mission processing or reported false completion");
+        const auto commands = desktop.takeSoundCommands();
+        const auto replies = success ? (custom ? 1U : 2U) : name == "send-partial" || name == "send-edited" ? 0U : 1U;
+        require(state.messages.size() == replies + 1 && commands.size() == replies + unsigned(success),
+                "Accepted/rejected mail response or cue count differs");
+        if (!commands.empty()) {
+            const auto *cue = std::get_if<PlaySound>(&commands.front());
+            require(cue && cue->gain == .25f &&
+                        cue->resource == (success ? "sounds/success.wav" : "sounds/newmail.wav"),
+                    "Send/result cues changed their order, resource or gain");
+        }
+        desktop.draw();
+        check(SDL_RenderPresent(&renderer));
+    }
+    for (const std::string name : {"send-player", "send-unknown"}) {
+        Fixture f(root, data, base, font, example, name);
+        auto &state = *f.session.state();
+        state.draft = {name == "send-player" ? "PLAYER" : "unknown@example",
+                       "Visible {subject}",
+                       "Committed {body} O'Connor",
+                       {},
+                       {}};
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(desktop, renderer);
+        click(desktop, renderer, "hud_sendmail", 1001);
+        const auto body = state.draft.body;
+        const auto files = disk(root / "active");
+        if (name == "send-player") {
+            edit(desktop, renderer, "sendmail_body box", body, 1002);
+            SDL_Event preedit{};
+            preedit.type = SDL_EVENT_TEXT_EDITING;
+            preedit.edit.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+            preedit.edit.text = "Uncommitted IME text";
+            desktop.event(preedit, 1003);
+        }
+        click(desktop, renderer, "sendmail_send", 1004);
+        require(!desktop.buttons().get("sendmail_title") && !desktop.messages().visible() && !desktop.takeError() &&
+                    state.mail->pending.empty() && state.messages.size() == 2 &&
+                    formatSessionText(*f.shared->content, "en", state.messages.back().body) == body &&
+                    state.messages.back().sender == (name == "send-player" ? "PLAYER" : "MAIL SERVER") &&
+                    desktop.buttons().get("hud_message 1") && disk(root / "active") == files,
+                "Immediate player delivery/bounce did not publish with its notification");
+        desktop.storeState();
+        require(state.draft == SessionDraft{}, "Successful Send retirement restored the old draft");
+        f.session.save(*f.shared->sessions, *f.shared->content);
+        GameSession restored;
+        auto opening = prepareSession(*f.shared->sessions, *f.shared->content, state.profile, {});
+        restored.publish(opening, *f.shared->content);
+        require(encodeSessionRecord(*restored.state(), *f.shared->content) == f.encoded(),
+                "Immediate UI Send changed after save/reload");
+    }
+    for (const std::string name : {"send-collision", "send-glyph", "send-data", "send-capacity", "send-provider"}) {
+        Fixture f(root, data, base, font, example, name);
+        auto &state = *f.session.state();
+        state.draft = {name == "send-data"       ? "PLAYER"
+                       : name == "send-capacity" ? "internal@Uplink.net"
+                                                 : "unknown",
+                       "Subject",
+                       "Body",
+                       {},
+                       {}};
+        if (name == "send-data") state.draft.attachment = FileData{"Uplink test data", 1, 6, 0, 0, 1, 0};
+        if (name == "send-capacity")
+            for (unsigned i = 0; i < 256; ++i)
+                state.mail->pending.push_back(
+                    {state.mail->nextQueueId++, state.date, "PLAYER", "internal@Uplink.net", state.draft});
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(desktop, renderer);
+        click(desktop, renderer, "hud_sendmail", 1001);
+        const auto composer = desktop.buttons().get("sendmail_title");
+        const auto mission = desktop.buttons().get("hud_mission 0");
+        std::shared_ptr<Button> foreign;
+        if (name == "send-collision") foreign = desktop.buttons().add("hud_message 1", {20, 30, 10, 10});
+        const auto before = f.encoded();
+        const auto files = disk(root / "active");
+        desktop.takeSoundCommands();
+        click(desktop, renderer, "sendmail_send", 1002);
+        require(desktop.messages().visible() && desktop.takeError() && f.encoded() == before &&
+                    disk(root / "active") == files && desktop.buttons().get("sendmail_title") == composer &&
+                    desktop.buttons().get("hud_mission 0") == mission && desktop.takeSoundCommands().empty(),
+                "Failed Send published fields/controls/cues or lost the accepted composer");
+        desktop.messages().close();
+        if (name == "send-provider") {
+            edit(desktop, renderer, "sendmail_to", "PLAYER", 1003);
+            click(desktop, renderer, "sendmail_send", 1004);
+            require(desktop.messages().visible() && desktop.takeError() && f.encoded() == before &&
+                        desktop.buttons().get("sendmail_title") == composer,
+                    "Retired custom provider silently used default routing or discarded the composer");
+            continue;
+        }
+        desktop.update(1003);
+        require(f.encoded() == before && !desktop.takeError() && !desktop.messages().visible(),
+                "Failed Send retried automatically");
+        if (foreign) desktop.buttons().remove(foreign);
+        if (name == "send-capacity")
+            state.mail->pending.clear();
+        else if (name != "send-collision")
+            edit(desktop, renderer, "sendmail_to", "internal@Uplink.net", 1004);
+        click(desktop, renderer, "sendmail_send", 1005);
+        require(!desktop.buttons().get("sendmail_title") && !desktop.messages().visible() && !desktop.takeError() &&
+                    state.draft == SessionDraft{} &&
+                    (name == "send-collision" ? state.messages.size() == 2 : state.mail->pending.size() == 1),
+                "Acknowledged failure did not permit editing/repair and explicit retry");
+    }
+}
+void sendRestarts(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
+                  const fs::path &font, const fs::path &example) {
+    for (const std::string name : {"send-reload-default", "send-reload-custom", "send-french"}) {
+        const bool custom = name == "send-reload-custom", french = name == "send-french";
+        Fixture f(root, data, base, font, example, name, custom);
+        auto &initial = *f.session.state();
+        if (custom) {
+            initial.missions[0].contact = "training@example";
+            initial.missions[0].details.arguments["contact"] = initial.missions[0].contact;
+        }
+        const FileData attachment{"Uplink test data", 1, 6, 0, 0, 1, 0};
+        require(initial.gateway.files.insert(attachment).has_value(), "Cannot prepare restart Data");
+        const auto description = formatSessionText(*f.shared->content, "en", initial.missions[0].description);
+        if (!french)
+            initial.draft = {initial.missions[0].contact, "Manual subject", "Manual claim\n" + description, {}, {}};
+        const auto profile = initial.profile;
+        SessionDraft captured;
+        {
+            Desktop desktop(renderer, *f.shared, f.session, initial, 0, Desktop::Entry::Restored);
+            open(desktop, renderer);
+            if (french) {
+                click(desktop, renderer, "hud_mission 0", 1001);
+                click(desktop, renderer, "mission_reply", 1002);
+            } else
+                click(desktop, renderer, "hud_sendmail", 1001);
+            desktop.update(3002);
+            click(desktop, renderer, "sendmail_file", 3003);
+            desktop.update(4003);
+            std::string row;
+            for (unsigned i = 0; i < initial.gateway.files.entries().size(); ++i)
+                if (const auto control = desktop.buttons().get("sendmail_file " + std::to_string(i));
+                    control && control->caption == attachment.title)
+                    row = control->id();
+            require(!row.empty(), "Saved submission lost its file picker entry");
+            click(desktop, renderer, row, 4004);
+            desktop.storeState();
+            captured = initial.draft;
+            require(captured.attachment == attachment && captured.body.find(description) != std::string::npos,
+                    "Saved composer lost accepted text or Data");
+            if (!french) {
+                require(captured.claims.empty(), "Manual fixture already had reply metadata");
+                click(desktop, renderer, "sendmail_send", 4005);
+                require(initial.mail->pending.size() == 1 && initial.draft == SessionDraft{} &&
+                            initial.mail->pending[0].draft.claims == std::vector<MissionClaim>{{1, description}},
+                        "Actual manual Send did not capture the missing claim");
+                const auto accepted = f.encoded();
+                const auto files = disk(root / "active");
+                bool failed = false;
+                try {
+                    f.session.save(SessionStorage(root / "missing"), *f.shared->content);
+                } catch (const std::exception &) {
+                    failed = true;
+                }
+                require(failed && f.encoded() == accepted && disk(root / "active") == files,
+                        "Failed save changed or repeated accepted Send");
+                desktop.reportSaveFailure(4006);
+                require(desktop.messages().visible(), "Save failure had no UI feedback");
+                desktop.messages().close();
+                desktop.storeState();
+                require(initial.mail->pending.size() == 1 && initial.draft == SessionDraft{},
+                        "Save retry preparation restored or resubmitted the old draft");
+            }
+            f.session.save(*f.shared->sessions, *f.shared->content);
+        }
+        f.session.reset();
+        if (french) f.shared->content = std::make_unique<const ContentSet>(ContentSet::load({base}, &f.shared->data));
+        f.shared->locale = "en-xa";
+        const auto stored = disk(root / "active");
+        auto opening = prepareSession(*f.shared->sessions, *f.shared->content, profile, {});
+        f.session.publish(opening, *f.shared->content);
+        auto &state = *f.session.state();
+        require(disk(root / "active") == stored, "Opening saved Send wrote the profile");
+        Desktop reloaded(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(reloaded, renderer);
+        click(reloaded, renderer, "hud_sendmail", 1001);
+        if (french) {
+            require(state.draft == captured && formatSessionText(*f.shared->content, f.shared->locale,
+                                                                 state.missions[0].description) != description,
+                    "Locale/catalog change reformatted a saved reply claim");
+            click(reloaded, renderer, "sendmail_send", 1002);
+        } else {
+            require(caption(reloaded, "sendmail_to").empty() && caption(reloaded, "sendmail_body box").empty() &&
+                        state.draft == SessionDraft{},
+                    "Restart reopened an already sent draft");
+            click(reloaded, renderer, "sendmail_close", 1002);
+        }
+        require(state.mail->pending.size() == 1 && state.mail->pending[0].draft.attachment == attachment &&
+                    state.mail->pending[0].draft.claims == std::vector<MissionClaim>{{1, description}},
+                "Saved/manual/localized Send lost its original claim or Data");
+        reloaded.takeSoundCommands();
+        state.date = state.worldNextUpdate;
+        reloaded.update(1003);
+        require(state.mail->pending.size() == 1, "Restarted UI ignored the strict world boundary");
+        ++state.date;
+        reloaded.update(1004);
+        completed(f, reloaded, custom);
+        click(reloaded, renderer, "hud_finance", 1005);
+        reloaded.update(7005);
+        require(caption(reloaded, "finance_balance").find(custom ? "3025" : "3000") != std::string::npos,
+                "Existing Finance UI did not display the selected Send consequence");
+        f.session.save(*f.shared->sessions, *f.shared->content);
+        GameSession final;
+        auto accepted = prepareSession(*f.shared->sessions, *f.shared->content, profile, {});
+        final.publish(accepted, *f.shared->content);
+        final.state()->date = final.state()->worldNextUpdate + 1;
+        auto sweep = final.prepareWorldUpdate();
+        final.commitSecurity(sweep);
+        require(final.state()->mail->pending.empty() && final.state()->missions.empty() &&
+                    final.state()->account == state.account && final.state()->messages.size() == state.messages.size(),
+                "Reload after accepted Send repeated its outcome");
+    }
 }
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {
@@ -305,6 +627,8 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         desktop.draw();
         check(SDL_RenderPresent(&renderer));
     }
+    sendFlows(renderer, root, data, base, font, example);
+    sendRestarts(renderer, root, data, base, font, example);
 }
 } // namespace
 int main(int argc, char **argv) {

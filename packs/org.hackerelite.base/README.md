@@ -12,8 +12,9 @@ of the translated From caption. See [the API](../../docs/CONTENT_PACKS.md#raw-se
 The current application scope is described in the [project README](../../README.md).
 
 Checked C++ mail admission uses selected world.mail routing/bounces and owns the
-queued draft/Data. Composer Send remains pending. The new mail.authored catalog
-recipe preserves literal player fields; see [the contract](../../docs/CONTENT_PACKS.md#send-admission).
+queued draft/Data. Composer Send preflights notification/UI publication before
+clearing/closing; failure retains the draft for explicit retry. The mail.authored
+recipe preserves literal player fields. See [the contract](../../docs/CONTENT_PACKS.md#composer-send).
 
 software.market owns all 27 products/73 versions, prices, HUD prerequisites and
 purchase outcomes. GameSession publishes a checked file/HUD grant, debit and

@@ -26,8 +26,6 @@ def fixtures(root, base):
         ("bad-field-tip", {"desktop.compose.field.to.tooltip": "\U0010ffff"}),
         ("bad-scroll-tip", {"desktop.compose.scroll.down": "\U0010ffff"}),
         ("bad-clear-label", {"desktop.compose.file.none": "\U0010ffff"}),
-        ("bad-send-title", {"desktop.compose.send.unavailable.title": "\U0010ffff"}),
-        ("bad-send-body", {"desktop.compose.send.unavailable.body": "\U0010ffff"}),
         ("bad-prefill-subject", {"desktop.mail.reply.subject": "\U0010ffff"}),
         ("bad-prefill-body", {"desktop.mail.reply.body": "\U0010ffff {value}"}),
         ("bad-prefill-limit", {"desktop.mail.reply.body": "X" * 65528 + "{value}"}),
