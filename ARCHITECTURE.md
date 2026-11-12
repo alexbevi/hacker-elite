@@ -5688,14 +5688,25 @@ translations preserve the prior page and report a failure. Catalog-only override
 do not change gameplay identity. Help/ remains the exact root predicate for the
 future chapter-three observation; the current tutorial reports Help as Other.
 
-Mail to self requires a checked server-authored receipt in T12a2c. It uses the
-complete source body, raw computer identity and current date, keeps the Help
-page/reveal and existing composer draft, and appends another message per click.
-The current PLAYER-authored draft-send API clears the draft and cannot be used
-unchanged. Keep protocol sender identity independent of translated host captions,
-and retain document text as localizable saved references. The six visible mail
-controls report unsupported until that candidate exists. Define the incoming
-candidate/authority contract when implementing it, with notification preflight
-and failure rollback. The parent Help slice stays open until navigation and
-receipt checks pass. T12a2b changes no dependency, Lua API, provider, runtime or
-save format; base/runtime v118 and body 8 remain current.
+T12a2c uses `GameSession::prepareDocumentMail` for the six native receipt controls.
+The current Help grant authorizes an incoming document candidate. C++ retains the
+source host's From recipe, stamps Subject/Body catalog references with that same
+initializer producer and queries its existing host-free message_sender export
+for canonical raw identity. This preserves selected namespace authority without
+giving Lua document navigation or text-rendering operations. Unknown/invalid
+identity fails instead of formatting a translated host caption into a sender.
+
+Selected world.mail must route PLAYER to the inbox; another recipient is explicitly
+unsupported for this direct receipt. The candidate appends the current date and
+next inbox ID, preserving the draft, world cursor, RNG, mission/economic state and
+the existing page/reveal. Repeated clicks create distinct messages. The existing
+mail publication validates the original world and, for remote receipts, the
+principal/access epoch. Desktop preflights notifications before committing and
+publishes the normal arrival cue only with the accepted change. Saved references
+resolve in the current locale; known raw sender facts survive provider changes.
+
+Base 0.119.0 versions the added canonical world data and advances exact example/
+fixture dependencies. The Lua signatures, bindings, numeric patches and VM surface
+are unchanged, so runtime v118 and sixteen providers remain. Existing body-8
+fields already store these references/identities; no schema or save migration is
+needed. Chapter-three observations/progression and the remaining plans stay open.

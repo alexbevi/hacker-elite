@@ -214,6 +214,9 @@ public:
     // Capture an owned visible draft, then preflight the proposed UI. Publication
     // clears the retained draft only after accepting the complete mail candidate.
     SessionMailSend prepareMailSend(SessionDraft draft, std::string_view locale);
+    // Current Help access and selected raw sender/mailbox data authorize a
+    // complete catalog document. The retained composer draft is preserved.
+    SessionMailSend prepareDocumentMail(std::string_view subjectKey, std::string_view bodyKey);
     void commitMailSend(SessionMailSend &change);
     // Borrowed until security/connection publication or session replacement.
     const SessionSecuritySnapshot *security();

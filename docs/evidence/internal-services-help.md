@@ -2,7 +2,7 @@
 
 T12a2a, 2026-11-12. Read-only recovery covers the complete Help graph and its
 mail-to-self action before implementation. T12a2b implements the C++ tree and
-catalogs below; mail-to-self remains explicitly unsupported until T12a2c.
+catalogs; T12a2c adds checked receipts through the existing mail machinery.
 
 ## Native reference
 
@@ -154,3 +154,61 @@ establish native raster/timing/audio parity, physical input, Windows/Linux OS or
 hosted CI results. CI adds the installed-content driver to the existing matrix.
 Base/runtime v118, sixteen providers, body 8 and gameplay digest are unchanged.
 T12a2c receipts, chapter-three observations and both plans remain open.
+
+## T12a2c document receipts
+
+Fresh read-only MailMeClick 0x080a5900 and Message::Send 0x08163620 reads retain
+the exact analyzed program and saved revision above. They confirm To=PLAYER,
+computer raw name as From, subtitle as Subject, complete source body and current
+world date, followed by immediate GiveMessage. Nothing reads the partial caption
+or clears a draft, navigates, deduplicates or adds a success cue.
+
+`GameSession::prepareDocumentMail` requires the current selected ReadHelp grant
+and captures its principal/access epoch. SessionMail builds the checked incoming
+candidate through the existing mail publication handle. From retains the source
+host's SessionText recipe; C++ stamps Subject/Body catalog keys with the same
+initializer producer. Existing selected namespace/dependency authorization covers
+these references. The v4 message_sender data query runs without hosts using the
+new inbox ID and qualified From/Subject keys. The default adds the verified raw
+host.internal identity; custom data can differ. Unknown, invalid or failed sender
+queries do not fall back or publish. Known saved sender facts remain unchanged.
+
+Selected world.mail routing must resolve PLAYER to its inbox. Other results are
+explicitly unsupported for this immediate server receipt. The engine's existing
+256-message and ID-exhaustion bounds apply; these are standalone limits. Complete
+world validation precedes publication. Commit checks the original world and
+remote access without rerunning rules; storage-only save generations remain valid.
+Draft text/Data/claims, queue/cursor, RNG, account, missions and the Help frame's
+caption/reveal are retained. Each successful click receives another ID.
+
+Desktop prepares notification controls, tooltip glyphs and the normal arrival
+sound command before commit. A late failure rolls back all proposed controls and
+consumes no identity or cue; a later healthy document can retry. Accepted receipts
+use normal notification publication, with no extra success sound. Audio playback
+keeps its existing best-effort device/cache contract. MailReader resolves saved
+document references under the new locale/catalog, while Reply retains raw sender
+identity independently of the displayed From name.
+
+Base 0.119.0 versions this canonical-data addition and updates exact public
+example/fixture dependencies. Existing Lua signatures/hosts, numeric/VM surface,
+runtime v118, sixteen providers and body 8 are unchanged. Receipt provenance is
+recorded in [help-receipts.json](../../packs/org.hackerelite.base/provenance/help-receipts.json).
+
+Final Dev Help/mail checks pass in 46.03 s; ASAN/UBSAN pass 2/2 in 175.29 s.
+Backend cases cover default/custom sender data, routing rejection without fallback,
+capacity/ID bounds, move/duplicate/stale/access/reset/cancellation, storage-only
+generation changes and saved locale/catalog replacements. UI cases check early
+and repeated delivery, exact inbox-only changes, retained draft/Data/claims,
+normal arrival commands, late notification rollback/retry and actual localized
+MailReader body pixels after save/reload. The notification stress fixture now
+keeps its mission cursor valid when injecting 256 assigned IDs; production record
+validation is unchanged. Startup cues are drained before counting one receipt.
+
+All nine UI scenarios also pass with installed content/macOS retail data on
+Cocoa/Metal and with the Windows/Linux resource layout on macOS dummy/software.
+The saved localized receipt readback was inspected. These are synthetic-input
+checks, not physical/listening, native raster/audio parity, other-OS or hosted CI
+results. Frozen v111 inspection preserves facts/bytes/mtimes; original source,
+retail archives and ELF remain unchanged. T12a2 is complete locally. Gateway
+catalogue, chapter-three progression, T13 and the original acceptance gates remain
+open; neither full plan is retired.

@@ -8291,7 +8291,18 @@ and all Help Escape keys remain inert. Current principal/route/access and frame
 generation checks reject stale actions. Existing selected ReadHelp remains the
 game-rule boundary; no Lua UX behavior is added.
 
-Six Mail this to me controls explicitly report unsupported until T12a2c's checked
-receipts land. Current tutorial snapshots report Help as Other; chapter-three's
-exact Help/ root observation is still future work. Navigation/catalog changes
-preserve base/runtime v118, sixteen providers and body 8.
+T12a2b left six mail controls explicitly unsupported. T12a2c now uses the current
+ReadHelp grant to prepare complete source-document receipts. Existing selected
+session.initialize-v4 data supplies the raw computer sender, separately from its
+localized display recipe; selected world.mail must route PLAYER to the inbox.
+C++ retains qualified Subject/Body references with the source initializer's
+namespace authority, and preserves draft/Data/claims, reveal, clock/cursor and
+economic/mission state. Desktop preflights notification controls/glyphs and
+prepares the normal arrival command before one-shot publication. Repeated clicks
+create distinct messages; stale world/access/cancellation or preparation failure
+publishes nothing. Known raw identities and localizable references survive reload.
+Base data advances to 0.119.0, while Lua signatures/VM surface, runtime v118,
+sixteen providers and body 8 remain unchanged.
+
+Current tutorial snapshots report Help as Other; chapter-three's exact Help/
+root observation and the remaining plan gates are still future work.

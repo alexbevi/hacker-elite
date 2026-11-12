@@ -61,7 +61,7 @@ def fixtures(root, base):
             replaces=list(entries),
         )
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.118.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.119.0"
         write_json(directory / "manifest.json", pack)
 
 

@@ -5570,16 +5570,6 @@
       "format": "plain",
       "text": "Click to send this information to yourself in an email",
       "context": "MessageScreenInterface::Create 0x080a5400; Internal Services Help presentation, not a game or protocol identity."
-    },
-    "remote.help.mail.unavailable.title": {
-      "format": "plain",
-      "text": "Unavailable",
-      "context": "Authored unsupported Help receipt feedback; Internal Services Help presentation, not a game or protocol identity."
-    },
-    "remote.help.mail.unavailable.body": {
-      "format": "plain",
-      "text": "Mailing Help is not implemented.",
-      "context": "Authored unsupported Help receipt feedback; Internal Services Help presentation, not a game or protocol identity."
     }
   }
 }

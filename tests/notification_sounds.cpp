@@ -210,6 +210,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             model.missions.push_back(b);
         }
         model.mail->nextMessageId = 257;
+        model.missionBoard->nextMissionId = 257;
         model.validate(*shared->content);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);

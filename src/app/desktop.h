@@ -142,6 +142,7 @@ private:
     void serviceSecurity();
     std::optional<HudNotifications::Change> prepareWorldPresentation(const SessionState &after);
     void sendMail(SessionDraft draft);
+    void publishMail(SessionMailSend &change);
     void updateGateway(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installEffect(std::uint32_t now);

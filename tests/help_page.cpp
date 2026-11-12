@@ -54,8 +54,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     std::map<int, Json> nodes;
     for (const auto &page : ledger.at("pages"))
         nodes.emplace(page.at("page").get<int>(), page);
-    for (const auto scenario :
-         {"default", "pseudo", "translated", "bad-entry", "bad-document", "overflow", "denied", "stale"}) {
+    for (const auto scenario : {"default", "pseudo", "translated", "bad-entry", "bad-document", "overflow", "denied",
+                                "stale", "mail-preflight"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
@@ -81,12 +81,17 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                           SessionRandom(12345));
         state.bootComplete = true;
         state.draft = {"preserved@fixture", "Retained draft", "Résumé in the retained draft", {}};
+        state.draft.attachment = FileData{"Retained evidence", 1, 1, 0, 0, 1, 0};
+        state.draft.claims = {
+            {state.missions.front().id, formatSessionText(*shared->content, "en", state.missions.front().description)}};
         shared->sessions->save(state, *shared->content);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
         session.publish(opening, *shared->content);
         const auto disk = diskSnapshot(home);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        auto desktopOwner =
+            std::make_unique<Desktop>(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        auto &desktop = *desktopOwner;
         desktop.start(0);
         std::uint32_t now = 1000;
         const auto button = [&](std::string_view id) {
@@ -151,7 +156,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         require(session.remotePrincipal() && (test == "denied" || session.permitsRemote(RemoteOperation::ReadHelp)),
                 "Login did not grant Help permission");
         const auto menu = button("menuscreentext 6 20 128.185.0.8");
-        const auto before = snapshot();
+        auto before = snapshot();
         click(menu->id());
         if (test == "denied") {
             require(desktop.buttons().contains(menu) && !desktop.messages().visible(),
@@ -186,6 +191,38 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                         "org.hackerelite.base:remote.help." + node.at("id").get<std::string>() + "." + field)
                 .message.text;
         };
+        if (test == "mail-preflight") {
+            advance(1000);
+            click(optionId("menuscreentext", 0, 40));
+            advance(1000);
+            click(optionId("menuscreentext", 1, 42));
+            advance(500);
+            const auto document = button("messagescreen_message");
+            const auto caption = document->caption;
+            (void)desktop.takeSoundCommands();
+            click("messagescreen_mailme");
+            require(desktop.messages().visible() && desktop.buttons().contains(document) &&
+                        document->caption == caption && snapshot() == before && diskSnapshot(home) == disk &&
+                        !desktop.buttons().get("hud_message 1"),
+                    "Late notification failure published a document or replaced/restarted its page");
+            const auto failure = desktop.takeError().value_or("none");
+            require(failure != "none", "Late document failure was not reported");
+            for (const auto &sound : desktop.takeSoundCommands())
+                if (const auto *play = std::get_if<PlaySound>(&sound))
+                    require(play->resource != "sounds/newmail.wav", "Failed receipt published its arrival cue");
+            click("msgbox_close");
+            click("messagescreen_click 40 128.185.0.8");
+            advance(1000);
+            click(optionId("menuscreentext", 2, 43));
+            click("messagescreen_mailme");
+            require(!desktop.messages().visible() && session.state()->messages.size() == 2 &&
+                        session.state()->messages.back().id == 2 &&
+                        session.state()->messages.back().body.key ==
+                            "org.hackerelite.base:remote.help.getting-started.connection.body" &&
+                        session.state()->draft.subject == "Retained draft" && diskSnapshot(home) == disk,
+                    "Document retry did not recover with its original next identity/draft/storage");
+            continue;
+        }
         if (test == "bad-document" || test == "overflow" || test == "stale") {
             settle();
             click(optionId("menuscreentext", 0, 40));
@@ -224,9 +261,12 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             continue;
         }
         std::set<int> visited;
-        const auto bodyInk = [&](SDL_Rect bounds) {
+        const auto bodyInk = [&](Desktop &view, SDL_Rect bounds) {
             const auto color = shared->assets->theme.color("DefaultText").rgb();
-            auto pixels = frame();
+            view.draw();
+            auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+            check(bool(pixels));
             unsigned count = 0;
             for (int y = bounds.y; y < bounds.y + bounds.h; ++y)
                 for (int x = bounds.x; x < bounds.x + bounds.w; ++x) {
@@ -289,6 +329,39 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 const auto back = "messagescreen_click " + std::to_string(parent) + " 128.185.0.8";
                 auto entered = now;
                 const auto id = node.at("id").get<std::string>();
+                const auto deliver = [&] {
+                    const auto original = *session.state();
+                    const auto visible = button("messagescreen_message");
+                    const auto caption = visible->caption;
+                    (void)desktop.takeSoundCommands();
+                    click("messagescreen_mailme");
+                    const auto &receipt = session.state()->messages.back();
+                    require(!desktop.messages().visible() && desktop.buttons().contains(visible) &&
+                                visible->caption == caption && receipt.to == "PLAYER" &&
+                                receipt.id == original.mail->nextMessageId && receipt.date == original.date &&
+                                receipt.sender == "Uplink Internal Services System" &&
+                                receipt.subject.key == "org.hackerelite.base:remote.help." + id + ".subtitle" &&
+                                receipt.body.key == "org.hackerelite.base:remote.help." + id + ".body" &&
+                                formatSessionText(*shared->content, shared->locale, receipt.body) ==
+                                    expected(node, "body"),
+                            "Help did not deliver the complete localizable document while retaining its page/reveal");
+                    auto after = original;
+                    after.messages.push_back(receipt);
+                    ++after.mail->nextMessageId;
+                    require(snapshot() == encodeSessionRecord(after, *shared->content) && diskSnapshot(home) == disk,
+                            "Help receipt changed more than inbox state or wrote storage");
+                    require(desktop.buttons().get("hud_message " + std::to_string(after.messages.size() - 1)) !=
+                                nullptr,
+                            "Help receipt did not publish its notification");
+                    unsigned arrivals = 0;
+                    for (const auto &sound : desktop.takeSoundCommands())
+                        if (const auto *play = std::get_if<PlaySound>(&sound)) {
+                            if (play->resource == "sounds/newmail.wav") ++arrivals;
+                            require(play->resource != "sounds/success.wav", "Help receipt added a success cue");
+                        }
+                    require(arrivals == 1, "Help receipt did not publish exactly one normal arrival cue");
+                    before = snapshot();
+                };
                 require(button("messagescreen_subtitle")->caption == expected(node, "subtitle") &&
                             button("messagescreen_message")->caption.empty() &&
                             !desktop.buttons().get("menuscreeninterface"),
@@ -307,13 +380,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 session.state()->speed = 1;
                 require(desktop.buttons().get("messagescreen_message") && !desktop.messages().visible(),
                         "Document Escape, foreign or paused Return changed pages");
+                if (page == 42) deliver();
                 desktop.update(now = entered + 1999);
                 require(button("messagescreen_message")->caption != expected(node, "body"),
                         "Help body completed before 2000ms");
                 (void)TextBuffer(shared->data, button("messagescreen_message")->caption);
                 advance(1);
                 const auto shown = button("messagescreen_message");
-                require(shown->caption == expected(node, "body") && bodyInk(shown->bounds) > 8,
+                require(shown->caption == expected(node, "body") && bodyInk(desktop, shown->bounds) > 8,
                         "Help body text is incomplete or absent from final frame");
                 const bool localized = test == "pseudo" || (test == "translated" && page == 41);
                 if (!localized) {
@@ -332,15 +406,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(bool(desktop.buttons().get("messagescreen_mailme")) == mail,
                         "Help mail control differs from native flag");
                 if (mail) {
+                    deliver();
+                    if (page == 42) deliver();
+                    const auto &catalogs = shared->content->catalogs();
+                    require(desktop.messages().show(
+                                catalogs.lookup(shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+                                catalogs.lookup(shared->locale, "org.hackerelite.base:ui.action.failed.body"), now),
+                            "Cannot open modal Help fixture");
                     const auto original = snapshot();
-                    click("messagescreen_mailme");
-                    require(desktop.messages().visible() && snapshot() == original,
-                            "Unsupported Help mail fabricated delivery or cleared draft");
-                    require(button("msgbox_title")->caption ==
-                                shared->content->catalogs()
-                                    .lookup(shared->locale, "org.hackerelite.base:remote.help.mail.unavailable.title")
-                                    .message.text,
-                            "Help mail displayed an unrelated failure");
                     key(SDLK_RETURN, SDL_GetWindowID(window.get()));
                     require(desktop.buttons().contains(shown) && snapshot() == original,
                             "Modal Help Return navigated or changed the world");
@@ -364,6 +437,34 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     !desktop.buttons().get("messagescreen_message"),
                 "Help did not return to authenticated main menu");
         require(!desktop.takeError(), "Help reported an unexpected failure");
+        if (test == "default") {
+            session.save(*shared->sessions, *shared->content);
+            const auto saved = diskSnapshot(home);
+            desktopOwner.reset();
+            shared->locale = "en-xa";
+            shared->localized = true;
+            GameSession restored;
+            auto reopening = prepareSession(*shared->sessions, *shared->content, profile, {});
+            restored.publish(reopening, *shared->content);
+            Desktop reader(*renderer, *shared, restored, *restored.state(), 0, Desktop::Entry::Restored);
+            reader.start(0);
+            reader.update(1000);
+            reader.buttons().activate("hud_message 1");
+            reader.update(1100);
+            reader.update(4000);
+            const auto &receipt = restored.state()->messages[1];
+            const auto body = reader.buttons().get("email_body box");
+            require(body && bodyInk(reader, body->bounds) > 8 &&
+                        body->caption.find(formatSessionText(*shared->content, "en-xa", receipt.body)) !=
+                            std::string::npos &&
+                        receipt.sender == "Uplink Internal Services System" &&
+                        restored.state()->draft == session.state()->draft && diskSnapshot(home) == saved,
+                    "Saved Help receipt did not reopen through localized MailReader without draft/storage changes");
+            auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+            check(bool(pixels));
+            check(SDL_SaveBMP(pixels.get(), utf8(root / "default-receipt-reloaded-help.bmp").c_str()));
+        }
     }
 }
 } // namespace
@@ -371,8 +472,7 @@ int main(int argc, char **argv) {
     try {
         require(argc == 6 || argc == 8, "Expected root, ICU, base, font, ledger and optional retail variant/root");
         run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos", argc == 8 ? argv[7] : "");
-        std::cout
-            << "All Help pages, native timing/input, localization, permission, rollback and retained draft passed\n";
+        std::cout << "Help pages, checked receipts, localized reload, native input and rollback passed\n";
         return 0;
     } catch (const std::exception &why) {
         std::cerr << why.what() << '\n';

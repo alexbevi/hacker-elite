@@ -1401,3 +1401,17 @@ Unsupported mail feedback is authored separately. The reference ledger supplies
 test expectations, not runtime content loading. Selected ReadHelp remains the
 only gameplay permission; there is no new Lua provider or host. Source, retail
 archives and personal saves are not modified or copied into the repository.
+
+### T12a2c Help receipts, 2026-11-12
+
+Fresh read-only MailMeClick/Message::Send recovery confirms the complete source
+body, raw computer From, subtitle Subject, immediate PLAYER delivery/current date
+and absence of navigation/reveal/draft effects. The standalone implementation
+reuses existing SessionText authorization, selected canonical-sender/mailbox data,
+SessionMailSend candidates and Desktop notification preflight. HelpPage remains
+the C++ owner of the six mail-enabled document choices. No Lua UX behavior or
+ScummVM implementation is imported. Native canonical text and new source mappings
+are recorded in [receipt provenance](../packs/org.hackerelite.base/provenance/help-receipts.json).
+Base data advances to 0.119.0 with runtime v118, sixteen providers and body 8
+unchanged; existing recipe/sender fields support persistence. Original source,
+retail inputs and personal saves remain read-only.

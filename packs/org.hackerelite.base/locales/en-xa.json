@@ -4583,16 +4583,6 @@
       "format": "plain",
       "text": "⟦Cliick tóó séénd thiis iinfóórmáátiióón tóó yóóuurséélf iin áán éémááiil⟧",
       "context": "MessageScreenInterface::Create 0x080a5400; Internal Services Help presentation, not a game or protocol identity."
-    },
-    "remote.help.mail.unavailable.title": {
-      "format": "plain",
-      "text": "⟦UUnáávááiiláábléé⟧",
-      "context": "Authored unsupported Help receipt feedback; Internal Services Help presentation, not a game or protocol identity."
-    },
-    "remote.help.mail.unavailable.body": {
-      "format": "plain",
-      "text": "⟦Mááiiliing Héélp iis nóót iimpléémééntééd.⟧",
-      "context": "Authored unsupported Help receipt feedback; Internal Services Help presentation, not a game or protocol identity."
     }
   }
 }

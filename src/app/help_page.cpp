@@ -120,6 +120,8 @@ struct HelpPage::State {
     std::uint64_t revision, access, generation = 0;
     std::uint32_t now;
     std::optional<std::string> error;
+    std::optional<SessionMailSend> mailRequest;
+    std::uint64_t mailFrame = 0;
     bool started = false, returning = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time)
@@ -188,6 +190,7 @@ struct HelpPage::State {
     void go(int target, std::uint64_t token) {
         if (token != generation || !interactive()) return;
         if (target == 1) {
+            mailRequest.reset();
             returning = true;
             return;
         }
@@ -201,10 +204,11 @@ struct HelpPage::State {
     }
     void mail(std::uint64_t token) {
         if (token != generation || !interactive() || !frame->spec->mail) return;
+        mailRequest.reset();
         try {
-            if (!session->permitsRemote(RemoteOperation::ReadHelp))
-                throw std::runtime_error("Help permission was denied");
-            frame->controls.show(catalog("mail.unavailable.title"), catalog("mail.unavailable.body"), now);
+            const auto base = std::string(prefix) + std::string(frame->spec->id);
+            mailRequest.emplace(session->prepareDocumentMail(base + ".subtitle", base + ".body"));
+            mailFrame = token;
         } catch (const std::exception &why) {
             error = why.what();
         }
@@ -312,6 +316,7 @@ struct HelpPage::State {
         preflight(*next, true);
         preflight(*next, false);
         frame = std::move(next);
+        mailRequest.reset();
         generation = token;
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
@@ -430,6 +435,13 @@ bool HelpPage::animating() const {
                             s.now - s.frame->started < s.frame->rows.size() * (1000 / s.frame->rows.size())));
 }
 bool HelpPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
+std::optional<SessionMailSend> HelpPage::takeMailRequest() {
+    if (!_state->interactive() || _state->mailFrame != _state->generation) {
+        _state->mailRequest.reset();
+        return {};
+    }
+    return std::exchange(_state->mailRequest, {});
+}
 std::optional<std::string> HelpPage::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> HelpPage::registrations() const {
     return _state->frame ? _state->frame->controls.registrations() : std::vector<std::shared_ptr<Button>>{};

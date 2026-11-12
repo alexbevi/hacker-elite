@@ -1631,6 +1631,14 @@ void Desktop::drawGateway(const Gateway &page) {
 void Desktop::consume(std::uint32_t now) {
     if (_help) {
         if (auto error = _help->takeError()) { record("desktop.help", *error); _helpFailure = true; }
+        if (auto mail = _help->takeMailRequest()) {
+            try {
+                publishMail(*mail);
+            } catch (const std::exception &error) {
+                record("desktop.help.mail", error.what());
+                _mailFailure = true;
+            }
+        }
         if (_help->takeMenuRequest()) request("help", "menu", now);
     }
     if (_board) {
@@ -1951,15 +1959,18 @@ std::optional<HudNotifications::Change> Desktop::prepareWorldPresentation(const 
         _statusView->preflight(*_status, after);
     return notifications;
 }
+void Desktop::publishMail(SessionMailSend &change) {
+    auto notifications = prepareWorldPresentation(change.state());
+    _session->commitMailSend(change);
+    if (notifications) _notifications->publishChange(*notifications);
+}
 void Desktop::sendMail(SessionDraft draft) {
     if (!_composer || !live() || _messages.visible()) return;
     try {
         auto change = _session->prepareMailSend(std::move(draft), _shared->locale);
         const auto removed = _composer->registrations();
         ButtonManager::Replacement retirement(_buttons, removed);
-        auto notifications = prepareWorldPresentation(change.state());
-        _session->commitMailSend(change);
-        if (notifications) _notifications->publishChange(*notifications);
+        publishMail(change);
         // The accepted candidate already cleared the draft. Ordinary pane
         // retirement would store the old visible fields over that result.
         _composer.reset();

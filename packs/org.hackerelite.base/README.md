@@ -1,6 +1,6 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.118.0`, runtime contract v118, contains sixteen
+`org.hackerelite.base` version `0.119.0`, runtime contract v118, contains sixteen
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
@@ -18,6 +18,10 @@ Session initialization v4 adds a host-free message_sender query for raw identity
 facts. New/restored worlds fill only missing facts on initializer-owned messages;
 known senders survive selection changes. C++ Reply uses that fact independently
 of the translated From caption. See [the API](../../docs/CONTENT_PACKS.md#raw-sender-facts).
+Help receipts reuse this query for the source computer's canonical identity.
+C++ copies complete document references and preserves the draft; selected
+world.mail routing must still resolve PLAYER to the inbox. This data addition
+advances the base pack to 0.119.0 while keeping runtime v118 and body 8.
 The current application scope is described in the [project README](../../README.md).
 
 Checked C++ mail admission uses selected world.mail routing/bounces and owns the

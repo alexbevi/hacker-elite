@@ -42,11 +42,14 @@ class SessionMail {
     explicit SessionMail(const ContentSet &content, ScriptCancellation cancellation = {});
     MailDispatch prepare(const SessionState &state);
     MailSendResult prepareSend(const SessionState &state, SessionDraft draft, std::string_view locale);
+    MailSendResult prepareDocument(const SessionState &state, const SessionHost &source, std::string_view subjectKey,
+                                   std::string_view bodyKey);
     bool active() { return _rule.checkActive(); }
     void cancel() noexcept { _rule.cancel(); }
 
   private:
     const ContentSet *_content;
+    ScriptCancellation _cancellation;
     MailRule _rule;
 };
 } // namespace HackerElite

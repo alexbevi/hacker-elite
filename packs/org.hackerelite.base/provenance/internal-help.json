@@ -1922,15 +1922,7 @@
           "virtual_address": "0x0819ec48"
         }
       ]
-    },
-    "remote.help.mail.unavailable.title": {
-      "source": "Authored unsupported Help receipt feedback",
-      "sha256_utf8": "ca184496974204a0bd3fd4925e0540bc4b0df6fcc232994d29754272b7183812"
-    },
-    "remote.help.mail.unavailable.body": {
-      "source": "Authored unsupported Help receipt feedback",
-      "sha256_utf8": "4c0b51e79007eb2fb79d6ce381adfeb8999d790b986df98294e0e68c5d2c50fb"
     }
   },
-  "limits": "Complete C++ navigation tree and catalogs; Mail this to me reports unsupported until the checked receipt slice. No Lua surface, provider count, runtime or body change."
+  "limits": "Complete C++ navigation tree and catalogs. T12a2c retires unsupported receipt feedback; see help-receipts.json for checked delivery. No Lua UI surface or provider is introduced."
 }

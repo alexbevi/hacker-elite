@@ -81,6 +81,15 @@ void validateSessionInitializer(const ContentSet &content) {
         sender->second.arguments != std::vector{ScriptKind::Integer, ScriptKind::String, ScriptKind::String})
         throw std::runtime_error("Message sender query must be message_sender(integer,string,string) -> string");
 }
+std::string queryMessageSender(const ContentSet &content, const SessionMessage &message,
+                               ScriptCancellation cancellation) {
+    if (!message.sender.empty()) return message.sender;
+    if (message.from.behavior != behavior || message.subject.behavior != behavior) return {};
+    validateSessionInitializer(content);
+    auto instance = content.activate(behavior, {}, cancellation);
+    const std::array<ScriptValue, 3> arguments{std::int64_t(message.id), message.from.key, message.subject.key};
+    return std::get<std::string>(instance->invoke("message_sender", arguments, cancellation));
+}
 SessionState prepareMessageSenders(const ContentSet &content, const SessionState &state,
                                    ScriptCancellation cancellation) {
     const auto stopped = [&] {

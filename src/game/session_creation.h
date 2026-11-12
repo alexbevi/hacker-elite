@@ -7,6 +7,10 @@
 namespace HackerElite {
 class Resources;
 void validateSessionInitializer(const ContentSet &content);
+// Read canonical sender data for an initializer-owned message without hosts.
+// Empty means unknown; callers validate the returned fact before publication.
+std::string queryMessageSender(const ContentSet &content, const SessionMessage &message,
+                               ScriptCancellation cancellation = {});
 // Fill only missing identities on initializer-owned messages through the selected
 // data provider. Known senders and all other world state remain unchanged.
 SessionState prepareMessageSenders(const ContentSet &content, const SessionState &state,

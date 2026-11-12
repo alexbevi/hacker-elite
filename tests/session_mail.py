@@ -8,12 +8,26 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import write_json
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import gameplay_pack
 from world_mail import fixtures
 
 
 def sender_fixtures(root, base):
+    entries = {
+        "remote.help.getting-started.tools.body": message("Le document a changé."),
+        "session.host.internal": message("Autre nom du serveur"),
+    }
+    pack, _ = translation_fixture(
+        root / "document-translation",
+        namespace="org.hackerelite.base",
+        locale="en",
+        messages=entries,
+        replaces=list(entries),
+    )
+    pack["dependencies"]["org.hackerelite.base"] = "0.119.0"
+    write_json(root / "document-translation/manifest.json", pack)
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
         "session.initialize"
     ]
@@ -31,7 +45,7 @@ def sender_fixtures(root, base):
         pack = gameplay_pack(directory)
         pack["id"] = "org.example.sender"
         pack["requires"].append("session-initialize-v4")
-        pack["dependencies"] = {"org.hackerelite.base": "0.118.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.119.0"}
         pack["behaviors"] = {"initialize": copy.deepcopy(declaration)}
         pack["behaviors"]["initialize"]["script"] = "scripts/sender.lua"
         pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}
@@ -41,6 +55,24 @@ def sender_fixtures(root, base):
             "return {initialize=forbidden, deliver=forbidden, initialize_files=forbidden,\n"
             "message_sender=function(id, from, subject) " + body + " end}\n"
         )
+    directory = root / "document-route"
+    manifest = json.loads((base / "manifest.json").read_text())
+    pack = gameplay_pack(directory)
+    pack["requires"].append("world-mail-v2")
+    pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    behavior = copy.deepcopy(manifest["behaviors"]["world.mail"])
+    behavior["script"] = "scripts/flow.lua"
+    pack["behaviors"] = {"mail": behavior}
+    pack["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
+    write_json(directory / "manifest.json", pack)
+    source = (base / manifest["behaviors"]["world.mail"]["script"]).read_text()
+    (directory / "scripts/flow.lua").write_text(
+        source.replace(
+            "  route = function(recipient, agent)\n",
+            '  route = function(recipient, agent)\n    if recipient == "PLAYER" then return "other-mailbox" end\n',
+            1,
+        )
+    )
 
 
 if __name__ == "__main__":

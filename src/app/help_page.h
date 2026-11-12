@@ -20,6 +20,7 @@ class HelpPage {
     void draw();
     bool animating() const;
     bool takeMenuRequest();
+    std::optional<SessionMailSend> takeMailRequest();
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const;
 

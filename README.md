@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.118.0/v118 runtime runs login help, navigation, profile UI,
+The current base 0.119.0/v118 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -35,8 +35,10 @@ Internal Services' Help now opens all five native menus and 24 documents. C++
 owns navigation, animated rows and the two-second text reveal; catalogs own
 headings, documents, controls and tooltips. Return leaves a document immediately;
 Escape does not navigate Help. Localized pages use measured, bounded layouts.
-The six Mail this to me controls currently report unsupported; checked delivery
-is the next Help slice. Run `ctest --test-dir build/dev -R '^help-page-contract$'
+The six Mail this to me controls deliver complete documents to the inbox,
+including during reveal. Repeated clicks create new messages and preserve the
+composer draft. Saved receipts use localizable references and a separate raw
+sender fact. Run `ctest --test-dir build/dev -R '^help-page-contract$'
 --output-on-failure`. See [the Help contract](docs/CONTENT_PACKS.md#internal-services-help).
 The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked

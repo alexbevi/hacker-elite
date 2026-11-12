@@ -162,8 +162,8 @@ clock, with committed-file observation, independent deferred mission effects and
 fresh Tutorial after restore. T9c/T11 are complete locally. Next is T12a's
 Internal Services tour pages. T12a1's selected offer bank and C++ board are complete
 locally. T12a2a recovers Help; T12a2b now implements its complete C++ navigation
-tree and catalogs. T12a2c's checked mail receipts are next, then the gateway
-catalogue and chapter-three progression. The Help parent remains open.
+tree and catalogs. T12a2c now adds checked/localizable mail receipts and completes
+Help locally. The gateway catalogue and chapter-three progression are next.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14277,3 +14277,66 @@ exports, features and schemas remain unchanged. T12a2b is complete locally. Next
 is **T12a2c: checked Help receipts**, then the gateway catalogue and chapter-three
 progression/T13. The parent Help gate, T5b's missing-row/physical/listening report,
 L3/L4/M14 and both full plans remain open. Neither plan is retired by this slice.
+
+## T12a2c checked Help receipts, 2026-11-12
+
+All six Mail this to me controls now deliver complete documents, including
+during reveal. C++ prepares an incoming SessionMailSend candidate from the source
+host and qualified document references. Existing selected ReadHelp, initializer
+message_sender data and world.mail routing authorize it. The default sender fact
+is the native Uplink Internal Services System, independent of translated From
+text. No Lua UI provider or host is added.
+
+Candidates retain the draft/Data/claims, clock/cursor, RNG, account and missions.
+Commit binds the original world and remote principal/access epoch; duplicates,
+stale access/state, reset and cancellation cannot publish. Repeated valid clicks
+create distinct inbox IDs without leaving the page or restarting reveal. Desktop
+shares existing mail publication after notification control/glyph preparation.
+Arrival commands publish with the accepted inbox; late failures consume no ID/cue
+and permit a healthy retry. Saved references resolve new locales/catalogs while
+known raw sender identities remain facts.
+
+Base 0.119.0 versions the canonical-data addition and advances exact public
+example/fixture dependencies. Seventy-eight files contain only that version-pin
+replacement. Lua signatures/hosts, numeric patches, VM surface, sixteen providers
+and body 8 are unchanged, so runtime v118 remains current. Two obsolete unsupported
+feedback entries are retired; 174 active Help entries retain native provenance.
+
+Checks on Intel macOS:
+
+- Full CMake 3.28.4 Dev build/install to out/dev and final targeted rebuilds pass.
+  Eighteen relevant contracts pass across the regression run and focused reruns:
+  Help, session mail, Desktop world, Mail reader/composer/files, Internal Services,
+  board/market/file-server pages, session creation/opening/storage/record, base
+  catalog, tutorial replay/whole hack and notification sounds. The final Help/mail
+  pair passes in 46.03 s; notification sounds passes in 13.45 s.
+- Final ASAN/UBSAN Help/mail pair passes 2/2 in 175.29 s, with
+  ASAN_OPTIONS=detect_leaks=0 and UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Backend checks cover selected sender/routing failures without fallback, full
+  inbox/ID bounds, move/duplicate/stale/reset/cancellation, save-generation
+  preservation and saved locale/catalog changes. UI checks cover all Help pages,
+  early/repeated receipts, exact inbox-only changes, one normal arrival command,
+  late notification rollback/retry, retained Data/claims and rendered saved
+  MailReader in the pseudo-locale. The ICU owner is shared across recreated views.
+- All nine UI scenarios pass with installed ICU/base and macOS retail data on
+  Cocoa/Metal, and with the Windows/Linux retail layout on macOS dummy/software.
+  The saved localized receipt readback was inspected. These are synthetic-input
+  resource-layout checks, not Windows/Linux OS, physical/listening, hosted CI or
+  native raster/audio parity results.
+- The sound-count fixture now drains startup cues before measuring one receipt.
+  The existing notification stress fixture advances its mission-board cursor when
+  inserting 256 authored mission IDs. Production validation is unchanged.
+- Installed asset-free smoke and frozen v111 read-only inspection pass; saved
+  facts, bytes and mtimes are unchanged. The installed sixteen-provider selection
+  has gameplay SHA-256 895ff9c7501f37365807848d602e2511244f06adbb259d9c46f20f4f114dc4fe.
+- Native/canonical byte provenance, JSON/Python syntax, new logic's Ruff/format
+  checks, documentation links, CI YAML/Python and diff checks pass. Differential
+  Ruff across 65 changed Python fixtures adds no findings; 14 existing diagnostics
+  are retained. Complete/staged diffs reviewed. Original source HEAD/status and
+  all 153 guarded files, sixteen retail archives and reference ELF stay unchanged.
+
+T12a2c and parent T12a2 Help are complete locally. Next is **T12a3: recover and
+implement the gateway catalogue**, then chapter-three progression/T13. Native
+offer generation/Accept/Contact, T5b's missing-row/physical/listening report,
+L3/L4/M14 and both full plans remain open. This receipt mechanism does not prove
+recurring gameplay or complete either plan.

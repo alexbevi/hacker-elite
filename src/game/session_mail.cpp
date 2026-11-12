@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_mail.h"
-#include "game/session_creation.h"
 #include "game/game_session.h"
+#include "game/session_creation.h"
 #include <algorithm>
 #include <map>
 #include <set>
@@ -96,7 +96,7 @@ SessionState prepareMailState(const ContentSet &content, const SessionState &sta
     return result;
 }
 SessionMail::SessionMail(const ContentSet &content, ScriptCancellation cancellation)
-    : _content(&content), _rule(content, std::move(cancellation)) {}
+    : _content(&content), _cancellation(std::move(cancellation)), _rule(content, _cancellation) {}
 MailDispatch SessionMail::prepare(const SessionState &state) {
     state.validate(*_content);
     if (!state.mail || !_rule.checkActive())
@@ -180,13 +180,49 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
     if (!_rule.checkActive()) throw std::runtime_error("Mail admission is inactive");
     return result;
 }
+MailSendResult SessionMail::prepareDocument(const SessionState &state, const SessionHost &source,
+                                            std::string_view subjectKey, std::string_view bodyKey) {
+    state.validate(*_content);
+    if (!state.mail || !_rule.checkActive())
+        throw std::runtime_error("Document mail requires initialized active rules");
+    if (_rule.route("PLAYER", state.profile.registration.name) != "PLAYER")
+        throw std::runtime_error("Document mail requires an available player mailbox");
+    if (state.messages.size() == 256 || state.mail->nextMessageId == UINT32_MAX)
+        throw std::runtime_error("Player inbox is full or its identities are exhausted");
+    SessionMessage message{state.mail->nextMessageId,
+                           state.date,
+                           "PLAYER",
+                           source.name,
+                           {source.name.behavior, std::string(subjectKey), {}},
+                           {source.name.behavior, std::string(bodyKey), {}},
+                           {},
+                           {},
+                           {}};
+    // Catalog references stay localizable; raw routing identity is a selected
+    // world-data fact, independent of the current rendered host caption.
+    (void)formatSessionText(*_content, "en", message.subject);
+    (void)formatSessionText(*_content, "en", message.body);
+    message.sender = queryMessageSender(*_content, message, _cancellation);
+    if (message.sender.empty()) throw std::runtime_error("Document sender identity is unknown");
+    MailSendResult result{state, MailAdmission::Delivered};
+    result.state.messages.push_back(std::move(message));
+    ++result.state.mail->nextMessageId;
+    result.state.validate(*_content);
+    if (!_rule.checkActive()) throw std::runtime_error("Document mail preparation is inactive");
+    return result;
+}
 struct SessionMailSend::Data {
+    struct RemoteScope {
+        std::uint64_t epoch;
+        RemotePrincipal principal;
+    };
     GameSession *session;
     std::shared_ptr<SessionSecurity> owner;
     std::uint64_t revision;
     std::uint32_t generation;
     std::vector<std::uint8_t> original;
     MailSendResult result;
+    std::optional<RemoteScope> remote;
 };
 SessionMailSend::SessionMailSend(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 SessionMailSend::SessionMailSend(SessionMailSend &&) noexcept = default;
@@ -206,14 +242,31 @@ SessionMailSend GameSession::prepareMailSend(SessionDraft draft, std::string_vie
     auto original = encodeSessionRecord(*_state, *_security->_content);
     auto result = _security->_mail.prepareSend(*_state, std::move(draft), locale);
     (void)encodeSessionRecord(result.state, *_security->_content);
-    return SessionMailSend(std::make_unique<SessionMailSend::Data>(
-        SessionMailSend::Data{this, _security, _revision, _state->generation, std::move(original), std::move(result)}));
+    return SessionMailSend(std::make_unique<SessionMailSend::Data>(SessionMailSend::Data{
+        this, _security, _revision, _state->generation, std::move(original), std::move(result), {}}));
+}
+SessionMailSend GameSession::prepareDocumentMail(std::string_view subjectKey, std::string_view bodyKey) {
+    if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content) || !_state->connected ||
+        !permitsRemote(RemoteOperation::ReadHelp))
+        throw std::logic_error("Document mail requires current Help access");
+    const auto *principal = remotePrincipal();
+    const auto *source = _state->findHost(_state->route.back());
+    if (!principal || !source) throw std::logic_error("Document mail connection is stale");
+    auto original = encodeSessionRecord(*_state, *_security->_content);
+    const SessionMailSend::Data::RemoteScope remote{_accessEpoch, *principal};
+    auto result = _security->_mail.prepareDocument(*_state, *source, subjectKey, bodyKey);
+    (void)encodeSessionRecord(result.state, *_security->_content);
+    return SessionMailSend(std::make_unique<SessionMailSend::Data>(SessionMailSend::Data{
+        this, _security, _revision, _state->generation, std::move(original), std::move(result), remote}));
 }
 void GameSession::commitMailSend(SessionMailSend &change) {
     if (!change._data || !_state || !_state->bootComplete || change._data->session != this ||
         change._data->owner != _security || change._data->revision != _revision || !_security->_mail.active())
         throw std::logic_error("Mail preparation is stale, consumed or inactive");
     auto &data = *change._data;
+    const auto *principal = data.remote ? remotePrincipal() : nullptr;
+    if (data.remote && (data.remote->epoch != _accessEpoch || !principal || data.remote->principal != *principal))
+        throw std::logic_error("Document mail access is stale");
     auto current = *_state;
     current.generation = data.generation;
     if (encodeSessionRecord(current, *_security->_content) != data.original)

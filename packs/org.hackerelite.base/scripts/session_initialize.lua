@@ -52,6 +52,9 @@ return {
     return nil
   end,
   message_sender = function(id, from, subject)
+    if from == prefix .. "host.internal" then
+      return "Uplink Internal Services System"
+    end
     if from == prefix .. "mail.welcome.from" and subject == prefix .. "mail.welcome.subject" then
       return "Uplink public access system"
     end

@@ -847,3 +847,12 @@ retail-layout checks pass. Six mail controls explicitly report unsupported until
 T12a2c; the Help parent, gateway catalogue, chapter three/T13, T5b and L3/L4/M14
 remain open. This does not close either full plan or establish other-platform,
 hosted, physical/listening or native raster/audio acceptance.
+
+T12a2c now completes Help locally with checked immediate document receipts,
+selected raw sender/mailbox data and existing notification publication. Complete
+catalog references survive saved reload, locale and translation changes while
+raw routing identity stays a saved fact. Draft/Data/claims, reveal and game
+effects remain unchanged. Repeats, bounds, stale/cancelled candidates, late
+notification rollback/retry and rendered MailReader pass local checks. Base
+0.119.0 retains runtime v118, sixteen providers and body 8. Gateway catalogue,
+chapter three/T13, T5b, L3/L4/M14 and both full plans remain open.

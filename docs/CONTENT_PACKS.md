@@ -354,6 +354,14 @@ saved facts and never invoke the query or change with selection/catalog/locale.
 Tutorial's sender-reference observation remains a separate semantic input. This
 query supplies raw mail routing, not a replacement for that objective predicate.
 
+T12a2c reuses this same contract for live server-document receipts. Base 0.119.0
+also recognizes session.host.internal and returns its canonical native computer
+name. C++ supplies the new message ID and qualified source/document references;
+there are still no hosts or UI operations in this query. Subject/Body recipes
+retain the source initializer's namespace authority. This adds data and a C++
+consumer, without changing the v4 signature or runtime v118. See
+[Help document receipts](#help-document-receipts).
+
 Preparation returns a checked copy and publishes no files, RNG/date, new messages
 or regenerated world/file banks. Query errors, invalid output and cancellation
 discard the complete candidate, including earlier assigned sender fields. No
@@ -8321,9 +8329,8 @@ Catalogs use the qualified `org.hackerelite.base:remote.help.` prefix. Each ledg
 page's semantic ID owns `.title` and `.subtitle`; documents add `.body` and
 `.return`. Menus own `.option.<destination-id>.label` and `.tooltip`, with
 `main-menu` for the external return. Shared `mail.label`/`mail.tooltip` retain
-native wording; authored `mail.unavailable.title`/`.body` identify the current
-unsupported action. English and en-xa contain all 176 entries. Native text hashes
-and use-site attribution are in
+native wording. T12a2c retires the earlier unsupported-receipt feedback. English
+and en-xa now contain 174 Help entries. Native text hashes and attribution are in
 [the provenance](../packs/org.hackerelite.base/provenance/internal-help.json).
 
 Translation packs can replace these catalog entries through the existing catalog
@@ -8334,17 +8341,47 @@ high and measured footer widths below the accepted body. Invalid glyphs or a pag
 that cannot fit fail before replacing the previous page. Revealed prefixes remain
 valid UTF-8. Catalog selection affects neither the graph nor saved gameplay state.
 The route uses current selected ReadHelp access and rejects stale callbacks. No
-new behavior, feature, host, export or persistent state is introduced; base/runtime
-v118, sixteen providers and body 8 are unchanged.
+new behavior, feature, host, export or persistent state is introduced by the tree.
 
-Six documents also create mail-to-self receipts. T12a2c must supply checked
-server-authored inbox admission, preserving raw sender identity, complete/localizable
-document references, current date, notification preflight and the existing draft.
-Current PLAYER-authored prepareSend clears the draft and cannot satisfy that
-contract unchanged. Define producer authority and any missing canonical sender
-fact explicitly; do not format translated display text into a protocol sender.
-Use the selected mail policy where applicable, with explicit unsupported outcomes
-and no fallback. Any new rule API or persisted field must be versioned when
-implemented. This recovery introduces no feature, host, schema, provider, runtime
-or body change, and does not freeze an unimplemented API. The parent Help slice
-remains open until both navigation and receipt acceptance pass.
+### Help document receipts
+
+T12a2c connects pages 42..47 to `GameSession::prepareDocumentMail(subject_key,
+body_key)`. This C++ API requires the current connected principal's ReadHelp
+permission. HelpPage supplies complete document catalog IDs, never the partial
+caption. The candidate uses the current date, a new monotonic inbox ID, To=PLAYER,
+the source host's existing From recipe and empty links/codes. Each accepted click
+appends another message. Draft/attachment/claims, queue/cursor, RNG, ratings,
+balances and missions are preserved; the Help page and reveal keep running.
+
+C++ stamps Subject/Body SessionText references with the source name's initializer
+producer target. Existing selected-provider/dependency namespace authorization
+governs their catalogs; document text is not returned by a Lua UI behavior. The
+same selected session.initialize-v4 message_sender query receives the new inbox
+ID, From key and Subject key in a fresh host-free context. The default's added
+host.internal mapping returns the recovered raw Uplink Internal Services System.
+Custom initializers can supply distinct canonical data through the same query.
+Empty/invalid output or provider failure rejects the receipt without fallback.
+Known saved identities are not queried again. Display names remain localizable.
+
+Existing selected world.mail routing must resolve PLAYER to PLAYER. Other results
+are explicitly unsupported here; a server-authored receipt is not silently
+converted to a queued player draft or bounce. Bounds and catalog validation run
+before publishing. The SessionMailSend handle is one-shot/move-only and binds the
+complete original world plus remote principal/access epoch. No rules rerun at
+commit. Changes in world, access, session or cancellation reject stale candidates.
+The existing save-generation exception remains: a storage-only generation advance
+does not invalidate an otherwise unchanged candidate.
+
+Desktop preflights the proposed notification controls/tooltip glyphs and prepares
+the arrival sound command before commit. Playback retains the existing audio
+device/cache failure contract. Preparation failure retains the page/reveal/draft and consumes
+no inbox identity or cue. Success publishes the notification alongside the inbox;
+there is no additional receipt-success sound. Body/Subject remain qualified
+references through body-8 save/reload and locale/catalog changes. Raw sender stays
+the captured fact used by Reply, independently of the rendered From caption.
+
+Base 0.119.0 versions the default canonical-data addition; examples and fixture
+dependencies advance together. All Lua exports/hosts, numeric/VM contracts, sixteen
+providers and body 8 are unchanged, so scriptRuntimeContract remains v118. No new
+state field or compatibility conversion is needed. See
+[receipt provenance](../packs/org.hackerelite.base/provenance/help-receipts.json).
