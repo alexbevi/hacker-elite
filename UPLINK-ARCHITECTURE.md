@@ -8110,3 +8110,15 @@ enabling Lua patterns. The ALL marker returns unsupported in the default rule.
 Default/custom and failure checks exercise candidates only; queue processing,
 scores, mail/rewards and C++ Send remain T10b2b through T10b4. Base/runtime v112
 adds the fourteenth provider, with no body-6/catalog changes.
+
+T10b2b [maps routing and result policy](docs/evidence/mission-mail.md#t10b2b-routing-and-result-candidates)
+to selected world.mail. Fresh rating/response recovery establishes integer score
+thresholds, exact-Skilled information, payment-status branches and native mail
+order. The rule delegates file acceptance, preserves live-list removal order,
+and emits owned balance/rating/log/narrative candidates. C++ validates resource,
+identity and text-authority constraints. It publishes nothing into a live session.
+Deferred employer/rank references preserve localization; sender identity stays
+separate from the From caption. Twenty-two catalog keys map native text and the
+authored custom-rejection exception. Base/runtime v113 adds the fifteenth provider.
+T10b3 must join the existing shared world-update gate and persist these values;
+there is no second timer or body-6 change. Send and actual dispatch remain pending.

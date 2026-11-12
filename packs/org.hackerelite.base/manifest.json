@@ -17,10 +17,11 @@
     "password-breaker-v1",
     "world-security-v4",
     "file-copier-v1",
-    "file-mission-v1"
+    "file-mission-v1",
+    "world-mail-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.112.0",
+  "version": "0.113.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -391,6 +392,41 @@
         }
       },
       "state_schema": null
+    },
+    "world.mail": {
+      "script": "scripts/world_mail.lua",
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "route": {
+          "function": "route",
+          "arguments": [
+            "string",
+            "string"
+          ],
+          "result": "string"
+        },
+        "process": {
+          "function": "process",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 32768
+      }
     }
   }
 }

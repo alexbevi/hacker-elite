@@ -121,8 +121,8 @@ controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving fou
 rules/data providers, 5 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are fourteen declared rules
-and fourteen Lua files. Each listed host calls ContentSet::activate for the target;
+All IDs here have prefix org.hackerelite.base:. There are fifteen declared rules
+and fifteen Lua files. Each listed host calls ContentSet::activate for the target;
 that method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -154,6 +154,7 @@ a successful synthetic run does not establish native executable parity.
 | [world.security](../packs/org.hackerelite.base/scripts/world_security.lua) | [world_security.cpp](../src/game/world_security.cpp), GameSession | [world-security-contract](../tests/world_security.py), [evidence](evidence/connection-tracing.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), candidate query; live dispatch pending | [file-mission-contract](../tests/file_mission.py), [evidence](evidence/mission-mail.md) |
+| [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), routing/result candidates; live dispatch pending | [world-mail-contract](../tests/world_mail.py), [evidence](evidence/mission-mail.md#t10b2b-routing-and-result-candidates) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),

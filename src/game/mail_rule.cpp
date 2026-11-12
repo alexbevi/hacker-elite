@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/mail_rule.h"
+#include <algorithm>
+#include <array>
+#include <nlohmann/json.hpp>
+#include <set>
+
+namespace HackerElite {
+namespace {
+constexpr std::array fileOutcomes{"unmatched", "missing-file", "encrypted-file",
+                                  "completed", "rejected",     "unsupported"};
+void require(bool ok) {
+    if (!ok) throw std::runtime_error("Invalid mail rule contract, input or candidate");
+}
+void text(std::string_view value, std::size_t maximum) {
+    require(value.size() <= maximum && value.find('\0') == value.npos);
+    (void)nlohmann::json(value).dump();
+}
+const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+std::int64_t integer(const ScriptValue &value) { return std::get<std::int64_t>(value); }
+std::int32_t signed32(const ScriptValue &value) {
+    const auto n = integer(value);
+    require(n >= INT32_MIN && n <= INT32_MAX);
+    return static_cast<std::int32_t>(n);
+}
+std::uint32_t rank(const ScriptValue &value) {
+    const auto n = integer(value);
+    require(n >= 0 && n <= 65535);
+    return static_cast<std::uint32_t>(n);
+}
+void ratings(const MailRatings &value) {
+    require(value.uplink <= 65535 && value.neuromancer <= 65535 && value.credit <= 65535);
+}
+bool argument(std::string_view name) {
+    return !name.empty() && name.size() <= 64 && std::ranges::all_of(name, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+    });
+}
+void validateReference(const SessionText &value, const ContentSet &content) {
+    text(value.behavior, 255);
+    text(value.key, 255);
+    require(!value.behavior.empty() && !value.key.empty());
+    (void)formatSessionText(content, "en", value);
+}
+} // namespace
+std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &value) {
+    auto prepared = value.text;
+    require(prepared.arguments.size() + value.references.size() <= 32);
+    for (const auto &[name, reference] : value.references) {
+        require(argument(name) && !prepared.arguments.contains(name));
+        prepared.arguments.emplace(name, formatSessionText(content, locale, reference));
+    }
+    return formatSessionText(content, locale, prepared);
+}
+MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
+    : _content(&content), _cancellation(std::move(cancellation)) {
+    const auto selected = content.behavior(mailRuleTarget);
+    const std::map<std::string, std::pair<std::vector<ScriptKind>, ScriptKind>, std::less<>> exports{
+        {"initialize", {{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil}},
+        {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
+        {"process", {{ScriptKind::String}, ScriptKind::String}}};
+    require(selected.requirements.contains("world-mail-v1") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == exports.size());
+    for (const auto &[name, expected] : exports) {
+        const auto found = selected.declaration.exports.find(name);
+        require(found != selected.declaration.exports.end() && found->second.arguments == expected.first &&
+                found->second.result == expected.second);
+    }
+    _files = std::make_unique<FileMissionRule>(content, _cancellation);
+    std::vector<ScriptHostFunction> hosts;
+    const auto read = [&](std::string name, ScriptKind kind, auto getter) {
+        hosts.push_back({std::move(name), {}, kind, [this, getter](std::span<const ScriptValue>) -> ScriptValue {
+                             active();
+                             return getter();
+                         }});
+    };
+    read("agent", ScriptKind::String, [this] { return _input->agent; });
+    read("sender", ScriptKind::String, [this] { return _input->submission.sender; });
+    read("mailbox", ScriptKind::String, [this] { return _input->submission.mailbox; });
+    read("body", ScriptKind::String, [this] { return _input->submission.draft.body; });
+    read("analysis", ScriptKind::Boolean, [this] { return _input->connectionAnalysis; });
+    read("mission_count", ScriptKind::Integer, [this] { return std::int64_t(_remaining.size()); });
+    read("balance", ScriptKind::Integer, [this] { return std::int64_t(_pending->balance); });
+    hosts.push_back({"mission",
+                     {ScriptKind::Integer, ScriptKind::String},
+                     ScriptKind::Integer,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         const auto &m = mission(a[0]);
+                         const auto &key = string(a[1]);
+                         if (key == "type") return std::int64_t(m.mission.type);
+                         if (key == "difficulty") return std::int64_t(m.mission.difficulty);
+                         if (key == "payment") return std::int64_t(m.mission.payment);
+                         if (key == "payment_status") return std::int64_t(m.paymentStatus);
+                         throw std::runtime_error("Unknown mail mission field");
+                     }});
+    hosts.push_back(
+        {"contact", {ScriptKind::Integer}, ScriptKind::String, [this](std::span<const ScriptValue> a) -> ScriptValue {
+             return mission(a[0]).mission.contact;
+         }});
+    hosts.push_back({"has_claim",
+                     {ScriptKind::Integer},
+                     ScriptKind::Boolean,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         const auto id = mission(a[0]).mission.id;
+                         return std::ranges::any_of(_input->submission.claims,
+                                                    [&](const auto &c) { return c.mission == id; });
+                     }});
+    hosts.push_back(
+        {"file_result",
+         {ScriptKind::Integer},
+         ScriptKind::String,
+         [this](std::span<const ScriptValue> a) -> ScriptValue {
+             const auto &m = mission(a[0]).mission;
+             const auto &claims = _input->submission.claims;
+             const auto found = std::ranges::find(claims, m.id, &MissionClaim::mission);
+             require(found != claims.end());
+             return std::string(
+                 fileOutcomes[static_cast<unsigned>(_files->evaluate(m, _input->submission.draft, *found))]);
+         }});
+    hosts.push_back({"encryption", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
+                         active();
+                         const auto &file = _input->submission.draft.attachment;
+                         require(file.has_value());
+                         return std::int64_t(file->encrypted);
+                     }});
+    hosts.push_back(
+        {"rating", {ScriptKind::String}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {
+             active();
+             const auto &r = _pending->ratings;
+             const auto &key = string(a[0]);
+             if (key == "uplink_score") return std::int64_t(r.uplinkScore);
+             if (key == "neuromancer_score") return std::int64_t(r.neuromancerScore);
+             if (key == "uplink") return std::int64_t(r.uplink);
+             if (key == "neuromancer") return std::int64_t(r.neuromancer);
+             if (key == "credit") return std::int64_t(r.credit);
+             throw std::runtime_error("Unknown mail rating field");
+         }});
+    hosts.push_back({"ratings", std::vector(5, ScriptKind::Integer), ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         require(_pending && (_phase == Phase::Initialize || _phase == Phase::Process));
+                         require(_phase != Phase::Initialize || !_initialized);
+                         _pending->ratings = {signed32(a[0]), signed32(a[1]), rank(a[2]), rank(a[3]), rank(a[4])};
+                         _initialized = true;
+                         return {};
+                     }});
+    hosts.push_back({"pay",
+                     {ScriptKind::Integer, ScriptKind::String},
+                     ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         active();
+                         require(_input->logCount + _pending->logs.size() < 256);
+                         const auto amount = signed32(a[0]);
+                         const auto balance = std::int64_t(_pending->balance) + amount;
+                         require(balance >= INT32_MIN && balance <= INT32_MAX);
+                         SessionText description{std::string(mailRuleTarget), string(a[1]), {}};
+                         validateReference(description, *_content);
+                         _pending->logs.push_back(std::move(description));
+                         _pending->balance = static_cast<std::int32_t>(balance);
+                         return {};
+                     }});
+    hosts.push_back({"reply", std::vector(4, ScriptKind::String), ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         active();
+                         require(_input->messageCount + _pending->responses.size() < 256);
+                         text(string(a[0]), 127);
+                         require(!string(a[0]).empty());
+                         for (unsigned i = 1; i < 4; ++i) {
+                             text(string(a[i]), 255);
+                         }
+                         _pending->responses.push_back({string(a[0]),
+                                                        {{std::string(mailRuleTarget), string(a[1]), {}}, {}},
+                                                        {{std::string(mailRuleTarget), string(a[2]), {}}, {}},
+                                                        {{std::string(mailRuleTarget), string(a[3]), {}}, {}}});
+                         return {};
+                     }});
+    const auto add = [this](std::string_view slot, const std::string &name, MessageArgument value) {
+        auto &target = messageText(slot);
+        require(argument(name) && target.text.arguments.size() + target.references.size() < 32 &&
+                !target.references.contains(name) && target.text.arguments.emplace(name, std::move(value)).second);
+    };
+    hosts.push_back({"text", std::vector(3, ScriptKind::String), ScriptKind::Nil,
+                     [add](std::span<const ScriptValue> a) -> ScriptValue {
+                         text(string(a[2]), 32768);
+                         add(string(a[0]), string(a[1]), string(a[2]));
+                         return {};
+                     }});
+    hosts.push_back({"integer",
+                     {ScriptKind::String, ScriptKind::String, ScriptKind::Integer},
+                     ScriptKind::Nil,
+                     [add](std::span<const ScriptValue> a) -> ScriptValue {
+                         add(string(a[0]), string(a[1]), integer(a[2]));
+                         return {};
+                     }});
+    hosts.push_back({"reference", std::vector(3, ScriptKind::String), ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         auto &target = messageText(string(a[0]));
+                         const auto &name = string(a[1]);
+                         require(argument(name) && target.references.size() + target.text.arguments.size() < 32 &&
+                                 !target.text.arguments.contains(name));
+                         SessionText ref{std::string(mailRuleTarget), string(a[2]), {}};
+                         validateReference(ref, *_content);
+                         require(target.references.emplace(name, std::move(ref)).second);
+                         return {};
+                     }});
+    hosts.push_back({"employer",
+                     {ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
+                     ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         const auto &m = mission(a[0]);
+                         auto &target = messageText(string(a[1]));
+                         const auto &name = string(a[2]);
+                         require(argument(name) && target.references.size() + target.text.arguments.size() < 32 &&
+                                 !target.text.arguments.contains(name));
+                         validateReference(m.mission.employer, *_content);
+                         require(target.references.emplace(name, m.mission.employer).second);
+                         return {};
+                     }});
+    hosts.push_back(
+        {"hide_links", {ScriptKind::Integer}, ScriptKind::Nil, [this](std::span<const ScriptValue> a) -> ScriptValue {
+             for (const auto &address : mission(a[0]).targetableLinks)
+                 if (std::ranges::find(_pending->hidden, address) == _pending->hidden.end()) {
+                     require(_pending->hidden.size() < 256);
+                     _pending->hidden.push_back(address);
+                 }
+             return {};
+         }});
+    hosts.push_back(
+        {"complete", {ScriptKind::Integer}, ScriptKind::Nil, [this](std::span<const ScriptValue> a) -> ScriptValue {
+             const auto id = mission(a[0]).mission.id;
+             _pending->completed.push_back(id);
+             _remaining.erase(_remaining.begin() + integer(a[0]));
+             return {};
+         }});
+    _instance = content.activate(mailRuleTarget, std::move(hosts), _cancellation);
+}
+void MailRule::active() const { require(_phase == Phase::Process && _input && _pending); }
+const MailMission &MailRule::mission(const ScriptValue &index) const {
+    active();
+    const auto i = integer(index);
+    require(i >= 0 && std::uint64_t(i) < _remaining.size());
+    return _input->missions[_remaining[static_cast<std::size_t>(i)]];
+}
+MailText &MailRule::messageText(std::string_view slot) {
+    active();
+    require(!_pending->responses.empty());
+    auto &r = _pending->responses.back();
+    if (slot == "from") return r.from;
+    if (slot == "subject") return r.subject;
+    require(slot == "body");
+    return r.body;
+}
+void MailRule::idle() noexcept {
+    _phase = Phase::Idle;
+    _input = nullptr;
+    _pending.reset();
+    _remaining.clear();
+    _initialized = false;
+}
+void MailRule::fail() noexcept {
+    _failed = true;
+    idle();
+    _files.reset();
+    if (_instance) _instance->cancel();
+}
+bool MailRule::checkActive() {
+    if (!_failed && _cancellation && _cancellation->load()) fail();
+    return !_failed;
+}
+MailRatings MailRule::initialize(std::uint32_t uplink, std::uint32_t neuromancer, std::uint32_t credit) {
+    require(_phase == Phase::Idle && uplink <= 65535 && neuromancer <= 65535 && credit <= 65535);
+    if (!checkActive()) throw std::runtime_error("Mail rule is inactive");
+    _phase = Phase::Initialize;
+    _pending = MailEvaluation{};
+    try {
+        const std::array<ScriptValue, 3> args{std::int64_t(uplink), std::int64_t(neuromancer), std::int64_t(credit)};
+        (void)_instance->invoke("initialize", args, _cancellation);
+        require(_initialized && checkActive());
+        const auto result = _pending->ratings;
+        idle();
+        return result;
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Mail initialization failed: " + _instance->provider());
+    }
+}
+std::string MailRule::route(std::string_view recipient, std::string_view agent) {
+    require(_phase == Phase::Idle);
+    text(recipient, 127);
+    text(agent, 63);
+    require(!agent.empty());
+    if (!checkActive()) throw std::runtime_error("Mail rule is inactive");
+    try {
+        const std::array<ScriptValue, 2> args{std::string(recipient), std::string(agent)};
+        auto result = std::get<std::string>(_instance->invoke("route", args, _cancellation));
+        text(result, 127);
+        require(checkActive());
+        return result;
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Mail routing failed: " + _instance->provider());
+    }
+}
+std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput &input) {
+    require(_phase == Phase::Idle && (event == MailEvent::Recipient || event == MailEvent::Bounce) && input.date &&
+            input.messageCount <= 256 && input.logCount <= 256 && input.missions.size() <= 256 &&
+            input.submission.claims.size() <= 256);
+    text(input.agent, 63);
+    text(input.submission.sender, 127);
+    text(input.submission.mailbox, 127);
+    require(!input.agent.empty() && (event == MailEvent::Bounce ||
+                                     (!input.submission.mailbox.empty() && input.submission.mailbox != "PLAYER")));
+    const auto &draft = input.submission.draft;
+    text(draft.to, 127);
+    text(draft.subject, 127);
+    text(draft.body, 32768);
+    if (draft.attachment) draft.attachment->validate();
+    ratings(input.ratings);
+    std::set<std::uint32_t> ids;
+    for (const auto &c : input.submission.claims) {
+        require(c.mission && ids.emplace(c.mission).second);
+        text(c.description, 32768);
+    }
+    ids.clear();
+    for (const auto &value : input.missions) {
+        const auto &m = value.mission;
+        require(m.id && ids.emplace(m.id).second && m.difficulty <= 65535 && value.targetableLinks.size() <= 256);
+        text(m.contact, 127);
+        text(m.data, 63);
+        validateReference(m.employer, *_content);
+        std::set<std::string> hidden;
+        for (const auto &address : value.targetableLinks) {
+            text(address, 23);
+            require(std::ranges::find(m.links, address) != m.links.end() && hidden.emplace(address).second);
+        }
+    }
+    if (!checkActive()) throw std::runtime_error("Mail rule is inactive");
+    std::vector<std::size_t> remaining(input.missions.size());
+    for (std::size_t i = 0; i < remaining.size(); ++i)
+        remaining[i] = i;
+    _pending = MailEvaluation{input.balance, input.ratings, {}, {}, {}, {}};
+    _remaining = std::move(remaining);
+    _phase = Phase::Process;
+    _input = &input;
+    try {
+        const std::array<ScriptValue, 1> args{std::string(event == MailEvent::Recipient ? "recipient" : "bounce")};
+        const auto outcome = std::get<std::string>(_instance->invoke("process", args, _cancellation));
+        require((outcome == "processed" || outcome == "unsupported") && checkActive());
+        if (outcome == "unsupported") {
+            idle();
+            return {};
+        }
+        for (const auto &response : _pending->responses)
+            for (const auto *value : {&response.from, &response.subject, &response.body})
+                (void)formatMailText(*_content, "en", *value);
+        auto result = std::move(*_pending);
+        idle();
+        return result;
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Mail processing failed: " + _instance->provider());
+    }
+}
+} // namespace HackerElite

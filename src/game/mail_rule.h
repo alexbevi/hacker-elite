@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/file_mission.h"
+
+namespace HackerElite {
+inline constexpr std::string_view mailRuleTarget = "org.hackerelite.base:world.mail";
+struct MailRatings {
+    std::int32_t uplinkScore = 0, neuromancerScore = 0;
+    std::uint32_t uplink = 0, neuromancer = 0, credit = 0;
+    bool operator==(const MailRatings &) const = default;
+};
+struct MailSubmission {
+    std::string sender, mailbox;
+    SessionDraft draft;
+    std::vector<MissionClaim> claims;
+};
+struct MailMission {
+    SessionMission mission;
+    std::int32_t paymentStatus = 0;
+    std::vector<std::string> targetableLinks;
+};
+// References are resolved for presentation, not baked into a saved English body.
+// Each leaf retains its own producer authority; nesting is deliberately one level.
+struct MailText {
+    SessionText text;
+    std::map<std::string, SessionText, std::less<>> references;
+};
+struct MailResponse {
+    std::string sender;
+    MailText from, subject, body;
+};
+struct MailInput {
+    std::string agent;
+    std::uint32_t date = 0;
+    std::int32_t balance = 0;
+    MailRatings ratings;
+    bool connectionAnalysis = false;
+    std::size_t messageCount = 0, logCount = 0;
+    MailSubmission submission;
+    std::vector<MailMission> missions;
+};
+enum class MailEvent { Recipient, Bounce };
+struct MailEvaluation {
+    std::int32_t balance;
+    MailRatings ratings;
+    std::vector<std::uint32_t> completed;
+    std::vector<std::string> hidden;
+    std::vector<SessionText> logs;
+    std::vector<MailResponse> responses;
+};
+std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &text);
+
+// Candidate evaluation only. ContentSet outlives this owner. Dispatch/publication
+// must bind these copied facts to the live session and queue before committing.
+class MailRule {
+  public:
+    explicit MailRule(const ContentSet &content, ScriptCancellation cancellation = {});
+    MailRule(const MailRule &) = delete;
+    MailRule &operator=(const MailRule &) = delete;
+    MailRatings initialize(std::uint32_t uplink, std::uint32_t neuromancer, std::uint32_t credit);
+    // Empty means unknown, PLAYER means the player's inbox; other strings are
+    // canonical person mailbox IDs, independent of the current mission list.
+    std::string route(std::string_view recipient, std::string_view agent);
+    // nullopt means explicitly unsupported. No partial candidate is returned.
+    std::optional<MailEvaluation> process(MailEvent event, const MailInput &input);
+    bool checkActive();
+
+  private:
+    enum class Phase { Idle, Initialize, Process };
+    void fail() noexcept;
+    void idle() noexcept;
+    void active() const;
+    const MailMission &mission(const ScriptValue &index) const;
+    MailText &messageText(std::string_view slot);
+    const ContentSet *_content;
+    ScriptCancellation _cancellation;
+    std::unique_ptr<FileMissionRule> _files;
+    std::unique_ptr<BehaviorInstance> _instance;
+    const MailInput *_input = nullptr;
+    std::optional<MailEvaluation> _pending;
+    std::vector<std::size_t> _remaining;
+    Phase _phase = Phase::Idle;
+    bool _failed = false, _initialized = false;
+};
+} // namespace HackerElite

@@ -1,0 +1,110 @@
+local prefix = "org.hackerelite.base:mail."
+local internal = "internal@Uplink.net"
+local uplink = {0, 1, 2, 6, 15, 35, 60, 90, 125, 160, 220, 300, 400, 600, 1000, 1500, 2500}
+local neuromancer = {-1024, -512, -128, -32, -16, 0, 32, 64, 256, 1024, 2048}
+local uplink_names = {"unregistered", "registered", "beginner", "novice", "confident", "intermediate", "skilled",
+  "experienced", "knowledgeable", "uber_skilled", "professional", "elite", "mage", "expert", "veteran", "techno_mage", "terminal"}
+local neuromancer_names = {"morally_bankrupt", "sociopathic", "indiscriminate", "notorious", "untrustworthy", "neutral",
+  "aggressive", "single_minded", "activist", "anarchic", "revolutionary"}
+local function rank(score, thresholds)
+  for i = #thresholds, 1, -1 do
+    if score >= thresholds[i] then return i - 1 end
+  end
+  return 0
+end
+local function reply(sender, subject, body)
+  host.reply(sender, prefix .. "sender", prefix .. subject, prefix .. body)
+  host.text("from", "sender", sender)
+end
+local function rating_message(kind, value, body)
+  reply(internal, kind == "uplink" and (body == "uplink.down" and "uplink.warning" or "uplink.subject") or "neuromancer.subject", body)
+  if body ~= "neuromancer.down" then host.text("body", "agent", host.agent()) end
+  local names = kind == "uplink" and uplink_names or neuromancer_names
+  host.reference("body", "rating", "org.hackerelite.base:desktop.status.rating." .. kind .. "." .. names[value + 1])
+end
+local function award(index)
+  local payment, status = host.mission(index, "payment"), host.mission(index, "payment_status")
+  local amount, body = payment, "completed.full"
+  if status == 1 then
+    amount = payment < 0 and -((-payment) // 2) or payment // 2
+    body = "completed.half"
+  elseif status ~= 0 then
+    body = "completed.paid"
+  end
+  if (status == 0 or status == 1) and amount < 0 and host.balance() + amount < 0 then
+    return false
+  end
+  reply(host.contact(index), "completed.subject", body)
+  if status == 0 or status == 1 then host.integer("body", "payment", amount) end
+  host.employer(index, "body", "employer")
+  if status == 0 or status == 1 then host.pay(amount, prefix .. "payment.description") end
+
+  local score, old = host.rating("uplink_score"), host.rating("uplink")
+  local current, credit = old, host.rating("credit")
+  local difficulty = host.mission(index, "difficulty")
+  if difficulty > 0 then
+    score = score + difficulty
+    assert(score <= 2147483647)
+    current = rank(score, uplink)
+    if score < 2 then score, current = 2, 2 end
+    if current == 6 and old < 6 and not host.analysis() then
+      host.reply("Uplink Corporation", prefix .. "skilled.from", prefix .. "skilled.subject", prefix .. "skilled.body")
+    end
+    if current > old then
+      rating_message("uplink", current, "uplink.up")
+      credit = math.max(credit, current)
+    elseif current < old then
+      rating_message("uplink", current, "uplink.down")
+    end
+  end
+  local neuro_score, old_neuro = host.rating("neuromancer_score"), host.rating("neuromancer")
+  local neuro = rank(neuro_score, neuromancer)
+  if neuro > old_neuro then rating_message("neuromancer", neuro, "neuromancer.up") end
+  if neuro < old_neuro then rating_message("neuromancer", neuro, "neuromancer.down") end
+  host.ratings(score, neuro_score, current, neuro, credit)
+  host.hide_links(index)
+  host.complete(index)
+  return true
+end
+return {
+  initialize = function(u, n, c)
+    assert(u >= 0 and u < #uplink and n >= 0 and n < #neuromancer)
+    host.ratings(uplink[u + 1], neuromancer[n + 1], u, n, c)
+    return nil
+  end,
+  route = function(recipient, agent)
+    if recipient == "PLAYER" or recipient == agent then return "PLAYER" end
+    if recipient == internal then return internal end
+    return ""
+  end,
+  process = function(event)
+    if event == "bounce" then
+      if host.sender() ~= "PLAYER" then return "unsupported" end
+      reply("MAIL SERVER", "returned.subject", "returned.body")
+      host.text("body", "body", host.body())
+      return "processed"
+    end
+    if host.sender() ~= "PLAYER" then return "processed" end
+    local i = 0
+    while i < host.mission_count() do
+      if host.contact(i) == host.mailbox() and host.has_claim(i) then
+        if host.mission(i, "type") ~= 1 then return "unsupported" end
+        local outcome = host.file_result(i)
+        if outcome == "completed" then
+          if not award(i) then return "unsupported" end
+        elseif outcome == "missing-file" then
+          reply(host.contact(i), "incomplete.subject", "incomplete.missing")
+        elseif outcome == "encrypted-file" then
+          reply(host.contact(i), "incomplete.subject", "incomplete.encrypted")
+          host.integer("body", "level", host.encryption())
+        elseif outcome == "rejected" then
+          reply(host.contact(i), "incomplete.subject", "incomplete.rejected")
+        elseif outcome == "unsupported" then
+          return "unsupported"
+        end
+      end
+      i = i + 1
+    end
+    return "processed"
+  end
+}

@@ -8,14 +8,14 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.112.0/v112 runtime runs login help, navigation, profile UI,
+The current base 0.113.0/v113 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-Links is C++, with selected Lua removal permission owned by the session. All fourteen
+Links is C++, with selected Lua removal permission owned by the session. All fifteen
 providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software
 market catalogue/purchase rule. The selected Password Breaker rule and shared
@@ -54,6 +54,12 @@ and encryption checks; [the custom example](examples/packs/org.example.file-miss
 requires version-2 uncompressed data. This is a candidate contract, not live Send
 or a completed mission. Run `ctest --test-dir build/dev -R '^file-mission-contract$'
 --output-on-failure`. See [the API](docs/CONTENT_PACKS.md#file-mission-acceptance).
+Selected `world.mail` now supplies routing and payment/rating/log/mail candidates
+around that file result. Its messages keep employer/rank references for localized
+display. [The training example](examples/packs/org.example.mail/README.md) changes
+mailboxes, payments, scores and narrative through the same API. Run
+`ctest --test-dir build/dev -R '^world-mail-contract$' --output-on-failure`.
+Saved dispatch and the real Send action remain pending.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

@@ -1,0 +1,312 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/mail_rule.h"
+#include "game/world_security.h"
+#include <array>
+#include <iostream>
+#include <limits>
+#include <source_location>
+
+namespace {
+using namespace HackerElite;
+void require(bool ok, const char *why) {
+    if (!ok) throw std::runtime_error(why);
+}
+template <class F>
+void rejects(F operation, std::string_view part = {}, std::source_location at = std::source_location::current()) {
+    try {
+        operation();
+    } catch (const std::exception &why) {
+        const std::string_view text(why.what());
+        require(text.find("mail-private-marker") == text.npos, "Provider diagnostic leaked private mail");
+        require(text.find(part) != text.npos, "Unexpected mail rejection");
+        return;
+    }
+    throw std::runtime_error("Expected mail rejection at line " + std::to_string(at.line()));
+}
+MailInput input(const ContentSet &content, MailRatings ratings) {
+    MailInput in;
+    in.agent = "O'Connor{agent}%s";
+    in.date = 1251392400;
+    in.balance = 3000;
+    in.ratings = ratings;
+    SessionMission mission;
+    mission.id = 1;
+    mission.type = 1;
+    mission.difficulty = 1;
+    mission.contact = "internal@Uplink.net";
+    mission.data = "Uplink test data";
+    mission.employer = {"org.hackerelite.base:session.initialize", "org.hackerelite.base:session.owner.uplink", {}};
+    mission.description = {
+        "org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mission.test.description", {}};
+    mission.links = {"128.185.0.4"};
+    const auto description = formatSessionText(content, "en", mission.description);
+    in.missions.push_back({mission, 0, {}});
+    in.submission = {
+        "PLAYER",
+        mission.contact,
+        {mission.contact, "Mission completed", "Claim\n" + description, FileData{mission.data, 1, 6, 0, 0, 1, 0}},
+        {{mission.id, description}}};
+    return in;
+}
+std::string body(const ContentSet &content, const MailResponse &response, std::string_view locale = "en") {
+    return formatMailText(content, locale, response.body);
+}
+void run(const std::filesystem::path &data, const std::filesystem::path &base, const std::filesystem::path &root,
+         const std::filesystem::path &example) {
+    const IcuData icu(data);
+    const auto content = ContentSet::load({base}, &icu);
+    MailRule rule(content);
+    const auto initial = rule.initialize(1, 5, 10);
+    require(initial == MailRatings{1, 0, 1, 5, 10}, "Native rank thresholds did not initialize scores");
+    WorldSecurity gate(content);
+    const auto next = gate.idle(100, 0);
+    require(next == 102 && gate.idle(102, next) == next && gate.idle(103, next) == 105,
+            "Existing shared world-update gate differs from mail recovery");
+    require(rule.route("PLAYER", "Agent") == "PLAYER" && rule.route("Agent", "Agent") == "PLAYER",
+            "Player mailbox or handle alias failed");
+    require(rule.route("internal@Uplink.net", "Agent") == "internal@Uplink.net", "Native person mailbox is missing");
+    for (const auto recipient : {"", "agent", "player", "internal@uplink.net", "internal@Uplink.net "})
+        require(rule.route(recipient, "Agent").empty(), "Unknown recipient was normalized or invented");
+    auto in = input(content, initial);
+    const auto before = in;
+    auto result = rule.process(MailEvent::Recipient, in);
+    require(result && result->completed == std::vector<std::uint32_t>{1} && result->balance == 3000 &&
+                result->logs.size() == 1 && result->responses.size() == 2 && result->hidden.empty() &&
+                result->ratings == MailRatings{2, 0, 2, 5, 10},
+            "Native test mission effects differ");
+    require(formatSessionText(content, "en", result->logs[0]) == "Anonymous benefactor", "Zero-credit log was omitted");
+    require(formatMailText(content, "en", result->responses[0].subject) == "Mission completed" &&
+                result->responses[0].sender == "internal@Uplink.net" &&
+                body(content, result->responses[0]) ==
+                    "Congratulations on your success.\nFunds transfered : 0c\n\nThankyou for working for "
+                    "Uplink.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+            "Completion response or ordering differs");
+    require(formatMailText(content, "en", result->responses[1].subject) == "Congratulations" &&
+                body(content, result->responses[1]) ==
+                    "Congratulations Agent " + in.agent +
+                        " - you have reached the next Uplink Rating.\n\nYour rating is now Beginner.",
+            "Promotion response lost rank reference or literal agent text");
+    require(body(content, result->responses[1], "en-xa").find("⟦") != std::string::npos,
+            "Deferred rating reference was baked into English");
+    require(in.balance == before.balance && in.ratings == before.ratings && in.missions.size() == 1 &&
+                in.submission.draft.attachment == before.submission.draft.attachment,
+            "Candidate query published into caller state");
+    const auto translated = ContentSet::load({base, root / "translation"}, &icu);
+    require(content.sha256() == translated.sha256(), "Mail translation changed gameplay identity");
+    require(body(translated, result->responses[0]).find("Entreprise é") != std::string::npos &&
+                body(translated, result->responses[1]).find("Débutant") != std::string::npos,
+            "Mail employer/rank references did not use the display locale");
+    MailRule translatedRule(translated);
+    const auto localized = translatedRule.process(MailEvent::Recipient, in);
+    require(localized && localized->ratings == result->ratings && localized->balance == result->balance &&
+                localized->completed == result->completed,
+            "Translations changed accepted mission effects");
+
+    in.missions.clear();
+    const auto repeat = rule.process(MailEvent::Recipient, in);
+    require(repeat && repeat->completed.empty() && repeat->logs.empty() && repeat->responses.empty() &&
+                repeat->ratings == initial && repeat->balance == 3000,
+            "Completed mission was rewarded again");
+    require(rule.route("internal@Uplink.net", in.agent) == "internal@Uplink.net",
+            "Mission removal destroyed the mailbox");
+    in = before;
+    in.submission.draft.body = "Not the mission description";
+    result = rule.process(MailEvent::Recipient, in);
+    require(result && result->responses.empty() && result->completed.empty(), "Wrong body became a mission submission");
+    in = before;
+    in.submission.claims.clear();
+    require(rule.process(MailEvent::Recipient, in)->responses.empty(),
+            "Missing claim identity acquired a default proof");
+    in = before;
+    in.submission.draft.attachment.reset();
+    result = rule.process(MailEvent::Recipient, in);
+    require(
+        result && result->completed.empty() && result->logs.empty() && result->ratings == initial &&
+            result->responses.size() == 1 &&
+            body(content, result->responses[0]) ==
+                "You don't appear to have attached the file.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+        "Missing Data produced a reward or the wrong response");
+    in = before;
+    in.submission.draft.attachment->encrypted = 4;
+    result = rule.process(MailEvent::Recipient, in);
+    require(result && result->completed.empty() && result->logs.empty() && result->responses.size() == 1 &&
+                body(content, result->responses[0]).find("encrypted with level 4 encryption") != std::string::npos,
+            "Encrypted file did not remain incomplete");
+    in = before;
+    in.submission.mailbox = "other";
+    require(rule.process(MailEvent::Recipient, in)->responses.empty(),
+            "Another recipient evaluated this contact's mission");
+    in = before;
+    in.submission.sender = "someone else";
+    require(rule.process(MailEvent::Recipient, in)->responses.empty(), "Non-player mail evaluated player missions");
+    require(!rule.process(MailEvent::Bounce, in), "Unsupported NPC bounce acquired a player recipient");
+    in = before;
+    in.submission.mailbox.clear();
+    in.submission.draft.to.clear();
+    result = rule.process(MailEvent::Bounce, in);
+    require(result && result->responses.size() == 1 && result->responses[0].sender == "MAIL SERVER" &&
+                body(content, result->responses[0]) == in.submission.draft.body && result->completed.empty(),
+            "Unknown/empty recipient bounce lost the raw body or evaluated missions");
+
+    for (const int payment : {-3, 0, 3, 2001}) {
+        in = before;
+        in.missions[0].mission.payment = payment;
+        in.missions[0].paymentStatus = 1;
+        result = rule.process(MailEvent::Recipient, in);
+        require(result && result->balance == 3000 + payment / 2 && result->logs.size() == 1 &&
+                    body(content, result->responses[0])
+                            .find("Other half of the funds transfered : " + std::to_string(payment / 2) + "c") !=
+                        std::string::npos,
+                "Half payment lost signed truncation or its zero-value log");
+    }
+    in = before;
+    in.missions[0].paymentStatus = 2;
+    result = rule.process(MailEvent::Recipient, in);
+    require(result && result->logs.empty() && result->balance == 3000 &&
+                body(content, result->responses[0]).find("Funds") == std::string::npos,
+            "Already-paid status produced another transaction");
+    in = before;
+    in.balance = 0;
+    in.missions[0].mission.payment = -1;
+    require(!rule.process(MailEvent::Recipient, in) && rule.checkActive(),
+            "Unsupported overdraft fine was omitted from a successful candidate");
+    const std::array thresholds{0, 1, 2, 6, 15, 35, 60, 90, 125, 160, 220, 300, 400, 600, 1000, 1500, 2500};
+    for (std::uint32_t i = 2; i < thresholds.size(); ++i) {
+        in = before;
+        in.ratings = {thresholds[i] - 1, 0, i - 1, 5, 0};
+        result = rule.process(MailEvent::Recipient, in);
+        require(result && result->ratings.uplinkScore == thresholds[i] && result->ratings.uplink == i &&
+                    result->ratings.credit == i,
+                "Native positive score threshold or credit update differs");
+        require(result->responses.size() == (i == 6 ? 3u : 2u), "Skilled-agent information gate or mail order differs");
+        if (i == 6)
+            require(result->responses[1].sender == "Uplink Corporation",
+                    "Skilled information did not precede promotion");
+    }
+    in = before;
+    in.ratings = {59, 0, 5, 5, 10};
+    in.connectionAnalysis = true;
+    require(rule.process(MailEvent::Recipient, in)->responses.size() == 2,
+            "Owned analyser did not suppress its information mail");
+    in = before;
+    in.missions[0].mission.difficulty = 0;
+    result = rule.process(MailEvent::Recipient, in);
+    require(result && result->ratings == initial && result->responses.size() == 1,
+            "Zero award recomputed or promoted a rank");
+    in = before;
+    in.ratings = {0, 0, 0, 5, 10};
+    require(rule.process(MailEvent::Recipient, in)->ratings == MailRatings{2, 0, 2, 5, 10},
+            "Minimum Uplink score clamp differs");
+    const std::array neuro{-1024, -512, -128, -32, -16, 0, 32, 64, 256, 1024, 2048};
+    for (std::uint32_t i = 0; i < neuro.size(); ++i) {
+        const auto value = rule.initialize(1, i, 10);
+        require(value.neuromancerScore == neuro[i], "Native Neuromancer initializer differs");
+        in = before;
+        in.ratings = value;
+        result = rule.process(MailEvent::Recipient, in);
+        require(result && result->ratings.neuromancer == i && result->ratings.neuromancerScore == neuro[i],
+                "Type-1 zero Neuromancer change altered a consistent rank");
+    }
+    in = before;
+    in.ratings.neuromancer = 4;
+    result = rule.process(MailEvent::Recipient, in);
+    require(result && result->responses.size() == 3 && result->ratings.neuromancer == 5 &&
+                body(content, result->responses.back()).find("rating appears to have changed") != std::string::npos,
+            "Neuromancer zero-change recomputation lost its native notification");
+    in = before;
+    for (std::uint32_t id : {2, 3}) {
+        auto m = in.missions[0];
+        m.mission.id = id;
+        in.missions.push_back(m);
+        in.submission.claims.push_back({id, in.submission.claims[0].description});
+    }
+    result = rule.process(MailEvent::Recipient, in);
+    require(result && result->completed == std::vector<std::uint32_t>{1, 3} && result->logs.size() == 2,
+            "Successful removal did not retain the native shifted-index skip");
+    in.missions[2].mission.data = "ALL";
+    require(!rule.process(MailEvent::Recipient, in) && rule.checkActive(),
+            "Unsupported later mission returned earlier partial rewards or retired a healthy rule");
+    in = before;
+    in.missions[0].targetableLinks = in.missions[0].mission.links;
+    require(rule.process(MailEvent::Recipient, in)->hidden == in.missions[0].mission.links,
+            "Targetable mission links were not requested for hiding");
+
+    for (const auto variant :
+         {"error", "missing-argument", "foreign-key", "bad-rank", "bad-completion", "argument-order", "budget"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &icu);
+        MailRule broken(selected);
+        in = before;
+        rejects([&] { broken.process(MailEvent::Recipient, in); }, "org.example.flow");
+        require(!broken.checkActive() && in.balance == before.balance && in.missions.size() == 1,
+                "Provider failure published effects or left the owner active");
+    }
+    in = before;
+    in.messageCount = 256;
+    MailRule full(content);
+    rejects([&] { full.process(MailEvent::Recipient, in); });
+    in = before;
+    in.logCount = 256;
+    MailRule logFull(content);
+    rejects([&] { logFull.process(MailEvent::Recipient, in); });
+    in = before;
+    in.balance = INT32_MAX;
+    in.missions[0].mission.payment = 1;
+    MailRule overflow(content);
+    rejects([&] { overflow.process(MailEvent::Recipient, in); });
+    in = before;
+    in.submission.claims.push_back(in.submission.claims.front());
+    rejects([&] { rule.process(MailEvent::Recipient, in); });
+    in = before;
+    in.missions[0].mission.employer.key = "org.hackerelite.base:missing.employer";
+    rejects([&] { rule.process(MailEvent::Recipient, in); });
+    require(rule.checkActive(), "Bad caller input retired healthy mail policy");
+    for (const auto variant : {"signature", "feature", "schema", "module"})
+        rejects([&] {
+            const auto selected = ContentSet::load({base, root / variant}, &icu);
+            MailRule invalid(selected);
+        });
+    for (const auto variant : {"route-host", "route-value"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &icu);
+        MailRule broken(selected);
+        rejects([&] { broken.route("other", "Agent"); }, "org.example.flow");
+        require(!broken.checkActive(), "Routing failure retained an active instance");
+    }
+    const auto customContent = ContentSet::load({base, example}, &icu);
+    MailRule custom(customContent);
+    require(custom.route("training@example", "Agent") == "training@example",
+            "Custom mailbox was replaced by default routing");
+    in = before;
+    result = custom.process(MailEvent::Recipient, in);
+    require(result && result->completed == std::vector<std::uint32_t>{1} && result->balance == 3025 &&
+                result->ratings.uplinkScore == 6 && result->ratings.uplink == 3 && result->responses.size() == 1,
+            "Custom payment, rating or narrative fell back to native default");
+    const auto rejectedContent = ContentSet::load({base, root / "file-rejected"}, &icu);
+    MailRule rejected(rejectedContent);
+    result = rejected.process(MailEvent::Recipient, in);
+    require(result && result->completed.empty() && result->logs.empty() && result->responses.size() == 1 &&
+                body(rejectedContent, result->responses[0]).find("does not meet") != std::string::npos,
+            "Mail owner bypassed the selected custom file evaluator");
+    auto token = std::make_shared<std::atomic_bool>(false);
+    MailRule cancelled(content, token);
+    token->store(true);
+    rejects([&] { cancelled.process(MailEvent::Recipient, before); }, "inactive");
+    require(!cancelled.checkActive(), "Cancelled mail owner stayed active");
+    std::cout
+        << "Native routing, score/payment/mail order, deferred text, custom providers and atomic failures passed\n";
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 5) return 2;
+        run(std::filesystem::path(argv[1]), std::filesystem::path(argv[2]), std::filesystem::path(argv[3]),
+            std::filesystem::path(argv[4]));
+        return 0;
+    } catch (const std::exception &why) {
+        std::cerr << why.what() << '\n';
+        return 1;
+    }
+}

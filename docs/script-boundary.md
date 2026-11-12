@@ -83,6 +83,13 @@ Lua owns recipient/body/file acceptance; C++ validates captured mission IDs and
 raw inputs and returns the selected candidate. No host can change a queue,
 mission, account, score or UI. Composer capture and saved claims remain pending;
 this stateless query does not satisfy L3 or complete mail dispatch.
+T10b2b adds the fifteenth rule, world.mail under base/runtime v113. Lua owns
+canonical routing, score initialization, scan/removal order and payment/rating/
+log/narrative candidates. C++ owns snapshot integrity and candidate/reference
+formatting. It delegates file acceptance through the selected leaf rule and
+reuses the existing shared world gate; no new timer or UI host is added. Raw
+sender and deferred employer/rank references are candidate values only. Saved
+dispatch, current-session/queue checks and actual publication remain T10b3/T10b4.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

@@ -349,6 +349,10 @@ jobs:
           breaker_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "password_breaker.py"
           breaker_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.password-breaker"
           subprocess.run([sys.executable, str(breaker_checks), str(breaker_contract), str(icu_data), str(base_pack), "--example", str(breaker_example)], check=True, timeout=180)
+          world_mail_contract = contract_dir / ("world-mail-contract.exe" if os.name == "nt" else "world-mail-contract")
+          world_mail_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "world_mail.py"
+          world_mail_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.mail"
+          subprocess.run([sys.executable, str(world_mail_checks), str(world_mail_contract), str(icu_data), str(base_pack), "--example", str(world_mail_example)], check=True, timeout=180)
           file_mission_contract = contract_dir / ("file-mission-contract.exe" if os.name == "nt" else "file-mission-contract")
           file_mission_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_mission.py"
           file_mission_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.file-mission"

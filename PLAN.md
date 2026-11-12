@@ -61,7 +61,9 @@ observation follow. T10a now verifies the existing owned attachment path with
 the actual copied file. T10b1's [native mail recovery](docs/evidence/mission-mail.md)
 now establishes deferred dispatch, claim matching and the actual score/log/mail
 effects. T10b2a adds selected file-mission acceptance and owned claim values.
-T10b2b through T10b4 retain routing/effects, saved dispatch and C++ Send.
+T10b2b now supplies selected routing/result candidates with deferred text and
+native scan order. T10b3/T10b4 retain saved dispatch and C++ Send under the
+existing shared world-update gate.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail

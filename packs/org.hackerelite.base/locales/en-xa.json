@@ -3085,6 +3085,151 @@
       "format": "plain",
       "text": "⟦á Close the FileCopier (and stop downloading) á⟧",
       "context": "Tooltip for stopping and closing the transfer task."
+    },
+    "mail.sender": {
+      "format": "icu-mf1",
+      "text": "⟦{sender}⟧",
+      "context": "Protocol sender inserted literally; identity is retained separately from this display field.",
+      "arguments": {
+        "sender": "string"
+      }
+    },
+    "mail.returned.subject": {
+      "format": "plain",
+      "text": "⟦Fááiilééd tóó dééliivéér thiis éémááiil - uunknóówn rééciipiiéént⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.returned.body": {
+      "format": "icu-mf1",
+      "text": "⟦{body}⟧",
+      "context": "Copy the submitted raw body in a delivery failure.",
+      "arguments": {
+        "body": "string"
+      }
+    },
+    "mail.completed.subject": {
+      "format": "plain",
+      "text": "⟦Miissiióón cóómpléétééd⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.completed.full": {
+      "format": "icu-mf1",
+      "text": "⟦Cóóngráátuuláátiióóns óón yóóuur suuccééss.\nFuunds tráánsféérééd : {payment,number,::precision-integer group-off}c\n\nTháánkyóóuu fóór wóórkiing fóór {employer}.\n\nTHIIS IIS ÁÁN ÁÁUUTÓÓMÁÁTÉÉD RÉÉSPÓÓNSÉÉ.  PLÉÉÁÁSÉÉ DÓÓ NÓÓT RÉÉPLY.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "employer": "string",
+        "payment": "integer"
+      }
+    },
+    "mail.completed.half": {
+      "format": "icu-mf1",
+      "text": "⟦Cóóngráátuuláátiióóns óón yóóuur suuccééss.\nÓÓthéér háálf óóf théé fuunds tráánsféérééd : {payment,number,::precision-integer group-off}c\n\nTháánkyóóuu fóór wóórkiing fóór {employer}.\n\nTHIIS IIS ÁÁN ÁÁUUTÓÓMÁÁTÉÉD RÉÉSPÓÓNSÉÉ.  PLÉÉÁÁSÉÉ DÓÓ NÓÓT RÉÉPLY.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "employer": "string",
+        "payment": "integer"
+      }
+    },
+    "mail.completed.paid": {
+      "format": "icu-mf1",
+      "text": "⟦Cóóngráátuuláátiióóns óón yóóuur suuccééss.\n\nTháánkyóóuu fóór wóórkiing fóór {employer}.\n\nTHIIS IIS ÁÁN ÁÁUUTÓÓMÁÁTÉÉD RÉÉSPÓÓNSÉÉ.  PLÉÉÁÁSÉÉ DÓÓ NÓÓT RÉÉPLY.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "employer": "string"
+      }
+    },
+    "mail.payment.description": {
+      "format": "plain",
+      "text": "⟦ÁÁnóónymóóuus béénééfááctóór⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.incomplete.subject": {
+      "format": "plain",
+      "text": "⟦Miissiióón NÓÓT cóómpléétééd⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.incomplete.missing": {
+      "format": "plain",
+      "text": "⟦Yóóuu dóón't ááppééáár tóó háávéé ááttááchééd théé fiiléé.\n\nTHIIS IIS ÁÁN ÁÁUUTÓÓMÁÁTÉÉD RÉÉSPÓÓNSÉÉ.  PLÉÉÁÁSÉÉ DÓÓ NÓÓT RÉÉPLY.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.incomplete.encrypted": {
+      "format": "icu-mf1",
+      "text": "⟦Yóóuur miissiióón iis nóót yéét cóómpléétéé.\nThéé dáátáá yóóuu séént uus iis ééncryptééd wiith léévéél {level,number,::precision-integer group-off} ééncryptiióón, whiich wéé ááréé uunáábléé tóó brééáák.\n\nPlééááséé brééáák théé ééncryptiióón óón théé fiiléé áánd séénd iit tóóóó uus áágááiin.\nYóóuu wiill nóót béé pááiid uuntiil thiis háás béééén ááccóómpliishééd.\n\nTHIIS IIS ÁÁN ÁÁUUTÓÓMÁÁTÉÉD RÉÉSPÓÓNSÉÉ.  PLÉÉÁÁSÉÉ DÓÓ NÓÓT RÉÉPLY.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "level": "integer"
+      }
+    },
+    "mail.incomplete.rejected": {
+      "format": "plain",
+      "text": "⟦Théé suubmiittééd dáátáá dóóéés nóót méééét thiis miissiióón's rééquuiirééméénts.\n\nTHIIS IIS ÁÁN ÁÁUUTÓÓMÁÁTÉÉD RÉÉSPÓÓNSÉÉ.  PLÉÉÁÁSÉÉ DÓÓ NÓÓT RÉÉPLY.⟧",
+      "context": "Authored response for a custom file evaluator returning rejected; not a native branch."
+    },
+    "mail.uplink.subject": {
+      "format": "plain",
+      "text": "⟦Cóóngráátuuláátiióóns⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.uplink.warning": {
+      "format": "plain",
+      "text": "⟦UUpliink WÁÁRNIING⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.uplink.up": {
+      "format": "icu-mf1",
+      "text": "⟦Cóóngráátuuláátiióóns ÁÁgéént {agent} - yóóuu háávéé rééááchééd théé nééxt UUpliink Ráátiing.\n\nYóóuur ráátiing iis nóów {rating}.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "agent": "string",
+        "rating": "string"
+      }
+    },
+    "mail.uplink.down": {
+      "format": "icu-mf1",
+      "text": "⟦Thiis iis áá wáárniing ÁÁgéént {agent} - yóóuur péérfóórmááncéé réécééntly háás béééén uunsáátiisfááctóóry.\nÁÁs suuch wéé háávéé béééén fóórcééd tóó rééviiééw yóóuur cááséé, áánd háávéé dééciidééd tóó déécrééááséé yóóuur UUpliink ráátiing.\n\nYóóuur ráátiing iis nóów {rating}.Wéé hóópéé thiis iis suuffiiciiéént puuniishméént tóó máákéé óóuur póóiint clééáár.\nUUpliink Cóórpóóráátiióón wiill nóót tóólééráátéé fááiiluuréé.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "agent": "string",
+        "rating": "string"
+      }
+    },
+    "mail.neuromancer.subject": {
+      "format": "plain",
+      "text": "⟦Nééuuróómááncéér ráátiing cháángéé⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.neuromancer.up": {
+      "format": "icu-mf1",
+      "text": "⟦ÁÁgéént {agent} - yóóuur Nééuuróómááncéér ráátiing ááppééáárs tóó háávéé cháángééd.\n\nYóóuur ráátiing iis nóów {rating}.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "agent": "string",
+        "rating": "string"
+      }
+    },
+    "mail.neuromancer.down": {
+      "format": "icu-mf1",
+      "text": "⟦IIt ááppééáárs yóóuur nééuuróómááncéér ráátiing háás cháángééd, iin viiééw óóf yóóuur réécéént ááctiióóns.\n\nYóóuur nééw ráátiing iis {rating}.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "rating": "string"
+      }
+    },
+    "mail.skilled.from": {
+      "format": "plain",
+      "text": "⟦UUpliink Cóórpóóráátiióón⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.skilled.subject": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón fóór Skiillééd ÁÁgéénts⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.skilled.body": {
+      "format": "plain",
+      "text": "⟦Fiirstly áállóów uus tóó cóóngráátuuláátéé yóóuu óón yóóuur réécéént suuccéésséés.  Wéé háávéé béééén fóóllóówiing yóóuur cááréééér wiith iintééréést.  ÁÁs áán uup-áánd-cóómiing ÁÁgéént, yóóuu wiill fiind áá nuumbéér óóf nééw óóppóórtuuniitiiéés ááréé nóów áávááiiláábléé tóó yóóuu.  ÁÁt thiis póóiint wéé féééél wéé shóóuuld giivéé yóóuu áán iimpóórtáánt piiéécéé óóf iinfóórmáátiióón.\n\nNóów tháát théé stáákéés ááréé hiighéér, yóóuu wiill céértááiinly béégiin tóó ééncóóuuntéér cóómpuutéér systééms tháát ááréé móóréé séécuuréé tháán bééfóóréé.  Thééséé systééms cáán béé diiffiicuult tóó ááttááck.\n\nMóóst óóf óóuur ÁÁgéénts nóów uuséé théé HUUD-Cóónnééctiióón-ÁÁnáályséér tóó géét ááróóuund thééséé systééms.  Thiis iitéém óóf sóóftwááréé wáás déésiignééd by UUpliink Cóórpóóráátiióón spééciifiicáálly fóór bypáássiing séécuuriity systééms, áánd cáán béé puurcháásééd fróóm UUpliink IIntéérnáál Séérviicéés.  IIt iis déésiignééd tóó béé uusééd iin cóónjuunctiióón wiith Séécuuriity-Bypáásséérs, áálsóó áávááiiláábléé fróóm tháát siitéé.\n\nUUpliink Cóórpóóráátiióón wiishéés yóóuu luuck.⟧",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
     }
   }
 }

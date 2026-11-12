@@ -44,12 +44,12 @@ def fixtures(root, base):
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.112.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.113.0"
         write_json(directory / "manifest.json", pack)
     for name, feature in [("feature", "desktop-compose-v1"), ("target", None)]:
         directory = root / ("composer-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.112.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.113.0"}
         if feature:
             pack["requires"] += [feature, "messageformat-v1"]
         signatures = {"start": [], "activate": ["string"], "prefill": ["string", "string", "string"],

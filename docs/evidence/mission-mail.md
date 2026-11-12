@@ -188,3 +188,52 @@ adds the fourteenth provider; body 6/catalogs and source inventory are unchanged
 Focused checks cover default acceptance/order, UTF-8 capture, custom metadata
 and invalid/provider/cancellation failures. Exact results belong to PROGRESS.md;
 candidate success is not mission execution or native runtime parity.
+
+## T10b2b routing and result candidates
+
+Fresh read-only Rating::ChangeUplinkScore/ChangeNeuromancerScore and
+MissionCompleted/MissionNotCompleted recovery confirms response order, the
+exact-Skilled/analyser information gate and zero-change Neuromancer recomputation.
+The full table at 0x0818fb60 has thresholds -1024, -512, -128, -32, -16, 0, 32,
+64, 256, 1024 and 2048. Native label catalog IDs retain the existing status-pane
+mapping. No floating-point or RNG primitive is required for this single-file path.
+
+[MailRule](../../src/game/mail_rule.h) now activates world.mail. Its default
+routes PLAYER/handle aliases and the persistent internal contact independently
+of active missions. A recipient candidate scans ordered current missions and
+delegates file/body acceptance to the independently selected file provider.
+Successful removal preserves the shifted-index skip. Missing/encrypted files
+retain the mission and produce the native incomplete response. A custom rejected
+result uses explicitly authored feedback. Unknown-recipient bounce preserves the
+raw body and does not evaluate missions.
+
+Full, half and other payment-status branches preserve zero-value logging and
+signed truncation. Lua owns score/rank/credit results and response order. Employer
+and rank arguments remain producer-authorized text references, resolved at display
+time; raw sender identity is separate from the From caption. All 22 catalog IDs,
+their native use sites and authored exceptions are in
+[the provenance record](../../packs/org.hackerelite.base/provenance/world-mail.json).
+Overdraft-generating negative payments, ALL and other mission families are
+explicitly unsupported; no fine/plot/news/trace success is invented.
+
+The existing security owner already carries the shared world-update cursor and
+selected idle gate. This slice adds no mail timer. T10b3 must run recipient heads
+after computer updates under that same prepared gate and publish the combined
+world result once. Current candidate input does not prove live session/queue
+lifetime. It contains explicit payment status and targetable facts; these are
+not inferred from a display caption or file origin.
+
+Candidate checks cover exact default mail, routing, signed amounts, all positive
+Uplink thresholds, Neuromancer initialization/recomputation, native scan order,
+deferred translations, selected file replacement and custom mailbox/rewards/text.
+Provider, formatter, capacity and overflow failures return no partial result.
+The first formatted-message check caught lookup before typed arguments existed;
+complete recipes now validate after staging. Unsupported results discard earlier
+effects without retiring a healthy owner. These are authored C++/Lua checks, not
+retail execution or saved dispatch acceptance.
+
+Base/runtime v113 adds the fifteenth provider and world-mail-v1. Catalog wording
+is transcribed from the recovered functions; pseudo text and the training example
+are authored. Body 6 and installed game behavior remain unchanged until the queue/
+state/publication and C++ Send slices. Raw sender, scores, payment/targetable facts,
+claims, text recipes and the shared cursor require explicit save conversion.

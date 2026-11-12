@@ -51,6 +51,28 @@ are protocol values, not captions. The [API](docs/CONTENT_PACKS.md#file-mission-
 defines default and custom behavior and the remaining claim-capture/persistence
 work. Base/runtime v112 adds this fourteenth provider; body 6 is unchanged.
 
+T10b2b adds [MailRule](src/game/mail_rule.h) and selected world.mail under
+base/runtime v113. It produces canonical mailbox IDs, initial scores and
+payment/rating/log/narrative candidates around the selected file evaluator.
+The owned input includes native payment status and targetable-link facts; C++
+does not infer them from display text. Unsupported branches discard the whole
+candidate, including earlier staged effects. Errors retire the owner without
+publishing or selecting a default provider.
+
+MailResponse retains its raw sender independently of its displayed From field.
+MailText retains typed arguments and one level of producer-authorized references
+for employer/rank text. C++ resolves these when presenting a candidate. They are
+not yet fields in SessionMessage or the body-6 codec. The next storage slice
+must persist these values and claim/score/payment facts before enabling dispatch.
+
+Reuse SessionSecurity's existing shared next-update cursor and selected world
+gate. Native computers update before people. New recipient processing must join
+that prepared world update; adding an independent mail timer would duplicate its
+policy. Retain one head-message attempt per recipient in the deterministic
+dispatcher and Lua's live-list scan/removal order within that attempt. T10b3
+must bind the candidate to current session/queue identities and publish all of
+its effects once. C++ continues to own Send closure and success/new-mail cues.
+
 ## Current C++ and Lua boundary
 
 Lua owns game initialization/data, simulation rules, gameplay timing and
@@ -66,7 +88,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.112.0/runtime v112. All fourteen declared behaviors are game rules/data. Desktop
+base 0.113.0/runtime v113. All fifteen declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -394,7 +416,7 @@ graphemes. Neither decision introduces a Lua presentation host.
 Recreation preserves game counters but resets caption/width as native does.
 T9c adds checked bank publication below; mail attachments remain T10.
 Seven file-copier.ui catalog entries add no VM host or saved state. Base/runtime
-v112, fourteen providers and body 6 remain current; this does not satisfy L3.
+v113, fifteen providers and body 6 remain current; this does not satisfy L3.
 
 T9c1 extends [SessionFileTarget](src/game/session_file_target.h) to gateway slots
 and remote banks, with one commit path and a read-only proposed bank for view

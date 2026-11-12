@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "messageformat-v1",
+    "behaviors-v1",
+    "world-mail-v1"
+  ],
+  "id": "org.example.mail",
+  "version": "1.0.0",
+  "title": "Training mail rules",
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json"
+  },
+  "dependencies": {
+    "org.hackerelite.base": "0.113.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "mail": {
+      "script": "scripts/world_mail.lua",
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "route": {
+          "function": "route",
+          "arguments": [
+            "string",
+            "string"
+          ],
+          "result": "string"
+        },
+        "process": {
+          "function": "process",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 32768
+      }
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:world.mail": "mail"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Authored mailbox/reward example; docs/evidence/mission-mail.md identifies the native default."
+  }
+}

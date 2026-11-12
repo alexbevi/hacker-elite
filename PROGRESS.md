@@ -13300,3 +13300,59 @@ T10b2a is complete locally. Next is **T10b2b: selected mailbox routing, cadence
 and payment/score/log/narrative candidates**, followed by saved dispatch and C++
 Send. T10b overall, T9c's tutorial observation, chapters 2/3, T5b's missing-row
 and physical/listening acceptance, L3/L4/M14 and both full plans remain open.
+
+## T10b2b selected mail routing and result candidates, 2026-11-12
+
+Added [MailRule](src/game/mail_rule.h) and selected world.mail. Lua owns exact
+mailbox routing, score initialization, the live-list mission scan and payment/
+rating/log/narrative candidates around the selected file evaluator. It preserves
+zero-credit logs, signed half-payment truncation, completion-before-promotion
+mail and the exact-Skilled information gate. Raw sender is separate from the
+From caption; employer/rank references resolve at display time. Twenty-two
+catalog keys and provenance map native wording and authored exceptions.
+
+There is no second timer: the existing security owner already carries the shared
+world-update gate. T10b3 must run recipient heads after computers under that
+same cursor. Current input includes explicit payment/targetable facts; no caption
+or file-origin guess supplies them. Unsupported branches discard earlier staged
+effects; provider/formatter/limit failures return no partial result and no default
+fallback. Overdraft fine generation, ALL and other mission families stay explicit
+gaps. The first check exposed formatted lookup before its arguments existed;
+reply recipes now validate after all typed values/references are staged.
+
+Base 0.113.0/runtime v113 adds world-mail-v1 and the fifteenth game provider.
+Seventy-three existing fixture/example files only advance their exact base pin.
+Body 6, Lua/numeric patches and toolchain/dependency pins stay unchanged. The
+training replacement changes mailboxes, payment, scores and response text through
+the same public API. The installed-content job is configured for it; remote jobs
+were not run.
+
+- Full Dev and targeted ASAN builds pass with the pinned CMake 3.28.4 wrapper.
+  Focused Dev CTest uses `--preset dev --parallel 2 --output-on-failure -R
+  '^world-mail-contract$|^world-security-contract$|^file-mission-contract$|^file-copier-contract$|^behavior-selection$|^gameplay-pack-(contract|probe)$|^script-(program-contract|probe)$|^base-catalog-(contract|probe)$|^session-(opening|storage|record)-(contract|probe)$|^tutorial-(progression|replay)-contract$'`:
+  **19/19 pass in 139.02 seconds**. The new contract passes Dev in 4.67 seconds
+  and ASAN/UBSAN in 11.94 seconds with leak detection disabled. Defaults and custom
+  changes, score tables, removal order, deferred translations, nested file-provider
+  dispatch, capacities, overflow and failed-candidate preservation are checked.
+- Installed through `cmake --install build/dev` to out/dev. The documented
+  world_mail.py command passes against installed base/example/ICU, and the
+  installed asset-free `--smoke-test` exits zero with dummy video/audio and
+  software rendering. The fifteen-provider installed selection digest is
+  cf714f5abd74492a394e1c7ca4725e606086bad12cdb0769ed4fcd24f42ccfcc.
+- Frozen v111 generation-12 inspection is identical; four profile files retain
+  their hashes and mtimes. Source HEAD/status/all 153 guarded hashes and both
+  retail layouts' 16 archive sizes/hashes remain unchanged. New C++/Python
+  formatting, Python lint, documentation links, catalog provenance, CI syntax and
+  the complete staged diff are checked.
+
+These are Intel macOS candidate/compatibility checks with synthetic inputs.
+No original native execution, physical input, listening, raster comparison,
+actual Linux/Windows execution or hosted CI is claimed. No queue, score, sender,
+claim or text-recipe save fields are written; live publication and Send remain
+unimplemented. This does not satisfy L3 or independently prove duplicate/save-
+retry safety in the running game.
+
+T10b2b is complete locally. Next is **T10b3: saved queues/facts/text and checked
+publication under the shared world gate**, followed by C++ Send and the complete
+chapter-two path. T10b/T11/T12/T13, T9c's tutorial observation, T5b's missing-row
+and physical/listening acceptance, L3/L4/M14 and both full plans remain open.

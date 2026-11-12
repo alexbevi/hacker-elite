@@ -1271,3 +1271,14 @@ No source implementation or retail bytes are imported. The captured claim value
 keeps raw composed text separate from mission identity; composer/save integration
 remains pending. Base/runtime v112 adds file-mission-v1; existing examples/fixtures
 pin the new base. Catalogs, body 6 and the guarded source inventory are unchanged.
+
+### T10b2b mail routing and result candidates, 2026-11-12
+
+MailRule, Lua defaults, text-reference recipes and the training replacement are
+authored from [fresh native rating/mail recovery](evidence/mission-mail.md#t10b2b-routing-and-result-candidates).
+No source-checkout implementation or retail assets are imported. Twenty-two
+catalog keys preserve recovered wording with the sender-formatter and custom-
+rejection exceptions identified in world-mail.json. The existing shared world
+gate is retained. Base/runtime v113 adds world-mail-v1; old example/fixture edits
+only update exact base pins. Original source inventory and body 6 stay unchanged;
+queued delivery, saved facts/recipes and C++ Send remain pending.

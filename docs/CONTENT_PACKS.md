@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.112.0/runtime v112 declares fourteen game rules/data providers. All mixed/UI
+Base 0.113.0/runtime v113 declares fifteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -80,6 +80,116 @@ migration with the implemented API. Preserve the zero-payment bank log and
 completion-before-promotion mail order. Validate compound effects before one
 publication, including duplicate sends, provider errors and save retry. Tutorial
 narration alone cannot prove success or satisfy recurring-rule acceptance.
+
+## Mail routing and result candidates
+
+T10b2b adds `org.hackerelite.base:world.mail` under `world-mail-v1`,
+`behaviors-v1` and null `state_schema`. Base/runtime v113 has fifteen providers.
+The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
+independently selected missions.file-copy query through ContentSet::activate.
+Replacing file acceptance therefore changes the result seen by world.mail.
+There is no default fallback after either provider fails.
+
+The exports are exactly:
+
+```text
+initialize(uplink, neuromancer, credit: integer) -> nil
+route(recipient, agent: string) -> string
+process(event: string) -> string
+```
+
+Initialize emits one ratings candidate, using the current displayed ranks to
+initialize missing scores. It does not write or migrate a save. The default uses
+the recovered 17 Uplink/11 Neuromancer thresholds. The host accepts int32 scores
+and ranks/credit 0..65535; unsupported default rank indexes fail explicitly.
+
+Route has no hosts. It returns an empty string for unknown recipients, PLAYER
+for the player's inbox, or a canonical person-mailbox ID. These IDs are bounded
+UTF-8 values up to 127 bytes, independent of translations and active missions.
+The default supports PLAYER, the exact current player-handle alias and
+internal@Uplink.net. No parsing, case folding or trimming occurs. The mailbox
+survives removal of its last mission. Other native people and plot contacts
+remain outside the initialized world subset; replacements can add known IDs.
+
+Process receives recipient or bounce and a copied/bounded C++ snapshot:
+
+- Agent identity, date, current balance/ratings, current message/log counts.
+- Sender, canonical mailbox, raw To/Subject/body, owned Data and captured claims.
+- Ordered missions, explicit payment status and targetable links. Each targetable
+  link must belong to that mission. IDs/claims are unique and nonzero; a stale
+  claim whose mission is absent does not create work.
+
+Only process may use its input/effect hosts. Initialize may only call ratings;
+route has no host capability. Module-loading calls are forbidden. No filesystem,
+UI, clock or RNG host is exposed. Existing world.security owns the shared
+world-update gate. Integration must use its accepted cursor and preserve
+computer-before-person order, not add a second mail timer. The dispatcher supplies
+one queued head per recipient per eligible update. The default process rule
+scans current missions by index; completing one removes its candidate entry and
+the loop still advances, preserving the native shifted-index skip.
+
+| Host | Contract |
+| --- | --- |
+| agent(), sender(), mailbox(), body() -> string | Raw copied identity/body fields, with no translation. |
+| analysis() -> boolean | Actual connection-analyser ownership fact. |
+| balance(), mission_count() -> integer | Current candidate balance and remaining mission count. |
+| mission(index: integer, field: string) -> integer | Zero-based remaining index; field type, difficulty, payment or payment_status. |
+| contact(index: integer) -> string | Current mission's protocol contact. |
+| has_claim(index: integer) -> boolean | Whether the submission carries that stable mission ID. |
+| file_result(index: integer) -> string | Requires a captured claim; invoke the selected file evaluator with actual Data/body. No C++ acceptance fallback. |
+| encryption() -> integer | Requires an attachment; return its actual level for failure narrative. |
+| rating(field: string) -> integer | Current candidate uplink_score, neuromancer_score, uplink, neuromancer or credit. |
+| ratings(uplink_score, neuromancer_score, uplink, neuromancer, credit: integer) -> nil | Set checked candidate values. Exactly once during initialize; available during process for ordered awards. |
+| pay(delta: integer, description_key: string) -> nil | Checked int32 addition and one owned log description, including delta zero. The description resolves through this selected provider. |
+| reply(sender, from_key, subject_key, body_key: string) -> nil | Append a player-directed response recipe with a raw sender and three text references. No live message ID, date stamp or delivery occurs. |
+| text(slot, name, value: string) -> nil | Add a literal string argument to the last reply. Slots are from, subject or body. |
+| integer(slot, name: string, value: integer) -> nil | Add an integer argument to the last reply. |
+| reference(slot, name, key: string) -> nil | Add a plain catalog reference under this selected provider's authority. |
+| employer(index: integer, slot, name: string) -> nil | Copy the mission's existing producer-authorized employer reference. Do not resolve English into an argument. |
+| hide_links(index: integer) -> nil | Request hiding only that mission's supplied targetable links, deduplicated. |
+| complete(index: integer) -> nil | Record that mission ID and remove it from the candidate's remaining-index view. |
+
+Raw fields reject NUL/invalid UTF-8 and preserve the draft/file bounds. Collections
+are bounded to 256. Current count plus new response/log count must fit that same
+limit; there is no eviction. A reply field has at most 32 unique arguments and
+references combined. Field/name/namespace/signature errors reject the candidate.
+Formatted reply keys are resolved after all typed arguments/references are staged.
+`formatMailText` resolves the one-level references at the requested display locale,
+then formats the parent under its producer authority. Raw sender remains separate
+so a translated From caption cannot become a routing address.
+
+The default single-file result keeps full/half/already-paid payment semantics,
+signed half-payment truncation, the zero-credit bank log, Uplink score/rank/credit
+updates and type-1 zero Neuromancer change/recomputation. Completion mail precedes
+rank mail. Entering exactly Skilled can add analyser information before the
+promotion mail. Employer/rank values remain catalog references. The native
+targetable flag controls requested link hiding. No RNG is used by this supported
+single-file path. Negative payments that would require the unsupported overdraft
+fine branch, matching other mission families and ALL return unsupported.
+
+Processed returns an owned MailEvaluation, including balance/ratings, completed
+IDs, hidden links, log descriptions and ordered responses. Unsupported returns
+no candidate and discards even earlier staged effects; the instance stays usable.
+Wrong results, invalid host operations, bounds, provider errors, limits or
+cancellation discard everything and retire the owner. Bad caller inputs reject
+before invocation and preserve a healthy instance. Repeated preparation against
+the same unchanged input is possible; it is not a publication or reward.
+
+The base owns 22 mail.* catalog IDs. The custom-rejected response and raw-sender
+formatter are authored additions; other text is mapped in
+[provenance](../packs/org.hackerelite.base/provenance/world-mail.json).
+[The training example](../examples/packs/org.example.mail/README.md) changes
+mailboxes, payments, scores and narrative through the same API. These changes
+are deliberately different from native defaults and require no C++ UI changes.
+
+Body 6 still has no queued submissions, scores/payment facts, raw response sender
+or deferred reference recipes. T10b3 must version and preserve them, the existing
+shared update cursor and claim snapshots, and bind publication to live session/
+queue identities. T10b4 must capture all relevant claims at composition/submission,
+including manually written matching bodies, and retain older captured text after
+locale changes. Duplicate/stale dispatch and save retry are live-publication
+contracts, not proven by these candidate checks. Send remains unavailable. No
+recurring-rule/save/restart acceptance or full mission gameplay is claimed.
 
 ## File-mission acceptance
 
@@ -290,7 +400,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v4 under current base 0.112.0/runtime v112, with null state_schema.
+world-security-v4 under current base 0.113.0/runtime v113, with null state_schema.
 T9a2a adds the read-only file-target permission export to this existing provider.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
 through ContentSet::activate. T8b2b adds session ownership, prepared publication
@@ -387,7 +497,7 @@ target dispatch and the localized denial dialog. No Lua UI host is introduced.
 T9a2b connects this query to the C++ file-server page and checked target handoff.
 
 Base 0.110.0/runtime v110 retire world-security-v3. Replacements must declare the
-new feature and all five exports. Current examples pin base 0.112.0. The File
+new feature and all five exports. Current examples pin base 0.113.0. The File
 Copier and file-mission additions leave the security API unchanged. The v110 checkpoint had
 twelve providers. Security state_schema stays null. Body 6 and saved fields
 do not change; older

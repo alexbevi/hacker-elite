@@ -4082,6 +4082,151 @@
       "format": "plain",
       "text": "Close the FileCopier (and stop downloading)",
       "context": "Tooltip for stopping and closing the transfer task."
+    },
+    "mail.sender": {
+      "format": "icu-mf1",
+      "text": "{sender}",
+      "context": "Protocol sender inserted literally; identity is retained separately from this display field.",
+      "arguments": {
+        "sender": "string"
+      }
+    },
+    "mail.returned.subject": {
+      "format": "plain",
+      "text": "Failed to deliver this email - unknown recipient",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.returned.body": {
+      "format": "icu-mf1",
+      "text": "{body}",
+      "context": "Copy the submitted raw body in a delivery failure.",
+      "arguments": {
+        "body": "string"
+      }
+    },
+    "mail.completed.subject": {
+      "format": "plain",
+      "text": "Mission completed",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.completed.full": {
+      "format": "icu-mf1",
+      "text": "Congratulations on your success.\nFunds transfered : {payment,number,::precision-integer group-off}c\n\nThankyou for working for {employer}.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "employer": "string",
+        "payment": "integer"
+      }
+    },
+    "mail.completed.half": {
+      "format": "icu-mf1",
+      "text": "Congratulations on your success.\nOther half of the funds transfered : {payment,number,::precision-integer group-off}c\n\nThankyou for working for {employer}.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "employer": "string",
+        "payment": "integer"
+      }
+    },
+    "mail.completed.paid": {
+      "format": "icu-mf1",
+      "text": "Congratulations on your success.\n\nThankyou for working for {employer}.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "employer": "string"
+      }
+    },
+    "mail.payment.description": {
+      "format": "plain",
+      "text": "Anonymous benefactor",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.incomplete.subject": {
+      "format": "plain",
+      "text": "Mission NOT completed",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.incomplete.missing": {
+      "format": "plain",
+      "text": "You don't appear to have attached the file.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.incomplete.encrypted": {
+      "format": "icu-mf1",
+      "text": "Your mission is not yet complete.\nThe data you sent us is encrypted with level {level,number,::precision-integer group-off} encryption, which we are unable to break.\n\nPlease break the encryption on the file and send it too us again.\nYou will not be paid until this has been accomplished.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "level": "integer"
+      }
+    },
+    "mail.incomplete.rejected": {
+      "format": "plain",
+      "text": "The submitted data does not meet this mission's requirements.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+      "context": "Authored response for a custom file evaluator returning rejected; not a native branch."
+    },
+    "mail.uplink.subject": {
+      "format": "plain",
+      "text": "Congratulations",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.uplink.warning": {
+      "format": "plain",
+      "text": "Uplink WARNING",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.uplink.up": {
+      "format": "icu-mf1",
+      "text": "Congratulations Agent {agent} - you have reached the next Uplink Rating.\n\nYour rating is now {rating}.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "agent": "string",
+        "rating": "string"
+      }
+    },
+    "mail.uplink.down": {
+      "format": "icu-mf1",
+      "text": "This is a warning Agent {agent} - your performance recently has been unsatisfactory.\nAs such we have been forced to review your case, and have decided to decrease your Uplink rating.\n\nYour rating is now {rating}.We hope this is sufficient punishment to make our point clear.\nUplink Corporation will not tolerate failure.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "agent": "string",
+        "rating": "string"
+      }
+    },
+    "mail.neuromancer.subject": {
+      "format": "plain",
+      "text": "Neuromancer rating change",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.neuromancer.up": {
+      "format": "icu-mf1",
+      "text": "Agent {agent} - your Neuromancer rating appears to have changed.\n\nYour rating is now {rating}.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "agent": "string",
+        "rating": "string"
+      }
+    },
+    "mail.neuromancer.down": {
+      "format": "icu-mf1",
+      "text": "It appears your neuromancer rating has changed, in view of your recent actions.\n\nYour new rating is {rating}.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md",
+      "arguments": {
+        "rating": "string"
+      }
+    },
+    "mail.skilled.from": {
+      "format": "plain",
+      "text": "Uplink Corporation",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.skilled.subject": {
+      "format": "plain",
+      "text": "Information for Skilled Agents",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.skilled.body": {
+      "format": "plain",
+      "text": "Firstly allow us to congratulate you on your recent successes.  We have been following your career with interest.  As an up-and-coming Agent, you will find a number of new opportunities are now available to you.  At this point we feel we should give you an important piece of information.\n\nNow that the stakes are higher, you will certainly begin to encounter computer systems that are more secure than before.  These systems can be difficult to attack.\n\nMost of our Agents now use the HUD-Connection-Analyser to get around these systems.  This item of software was designed by Uplink Corporation specifically for bypassing security systems, and can be purchased from Uplink Internal Services.  It is designed to be used in conjunction with Security-Bypassers, also available from that site.\n\nUplink Corporation wishes you luck.",
+      "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
     }
   }
 }

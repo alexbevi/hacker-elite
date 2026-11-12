@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check deferred mail candidates using synthetic state and selected content."""
+
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from gameplay_pack_fixture import gameplay_pack
+
+
+def fixtures(root, base):
+    manifest = json.loads((base / "manifest.json").read_text())
+    declaration = manifest["behaviors"]["world.mail"]
+    source = (base / declaration["script"]).read_text()
+    prefix = "org.hackerelite.base:mail."
+    failures = {
+        "error": 'host.pay(500,"'
+        + prefix
+        + 'payment.description");host.complete(0);error("mail-private-marker")',
+        "missing-argument": 'host.reply("sender","'
+        + prefix
+        + 'sender","'
+        + prefix
+        + 'completed.subject","'
+        + prefix
+        + 'completed.full");return "processed"',
+        "foreign-key": 'host.reply("sender","org.foreign.catalog:from","'
+        + prefix
+        + 'completed.subject","'
+        + prefix
+        + 'skilled.body");return "processed"',
+        "bad-rank": "host.ratings(2,0,-1,5,10)",
+        "bad-completion": "host.complete(999)",
+        "argument-order": 'host.integer("body","payment",0)',
+        "budget": "while true do end",
+        "signature": "",
+        "feature": "",
+        "schema": "",
+        "module": "",
+        "route-host": "",
+        "route-value": "",
+    }
+    for name, body in failures.items():
+        folder = root / name
+        selected = gameplay_pack(folder)
+        selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        if name != "feature":
+            selected["requires"].append("world-mail-v1")
+        contract = copy.deepcopy(declaration)
+        contract["script"] = "scripts/flow.lua"
+        if name == "signature":
+            contract["exports"]["initialize"]["arguments"] = ["integer"]
+        if name == "schema":
+            contract["state_schema"] = 1
+        selected["behaviors"] = {"mail": contract}
+        selected["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
+        write_json(folder / "manifest.json", selected)
+        code = source
+        if body:
+            code = code.replace(
+                "  process = function(event)\n",
+                "  process = function(event)\n    do " + body + " end\n",
+                1,
+            )
+        if name == "route-host":
+            code = code.replace(
+                "  route = function(recipient, agent)\n",
+                "  route = function(recipient, agent)\n    host.complete(0)\n",
+                1,
+            )
+        if name == "route-value":
+            code = code.replace(
+                "  route = function(recipient, agent)\n",
+                '  route = function(recipient, agent)\n    do return string.rep("x",128) end\n',
+                1,
+            )
+        if name == "module":
+            code = "host.agent();" + code
+        (folder / "scripts/flow.lua").write_text(code)
+    selected, _ = translation_fixture(
+        root / "translation",
+        namespace="org.hackerelite.base",
+        locale="en",
+        messages={
+            "session.owner.uplink": message("Entreprise é"),
+            "desktop.status.rating.uplink.beginner": message("Débutant"),
+        },
+        replaces=["session.owner.uplink", "desktop.status.rating.uplink.beginner"],
+    )
+    selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    write_json(root / "translation/manifest.json", selected)
+    folder = root / "file-rejected"
+    selected = gameplay_pack(folder)
+    selected["requires"].append("file-mission-v1")
+    selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    contract = copy.deepcopy(manifest["behaviors"]["missions.file-copy"])
+    contract["script"] = "scripts/flow.lua"
+    selected["behaviors"] = {"file": contract}
+    selected["replacements"] = {"org.hackerelite.base:missions.file-copy": "file"}
+    write_json(folder / "manifest.json", selected)
+    (folder / "scripts/flow.lua").write_text(
+        'return {evaluate=function(...) return "rejected" end}'
+    )
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    example = (
+        Path(sys.argv[sys.argv.index("--example") + 1]).resolve()
+        if "--example" in sys.argv
+        else Path(__file__).resolve().parent.parent / "examples/packs/org.example.mail"
+    )
+    with tempfile.TemporaryDirectory(
+        prefix="hacker élite mail candidates "
+    ) as directory:
+        root = Path(directory)
+        fixtures(root, base)
+        result = subprocess.run(
+            [str(binary), str(data), str(base), str(root), str(example)],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=150,
+            check=False,
+        )
+        assert "mail-private-marker" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if result.returncode:
+            raise RuntimeError(result.stderr)
