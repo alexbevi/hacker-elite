@@ -8242,3 +8242,12 @@ not complete the mission inline. The later zero-payment/log/promotion/mail resul
 and fresh Tutorial after restore are checked separately. This adds no production
 API, pack or save change and does not establish native execution/raster/audio or
 the remaining physical/platform and chapter-three gates.
+
+T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
+BBSScreenInterface reads CompanyUplink's available list, separately from assigned
+player missions. Native startup can populate it before the tutorial; view entry
+does not generate jobs. Creation date/order, public details, minimum viewing rank
+and automatic-accept rank require standalone offer state that body 7 lacks.
+Selected Lua must own offer data/eligibility around a C++ saved bank; the C++ page
+follows that prerequisite. No board implementation, catalog, API or format is
+added by the recovery, and T12a1 remains incomplete.

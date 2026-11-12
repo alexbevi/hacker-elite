@@ -804,6 +804,19 @@ normal launch routing and mission pane are explicit in
 Catalog-only additions preserve base 0.97.0/runtime v97, all eight providers,
 script/binding bytes, gameplay identity and existing save formats.
 
+## Mission board
+
+T12a1a's [mission-board recovery](docs/evidence/mission-board.md) identifies a
+company-owned available list separate from assigned SessionState::missions.
+The body-7 model has no such bank. Add selected Lua offer data/eligibility around
+a C++ owned, saved bank before presenting it. Missing older state is distinct
+from a selected provider explicitly declaring a known-empty current-world bank;
+native startup generation is not reproduced by that deliberate subset.
+Preserve stable mission identity through future acceptance and reserve saved
+claim IDs. C++ owns the board view and navigation; Accept/Contact and recurring
+generation remain separate gameplay work. This is a required design boundary,
+not an implemented schema/API or permission to create a Lua UI behavior.
+
 ## Tutorial button hints
 
 T11a's [chapter-two boundary](docs/evidence/tutorial-chapter-two.md) maps the

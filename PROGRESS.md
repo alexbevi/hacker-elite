@@ -160,7 +160,9 @@ progression/menu/reveal/hints under v5/base/runtime v117. T11d now verifies the
 whole default/pseudo/custom-market hack through actual controls and the selected
 clock, with committed-file observation, independent deferred mission effects and
 fresh Tutorial after restore. T9c/T11 are complete locally. Next is T12a's
-Internal Services tour pages, starting with the mission list.
+Internal Services tour pages. T12a1a recovers the mission board and identifies
+missing company offer state; next is T12a1b's selected offer data/saved bank,
+then T12a1c's C++ page and menu route.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13995,3 +13997,47 @@ Internal Services mission-list page**, then Help and gateway catalogue pages as
 independent slices before chapter-three progression. T12/T13, T5b's missing CPU
 row/physical/listening report, native raster/audio, other-platform/hosted results,
 L3/L4/M14 and both full plans remain open. The custom price test does not close L3.
+
+## T12a1a mission-board recovery, 2026-11-12
+
+Fresh Ghidra recovery establishes the Internal Services mission board before
+adding its missing data model. BBSScreenInterface reads CompanyUplink's available
+mission list, not the player's assigned missions. Body 7 and the selected session
+initializer currently expose assigned missions only. Reusing that collection
+would put the assigned test mission on a board where it does not belong.
+
+The [evidence](docs/evidence/mission-board.md) records exact program identity,
+functions/addresses, entry/exit, rows/details/scrolling, selection/reveal, rank
+gates, offer ordering/persistence and Accept/Contact branches. Person/Rating and
+mission setters distinguish minimum viewing rank from automatic acceptance.
+Scaling disassembly proves Y scaling with truncation; at 1024×768 the board has
+26 slots, width 620 and a separate native scrollbar window size 12.
+
+Company construction starts empty, but native NewGame runs world generation and
+probabilistic starting-mission generators during date warmup. The view itself
+generates nothing. Missing standalone state therefore proves neither an empty
+native board nor permission to add fabricated offers. A supported explicitly empty
+default remains a deliberate current-world subset, with full native startup
+generation outside this tutorial page slice.
+
+T12a1b now owns bounded available-offer state, stable IDs including saved claim
+references, selected Lua data/visibility and checked persistence/missing-state
+preparation. T12a1c owns the C++ page and authenticated menu/return path. Exact
+new API/schema/catalog IDs are left to their implementation; no UI Lua hosts or
+fake Accept/Contact success are allowed. Both acceptance gates remain open.
+
+- Exact-project/program metadata, Program Information/hash, qualified-function
+  decompilation, vtable reads and scaling disassembly match the reference. The
+  saved analysis revision remains unchanged. Manager's known basename/exact-path
+  doctor mismatch remains; exact MCP reads succeed.
+- Current session state/codec/initializer and Desktop menu source confirm the
+  missing bank and unavailable route. The read-only source checkout has no BBS
+  implementation to import. No original source or retail data changes.
+- Documentation links, provenance/source guards and full/staged diff whitespace
+  checks pass. This recovery changes no production code, pack API, catalog,
+  runtime v117, fifteen-provider selection or body 7; no dummy runtime tests run.
+
+T12a1a is complete. Next is **T12a1b: selected offer data and saved mission bank**,
+then the actual page. T12a1/T12/T13, T5b's missing-row/physical/listening gates,
+L3/L4/M14 and both full plans remain open. No native runtime or board UI parity
+is claimed by this static recovery.

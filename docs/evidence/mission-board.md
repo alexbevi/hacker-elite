@@ -1,0 +1,114 @@
+# Internal Services mission board
+
+T12a1a, 2026-11-12. Read-only recovery establishes the board's data source and
+view contract before adding the missing standalone offer bank. No page, rule,
+catalog or save format is implemented by this checkpoint.
+
+## Native reference
+
+The responding project is `/Users/alex/Uplink.gpr`, program
+`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base `0x08048000`, 6,710 functions.
+Program Information and the freshly hashed original ELF agree on SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Reads retain saved revision `1792877132011:770c9b27:3`, unsaved false. No native
+annotations, bytes or runtime state change. Manager's known basename/exact-path
+doctor mismatch does not affect exact-program MCP reads.
+
+| Function | Address | Recovered contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateUplinkInternalServicesSystem | 0x0815f5e0 | Main-menu Mission list selects computer page 4. Its BBSScreen returns to page 1 and contacts through page 5. |
+| BBSScreenInterface::Create / Remove / ScreenID | 0x0808b000 / 0x0808af00 / 0x0808ac60 | Register/remove the board's owned controls; interface type is 4. Entry resets offset to zero and selection to -1. |
+| CompanyUplink::GetMission | 0x08103340 | Read the company's available-mission list, not the player's assigned missions. Invalid index returns null. |
+| CompanyUplink::CreateMission | 0x08103920 | Supply current date for an uninitialized creation date. Insert newest first using strict Date::After; equal dates retain insertion order. |
+| CompanyUplink::Save / Load | 0x08103540 / 0x081035c0 | Persist the company's available list separately from its software, hardware and news lists. |
+| BBSScreenInterface::DrawBBSButton / ClickBBSButton | 0x0808bbc0 / 0x0808c060 | Read live offer at offset+row. Show date/description or encrypted/unknown captions according to minimum Uplink rank. Selection reveals public details over 2000 ms, or the insufficient-rating message. |
+| BBSScreenInterface::AcceptClick / ContactClick | 0x0808b7f0 / 0x0808b580 | Separate eligibility/contact branches described below. Both return without effects when no offer is selected. |
+| BBSScreenInterface::ExitClick / ScrollChange / Update | 0x0808b4c0 / 0x0808b420 / 0x0808ada0 | Return to the saved next page on the same computer; offset scrolls live rows; list-size changes update the scrollbar. Row dirtying uses strict wall-clock previousupdate<now, then stores now+1. |
+| BBSScreenInterface::NumItemsOnScreen | 0x0808ad60 | Truncate `(screenHeight-245)/20` for the supported positive height. |
+
+The view always registers its row slots, even with no offers. Date and Subject
+headers are at (20,30,100,15) and (125,30,W-88,15). Rows are (20,50+20*i,W,17).
+For N rows, details are (20,50+20*N,W-55,110); Accept, Contact and Exit BBS are
+(W-32,50+20*N,70,15), (W-32,70+20*N,70,15) and
+(W-32,145+20*N,70,15). The scrollbar begins at (W+22,47), width 15, height 20*N,
+with window size twelve passed to SetWindowSize through CreateScrollBox
+0x080b9ca0. Preserve that argument separately from N; do not infer it from height.
+
+W is GetScaledYPosition(388), deliberately using Y scaling. Init_Options
+0x080fe410 and SetWindowScaleFactor 0x08052090 use height/480. Disassembly
+0x080520e0–0x08052109 proves integer-times-binary32 scaling followed by x87
+truncation, not rounding to nearest. At the current 1024×768 logical desktop,
+W=620 and N=26. Date/subject text starts at row x+5/x+110, baseline y+10.
+DrawDetails 0x0808bae0 uses the panel gradient/border and shared text renderer.
+Empty slots draw no offer or empty-list caption.
+
+Minimum viewing rank and automatic-accept rank are distinct fields. Person's
+constructor 0x081650b0 puts Rating at +0x188; SetUplinkRating 0x08166720 writes
+rank at +0x84, identifying the board's player+0x20c comparison as Uplink rank.
+SetMinRating/SetAcceptRating 0x08104130/0x08104150 confirm the two offer fields.
+Locked rows display `Encrypted (Insufficient Uplink Rating)` and `Unknown`.
+Eligible row brightness is max(0.5, 1-0.1*(rank-minimum)); this is presentation.
+The selected public details are not the full assigned-mission instructions.
+Selection is recorded even when viewing is denied. Automatic acceptance uses
+its own threshold; it does not add the viewing threshold as another condition.
+Clicking an invalid/empty row leaves the existing selection and details intact.
+
+Accept rank -1 requires Contact. Type 6 with contact PLAYER rejects acceptance
+and contact with separate messages. Other automatic acceptance requires the
+accept rank, then Agent::GiveMission transfers the same mission and removes the
+offer, clears selection and replaces details with a space. Contact requires its
+configured page and the viewing rank, then opens contact mode 1 with the selected
+mission. These operations are not implemented by opening a read-only board.
+The vtable's inherited 0x080af280 is ReturnKeyPressed returning false, not an
+Escape override. Escape behavior needs its own caller check before adaptation.
+
+## Initial state and standalone boundary
+
+CompanyUplink's constructor 0x08103ca0 creates an empty list. That does not prove
+the playable native world's board is empty. Game::NewGame 0x0805b6f0 generates
+the world and runs a date-warmup loop with probabilistic calls to starting
+mission generators A/B, 0x0815a520/0x0815a450. They use real companies and low
+security computers. The single-file generator 0x0813cfb0 creates target Data,
+mission descriptions/details and links, then calls CompanyUplink::CreateMission.
+The BBS view itself generates nothing. This recovery does not reproduce that
+world-generation algorithm or its RNG sequence.
+
+Current SessionState::missions and body-7 records contain assigned missions only.
+They have no company offer bank, creation date, public details, viewing threshold
+or automatic-accept threshold. Desktop still reports the menu action unavailable.
+Do not project the assigned test mission into the board or equate absent offer
+state with a verified native empty list.
+
+The implementation will separate three owners:
+
+- Selected Lua supplies supported offer data and viewing/acceptance decisions.
+  Fresh current-world content may explicitly initialize an empty supported bank,
+  with native startup generation remaining unsupported. Custom/authored offers
+  exercise the same API. Do not populate the default with fabricated jobs.
+- C++ owns the bounded available bank, stable mission identities, validated
+  candidates and persistence. Offer and assigned state stay separate; a future
+  transfer preserves identity. Allocation must also consider saved draft/queued
+  claim IDs so a retired mission cannot be reused. Codec inspection runs no Lua;
+  selected missing-state preparation must preserve known saved offers.
+- A C++ MissionBoardPage owns registration, scrolling/selection, localized
+  dates/text, reveal, colors, close and prepared Desktop handoff. It consumes
+  semantic visibility outcomes, not hardcoded gameplay thresholds. Canonical
+  `BBmessage`/`bbs_*` identities remain independent of translations.
+
+T12a1b must define and implement the offer-bank, selected data/visibility and save
+contract, including missing versus known-empty state. T12a1c then adds the real
+page and authenticated menu/return routes. Accept/Contact gameplay and recurring
+retail mission generation remain explicitly unsupported until separately
+implemented. No Lua navigation/presentation host is needed. Exact new signatures,
+schema version and qualified catalog IDs are not frozen by this recovery.
+Chapter-three progression must observe the published board page, not a click or
+dialog. T12a1 stays incomplete until that working route is checked.
+
+## Checks and limits
+
+Fresh exact-program decompilation, vtable reads and scaling disassembly establish
+the branches above. The standalone field/codec/initializer/menu inspection
+establishes the missing state. The original source checkout and guarded retail
+archives remain unchanged. Documentation links, source provenance and diff checks
+apply here; no dummy runtime test is added. No native execution, standalone
+board, visual/audio parity, platform result or tutorial completion is claimed.

@@ -476,6 +476,21 @@ signature, feature, provider/schema, runtime/base version, numeric patch or
 body-7 field changes. Fifteen providers remain. Incoming player attachments,
 plot recipients and other mission families remain explicitly unsupported.
 
+## Mission board recovery
+
+T12a1a [recovers the company mission board](evidence/mission-board.md), whose
+available offers are separate from assigned missions. No board API is implemented
+yet. Its next slice must define selected Lua offer data and visibility decisions,
+with C++ validation/storage and a separately owned C++ page. Public offer details,
+creation date, viewing rank and automatic-accept rank are distinct saved facts.
+Do not use translations as identities or reuse a saved mission/claim ID.
+Known saved offers must survive provider changes; absent legacy state needs
+selected preparation without inspection writes. An explicitly empty supported
+default bank does not establish native NewGame generation. Accept/Contact and
+recurring generation remain unsupported; they are not implicit in ListMissions
+permission or in rendering a row. The primitive API/schema/version is defined
+when T12a1b implements it, with default/custom/error/restore checks.
+
 ## File-mission acceptance
 
 T10b2a adds `org.hackerelite.base:missions.file-copy` under `file-mission-v1`,
