@@ -346,6 +346,13 @@ if(BUILD_TESTING)
     add_test(NAME session-mail-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_mail.py"
         "$<TARGET_FILE:session-mail-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(session-mail-contract PROPERTIES TIMEOUT 180)
+    add_executable(desktop-world-contract tests/desktop_world.cpp)
+    target_link_libraries(desktop-world-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets desktop-world-contract)
+    add_test(NAME desktop-world-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/desktop_world.py"
+        "$<TARGET_FILE:desktop-world-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(desktop-world-contract PROPERTIES TIMEOUT 210
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(world-mail-contract tests/world_mail.cpp)
     target_link_libraries(world-mail-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets world-mail-contract)

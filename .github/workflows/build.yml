@@ -356,6 +356,9 @@ jobs:
           session_mail_contract = contract_dir / ("session-mail-contract.exe" if os.name == "nt" else "session-mail-contract")
           session_mail_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_mail.py"
           subprocess.run([sys.executable, str(session_mail_checks), str(session_mail_contract), str(icu_data), str(base_pack), "--example", str(world_mail_example)], check=True, timeout=180)
+          desktop_world_contract = contract_dir / ("desktop-world-contract.exe" if os.name == "nt" else "desktop-world-contract")
+          desktop_world_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_world.py"
+          subprocess.run([sys.executable, str(desktop_world_checks), str(desktop_world_contract), str(icu_data), str(base_pack), "--example", str(world_mail_example)], check=True, timeout=210)
           file_mission_contract = contract_dir / ("file-mission-contract.exe" if os.name == "nt" else "file-mission-contract")
           file_mission_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_mission.py"
           file_mission_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.file-mission"

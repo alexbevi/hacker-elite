@@ -101,8 +101,9 @@ Quick-link routing and the independent financial local pane are implemented.
 The pane supplies account dial and account overview. Hardware/layout, memory,
 status and software browsing are implemented locally. Adopted mail now includes
 reader, retained editable draft, reply and address/file metadata pickers. Native
-file indices/copied attachments, sending, world effects and platform acceptance
-remain open.
+file-bank ownership, copied Data attachments and checked queued mission results
+are supplied by T7 through T10. Sending, remaining world simulation and platform
+acceptance remain open.
 
 | Stage | Status |
 | --- | --- |
@@ -146,6 +147,8 @@ T9b2a supplies completed-target ownership in the shared C++ registry.
 T9b2b connects installed File Copier task/window and remote source binding.
 T9c1 adds checked bank placement and native Memory targets; T10 mail effects and
 T11 committed-file tutorial observation follow.
+T10b3b2 now connects prepared world results to Desktop after notification/view/
+cue preparation. Actual Send and claim/raw-sender capture remain T10b4.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13485,3 +13488,66 @@ T10b3b1 is complete locally. Next is **T10b3b2: C++ world-result preflight and
 Desktop adoption**, then Send and chapter-two progression. T10b overall, T9c's
 committed-file observation, T11/T12/T13, T5b's missing-row/physical/listening,
 L3/L4/M14 and both plans remain open.
+
+## T10b3b2 Desktop world-result publication, 2026-11-12
+
+Desktop now adopts GameSession::prepareWorldUpdate before the normal HUD/pane
+update. New notifications, tooltips, callback bindings and arrival cues prepare
+against the candidate; existing button identities/callbacks and animation state
+remain unchanged until acceptance. Preallocated bindings avoid allocation after
+the game commit. Dropping a preparation restores control registrations.
+
+Open Finance/Status views validate prospective text and rendering before commit.
+Finance keeps its native poll clock/previous balance; Status keeps its entry
+snapshot until reopened. Rendering preserves the caller's clip and the normal
+Desktop draw clears preparation frames. Completion cues publish once at quarter
+gain before HUD arrival cues. Caught disconnects prepare their destination before
+publishing the combined security/mail result. Existing cue limits reject the
+whole candidate; WAV loading/playback remains best effort in the audio owner.
+
+Fresh native reads confirm SgPlaySound's quarter gain, empty Status Update and
+Finance's strict five-second poll gate. See [the evidence](docs/evidence/mission-mail.md#t10b3b2-desktop-publication).
+Lua still owns routing, acceptance, payment, scoring and security decisions.
+No script signature, catalog key, dependency pin, save body, provider count or
+base/runtime identity changes: v114 retains fifteen providers and body 7.
+
+- Pinned CMake 3.28.4 full Dev build and install to out/dev pass. Twenty distinct
+  focused CTest contracts pass across the groups and failure reruns: Desktop
+  world results, session mail/security, Desktop, connection/disconnect, Internal
+  Services/test machine, tutorial replay, Finance/Status, notifications/cues,
+  mission pane, mail reader/composer/files/address book, login pointer and message
+  box. The final Desktop world check passes in 18.98 seconds.
+- Earlier reader/cue fixtures created inbox identities without advancing the
+  saved allocator. They now maintain that existing invariant; production
+  validation is unchanged. One parallel test-machine invocation reached the
+  driver's 150-second timeout. The isolated rerun passes in 115.94 seconds;
+  timeout settings are unchanged. A brief live sample observed fixture ICU
+  loading; it does not establish a general performance result.
+- The new Desktop contract checks default/custom publication, pause, one-time
+  success/arrival order/gain, native Finance polling, Status snapshot/reopening,
+  notification callbacks, custom hiding with retained links and custom save/
+  reload through the same UI. Failure fixtures check notification collisions,
+  future Finance/Status glyphs, cue capacity and early/late caught-disconnect
+  failure. Full encoded world/queue/RNG/cursor, profile bytes/mtimes, existing
+  controls/callbacks and absence of leaked cues are checked; removing a foreign
+  control permits one successful retry.
+- ASAN/UBSAN pass for desktop-world (current rerun 39.14 seconds) and
+  hud-notifications (29.97 seconds), with leak detection disabled. The Desktop
+  driver passes against installed base/example/ICU. The installed asset-free
+  lifecycle smoke exits zero using dummy video/audio and software rendering.
+- The installed fifteen-provider digest remains debe365120a50f4f8bc9f9a2646f166310ef0b2696a0183c90fce17d02431307.
+  Frozen v111 generation-12 load inspection matches; four profile hashes/mtimes
+  remain unchanged. Original source HEAD/status/all 153 guarded hashes, original
+  executable hash and sixteen retail archive sizes/hashes remain unchanged.
+  Python lint/parsing, changed document links and CI YAML/embedded Python pass.
+  The installed-content CI step includes the new contract; hosted jobs did not run.
+
+These are Intel macOS synthetic Desktop/compatibility checks with authored
+queues. They do not prove actual Send, native execution/raster/audio parity,
+physical input/listening, Linux/Windows execution or recurring gameplay L3.
+The reported missing Tutorial CPU row remains unresolved with T5b.
+
+T10b3b2 is complete locally. Next is **T10b4: checked mail admission, raw-sender
+reply routing, locale-stable claim capture and actual C++ Send**, then T11's
+chapter-two progression and committed-file observation. T10b/T9c/T11/T12/T13,
+T5b, L3/L4/M14 and both plans remain open.

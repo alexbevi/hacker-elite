@@ -113,10 +113,28 @@ explicit raw-key ordering contract; the native subset currently has one recipien
 Hide effects preserve saved links and map to the shared host display mode.
 Base/runtime v114 retains fifteen providers, body 7 and existing numeric patches.
 
-Desktop notification/view/audio preflight remains T10b3b2 before adopting the
-combined operation. Its old computer-only update rejects pending mail rather than
-silently skipping recipient work. Queue admission and raw-sender/claim-aware Send
-remain T10b4. The backend tests do not close those UI/gameplay gates or L3.
+T10b3b2 adopts the combined operation in Desktop before normal HUD/pane updates.
+It prepares notification registrations, callbacks, tooltips, arrival cues and an
+unpresented frame against the candidate. Existing buttons and callbacks remain
+unchanged until acceptance; a dropped preparation restores the registrations.
+Button callbacks can allocate before publication and move into place afterward.
+This preserves row identity, native arrival/reflow timing and retained callbacks.
+
+An open Finance view validates the candidate account without advancing its poll
+clock or changing its visible page. Status validates prospective rating text but
+keeps its native entry snapshot until reopened. Completion cues are staged at
+quarter gain before commit; their publication precedes notification-arrival cues.
+Existing cue-capacity limits reject the whole candidate, leaving it queued.
+Sample loading/playback remains best effort in the audio owner, as in native.
+A missing WAV does not undo a game result. A caught disconnect prepares its
+destination under the same transaction before publishing security and mail.
+No prepared frame is presented; the normal Desktop draw clears it first.
+
+The [presentation evidence](docs/evidence/mission-mail.md#t10b3b2-desktop-publication)
+records native timing and default/custom, late rollback and save/reload checks.
+Queue admission and raw-sender/claim-aware Send remain T10b4. These checks use
+authored queues, do not complete the tutorial, and do not satisfy recurring
+gameplay acceptance L3. Base/runtime v114, fifteen providers and body 7 are unchanged.
 
 ## Current C++ and Lua boundary
 

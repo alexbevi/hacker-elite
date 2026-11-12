@@ -18,6 +18,20 @@ struct NotificationRequest {
 };
 class HudNotifications {
 public:
+    class Change {
+    public:
+        Change(Change &&) noexcept;
+        ~Change();
+        Change(const Change &) = delete;
+        Change &operator=(const Change &) = delete;
+
+    private:
+        friend class HudNotifications;
+        friend class HudNotificationsView;
+        struct Data;
+        explicit Change(std::unique_ptr<Data> data);
+        std::unique_ptr<Data> _data;
+    };
     // Shared services and the stable session owner outlive this component. Initial
     // presentation can prepare from a candidate before live publication.
     HudNotifications(const ContentSet &content, std::string locale, ButtonManager &buttons, MessageBox &messages,
@@ -43,6 +57,10 @@ public:
 
 private:
     friend class HudNotificationsView;
+    friend class Desktop;
+    // Synchronous owner-thread preflight; do not dispatch input while it exists.
+    Change prepareChange(const SessionState &model, std::uint32_t now);
+    void publishChange(Change &change) noexcept;
     struct State;
     std::shared_ptr<State> _state;
 };
@@ -52,6 +70,8 @@ public:
     void draw(const HudNotifications &notifications);
 
 private:
+    friend class Desktop;
+    void preflight(const HudNotifications::Change &change);
     SDL_Renderer *_renderer;
     std::array<std::array<std::unique_ptr<ImageTexture>, 3>, 2> _images;
 };

@@ -113,7 +113,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         cues(hud.takeSoundCommands(), 0);
         model.speed = 0;
         auto mail = model.messages.front();
-        mail.id = 2;
+        mail.id = model.mail->nextMessageId++;
         model.messages.push_back(mail);
         hud.update(1100);
         require(!buttons.get("hud_message 1"), "Paused refresh created a row");
@@ -135,7 +135,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         hud.update(3001);
         cues(hud.takeSoundCommands(), 1);
         model.messages.push_back(mail);
-        model.messages.back().id = 3;
+        model.messages.back().id = model.mail->nextMessageId++;
         hud.update(3002);
         hud.cancel();
         cues(hud.takeSoundCommands(), 0);
@@ -172,7 +172,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto old = buttons.get("hud_message 0");
         buttons.activate("hud_message 0");
         model.messages.push_back(model.messages.front());
-        model.messages.back().id = 2;
+        model.messages.back().id = model.mail->nextMessageId++;
         model.missions.push_back(mission);
         const auto record = encodeSessionRecord(model, *shared->content);
         const auto files = snapshot(root / "active");
@@ -209,6 +209,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             b.id = i;
             model.missions.push_back(b);
         }
+        model.mail->nextMessageId = 257;
         model.validate(*shared->content);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);

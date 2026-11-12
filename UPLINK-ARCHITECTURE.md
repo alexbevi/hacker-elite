@@ -8145,3 +8145,15 @@ World-mail-v2/base/runtime v114 retain fifteen providers and body 7. Missing fac
 initialize through selected queries without writes/RNG. The prepared result binds
 and publishes security/cursor and mail/mission/account/rating/display effects once.
 Desktop preflight/adoption and actual Send remain T10b3b2/T10b4.
+
+T10b3b2 [connects prepared results to Desktop](docs/evidence/mission-mail.md#t10b3b2-desktop-publication).
+Fresh SgPlaySound 0x08173680 reads confirm quarter gain and best-effort WAV
+playback. StatusInterface::Update 0x0807ebe0 is empty; FinanceInterface::Update
+0x08067af0 retains its strict last-poll-plus-five-seconds gate. C++ preflights
+prospective views and notifications before publishing the combined world, without
+changing those snapshot/poll timings. Success commands precede HUD arrival cues.
+Dropped preparation leaves queue, rewards, security/RNG and cursor untouched,
+including a late disconnect-screen failure. No Lua/API/body/version changes are
+needed. Authored queues exercise default/custom results and selected save/reload;
+real Send remains T10b4. These checks do not prove native execution, listening,
+physical-window or cross-platform acceptance.

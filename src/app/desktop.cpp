@@ -1863,15 +1863,34 @@ void Desktop::update(std::uint32_t now) {
 void Desktop::serviceSecurity() {
     if (!_session->state()->speed) return;
     try {
-        auto change = _session->prepareSecurity(SecurityEvent::Update);
+        auto change = _session->prepareWorldUpdate();
+        const auto &before = *_session->state();
+        const auto &after = change.state();
+        const bool notificationsChanged =
+            before.messages.size() != after.messages.size() || before.missions.size() != after.missions.size();
+        std::optional<HudNotifications::Change> notifications;
+        if (notificationsChanged) {
+            notifications.emplace(_notifications->prepareChange(after, _now));
+            _notificationView->preflight(*notifications);
+        }
+        if (_finance && before.account != after.account) _financeView->preflight(*_finance, after);
+        if (_status &&
+            (before.uplinkRating != after.uplinkRating || before.neuromancerRating != after.neuromancerRating))
+            _statusView->preflight(*_status, after);
+        for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
+            _sounds.stage(PlaySound{"sounds/success.wav", .25f});
+        _sounds.preparePublication();
         if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
-            prepareDisconnect(&change.state());
+            prepareDisconnect(&after);
             installDisconnection(&change);
         } else _session->commitSecurity(change);
+        if (notifications) _notifications->publishChange(*notifications);
+        _sounds.publish();
         _securityFailureReported = false;
     } catch (const std::exception &error) {
+        _sounds.discardStaged();
         if (!_securityFailureReported) {
-            record("security", error.what());
+            record("world", error.what());
             _taskFailure = true;
             _securityFailureReported = true;
         }
@@ -1880,6 +1899,7 @@ void Desktop::serviceSecurity() {
     _nextGateway.reset();
     _effect = Effect::None;
 }
+
 void Desktop::reportSaveFailure(std::uint32_t now) {
     _saveFailure = true;
     serviceErrors(now);

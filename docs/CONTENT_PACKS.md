@@ -288,12 +288,22 @@ publication is in memory; existing checked save/retry publishes its complete
 record without rerunning the rule. Tests compare uninterrupted and restarted
 processing, duplicate submissions and saved custom effects.
 
-Desktop has not adopted prepareWorldUpdate yet. The old computer-only update
-rejects pending mail so it cannot advance the shared gate while omitting people.
-T10b3b2 must preflight affected notifications/local views and success/new-mail
-cues before adopting the combined operation. T10b4 must supply checked admission,
-raw-sender reply routing and composer claim capture/Send. These backend checks
-use authored queues; they do not prove presentation or complete tutorial gameplay.
+T10b3b2 adopts prepareWorldUpdate in Desktop. The selected provider's candidate
+must pass C++ notification/control/tooltip/render preparation, prospective text
+checks for open Finance/Status views, cue capacity and any caught-disconnect
+destination before world publication. Dropped preparation leaves the complete
+world, queue, RNG and cursor intact. Success cues publish before new-mail cues;
+both use quarter gain. Audio sample decoding/playback remains best effort.
+
+These checks preserve native view timing: Finance changes on its existing poll,
+and an open Status pane retains its entry ratings until reopened. Notifications
+retain their existing arrival/reflow and selection semantics. Custom rewards,
+ratings and mail use the same C++ consumers as defaults. This changes no Lua
+signature, provider/schema identity, save body or content version.
+
+T10b4 must still supply checked admission, raw-sender reply routing and composer
+claim capture/Send. Backend and Desktop checks use authored queues; they do not
+prove real Send, complete tutorial gameplay or the recurring-rule acceptance.
 
 ## File-mission acceptance
 

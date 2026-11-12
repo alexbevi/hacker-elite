@@ -174,7 +174,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         auto &model = *session.state();
         auto next = model.messages[0];
-        next.id += 1;
+        next.id = model.mail->nextMessageId++;
         model.messages.push_back(next);
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
@@ -230,7 +230,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
                     shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 1102),
                 "Cannot open modal fixture");
-        ++session.state()->messages[0].id;
+        session.state()->messages[0].id = session.state()->mail->nextMessageId++;
         desktop.update(3000);
         require(bool(desktop.buttons().get("email_title")), "Pending reader close bypassed modal navigation");
         desktop.messages().close();

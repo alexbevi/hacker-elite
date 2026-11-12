@@ -35,6 +35,9 @@ public:
     void draw(const StatusPane &pane);
 
 private:
+    friend class Desktop;
+    // Validate future ratings; an open native Status pane keeps its entry snapshot.
+    void preflight(const StatusPane &pane, const SessionState &model);
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
     ButtonBackgrounds _backgrounds;

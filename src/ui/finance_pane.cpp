@@ -184,14 +184,7 @@ struct FinancePane::State {
             next->row[0] = std::move(text);
         publish(std::move(next));
     }
-    void poll() {
-        const auto seconds = now / 1000;
-        if (lastPoll && std::uint32_t(seconds - *lastPoll) <= 5)
-            return;
-        const auto model = live();
-        if (!model)
-            return;
-        const auto snapshot = model->account;
+    std::unique_ptr<Page> accountPage(const SessionAccount &snapshot) const {
         const auto balance = std::int64_t(snapshot.balance);
         auto next = std::make_unique<Page>(*page);
         next->total = prepare(catalog("total", {{"balance", balance}}), total);
@@ -209,11 +202,20 @@ struct FinancePane::State {
         next->rowCaption = next->row[0].text + "    " + next->row[1].text + "    " + next->row[2].text;
         if (!next->row[3].text.empty())
             next->rowCaption += "     " + next->row[3].text;
-        if (publish(std::move(next))) {
+        return next;
+    }
+    void poll() {
+        const auto seconds = now / 1000;
+        if (lastPoll && std::uint32_t(seconds - *lastPoll) <= 5) return;
+        const auto model = live();
+        if (!model) return;
+        const auto snapshot = model->account;
+        if (publish(accountPage(snapshot))) {
             previous = snapshot.balance;
             lastPoll = seconds;
         }
     }
+
     template <typename Prepare> void invoke(Call operation, Prepare prepare) {
         if (!live() || failed || (operation == Call::Activate && messages->visible()))
             return;
@@ -300,6 +302,18 @@ FinancePaneView::FinancePaneView(SDL_Renderer &renderer, const FontSet &fonts, c
       _legacy(renderer, fonts.get(FontRole::Small)), _shaped(renderer, fonts.cascade(FontRole::Small)),
       _selected(renderer, selectedBackground()), _text(theme.color("DefaultText").rgb()),
       _border(theme.color("PanelBorder").rgb()), _title(theme.color("TitleText").rgb()) {}
+void FinancePaneView::preflight(const FinancePane &pane, const SessionState &model) {
+    auto &state = *pane._state;
+    if (!state.live() || state.failed || !state.registered()) throw std::runtime_error("Finance view is inactive");
+    auto next = state.accountPage(model.account);
+    state.page.swap(next);
+    struct Restore {
+        FinancePane::State &state;
+        std::unique_ptr<Page> &page;
+        ~Restore() { state.page.swap(page); }
+    } restore{state, next};
+    draw(pane);
+}
 void FinancePaneView::draw(const FinancePane &pane) {
     const auto &s = *pane._state;
     if (!s.live() || !s.page || !s.registered())

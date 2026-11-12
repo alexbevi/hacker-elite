@@ -49,8 +49,9 @@ The tutorial's committed-file observation remains a T11 requirement. T10a
 verifies the owned Data attachment path. T10b1 recovers deferred mail processing,
 native claim matching, zero-payment logging and score/promotion effects;
 selected rules are complete in T10b2. T10b3a stores mail fields and the shared
-world cursor in body 7. Selected fact preparation, live dispatch and Send remain
-T10b3b2/T10b4.
+world cursor in body 7. T10b3b1 prepares missing facts and combined world results;
+T10b3b2 connects Desktop with notification/view/cue preflight. Actual Send remains
+T10b4.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -204,7 +205,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T10b3a: durable mail fields and shared cursor, complete locally | T10b2 | Body 7 preserves queued owned Data/claims, scores, raw sender, deferred references, payment status, nullable targetability and monotonic IDs. Structural legacy conversion does not run rules or write files. The existing security gate persists in SessionState and rejects stale preparations. |
 | T10b3b: selected preparation and atomic dispatch | T10b3a | Initialize missing scores/targetability through selected rules/data. Join recipient heads after computers under the shared cursor; publish consumption, mission/account/rating/log/message effects together. Check duplicate/stale candidates, provider/formatter failures, preflight and save retry. |
 | T10b3b1: selected facts and prepared world backend, complete locally | T10b3a | Selected score/targetability initialization, shared computer-before-recipient candidate, checked one-time publication and default/custom duplicate/stale/save/restart contracts. Native hiding preserves links. Custom mailbox order is explicit. No Desktop adoption yet. |
-| T10b3b2: C++ world-result preflight | T10b3b1 | Preflight affected notifications, local views and success/new-mail cues before the combined commit; adopt prepareWorldUpdate in Desktop. Check failed UI preparation leaves the full world/queue/RNG/cursor intact. |
+| T10b3b2: C++ world-result preflight, complete locally | T10b3b1 | Desktop adopts prepareWorldUpdate after notification/control/tooltip/render, Finance/Status text, cue-capacity and caught-disconnect preparation. Default/custom publication, native view timing, late rollback and selected save/reload checks pass. Authored queues; Send remains T10b4. |
 | T10b4: C++ Send and installed acceptance | T10b3 | Capture the real composer draft, enqueue once, clear/close only after accepted publication, and process mail through the shared game clock. Check default/custom, unknown recipient, wrong body/file, duplicate sends, localization/locale change and save/reload through the installed application path. Tutorial narration cannot stand in for the evaluated outcome. |
 | T11: finish chapter 2 | T7b, T8b, T9c1, T10b | Implement the recovered chapter-two progression/observations and run the entire direct-failure/bounced-success/copy/submission lesson through the real engine, including native wrong-site/route retries. Observe the committed copied file to close T9c. Mission outcome is verified independently of the tutorial's potentially optimistic narrative gates. |
 | T12a: Internal Services tour pages | T6a, T11 | C++ presents the real mission-list, Help and gateway-upgrade catalogue pages required by chapter 3, with Lua-owned mission/catalogue data and localizable text. Split these page families into independent commits. Do not add gateway purchasing or future mission generation solely because the narration mentions them. |

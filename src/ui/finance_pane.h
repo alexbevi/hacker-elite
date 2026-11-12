@@ -38,6 +38,9 @@ public:
     void draw(const FinancePane &pane);
 
 private:
+    friend class Desktop;
+    // Validate/render a future account without changing the native polling clock.
+    void preflight(const FinancePane &pane, const SessionState &model);
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
     ButtonBackgrounds _backgrounds;

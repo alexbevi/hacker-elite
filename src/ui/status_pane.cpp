@@ -270,6 +270,31 @@ std::vector<std::shared_ptr<Button>> StatusPane::registrations() const {
 StatusPaneView::StatusPaneView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _backgrounds(renderer, theme), _text(renderer, fonts, theme),
       _border(theme.color("PanelBorder").rgb()) {}
+void StatusPaneView::preflight(const StatusPane &pane, const SessionState &model) {
+    const auto &state = *pane._state;
+    if (!state.live() || state.failed || !state.registered() || model.uplinkRating >= uplinkLabels.size() ||
+        model.neuromancerRating >= neuromancerLabels.size())
+        throw std::runtime_error("Status preview is inactive or unsupported");
+    auto uplinkText = state.prepare(
+        state.catalog("uplink", {{"grade", std::int64_t(17 - model.uplinkRating)},
+                                 {"rating", state.catalog(uplinkLabels[model.uplinkRating]).message.text}}),
+        Style::LocalText, uplink);
+    auto neuroText = state.prepare(
+        state.catalog("neuromancer",
+                      {{"rating", state.catalog(neuromancerLabels[model.neuromancerRating]).message.text}}),
+        Style::LocalText, neuromancer);
+    const bool clipped = SDL_RenderClipEnabled(_renderer);
+    SDL_Rect previous{};
+    check(SDL_GetRenderClipRect(_renderer, &previous));
+    struct Restore {
+        SDL_Renderer *renderer;
+        bool enabled;
+        SDL_Rect rect;
+        ~Restore() { SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr); }
+    } restore{_renderer, clipped, previous};
+    _text.draw(uplinkText);
+    _text.draw(neuroText);
+}
 void StatusPaneView::draw(const StatusPane &pane) {
     const auto &s = *pane._state;
     if (!s.live() || !s.page || !s.registered())

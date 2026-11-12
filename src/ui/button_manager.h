@@ -31,6 +31,16 @@ public:
     Button(const Button &) = delete;
     Button &operator=(const Button &) = delete;
     const std::string &id() const { return _id; }
+    class PreparedCallback {
+        friend class Button;
+        PreparedCallback(std::size_t index, std::shared_ptr<Callback> value)
+            : _index(index), _value(std::move(value)) {}
+        std::size_t _index;
+        std::shared_ptr<Callback> _value;
+    };
+    // Allocate and validate before a caller publishes its model change.
+    static PreparedCallback prepareCallback(PointerAction action, Callback callback);
+    void publishCallback(PreparedCallback callback) noexcept;
     void on(PointerAction action, Callback callback);
     SDL_Rect bounds;
     std::string caption, tooltip;

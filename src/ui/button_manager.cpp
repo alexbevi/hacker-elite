@@ -33,8 +33,16 @@ namespace HackerElite {
 ButtonManager::ButtonManager() = default;
 ButtonManager::~ButtonManager() = default;
 
+Button::PreparedCallback Button::prepareCallback(PointerAction action, Callback callback) {
+    const auto index = static_cast<std::size_t>(action);
+    if (index >= 3) throw std::out_of_range("Invalid pointer action");
+    return {index, callback ? std::make_shared<Callback>(std::move(callback)) : nullptr};
+}
+void Button::publishCallback(PreparedCallback callback) noexcept {
+    _callbacks[callback._index] = std::move(callback._value);
+}
 void Button::on(PointerAction action, Callback callback) {
-    _callbacks.at(static_cast<std::size_t>(action)) = callback ? std::make_shared<Callback>(std::move(callback)) : nullptr;
+    publishCallback(prepareCallback(action, std::move(callback)));
 }
 
 std::shared_ptr<Button> ButtonManager::add(std::string id, SDL_Rect bounds) {

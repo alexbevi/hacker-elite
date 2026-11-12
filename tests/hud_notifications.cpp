@@ -128,6 +128,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto &model = *session.state();
         model.messages.push_back(model.messages.front());
         model.messages.back().id = 2;
+        model.mail->nextMessageId = 3;
         model.missions.push_back(model.missions.front());
         model.missions.back().id = 2;
         const auto files = snapshot(root / "active");
@@ -230,6 +231,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(request && request->entry.id == 2, "Repopulated slot retained stale callback ID");
         model.messages.push_back(model.messages.front());
         model.messages.back().id = 3;
+        model.mail->nextMessageId = 4;
         hud.update(3700);
         hud.update(4700);
         auto retained = buttons.get("hud_message 0");

@@ -306,3 +306,59 @@ multiple-mailbox ordering are checked separately from the native default.
 These are backend checks. Desktop notification/view/audio preflight and adoption
 remain T10b3b2; admission, raw-sender reply routing, claim capture and Send remain
 T10b4. No physical, audible, raster or general native people parity is claimed.
+
+## T10b3b2 Desktop publication
+
+Read-only recovery on 2026-11-12 uses the same project, exact Linux program,
+language/compiler/base, original executable hash and saved revision recorded
+above. Manager reports Uplink PID 9614 ready; doctor retains its known
+basename/exact-path mismatch. Exact project, metadata and function reads succeed.
+The source checkout, 153 guarded source hashes, original executable and sixteen
+retail archives remain unchanged. No native execution or Ghidra mutation occurs.
+
+| Native read | C++ presentation contract |
+| --- | --- |
+| MissionCompleted 0x0812f480; SgPlaySound 0x08173680 | Completion requests sounds/success.wav. SgPlaySound uses Mix_VolumeChunk(0x20), one quarter of SDL_mixer's full 128. Failed loading returns without reversing mission effects; the third boolean is unused. |
+| StatusInterface::Update 0x0807ebe0 | Empty function. Preserve the ratings captured when the pane opens; reopening reads the accepted world. |
+| FinanceInterface::Update 0x08067af0 | Poll only when lastPoll + 5 < time(NULL). Keep existing signed balance comparisons, previous -1 sentinel and account delta behavior. |
+
+Existing [notification timing and cues](notification-sounds.md) remain with
+HudNotifications: new rows arrive over 1000 ms with one quarter-gain newmail.wav
+command per row; retained rows do not repeat cues. Native World updates before
+the HUD, so completion commands precede arrivals in Desktop's output.
+
+Desktop::serviceSecurity now uses GameSession::prepareWorldUpdate. Before commit,
+it prepares notification rows, deferred tooltip text, preallocated callback
+bindings, arrival cues and an unpresented image draw. Preparation retains existing
+buttons, callbacks, selection and motion; rollback restores registrations. A
+successful commit publishes the prepared rows without allocation or rebinding
+failure. The ordinary post-update HUD pass keeps its existing animation behavior.
+
+FinancePaneView validates/render-prepares a prospective account page, then restores
+the visible page without changing previous balance or poll time. StatusPaneView
+validates the prospective rating text without changing its entry snapshot/reveal.
+Success commands pass existing queue bounds before publication. Any required
+caught-disconnect destination is prepared before the same game commit. The normal
+Desktop frame clears these preparation draws before presentation. Cached render
+resources may remain; game state and visible controls remain authoritative.
+
+This is a C++ UI/mechanism slice. Lua keeps all mission, payment, score, routing
+and security decisions through the existing selected providers. No new gameplay
+behavior, host, catalog key, saved schema, base version or runtime contract is
+introduced. Existing sound bounds can reject a large completion burst as a whole;
+the submission remains queued. WAV availability/playback remains best effort in
+the existing audio owner, independently of command publication.
+
+The synthetic desktop-world contract covers paused/default/custom publication,
+one-time cues/order/gain, current notification callbacks, native Finance polling,
+Status entry snapshots/reopening, preserved links for custom hiding and saved
+custom effects reaching the same Finance UI after reload. Failure fixtures cover
+foreign notification controls, missing glyphs in future Finance/Status text,
+cue capacity and both early/late caught-disconnect rejection. They compare the
+full encoded world and profile bytes/mtimes, verify no leaked controls/cues and
+exercise retained callbacks plus retry after removing a foreign control.
+
+Queues are authored fixtures. Send/admission, raw-sender reply routing and claim
+capture remain T10b4. These checks do not establish original-game raster/audio
+parity, physical input/listening, other OS execution, full chapters 2/3 or L3.
+Exact local runs and installed checks are recorded in PROGRESS.md.

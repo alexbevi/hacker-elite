@@ -144,11 +144,24 @@ struct HudNotifications::State {
         }
         request = NotificationRequest{entry, selected == entry};
     }
-    Motion movement(int origin, int target, std::uint32_t duration) const {
-        return {origin, target, now, duration, static_cast<float>(static_cast<double>(target - origin) / duration),
+    Motion movement(int origin, int target, std::uint32_t duration, std::uint32_t time) const {
+        return {origin, target, time, duration, static_cast<float>(static_cast<double>(target - origin) / duration),
                 true};
     }
-    void refresh(const SessionState &model, const std::weak_ptr<State> &weak) {
+    struct PreparedRows {
+        struct Binding {
+            std::shared_ptr<Button> button;
+            Button::PreparedCallback up, move;
+        };
+        std::vector<Row> rows;
+        std::vector<Binding> bindings;
+        std::vector<SoundCommand> sounds;
+        std::optional<NotificationIdentity> selected;
+        std::unique_ptr<ButtonManager::Replacement> transaction;
+        std::uint32_t time;
+    };
+    std::unique_ptr<PreparedRows> prepareRows(const SessionState &model, const std::weak_ptr<State> &weak,
+                                              std::uint32_t time) {
         if (model.messages.size() > 256 || model.missions.size() > 256)
             throw std::runtime_error("Too many notification entries");
         struct Prepared {
@@ -187,12 +200,12 @@ struct HudNotifications::State {
                                                   : "org.hackerelite.base:hud.notification.mission.tooltip")
                               .message.text;
                     buttons->validateTooltip(tip);
-                    row.motion = movement(222, target, 1000);
+                    row.motion = movement(222, target, 1000, time);
                     nextSounds.emplace_back(PlaySound{"sounds/newmail.wav", 0.25f});
                 } else {
                     row.motion = old->motion;
                     if (kind == NotificationKind::Mission && !row.motion.active && existing->bounds.x != target)
-                        row.motion = movement(existing->bounds.x, target, 300);
+                        row.motion = movement(existing->bounds.x, target, 300, time);
                 }
                 next.push_back({std::move(row), std::move(tip), !existing || old->entry != entry});
             }
@@ -202,10 +215,17 @@ struct HudNotifications::State {
         // Keep old slots/geometry on compaction; callbacks capture the refreshed ID.
         if (sounds.size() + nextSounds.size() > maxPendingArrivalSounds)
             throw std::runtime_error("Notification sound queue is full");
-        sounds.reserve(sounds.size() + nextSounds.size());
-        std::vector<Row> accepted;
-        accepted.reserve(next.size());
-        ButtonManager::Replacement transaction(*buttons, {});
+        auto result = std::make_unique<PreparedRows>();
+        result->time = time;
+        result->selected = selected && matches(model, *selected) ? selected : std::nullopt;
+        result->rows.reserve(next.size());
+        result->bindings.reserve(next.size());
+        result->sounds = sounds;
+        result->sounds.reserve(sounds.size() + nextSounds.size());
+        for (auto &cue : nextSounds)
+            result->sounds.push_back(std::move(cue));
+        result->transaction =
+            std::make_unique<ButtonManager::Replacement>(*buttons, std::span<const std::shared_ptr<Button>>{});
         for (auto &prepared : next) {
             auto &row = prepared.row;
             if (!row.button) {
@@ -216,30 +236,58 @@ struct HudNotifications::State {
                 continue;
             const auto entry = row.entry;
             const std::weak_ptr<Button> button = row.button;
-            row.button->on(PointerAction::Up, [weak, entry, button](Button &) {
+            auto up = Button::prepareCallback(PointerAction::Up, [weak, entry, button](Button &) {
                 if (auto state = weak.lock())
-                    if (auto control = button.lock())
-                        state->activate(entry, control);
+                    if (auto control = button.lock()) state->activate(entry, control);
             });
-            row.button->on(PointerAction::Move, [weak, entry, button](Button &) {
+            auto move = Button::prepareCallback(PointerAction::Move, [weak, entry, button](Button &) {
                 if (auto state = weak.lock())
-                    if (auto control = button.lock())
-                        state->hover(entry, control);
+                    if (auto control = button.lock()) state->hover(entry, control);
             });
+            result->bindings.push_back({row.button, std::move(up), std::move(move)});
+        }
+        for (auto &prepared : next)
+            result->rows.push_back(std::move(prepared.row));
+        return result;
+    }
+    void publishRows(PreparedRows &next) noexcept {
+        for (auto &binding : next.bindings) {
+            binding.button->publishCallback(std::move(binding.up));
+            binding.button->publishCallback(std::move(binding.move));
         }
         for (const auto &old : rows)
-            if (std::none_of(next.begin(), next.end(), [&](const Prepared &p) { return old.button == p.row.button; }))
+            if (std::none_of(next.rows.begin(), next.rows.end(),
+                             [&](const Row &row) { return old.button == row.button; }))
                 buttons->remove(old.button);
-        for (auto &p : next)
-            accepted.push_back(std::move(p.row));
-        rows = std::move(accepted);
-        for (auto &cue : nextSounds)
-            sounds.push_back(std::move(cue));
-        transaction.commit(ButtonManager::Replacement::Interaction::Retain);
-        if (selected && !matches(model, *selected))
-            selected.reset();
+        rows.swap(next.rows);
+        sounds.swap(next.sounds);
+        selected = next.selected;
+        now = next.time;
+        next.transaction->commit(ButtonManager::Replacement::Interaction::Retain);
+    }
+    void refresh(const SessionState &model, const std::weak_ptr<State> &weak) {
+        auto next = prepareRows(model, weak, now);
+        publishRows(*next);
     }
 };
+struct HudNotifications::Change::Data {
+    std::shared_ptr<State> owner;
+    std::unique_ptr<State::PreparedRows> rows;
+};
+HudNotifications::Change::Change(std::unique_ptr<Data> data) : _data(std::move(data)) {}
+HudNotifications::Change::Change(Change &&) noexcept = default;
+HudNotifications::Change::~Change() = default;
+HudNotifications::Change HudNotifications::prepareChange(const SessionState &model, std::uint32_t now) {
+    if (_state->stopped() || !_state->live() || _state->failed) throw std::runtime_error("Notifications are inactive");
+    auto data = std::make_unique<Change::Data>();
+    data->owner = _state;
+    data->rows = _state->prepareRows(model, _state, now);
+    return Change(std::move(data));
+}
+void HudNotifications::publishChange(Change &change) noexcept {
+    change._data->owner->publishRows(*change._data->rows);
+    change._data.reset();
+}
 HudNotifications::HudNotifications(const ContentSet &content, std::string locale, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, const SessionState &initial,
                                    const Resources &resources, int width, int height, std::uint32_t now,
@@ -344,6 +392,22 @@ HudNotificationsView::HudNotificationsView(SDL_Renderer &renderer, const HudNoti
     for (unsigned i = 0; i < 2; ++i)
         for (unsigned j = 0; j < 3; ++j)
             _images[i][j] = std::make_unique<ImageTexture>(renderer, notifications._state->images[i][j]);
+}
+void HudNotificationsView::preflight(const HudNotifications::Change &change) {
+    const bool clipped = SDL_RenderClipEnabled(_renderer);
+    SDL_Rect previous{};
+    check(SDL_GetRenderClipRect(_renderer, &previous));
+    struct Restore {
+        SDL_Renderer *renderer;
+        bool enabled;
+        SDL_Rect rect;
+        ~Restore() { SDL_SetRenderClipRect(renderer, enabled ? &rect : nullptr); }
+    } restore{_renderer, clipped, previous};
+    for (const auto &row : change._data->rows->rows) {
+        check(SDL_SetRenderClipRect(_renderer, &row.button->bounds));
+        _images[static_cast<unsigned>(row.entry.kind)][0]->draw(row.button->bounds.x, row.button->bounds.y,
+                                                                ImageDrawMode::Opaque);
+    }
 }
 void HudNotificationsView::draw(const HudNotifications &notifications) {
     const auto &state = *notifications._state;
