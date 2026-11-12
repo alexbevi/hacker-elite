@@ -309,7 +309,8 @@ L2a/L2b, T2b progression and T3a1/T3a2 numeric/CPU policy are complete locally.
 T3a3a registry/session dispatch, T3b1 replay, CPU controls and view recreation are
 complete locally. Chapters one and two have automated acceptance. T12a1b adds
 selected missions.board data/visibility around canonical body-8 world state;
-its C++ page/session permission binding is next. This sixteenth provider is game
+its C++ page/session permission binding is complete locally. Help and the gateway
+catalogue are next. This sixteenth provider is game
 data/policy, with no UI host. One-time board initialization does not satisfy L3
 recurring gameplay, which remains required and queued. See
 [the plan](../PLAN.md#lua-ownership-correction).

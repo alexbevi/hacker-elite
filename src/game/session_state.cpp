@@ -48,7 +48,7 @@ const SessionHost *SessionState::findHost(std::string_view address) const {
     const auto found = std::find_if(hosts.begin(), hosts.end(), [&](const auto &host) { return host.address == address; });
     return found == hosts.end() ? nullptr : &*found;
 }
-std::string formatSessionText(const ContentSet &content, std::string_view locale, const SessionText &value) {
+CatalogSelection formatSessionTextSelection(const ContentSet &content, std::string_view locale, const SessionText &value) {
     require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
     require(value.arguments.size() + value.references.size() <= 64);
     auto arguments = value.arguments;
@@ -56,7 +56,10 @@ std::string formatSessionText(const ContentSet &content, std::string_view locale
         require(!name.empty() && text(name, 64) && !arguments.contains(name) && leaf.references.empty());
         arguments.emplace(name, formatSessionText(content, locale, leaf));
     }
-    return content.format(value.behavior, locale, value.key, arguments).message.text;
+    return content.format(value.behavior, locale, value.key, arguments);
+}
+std::string formatSessionText(const ContentSet &content, std::string_view locale, const SessionText &value) {
+    return formatSessionTextSelection(content, locale, value).message.text;
 }
 void SessionState::validate(const ContentSet &content) const {
     require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected);

@@ -60,7 +60,8 @@ owners. T11b supplies bounded read-only snapshots under tutorial-progression-v4
 and base/runtime v116. T11c adds chapter-two progression/daemon wiring under
 v5/base/runtime v117. T11d completes the actual default/pseudo/custom-market hack,
 including deferred mission effects and fresh Tutorial after restore. T9c/T11 are
-complete locally; T12a's Internal Services tour pages are next.
+complete locally. The T12a1 mission board is now complete locally; T12a2 Help
+and the gateway catalogue follow before chapter-three progression.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -227,10 +228,12 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T11c: chapter-two rule and daemon, complete locally | T11b | The same selected Lua provider implements all 75 native entry/predicate branches, inherited Next/latch and wrong-site/route-reset retries. v5/base/runtime v117 connect select-hack, C++ reveal durations and six semantic hints, including the literal third-row arrow. Seventy-five English/en-xa entries have source provenance. Headless gates, real menu/reveal, default/custom, transient restore and sanitizer/installed checks pass. Chapter 3 remains unsupported; actual-hack acceptance stays T11d. |
 | T11d: complete hack acceptance, complete locally | T11c | Real controls and selected clock drive both purchases, caught direct attempt, three-relay crack/Proceed, File Copier/Memory placement and Reply/attachment/Send. Default/pseudo/custom-market runs verify committed possession independently of deferred zero-payment/log/promotion/mail effects, plus fresh Tutorial with preserved consequences after restore. Wrong-site/reset and already-open shop/selected copier gates pass. Installed content passes both retail layouts on macOS; physical/listening/native/platform limits remain. |
 | T12a: Internal Services tour pages | T6a, T11 | C++ presents the real mission-list, Help and gateway-upgrade catalogue pages required by chapter 3, with Lua-owned mission/catalogue data and localizable text. Split these page families into independent commits. Do not add gateway purchasing or future mission generation solely because the narration mentions them. |
-| T12a1: mission board, in progress | T6a, T11 | Add the company-owned available board separately from assigned missions, then its real authenticated C++ page. Preserve empty supported state, selected visibility/data, saved identities and native entry/exit. Accept/Contact and recurring retail generation remain explicit later operations. |
+| T12a1: mission board, complete locally | T6a, T11 | Add the company-owned available board separately from assigned missions, then its real authenticated C++ page. Preserve empty supported state, selected visibility/data, saved identities and native entry/exit. Accept/Contact and recurring retail generation remain explicit later operations. |
 | T12a1a: board recovery, complete | T11d | [Native recovery](evidence/mission-board.md) proves the company list, ordering/persistence, minimum versus accept rank, public versus assigned details, empty-row controls and startup generation outside the view. Body 7 has no offer bank; do not reuse assigned missions or infer a native empty list from absent state. No runtime change. |
 | T12a1b: selected offer data and saved bank, complete locally | T12a1a | mission-board-v1/base/runtime v118 supplies selected data/visibility and body-8 available state. Default is explicitly empty; authored/custom offers, typed text, rank branches, failures, ID/cursor/claim bounds and known/missing restore pass without inspection writes. Native full-world generation remains unsupported. |
-| T12a1c: C++ board page and route | T12a1b | Present the actual saved available bank through authenticated ListMissions. C++ owns rows, dates/text, scroll/selection, reveal, colors, close and rollback/lifetime; Lua owns eligibility. Check empty and populated/custom/localized boards, stale offers, return to menu and no assigned-mission leakage. Accept/Contact must not pretend to succeed while unsupported. |
+| T12a1c: C++ board page and route, complete locally | T12a1b | Authenticated C++ rows/dates/colors, scrolling, public reveal and Exit/Escape consume session-owned Lua visibility. Empty/custom/locked/localized, stale state, return, rollback and unsupported actions pass focused checks. Accept/Contact change no world state. |
+| T12a2: Help page | T6a, T11 | Recover the actual Internal Services Help content and navigation, then add its C++ page/catalogs and real route. Preserve native input, timing, errors and return behavior; add no Lua UX host. |
+| T12a3: gateway catalogue | T6a, T11 | Recover the real gateway catalogue data, permission, selection/details and page lifetime before implementing its C++ view with selected game data. Keep actual exchange/purchase unsupported until separately implemented. |
 | T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |
 | T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
 
@@ -279,9 +282,9 @@ completes the real hack and T9c's committed-file observation. Retain T5b's
 physical walkthrough/listening and missing CPU-row report.
 
 T12a1a recovers the native board. T12a1b implements selected offer data/visibility
-and body-8 storage, distinguishing missing and known-empty state. Next implement
-T12a1c's C++ page, session-bound live permission and authenticated menu/return
-routes. Handle Help and gateway catalogue pages separately before
+and body-8 storage, distinguishing missing and known-empty state. T12a1c adds
+the actual authenticated C++ page and live session permission. Next recover and
+implement T12a2's Help page, then the gateway catalogue separately before
 chapter-three progression. An empty
 mission list must remain empty; do not invent work or add gateway purchasing
 just to satisfy narration. C++ owns page navigation, input, reveal and presentation;

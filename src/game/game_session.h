@@ -5,6 +5,7 @@
 #include "game/world_link_policy.h"
 #include "game/world_authentication.h"
 #include "game/software_market.h"
+#include "game/mission_board.h"
 #include "game/session_clock.h"
 #include "game/session_autosave.h"
 #include "game/task_registry.h"
@@ -45,7 +46,8 @@ private:
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                    std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
                    std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
-                   std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security);
+                   std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security,
+                   std::unique_ptr<MissionBoardRule> board);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
@@ -58,6 +60,7 @@ private:
     std::shared_ptr<TaskRegistry> _tasks;
     std::unique_ptr<WorldAuthentication> _authentication;
     std::unique_ptr<SoftwareMarket> _market;
+    std::unique_ptr<MissionBoardRule> _board;
     std::shared_ptr<SessionSecurity> _security;
 };
 // Read before considering creation. The synchronous factory is called only for
@@ -262,6 +265,7 @@ public:
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
     const std::vector<SoftwareProduct> &softwareCatalogue() const;
+    bool missionOfferVisible(std::uint32_t id);
     SessionSoftwarePurchase prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
         const ContentSet &content, ScriptCancellation cancellation = {});
     void commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,
@@ -309,6 +313,7 @@ private:
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
     std::unique_ptr<WorldAuthentication> _authentication;
     std::unique_ptr<SoftwareMarket> _market;
+    std::unique_ptr<MissionBoardRule> _board;
     std::shared_ptr<SessionSecurity> _security;
     std::optional<SessionAuthentication> _remoteAccess;
     std::uint64_t _accessEpoch = 0;

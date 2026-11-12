@@ -8262,3 +8262,12 @@ inclusive Uplink-rank comparison. Its explicitly empty supported bank does not
 reproduce NewGame generation; the custom example supplies authored offers and
 changed permission separately. The C++ page/session-bound live permission,
 Accept/Contact and native generation remain future work.
+
+T12a1c adds the [authenticated C++ board](docs/evidence/mission-board.md#t12a1c-authenticated-cpp-page).
+GameSession owns live selected visibility; MissionBoardPage owns native rows,
+dates/colors, scrolling, public-details reveal and same-computer menu return.
+Fresh Escape/keyboard/IsRunning reads prove the positive-speed Escape gate.
+Prepared Desktop replacement and stable-ID/epoch checks preserve rollback and
+stale-request safety. Accept/Contact report unsupported without world effects.
+New UI catalogs and formatting metadata preserve runtime/base v118, sixteen
+providers and body 8. Chapter-three progression and other pages remain separate.

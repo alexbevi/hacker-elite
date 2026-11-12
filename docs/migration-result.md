@@ -140,8 +140,8 @@ and sixteen Lua files. Each listed host calls ContentSet::activate for the targe
 that method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM. The mission-board initializer
-has a short candidate lifetime; its visibility owner is independent until the
-C++ page/session binding lands. The bank is canonical saved world state.
+has a short candidate lifetime; GameSession retains its live visibility owner
+for the authenticated C++ board. The bank is canonical saved world state.
 
 The contract column identifies existing focused checks and recovery records.
 Some drivers cover several exports or rules. Their custom-provider cases prove
@@ -171,7 +171,7 @@ a successful synthetic run does not establish native executable parity.
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
 | [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
-| [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and independent visibility owner; C++ page/session binding next | [mission-board-contract](../tests/mission_board.py), [evidence](evidence/mission-board.md#t12a1b-selected-data-and-saved-bank) |
+| [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and GameSession-owned visibility; [MissionBoardPage](../src/app/mission_board_page.cpp) | [mission-board-contract](../tests/mission_board.py), [mission-board-page-contract](../tests/mission_board_page.py), [evidence](evidence/mission-board.md#t12a1c-authenticated-cpp-page) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),

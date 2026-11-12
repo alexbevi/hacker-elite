@@ -9,7 +9,8 @@ missions.board supplies missing available-offer data and the native inclusive
 viewing-rank comparison through mission-board-v1. The current default explicitly
 declares an empty supported bank; it does not implement native world generation.
 C++ owns validation, stable IDs and body-8 persistence. Known saved banks survive
-selection changes. The C++ page and Accept/Contact remain later work. See
+selection changes. The authenticated C++ page consumes that selected permission;
+Accept/Contact remain unsupported. See
 [the API](../../docs/CONTENT_PACKS.md#mission-board-data-and-visibility) and
 [replacement example](../../examples/packs/org.example.mission-board/README.md).
 

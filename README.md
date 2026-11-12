@@ -24,11 +24,13 @@ snapshots. C++ owns the chapter menu, reveal and hint binding. Chapter two's
 automated walkthrough now covers the actual hack and deferred mission result;
 chapter three remains unavailable.
 See [the progression API](docs/CONTENT_PACKS.md#chapter-two-progression).
-The mission-board prerequisite now saves available offers separately from assigned
-missions. Selected Lua supplies missing data and viewing permission. The default
-bank is explicitly empty; native startup generation and the C++ board page remain
-upcoming. A [custom example](examples/packs/org.example.mission-board/README.md)
-supplies authored offers through the same API.
+Internal Services' Mission list now opens a C++ board backed by saved available
+offers, separate from assigned missions. Selected Lua supplies missing data and
+viewing permission. Select an offer to reveal its public details; Exit BBS or
+Escape returns to the menu. The default bank is explicitly empty. A
+[custom example](examples/packs/org.example.mission-board/README.md) supplies
+authored offers through the same API. Accept/Contact report unsupported; native
+startup/recurring generation remains upcoming.
 The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked
 progress/RNG/code publication. Purchased Password Breaker launches its C++ window
@@ -132,7 +134,8 @@ Internal Services now connects through the map or saved link. Its C++ UserID
 form accepts the initialized agent account through selected Lua authentication;
 known codes prefill the fields without logging in. Successful login opens the
 main menu with Lua-selected permissions. Software upgrades opens the market;
-other destination pages remain unimplemented and report that explicitly.
+Mission list opens the board. Other destination pages remain unimplemented and
+report that explicitly.
 Reconnect, disconnect and restore revoke the session's grant. See
 [the contract](docs/CONTENT_PACKS.md#remote-authentication-and-permissions).
 Run the synthetic default/custom checks with

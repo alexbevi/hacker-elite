@@ -14107,3 +14107,68 @@ into assigned missions and the remaining Internal Services pages stay separate.
 T12/T13, the missing CPU-row/physical/listening T5b report, L3/L4/M14, other-platform
 and hosted CI acceptance and both full plans remain open. This one-time data rule
 does not close L3. No native runtime, board UI or audio parity is claimed.
+
+## T12a1c authenticated mission-board page, 2026-11-12
+
+Internal Services' Mission list opens the actual available bank through a C++
+MissionBoardPage, with session-owned selected Lua visibility. The view keeps
+native W=620, 26 slots, the separate scrollbar window of twelve, date/subject
+cells, rank-dependent colors, selection, two-second public-details reveal and
+Exit/Escape return to the same authenticated menu. Assigned missions never enter
+the list. Empty rows retain selection; removing an offer clears its selected
+identity/details instead of targeting the new occupant of its index.
+
+Prepared text/controls/rendering precede Desktop replacement. Provider, text or
+render failure retains the prior menu/page with feedback; failed pages can still
+exit. Current principal, access/session epochs, stable IDs and weak callbacks
+reject stale actions. No-selection Accept/Contact are inert; with a selection
+they report unsupported without changing offers, missions, funds, mail or storage.
+The session constructs the visibility owner before publication and retires it
+with the session. No default fallback or Lua UX host is added.
+
+Fresh [native evidence](docs/evidence/mission-board.md#t12a1c-authenticated-cpp-page)
+proves Escape delegates to Exit and the global keyboard path requires positive
+game speed. Focused checks caught and corrected the initial ungated handler.
+The page also exposed plain lookup being used for a formatted SessionText recipe;
+formatSessionTextSelection now returns the existing authorized formatting result
+with locale/provider metadata. The string-only API preserves its prior contract.
+New board catalogs and the public example's pseudo text use the existing profile
+alphabet, and compact unsupported feedback fits the shared fixed dialog.
+
+Checks on Intel macOS:
+
+- Full CMake 3.28.4 Dev build, final focused rebuild and install to out/dev pass.
+  Eleven focused CTest contracts pass, 11/11 in 137.01 s: mission-board/page,
+  software-market-page, Internal Services, file-server-page, desktop-world,
+  session-mail, session-opening/storage/record and base-catalog.
+- ASAN/UBSAN board, board-page and record contracts pass, 3/3 in 127.71 s, with
+  ASAN_OPTIONS=detect_leaks=0 and UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- `tests/mission_board_page.py` exercises ten real Desktop routes: explicit empty
+  default, authored/custom visibility, native locked/equality branches, pseudo
+  and translated text, forty-offer scrolling, failed entry/details/provider and
+  revoked access. It checks final-frame row/details pixels, exact empty background,
+  reveal boundaries, native geometry, retained world/storage and menu rollback.
+- The same ten routes pass with macOS retail resources on Cocoa/Metal. The
+  captured retail frame was inspected separately from the synthetic rectangle-font
+  frame. These use synthetic input; physical-window/listening/native raster parity
+  and Windows/Linux OS execution are not established.
+- Installed ICU/base/examples pass the same ten routes with the Windows/Linux
+  retail layout on Intel macOS, using dummy video/audio and software rendering.
+  This is resource-layout coverage, not execution on Windows or Linux.
+- Ruff 0.14.4, Python/JSON syntax, clang-format 21.1.8 on the new C++ files,
+  changed documentation links, CI YAML/installed invocation and diff whitespace
+  checks pass. CI configures Linux/GCC, Windows/MSVC and macOS/AppleClang; hosted
+  jobs were not run. Full and staged diffs inspected.
+- Installed asset-free `--smoke-test` passes. Frozen v111 inspection matches its
+  captured output and leaves bytes/mtimes unchanged. Original source HEAD/status
+  and all 153 guarded files, sixteen retail archives and reference ELF identity
+  remain unchanged. Installed selection still has sixteen providers and gameplay
+  SHA-256 4fd113f40695e32dc4e4ea1598fc54a024f6565919c4164f1674c8a8156a390b.
+
+Base/runtime v118, body 8, all Lua exports/features/schemas, numeric patches and
+dependency pins remain unchanged. T12a1 is complete locally. Next is **T12a2:
+recover and implement the Internal Services Help page**, then the gateway catalogue
+and chapter-three progression/T13. Accept/Contact, native offer generation,
+T5b's missing-row/physical/listening gates, L3/L4/M14, other-platform/hosted results
+and both full plans remain open. No recurring-gameplay proof or full tutorial
+completion is claimed by this page.

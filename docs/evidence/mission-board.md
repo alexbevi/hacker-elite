@@ -170,3 +170,50 @@ add the actual authenticated C++ page. No board interaction, native generation,
 Accept/Contact, native runtime/raster/audio parity, physical-window acceptance,
 other OS or hosted CI result is established here. T5b and both full plans remain
 open.
+
+## T12a1c authenticated C++ page
+
+Fresh exact-program reads retain the reference identity/revision above.
+BBSScreenInterface::Create 0x0808b000 supplies the row/header/action geometry,
+tooltips and separate scrollbar window size twelve. DrawBBSButton 0x0808bbc0
+confirms whole-row clipping, Subject-before-Date drawing, selected gradient,
+hover border, locked intensity 0.2 and eligible intensity max(0.5,1-0.1*delta).
+DrawDetails 0x0808bae0 uses the shared panel/text mechanism. Date::GetShortString
+0x08121b40 matches the existing calendar.short recipe, including padded hour/minute.
+
+BBSScreenInterface::EscapeKeyPressed at 0x0808b560 calls ExitClick 0x0808b4c0 and
+returns handled. The earlier recovery's inherited Return entry is not Escape.
+keyboard 0x08050e80 offers Escape to an editable field first, then calls the
+remote Escape slot only when Game::IsRunning 0x0805a590 is true. GameSpeed and
+SetGameSpeed 0x0805a580/0x0805a570 confirm that IsRunning tests positive game speed
+at the same field. Board Return remains unassigned.
+
+[MissionBoardPage](../../src/app/mission_board_page.cpp) owns controls, scrolling,
+selection, dates/colors, two-second CaptionReveal and native Exit/Escape return.
+[GameSession](../../src/game/game_session.cpp) retains the selected visibility
+owner prepared before publication. Its query requires the current Internal
+Services principal/ListMissions permission and a still-available stable ID.
+The page never compares ranks for permission; its rank delta is presentation only.
+C++ SessionText formatting can now return CatalogSelection metadata, preserving
+producer authority, typed arguments/references and resolved language for shaping.
+
+Desktop prepares text, controls and the first unpresented frame before replacing
+the authenticated menu. Errors retain that menu or the prior page, with a latched
+failure and usable Exit/Escape. Session/access epochs and weak callback owners
+prevent stale requests. Invalid/empty rows preserve selection. A removed offer
+clears details/selection rather than retargeting its old index; that stable-ID
+guard is a deliberate standalone difference. Localized action widths expand to
+124 pixels; reference English retains native 70-pixel controls.
+
+Accept/Contact with no selection do nothing. With a selection they report that
+those operations are not implemented, without world effects. The compact authored
+feedback fits the shared fixed dialog in the pseudo locale. New pseudo strings,
+including the earlier example, use the existing fixture/profile alphabet. A
+full-locale check caught the earlier inconsistent accents and oversized feedback.
+No Lua UX host, API/schema, provider, numeric patch, runtime/base version or body
+change is added. v118, sixteen providers and body 8 remain.
+
+Focused synthetic and retail rendering results are recorded in PROGRESS.md.
+No native execution, native raster/audio parity, Accept/Contact implementation,
+startup/recurring generation or physical/listening acceptance is implied.
+Chapter-three observations and the other Internal Services pages follow.

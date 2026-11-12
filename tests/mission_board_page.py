@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise the authenticated board with disposable worlds and synthetic input."""
+
+from pathlib import Path
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+from tiff_probe import tiff
+
+
+def variants(root, base, examples):
+    for name, entries in {
+        "translated": {"mission.board.ui.exit.label": message("Retour é" * 8)},
+        "bad-entry": {"mission.board.ui.date.label": message("\U0010ffff")},
+    }.items():
+        manifest, _ = translation_fixture(
+            root / name,
+            namespace="org.hackerelite.base",
+            locale="en",
+            messages=entries,
+            replaces=list(entries),
+        )
+        manifest["dependencies"]["org.hackerelite.base"] = "0.118.0"
+        write_json(root / name / "manifest.json", manifest)
+    for name in ("locked", "scroll", "bad-details", "rule-error"):
+        folder = root / name
+        shutil.copytree(examples / "org.example.mission-board", folder)
+        script = (folder / "scripts/board.lua").read_text()
+        if name == "locked":
+            script = script.replace("rank + 1 >= minimum", "rank >= minimum")
+        if name == "scroll":
+            script = script.replace(
+                "for _, offset in ipairs({0, 4}) do", "for offset=0,39 do"
+            )
+        if name == "rule-error":
+            script = script.replace(
+                "return rank + 1 >= minimum", 'error("board visibility failed")'
+            )
+        if name == "bad-details":
+            path = folder / "locales/en.json"
+            catalog = json.loads(path.read_text())
+            catalog["messages"]["public"]["text"] += "\U0010ffff"
+            write_json(path, catalog)
+        (folder / "scripts/board.lua").write_text(script)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
+    repository = Path(__file__).resolve().parent.parent
+    examples = (
+        Path(sys.argv[sys.argv.index("--examples") + 1]).resolve()
+        if "--examples" in sys.argv
+        else repository / "examples/packs"
+    )
+    retail = []
+    if "--retail" in sys.argv:
+        i = sys.argv.index("--retail")
+        retail = [sys.argv[i + 1], str(Path(sys.argv[i + 2]).resolve(strict=True))]
+    with tempfile.TemporaryDirectory(
+        prefix="hacker élite mission board page "
+    ) as directory:
+        root = Path(directory)
+        variants(root, base, examples)
+        if not retail:
+            fixtures(root, base)
+            for name, width, height in [
+                ("userid", 220, 120),
+                ("proceed", 80, 15),
+                ("proceed_h", 80, 15),
+                ("proceed_c", 80, 15),
+            ]:
+                (root / f"graphics/{name}.tif").write_bytes(
+                    tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
+                )
+        result = subprocess.run(
+            [
+                str(binary),
+                directory,
+                str(data),
+                str(base),
+                str(repository / "tests/fixtures/calendar-fallback.ttf"),
+                str(examples),
+                *retail,
+            ],
+            cwd=root,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=150,
+            check=False,
+        )
+        assert "board-page-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if "--capture" in sys.argv and (root / "mission-board.bmp").exists():
+            shutil.copy2(
+                root / "mission-board.bmp", sys.argv[sys.argv.index("--capture") + 1]
+            )
+        if result.returncode:
+            raise RuntimeError(result.stderr)

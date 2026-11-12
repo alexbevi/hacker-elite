@@ -31,6 +31,7 @@
 
 namespace HackerElite {
 class ContentSet;
+struct CatalogSelection;
 struct SessionText {
     // Engine-stamped producer target; catalog authority follows its frozen provider.
     std::string behavior, key;
@@ -94,17 +95,20 @@ struct SessionMission {
     std::string contact, target, data, displayFile;
     std::vector<std::string> links;
     std::int32_t paymentStatus = 0;
+    bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {
     SessionMission mission;
     std::uint32_t date = 0;
     SessionText publicDetails;
     std::int32_t minimumRating = 0, acceptRating = -1;
+    bool operator==(const SessionMissionOffer &) const = default;
 };
 struct SessionMissionBoard {
     // UINT32_MAX+1 represents an exhausted ID space without reusing an old claim.
     std::uint64_t nextMissionId = 1;
     std::vector<SessionMissionOffer> offers;
+    bool operator==(const SessionMissionBoard &) const = default;
 };
 struct SessionDraft {
     std::string to, subject, body;
@@ -154,5 +158,6 @@ struct SessionState {
     // Throws on failure; never mutates this state or resolves English into it.
     void validate(const ContentSet &content) const;
 };
+CatalogSelection formatSessionTextSelection(const ContentSet &content, std::string_view locale, const SessionText &text);
 std::string formatSessionText(const ContentSet &content, std::string_view locale, const SessionText &text);
 }

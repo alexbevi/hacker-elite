@@ -3613,6 +3613,106 @@
       "format": "plain",
       "text": "⟦Wéélcóóméé tóó Páárt 2 óóf théé túútóórííáál.\nWéé wííll nóów shóów yóóúú hóów tóó cóómpléétéé yóóúúr\nfíírst hááck fóór ÚÚplíínk.⟧",
       "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "mission.board.ui.date.label": {
+      "format": "plain",
+      "text": "⟦Dáátéé⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.date.tooltip": {
+      "format": "plain",
+      "text": "⟦Thiis cóóluumn shóóws théé dáátéé théé mééssáágéé wáás suubmiittééd⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.subject.label": {
+      "format": "plain",
+      "text": "⟦Suubjééct⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.subject.tooltip": {
+      "format": "plain",
+      "text": "⟦Thiis cóóluumn shóóws théé suubjééct óóf théé mééssáágéé⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.accept.label": {
+      "format": "plain",
+      "text": "⟦AAccéépt⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.accept.tooltip": {
+      "format": "plain",
+      "text": "⟦AAccéépt thiis miissiióón⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.contact.label": {
+      "format": "plain",
+      "text": "⟦Cóóntááct⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.contact.tooltip": {
+      "format": "plain",
+      "text": "⟦Cóóntááct théé éémplóóyéér óóf thiis miissiióón⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.exit.label": {
+      "format": "plain",
+      "text": "⟦EExiit BBS⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.exit.tooltip": {
+      "format": "plain",
+      "text": "⟦Clóóséé théé BBS scréééén áánd réétuurn tóó théé mááiin méénuu⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.row.tooltip": {
+      "format": "plain",
+      "text": "⟦Rééáád thiis Buulléétiin Bóóáárd mééssáágéé⟧",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.encrypted": {
+      "format": "plain",
+      "text": "⟦EEncryptééd (IInsuuffiiciiéént UUpliink Ráátiing)⟧",
+      "context": "BBSScreenInterface::DrawBBSButton 0x0808bbc0; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.unknown": {
+      "format": "plain",
+      "text": "⟦UUnknóówn⟧",
+      "context": "BBSScreenInterface::DrawBBSButton 0x0808bbc0; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.denied": {
+      "format": "plain",
+      "text": "⟦Yóóuu dóó nóót háávéé áá suuffiiciiéént UUpliink Ráátiing tóó viiééw thiis mééssáágéé.⟧",
+      "context": "BBSScreenInterface::ClickBBSButton 0x0808c060; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.blank": {
+      "format": "plain",
+      "text": "",
+      "context": "Authored empty initial details recipe; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.scroll.up": {
+      "format": "plain",
+      "text": "⟦Scróóll uup⟧",
+      "context": "Authored scrollbar tooltip; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.scroll.track": {
+      "format": "plain",
+      "text": "⟦Scróóll miissiióón óófféérs⟧",
+      "context": "Authored scrollbar tooltip; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.scroll.down": {
+      "format": "plain",
+      "text": "⟦Scróóll dóówn⟧",
+      "context": "Authored scrollbar tooltip; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.unsupported.title": {
+      "format": "plain",
+      "text": "⟦UUnáávááiiláábléé⟧",
+      "context": "Authored unsupported operation feedback; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.unsupported.body": {
+      "format": "plain",
+      "text": "⟦AAccéépt/Cóóntááct ááréé nóót iimpléémééntééd.⟧",
+      "context": "Authored unsupported operation feedback; C++ board presentation, not game identity."
     }
   }
 }

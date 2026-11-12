@@ -1365,3 +1365,16 @@ Base/runtime v118 and body 8 version the new contract; session-initialize-v4
 remains unchanged. The read-only source checkout and captured inputs remain
 unchanged. The default explicitly empty bank is a supported-world subset, not a
 claim that native startup generates no offers.
+
+### T12a1c mission-board page, 2026-11-12
+
+MissionBoardPage and Desktop integration adapt existing standalone market,
+scrollbar, caption and prepared-replacement mechanisms from
+[the native board contract](evidence/mission-board.md#t12a1c-authenticated-cpp-page).
+Fresh Escape, keyboard, game-speed and short-date reads establish the remaining
+input/date behavior. Native labels/tooltips and encrypted/denied text retain
+Introversion provenance in mission-board.json; unsupported feedback is authored.
+No ScummVM implementation, retail bytes or personal save is imported. Existing
+pseudo-profile characters are used for the new strings and example. C++ formatter
+metadata, live visibility ownership and UI catalogs add no Lua API/runtime/body
+change. The original checkout remains read-only.

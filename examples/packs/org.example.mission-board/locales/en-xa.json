@@ -4,17 +4,17 @@
   "messages": {
     "employer": {
       "format": "plain",
-      "text": "⟦Trààïïnïïng tèèààm⟧",
+      "text": "⟦Trááiiniing tééáám⟧",
       "context": "Authored training board example"
     },
     "description": {
       "format": "plain",
-      "text": "⟦Cööpy àà trààïïnïïng fïïlèè⟧",
+      "text": "⟦Cóópy áá trááiiniing fiiléé⟧",
       "context": "Authored training board example"
     },
     "public": {
       "format": "icu-mf1",
-      "text": "⟦ÀÀ {label} ööffèèr pààys {payment,number,::precision-integer group-off} crèèdïïts ààt {rank}.⟧",
+      "text": "⟦AA {label} óófféér pááys {payment,number,::precision-integer group-off} créédiits áát {rank}.⟧",
       "context": "Authored training board example",
       "arguments": {
         "payment": "integer",
@@ -24,7 +24,7 @@
     },
     "assigned": {
       "format": "icu-mf1",
-      "text": "⟦Sèènd {target_file} töö {contact}.⟧",
+      "text": "⟦Séénd {target_file} tóó {contact}.⟧",
       "context": "Authored training board example",
       "arguments": {
         "target_file": "string",
@@ -33,7 +33,7 @@
     },
     "rank": {
       "format": "plain",
-      "text": "⟦Trààïïnïïng ràànk⟧",
+      "text": "⟦Trááiiniing ráánk⟧",
       "context": "Authored rank reference in a training offer"
     }
   }

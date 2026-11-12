@@ -64,7 +64,7 @@ void GameSession::reset() {
     _tasks.reset();
     _taskObservation = {};
     _remoteAccess.reset(); _authentication.reset(); _accessEpoch = 0;
-    _market.reset(); _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset();
+    _board.reset(); _market.reset(); _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset();
     _gameplayFingerprint.clear();
     ++_revision;
 }
@@ -73,11 +73,12 @@ SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionSt
                                std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                                std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
                                std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
-                               std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security)
+                               std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security,
+                               std::unique_ptr<MissionBoardRule> board)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
       _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
       _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
-      _authentication(std::move(authentication)), _market(std::move(market)), _security(std::move(security)) {}
+      _authentication(std::move(authentication)), _market(std::move(market)), _board(std::move(board)), _security(std::move(security)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -111,10 +112,11 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto authentication = std::make_unique<WorldAuthentication>(content, cancellation);
     auto market = std::make_unique<SoftwareMarket>(content, cancellation);
     auto security = std::make_shared<SessionSecurity>(content, *state, cancellation);
+    auto board = std::make_unique<MissionBoardRule>(content, cancellation);
     checkCancellation(cancellation);
     return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock),
                           std::move(autosave), std::move(loanTerms), std::move(linkPolicy), std::move(tasks),
-                          std::move(authentication), std::move(market), std::move(security));
+                          std::move(authentication), std::move(market), std::move(security), std::move(board));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -148,6 +150,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _remoteAccess.reset();
     _authentication = std::move(opening._authentication);
     _market = std::move(opening._market);
+    _board = std::move(opening._board);
     _accessEpoch = 0;
     _taskObservation = {};
     ++_revision;
@@ -352,6 +355,16 @@ SessionCompletion GameSession::prepareCompletion(const ContentSet &content) cons
     candidate->bootComplete = true;
     candidate->validate(content);
     return SessionCompletion(std::move(candidate), encodeSessionRecord(*_state, content), _revision);
+}
+bool GameSession::missionOfferVisible(std::uint32_t id) {
+    if (!_state || !_state->bootComplete || !_state->missionBoard || !_board ||
+        !_state->connected || _state->route.size() < 2 || _state->route.back() != "128.185.0.8" ||
+        !permitsRemote(RemoteOperation::ListMissions))
+        throw std::logic_error("Mission visibility requires current Internal Services access");
+    const auto &offers = _state->missionBoard->offers;
+    const auto offer = std::ranges::find_if(offers, [id](const auto &value) { return value.mission.id == id; });
+    if (offer == offers.end()) throw std::invalid_argument("Mission offer is no longer available");
+    return _board->visible(_state->uplinkRating, offer->minimumRating);
 }
 const std::vector<SoftwareProduct> &GameSession::softwareCatalogue() const {
     if (!_state || !_market) throw std::logic_error("Software catalogue requires a prepared session");

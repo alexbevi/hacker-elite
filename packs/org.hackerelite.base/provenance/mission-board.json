@@ -22,5 +22,118 @@
   },
   "source": "Authored Lua/native inclusive viewing comparison and explicit empty supported-world initializer. C++ validation, authoring hosts and ID cursor are new standalone contracts. No copied retail narrative.",
   "catalogs": {},
-  "limits": "No native NewGame/recurring generation, C++ board page, live GameSession visibility binding, acceptance transfer or Contact. The explicit empty subset does not establish native startup state."
+  "limits": "No native NewGame/recurring generation, acceptance transfer or Contact. The C++ board reports unsupported actions. The explicit empty subset does not establish native startup state.",
+  "T12a1c": {
+    "owners": [
+      "MissionBoardPage",
+      "Desktop",
+      "GameSession::missionOfferVisible"
+    ],
+    "native_escape": "BBSScreenInterface::EscapeKeyPressed 0x0808b560 -> ExitClick 0x0808b4c0",
+    "native_date": "Date::GetShortString 0x08121b40; existing calendar.short recipe",
+    "catalogs": {
+      "mission.board.ui.date.label": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Date",
+        "sha256_utf8": "99c40ab405926cb5ad1def9cff4d7ce624f8f8abfff4e85f655347fcb949d08e"
+      },
+      "mission.board.ui.date.tooltip": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "This column shows the date the message was submitted",
+        "sha256_utf8": "12d5dd6dc1d5a005c168db4a3789c6d2101cbb23800987346b598cbcc9ec4d10"
+      },
+      "mission.board.ui.subject.label": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Subject",
+        "sha256_utf8": "68971283841aecdf1da48428849b3b33164ec5c41d0f3c4d6cea624db5aff8f2"
+      },
+      "mission.board.ui.subject.tooltip": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "This column shows the subject of the message",
+        "sha256_utf8": "4b0b88a6f1f5a7c9ec39612c956d22a0ae4db00683bcc0d08df6f0a47758ed2d"
+      },
+      "mission.board.ui.accept.label": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Accept",
+        "sha256_utf8": "89713b9c9c1b8f659c9f49db25e4a47886dd673fee248c3f650391f09a759cef"
+      },
+      "mission.board.ui.accept.tooltip": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Accept this mission",
+        "sha256_utf8": "485e0cf15ca3c82b6c1d9ea9ceb06bd89cfc2dbc97bda251aacded0c1d7f3017"
+      },
+      "mission.board.ui.contact.label": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Contact",
+        "sha256_utf8": "2b5c3d26721ae9c350cf3009318b626f0fc8a90b4a2ac0ca8099c05aa849282e"
+      },
+      "mission.board.ui.contact.tooltip": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Contact the employer of this mission",
+        "sha256_utf8": "729625a4a453b097382bafb0abd546fc539383a0984bb8b4daffdaa22f695b5e"
+      },
+      "mission.board.ui.exit.label": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Exit BBS",
+        "sha256_utf8": "e89f7b9e1e99fe46383a467b3403f13ace96ddf53eed7d75a841fb4369d50f74"
+      },
+      "mission.board.ui.exit.tooltip": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Close the BBS screen and return to the main menu",
+        "sha256_utf8": "f30653ac9fe5a343c31a821739da06a0543cc76a62e18a49cad210d832c9cd4f"
+      },
+      "mission.board.ui.row.tooltip": {
+        "source": "BBSScreenInterface::Create 0x0808b000",
+        "text": "Read this Bulletin Board message",
+        "sha256_utf8": "5fe7df4bfd2df1692d9939a80af04828562d1b555e9b192ca1dd91b2cbe3b128"
+      },
+      "mission.board.ui.encrypted": {
+        "source": "BBSScreenInterface::DrawBBSButton 0x0808bbc0",
+        "text": "Encrypted (Insufficient Uplink Rating)",
+        "sha256_utf8": "5085e51928ad6745b08cd5cf31f4127d175bf59956a5836475b4999e52bfafc7"
+      },
+      "mission.board.ui.unknown": {
+        "source": "BBSScreenInterface::DrawBBSButton 0x0808bbc0",
+        "text": "Unknown",
+        "sha256_utf8": "b764cdc0eab7137467211272fa539f1260d1bf2e71bcf6ff3bdc960f5c16aa14"
+      },
+      "mission.board.ui.denied": {
+        "source": "BBSScreenInterface::ClickBBSButton 0x0808c060",
+        "text": "You do not have a sufficient Uplink Rating to view this message.",
+        "sha256_utf8": "8896bc90c7bf0e2adb2d1366849e8ebc0f3e61da26e02d3f67af121666cecfe9"
+      },
+      "mission.board.ui.blank": {
+        "source": "Authored empty initial details recipe",
+        "text": "",
+        "sha256_utf8": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mission.board.ui.scroll.up": {
+        "source": "Authored scrollbar tooltip",
+        "text": "Scroll up",
+        "sha256_utf8": "b64921854852a9ba9b347cc757105095c30271465b62f4c7e76cfb8b1f95a652"
+      },
+      "mission.board.ui.scroll.track": {
+        "source": "Authored scrollbar tooltip",
+        "text": "Scroll mission offers",
+        "sha256_utf8": "4d6742a489331b1bd480a7e2c9db189bde55ed0cff11b770361f93803e94e250"
+      },
+      "mission.board.ui.scroll.down": {
+        "source": "Authored scrollbar tooltip",
+        "text": "Scroll down",
+        "sha256_utf8": "0fe90a93235113ff3960a318f71f56331dfdaa1fd1288b14663aec52201b4223"
+      },
+      "mission.board.ui.unsupported.title": {
+        "source": "Authored unsupported operation feedback",
+        "text": "Unavailable",
+        "sha256_utf8": "ca184496974204a0bd3fd4925e0540bc4b0df6fcc232994d29754272b7183812"
+      },
+      "mission.board.ui.unsupported.body": {
+        "source": "Authored unsupported operation feedback",
+        "text": "Accept/Contact are not implemented.",
+        "sha256_utf8": "10573c919cff8b0954488c6afa427e6d450d9b86ffc55bbcaf5bd5dae63faeaf"
+      }
+    },
+    "limits": "Accept/Contact report unsupported after selection. Native startup/recurring generation and chapter-three observations remain separate. No Lua/API/runtime/body change.",
+    "keyboard": "keyboard 0x08050e80; Game::IsRunning 0x0805a590, SetGameSpeed/GameSpeed 0x0805a570/0x0805a580; Escape requires positive speed."
+  }
 }

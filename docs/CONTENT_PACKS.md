@@ -535,8 +535,10 @@ apply to every completed candidate.
 provider for visible with no hosts. Inputs are rank/minimum 0..65535. The default
 returns rank >= minimum, including equality. Bad caller inputs reject before Lua;
 provider failures or cancellation retire that rule owner. UI code must consume
-the result without duplicating the threshold. The C++ board page/session binding
-is the next slice; no presentation host is added here.
+the result without duplicating the threshold. T12a1c retains one owner per
+prepared GameSession. missionOfferVisible checks the current Internal Services
+principal/ListMissions permission and live offer identity before querying rank.
+The authenticated C++ page consumes this result; it never recomputes visibility.
 
 Body 8 stores mission_board as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
@@ -563,6 +565,37 @@ English/pseudo catalogs and uses typed arguments/references. The focused contrac
 checks both policies, bounds/failures, unchanged caller/RNG, identity exhaustion,
 known/unknown restore and read-only inspection. These checks do not establish
 native generation, Accept/Contact, board UI or complete tutorial acceptance.
+
+### Mission board presentation
+
+T12a1c adds MissionBoardPage and the real Internal Services Mission list route.
+C++ owns row registration, dates, captions/colors, scroll/selection, reveal and
+Exit/Escape navigation. Public details use formatSessionTextSelection, preserving
+producer authority, typed arguments/references and the actual resolved language
+for shaping. Stable BBmessage/bbs_* identities remain untranslated. UI labels,
+tooltips, encrypted/unknown captions, denial and unsupported feedback use the
+mission.board.ui.* catalog IDs recorded in pack provenance. New English text and
+pseudo translations do not change gameplay identity.
+
+The 1024x768 view retains native W=620, 26 slots, a separate scrollbar window
+size of twelve and 2000-ms details reveal. Localized action controls expand from
+70 to 124 pixels; bounded row/details layout shapes complete UTF-8. Native Escape
+returns to the same computer's menu only at positive game speed. Return has no
+assigned action. Modal, foreign-window, session/access-epoch and stale-control
+checks prevent old requests. Invalid/empty rows retain selection. A removed offer
+clears selection/details instead of silently targeting the replacement at its
+old index; that stable-ID guard is an explicit standalone safety choice.
+
+Candidate text/layout/rendering precede page publication. Provider errors never
+fall back; failed entry retains the authenticated menu. A failed row/details
+preparation latches feedback while keeping Exit/Escape available. No-selection
+Accept/Contact are inert. With a selected offer they show explicit unsupported
+feedback and change no funds, assigned missions, offers, mail or storage.
+
+No new Lua host, export, feature, schema, provider or wire field is introduced.
+Base/runtime v118, sixteen selected providers and body 8 remain. Chapter-three
+observations/progression and native offer generation are separate work. This
+page adds no game rule or recurring-gameplay proof.
 
 ## File-mission acceptance
 

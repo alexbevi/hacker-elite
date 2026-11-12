@@ -831,10 +831,24 @@ authored offers and a different threshold through the same activation API. See
 Base 0.118.0/runtime v118 has sixteen game providers; session-initialize-v4 is
 unchanged. No RNG, filesystem or UI capability is exposed by the new hosts.
 
-T12a1c must add the authenticated C++ page and a session-owned live visibility
-context. MissionBoardRule is currently an independent selected-rule owner used
-by focused checks; GameSession does not yet retain it for a view. Accept/Contact,
-transfer into assigned missions and recurring generation remain separate work.
+T12a1c binds one MissionBoardRule to each prepared GameSession and adds the
+[authenticated C++ page](src/app/mission_board_page.h). Entry requires the current
+Internal Services connection, principal and ListMissions permission. Each offer
+query uses its live stable ID and current Uplink rank. The page owns 26 row slots,
+native dates/colors, the separate 12-item scrollbar window, two-second public
+caption reveal and Exit/Escape return. Prepared controls/text/rendering precede
+Desktop replacement; failures retain the prior menu or selected page. Stale
+session/access epochs disable callbacks. Rank/bank changes refresh the view;
+removing an offer clears its selection rather than selecting its replacement.
+Accept/Contact with no selection do nothing; with a selection they report the
+unsupported operation without changing world state.
+
+SessionText formatting now also returns its CatalogSelection so the view can
+shape the actual resolved language/provider while retaining typed arguments and
+leaf references. This preserves the string-only helper's existing validation.
+New UI catalogs do not change the Lua surface, base/runtime v118, sixteen-provider
+selection, numeric contract or body 8. Chapter-three observations/progression,
+acceptance transfer and native startup/recurring generation remain separate work.
 
 ## Tutorial button hints
 

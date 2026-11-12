@@ -4600,6 +4600,106 @@
       "format": "plain",
       "text": "Welcome to Part 2 of the tutorial.\nWe will now show you how to complete your\nfirst hack for Uplink.",
       "context": "Tutorial chapter 2 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "mission.board.ui.date.label": {
+      "format": "plain",
+      "text": "Date",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.date.tooltip": {
+      "format": "plain",
+      "text": "This column shows the date the message was submitted",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.subject.label": {
+      "format": "plain",
+      "text": "Subject",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.subject.tooltip": {
+      "format": "plain",
+      "text": "This column shows the subject of the message",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.accept.label": {
+      "format": "plain",
+      "text": "Accept",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.accept.tooltip": {
+      "format": "plain",
+      "text": "Accept this mission",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.contact.label": {
+      "format": "plain",
+      "text": "Contact",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.contact.tooltip": {
+      "format": "plain",
+      "text": "Contact the employer of this mission",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.exit.label": {
+      "format": "plain",
+      "text": "Exit BBS",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.exit.tooltip": {
+      "format": "plain",
+      "text": "Close the BBS screen and return to the main menu",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.row.tooltip": {
+      "format": "plain",
+      "text": "Read this Bulletin Board message",
+      "context": "BBSScreenInterface::Create 0x0808b000; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.encrypted": {
+      "format": "plain",
+      "text": "Encrypted (Insufficient Uplink Rating)",
+      "context": "BBSScreenInterface::DrawBBSButton 0x0808bbc0; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.unknown": {
+      "format": "plain",
+      "text": "Unknown",
+      "context": "BBSScreenInterface::DrawBBSButton 0x0808bbc0; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.denied": {
+      "format": "plain",
+      "text": "You do not have a sufficient Uplink Rating to view this message.",
+      "context": "BBSScreenInterface::ClickBBSButton 0x0808c060; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.blank": {
+      "format": "plain",
+      "text": "",
+      "context": "Authored empty initial details recipe; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.scroll.up": {
+      "format": "plain",
+      "text": "Scroll up",
+      "context": "Authored scrollbar tooltip; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.scroll.track": {
+      "format": "plain",
+      "text": "Scroll mission offers",
+      "context": "Authored scrollbar tooltip; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.scroll.down": {
+      "format": "plain",
+      "text": "Scroll down",
+      "context": "Authored scrollbar tooltip; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.unsupported.title": {
+      "format": "plain",
+      "text": "Unavailable",
+      "context": "Authored unsupported operation feedback; C++ board presentation, not game identity."
+    },
+    "mission.board.ui.unsupported.body": {
+      "format": "plain",
+      "text": "Accept/Contact are not implemented.",
+      "context": "Authored unsupported operation feedback; C++ board presentation, not game identity."
     }
   }
 }
