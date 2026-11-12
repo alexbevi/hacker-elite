@@ -8232,3 +8232,13 @@ match the recorded English/ELF hashes, with authored pseudo-localization. The
 headless policy and real menu/reveal checks do not prove the actual hack: T11d
 still must verify purchase, direct failure, bounced success, copied-file
 observation and independently evaluated submission through the installed engine.
+
+T11d [checks the whole chapter-two hack](docs/evidence/tutorial-chapter-two.md#t11d-whole-hack-acceptance)
+through actual Desktop controls and the selected session clock. Default, pseudo
+and custom-market paths perform both purchases, a caught direct attempt, the
+three-relay crack/Proceed, copier/Memory placement and Reply/attachment/Send.
+Download readiness does not satisfy stored-file possession; Send admission does
+not complete the mission inline. The later zero-payment/log/promotion/mail result
+and fresh Tutorial after restore are checked separately. This adds no production
+API, pack or save change and does not establish native execution/raster/audio or
+the remaining physical/platform and chapter-three gates.

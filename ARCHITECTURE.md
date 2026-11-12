@@ -823,7 +823,14 @@ added. [The contract](docs/CONTENT_PACKS.md#chapter-two-progression) keeps T11d'
 whole-hack acceptance separate from policy/daemon checks.
 Committed file possession, live composer attachment and deferred mission success
 are separate observations/results. No second tutorial scheduler or UI Lua host
-is introduced. T11d retains the full real-hack acceptance gate.
+is introduced. T11d's [whole-hack driver](tests/tutorial_hack.cpp) now checks these
+boundaries through actual C++ controls and the selected session clock. It performs
+both purchases, direct caught disconnection, the prescribed bounced intrusion,
+copier/Memory placement and composer Send before independently observing the
+deferred mission result. Default/pseudo/custom-market runs retain committed
+consequences across save/restore while Tutorial restarts at chapter one.
+No engine API, provider, catalog or saved field changes in that acceptance slice.
+Physical input/listening and native raster/platform parity remain separate.
 
 The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v5`.
 TutorialDaemon binds the result to the current controls. Weak registrations let

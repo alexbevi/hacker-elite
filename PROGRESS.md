@@ -156,8 +156,11 @@ one-shot publication. T10b4c2 connects actual composer Send with rollback/retry
 and installed default/custom/localized restart checks. T10b4 is complete locally;
 T11a maps chapter-two facts to current owners. T11b's bounded read-only snapshots
 are complete locally under v4/base/runtime v116. T11c adds chapter-two Lua
-progression/menu/reveal/hints under v5/base/runtime v117. Next is T11d's complete
-actual-hack acceptance.
+progression/menu/reveal/hints under v5/base/runtime v117. T11d now verifies the
+whole default/pseudo/custom-market hack through actual controls and the selected
+clock, with committed-file observation, independent deferred mission effects and
+fresh Tutorial after restore. T9c/T11 are complete locally. Next is T12a's
+Internal Services tour pages, starting with the mission list.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13938,3 +13941,57 @@ installed engine**, including purchase, direct failure, bounced success, Memory
 placement/default copied-file observation and independently evaluated Send.
 The headless graph is not that walkthrough. T9c/T11/T12/T13, T5b's missing-row/
 physical/listening, L3/L4/M14 and both full plans remain open.
+
+## T11d complete chapter-two hack, 2026-11-12
+
+The new tutorial-hack-contract drives the real Desktop controls and selected
+session clock through chapter two. It creates a booted initialized session, then
+uses actual purchases, software launches, map edits, password targeting/Proceed,
+file-server/Memory targeting and Reply/attachment/Send. It does not inject those
+gameplay effects. Default English, en-xa and the custom software-market example
+run the same C++ UI and base Tutorial. The custom path verifies lower purchase
+prices, leaving 2100 credits instead of the default 900.
+
+The [evidence](docs/evidence/tutorial-chapter-two.md#t11d-whole-hack-acceptance)
+records fresh native predicate/Tick/Send/world-update/file-mission reads. The
+direct attempt is actually caught; the prescribed three-relay attempt cracks and
+authenticates separately. Wrong-site and route-reset retries run through actual
+controls. Already-open shop and already-selected copier satisfy later gates.
+Download readiness leaves the stored-file objective blocked; the real Memory
+commit advances it. Send leaves one owned queued attachment and the live mission;
+later dispatch writes the zero-value third bank log, promotes rank/score 2 and
+adds completion/promotion mail. Narration never supplies that authority.
+
+Explicit save/restore preserves the complete encoded committed record and stored
+bytes/mtimes, while access, tracing and all tasks drop. Re-running Tutorial starts
+chapter one. T11c retains the complementary policy tests for pre-existing files/
+versions, every route-reset entry, inherited flags, duplicate tasks and closing
+the composer without Send. No production code, catalog, API, provider, version or
+save format changes here; base/runtime v117, fifteen providers and body 7 remain.
+
+- Pinned CMake 3.28.4 builds the new Dev and sanitizer targets. The asset-free
+  tutorial-hack-contract passes all three paths in 93.18 seconds. The same
+  contract passes under ASAN/UBSAN in 341.23 seconds with detect_leaks=0 and
+  halt_on_error=1. The bounded driver/CTest timeouts allow the rendered sanitizer
+  run. Existing replay/progression registrations remain present.
+- Installed ICU/base/examples pass the same three paths with both macOS and
+  Windows/Linux retail layouts on Intel macOS, using SDL dummy video/audio and
+  software rendering. CMake install to out/dev passes; the runtime/content itself
+  is unchanged from v117. These are engine/controller checks with synthetic SDL
+  input, not a physical installed-window or listening walkthrough.
+- Ruff 0.14.4, Python compile, CMake test registration, changed documentation
+  links, CI YAML/invocation and diff whitespace checks pass. Changed C++ uses
+  clang-format 21.1.8 with the surrounding four-space/120-column layout. Full
+  diff and staged diff are inspected. CI now invokes the new driver against
+  installed content on its three configured platforms; hosted jobs did not run.
+- The original ScummVM source HEAD/status and all guarded bytes remain unchanged.
+  All sixteen guarded retail archives are unchanged, and the native ELF SHA-256
+  still matches the reference. No retail data or source implementation is copied.
+
+T9c and T11 are complete locally. The plan's T10b/T10b2 parent labels now reflect
+their completed child slices, and its stale File Copier handoff is replaced.
+Next is **T12a1: recover and implement the
+Internal Services mission-list page**, then Help and gateway catalogue pages as
+independent slices before chapter-three progression. T12/T13, T5b's missing CPU
+row/physical/listening report, native raster/audio, other-platform/hosted results,
+L3/L4/M14 and both full plans remain open. The custom price test does not close L3.

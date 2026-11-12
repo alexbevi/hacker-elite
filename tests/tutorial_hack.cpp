@@ -1,0 +1,437 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <iostream>
+#include <map>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, std::string_view why) {
+    if (!value) throw std::runtime_error(std::string(why));
+}
+void check(bool value) {
+    if (!value) throw std::runtime_error(SDL_GetError());
+}
+std::string utf8(const fs::path &path) {
+    const auto bytes = path.u8string();
+    return {bytes.begin(), bytes.end()};
+}
+auto files(const fs::path &root) {
+    std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>> result;
+    for (const auto &entry : fs::recursive_directory_iterator(root))
+        if (entry.is_regular_file())
+            result[entry.path().lexically_relative(root)] = {Detail::readFile(entry.path(), maxSessionRecordBytes),
+                                                             entry.last_write_time()};
+    return result;
+}
+struct Tour {
+    SDL_Renderer &renderer;
+    const CatalogLoginData &shared;
+    GameSession &session;
+    Desktop &desktop;
+    std::uint32_t now = 0;
+    TaskHandle tutorial{};
+
+    std::shared_ptr<Button> button(std::string_view id) {
+        auto value = desktop.buttons().get(id);
+        if (!value) throw std::runtime_error("Missing control " + std::string(id) + " at " + lesson());
+        return value;
+    }
+    std::string lesson() const {
+        const auto *state = session.tutorial(tutorial);
+        return state && state->lesson ? state->lesson->id : "menu";
+    }
+    void pointer(float x, float y, Uint32 type, Uint8 mouseButton = SDL_BUTTON_LEFT) {
+        SDL_Event event{};
+        event.type = type;
+        const auto window = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+        float wx, wy;
+        check(SDL_RenderCoordinatesToWindow(&renderer, x, y, &wx, &wy));
+        if (type == SDL_EVENT_MOUSE_MOTION) {
+            event.motion.windowID = window;
+            event.motion.x = wx;
+            event.motion.y = wy;
+        } else {
+            event.button.windowID = window;
+            event.button.button = mouseButton;
+            event.button.x = wx;
+            event.button.y = wy;
+        }
+        desktop.event(event, ++now);
+    }
+    void click(std::string_view id) {
+        const auto bounds = button(id)->bounds;
+        const float x = bounds.x + 2.f, y = bounds.y + 2.f;
+        pointer(x, y, SDL_EVENT_MOUSE_MOTION);
+        pointer(x, y, SDL_EVENT_MOUSE_BUTTON_DOWN);
+        pointer(x, y, SDL_EVENT_MOUSE_BUTTON_UP);
+    }
+    void drop() { pointer(200, 600, SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_RIGHT); }
+    void frame() {
+        session.updateClock(now += 101);
+        desktop.update(now);
+        desktop.draw();
+        check(SDL_RenderPresent(&renderer));
+        (void)desktop.takeSoundCommands();
+        if (const auto error = desktop.takeError()) throw std::runtime_error(*error);
+    }
+    template <class F> void until(F done, std::string_view why, unsigned limit = 1600) {
+        for (unsigned i = 0; i < limit && !done(); ++i)
+            frame();
+        require(done(), std::string(why) + " at " + lesson());
+    }
+    void expect(std::string_view suffix) {
+        until([&] { return lesson() == "org.hackerelite.base:tutorial." + std::string(suffix); },
+              "Did not reach " + std::string(suffix));
+        std::cout << "  " << suffix << std::endl;
+    }
+    void next(std::string_view destination) {
+        require(session.tutorial(tutorial)->lesson->canContinue, "Next is disabled");
+        click("tutorial_next " + std::to_string(tutorial.instance));
+        expect(destination);
+    }
+    void wait(unsigned frames) {
+        for (unsigned i = 0; i < frames; ++i)
+            frame();
+    }
+    void disconnect() {
+        click("worldmap_connect");
+        until([&] { return !session.state()->connected; }, "Manual disconnect did not commit");
+        click("disconnectedscreen_click 0 127.0.0.1");
+    }
+    void connect(std::string_view address) {
+        const auto &links = session.state()->links;
+        const auto found = std::ranges::find(links, address);
+        require(found != links.end(), "Missing saved host link");
+        click("linksscreen_link " + std::to_string(found - links.begin()));
+        until([&] { return session.state()->connected && !desktop.buttons().get("dialler.number"); },
+              "Quick connection did not commit");
+    }
+    void userId() {
+        click("messagescreen_click 1 128.185.0.4");
+        until([&] { return bool(desktop.buttons().get("useridscreen_image")); }, "Missing UserID");
+    }
+    void shop() {
+        click("useridscreen_code 0");
+        wait(50);
+        click("useridscreen_proceed");
+        until([&] { return bool(desktop.buttons().get("menuscreentext 2 6 128.185.0.8")); },
+              "Internal Services login failed");
+        wait(10);
+        click("menuscreentext 2 6 128.185.0.8");
+        until([&] { return bool(desktop.buttons().get("swsales_accept")); }, "Shop did not open");
+    }
+    TaskHandle launch(std::string_view title, unsigned category) {
+        if (!desktop.buttons().get("hud_swmenu 1")) {
+            click("hud_software");
+        }
+        wait(5);
+        click("hud_swmenu " + std::to_string(category));
+        wait(3);
+        const auto caption = button("hud_software 0")->caption;
+        click("hud_software 0");
+        const auto handle = session.tasks()->first(title);
+        if (!handle)
+            throw std::runtime_error("Installed " + std::string(title) + " did not launch from " + caption + ": " +
+                                     desktop.takeError().value_or("no controller error") + "; " +
+                                     std::string(desktop.messages().text()));
+        return handle;
+    }
+    void target(TaskHandle breaker) {
+        if (session.tasks()->selected() != breaker) click("passwordbreaker " + std::to_string(breaker.instance));
+        click("useridscreen_image");
+        require(session.passwordBreaker(breaker) && session.passwordBreaker(breaker)->targeted && session.security() &&
+                    session.security()->progress.tracing,
+                "Password target did not start cracking and shared tracing");
+    }
+};
+
+void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+         const fs::path &examples, std::string_view variant, const fs::path &retail, std::string_view scenario) {
+    const bool custom = scenario == "custom";
+    const auto home = root / (std::string(scenario) + "-profiles");
+    fs::create_directory(home);
+    std::vector<std::string> args{
+        "test",       "--login",  std::string(variant), utf8(retail.empty() ? root : retail),
+        utf8(data),   utf8(base), "--profiles",         utf8(home),
+        "--fallback", utf8(font), "--locale",           scenario == "pseudo" ? "en-xa" : "en"};
+    if (custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.software-market")});
+    std::vector<char *> argv;
+    for (auto &arg : args)
+        argv.push_back(arg.data());
+    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    OnboardingProfile profile{{"Agent", "hack-private-key"},
+                              {3, true},
+                              OnboardingProfile::Stage::GatewaySelected,
+                              captureOnboardingIdentity(*shared->content)};
+    require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+            "Cannot create tutorial profile");
+    profile.stage = OnboardingProfile::Stage::GatewayConnected;
+    auto initial = createSession(*shared->content, profile,
+                                 retail.empty() ? Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}
+                                                : loadSessionMask(*shared->resources, true),
+                                 SessionRandom(12345));
+    initial.bootComplete = true;
+    initial.speed = 1;
+    shared->sessions->save(initial, *shared->content);
+    GameSession session;
+    auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+    session.publish(opening, *shared->content);
+    const auto original = files(home);
+    std::cout << "Checking " << scenario << std::endl;
+    {
+        Desktop desktop(renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        Tour t{renderer, *shared, session, desktop};
+        t.click("okbutton 0 0 127.0.0.1");
+        t.wait(10);
+        desktop.runTutorial(t.now);
+        t.tutorial = session.tasks()->first("Tutorial");
+        t.drop();
+        t.click("tutorial_skip 1");
+        t.click("tutorial_part2button 2 1");
+        t.expect("hack.welcome");
+        t.next("hack.mission.open");
+        t.click("hud_mission 0");
+        t.expect("hack.mission.aim");
+        t.next("hack.connection.test");
+        if (scenario == "default") {
+            t.connect("128.185.0.8");
+            t.expect("hack.connection.wrong-site");
+            t.next("hack.connection.disconnect");
+            t.disconnect();
+            t.expect("hack.connection.test");
+        }
+        t.connect("128.185.0.4");
+        t.expect("hack.connection.verify");
+        t.next("hack.connection.opening");
+        t.userId();
+        t.expect("hack.authentication.user-id");
+        t.next("hack.authentication.hack");
+        t.next("hack.software.disconnect");
+        t.disconnect();
+        t.expect("hack.software.internal");
+        t.connect("128.185.0.8");
+        t.expect("hack.internal.credentials");
+        t.next("hack.internal.login");
+        t.shop();
+        t.expect("hack.internal.accepted");
+        t.next("hack.internal.services");
+        t.next("hack.internal.work");
+        t.next("hack.software.upgrades");
+        t.expect("hack.software.sales");
+        t.next("hack.software.password");
+        t.next("hack.software.buy-password");
+        t.click("SWsale 22");
+        t.click("swsales_accept");
+        t.expect("hack.software.password-installed");
+        require(session.state()->account.balance == (custom ? 2300 : 1500) && session.state()->account.logs.size() == 1,
+                "Real Password Breaker purchase did not use selected prices");
+        t.next("hack.connection.return");
+        t.disconnect();
+        t.connect("128.185.0.4");
+        t.userId();
+        t.expect("hack.software.run-menu");
+        t.next("hack.software.open-menu");
+        t.click("hud_software");
+        t.expect("hack.software.launch-password");
+        auto breaker = t.launch("Password_Breaker", 4);
+        t.expect("hack.software.password-running");
+        t.drop();
+        t.next("hack.password.target");
+        t.target(breaker);
+        t.expect("hack.trace.disconnected");
+        require(!session.state()->connected &&
+                    session.state()->findHost("128.185.0.4")->recentHacks == RecentHacks{1, 1, 0} &&
+                    desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1"),
+                "Direct attempt did not produce the actual caught disconnect");
+        t.click("disconnectedscreen_click 0 127.0.0.1");
+        t.next("hack.trace.detected");
+        t.next("hack.trace.test-exception");
+        t.next("hack.hack.prepare");
+        t.next("hack.trace.warning");
+        t.next("hack.trace.shop");
+        t.connect("128.185.0.8");
+        t.shop();
+        t.expect("hack.trace.select");
+        t.next("hack.trace.versions");
+        t.next("hack.trace.buy");
+        t.click("SWsale 25");
+        t.click("swsales_nextver");
+        t.click("swsales_accept");
+        t.expect("hack.trace.launch");
+        require(session.state()->account.balance == (custom ? 2100 : 900) && session.state()->account.logs.size() == 2,
+                "Real Trace Tracker v2 purchase did not use selected prices");
+        const auto tracker = t.launch("Trace_Tracker", 3);
+        t.expect("hack.trace.running");
+        require(session.traceTracker(tracker), "Tracker does not own a real observer");
+        t.drop();
+        t.next("hack.route.prepare");
+        t.next("hack.route.bounce");
+        t.next("hack.route.disconnect");
+        t.disconnect();
+        t.expect("hack.route.map");
+        t.click("worldmap_smallmap");
+        t.expect("hack.route.explain");
+        t.next("hack.route.internic");
+        t.click("worldmap 458.615.48.651");
+        t.expect("hack.route.public");
+        if (scenario == "default") {
+            t.click("worldmap_cancel");
+            t.expect("hack.route.explain");
+            t.next("hack.route.internic");
+            t.click("worldmap 458.615.48.651");
+            t.expect("hack.route.public");
+        }
+        t.click("worldmap 234.773.0.666");
+        t.expect("hack.route.internal");
+        t.click("worldmap 128.185.0.8");
+        t.expect("hack.route.target");
+        t.click("worldmap 128.185.0.4");
+        t.expect("hack.route.ready");
+        t.next("hack.route.connect");
+        t.click("worldmap_connect");
+        t.expect("hack.connection.bypass");
+        require(session.state()->route == std::vector<std::string>{"127.0.0.1", "458.615.48.651", "234.773.0.666",
+                                                                   "128.185.0.8", "128.185.0.4"},
+                "Actual connection lost the prescribed three relays");
+        require(!desktop.buttons().get("worldmap_close"), "Committed map connection did not return to compact map");
+        t.userId();
+        t.expect("hack.password.start");
+        breaker = t.launch("Password_Breaker", 4);
+        t.expect("hack.password.target-again");
+        t.target(breaker);
+        t.until([&] { return !session.passwordBreaker(breaker); }, "Bounced crack did not finish");
+        require(session.state()->connected && !session.remotePrincipal(),
+                "Bounced crack disconnected or granted access before Proceed");
+        t.until(
+            [&] {
+                const auto code = desktop.buttons().get("useridscreen_code");
+                return code && code->caption == "rosebud";
+            },
+            "Completed password did not finish its native field reveal", 10);
+        require(session.state()->connected && !session.remotePrincipal() &&
+                    t.button("useridscreen_code")->caption == "rosebud",
+                "Bounced crack failed, disconnected or granted access before Proceed");
+        t.click("useridscreen_proceed");
+        t.expect("hack.authentication.success");
+        t.next("hack.files.open");
+        t.wait(10);
+        t.click("menuscreentext 0 4 128.185.0.4");
+        t.expect("hack.files.objective");
+        t.next("hack.files.copier-start");
+        const auto copier = t.launch("File_Copier", 1);
+        t.expect("hack.files.target");
+        t.click("fileserverscreen_file 0");
+        t.expect("hack.files.copying");
+        t.expect("hack.files.memory");
+        require(
+            session.fileCopier(copier)->phase == FileCopierPhase::Destination &&
+                std::ranges::none_of(session.state()->gateway.files.entries(),
+                                     [](const auto &file) { return file && file->data.title == "Uplink test data"; }),
+            "Ready copier did not retain its unpublished Data");
+        t.click("hud_memory");
+        t.expect("hack.files.pickup");
+        t.expect("hack.files.store");
+        t.wait(5);
+        require(t.lesson().ends_with("hack.files.store"), "Download alone satisfied committed-file observation");
+        const auto &remoteFiles = session.state()->findHost("128.185.0.4")->files->entries();
+        const auto dataFile = std::ranges::find_if(
+            remoteFiles, [](const auto &file) { return file && file->data.title == "Uplink test data"; });
+        require(dataFile != remoteFiles.end(), "Real test file is missing");
+        const auto dataValue = (*dataFile)->data;
+        const auto slot = session.state()->gateway.files.findPlacement(dataValue);
+        require(slot && *slot < 48, "No visible placement for actual test Data");
+        t.click("memory_block " + std::to_string(*slot));
+        t.expect("hack.connection.leave");
+        require(session.state()->gateway.files.atMemory(*slot)->data == dataValue,
+                "Tutorial advanced without the actual committed gateway file");
+        t.drop();
+        t.disconnect();
+        t.expect("hack.logs.cleanup");
+        t.next("hack.logs.records");
+        t.next("hack.logs.traces");
+        t.next("hack.mission.reopen");
+        t.click("hud_mission 0");
+        t.expect("hack.mission.reply");
+        t.click("mission_reply");
+        t.expect("hack.mission.attach");
+        t.wait(30);
+        t.click("sendmail_file");
+        t.wait(10);
+        std::string row;
+        for (unsigned i = 0; i < session.state()->gateway.files.entries().size(); ++i)
+            if (const auto b = desktop.buttons().get("sendmail_file " + std::to_string(i));
+                b && b->caption == dataValue.title)
+                row = b->id();
+        require(!row.empty(), "Actual copied Data is missing from attachment picker");
+        t.click(row);
+        t.expect("hack.mission.send");
+        t.click("sendmail_send");
+        require(session.state()->missions.size() == 1 && session.state()->mail->pending.size() == 1 &&
+                    session.state()->mail->pending.front().draft.attachment == dataValue &&
+                    session.state()->account.logs.size() == 2,
+                "Send did not defer the actual owned attachment and mission result");
+        t.expect("hack.mission.complete");
+        t.until([&] { return session.state()->missions.empty(); }, "Deferred actual mission did not complete");
+        require(session.state()->mail->pending.empty() && session.state()->account.balance == (custom ? 2100 : 900) &&
+                    session.state()->account.logs.size() == 3 && session.state()->uplinkRating == 2 &&
+                    session.state()->messages.size() == 3 && session.state()->mail->uplinkScore == 2,
+                "Actual native test reward, zero-value log or promotion differs");
+        t.next("hack.mission.payment");
+        t.next("hack.mission.rating");
+        t.next("hack.mission.future");
+        t.next("hack.complete");
+        t.click("tutorial_next 1");
+        t.until([&] { return !session.tutorial(t.tutorial)->lesson; }, "Chapter did not return to menu");
+        require(files(home) == original, "Tutorial performed an implicit storage write");
+        desktop.storeState();
+        session.save(*shared->sessions, *shared->content);
+    }
+    const auto saved = files(home);
+    const auto expected = encodeSessionRecord(*session.state(), *shared->content);
+    auto restored = prepareSession(*shared->sessions, *shared->content, profile, {});
+    session.publish(restored, *shared->content);
+    require(session.tasks()->snapshot().empty() && !session.security() && !session.remotePrincipal() &&
+                encodeSessionRecord(*session.state(), *shared->content) == expected && files(home) == saved,
+            "Restore lost committed consequences, resumed tasks or rewrote storage");
+    Desktop replay(renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+    replay.start(0);
+    replay.runTutorial(0);
+    const auto tutorial = session.tasks()->first("Tutorial");
+    require(session.tutorial(tutorial)->lesson->id.ends_with("desktop.welcome") && files(home) == saved,
+            "Replay did not start fresh chapter one with saved consequences");
+}
+} // namespace
+
+int main(int argc, char **argv) {
+    try {
+        require(argc == 6 || argc == 8, "Expected root, ICU, base, font, examples "
+                                        "and optional variant/resources");
+        check(SDL_Init(SDL_INIT_VIDEO));
+        struct Quit {
+            ~Quit() { SDL_Quit(); }
+        } quit;
+        std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+            SDL_CreateWindow("Tutorial hack", 1024, 768, 0), SDL_DestroyWindow);
+        check(bool(window));
+        std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
+            SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
+        check(bool(renderer));
+        check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+        for (const auto scenario : {"default", "custom", "pseudo"})
+            run(*renderer, argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos",
+                argc == 8 ? fs::path(argv[7]) : fs::path{}, scenario);
+        std::cout << "Chapter-two UI purchase, direct failure, bounced crack, "
+                     "copy, Send and fresh restore passed\n";
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

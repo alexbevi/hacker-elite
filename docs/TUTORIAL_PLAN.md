@@ -45,8 +45,8 @@ page and checked targeting. T9b1 adds the selected File Copier candidate rule an
 recovery. T9b2a supplies native last-target ownership in C++; T9b2b connects
 installed task launch, remote source binding and the C++ window. Destination
 placement now works through T9c1's native Memory targets and checked bank writes.
-The tutorial's committed-file observation remains a T11 requirement. T10a
-verifies the owned Data attachment path. T10b1 recovers deferred mail processing,
+T11d now verifies the tutorial's committed-file observation and closes T9c
+locally. T10a verifies the owned Data attachment path. T10b1 recovers deferred mail processing,
 native claim matching, zero-payment logging and score/promotion effects;
 selected rules are complete in T10b2. T10b3a stores mail fields and the shared
 world cursor in body 7. T10b3b1 prepares missing facts and combined world results;
@@ -58,7 +58,9 @@ notification/UI publication and installed default/custom/localized restart
 checks. T10b4 is complete locally. T11a maps chapter-two predicates to the current
 owners. T11b supplies bounded read-only snapshots under tutorial-progression-v4
 and base/runtime v116. T11c adds chapter-two progression/daemon wiring under
-v5/base/runtime v117. T11d's complete actual-hack acceptance is next.
+v5/base/runtime v117. T11d completes the actual default/pseudo/custom-market hack,
+including deferred mission effects and fresh Tutorial after restore. T9c/T11 are
+complete locally; T12a's Internal Services tour pages are next.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -200,12 +202,12 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T9b2: runnable File Copier and C++ window, complete locally | T9b1 | Shared target ownership, installed task launch, remote source binding, selected work and C++ presentation pass focused checks. Destination publication remains T9c/T10. |
 | T9b2a: completed-target ownership, complete locally | T9b1 | Shared C++ registry distinguishes successful targets from manual drops, rejects stale/foreign handles and preserves the native conditional-pickup predicate. Connect existing checked file/UserID targets; no Lua selection host or saved field. |
 | T9b2b: runnable File Copier and C++ window, complete locally | T9b2a | Installed software launches through the shared registry, binds a scoped remote source and advances selected Lua work through native visible/hidden/recreated phases. C++ owns captions, signed progress, movement and conditional last-target reselection. Default/custom, zero-work conversion, source/disconnect lifetime and preflight/cancellation checks pass. Destination publication remains T9c/T10. |
-| T9c: store the copied file, tutorial observation pending | T7a, T9b | T9c1 implements the native targeting/drop path and checked Data placement. Full/overlapping/stale placements reject without losing or duplicating data. The chapter-two tutorial must observe the committed file in T11 before this gate closes. |
+| T9c: store the copied file, complete locally | T7a, T9b | T9c1 implements native targeting/drop and checked Data placement. Full/overlapping/stale placements reject without losing or duplicating Data. T11d's actual chapter-two run remains blocked after download readiness and advances only after the real Memory placement commits. |
 | T9c1: checked bank placement and Memory targets, complete locally | T7a, T9b2 | Ready default/custom tasks clone the current source into a valid gateway/remote slot. C++ preflights destination text and checks bank/source/task/view lifetime before publication. Native reset, paused placement, local sources, stale/full rejection and saved metadata are checked. No attachment or chapter-two progression is enabled. |
 | T10a: reply with Data, complete locally | T4, T9c1 | The actual copied non-program Data goes through Mission Reply and the existing C++ picker into an owned draft. Native sparse order/first-title matching and missing-title retention reuse T7a2; saved fields/metadata survive reload and source deletion. Existing UTF-8/catalog contracts remain. Sending/evaluation remains T10b. |
-| T10b: send and evaluate | T10a | A validated mail dispatch reaches the selected Lua test-mission evaluator. Matching, completion, rating/reward and resulting mail are recovered from the actual handlers and committed once. Wrong recipient/data, duplicate send, provider failure and save retry cannot create partial or repeated rewards. |
+| T10b: send and evaluate, complete locally through T10b1–T10b4 | T10a | A validated mail dispatch reaches the selected Lua test-mission evaluator. Matching, completion, rating/reward and resulting mail are recovered from the actual handlers and committed once. Wrong recipient/data, duplicate send, provider failure and save retry checks are recorded in the child slices. T11d adds whole-chapter acceptance. |
 | T10b1: native dispatch and mission recovery, complete | T10a | [Recover](evidence/mission-mail.md) queued delivery, known/unknown recipients, body-description matching, single-file acceptance, zero-credit account log, score/promotion mail and native save omissions. No runtime/API change. |
-| T10b2: selected mail and mission candidates | T10b1 | Define locale-independent claims and stable mailbox/mission behavior identities, then implement selected Lua matching, cadence and test-file outcomes with validated candidates. Preserve native English matching, scan order and numeric effects; check custom providers and failures independently. No direct UI or filesystem hosts. |
+| T10b2: selected mail and mission candidates, complete locally through T10b2a/T10b2b | T10b1 | Locale-independent claims and stable mailbox/mission behavior identities join selected Lua matching, cadence and test-file outcomes with validated candidates. Native English matching, scan order/numeric effects, custom providers and failures are checked in the child slices. No direct UI or filesystem hosts. |
 | T10b2a: selected file-mission acceptance, complete locally | T10b1 | Selected missions.file-copy evaluates a captured mission claim and the actual Data. Default recipient/body/title/encryption semantics, custom metadata restrictions, literal UTF-8 snapshots and failure/cancellation checks pass. It publishes no response, reward or queue mutation. |
 | T10b2b: selected mail routing and result effects, complete locally | T10b2a | Selected world.mail supplies canonical mailbox IDs, score initialization and ordered payment/rating/log/narrative candidates around the selected file result. Native scan removal order and default numeric/mail order are checked separately from custom changes. It reuses the existing shared world-update gate; no second timer or live publication is added. |
 | T10b3: durable dispatch and effect publication, complete locally | T10b2 | Own queued Data/claims, raw sender, deferred narrative references, scores/payment status, targetable facts and the shared update cursor in checked session state. Reuse the existing computer-before-person world gate. Version/convert saves explicitly and publish consumption, mission removal, log/rating/payment and response mail once. Check duplicate/stale candidates, provider/preflight failures and save retry; retain the documented native persistence differences. |
@@ -219,11 +221,11 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T10b4c: checked admission and Send, complete locally | T10b4b | T10b4c1 owns admission and binding; T10b4c2 captures the actual click, preflights notifications/UI, publishes once and closes without restoring the old draft. Parent default/custom, failure/retry, duplicate, locale and installed restart checks pass under the shared world gate. |
 | T10b4c1: checked mail admission, complete locally | T10b4b | Bind an owned draft to a current session/world candidate. Selected routing chooses immediate player delivery/bounce or a deferred recipient queue. Capture missing manual claims once; retain known text/Data. Commit once after caller preflight, preserving save generations and the shared clock/cursor. Check default/custom, capacity, stale/duplicate/cancellation, save retry and restarted dispatch. No Send button yet. |
 | T10b4c2: composer Send and installed acceptance, complete locally | T10b4c1 | Capture committed visible fields, claims and Data at the click. Preflight notifications/UI and pane retirement before commit/close. Check partial reveal, IME, duplicate clicks, retained draft/control rollback, edit/retry, failed providers without fallback, actual copied Data, wrong/missing/encrypted files, saved French replies under changed catalogs/locales and installed default/custom restart. Incoming player attachments stay explicitly unsupported; recipient Data remains owned. |
-| T11: finish chapter 2, in progress | T7b, T8b, T9c1, T10b | Implement the recovered chapter-two progression/observations and run the entire direct-failure/bounced-success/copy/submission lesson through the real engine, including native wrong-site/route retries. Observe the committed copied file to close T9c. Mission outcome is verified independently of the tutorial's potentially optimistic narrative gates. |
+| T11: finish chapter 2, complete locally | T7b, T8b, T9c1, T10b | The selected progression/observations and real direct-failure/bounced-success/copy/submission path pass default, pseudo and custom-market checks. Wrong-site/route retries, committed-file observation and deferred mission result are verified separately. Physical/listening and native/platform acceptance remain open. |
 | T11a: current-owner recovery, complete | T10b4 | [Fresh chapter-two recovery](evidence/tutorial-chapter-two.md) maps the 75-step ledger to current owners, exact file/version lookup, first-copier/selected-task semantics, committed bank versus live attachment and independent mission acceptance. No runtime/API change. |
 | T11b: semantic observations, complete locally | T11a | Fourteen bounded read-only hosts snapshot connection/page, software, routes, files/versions, tasks/phases/current selection and live attachment facts through the existing selected context. v4/base/runtime v116 retire v3 and advance exact replacement pins. Default/custom, error/lifetime/full-bank and actual hidden/duplicate copier, unpublished/committed Memory, owned attachment and installed resource-layout checks pass. The positive-version storage limit remains explicit. No chapter-two progression yet. |
 | T11c: chapter-two rule and daemon, complete locally | T11b | The same selected Lua provider implements all 75 native entry/predicate branches, inherited Next/latch and wrong-site/route-reset retries. v5/base/runtime v117 connect select-hack, C++ reveal durations and six semantic hints, including the literal third-row arrow. Seventy-five English/en-xa entries have source provenance. Headless gates, real menu/reveal, default/custom, transient restore and sanitizer/installed checks pass. Chapter 3 remains unsupported; actual-hack acceptance stays T11d. |
-| T11d: complete hack acceptance | T11c | Installed default/custom replay uses actual purchase, direct failure, bounced hack, File Copier/Memory placement and Send. Verify committed-file observation separately from deferred mission acceptance; exercise wrong-site/route resets, already-done actions and restored fresh Tutorial with persistent consequences. Close T9c/T11 only when these gates pass; retain physical/listening/platform limits. |
+| T11d: complete hack acceptance, complete locally | T11c | Real controls and selected clock drive both purchases, caught direct attempt, three-relay crack/Proceed, File Copier/Memory placement and Reply/attachment/Send. Default/pseudo/custom-market runs verify committed possession independently of deferred zero-payment/log/promotion/mail effects, plus fresh Tutorial with preserved consequences after restore. Wrong-site/reset and already-open shop/selected copier gates pass. Installed content passes both retail layouts on macOS; physical/listening/native/platform limits remain. |
 | T12a: Internal Services tour pages | T6a, T11 | C++ presents the real mission-list, Help and gateway-upgrade catalogue pages required by chapter 3, with Lua-owned mission/catalogue data and localizable text. Split these page families into independent commits. Do not add gateway purchasing or future mission generation solely because the narration mentions them. |
 | T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |
 | T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
@@ -268,26 +270,20 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. T5a's automated mail/mission branches pass; retain T5b's installed
-physical walkthrough/listening and missing CPU-row investigation. Continue
-T9b2b from the selected File Copier rule, completed-target ownership, authorized
-file server, playable Password Breaker, shared live security owner and purchased
-Trace Tracker. T8b4's installed direct/prescribed-route
-checks pass locally, and T9a now supplies the authorized file server. Recover
-the remaining File Copier presentation details before implementing its C++
-task/view around the selected Lua rule. Preserve the source until destination
-targeting; do not create an early downloaded snapshot.
-Preserve the strict game-date schedule, terminal variance draws and binary80
-account-delay arithmetic; the tracker must not own or advance tracing. The test machine uses action 1,
-not a tutorial exemption. Keep code discovery separate from Proceed authentication
-and tracing; do not add a tutorial-only disconnect timer. Resolve state/restore
-and account authority explicitly. Preserve physical/listening and missing
-CPU-row acceptance.
-Keep cadence,
-rate, allocation and work decisions in selected Lua. C++ owns handles, admission,
-ordered callbacks/publication,
-monotonic clock transport and shared timestamp publication, targets,
-CPU controls and lifetime. Preserve the numeric ledger's pre/post-Tick states,
-native transient save/load contract and one tutorial transition per Tick.
-Continue through the queued dependencies, commit each verified slice,
-and retain both plans until their actual acceptance gates pass.
+skills. Chapters one and two have automated default/custom acceptance; T11d
+completes the real hack and T9c's committed-file observation. Retain T5b's
+physical walkthrough/listening and missing CPU-row report.
+
+Next is T12a1: recover and implement Internal Services' mission-list page from
+the actual native menu, loader and screen contract. Then handle Help and gateway
+catalogue pages as separate slices before chapter-three progression. An empty
+mission list must remain empty; do not invent work or add gateway purchasing
+just to satisfy narration. C++ owns page navigation, input, reveal and presentation;
+selected Lua owns mission/catalogue data and game permissions. Classify any new
+rule/API from the recovered use case and version it in the same slice.
+
+Preserve the shared strict world-date gate, native numeric/RNG/order contracts,
+transient tasks and one tutorial transition per Tick. Do not add UI Lua hosts or
+a second scheduler. T13 and L3/L4/M14 retain their separate default/custom,
+save/restart, physical/listening and platform gates. Continue through the queue,
+commit each verified slice and retain both plans until their actual gates pass.

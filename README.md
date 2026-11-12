@@ -21,7 +21,8 @@ cadence/allocation/work rules, remote authentication/permissions and the softwar
 market catalogue/purchase rule. Tutorial v5 runs chapters one and two from selected
 Lua through read-only connection/page, file, task, route and live attachment
 snapshots. C++ owns the chapter menu, reveal and hint binding. Chapter two's
-complete actual-hack acceptance remains T11d; chapter three remains unavailable.
+automated walkthrough now covers the actual hack and deferred mission result;
+chapter three remains unavailable.
 See [the progression API](docs/CONTENT_PACKS.md#chapter-two-progression).
 The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked
@@ -207,6 +208,24 @@ including Links rows covering most of the map Close halo.
 
 See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
 [replay evidence](docs/evidence/tutorial-replay.md).
+
+The chapter-two walkthrough uses real shop, launcher, map, UserID, file-server,
+Memory and composer controls with the selected session clock. It buys Password
+Breaker and Trace Tracker v2, gets caught on the direct attempt, then completes
+the three-relay hack, file placement and mission submission. Default English,
+pseudo-localization and the custom software-market prices use the same C++ UI.
+The test distinguishes download readiness, committed file possession, queued
+Send and deferred mission completion, then checks a fresh Tutorial after restore.
+
+```sh
+ctest --preset dev -R '^tutorial-hack-contract$' --output-on-failure
+```
+
+For installed content, use `tests/tutorial_hack.py` and
+`build/dev/tutorial-hack-contract` with the same ICU/base/examples and optional
+`--retail` arguments as the replay command above. Public checks generate synthetic
+assets and temporary profiles. See [the chapter-two evidence](docs/evidence/tutorial-chapter-two.md#t11d-whole-hack-acceptance)
+for the local results and physical/native/platform limits.
 
 The [mission pane](docs/evidence/mission-details.md) reads the current mission's
 producer-scoped text and attached host names. Abandon requires a second click

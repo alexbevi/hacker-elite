@@ -1966,8 +1966,14 @@ selected File_Copier for pickup. Stored title possession and the live attachment
 title are distinct gates. Composer closure satisfies the native Send narration
 gate even without actual Send. The tutorial cannot complete a mission, deliver
 mail, pay, grant software or change RNG; selected mail/mission/security/tool rules
-remain the authorities for those effects. T11d retains the complete actual-hack
-acceptance gate independently of this progression.
+remain the authorities for those effects. T11d checks the complete actual hack
+independently of this progression through real controls and the selected clock.
+The default and pseudo-locale runs preserve the native purchases, caught attempt,
+three-relay hack, copy and deferred zero-payment/promotion result. The separate
+custom run selects org.example.software-market and verifies its lower prices,
+without replacing Tutorial or modifying the C++ UI. Save/restore retains the
+resulting files, codes, counters, bank logs and mail but starts a fresh Tutorial.
+This is chapter-two acceptance, not the separate recurring-rule L3 proof.
 
 The six new hint purposes map in C++ to the live disconnect control, current
 welcome continuation, third registry row's increase arrow, Mission Reply, File

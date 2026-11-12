@@ -825,3 +825,12 @@ picker, source deletion and saved-draft reload. T7a2 already supplies owned
 metadata, native sparse ordering and first-current-title matching, so no second
 attachment implementation or Lua UX host is added. Sending/evaluation remains
 T10b; direct File Copier Message targets and incoming attachments remain unsupported.
+
+T11d's [whole chapter-two walkthrough](evidence/tutorial-chapter-two.md#t11d-whole-hack-acceptance)
+verifies the completed T10/T11 mechanisms together through actual controls and the
+selected clock. Default/pseudo/custom-market paths cover real purchases, caught
+direct attempt, three-relay crack/Proceed, File Copier/Memory storage and owned
+attachment Send, followed by the independent deferred mission result. Save/restore
+retains the committed record and starts a fresh Tutorial. This closes T9c/T11
+locally without changing v117, fifteen providers or body 7. T12/T13, T5b's missing
+row/physical/listening report, L3/L4/M14 and both full plans remain open.

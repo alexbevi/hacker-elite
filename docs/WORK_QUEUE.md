@@ -56,9 +56,11 @@ the goal remains active.
    T10b4c2 connects composer Send/installed acceptance and completes T10b4 locally.
    T11a maps chapter-two native facts to the current owners. T11b's semantic
    snapshots are complete locally under v4/base/runtime v116. T11c supplies the
-   chapter-two Lua graph/menu/reveal/hints under v5/base/runtime v117. Next is
-   T11d's complete actual-hack acceptance; T12/T13 remain.
-   T11d must verify the default tutorial's committed-file observation to close T9c.
+   chapter-two Lua graph/menu/reveal/hints under v5/base/runtime v117. T11d now
+   verifies the real default/pseudo/custom-market hack, committed-file observation
+   and independent deferred mission result, closing T9c/T11 locally. Next is
+   T12a's Internal Services mission-list, Help and gateway catalogue pages,
+   split into independent slices, then chapter-three progression and T13.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -109,8 +111,9 @@ custom, copied-file and locale-change/restart checks pass locally.
 and splits implementation into T11b observations, T11c progression/daemon and
 T11d complete hack acceptance. T11b's read-only snapshot API and installed
 default/custom checks are complete locally. T11c's chapter-two progression/daemon
-is also complete locally. Next is T11d's whole installed hack; tutorial narration
-still does not stand in for the evaluated mission result.
+is also complete locally. T11d's whole installed hack now passes default/pseudo/
+custom-market checks, including the independent evaluated mission result.
+T12a's Internal Services pages are next; narration still cannot award a mission.
 The computer-only API still rejects pending mail; it cannot consume
 the shared cursor while omitting recipients.
 Use the existing shared world-update cursor for computer-before-person order;
@@ -118,8 +121,8 @@ do not add another timer. Preserve raw sender and deferred text references throu
 the body-7 contract when publishing the new results.
 T9c1 supplies Memory targeting and late file
 publication around the selected copier, preserving source bank/slot lifetime.
-Its full tutorial observation gate remains open for T11. Keep sending, rewards
-and narrative acceptance separate from a successful bank write.
+T11d verifies its full committed-file observation gate and closes T9c locally.
+Keep sending, rewards and narrative acceptance separate from a successful bank write.
 T8a's playable Password Breaker and T8b1's native recovery are complete locally.
 The tracker is an observer; it must not supply the trace timer. File/mission
 mechanics follow tracing.

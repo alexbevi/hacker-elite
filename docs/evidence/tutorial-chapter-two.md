@@ -240,3 +240,61 @@ and catalog checks compare the ledger/ELF with the implemented mapping. Exact
 build/sanitizer/installed checks and their limits are in PROGRESS.md.
 T11c does not close T11d's real purchase/direct-failure/bounced-success/copy/Send
 walkthrough, T5b's physical/listening/missing-row report, L3/L4/M14 or either plan.
+
+## T11d whole-hack acceptance
+
+The [walkthrough](../../tests/tutorial_hack.cpp) drives actual Desktop controls
+with SDL pointer events. Each update advances GameSession's selected clock before
+Desktop, matching Frontend order. It does not inject purchases, credentials,
+routes, copied Data, mail queues or mission results. The only authored world
+setup is a fresh boot-complete session from selected initialization and seed 12345.
+Public tests use synthetic images/fonts; optional retail mode reads the selected
+resource layout without modifying it. Profiles live in a temporary directory.
+
+Fresh read-only HasCompletedCurrentSection 0x080ddd40 and Tick 0x080e2000 reads
+retain the reference identity/revision above. SendClick 0x0807dee0, World::Update
+0x081702f0 and IsMissionComplete_StealFile 0x081323e0 confirm the independent
+composer-close, strictly deferred world gate and actual attachment-title/encryption
+test. No native annotations, bytes or runtime state are changed.
+
+Three paths use the same selected base Tutorial and C++ controllers: English,
+en-xa and org.example.software-market. The custom pack changes the two actual
+purchase prices to 700 and 200 credits; default prices remain 1500 and 600.
+It does not replace Tutorial or add a UI flow. All paths:
+
+- Open the actual mission, authenticate to Internal Services and buy Password
+  Breaker v1. Reconnect to the test machine and launch/target the purchased tool.
+- Observe a real caught direct attempt and exactly one pair of caught counters.
+  Acknowledge the remote disconnection, return to the shop and buy/launch Tracker v2.
+- Build Gateway, InterNIC, Public Access, Internal Services, Test Machine through
+  map controls. The English default path also exercises a wrong-site retry and
+  Cancel/reset back to route explanation.
+- Crack across the prescribed three relays, wait for completed-field reveal and
+  click Proceed separately. Then open the real file server and launch File Copier.
+- Reach Destination without a gateway file, open Memory and leave lesson 2.61
+  blocked until an actual valid slot click commits the Data. The tutorial then
+  observes the stored title. No generated fake file satisfies that check.
+- Disconnect manually, reopen the mission, Reply, attach the owned copied Data
+  through the picker and Send. Admission leaves one queued message and the mission
+  intact. Later selected world dispatch removes it, writes the zero-value third
+  bank log, promotes to rank/score 2 and adds completion/promotion mail. Balance
+  stays 900 by default or 2100 with custom prices. Tutorial narration is checked
+  independently of those outcomes, then returns to its chapter menu.
+- Explicitly save and prepare/publish a restore. The complete encoded record,
+  file bytes and mtimes agree, while tasks, access and tracing are absent. A new
+  Tutorial starts at chapter one with the committed purchases, file, remembered
+  code, caught counters and mission result retained.
+
+The shop is already open before its later observation gate, and the real copier
+is already selected before pickup. These completed actions satisfy their gates
+without another artificial click. T11c separately covers pre-existing file/version
+facts, all three route-reset entries, inherited flags, duplicate tasks and composer
+closure without Send. The complete UI run does not replace those policy cases.
+
+This acceptance adds one CMake contract and an installed-content CI invocation;
+it changes no production implementation, catalog, API, provider, runtime identity
+or saved format. The driver draws real frames but uses synthetic input/dummy
+audio. It does not prove physical input, listening, native raster parity, another
+OS, hosted CI, the supplied missing CPU-row failure or recurring-gameplay L3.
+Exact local checks are recorded in PROGRESS.md. Chapter 3/T12, T13 and the older
+migration gates remain open; keep both full plans.

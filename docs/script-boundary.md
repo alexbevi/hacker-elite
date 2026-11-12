@@ -119,6 +119,10 @@ owns its 75 branch predicates, flag inheritance and retries; C++ owns menu inten
 reveal durations and hint binding. The tutorial has no mission/payment/mail/RNG
 mutation host. Its optimistic Send narration cannot award an outcome. Policy/menu
 checks remain separate from T11d's whole hack and recurring-rule L3 acceptance.
+T11d now drives the complete default/pseudo/custom-market chapter-two path through
+the real controls and selected clock. It checks actual copy/Send/deferred mission
+effects and fresh Tutorial after restore; no ownership or rule API changes.
+The custom price check does not close recurring-rule acceptance L3.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

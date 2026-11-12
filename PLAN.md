@@ -72,8 +72,11 @@ publication. T10b4c2 connects actual composer Send, rollback/retry and installed
 default/custom/localized save/reload checks under that same gate. T10b4 is
 complete locally. T11a maps chapter-two predicates to the current owners; T11b
 supplies semantic snapshots under base/runtime v116. T11c adds chapter-two Lua
-progression/menu/reveal/hints under v5/base/runtime v117. Next is T11d's complete
-actual-hack acceptance, including the committed-file observation required by T9c.
+progression/menu/reveal/hints under v5/base/runtime v117. T11d now verifies the
+complete default/pseudo/custom-market hack through actual controls and the
+selected clock, including T9c's committed-file observation and independent
+deferred mission result. T9c/T11 are complete locally. Next is T12a's Internal
+Services tour pages, split by page family, then chapter-three progression/T13.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail
