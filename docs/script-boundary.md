@@ -78,6 +78,11 @@ added; transient task work does not satisfy L3.
 T10a verifies copied Data through the existing C++ Mission Reply/picker/draft
 path. This is UX and ownership, with no new game rule or VM host. T10b must add
 actual dispatch and Lua mission outcomes; attaching a file is not mission success.
+T10b2a adds the fourteenth rule, missions.file-copy under base/runtime v112.
+Lua owns recipient/body/file acceptance; C++ validates captured mission IDs and
+raw inputs and returns the selected candidate. No host can change a queue,
+mission, account, score or UI. Composer capture and saved claims remain pending;
+this stateless query does not satisfy L3 or complete mail dispatch.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

@@ -121,8 +121,8 @@ controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving fou
 rules/data providers, 5 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are eleven declared rules
-and eleven Lua files. Each listed host calls ContentSet::activate for the target;
+All IDs here have prefix org.hackerelite.base:. There are fourteen declared rules
+and fourteen Lua files. Each listed host calls ContentSet::activate for the target;
 that method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -151,6 +151,9 @@ a successful synthetic run does not establish native executable parity.
 | desktop.bank-menu, retired by L1d15 | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/cpp-bank-menu.md) |
 | desktop.bank-account, retired by L2a | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
 | [bank.loan-terms](../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) | [bank_loan_terms.cpp](../src/game/bank_loan_terms.cpp), GameSession | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
+| [world.security](../packs/org.hackerelite.base/scripts/world_security.lua) | [world_security.cpp](../src/game/world_security.cpp), GameSession | [world-security-contract](../tests/world_security.py), [evidence](evidence/connection-tracing.md) |
+| [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
+| [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), candidate query; live dispatch pending | [file-mission-contract](../tests/file_mission.py), [evidence](evidence/mission-mail.md) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),

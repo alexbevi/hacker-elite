@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "file-mission-v1"
+  ],
+  "id": "org.example.file-mission",
+  "version": "1.0.0",
+  "title": "Version-2 file missions",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "org.hackerelite.base": "0.112.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "file-mission": {
+      "script": "scripts/file_mission.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "string",
+            "boolean",
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "number",
+            "integer"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:missions.file-copy": "file-mission"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Authored replacement example; docs/evidence/mission-mail.md records the native default."
+  }
+}

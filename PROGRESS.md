@@ -13250,3 +13250,53 @@ T10b1 is complete. Next is **T10b2: the selected mail/mission candidate and clai
 contract**, followed by saved dispatch and real Send integration. T10b overall,
 T9c's tutorial observation, chapters 2/3, T5b's unreproduced missing CPU row and
 physical/listening acceptance, L3/L4/M14 and both full plans remain open.
+
+## T10b2a selected file-mission acceptance, 2026-11-12
+
+Added [FileMissionRule](src/game/file_mission.h) and selected
+missions.file-copy under file-mission-v1. Lua owns recipient/body/title matching
+and encrypted/missing/completed/unsupported outcomes. C++ validates mission/claim
+identity, UTF-8 and full owned Data before invoking the selected provider.
+MissionClaim captures description bytes with the mission ID; evaluation does
+not retranslate them. The native ALL marker remains explicitly unsupported.
+The authored replacement adds metadata restrictions through the same API.
+
+The initial check exposed the sandbox's deliberate exclusion of string.find.
+The rule now uses a bounded literal contains host; pattern functions remain
+disabled. Unknown results, provider errors, budgets and cancellation retire the
+instance without a fallback or mutation. Invalid caller inputs preserve a healthy
+instance. There is no UI, reward, response or queue publication host.
+
+Base 0.112.0/runtime v112 adds the fourteenth game provider and versions the new
+binding. Catalogs, Lua/numeric patches, toolchains and body 6 remain unchanged.
+Seventy-two existing fixture/example files only advance their exact base pins.
+The example installs with the other packs, and hosted jobs are configured to run
+the same candidate contract against installed content.
+
+- Full Dev and targeted ASAN builds pass with CMake 3.28.4. The focused Dev
+  command uses `ctest --preset dev --parallel 2 --output-on-failure -R
+  '^file-mission-contract$|^file-copier-contract$|^behavior-selection$|^gameplay-pack-(contract|probe)$|^script-(program-contract|probe)$|^base-catalog-(contract|probe)$|^session-(opening|storage|record)-(contract|probe)$|^tutorial-(progression|replay)-contract$'`:
+  **17/17 pass in 216.27 seconds**. The new contract passes Dev in 7.81 seconds
+  and ASAN/UBSAN in 14.31 seconds, with leak detection disabled.
+- `cmake --install build/dev` updates out/dev. The documented file-mission.py
+  command passes against installed base/example/ICU. Installed selection resolves
+  fourteen providers; its digest is
+  aa77afec0916b5fcfcb3bb72f9bbe7a28aee1b3ce4e439689f31aa9432871b2f.
+  Installed `--smoke-test` exits zero with dummy video/audio and software rendering.
+- The frozen v111 generation-12 profile has identical inspection output under
+  the new build; all four profile files retain their hashes and mtimes. Original
+  checkout HEAD/status/153 hashes and both retail layouts' 16 archive sizes/hashes
+  remain unchanged. New C++/Python formatting, Python lint, all 2,269 relative
+  links in changed documents, workflow/embedded Python syntax and the complete
+  staged diff are checked.
+
+These are Intel macOS candidate/compatibility checks with synthetic data. No
+physical input, listening, native execution/raster comparison, Linux/Windows
+execution or hosted CI is claimed. This query does not satisfy L3. Composer
+capture, legacy-draft conversion and serialized claims are not implemented;
+current drafts still use body 6 and Send remains unavailable.
+
+T10b2a is complete locally. Next is **T10b2b: selected mailbox routing, cadence
+and payment/score/log/narrative candidates**, followed by saved dispatch and C++
+Send. T10b overall, T9c's tutorial observation, chapters 2/3, T5b's missing-row
+and physical/listening acceptance, L3/L4/M14 and both full plans remain open.

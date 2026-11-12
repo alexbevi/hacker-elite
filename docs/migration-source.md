@@ -1262,3 +1262,12 @@ The source session model has no outgoing queue or mission evaluator; no code is
 imported. Source HEAD/status and all 153 guarded files remain unchanged. Runtime,
 catalogs, base/runtime v111 and body 6 remain unchanged. Selected policy, saved
 dispatch and C++ Send stay queued as T10b2 through T10b4.
+
+### T10b2a selected file-mission acceptance, 2026-11-12
+
+The C++ query, Lua default and authored replacement are new standalone code from
+[the native file predicate](evidence/mission-mail.md#t10b2a-selected-file-acceptance).
+No source implementation or retail bytes are imported. The captured claim value
+keeps raw composed text separate from mission identity; composer/save integration
+remains pending. Base/runtime v112 adds file-mission-v1; existing examples/fixtures
+pin the new base. Catalogs, body 6 and the guarded source inventory are unchanged.

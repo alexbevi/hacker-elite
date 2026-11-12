@@ -38,7 +38,18 @@ save semantics because native serialization omits attachments and the next-updat
 date. Mission removal, account/logs, ratings and generated mail publish together.
 The test pays zero but still writes a bank log and promotes a fresh agent.
 UI navigation and success/new-mail cues stay with the C++ owners. No new API,
-schema or behavior is implemented by this recovery checkpoint.
+schema or behavior is implemented by that recovery checkpoint.
+
+T10b2a now supplies [FileMissionRule](src/game/file_mission.h), the selected
+`missions.file-copy` acceptance query and an owned
+[MissionClaim](src/game/mission_claim.h). The claim pairs a stable mission ID
+with the description captured when composing its body. C++ validates identity,
+UTF-8 and metadata bounds; Lua performs exact matching and file acceptance.
+Its sole host performs bounded literal-text search; it cannot publish mail,
+rewards or world state. Outcome strings
+are protocol values, not captions. The [API](docs/CONTENT_PACKS.md#file-mission-acceptance)
+defines default and custom behavior and the remaining claim-capture/persistence
+work. Base/runtime v112 adds this fourteenth provider; body 6 is unchanged.
 
 ## Current C++ and Lua boundary
 
@@ -55,7 +66,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.111.0/runtime v111. All thirteen declared behaviors are game rules/data. Desktop
+base 0.112.0/runtime v112. All fourteen declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -383,7 +394,7 @@ graphemes. Neither decision introduces a Lua presentation host.
 Recreation preserves game counters but resets caption/width as native does.
 T9c adds checked bank publication below; mail attachments remain T10.
 Seven file-copier.ui catalog entries add no VM host or saved state. Base/runtime
-v111, thirteen providers and body 6 remain current; this does not satisfy L3.
+v112, fourteen providers and body 6 remain current; this does not satisfy L3.
 
 T9c1 extends [SessionFileTarget](src/game/session_file_target.h) to gateway slots
 and remote banks, with one commit path and a read-only proposed bank for view

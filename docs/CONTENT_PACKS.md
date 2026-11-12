@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.111.0/runtime v111 declares thirteen game rules/data providers. All mixed/UI
+Base 0.112.0/runtime v112 declares fourteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -80,6 +80,82 @@ migration with the implemented API. Preserve the zero-payment bank log and
 completion-before-promotion mail order. Validate compound effects before one
 publication, including duplicate sends, provider errors and save retry. Tutorial
 narration alone cannot prove success or satisfy recurring-rule acceptance.
+
+## File-mission acceptance
+
+T10b2a adds `org.hackerelite.base:missions.file-copy` under `file-mission-v1`,
+`behaviors-v1` and null `state_schema`. Base 0.112.0/runtime v112 now has fourteen
+game providers. API 1, Lua/numeric patches, dependency/toolchain pins and body-6
+records are unchanged. The runtime/version change updates gameplay identity;
+saved fingerprints remain diagnostic under the current restore policy. Existing
+examples and fixtures pin the new base release.
+
+[FileMissionRule](../src/game/file_mission.h) activates the selected provider
+through ContentSet::activate and exports exactly:
+
+```text
+evaluate(recipient, body, contact, description, target: string,
+         attached: boolean, title: string, file_type, size, encrypted, compressed: integer,
+         version: number, software_type: integer) -> string
+```
+
+The only host is `contains(body: string, needle: string) -> boolean`, a literal
+byte search. Both inputs must be valid UTF-8 without NUL and at most 32,768 bytes.
+It uses no pattern syntax, normalization or case folding; an empty needle matches.
+It is callable only during evaluate and consumes the normal host-call budget.
+Lua decides when to use the query and what a match means. The sandbox's pattern
+functions remain disabled. No locale, time, RNG, filesystem, UI or publication
+capability is exposed. All arguments are copied primitive values. For an absent attachment,
+title is empty and all numeric metadata is zero, including version. Present
+metadata is the actual owned FileData; binary32 version is widened exactly to
+binary64. The subject is intentionally absent because native matching ignores it.
+
+The C++ call requires a supported type-1 SessionMission and an owned
+[MissionClaim](../src/game/mission_claim.h) with that mission's nonzero ID. The
+claim description is a snapshot captured with the body, not an active catalog
+lookup during evaluation. Recipient/contact are bounded to 127 UTF-8 bytes,
+body/description to 32,768 and target to 63. NUL/invalid UTF-8 and invalid present
+FileData reject before invoking Lua. An empty description retains native
+`strstr(body, "")` matching. Limits and identity checks are integrity constraints,
+not game acceptance policy. Other mission families need their own supported rule
+boundary rather than passing through this binding.
+
+The default checks exact recipient/contact equality and a literal, case-sensitive
+description substring in the body. It then returns `unsupported` for the native
+ALL marker, `missing-file` for absent/wrong-title Data, `encrypted-file` for
+positive encryption and `completed` for matching unencrypted Data. It does not
+check type, size, compression, version or source. C++ already excludes negative
+encryption. See [native recovery](evidence/mission-mail.md).
+
+The accepted results are `unmatched`, `missing-file`, `encrypted-file`,
+`completed`, `rejected` and `unsupported`. `rejected` lets a replacement decline
+data for its own conditions. A replacement can change matching/acceptance using
+the same complete metadata. Unknown values, wrong return types, callback errors,
+limits or cancellation discard the result and retire that instance. There is no
+default fallback or retry. Invalid caller inputs leave a healthy instance usable.
+
+Capture claim identity/text when composing a mission reply and retain both with
+the raw body through later edits, dispatch and save/reload. Lua searches the
+actual submitted body, so deleting/changing the claimed description no longer
+matches. Translation changes must not regenerate an already captured claim.
+New localized replies capture their own description. This extends native English
+matching without turning a rendered caption into a mission identity. A claim
+whose ID differs from the supplied mission is rejected before invocation. Live
+dispatch must also validate the current session and active mission lifetime.
+
+The claim value and evaluator are implemented; composer capture, legacy-draft
+conversion and serialized claims remain T10b3/T10b4. Current body-6 drafts do not
+store claims. No sending is enabled by this query, and `completed` does not award
+anything. Selected routing/cadence, payment/score/log/narrative candidates,
+ordered consumption and validated publication remain required before T10b closes.
+This stateless query does not satisfy L3 recurring gameplay acceptance.
+
+The installed [replacement example](../examples/packs/org.example.file-mission/README.md)
+requires type-1, uncompressed version-2 data of at least six units and software
+type zero. It declares an explicit replacement and exact base dependency. The
+focused `file-mission-contract` checks that changed acceptance separately from
+native defaults, captured Unicode claims and failures. No new display strings
+are added; result names and file identities are protocol data.
 
 ## File Copier rule
 
@@ -153,7 +229,7 @@ file/UserID targets record completion separately from manual deselection. A
 view can reselect only its still-live completed origin, with no intervening
 selection or explicit empty drop. Lua cannot request selection or inspect these
 handles. This adds no host, behavior, catalog, persistent field or runtime change;
-base/runtime v111 and body 6 remain current.
+base/runtime v112 and body 6 remain current; this File Copier API is unchanged.
 
 T9b2b activates the selected rule through the real installed-software route.
 The task copies the selected retail gateway catalog at admission, then supplies
@@ -214,7 +290,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v4 under current base 0.111.0/runtime v111, with null state_schema.
+world-security-v4 under current base 0.112.0/runtime v112, with null state_schema.
 T9a2a adds the read-only file-target permission export to this existing provider.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
 through ContentSet::activate. T8b2b adds session ownership, prepared publication
@@ -311,8 +387,8 @@ target dispatch and the localized denial dialog. No Lua UI host is introduced.
 T9a2b connects this query to the C++ file-server page and checked target handoff.
 
 Base 0.110.0/runtime v110 retire world-security-v3. Replacements must declare the
-new feature and all five exports. Current examples pin base 0.111.0; that release
-adds File Copier without changing the security API. The v110 checkpoint had
+new feature and all five exports. Current examples pin base 0.112.0. The File
+Copier and file-mission additions leave the security API unchanged. The v110 checkpoint had
 twelve providers. Security state_schema stays null. Body 6 and saved fields
 do not change; older
 standalone saves reopen under the active rules without inspection writes.

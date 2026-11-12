@@ -126,7 +126,7 @@ target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
 add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-session STATIC src/game/file_copier_task.cpp src/game/file_copier.cpp src/game/session_file_target.cpp src/game/trace_tracker.cpp src/game/session_security.cpp src/game/world_security.cpp src/game/password_task.cpp src/game/access_codes.cpp src/game/password_breaker.cpp src/game/software_market.cpp src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
+add_library(hacker-elite-session STATIC src/game/file_mission.cpp src/game/file_copier_task.cpp src/game/file_copier.cpp src/game/session_file_target.cpp src/game/trace_tracker.cpp src/game/session_security.cpp src/game/world_security.cpp src/game/password_task.cpp src/game/access_codes.cpp src/game/password_breaker.cpp src/game/software_market.cpp src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
     src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
 target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles hacker-elite-math miniz nlohmann_json::nlohmann_json)
@@ -340,6 +340,12 @@ if(BUILD_TESTING)
     add_executable(internal-services-contract tests/internal_services.cpp)
     target_link_libraries(internal-services-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets internal-services-contract)
+    add_executable(file-mission-contract tests/file_mission.cpp)
+    target_link_libraries(file-mission-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets file-mission-contract)
+    add_test(NAME file-mission-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/file_mission.py"
+        "$<TARGET_FILE:file-mission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(file-mission-contract PROPERTIES TIMEOUT 120)
     add_executable(file-copier-contract tests/file_copier.cpp)
     target_link_libraries(file-copier-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets file-copier-contract)

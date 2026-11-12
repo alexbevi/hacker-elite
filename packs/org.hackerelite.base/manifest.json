@@ -16,10 +16,11 @@
     "software-market-v1",
     "password-breaker-v1",
     "world-security-v4",
-    "file-copier-v1"
+    "file-copier-v1",
+    "file-mission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.111.0",
+  "version": "0.112.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -363,6 +364,31 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 32768
+      },
+      "state_schema": null
+    },
+    "missions.file-copy": {
+      "script": "scripts/file_mission.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "string",
+            "boolean",
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "integer",
+            "number",
+            "integer"
+          ],
+          "result": "string"
+        }
       },
       "state_schema": null
     }

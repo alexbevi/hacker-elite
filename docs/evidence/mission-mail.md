@@ -160,3 +160,31 @@ catalog, installed build or save is changed by this slice. Documentation links
 and staged diff checks are recorded in PROGRESS.md. There is no new test suite
 for a documentation-only recovery. Native execution, audible/raster parity,
 other-platform behavior and T10b dispatch remain unverified or unimplemented.
+
+## T10b2a selected file acceptance
+
+[FileMissionRule](../../src/game/file_mission.h) now activates
+org.hackerelite.base:missions.file-copy under file-mission-v1. Its type-1 input
+uses the actual SessionMission, raw draft and owned MissionClaim. C++ validates
+the nonzero matching ID, field bounds/UTF-8 and FileData. Lua decides exact
+recipient/body/title matching and encryption outcomes. The sole contains host
+is a bounded literal-byte search; it leaves Lua pattern functions disabled.
+Fresh reads confirm the native ALL marker at 0x081b7f24. The default returns
+unsupported for that separate family instead of inventing completion.
+
+MissionClaim captures description bytes with a stable mission ID. Evaluation
+does not resolve catalogs, so previously composed English or translated bodies
+remain matched to their captured text after a catalog/locale change. Edited
+bodies are searched again. Empty descriptions and pattern metacharacters retain
+literal native substring semantics. The value/query contract exists; composer
+capture, old-draft conversion and saved claim fields remain T10b3/T10b4.
+
+Default/custom candidates share ContentSet::activate. The authored replacement
+adds type/size/compression/version/software restrictions that the native default
+does not have. No reward, message, queue or file mutation is exposed. The
+[public contract](../CONTENT_PACKS.md#file-mission-acceptance) specifies the
+thirteen arguments, semantic results and failure lifetime. Base/runtime v112
+adds the fourteenth provider; body 6/catalogs and source inventory are unchanged.
+Focused checks cover default acceptance/order, UTF-8 capture, custom metadata
+and invalid/provider/cancellation failures. Exact results belong to PROGRESS.md;
+candidate success is not mission execution or native runtime parity.

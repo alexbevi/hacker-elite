@@ -8101,3 +8101,12 @@ Data and the next world-update date are omitted. T10b2 through T10b4 must specif
 localized claims and standalone persistence, then implement selected Lua policy,
 checked state publication and C++ Send. This read-only recovery changes no runtime
 or save contract and claims no native execution or platform parity.
+
+T10b2a [maps the file predicate](docs/evidence/mission-mail.md#t10b2a-selected-file-acceptance)
+to selected missions.file-copy. C++ validates an owned captured mission claim and
+full Data, then transports primitive inputs to Lua. Lua owns exact matching and
+acceptance. A bounded literal-search host preserves strstr semantics without
+enabling Lua patterns. The ALL marker returns unsupported in the default rule.
+Default/custom and failure checks exercise candidates only; queue processing,
+scores, mail/rewards and C++ Send remain T10b2b through T10b4. Base/runtime v112
+adds the fourteenth provider, with no body-6/catalog changes.
