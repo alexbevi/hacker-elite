@@ -32,6 +32,29 @@ std::vector<std::uint8_t> record(const Json &body) {
         bytes.push_back(static_cast<std::uint8_t>(crc >> shift));
     return bytes;
 }
+Json version4(Json value) {
+    value["version"] = 4;
+    auto &state = value["state"];
+    state.erase("mail");
+    state.erase("world_next_update");
+    state["draft"].erase("claims");
+    for (auto &host : state["hosts"]) {
+        host.erase("recent_hacks");
+        host.erase("targetable");
+    }
+    for (auto &message : state["messages"])
+        message.erase("sender");
+    for (auto &mission : state["missions"])
+        mission.erase("payment_status");
+    const auto plain = [](auto &&self, Json &item) -> void {
+        if (item.is_object()) item.erase("references");
+        if (item.is_structured())
+            for (auto &child : item)
+                self(self, child);
+    };
+    plain(plain, state);
+    return value;
+}
 void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
     const IcuData data(icu);
     const auto content = ContentSet::load({base}, &data);
@@ -43,13 +66,12 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
                                SessionRandom(12345));
     world.generation = 1;
     auto oldBody = body(encodeSessionRecord(world, content));
-    require(oldBody.at("version") == 6, "Current writer did not declare code-bank semantics");
-    oldBody["version"] = 4;
-    for (auto &host : oldBody["state"]["hosts"]) host.erase("recent_hacks");
+    require(oldBody.at("version") == 7, "Current writer did not declare code-bank semantics");
+    oldBody = version4(std::move(oldBody));
     const auto oldBytes = record(oldBody), originalBytes = oldBytes;
     const auto restored = decodeSessionRecord(oldBytes, agent, content);
     require(oldBytes == originalBytes && restored.codes == world.codes &&
-                body(encodeSessionRecord(restored, content)).at("version") == 6,
+                body(encodeSessionRecord(restored, content)).at("version") == 7,
             "Version-4 conversion changed input or lost remembered codes");
 
     const auto pair = parseAccessCode("labels ignored 'agent', anything 'password'");
@@ -98,8 +120,7 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
     require(loaded.codes == world.codes && loaded.randomSeed == world.randomSeed,
             "Multiple codes did not survive record round-trip");
     auto legacyMultiple = body(encoded);
-    legacyMultiple["version"] = 4;
-    for (auto &host : legacyMultiple["state"]["hosts"]) host.erase("recent_hacks");
+    legacyMultiple = version4(std::move(legacyMultiple));
     rejects([&] { decodeSessionRecord(record(legacyMultiple), agent, content); });
     auto duplicate = world;
     duplicate.codes.push_back(duplicate.codes.back());
@@ -116,8 +137,7 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
             "Message code bundles used player-bank replacement semantics");
     auto legacyMail = body(mailRecord);
     legacyMail["state"]["codes"] = oldBody.at("state").at("codes");
-    legacyMail["version"] = 4;
-    for (auto &host : legacyMail["state"]["hosts"]) host.erase("recent_hacks");
+    legacyMail = version4(std::move(legacyMail));
     rejects([&] { decodeSessionRecord(record(legacyMail), agent, content); });
 
     const auto before = world.codes;

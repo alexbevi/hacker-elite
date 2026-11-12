@@ -237,3 +237,28 @@ is transcribed from the recovered functions; pseudo text and the training exampl
 are authored. Body 6 and installed game behavior remain unchanged until the queue/
 state/publication and C++ Send slices. Raw sender, scores, payment/targetable facts,
 claims, text recipes and the shared cursor require explicit save conversion.
+
+## T10b3a durable mail records
+
+Fresh read-only Person::Save 0x08163d60, Message::Save 0x08162cb0,
+Rating::Save 0x081668f0, World::Save 0x08170470 and World::Update 0x081702f0
+confirm the persistence/update mapping above. The same exact Linux program,
+compiler, image base and saved revision are used; no Ghidra mutations occur.
+Message serialization omits Data; World saves its current date but not the date
+at offset 4 used by Update's strict gate. The standalone body-7 format preserves
+both, as an explicit continuity extension rather than a retail-save claim.
+
+SessionState now owns the shared next-update cursor; SessionSecurity's prepared
+result reads and publishes that value and rejects changed input cursors. Its
+transient connection/trace data still resets. SessionText owns one-level deferred
+references used by both candidates and saved inbox messages. Drafts/queued mail
+own Data and captured claims; records also carry score totals, raw sender,
+payment status, nullable targetability and monotonic queue/inbox IDs.
+
+The codec does not infer gameplay facts. Older bodies decode without rules or
+writes, leaving absent scores/queues and unknown targetability for the next
+selected preparation. Existing unpaid missions retain status zero. Synthetic
+checks cover record round trips, translation after reload, malformed fields,
+owned snapshots, stale cursors and strict-gate reload continuity. These are
+storage/security checks; live recipient dispatch, one-time mission publication,
+C++ Send, original native execution and physical/raster/audio parity remain open.

@@ -59,7 +59,10 @@ around that file result. Its messages keep employer/rank references for localize
 display. [The training example](examples/packs/org.example.mail/README.md) changes
 mailboxes, payments, scores and narrative through the same API. Run
 `ctest --test-dir build/dev -R '^world-mail-contract$' --output-on-failure`.
-Saved dispatch and the real Send action remain pending.
+Body 7 now preserves queued owned drafts/claims, score totals and localized
+response references, plus the shared world-update cursor. Older records convert
+in memory without writing files or guessing missing gameplay facts. Live dispatch
+and the real Send action remain pending.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -75,8 +78,8 @@ data is not included.
 
 The gateway now stores owned file metadata in a sparse file bank. Memory,
 software menus and draft attachments use that single inventory. Draft attachments
-keep a copy even if their source disappears. Existing version-1/2/3/4/5 standalone saves
-convert in memory; normal saves write version 6, which older builds cannot read.
+keep a copy even if their source disappears. Existing version-1/2/3/4/5/6 standalone saves
+convert in memory; normal saves write version 7, which older builds cannot read.
 Remote banks now persist, with Lua defining the test machine's files. A one-time
 file phase upgrades older worlds without replaying initialization, consuming RNG
 or refilling existing empty/deleted banks. The selected software market now

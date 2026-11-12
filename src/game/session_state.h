@@ -23,8 +23,10 @@
 #include "game/world_point.h"
 #include "game/file_bank.h"
 #include "game/recent_hacks.h"
+#include "game/mission_claim.h"
 #include "i18n/message.h"
 #include "profiles/onboarding_profile.h"
+#include <map>
 #include <vector>
 
 namespace HackerElite {
@@ -33,6 +35,8 @@ struct SessionText {
     // Engine-stamped producer target; catalog authority follows its frozen provider.
     std::string behavior, key;
     MessageArguments arguments;
+    // One level of producer-authorized references, resolved in the display locale.
+    std::map<std::string, SessionText, std::less<>> references{};
     bool operator==(const SessionText &) const = default;
 };
 struct SessionHost {
@@ -43,6 +47,8 @@ struct SessionHost {
     bool listed = false;
     std::optional<FileBank> files;
     RecentHacks recentHacks{};
+    // Missing in older worlds; never infer this from a caption or file bank.
+    std::optional<bool> targetable{};
 };
 struct SessionCode {
     std::string address, value;
@@ -78,6 +84,8 @@ struct SessionMessage {
     SessionText from, subject, body;
     std::vector<std::string> links;
     std::vector<SessionCode> codes;
+    // Empty means the original display-only message did not retain this fact.
+    std::string sender{};
 };
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;
@@ -85,8 +93,27 @@ struct SessionMission {
     SessionText employer, description, details;
     std::string contact, target, data, displayFile;
     std::vector<std::string> links;
+    std::int32_t paymentStatus = 0;
 };
-struct SessionDraft { std::string to, subject, body; std::optional<FileData> attachment; };
+struct SessionDraft {
+    std::string to, subject, body;
+    std::optional<FileData> attachment;
+    std::vector<MissionClaim> claims{};
+    bool operator==(const SessionDraft &) const = default;
+};
+struct SessionQueuedMail {
+    std::uint32_t id = 0, date = 0;
+    std::string sender, mailbox;
+    SessionDraft draft;
+    bool operator==(const SessionQueuedMail &) const = default;
+};
+struct SessionMailState {
+    std::int32_t uplinkScore = 0, neuromancerScore = 0;
+    // Monotonic IDs prevent reuse after a queue head or inbox message is removed.
+    std::uint32_t nextQueueId = 1, nextMessageId = 1;
+    std::vector<SessionQueuedMail> pending;
+    bool operator==(const SessionMailState &) const = default;
+};
 struct SessionState {
     OnboardingProfile profile;
     std::uint32_t generation = 0, randomSeed = 0, date = 0;
@@ -101,6 +128,9 @@ struct SessionState {
     std::vector<SessionMessage> messages;
     std::vector<SessionMission> missions;
     SessionDraft draft;
+    // Missing scores require selected initialization, not a codec-side guess.
+    std::optional<SessionMailState> mail;
+    std::uint32_t worldNextUpdate = 0;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Storage mechanism for a prepared world candidate. Lua decides when a

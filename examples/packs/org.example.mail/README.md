@@ -16,7 +16,8 @@ python3 tests/world_mail.py build/dev/world-mail-contract \
   --example out/dev/share/hacker-elite/examples/packs/org.example.mail
 ```
 
-These are candidate checks. Live Send, saved queues/scores/claims and result
+These are candidate checks. Body 7 can store queues/scores/claims and deferred
+response references. Selected fact preparation, live delivery, Send and result
 publication remain pending; loading the pack does not yet award an in-game
 mission. C++ continues to own navigation and presentation. No provider locals
 are persistent mission state.

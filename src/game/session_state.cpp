@@ -42,7 +42,14 @@ const SessionHost *SessionState::findHost(std::string_view address) const {
     return found == hosts.end() ? nullptr : &*found;
 }
 std::string formatSessionText(const ContentSet &content, std::string_view locale, const SessionText &value) {
-    return content.format(value.behavior, locale, value.key, value.arguments).message.text;
+    require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
+    require(value.arguments.size() + value.references.size() <= 64);
+    auto arguments = value.arguments;
+    for (const auto &[name, leaf] : value.references) {
+        require(!name.empty() && text(name, 64) && !arguments.contains(name) && leaf.references.empty());
+        arguments.emplace(name, formatSessionText(content, locale, leaf));
+    }
+    return content.format(value.behavior, locale, value.key, arguments).message.text;
 }
 void SessionState::validate(const ContentSet &content) const {
     require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected);
@@ -99,7 +106,7 @@ void SessionState::validate(const ContentSet &content) const {
     require(messages.size() <= 256 && missions.size() <= 256);
     std::set<std::uint32_t> ids;
     for (const auto &message : messages) {
-        require(message.id && message.date && ids.emplace(message.id).second && text(message.to, 127));
+        require(message.id && message.date && ids.emplace(message.id).second && text(message.to, 127) && text(message.sender, 127));
         display(message.from); display(message.subject); display(message.body);
         addresses(message.links); accessCodes(message.codes, false);
     }
@@ -116,7 +123,25 @@ void SessionState::validate(const ContentSet &content) const {
             && argumentMatches("contact", mission.contact));
         display(mission.employer); display(mission.description); display(mission.details); addresses(mission.links);
     }
-    require(text(draft.to, 127) && text(draft.subject, 127) && text(draft.body, 32768));
-    if (draft.attachment) draft.attachment->validate();
+    const auto validateDraft = [&](const SessionDraft &value) {
+        require(text(value.to, 127) && text(value.subject, 127) && text(value.body, 32768) && value.claims.size() <= 256);
+        if (value.attachment) value.attachment->validate();
+        std::set<std::uint32_t> claims;
+        for (const auto &claim : value.claims)
+            require(claim.mission && claims.emplace(claim.mission).second && text(claim.description, 32768));
+    };
+    validateDraft(draft);
+    if (mail) {
+        require(mail->nextQueueId && mail->nextMessageId && mail->pending.size() <= 256);
+        for (const auto &message : messages) require(message.id < mail->nextMessageId);
+        std::uint32_t previous = 0;
+        for (const auto &queued : mail->pending) {
+            require(queued.id > previous && queued.id < mail->nextQueueId && queued.date &&
+                !queued.sender.empty() && text(queued.sender, 127) && !queued.mailbox.empty() &&
+                queued.mailbox != "PLAYER" && text(queued.mailbox, 127));
+            validateDraft(queued.draft);
+            previous = queued.id;
+        }
+    }
 }
 }

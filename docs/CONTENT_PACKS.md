@@ -182,14 +182,59 @@ formatter are authored additions; other text is mapped in
 mailboxes, payments, scores and narrative through the same API. These changes
 are deliberately different from native defaults and require no C++ UI changes.
 
-Body 6 still has no queued submissions, scores/payment facts, raw response sender
-or deferred reference recipes. T10b3 must version and preserve them, the existing
-shared update cursor and claim snapshots, and bind publication to live session/
-queue identities. T10b4 must capture all relevant claims at composition/submission,
+Body 7 now stores those values as described below. T10b3b must initialize missing
+facts and bind publication to live session/queue identities. T10b4 must capture
+all relevant claims at composition/submission,
 including manually written matching bodies, and retain older captured text after
 locale changes. Duplicate/stale dispatch and save retry are live-publication
 contracts, not proven by these candidate checks. Send remains unavailable. No
 recurring-rule/save/restart acceptance or full mission gameplay is claimed.
+
+### Mail storage in body 7
+
+T10b3a adds storage, not live dispatch. SessionDraft now owns its claim snapshots
+alongside raw text and optional Data. Queued records own a full copy of that draft,
+a nonzero ID/date, raw sender and canonical non-player mailbox. Queue IDs are
+strictly increasing; next_queue_id must exceed every retained ID. The inbox's
+next_message_id must exceed every retained message ID. Both counters are nonzero
+uint32 values and must never wrap or reuse an erased ID. Queue and claim lists
+are bounded to 256; the complete record remains bounded to 4 MiB.
+
+The optional mail object stores signed-int32 uplink_score and neuromancer_score,
+allocation cursors and pending mail. Absence means selected initialization is
+still required, not zero scores. Displayed ranks remain in the existing ratings
+object. Missions store signed-int32 payment_status; hosts store nullable boolean
+targetable. Unknown targetability is not false. The next dispatch slice must
+obtain these facts through the selected rule/data owner before evaluating mail.
+
+SessionText now stores references alongside arguments. Each of at most 64
+combined names is unique; a reference cannot collide with a literal argument.
+A reference is a leaf SessionText with its own producer authority and typed
+arguments. Nesting beyond that level rejects, as do unresolved/foreign catalog
+keys. formatSessionText resolves leaves in the requested display locale before
+formatting the parent. MailRule still bounds its authored reply fields to 32
+combined arguments/references; MailText is an alias for this saved representation.
+An inbox message's raw sender is stored separately from its translated From text.
+
+world_next_update is the existing shared gate's uint32 cursor. Security
+preparation/commit now reads/writes it through SessionState and rejects a stale
+cursor. The same value must gate future computer-before-person dispatch. Unlike
+native serialization, standalone stores both queued Data and this cursor so a
+reload does not lose the attachment or repeat a sweep at the strict boundary.
+Transient trace/connection state continues to reset on open.
+
+Readers accept bodies 1..7; writers emit 7. Older bodies gain empty reference/
+claim collections, empty raw sender, unknown targetability, absent mail scores/
+queues and cursor zero. The existing unpaid mission subset gains payment status
+zero. Structural decode executes no Lua and writes no files. The next selected
+preparation must initialize missing scores/facts explicitly; it must not regenerate
+inboxes, missions or files. Body-7 null mail/targetability also preserves an older
+world saved before that upgrade. Base/runtime v113, fifteen providers, Lua/numeric
+patches and public rule signatures are unchanged.
+
+Live queue admission, selected fact initialization, one-time publication, UI
+preflight and duplicate/save-retry acceptance remain T10b3b/T10b4. No mission
+completion or recurring-rule acceptance follows from a codec round trip.
 
 ## File-mission acceptance
 
@@ -339,7 +384,7 @@ file/UserID targets record completion separately from manual deselection. A
 view can reselect only its still-live completed origin, with no intervening
 selection or explicit empty drop. Lua cannot request selection or inspect these
 handles. This adds no host, behavior, catalog, persistent field or runtime change;
-base/runtime v112 and body 6 remain current; this File Copier API is unchanged.
+base/runtime v113 and body 7 remain current; this File Copier API is unchanged.
 
 T9b2b activates the selected rule through the real installed-software route.
 The task copies the selected retail gateway catalog at admission, then supplies
@@ -739,7 +784,7 @@ It localizes when read, including after restart. There is no native amount field
 Native data2/data3 are null, and an unedited original equals the visible record;
 editing, deletion, sparse log indices and separate modified originals are not
 implemented by this subset. Versions 1/2/3 decode with empty logs without rules,
-RNG draws, invented history or inspection writes. Current normal saves write version 6.
+RNG draws, invented history or inspection writes. Current normal saves write version 7.
 
 T7b3's C++ SoftwareMarketPage owns authenticated entry, selection, version and
 scroll controls, description/feedback reveals, failure audio and Exit/Escape.
@@ -994,7 +1039,7 @@ Composer menus include duplicate titles in file-entry order. A click searches
 the current bank for its first exact canonical title and copies all metadata.
 No match preserves the preceding attachment.
 
-HESESS01 body version 2 introduced gateway.files; current version 6 retains
+HESESS01 body version 2 introduced gateway.files; current version 7 retains
 that gateway/draft schema and adds remote state below:
 
 ```text
@@ -1020,7 +1065,7 @@ slot order because historical native indices were not stored. Missing metadata
 becomes type 2, encryption/compression 0, category 1 for File_Copier/File_Deleter,
 10 for Tutorial and explicitly unknown 0 otherwise. A valid occupied attachment
 slot becomes a copy; unused in-range slots become null. Invalid old fields reject.
-A normal checked save now writes version 6. Older engines reject that new format.
+A normal checked save now writes version 7. Older engines reject that new format.
 
 Persistent file state does not close the separate L3 recurring-gameplay/save/
 restart gate. Purchases, runnable file tools and the remote file server remain
@@ -1084,7 +1129,7 @@ missions and all existing banks, including holes, capacity and deleted/empty
 state. initialize, the date rule and deliver do not run. Failed preparation or
 cancellation leaves live owners and stored records intact. The existing stale-
 snapshot and generation checks still protect publication. No upgrade save is
-forced; normal autosave/explicit save writes version 6.
+forced; normal autosave/explicit save writes version 7.
 
 Once initialized, replacing content does not refill or resize those banks. A
 future content-state migration needs an explicit operation. Required provider

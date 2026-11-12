@@ -80,6 +80,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         session.state()->route = {"127.0.0.1"};
         session.state()->connected = false;
         session.state()->validate(*shared.content);
+        // Settle the initial world sweep before checking UI-only state changes.
+        auto sweep = session.prepareSecurity(SecurityEvent::Update);
+        session.commitSecurity(sweep);
     };
     const auto click = [&](Desktop &desktop, std::string_view name, std::uint32_t now,
                            Uint32 type = SDL_EVENT_MOUSE_BUTTON_UP) {

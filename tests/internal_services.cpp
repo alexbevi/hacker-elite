@@ -510,6 +510,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 expectedState.hosts[hostIndex].recentHacks.currentPeriod += increment;
                 expectedState.date = model.date;
                 expectedState.randomSeed = model.randomSeed;
+                expectedState.worldNextUpdate =
+                    WorldSecurity(*shared->content).idle(model.date, expectedState.worldNextUpdate);
                 expectedState.connected = false;
                 expectedState.route.resize(1);
                 const auto caught = encodeSessionRecord(model, *shared->content);

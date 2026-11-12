@@ -39,18 +39,13 @@ bool argument(std::string_view name) {
 void validateReference(const SessionText &value, const ContentSet &content) {
     text(value.behavior, 255);
     text(value.key, 255);
-    require(!value.behavior.empty() && !value.key.empty());
+    require(!value.behavior.empty() && !value.key.empty() && value.references.empty());
     (void)formatSessionText(content, "en", value);
 }
 } // namespace
 std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &value) {
-    auto prepared = value.text;
-    require(prepared.arguments.size() + value.references.size() <= 32);
-    for (const auto &[name, reference] : value.references) {
-        require(argument(name) && !prepared.arguments.contains(name));
-        prepared.arguments.emplace(name, formatSessionText(content, locale, reference));
-    }
-    return formatSessionText(content, locale, prepared);
+    require(value.arguments.size() + value.references.size() <= 32);
+    return formatSessionText(content, locale, value);
 }
 MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
@@ -90,7 +85,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                          if (key == "type") return std::int64_t(m.mission.type);
                          if (key == "difficulty") return std::int64_t(m.mission.difficulty);
                          if (key == "payment") return std::int64_t(m.mission.payment);
-                         if (key == "payment_status") return std::int64_t(m.paymentStatus);
+                         if (key == "payment_status") return std::int64_t(m.mission.paymentStatus);
                          throw std::runtime_error("Unknown mail mission field");
                      }});
     hosts.push_back(
@@ -102,7 +97,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                      ScriptKind::Boolean,
                      [this](std::span<const ScriptValue> a) -> ScriptValue {
                          const auto id = mission(a[0]).mission.id;
-                         return std::ranges::any_of(_input->submission.claims,
+                         return std::ranges::any_of(_input->submission.draft.claims,
                                                     [&](const auto &c) { return c.mission == id; });
                      }});
     hosts.push_back(
@@ -111,7 +106,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
          ScriptKind::String,
          [this](std::span<const ScriptValue> a) -> ScriptValue {
              const auto &m = mission(a[0]).mission;
-             const auto &claims = _input->submission.claims;
+             const auto &claims = _input->submission.draft.claims;
              const auto found = std::ranges::find(claims, m.id, &MissionClaim::mission);
              require(found != claims.end());
              return std::string(
@@ -168,15 +163,15 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                              text(string(a[i]), 255);
                          }
                          _pending->responses.push_back({string(a[0]),
-                                                        {{std::string(mailRuleTarget), string(a[1]), {}}, {}},
-                                                        {{std::string(mailRuleTarget), string(a[2]), {}}, {}},
-                                                        {{std::string(mailRuleTarget), string(a[3]), {}}, {}}});
+                                                        {std::string(mailRuleTarget), string(a[1]), {}},
+                                                        {std::string(mailRuleTarget), string(a[2]), {}},
+                                                        {std::string(mailRuleTarget), string(a[3]), {}}});
                          return {};
                      }});
     const auto add = [this](std::string_view slot, const std::string &name, MessageArgument value) {
         auto &target = messageText(slot);
-        require(argument(name) && target.text.arguments.size() + target.references.size() < 32 &&
-                !target.references.contains(name) && target.text.arguments.emplace(name, std::move(value)).second);
+        require(argument(name) && target.arguments.size() + target.references.size() < 32 &&
+                !target.references.contains(name) && target.arguments.emplace(name, std::move(value)).second);
     };
     hosts.push_back({"text", std::vector(3, ScriptKind::String), ScriptKind::Nil,
                      [add](std::span<const ScriptValue> a) -> ScriptValue {
@@ -195,8 +190,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                      [this](std::span<const ScriptValue> a) -> ScriptValue {
                          auto &target = messageText(string(a[0]));
                          const auto &name = string(a[1]);
-                         require(argument(name) && target.references.size() + target.text.arguments.size() < 32 &&
-                                 !target.text.arguments.contains(name));
+                         require(argument(name) && target.references.size() + target.arguments.size() < 32 &&
+                                 !target.arguments.contains(name));
                          SessionText ref{std::string(mailRuleTarget), string(a[2]), {}};
                          validateReference(ref, *_content);
                          require(target.references.emplace(name, std::move(ref)).second);
@@ -209,8 +204,8 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                          const auto &m = mission(a[0]);
                          auto &target = messageText(string(a[1]));
                          const auto &name = string(a[2]);
-                         require(argument(name) && target.references.size() + target.text.arguments.size() < 32 &&
-                                 !target.text.arguments.contains(name));
+                         require(argument(name) && target.references.size() + target.arguments.size() < 32 &&
+                                 !target.arguments.contains(name));
                          validateReference(m.mission.employer, *_content);
                          require(target.references.emplace(name, m.mission.employer).second);
                          return {};
@@ -303,7 +298,7 @@ std::string MailRule::route(std::string_view recipient, std::string_view agent) 
 std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput &input) {
     require(_phase == Phase::Idle && (event == MailEvent::Recipient || event == MailEvent::Bounce) && input.date &&
             input.messageCount <= 256 && input.logCount <= 256 && input.missions.size() <= 256 &&
-            input.submission.claims.size() <= 256);
+            input.submission.draft.claims.size() <= 256);
     text(input.agent, 63);
     text(input.submission.sender, 127);
     text(input.submission.mailbox, 127);
@@ -316,7 +311,7 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
     if (draft.attachment) draft.attachment->validate();
     ratings(input.ratings);
     std::set<std::uint32_t> ids;
-    for (const auto &c : input.submission.claims) {
+    for (const auto &c : input.submission.draft.claims) {
         require(c.mission && ids.emplace(c.mission).second);
         text(c.description, 32768);
     }

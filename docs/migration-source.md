@@ -1282,3 +1282,12 @@ rejection exceptions identified in world-mail.json. The existing shared world
 gate is retained. Base/runtime v113 adds world-mail-v1; old example/fixture edits
 only update exact base pins. Original source inventory and body 6 stay unchanged;
 queued delivery, saved facts/recipes and C++ Send remain pending.
+
+### T10b3a durable mail fields, 2026-11-12
+
+Body-7 mail/claim/reference fields and shared-cursor storage are authored from
+[the native persistence evidence](evidence/mission-mail.md#t10b3a-durable-mail-records).
+No source implementation or retail assets are imported. Structural conversion
+keeps missing scores/targetability explicit. Base/runtime v113, fifteen providers
+and the guarded source inventory stay unchanged. Selected preparation, dispatch
+and Send remain pending.

@@ -13356,3 +13356,68 @@ T10b2b is complete locally. Next is **T10b3: saved queues/facts/text and checked
 publication under the shared world gate**, followed by C++ Send and the complete
 chapter-two path. T10b/T11/T12/T13, T9c's tutorial observation, T5b's missing-row
 and physical/listening acceptance, L3/L4/M14 and both full plans remain open.
+
+
+## T10b3a durable mail records and shared world cursor, 2026-11-12
+
+Body 7 now preserves owned queued drafts/Data/claims, raw response sender,
+score totals, mission payment status, nullable targetability and monotonic
+queue/inbox allocation cursors. SessionText stores one-level producer-authorized
+references, so candidate and saved response text use the same display-time
+formatter. MailRule uses the saved draft/mission fields rather than parallel
+claim/payment copies. No Lua host, provider, catalog or numeric contract changes;
+base/runtime v113 and fifteen providers remain current.
+
+The existing world-update cursor now belongs to SessionState. Security candidates
+read, publish and check that cursor with their other inputs. Reload preserves the
+strict boundary; there is no second mail timer. Fresh native Person/Message/
+Rating/World Save and World Update reads confirm the documented persistence
+omissions. Saving queued Data and this cursor is an explicit standalone extension.
+See [the evidence](docs/evidence/mission-mail.md#t10b3a-durable-mail-records) and
+[body-7 contract](docs/CONTENT_PACKS.md#mail-storage-in-body-7).
+
+Readers accept bodies 1..7; normal saves emit 7. Structural legacy conversion
+runs no Lua and writes no files. Missing scores/queues stay absent, targetability
+unknown, raw sender empty and claims/references empty; existing unpaid missions
+gain payment status zero and the shared cursor starts at zero. The selected
+preparation still needs to initialize missing game facts before live dispatch.
+
+Checks on Intel macOS:
+
+- Full Dev build passes with pinned CMake 3.28.4. New wire checks independently
+  construct body 7, verify owned snapshots and localized references after reload,
+  and reject invalid types, bounds, IDs, nesting, namespaces and missing fields.
+  The security check covers preparation, stale cursor rejection, failed save,
+  unchanged restore files and strict-boundary continuation.
+- All **165 registered Dev checks have passing latest results** across the
+  focused foundation run and broad run with focused reruns. The broad command
+  uses `ctest --preset dev --parallel 2 --output-on-failure -E
+  '^session-(record|storage|opening|creation)-(contract|probe)$|^session-security-contract$|^world-mail-contract$|^access-code-contract$'`.
+  Its first 154-test run took 715.29 seconds and exposed ten fixture failures.
+  UI snapshots now settle the initial world sweep; caught/logoff expectations
+  include its saved cursor. Bank/map fixtures now create real session connections
+  instead of only setting the connected flag. All ten pass after those changes;
+  the final Gateway Layout rerun passes in 20.59 seconds. No whole-record check
+  was weakened to ignore the new field. Older wire fixtures explicitly remove
+  body-7 fields when constructing historical versions.
+- ASAN/UBSAN pass **4/4** in 19.26 seconds with leak detection disabled: record,
+  session-security, world-mail and access-code contracts. The installed-content
+  record and security drivers pass with out/dev base/example/ICU. Installed
+  asset-free lifecycle smoke exits zero with dummy video/audio and software
+  rendering. Builds/install continue to target out/dev.
+- Frozen v111 generation-12 inspection remains identical; all four profile file
+  hashes/mtimes are unchanged. Original source HEAD/status/all 153 guarded hashes,
+  the native executable hash and both retail layouts' 16 archive sizes/hashes
+  remain unchanged. Relative doc links, Python lint and staged diff are checked.
+
+These checks do not prove original native execution, physical input/listening,
+raster parity, Linux/Windows execution or hosted CI. The storage probe's existing
+inspection output remains unchanged; independent wire/C++ checks cover the new
+fields. No live queue admission, selected score/targetability initialization,
+recipient processing, reward publication or Send is added. Duplicate effects,
+UI preflight and save-retry publication remain unverified until that integration.
+
+T10b3a is complete locally. Next is **T10b3b: selected fact preparation and atomic
+recipient dispatch after computers under the shared gate**, followed by C++ Send
+and chapter-two progression. T10b overall, T9c's tutorial observation, T11/T12/T13,
+T5b's missing-row/physical/listening gate, L3/L4/M14 and both plans remain open.

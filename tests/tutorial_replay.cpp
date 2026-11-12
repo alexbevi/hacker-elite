@@ -85,6 +85,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto state = createSession(*shared.content, profile, mask, SessionRandom(12345));
         state.bootComplete = booted;
         state.speed = 1;
+        // Restored-tour snapshots start after the initial world sweep.
+        if (booted) state.worldNextUpdate = WorldSecurity(*shared.content).idle(state.date, 0);
         if (retail.empty()) state.gateway.cpus = {20};
         shared.sessions->save(state, *shared.content);
         return profile;

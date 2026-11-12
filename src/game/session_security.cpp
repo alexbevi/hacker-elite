@@ -18,7 +18,6 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionState> before, after;
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
-    std::uint32_t nextUpdate;
     bool caught = false;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
@@ -61,6 +60,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         d.epoch != _security->_epoch || d.access != _accessEpoch || _state->connected != d.before->connected ||
         _state->route != d.before->route || _state->profile.registration != d.before->profile.registration ||
         _state->codes != d.before->codes || _state->date != d.before->date ||
+        _state->worldNextUpdate != d.before->worldNextUpdate ||
         _state->randomSeed != d.before->randomSeed || _state->account.bank != d.before->account.bank)
         return false;
     for (const auto &address : d.before->route)
@@ -111,7 +111,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const auto &before = source;
     if (!source.connected) {
         if (event != SecurityEvent::Update) throw std::logic_error("Security event requires a connected target");
-        data->nextUpdate = owner->_rule.idle(source.date, owner->_nextUpdate);
+        data->after->worldNextUpdate = owner->_rule.idle(source.date, source.worldNextUpdate);
         return SessionSecurityChange(std::move(data));
     }
     if (source.route.size() < 2) throw std::logic_error("Security route requires a remote target");
@@ -143,8 +143,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     }
     SecurityContext context{*computer->second, data->accounts, before.date, std::move(login)};
     SecurityState progress;
-    progress.nextUpdate = owner->_nextUpdate;
     if (event != SecurityEvent::Connect && owner->_connection) progress = owner->_connection->snapshot.progress;
+    progress.nextUpdate = source.worldNextUpdate;
     auto result = owner->_rule.evaluate(event, context, progress, SessionRandom(before.randomSeed));
     data->caught = result.caught;
     if (result.caught && event != SecurityEvent::Update)
@@ -164,7 +164,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->connection = std::make_unique<SessionSecurity::Connection>(
             SessionSecurity::Connection{before.route, before.profile.registration, {result.state, result.remaining}});
     }
-    data->nextUpdate = result.state.nextUpdate;
+    data->after->worldNextUpdate = result.state.nextUpdate;
     data->after->randomSeed = result.random.state();
     SessionSecurityChange change(std::move(data));
     if (!currentSecurity(change)) throw std::runtime_error("Security context changed during preparation");
@@ -178,7 +178,7 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     _state->randomSeed = d.after->randomSeed;
     if (d.target) _state->hosts[*d.target].recentHacks = d.after->hosts[*d.target].recentHacks;
     _security->_connection = std::move(d.connection);
-    _security->_nextUpdate = d.nextUpdate;
+    _state->worldNextUpdate = d.after->worldNextUpdate;
     ++_security->_epoch;
     if (d.outcome == SecurityCaughtOutcome::Disconnect) {
         _state->route.swap(d.after->route);

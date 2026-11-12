@@ -40,12 +40,12 @@ MailInput input(const ContentSet &content, MailRatings ratings) {
         "org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mission.test.description", {}};
     mission.links = {"128.185.0.4"};
     const auto description = formatSessionText(content, "en", mission.description);
-    in.missions.push_back({mission, 0, {}});
+    in.missions.push_back({mission, {}});
     in.submission = {
         "PLAYER",
         mission.contact,
-        {mission.contact, "Mission completed", "Claim\n" + description, FileData{mission.data, 1, 6, 0, 0, 1, 0}},
-        {{mission.id, description}}};
+        {mission.contact, "Mission completed", "Claim\n" + description, FileData{mission.data, 1, 6, 0, 0, 1, 0},
+         {{mission.id, description}}}};
     return in;
 }
 std::string body(const ContentSet &content, const MailResponse &response, std::string_view locale = "en") {
@@ -114,7 +114,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     result = rule.process(MailEvent::Recipient, in);
     require(result && result->responses.empty() && result->completed.empty(), "Wrong body became a mission submission");
     in = before;
-    in.submission.claims.clear();
+    in.submission.draft.claims.clear();
     require(rule.process(MailEvent::Recipient, in)->responses.empty(),
             "Missing claim identity acquired a default proof");
     in = before;
@@ -151,7 +151,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     for (const int payment : {-3, 0, 3, 2001}) {
         in = before;
         in.missions[0].mission.payment = payment;
-        in.missions[0].paymentStatus = 1;
+        in.missions[0].mission.paymentStatus = 1;
         result = rule.process(MailEvent::Recipient, in);
         require(result && result->balance == 3000 + payment / 2 && result->logs.size() == 1 &&
                     body(content, result->responses[0])
@@ -160,7 +160,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                 "Half payment lost signed truncation or its zero-value log");
     }
     in = before;
-    in.missions[0].paymentStatus = 2;
+    in.missions[0].mission.paymentStatus = 2;
     result = rule.process(MailEvent::Recipient, in);
     require(result && result->logs.empty() && result->balance == 3000 &&
                 body(content, result->responses[0]).find("Funds") == std::string::npos,
@@ -218,7 +218,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         auto m = in.missions[0];
         m.mission.id = id;
         in.missions.push_back(m);
-        in.submission.claims.push_back({id, in.submission.claims[0].description});
+        in.submission.draft.claims.push_back({id, in.submission.draft.claims[0].description});
     }
     result = rule.process(MailEvent::Recipient, in);
     require(result && result->completed == std::vector<std::uint32_t>{1, 3} && result->logs.size() == 2,
@@ -254,7 +254,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     MailRule overflow(content);
     rejects([&] { overflow.process(MailEvent::Recipient, in); });
     in = before;
-    in.submission.claims.push_back(in.submission.claims.front());
+    in.submission.draft.claims.push_back(in.submission.draft.claims.front());
     rejects([&] { rule.process(MailEvent::Recipient, in); });
     in = before;
     in.missions[0].mission.employer.key = "org.hackerelite.base:missing.employer";

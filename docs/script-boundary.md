@@ -88,8 +88,9 @@ canonical routing, score initialization, scan/removal order and payment/rating/
 log/narrative candidates. C++ owns snapshot integrity and candidate/reference
 formatting. It delegates file acceptance through the selected leaf rule and
 reuses the existing shared world gate; no new timer or UI host is added. Raw
-sender and deferred employer/rank references are candidate values only. Saved
-dispatch, current-session/queue checks and actual publication remain T10b3/T10b4.
+sender and deferred employer/rank references now use the body-7 storage contract,
+alongside the shared world cursor. Selected preparation,
+current-session/queue checks and actual publication remain T10b3b/T10b4.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

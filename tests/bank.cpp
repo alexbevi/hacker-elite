@@ -85,7 +85,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
         auto b = desktop.buttons().get(id);
         if (!b)
-            throw std::runtime_error("Missing bank control: " + std::string(id));
+            throw std::runtime_error("Missing bank control: " + std::string(id) + ": " + desktop.takeError().value_or("no controller error"));
         SDL_Event e{};
         e.type = SDL_EVENT_MOUSE_BUTTON_UP;
         e.button.windowID = SDL_GetWindowID(window.get());
@@ -186,8 +186,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto &model = *session.state();
         const auto files = snapshot(root / "active");
         const auto bank = model.account.bank;
-        model.route = {"127.0.0.1", "234.773.0.666"};
-        model.connected = true;
+        auto connection = session.prepareConnection({"127.0.0.1", "234.773.0.666"}, true, *shared->content);
+        session.commitConnection(connection);
         model.savedRoute = model.route;
         const auto saved = model.savedRoute;
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);

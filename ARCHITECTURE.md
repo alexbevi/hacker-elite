@@ -14,7 +14,7 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1/2/3/4/5 standalone records convert structurally in memory to version 6.
+supports stateless providers only. Version-1/2/3/4/5/6 standalone records convert structurally in memory to version 7.
 Session preparation separately initializes missing remote file state once. Original retail
 records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
@@ -24,7 +24,8 @@ See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
 T10b1's [native recovery](docs/evidence/mission-mail.md) establishes deferred
 recipient processing, body-description matching and the test mission's actual
 effects. Sending is still unavailable. Body 6 has owned draft Data and displayed
-ratings, but no outgoing queues, score totals or world-update cursor.
+ratings, but no outgoing queues, score totals or world-update cursor. T10b3a adds
+those storage fields in body 7; live dispatch remains pending.
 
 T10b2 through T10b4 must add selected Lua mail/mission policy around C++ owned
 queues and checked publication. Recipient existence must survive mission removal.
@@ -72,6 +73,28 @@ policy. Retain one head-message attempt per recipient in the deterministic
 dispatcher and Lua's live-list scan/removal order within that attempt. T10b3
 must bind the candidate to current session/queue identities and publish all of
 its effects once. C++ continues to own Send closure and success/new-mail cues.
+
+T10b3a moves deferred references into SessionText so saved messages use the same
+formatter as candidates. A reference has its own producer target and typed
+arguments; nested references and argument-name collisions reject. Body 7 stores
+these recipes, raw response sender, draft claims, optional score/queue state,
+mission payment status and nullable host targetability. Queued drafts own their
+Data and claim snapshots, independently of current draft edits or bank removal.
+Queue/inbox allocation cursors are monotonic and checked against live IDs.
+
+The shared world-update cursor now belongs to SessionState. SessionSecurity
+prepares and publishes it with the existing security result, checks it for stale
+preparations and restores it from the record. There is no second scheduler.
+Transient connection/trace state still resets on restore. Saving queued Data and
+the world cursor is a deliberate extension of native serialization.
+
+Older bodies convert structurally without running Lua or writing files. Scores/
+queues remain absent, targetability unknown, raw inbox sender empty, references/
+claims empty and the cursor zero. Existing single-file missions retain unpaid
+status zero. Selected rule preparation must initialize missing facts before live
+dispatch; the codec never guesses scores from a rank or targetability from a
+caption. T10b3b retains that preparation and checked publication; T10b4 retains
+composer capture and Send. Base/runtime v113 and the fifteen rule APIs are unchanged.
 
 ## Current C++ and Lua boundary
 
@@ -416,7 +439,7 @@ graphemes. Neither decision introduces a Lua presentation host.
 Recreation preserves game counters but resets caption/width as native does.
 T9c adds checked bank publication below; mail attachments remain T10.
 Seven file-copier.ui catalog entries add no VM host or saved state. Base/runtime
-v113, fifteen providers and body 6 remain current; this does not satisfy L3.
+v113, fifteen providers and body 7 remain current; this does not satisfy L3.
 
 T9c1 extends [SessionFileTarget](src/game/session_file_target.h) to gateway slots
 and remote banks, with one commit path and a read-only proposed bank for view

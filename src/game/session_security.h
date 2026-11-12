@@ -26,7 +26,6 @@ class SessionSecurity {
     std::map<std::string, std::optional<SecurityComputer>, std::less<>> _computers;
     std::unique_ptr<Connection> _connection;
     std::uint64_t _epoch = 0;
-    std::uint32_t _nextUpdate = 0;
 };
 // Owns the before/after snapshots used by presentation preflight. The GameSession
 // outlives this command. A move consumes it; commit rechecks its captured inputs.

@@ -31,12 +31,35 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     state.messages.push_back(second);
     state.missions[0].payment = INT32_MAX;
     state.draft = {"agent@fixture", "Résumé", "A draft\nwith Unicode 👩🏽‍💻", state.gateway.files.at(0)->data};
+    state.draft.claims = {{1, "Captured claim\nRésumé 👩🏽‍💻"}, {999, "A mission removed before delivery"}};
+    state.messages[0].sender = "internal@Uplink.net";
+    state.messages[1].body = {"org.hackerelite.base:world.mail", "org.hackerelite.base:mail.completed.full",
+        {{"payment", std::int64_t{0}}}, {{"employer", state.missions[0].employer}}};
+    state.missions[0].paymentStatus = 1;
+    state.hosts[0].targetable = false;
+    state.hosts[1].targetable = true;
+    state.worldNextUpdate = state.date + 2;
+    state.mail = SessionMailState{17, -32, 8, 10, {
+        {5, state.date, "PLAYER", "internal@Uplink.net", state.draft},
+        {7, state.date + 1, "PLAYER", "custom@recipient", state.draft}}};
+    state.draft.body = "Edited after sending";
     state.gateway.files.erase(state.gateway.files.at(1)->id);
     state.gateway.files.erase(state.gateway.files.at(2)->id);
     state.gateway.files.insert({"Document",1,2,4,1,1.25f,0},4);
     const auto bytes = encodeSessionRecord(state, content);
     auto restored = decodeSessionRecord(bytes, agent, content);
     require(encodeSessionRecord(restored, content) == bytes, "Session round trip lost fields, text types or float precision");
+    require(restored.mail == state.mail && restored.draft == state.draft &&
+        restored.worldNextUpdate == state.worldNextUpdate && restored.messages[0].sender == "internal@Uplink.net" &&
+        restored.messages[1].body == state.messages[1].body && restored.missions[0].paymentStatus == 1 &&
+        restored.hosts[0].targetable == false && restored.hosts[1].targetable == true &&
+        !restored.hosts[2].targetable, "Mail facts, claims, references or shared cursor changed");
+    require(restored.mail->pending[0].draft.body != restored.draft.body &&
+        restored.mail->pending[0].draft.attachment == restored.draft.attachment,
+        "Queued mail borrowed the current draft or gateway data");
+    require(formatSessionText(content, "en", restored.messages[1].body).find("0c") != std::string::npos &&
+        formatSessionText(content, "en-xa", restored.messages[1].body).find("⟦") != std::string::npos,
+        "Saved response references lost display-time localization");
     require(restored.gateway.files == state.gateway.files && restored.draft.attachment == state.draft.attachment &&
                 !restored.gateway.files.entries().back(), "Bank holes, identity, metadata or copied attachment changed");
     require(restored.generation == 42 && restored.connected && restored.route == state.route && restored.savedRoute == state.savedRoute,
@@ -59,6 +82,16 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     auto invalid = state; invalid.profile = unsupported;
     rejects([&] { encodeSessionRecord(invalid, withState); }, SessionRecordCode::UnsupportedState);
     invalid = state; invalid.randomSeed = 0;
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state; invalid.mail->nextMessageId = 2;
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state; invalid.mail->pending[1].id = 5;
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state; invalid.draft.claims.push_back(invalid.draft.claims[0]);
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state; invalid.messages[1].body.references["employer"].references["nested"] = state.missions[0].employer;
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state; invalid.messages[1].body.arguments["employer"] = std::string("Collision");
     rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
     std::ofstream output(destination, std::ios::binary);
     output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));

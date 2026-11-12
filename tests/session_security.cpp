@@ -130,6 +130,32 @@ void defaults(const ContentSet &content, const fs::path &root) {
     require(testHost(s).recentHacks == RecentHacks{1, 1, 0} && !s.security() && !s.state()->connected,
             "Restore lost durable counters or retained a transient trace");
 }
+void savedWorldGate(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "saved-world-gate");
+    auto &s = f.session;
+    const auto now = s.state()->date;
+    auto pending = s.prepareSecurity(SecurityEvent::Update);
+    require(s.state()->worldNextUpdate == 0 && pending.state().worldNextUpdate == now + 2,
+            "Preparing an idle update changed the shared cursor");
+    s.commitSecurity(pending);
+    auto stale = s.prepareSecurity(SecurityEvent::Update);
+    ++s.state()->worldNextUpdate;
+    rejects([&] { s.commitSecurity(stale); });
+    --s.state()->worldNextUpdate;
+    rejects([&] { s.save(SessionStorage(f.home / "missing"), content); });
+    require(s.state()->worldNextUpdate == now + 2, "Failed save changed the shared cursor");
+    s.save(SessionStorage(f.home), content);
+    const auto saved = disk(f.home);
+    f.restore();
+    require(s.state()->worldNextUpdate == now + 2 && disk(f.home) == saved,
+            "Restore reset the world gate or wrote files");
+    s.state()->date = now + 2;
+    f.event(SecurityEvent::Update);
+    require(s.state()->worldNextUpdate == now + 2, "Reload replayed a sweep at the strict boundary");
+    ++s.state()->date;
+    f.event(SecurityEvent::Update);
+    require(s.state()->worldNextUpdate == now + 5, "Reload lost the next eligible world sweep");
+}
 void lifecycle(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "lifetime");
     auto &s = f.session;
@@ -265,6 +291,7 @@ int main(int argc, char *argv[]) {
         const auto pack = path(argv[2]), root = path(argv[3]), example = path(argv[4]);
         const auto base = ContentSet::load({pack}, &data);
         defaults(base, root);
+        savedWorldGate(base, root);
         lifecycle(base, root);
         const auto selected = ContentSet::load({pack, example, root / "accounts"}, &data);
         custom(selected, root);

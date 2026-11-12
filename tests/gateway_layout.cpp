@@ -84,6 +84,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.connected = false;
         model.links = {model.account.bank, "234.773.0.666"};
         model.validate(*shared.content);
+        // Settle the initial world sweep before checking UI-only state changes.
+        auto sweep = session.prepareSecurity(SecurityEvent::Update);
+        session.commitSecurity(sweep);
     };
     const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
         auto b = desktop.buttons().get(id);
@@ -274,8 +277,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         if (std::string_view(name) == "map-resume") {
             model.hosts[0].location = {100, 100};
             model.hosts[1].location = {200, 100};
-            model.route.push_back(model.hosts[1].address);
-            model.connected = true;
+            auto connection = session.prepareConnection({"127.0.0.1", model.hosts[1].address}, true, *shared->content);
+            session.commitConnection(connection);
         }
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         const auto retainedMap = desktop.buttons().get("worldmap_smallmap");

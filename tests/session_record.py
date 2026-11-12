@@ -69,6 +69,34 @@ def starting_body(output, profile):
     return {"version": 6, "encoding": "UTF-8", "profile": profile, "state": state}
 
 
+def version7(body):
+    body = copy.deepcopy(body)
+    body["version"] = 7
+    state = body["state"]
+    state["world_next_update"] = 0
+    state["mail"] = None
+    state["draft"]["claims"] = []
+    for host in state["hosts"]:
+        host["targetable"] = None
+    for message in state["messages"]:
+        message["sender"] = ""
+    for mission in state["missions"]:
+        mission["payment_status"] = 0
+
+    def references(value):
+        if isinstance(value, dict):
+            if set(value) == {"behavior", "key", "arguments"}:
+                value["references"] = {}
+            for child in value.values():
+                references(child)
+        elif isinstance(value, list):
+            for child in value:
+                references(child)
+
+    references(state)
+    return body
+
+
 def custom(root, state_schema=None):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
@@ -164,6 +192,68 @@ class SessionRecord(unittest.TestCase):
             english["messages"][0]["subject"]["rendered"],
             pseudo["messages"][0]["subject"]["rendered"],
         )
+
+    def test_v7_mail_references_and_wire_validation(self):
+        body = version7(self.body)
+        state = body["state"]
+        state["world_next_update"] = state["date"] + 2
+        state["hosts"][0]["targetable"] = False
+        state["messages"][0]["sender"] = "internal@Uplink.net"
+        state["messages"][0]["body"] = {
+            "behavior": "org.hackerelite.base:world.mail",
+            "key": "org.hackerelite.base:mail.completed.full",
+            "arguments": {"payment": {"type": "integer", "value": 0}},
+            "references": {"employer": copy.deepcopy(state["missions"][0]["employer"])},
+        }
+        draft = copy.deepcopy(state["draft"])
+        draft["claims"] = [{"mission": 1, "description": "Captured\nRésumé 👩🏽‍💻"}]
+        draft["attachment"] = copy.deepcopy(state["gateway"]["files"]["entries"][0]["data"])
+        state["mail"] = {
+            "uplink_score": -2147483648, "neuromancer_score": 2147483647,
+            "next_queue_id": 8, "next_message_id": 3,
+            "pending": [{"id": 7, "date": state["date"], "sender": "PLAYER",
+                         "mailbox": "internal@Uplink.net", "draft": draft}],
+        }
+        english = self.restore(body=body)
+        pseudo = self.restore(body=body, locale="en-xa")
+        self.assertIn("Funds transfered : 0c", english["messages"][0]["body"]["rendered"])
+        self.assertNotEqual(english["messages"][0]["body"]["rendered"], pseudo["messages"][0]["body"]["rendered"])
+        invalid = [
+            ("mail", "uplink_score", 2147483648),
+            ("mail", "neuromancer_score", -2147483649),
+            ("mail", "uplink_score", True),
+            ("mail", "next_message_id", 1),
+            ("mail", "next_queue_id", 7),
+            ("mail", "next_queue_id", 1.0),
+            (None, "world_next_update", -1),
+            (None, "world_next_update", 2**32),
+        ]
+        for parent, key, value in invalid:
+            with self.subTest(key=key, value=value):
+                bad = copy.deepcopy(body)
+                target = bad["state"][parent] if parent else bad["state"]
+                target[key] = value
+                self.restore(body=bad, error="invalid-fields")
+        for field, value in [("id", 0), ("date", 0), ("sender", ""), ("mailbox", "PLAYER"), ("mailbox", "x" * 128)]:
+            bad = copy.deepcopy(body)
+            bad["state"]["mail"]["pending"][0][field] = value
+            self.restore(body=bad, error="invalid-fields")
+        bad = copy.deepcopy(body)
+        bad["state"]["mail"]["pending"] *= 2
+        self.restore(body=bad, error="invalid-fields")
+        bad = copy.deepcopy(body)
+        bad["state"]["draft"]["claims"] = draft["claims"] * 2
+        self.restore(body=bad, error="invalid-fields")
+        bad = copy.deepcopy(body)
+        bad["state"]["messages"][0]["body"]["references"]["employer"]["references"]["nested"] = state["missions"][0]["employer"]
+        self.restore(body=bad, error="invalid-fields")
+        bad = copy.deepcopy(body)
+        bad["state"]["messages"][0]["body"]["references"]["employer"]["key"] = "org.foreign.pack:missing"
+        self.restore(body=bad, error="invalid-fields")
+        for key in ("mail", "world_next_update"):
+            bad = copy.deepcopy(body)
+            bad["state"].pop(key)
+            self.restore(body=bad, error="invalid-fields")
 
     def test_legacy_files_convert_without_reinitializing_world(self):
         body = copy.deepcopy(self.body)
@@ -294,7 +384,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 7, "version"),
+            ("version", 8, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -432,7 +522,21 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
+            assert body["version"] == 7
             assert body["state"]["generation"] == 42
+            state = body["state"]
+            assert state["world_next_update"] == state["date"] + 2
+            assert state["mail"]["uplink_score"] == 17
+            assert state["mail"]["neuromancer_score"] == -32
+            assert [m["id"] for m in state["mail"]["pending"]] == [5, 7]
+            assert state["mail"]["pending"][0]["draft"]["claims"][0] == {"mission": 1, "description": "Captured claim\nRésumé 👩🏽‍💻"}
+            assert state["mail"]["pending"][0]["draft"]["body"] != state["draft"]["body"]
+            assert state["messages"][0]["sender"] == "internal@Uplink.net"
+            assert state["messages"][1]["body"]["references"]["employer"] == state["missions"][0]["employer"]
+            assert state["missions"][0]["payment_status"] == 1
+            assert state["hosts"][0]["targetable"] is False
+            assert state["hosts"][1]["targetable"] is True
+            assert state["hosts"][2]["targetable"] is None
             assert body["profile"]["registration"]["password"] == fixture.SECRET
             arguments = body["state"]["messages"][0]["subject"]["arguments"]
             assert arguments == {

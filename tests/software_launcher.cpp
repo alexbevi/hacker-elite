@@ -85,6 +85,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.connected = false;
         model.links = {model.account.bank, "234.773.0.666"};
         model.validate(*shared.content);
+        // Settle the initial world sweep before checking UI-only state changes.
+        auto sweep = session.prepareSecurity(SecurityEvent::Update);
+        session.commitSecurity(sweep);
     };
     const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now,
                            Uint32 type = SDL_EVENT_MOUSE_BUTTON_UP) {

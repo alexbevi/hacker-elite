@@ -8122,3 +8122,13 @@ separate from the From caption. Twenty-two catalog keys map native text and the
 authored custom-rejection exception. Base/runtime v113 adds the fifteenth provider.
 T10b3 must join the existing shared world-update gate and persist these values;
 there is no second timer or body-6 change. Send and actual dispatch remain pending.
+
+T10b3a stores queued Data/claims, score totals, raw sender, payment/targetable
+facts and deferred text references in body 7. Fresh Person/Message/Rating/World
+Save and World Update reads at the addresses in
+[the mail evidence](docs/evidence/mission-mail.md#t10b3a-durable-mail-records)
+confirm the native omission of queued Data and next-update date. Standalone
+explicitly preserves both. SessionSecurity now publishes the saved shared cursor
+through SessionState; no independent mail timer is added. Structural older-body
+conversion runs no rules and leaves missing scores/targetability explicit. Live
+selected preparation/dispatch and Send remain pending.

@@ -12,19 +12,12 @@ struct MailRatings {
 struct MailSubmission {
     std::string sender, mailbox;
     SessionDraft draft;
-    std::vector<MissionClaim> claims;
 };
 struct MailMission {
     SessionMission mission;
-    std::int32_t paymentStatus = 0;
     std::vector<std::string> targetableLinks;
 };
-// References are resolved for presentation, not baked into a saved English body.
-// Each leaf retains its own producer authority; nesting is deliberately one level.
-struct MailText {
-    SessionText text;
-    std::map<std::string, SessionText, std::less<>> references;
-};
+using MailText = SessionText;
 struct MailResponse {
     std::string sender;
     MailText from, subject, body;

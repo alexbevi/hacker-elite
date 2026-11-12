@@ -323,6 +323,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "Restored Desktop could not log off");
                 expected.speed = 3;
                 expected.date += 3903;
+                expected.worldNextUpdate = WorldSecurity(*shared->content).idle(expected.date, expected.worldNextUpdate);
                 expected.generation++;
                 auto loggedOff = shared->sessions->load(profile, *shared->content);
                 require(loggedOff && encodeSessionRecord(loggedOff->state, *shared->content) ==
