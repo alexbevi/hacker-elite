@@ -65,13 +65,13 @@ pending work; pause does not stop reveals. Contact selection replaces only To's
 deadline. Clear and failure stop pending captions. Native rasterization,
 physical IME usability and full language fit are separate acceptance questions.
 
-Contact rows retain captured mission order and duplicates. File rows retain the
-source's ascending memory-slot order. Selection uses the captured raw title
-against fresh inventory, choosing the lowest current matching slot, or clearing
-metadata when absent. Publication rechecks title/slot/size/version and captures
-committed fields with the attachment caption/slot. This is the source adapter,
-not native sparse-index/copied-Data fidelity. Native missing-title retention and
-incoming attachments still need separate model work.
+Contact rows retain captured mission order and duplicates. T7a2 replaces the
+source file adapter with sparse file-array order and owned FileData. Selection
+uses the captured raw title against fresh inventory, copying the first current
+match; a missing match retains the previous attachment. T10a's
+[copied-file integration](mail-files.md#t10a-copied-data-attachment-2026-11-12)
+verifies the actual download, mission reply, picker and saved draft path.
+Incoming attachments and outgoing dispatch remain separate work.
 
 Both pickers coexist; the newest draws last and receives overlapping hits last.
 Clear leaves them open. Native row geometry and fan pacing remain under the

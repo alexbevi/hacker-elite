@@ -44,8 +44,9 @@ window, captions, movement, CPU row and conditional pickup. Closing removes the
 task; hiding/recreating the view preserves its game counters. When ready, open
 Memory and click a valid destination slot to store the current source metadata.
 Local sources and authorized remote destinations use the same rule. Copied files
-survive save/reload; the running tool does not. Mail attachments/submission and
-remote access logs remain pending. [The evidence](docs/evidence/file-copier.md)
+survive save/reload; the running tool does not. Mission Reply's File picker can
+attach the owned copied Data, including after saving/reloading the draft.
+Mail submission and remote access logs remain pending. [The evidence](docs/evidence/file-copier.md)
 records source lifetime, placement, numeric behavior and localization.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI

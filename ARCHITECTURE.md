@@ -384,6 +384,14 @@ with RAII. Copied metadata persists through existing body-6 storage; reload drop
 the transient copier. There is no new Lua host, catalog or save field. Chapter-two
 tutorial observation/acceptance remains with T11; this does not satisfy L3.
 
+T10a verifies Mission Reply and the existing C++ file picker against a file
+actually stored by File Copier. T7a2 already supplies sparse-index traversal,
+first-current-title matching and owned FileData attachments; no parallel owner
+is added. Attachment publication captures committed fields and preflights its
+label. Deleting the gateway source does not invalidate the draft copy, and body-6
+storage preserves it. Native Message persistence omits Data; standalone saved
+draft copies remain the documented extension. Sending/evaluation remains T10b.
+
 Selected session.initialize now requires session-initialize-v3 and declares full
 initial values through gateway_file. C++ owns checked storage/publication; Lua
 owns definitions and categories. The three known software captions retain their

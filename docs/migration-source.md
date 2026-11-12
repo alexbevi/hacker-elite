@@ -1245,3 +1245,11 @@ Existing standalone banks, task registry, selected copier and C++ pane owners ar
 reused. No source-checkout code, retail bytes or personal saves are imported.
 The original source inventory stays unchanged. No Lua surface, catalog or save
 field changes; mail targets and chapter-two observation remain T10/T11.
+
+### T10a copied-file attachment integration, 2026-11-12
+
+Fresh native picker/selection recovery confirms the existing T7a2 C++ Data-copy
+path. The integration test connects the real copied file, Mission Reply, picker,
+source deletion and saved draft. No source implementation or retail bytes are
+imported, and no second attachment owner is added. See
+[the evidence](evidence/mail-files.md#t10a-copied-data-attachment-2026-11-12).

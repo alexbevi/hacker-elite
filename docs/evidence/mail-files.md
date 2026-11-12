@@ -2,7 +2,7 @@
 
 Historical composer provider contract. [L1d13](cpp-mail-composer.md) moves its
 fixed actions, prefill and picker policy into C++; catalogs remain translatable.
-Desktop navigation is still pending retirement.
+The descriptions of the retired provider below are historical.
 
 [T7a1 file-bank recovery](file-banks.md) now specifies the native metadata,
 sparse indices and owned-copy requirements for replacing this source adapter.
@@ -11,6 +11,33 @@ persisted standalone draft copies require an explicit engine contract.
 
 M13c2 selects retained attachment metadata through desktop.compose. It does not
 copy Data, send mail or run a software task.
+
+## T10a copied Data attachment, 2026-11-12
+
+Fresh exact-path reads of /Linux/uplink.bin.x86 reverified
+SendMailInterface::ToggleFileList 0x0807e3e0 and AttachFileClick 0x0807e990 under
+the reference identity below, with saved revision 1792877132011:770c9b27:3 and
+unsaved false. The picker visits sparse file-array indices, including non-program
+Data. On release it captures visible fields, selects the first current raw-title
+match, clones all Data metadata, marks changed and closes the picker. A missing
+match retains the old attachment. No annotations or native execution were performed.
+
+Inspection shows that T7a2 already supplies these owned-copy semantics in the
+C++ composer and body-6 draft storage. T9c1 now supplies the real downloaded file.
+T10a therefore adds integration coverage rather than another attachment owner:
+launch/copy/store the test file, use Mission Reply, select the actual Data in the
+picker and preserve recipient/subject/body and all attachment fields on reload.
+The attachment owns its value after deletion of the gateway file. Attaching does
+not remove the source, debit an account or complete a mission. The existing
+mail-files/composer tests cover duplicate-title selection, missing-title retention,
+translations, UTF-8 editing and preparation failures.
+
+This is C++ UX and metadata ownership; there is no new Lua behavior/host, catalog,
+runtime identity or schema. Standalone draft persistence remains an intentional
+extension: native Message serialization omits attached Data. File Copier's direct
+Message target and incoming attachments remain unsupported; the tutorial's File
+picker path is implemented. Sending/evaluation remains T10b, and chapter-two
+observation/acceptance remains T11.
 
 ## Native reference
 

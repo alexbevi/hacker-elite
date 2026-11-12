@@ -801,3 +801,9 @@ Copied metadata survives body-6 save/reload, while the running copier drops.
 Base/runtime v111, Lua hosts, providers and catalogs are unchanged. T9c's tutorial
 observation remains required in T11; T10 mail targets/submission and the remaining
 chapters, L3/L4/M14 and platform/physical/listening gates remain open.
+
+T10a verifies the real copied Data through Mission Reply, the existing C++
+picker, source deletion and saved-draft reload. T7a2 already supplies owned
+metadata, native sparse ordering and first-current-title matching, so no second
+attachment implementation or Lua UX host is added. Sending/evaluation remains
+T10b; direct File Copier Message targets and incoming attachments remain unsupported.

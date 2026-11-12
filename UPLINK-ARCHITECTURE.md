@@ -8074,3 +8074,9 @@ commands; bank-scoped IDs and existing body-6 storage preserve the copied Data.
 Local sources and authorized remote destinations use the same selected rule.
 T10 mail targets and T11's actual tutorial observation remain pending. No Lua
 surface, catalog, runtime v111 or saved-field change is added.
+
+T10a's [copied-file attachment check](docs/evidence/mail-files.md#t10a-copied-data-attachment-2026-11-12)
+reverifies ToggleFileList/AttachFileClick against the real stored test Data.
+The existing C++ picker preserves sparse order, first raw-title match and owned
+metadata. Mission Reply fields and the independent attachment survive standalone
+draft save/reload. This adds no Lua API or schema and does not send/evaluate mail.

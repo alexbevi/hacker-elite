@@ -75,6 +75,9 @@ metadata cloning, identity/placement integrity, cached pages and input. Existing
 body-6 records preserve copied files; transient task state is not restored.
 T10 attachments and T11 tutorial observation remain pending. No Lua UX host is
 added; transient task work does not satisfy L3.
+T10a verifies copied Data through the existing C++ Mission Reply/picker/draft
+path. This is UX and ownership, with no new game rule or VM host. T10b must add
+actual dispatch and Lua mission outcomes; attaching a file is not mission success.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

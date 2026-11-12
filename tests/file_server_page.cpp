@@ -401,6 +401,36 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 auto changedSelection = session.prepareRemoteFileTarget(FileSelection{{}, 11});
                 session.tasks()->deselect();
                 rejects([&] { session.commitFileTarget(changedSelection); });
+                const auto mission = session.state()->missions.front();
+                click("hud_mission 0");
+                advance(1000);
+                click("mission_reply");
+                advance(10000);
+                require(button("sendmail_to")->caption == mission.contact &&
+                            button("sendmail_subject")->caption == "Mission completed",
+                        "Copied-file mission reply lost its native recipient or subject");
+                click("sendmail_file");
+                advance(1000);
+                std::string attachmentRow;
+                for (unsigned i = 0; i < session.state()->gateway.files.entries().size(); ++i) {
+                    const auto id = "sendmail_file " + std::to_string(i);
+                    const auto row = desktop.buttons().get(id);
+                    if (row && row->caption == data.title) attachmentRow = id;
+                }
+                require(!attachmentRow.empty(), "Copied non-program Data is absent from the attachment picker");
+                const auto bankBeforeAttach = session.state()->gateway.files;
+                const auto accountBeforeAttach = session.state()->account;
+                click(attachmentRow);
+                desktop.storeState();
+                require(session.state()->draft.attachment == data &&
+                            session.state()->gateway.files == bankBeforeAttach &&
+                            session.state()->account == accountBeforeAttach && session.state()->missions.size() == 1 &&
+                            session.state()->missions.front().contact == mission.contact,
+                        "Attaching copied Data lost metadata, moved the file or completed the mission");
+                const auto copyId = session.state()->gateway.files.atMemory(*slot)->id;
+                session.state()->gateway.files.erase(copyId);
+                require(session.state()->draft.attachment == data, "Draft attachment borrowed deleted gateway Data");
+                click("sendmail_title");
             }
             if (scenario == "scroll") {
                 require(bool(desktop.buttons().get("scrolldown fileserverscreen_scroll")),
@@ -453,6 +483,15 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         if (scenario != "permission-error" && scenario != "bad-denial")
             require(!desktop.takeError(), "File-server tour reported a controller error");
         require(diskSnapshot(home) == disk, "File-server browsing saved implicitly");
+        if (scenario == "default") {
+            const auto draft = session.state()->draft;
+            shared->sessions->save(*session.state(), *shared->content);
+            const auto restored = shared->sessions->load(session.state()->profile, *shared->content);
+            require(restored && restored->state.draft.attachment == draft.attachment && draft.attachment &&
+                        restored->state.draft.to == draft.to && restored->state.draft.subject == draft.subject &&
+                        restored->state.draft.body == draft.body,
+                    "Saved copied-Data attachment or mission reply fields did not survive reload");
+        }
     }
     std::cout << "Authorized file server, native rows, default/custom firewall, targeting, stale lifetimes, scrolling "
                  "and failures passed\n";

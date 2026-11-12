@@ -49,6 +49,15 @@ Raw guesses are not captions; the view projects whole graphemes.
 Tracing, password-only screens and mutable account banks remain later work.
 This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 
+## Draft attachments
+
+T10a verifies the copied-file Mission Reply/picker path through the existing
+C++ composer and owned draft. Picker selection copies the first current raw-title
+match in sparse file-array order; translations do not become filename identities.
+Draft attachments persist independently of the gateway file. This adds no rule,
+host or schema. Sending and mission outcomes remain T10b. See
+[the native/standalone mapping](evidence/mail-files.md#t10a-copied-data-attachment-2026-11-12).
+
 ## File Copier rule
 
 T9b1 implements org.hackerelite.base:tasks.file-copier under file-copier-v1,

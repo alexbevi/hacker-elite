@@ -79,8 +79,9 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T10a's owned Data attachment path, followed by selected mission dispatch
-and chapter-two progression. T9c1 supplies Memory targeting and late file
+T10a verifies the existing owned Data attachment path with the real copied file.
+Next is T10b's selected mission dispatch/evaluation, followed by chapter-two
+progression. T9c1 supplies Memory targeting and late file
 publication around the selected copier, preserving source bank/slot lifetime.
 Its full tutorial observation gate remains open for T11. Keep sending, rewards
 and narrative acceptance separate from a successful bank write.

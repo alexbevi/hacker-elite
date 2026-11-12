@@ -13179,3 +13179,35 @@ then actual mail dispatch/mission evaluation and chapter-two progression.
 Chapters 2/3, remote access logs, L3/L4/M14, T5b physical/listening and the
 unreproduced missing Tutorial row remain open. No actual Linux/Windows execution,
 hosted CI or native runtime/raster comparison ran here. Neither full plan closes.
+
+## T10a copied Data attachment integration, 2026-11-12
+
+Fresh Ghidra ToggleFileList/AttachFileClick recovery confirms the native sparse
+file-array scan and first-current-raw-title match. The existing T7a2 C++ composer
+already copies full FileData, including non-program files, into an owned draft.
+T10a adds the missing integration proof instead of another attachment owner.
+The actual File Copier download/store now continues through Mission Reply and
+the File picker, preserving native recipient/subject and all attachment metadata.
+Attaching leaves the bank/account/mission intact; deleting the gateway copy does
+not invalidate the owned draft. Explicit save/load preserves its fields and Data.
+
+- The expanded file-server-page-contract passes Dev in 69.02 seconds and
+  ASAN/UBSAN in 153.94 seconds, with leak detection disabled. Both use the pinned
+  CMake 3.28.4 wrapper and `ctest --preset PRESET --output-on-failure -R
+  '^file-server-page-contract$'`. The three existing mail-files, mail-composer and
+  mission-pane Dev contracts pass in 106.88 seconds, covering native duplicate/missing-title selection,
+  UTF-8 editing, translations, prefill and preparation failures.
+- The expanded click-path driver passes both retail resource layouts on Intel
+  macOS/Cocoa/Metal against installed content. It uses synthetic input/disposable
+  profiles. No physical input, listening, Windows/Linux execution or hosted CI
+  is claimed. Production code and out/dev remain at the verified T9c1 runtime.
+- No Lua host/provider, catalog, base/runtime v111 identity or body-6 field
+  changes. Standalone draft persistence remains the documented extension to
+  native Message serialization, which omits attached Data. Original checkout
+  and retail resources remain read-only. Documentation targets and staged diff
+  checks pass.
+
+T10a is complete locally for the tutorial's picker path. Next is **T10b: actual
+mail dispatch and selected Lua mission evaluation**. File Copier's direct Message
+target and incoming attachments remain unsupported. T9c's chapter-two observation,
+T11/T12/T13, T5b, L3/L4/M14 and both full plans remain open.
