@@ -8322,8 +8322,25 @@ cost, upgrade capacity and raw description bytes in the resource parser/probe,
 without applying the native semantic rewrite or reordering source image indices.
 The same-line description allows up to 255 bytes after leading ASCII whitespace;
 larger input rejects atomically. Existing unsigned numeric/parser restrictions
-remain deliberate differences from native. T12a3b2 must define selected
-catalogue/quote/text contracts, then T12a3c adds the C++ view.
+remain deliberate differences from native. T12a3b2 now defines selected
+catalogue/quote/text contracts; T12a3c adds the C++ view.
 Native purchase/event completion and dynamic definition discovery remain separate
 unsupported work. Recovery/resource retention add no Lua API, provider, catalog
 or saved field; runtime v118, base 0.119.0, sixteen providers and body 8 remain.
+
+T12a3b2 maps fresh VerifyCorrectness, GatewayDefComparator and price/disassembly
+reads to [GatewayCatalogue](src/game/gateway_catalogue.h) and selected
+[gateway_catalogue.lua](packs/org.hackerelite.base/scripts/gateway_catalogue.lua).
+Lua skips unusable definitions, sorts cost then unsigned name bytes and subtracts
+the exact truncated three-quarter credit. C++ owns resource snapshots, identity,
+usable-capacity integrity, catalog authority and bounded signed outputs. Catalog
+IDs `gateway.catalogue.definition.<id>.name/description` own native captions and the
+VIRTUANET correction. Raw descriptions remain separate; replacing raw text alone
+does not replace its catalog entry. Unknown usable names need explicit mappings.
+
+The [public contract](docs/CONTENT_PACKS.md#gateway-catalogue-contract) versions
+source indices, five hosts and stateless catalogue/quote exports through base
+0.120.0/runtime v119. The seventeenth provider adds no saved field or numeric
+patch. The custom example deliberately changes order, trade-in credit and an
+authored description. A headless catalogue/quote is not interface type 32 and does
+not satisfy the tutorial's page observation. Purchase/exchange remain unsupported.

@@ -126,7 +126,7 @@ target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
 add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-session STATIC src/game/mission_board.cpp src/game/session_mail.cpp src/game/mail_rule.cpp src/game/file_mission.cpp src/game/file_copier_task.cpp src/game/file_copier.cpp src/game/session_file_target.cpp src/game/trace_tracker.cpp src/game/session_security.cpp src/game/world_security.cpp src/game/password_task.cpp src/game/access_codes.cpp src/game/password_breaker.cpp src/game/software_market.cpp src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
+add_library(hacker-elite-session STATIC src/game/gateway_catalogue.cpp src/game/mission_board.cpp src/game/session_mail.cpp src/game/mail_rule.cpp src/game/file_mission.cpp src/game/file_copier_task.cpp src/game/file_copier.cpp src/game/session_file_target.cpp src/game/trace_tracker.cpp src/game/session_security.cpp src/game/world_security.cpp src/game/password_task.cpp src/game/access_codes.cpp src/game/password_breaker.cpp src/game/software_market.cpp src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
     src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
 target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles hacker-elite-math miniz nlohmann_json::nlohmann_json)
@@ -218,6 +218,13 @@ if(BUILD_TESTING)
     add_executable(gateway-definitions-contract tests/gateway_definitions.cpp)
     target_link_libraries(gateway-definitions-contract PRIVATE hacker-elite-resources)
     list(APPEND project_targets gateway-definitions-contract)
+    add_executable(gateway-catalogue-contract tests/gateway_catalogue.cpp)
+    target_link_libraries(gateway-catalogue-contract PRIVATE hacker-elite-session hacker-elite-resources nlohmann_json::nlohmann_json)
+    list(APPEND project_targets gateway-catalogue-contract)
+    add_test(NAME gateway-catalogue-contract
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_catalogue.py"
+        "$<TARGET_FILE:gateway-catalogue-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(gateway-catalogue-contract PROPERTIES TIMEOUT 120)
     add_executable(audio-preferences-contract tests/audio_preferences.cpp)
     target_link_libraries(audio-preferences-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets audio-preferences-contract)

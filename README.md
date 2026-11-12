@@ -8,14 +8,14 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.119.0/v118 runtime runs login help, navigation, profile UI,
+The current base 0.120.0/v119 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-Links is C++, with selected Lua removal permission owned by the session. All sixteen
+Links is C++, with selected Lua removal permission owned by the session. All seventeen
 providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software
 market catalogue/purchase rule. Tutorial v5 runs chapters one and two from selected
@@ -40,6 +40,13 @@ including during reveal. Repeated clicks create new messages and preserve the
 composer draft. Saved receipts use localizable references and a separate raw
 sender fact. Run `ctest --test-dir build/dev -R '^help-page-contract$'
 --output-on-failure`. See [the Help contract](docs/CONTENT_PACKS.md#internal-services-help).
+Selected Lua now supplies gateway catalogue order and trade-in quotes, with
+gateway names/descriptions in catalogs. The native defaults and a custom
+[80-percent trade-in example](examples/packs/org.example.gateway-catalogue/README.md)
+use the same API. The authenticated catalogue screen remains the next slice;
+gateway purchasing and dynamic definition discovery remain unsupported. Run
+`ctest --test-dir build/dev -R '^gateway-catalogue-contract$' --output-on-failure`.
+See [the catalogue contract](docs/CONTENT_PACKS.md#gateway-catalogue-contract).
 The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked
 progress/RNG/code publication. Purchased Password Breaker launches its C++ window

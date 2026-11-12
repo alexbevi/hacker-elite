@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "gateway-catalogue-v1"
+  ],
+  "id": "org.example.gateway-catalogue",
+  "version": "1.0.0",
+  "title": "Gateway trade-in catalogue",
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json"
+  },
+  "dependencies": {
+    "org.hackerelite.base": "0.120.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "gateway": {
+      "script": "scripts/gateway.lua",
+      "exports": {
+        "catalogue": {
+          "function": "catalogue",
+          "arguments": [],
+          "result": "nil"
+        },
+        "quote": {
+          "function": "quote",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "integer"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "host_calls": 4096,
+        "instructions": 1000000,
+        "heap_bytes": 8388608
+      }
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:gateway.catalogue": "gateway"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later for authored code; native names are not re-licensed",
+    "source": "Default catalogue with descending prices and an 80-percent trade-in credit. See docs/evidence/gateway-catalogue.md."
+  }
+}

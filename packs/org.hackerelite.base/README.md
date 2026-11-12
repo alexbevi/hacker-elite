@@ -1,9 +1,17 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.119.0`, runtime contract v118, contains sixteen
+`org.hackerelite.base` version `0.120.0`, runtime contract v119, contains seventeen
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
+
+gateway.catalogue declares usable definitions in native cost/name order and
+computes trade-in quotes through gateway-catalogue-v1. C++ supplies a frozen
+resource snapshot and validates references, localized text authority and signed
+credit results. Twenty catalog entries own default names/descriptions, including
+the native VIRTUANET correction. The C++ screen and gateway exchange remain
+separate work. See [the API](../../docs/CONTENT_PACKS.md#gateway-catalogue-contract)
+and [replacement example](../../examples/packs/org.example.gateway-catalogue/README.md).
 
 missions.board supplies missing available-offer data and the native inclusive
 viewing-rank comparison through mission-board-v1. The current default explicitly

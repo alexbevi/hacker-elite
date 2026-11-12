@@ -8398,10 +8398,75 @@ The same-line description is bounded to 255 bytes, independently of translations
 There is no new pack API, catalog entry, saved field or provider in that slice.
 Base 0.119.0/runtime v118, sixteen providers and body 8 stay unchanged.
 
-T12a3b2 must define the selected catalogue/quote and localized text contract.
-The proposed org.hackerelite.base:gateway.catalogue target is not yet
-registered or an authoring contract. Define its inputs/outputs, identity, bounds,
-text ownership and feature/version requirements before enabling it.
+### Gateway catalogue contract
+
+T12a3b2 introduces gateway-catalogue-v1 and the stateless selected target
+org.hackerelite.base:gateway.catalogue. It uses ContentSet::activate for defaults
+and explicit replacements. It declares exactly these exports:
+
+| Export | Arguments | Result |
+| --- | --- | --- |
+| catalogue | none | nil |
+| quote | candidate source index, current source index, both integers | integer credits |
+
+Each export returns exactly one primitive value. catalogue must explicitly
+return nil, as in the existing script execution contract.
+
+The C++ GatewayCatalogue owner copies the parsed definitions before activating
+the provider. The snapshot stays fixed if the original resource owner reloads.
+Lua source indices are one-based declaration indices, independent of sorted row,
+translated text and the attached source image index. There is no VM or catalogue
+cursor in a save. An unloaded resource catalogue rejects before activation.
+
+| Host | Contract |
+| --- | --- |
+| count() | Number of source definitions, 1..128. |
+| name(index) | Exact legacy name bytes, including padding; never a translated caption. |
+| description(index) | Raw legacy description bytes, before correction or localization. |
+| value(index, field) | Integer metadata. Fields are cost, cpus, memory, upgrades, security, bandwidth, width and height. Memory is the slot count, not Gq. |
+| offer(index, nameId, descriptionId) | Append one catalogue row referring to the source definition and qualified plain-text catalog IDs. Only valid during catalogue. |
+
+Read hosts work only inside either export, never at module load. Indices must
+identify a source definition; unknown fields reject. Each source may be offered
+once. Offered definitions require positive CPU/memory capacity and bandwidth as
+an engine integrity constraint. Empty offer lists are allowed. Both text IDs
+must resolve in English through the selected provider's own namespace or direct
+dependencies, using normal catalog authorization. Other locales resolve when
+the C++ view presents them. No filesystem, presentation, mutation, RNG or clock
+host is provided.
+
+C++ quote callers identify an offered row and the current exact legacy name.
+The current definition must exist and be usable, even when a custom provider
+does not offer it. Missing/invalid references reject; they never yield a fake
+zero quote. Lua receives the two source indices and may query the frozen data.
+Its integer result must fit signed 32-bit credits, including negative values.
+Quote is a read-only query; authors must return the same result for the same
+source pair within the frozen snapshot. It must not advance a gameplay rule.
+Provider error, wrong result, exhausted budget or cancellation retires that
+owner without retrying the default. Calling offer during quote rejects. Quotes
+do not debit, grant, schedule or authorize an exchange.
+
+The default provider skips unusable definitions and sorts by cost, then unsigned
+legacy name bytes as native strcmp does. Each row keeps its source definition
+and image identity. Its quote is candidate cost minus current cost times three
+integer-divided by four. The bounded nonnegative resource costs make this exact
+for the recovered x87 expression, including truncation; no binary32 store or
+new numeric host is introduced.
+
+Known default names map to `gateway.catalogue.definition.<id>.name/description`
+catalog entries. English preserves native name padding and corrected description
+text, including VIRTUANET. Catalogs own display text independently of retail
+resource precedence. Replacing a raw description alone does not replace its
+catalog entry. An unknown usable name requires a selected provider with explicit
+text mappings; the default rejects rather than inventing a translation or hiding
+the row. Custom providers can read raw bytes and declare their own localized
+entries. Dynamic data/gateways discovery remains unsupported.
+
+The feature requires behaviors-v1. Base 0.120.0/runtime v119 version this new
+five-host surface and seventeenth provider; body 8 and numeric patches remain
+unchanged. Saved gameplay fingerprints stay diagnostic. The frozen rule is
+transient and never mutates saved state. The authenticated C++ page remains
+T12a3c; this contract alone does not satisfy the tutorial's page observation.
 
 Default availability/order/quote data belong in the base pack; the view, reveal,
 scrolling, input and localization layout belong in C++. Native description
@@ -8411,5 +8476,5 @@ of translations and sorted rows. Defaults/custom providers must use the same
 ContentSet::activate path and reject unsupported identities/errors without
 silently calling defaults. Viewing/quotes do not authorize or complete an exchange.
 Dynamic definition discovery and multiple-account economics remain separate gaps.
-The evidence ledger is not a runtime input. This checkpoint adds no Lua API,
-host, provider, schema, catalog entry, runtime or body change.
+The evidence ledger is not a runtime input. Full native exchange and multiple-
+account charging need separate contracts and checks.

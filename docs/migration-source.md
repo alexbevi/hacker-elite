@@ -1441,3 +1441,16 @@ files are imported. Existing GPL notices remain. See
 Selected rules/catalogs and the C++ page remain T12a3b2/c. Runtime v118, base
 0.119.0, sixteen providers and body 8 stay unchanged; the original checkout is
 read-only and unchanged.
+
+### T12a3b2 selected gateway catalogue, 2026-11-12
+
+GatewayCatalogue, its Lua default/replacement and checks are authored around the
+existing standalone resource/content owners from fresh read-only definition
+admission, comparator and price assembly recovery. Twenty name/description
+catalog entries retain native resource wording and the VIRTUANET loader
+correction with [text provenance](../packs/org.hackerelite.base/provenance/gateway-catalogue.json).
+No ScummVM implementation, retail archives/images or personal saves are imported.
+Base 0.120.0/runtime v119 version the selected gateway-catalogue-v1 contract;
+existing examples/fixtures advance their exact dependency pins. Seventeen game
+providers retain body 8 and existing numeric patches. The C++ page and actual
+exchange remain separate work. The original checkout remains read-only.

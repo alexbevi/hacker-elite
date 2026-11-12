@@ -1,0 +1,157 @@
+{
+  "base_version": "0.120.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v119",
+  "behavior": "org.hackerelite.base:gateway.catalogue",
+  "script": "scripts/gateway_catalogue.lua",
+  "program": {
+    "project": "/Users/alex/Uplink.gpr",
+    "path": "/Linux/uplink.bin.x86",
+    "language": "x86:LE:32:default",
+    "compiler": "gcc",
+    "base": "0x08048000",
+    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+    "revision": "1792877132011:770c9b27:3",
+    "unsaved_changes": false
+  },
+  "evidence": "docs/evidence/gateway-catalogue.md",
+  "resource": {
+    "member": "data/gatewaydefs.txt",
+    "archive": "data.dat",
+    "variants": [
+      "macos",
+      "windows-linux"
+    ],
+    "bytes": 5087,
+    "sha256": "360840be305207ad463cdc14cc31c03b856a7ef0c39bd64f9f73845e4ea9ed04"
+  },
+  "mapping": "Lua declares usable catalogue entries, cost/name order and trade-in quotes. C++ owns bounded resource snapshots, reference/catalog authority and result integrity. The view is separate.",
+  "native_text": "Names retain exact resource padding. Descriptions use recovered native text, including the loader correction for VIRTUANET. Native text is not re-licensed; code and pseudo-locale are authored GPL-3.0-or-later.",
+  "entries": [
+    {
+      "id": "gateway.catalogue.definition.alpha.name",
+      "source_index": 0,
+      "field": "name",
+      "english_sha256": "4ab2c410734ae3f5b175588e06a38b46ff806fa157a040402e0226e4184edd80"
+    },
+    {
+      "id": "gateway.catalogue.definition.alpha.description",
+      "source_index": 0,
+      "field": "description",
+      "english_sha256": "6427ace60b38785329670c811e99054d33d47f3b5e98c73fdce51678f3dd4d25"
+    },
+    {
+      "id": "gateway.catalogue.definition.alpha-cpu.name",
+      "source_index": 1,
+      "field": "name",
+      "english_sha256": "a65274924c481d335d36bcd579b7b41683d3b7ff138057aa5cad6b6d257ec1f1"
+    },
+    {
+      "id": "gateway.catalogue.definition.alpha-cpu.description",
+      "source_index": 1,
+      "field": "description",
+      "english_sha256": "54faf3c3043f04581963108960446d4b85c8ce4099ce6eecfbbf9026ffae8fc3"
+    },
+    {
+      "id": "gateway.catalogue.definition.alpha-memory.name",
+      "source_index": 2,
+      "field": "name",
+      "english_sha256": "6af99a2445636e7c693d70cea74c4a6cfb5d45e5c27d4bae7bd4900d690dc918"
+    },
+    {
+      "id": "gateway.catalogue.definition.alpha-memory.description",
+      "source_index": 2,
+      "field": "description",
+      "english_sha256": "e0c8313548dfbb168863a53a547713600e9cf816915a872e4446d636213ddab1"
+    },
+    {
+      "id": "gateway.catalogue.definition.virtuanet.name",
+      "source_index": 3,
+      "field": "name",
+      "english_sha256": "c7121d459cba46c6b87ed2e2bc0c9f2721c72db6736ee8b62b2bd7691afd3053"
+    },
+    {
+      "id": "gateway.catalogue.definition.virtuanet.description",
+      "source_index": 3,
+      "field": "description",
+      "english_sha256": "9ef2897c11e8686942f94bba78721a378e2a7363b40a80b4b1c5591205d7c34f"
+    },
+    {
+      "id": "gateway.catalogue.definition.kronos.name",
+      "source_index": 4,
+      "field": "name",
+      "english_sha256": "00775f3fc062839c1d1b470da5fa2ddefc664ccc7a92145363ae8a88f9721211"
+    },
+    {
+      "id": "gateway.catalogue.definition.kronos.description",
+      "source_index": 4,
+      "field": "description",
+      "english_sha256": "4acb41f83eb14b71858605a1024c6d93c7e075dacc7d86e46c9abe357c8b4f87"
+    },
+    {
+      "id": "gateway.catalogue.definition.zion.name",
+      "source_index": 5,
+      "field": "name",
+      "english_sha256": "f418007a248fa09bb8958f943c2917e84947a3da21bb6ae45f95a5df8f458ef2"
+    },
+    {
+      "id": "gateway.catalogue.definition.zion.description",
+      "source_index": 5,
+      "field": "description",
+      "english_sha256": "283ac3be4d4c73ee329ddaa54910ac11062d5f7b8ece2b8f45c93351c898ab9b"
+    },
+    {
+      "id": "gateway.catalogue.definition.unity.name",
+      "source_index": 6,
+      "field": "name",
+      "english_sha256": "295ed8a95ce4cc234c52b1331fec7433b9ba2642136c25ac9703bfd8ab1c5e4b"
+    },
+    {
+      "id": "gateway.catalogue.definition.unity.description",
+      "source_index": 6,
+      "field": "description",
+      "english_sha256": "98387502ef82f7a26d3ee5e29d4ed156d6cd54984a2407aab9c93d1d17bccc18"
+    },
+    {
+      "id": "gateway.catalogue.definition.am-core.name",
+      "source_index": 7,
+      "field": "name",
+      "english_sha256": "0e001c97954281ee26027dfad611cfbdfcfc917e75acf9036a2dad3ba2e6c35e"
+    },
+    {
+      "id": "gateway.catalogue.definition.am-core.description",
+      "source_index": 7,
+      "field": "description",
+      "english_sha256": "c8abfa2f16ac0fad78af28290f903163e1cd9ddfac590edeb0f51988b052393b"
+    },
+    {
+      "id": "gateway.catalogue.definition.omega.name",
+      "source_index": 8,
+      "field": "name",
+      "english_sha256": "c2966c6db6dc2d5f8e699c4ea8b4db423f9c34ac23f53bf4ccf21961b73f6e45"
+    },
+    {
+      "id": "gateway.catalogue.definition.omega.description",
+      "source_index": 8,
+      "field": "description",
+      "english_sha256": "63a9d6fa723aa29e7385aa5b5a97a737a45101cee01ce2c9c1664c5ce58fc81a"
+    },
+    {
+      "id": "gateway.catalogue.definition.trinity.name",
+      "source_index": 9,
+      "field": "name",
+      "english_sha256": "1e06b98511e341cbc3927a3658729c23c87544959b1b6356895a478fc35c3975"
+    },
+    {
+      "id": "gateway.catalogue.definition.trinity.description",
+      "source_index": 9,
+      "field": "description",
+      "english_sha256": "d3fe6736f07f42d48910ff677d34ba4581e75533dcd9a668fe0c83c0e4bb34a8"
+    }
+  ],
+  "limits": [
+    "Base-table discovery only; dynamic gateway files remain unsupported.",
+    "Unknown usable names require explicit selected text mappings. Raw descriptions do not override catalogs.",
+    "Quotes do not purchase, debit or schedule a gateway exchange.",
+    "The C++ page and tutorial observation remain T12a3c/T12b."
+  ]
+}

@@ -5727,19 +5727,31 @@ The probe exposes cost/max_upgrades and description_hex alongside existing field
 It does not rewrite descriptions, sort definitions or compute quotes. Padded
 legacy names and source image indices remain identities. Native world admission
 checks usable capacity, then sorts by cost/name; sorted rows must not change image
-identity. Selected catalogue rules remain T12a3b2.
+identity. T12a3b2 supplies the selected rule around this resource boundary.
 
-The selected base catalogue rule will own availability, ordering and trade-in
-quotes. C++ owns parsing, definition integrity, current access, stable lookups and
-the view's rows/scrolling/selection/reveal. Native price is new cost minus a
-truncated three-quarter credit, with no intermediate binary32 store. Names and
-descriptions need an explicit string-table mapping, including the native VIRTUANET
-description correction. Define/version that authoring contract in T12a3b2 rather
-than putting semantic text rewrites or a second price policy into C++.
+The selected base catalogue rule owns availability, ordering and trade-in quotes.
+[GatewayCatalogue](src/game/gateway_catalogue.h) copies the resource values and
+activates one stateless selected provider. Query hosts expose frozen raw names,
+descriptions and integer metadata only during exports; offer declarations bind
+source identities to authorized text IDs. C++ rejects unusable/duplicate offers,
+invalid references, declaration-phase violations and out-of-range credit results.
+Provider failure/cancellation retires the owner without a default retry. Reloading
+the original resource catalogue cannot change this snapshot or its image indices.
+
+The [gateway-catalogue-v1 contract](docs/CONTENT_PACKS.md#gateway-catalogue-contract)
+keeps name/description catalogs independent of raw resource overrides. Default
+names match exact legacy keys; unknown usable names need an explicit selected
+mapping. Twenty English/pseudo entries preserve native padding and corrected
+descriptions, including VIRTUANET. No C++ semantic text rewrite is introduced.
+Default Lua sorts cost then unsigned name bytes, avoiding locale collation, and
+uses integer three-quarters arithmetic for the recovered x87 credit. Negative and
+current-model quotes remain valid. The public replacement changes order, credit
+and one description through that same API.
 
 T12a3c will implement the actual C++ page after that data foundation. Current
 gateway selection, process-transient scroll state, unaffordable selection,
 negative quotes and stale/failure behavior must remain explicit. Actual exchange
-and dynamic definition discovery are still unsupported. Recovery and metadata
-retention add no dependency, Lua API, runtime, provider, catalog or saved field.
-Base 0.119.0/runtime v118 and body 8 remain.
+and dynamic definition discovery are still unsupported. Base 0.120.0/runtime v119
+version five new read/declaration hosts and the seventeenth game provider. Numeric
+patches, dependencies and body 8 are unchanged. No catalogue/VM cursor or quote is
+saved. This stateless price query does not satisfy recurring-rule acceptance L3.

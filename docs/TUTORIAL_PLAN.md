@@ -63,8 +63,8 @@ including deferred mission effects and fresh Tutorial after restore. T9c/T11 are
 complete locally. The T12a1 mission board and T12a2b C++ Help tree are complete
 locally. T12a2c's checked receipts complete Help locally. The gateway catalogue
 follows before chapter-three progression. T12a3a's recovery and T12a3b1's retained
-resource metadata are complete locally. Add selected catalogue/quote/text rules
-in T12a3b2 before its C++ page.
+resource metadata are complete locally. T12a3b2 now adds selected catalogue/quote/
+text rules and default/custom contracts. The C++ page follows in T12a3c.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -241,9 +241,9 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T12a2c: checked Help receipts, complete locally | T12a2b | Current access, selected canonical sender/mailbox and one-shot incoming candidates preserve full/localizable documents and drafts/Data/claims. Repeats, cues, late preflight rollback/retry, bounds/stale/cancellation, saved locale/catalog changes and rendered MailReader pass. Base data 0.119.0 retains runtime v118, sixteen providers and body 8. |
 | T12a3: gateway catalogue, in progress | T6a, T11 | Recovered data, permission, selection/details and lifetime drive selected catalogue/quote rules and the C++ view. Complete after T12a3b/c pass. Keep actual exchange/purchase unsupported. |
 | T12a3a: catalogue recovery, complete | T12a2c | [Native/data recovery](evidence/gateway-catalogue.md) establishes all ten base definitions, current selection, process scroll state, quote arithmetic, description correction and exact view/input. Ledger metadata/strings match resources/ELF; no runtime change. |
-| T12a3b: retained metadata and selected rules, in progress | T12a3a | Complete the resource and selected-rule contracts through T12a3b1/b2. No UI or exchange yet. |
+| T12a3b: retained metadata and selected rules, complete locally | T12a3a | Resource and selected-rule contracts pass through T12a3b1/b2. No UI or exchange yet. |
 | T12a3b1: retained resource metadata, complete locally | T12a3a | Retain cost, upgrade capacity and raw legacy descriptions. Probe reports numeric fields and description_hex without sorting, semantic correction or quotes. Check source/image identities, byte/numeric bounds, resource precedence and atomic failure. |
-| T12a3b2: selected catalogue rules | T12a3b1 | Define/version selected default/custom quote/catalogue and localized text contracts, including native admission/order, correction/unknown/dynamic/single-account limits. Check native numeric boundaries, selected replacements and provider errors without fallback. |
+| T12a3b2: selected catalogue rules, complete locally | T12a3b1 | Frozen metadata, phase-scoped gateway-catalogue-v1 queries/declarations and authorized text mappings drive Lua admission/order/quotes. Native data, truncation boundaries, selected replacements, signed bounds, snapshot/cancellation and errors without fallback pass. Base 0.120.0/runtime v119 adds the seventeenth provider; body 8 remains. |
 | T12a3c: C++ catalogue page | T12a3b | Authenticated view consumes selected data/quotes; current/invalid selections, thumbnails, ten rows/scrolling, caption timing, Return/Escape, live funds, measured localization and rollback/stale callbacks pass. Upgrade cannot deduct/schedule or fabricate an exchange. |
 | T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |
 | T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
@@ -297,9 +297,9 @@ and body-8 storage, distinguishing missing and known-empty state. T12a1c adds
 the actual authenticated C++ page and live session permission. T12a2b implements
 the complete C++ Help tree and catalogs. T12a2c adds checked server-authored receipts
 and completes Help locally. T12a3a recovers the gateway catalogue; T12a3b1 retains
-its resource metadata. Next implement selected rules in T12a3b2, then the C++ page
-in T12a3c before chapter-three progression. An empty mission list must remain
-empty; do not invent work or add gateway purchasing
+its resource metadata. T12a3b2 supplies selected rules/text and checked quotes.
+Next is the C++ page in T12a3c before chapter-three progression. An empty mission
+list must remain empty; do not invent work or add gateway purchasing
 just to satisfy narration. C++ owns page navigation, input, reveal and presentation;
 selected Lua owns mission/catalogue data and game permissions. Classify any new
 rule/API from the recovered use case and version it in the same slice.

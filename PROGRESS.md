@@ -14424,3 +14424,53 @@ T12a3b1 is complete locally. Next is **T12a3b2: selected catalogue/quote and
 localized text contracts**, then the C++ page and chapter-three progression/T13.
 Actual exchange/dynamic definitions, T5b physical/listening and the unreproduced
 missing-row report, L3/L4/M14 and both full plans stay open.
+
+## T12a3b2 selected gateway catalogue, 2026-11-12
+
+GatewayCatalogue now owns a frozen resource snapshot and one selected
+gateway.catalogue provider. Lua owns native usable-definition admission,
+cost/name order and exact truncated three-quarter trade-in credit. C++ validates
+source/caption references, usable capacity, export phases and signed credit
+results; provider failure/cancellation retires the owner without default fallback.
+Twenty English/pseudo entries own native padded names and corrected descriptions.
+Raw descriptions remain separate, and unknown usable names require an explicit
+selected text mapping. No C++ semantic rewrite or price policy is added.
+
+The public gateway-catalogue-v1 contract defines five read/declaration hosts and
+stateless catalogue/quote exports. The replacement example changes order, credit
+and ALPHA's description through the same API. Base 0.120.0/runtime v119 version
+this seventeenth provider; numeric patches and body 8 remain unchanged. Seventy-nine
+existing example/fixture files change only exact dependency pins. The ownership
+inventory now also includes the previously omitted software.market row.
+
+Checks on Intel macOS:
+
+- Full CMake 3.28.4 Dev build/install passes; out/dev contains the new selection.
+  Fourteen focused CTests pass in 180.76 s: gateway catalogue, mission board,
+  software market, Hardware, Internal Services, tutorial progression/replay/whole
+  hack, session creation/opening/storage/record, gameplay pack and base catalog.
+  Command: ctest --test-dir build/dev --parallel 2 --output-on-failure
+  -R '^(gateway-catalogue|base-catalog|software-market|mission-board|session-(record|storage|opening|creation)|tutorial-(progression|replay|hack)|internal-services|gameplay-pack|hardware)-contract$'.
+- New contract passes separately in 7.17 s and under ASAN/UBSAN in 28.46 s,
+  with ASAN_OPTIONS=detect_leaks=0 and UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+  It checks all native entries/text, shuffled/tied order and image identity,
+  current/negative/truncation-boundary quotes, snapshot/content lifetimes, raw
+  bytes, selected custom text/rules, invalid contracts/phases/references, budgets,
+  bounds, cancellation and no fallback. Fresh native price assembly and pinned
+  Lua lvm.c confirm the numeric and byte-comparison choices.
+- The driver passes with installed base/example/ICU and both retail resource
+  layouts on macOS. Installed pack selection matches seventeen providers and
+  gameplay SHA-256 e200b9735f49959c94d3d438fe3b3373828c9ba2814318a3c41b105db98e14fd.
+  Installed read-only v111 inspection retains saved facts, bytes and mtimes.
+- Python/Ruff, new C++ formatting, twenty text hashes, manifest/CI YAML/Python,
+  local documentation links and whitespace checks pass; complete/staged diffs
+  reviewed. Source HEAD/status, 153 guarded files, sixteen retail archives and
+  the reference ELF remain unchanged. CI adds the installed contract; hosted CI,
+  Windows/Linux execution, physical input/listening and native view parity were
+  not tested here.
+
+T12a3b2 and parent T12a3b are complete locally. Next is **T12a3c: authenticated
+C++ gateway catalogue**, then chapter-three progression/T13. Quotes do not
+implement purchasing or satisfy interface type 32. Exchange/dynamic discovery,
+T5b's unresolved row report/physical/listening, L3/L4/M14 and both full plans remain
+open. A stateless price query does not prove recurring gameplay acceptance L3.

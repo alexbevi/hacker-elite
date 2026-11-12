@@ -19,10 +19,11 @@
     "file-copier-v1",
     "file-mission-v1",
     "world-mail-v2",
-    "mission-board-v1"
+    "mission-board-v1",
+    "gateway-catalogue-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.119.0",
+  "version": "0.120.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -475,6 +476,30 @@
         "instructions": 200000,
         "host_calls": 4096,
         "heap_bytes": 1048576
+      }
+    },
+    "gateway.catalogue": {
+      "script": "scripts/gateway_catalogue.lua",
+      "exports": {
+        "catalogue": {
+          "function": "catalogue",
+          "arguments": [],
+          "result": "nil"
+        },
+        "quote": {
+          "function": "quote",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "integer"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "host_calls": 4096,
+        "instructions": 1000000,
+        "heap_bytes": 8388608
       }
     }
   }

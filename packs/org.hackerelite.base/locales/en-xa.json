@@ -4583,6 +4583,106 @@
       "format": "plain",
       "text": "⟦Cliick tóó séénd thiis iinfóórmáátiióón tóó yóóuurséélf iin áán éémááiil⟧",
       "context": "MessageScreenInterface::Create 0x080a5400; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "gateway.catalogue.definition.alpha.name": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy ALPHA       ⟧",
+      "context": "Gateway catalogue name for alpha; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha.description": {
+      "format": "plain",
+      "text": "⟦Théé stáándáárd stáártiing gáátééwááy fóór ááll nééw áágéénts. Nóó róóóóm fóór CPU uupgráádéés áánd liimiitééd méémóóry cáápááciity.⟧",
+      "context": "Gateway catalogue description for alpha; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha-cpu.name": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy ALPHA  /CPU       ⟧",
+      "context": "Gateway catalogue name for alpha-cpu; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha-cpu.description": {
+      "format": "plain",
+      "text": "⟦Idééntiicáál tóó Gáátééwááy ALPHA, wiith áán ééxtráá slóót fóór CPU uupgráádéés⟧",
+      "context": "Gateway catalogue description for alpha-cpu; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha-memory.name": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy ALPHA  /MEMORY ⟧",
+      "context": "Gateway catalogue name for alpha-memory; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha-memory.description": {
+      "format": "plain",
+      "text": "⟦Idééntiicáál tóó Gáátééwááy ALPHA, buut wiith dóóuubléé méémóóry cáápááciity⟧",
+      "context": "Gateway catalogue description for alpha-memory; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.virtuanet.name": {
+      "format": "plain",
+      "text": "⟦Théé VIRTUANET R-Accééss Gáátééwááy⟧",
+      "context": "Gateway catalogue name for virtuanet; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.virtuanet.description": {
+      "format": "plain",
+      "text": "⟦A góóóód smááll ááll róóuundéér.⟧",
+      "context": "Gateway catalogue description for virtuanet; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.kronos.name": {
+      "format": "plain",
+      "text": "⟦Théé KRONOS Cóórp 80-860 Gáátééwááy⟧",
+      "context": "Gateway catalogue name for kronos; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.kronos.description": {
+      "format": "plain",
+      "text": "⟦Incrééáásééd CPU áánd méémóóry cáápááciity. Thiis gáátééwááy áálsóó háás róóóóm fóór óónéé séécuuriity systéém (suuch áás áá cáámééráá).⟧",
+      "context": "Gateway catalogue description for kronos; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.zion.name": {
+      "format": "plain",
+      "text": "⟦Théé ZION-780 séériiéés Wóórkstáátiióón⟧",
+      "context": "Gateway catalogue name for zion; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.zion.description": {
+      "format": "plain",
+      "text": "⟦A góóóód ááll róóuundéér wiith nóó máájóór wééááknéésséés, áánd pléénty óóf róóóóm fóór fuutuuréé ééxpáánsiióón.⟧",
+      "context": "Gateway catalogue description for zion; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.unity.name": {
+      "format": "plain",
+      "text": "⟦Théé UNITY Hiigh-Séécuuriity pláátfóórm⟧",
+      "context": "Gateway catalogue name for unity; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.unity.description": {
+      "format": "plain",
+      "text": "⟦A Gáátééwááy hóóuusééd iin áá déédiicáátééd róóóóm, déésiignééd wiith mááxiimuum póóssiibléé séécuuriity iin miind. ⟧",
+      "context": "Gateway catalogue description for unity; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.am-core.name": {
+      "format": "plain",
+      "text": "⟦Théé AM-CORE Fiiléé Séérvéér⟧",
+      "context": "Gateway catalogue name for am-core; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.am-core.description": {
+      "format": "plain",
+      "text": "⟦Thiis gáátééwááy háás áá hiigh-báándwiidth cóónnééctiióón, áánd áá huugéé áámóóuunt óóf spáácéé fóór méémóóry uupgráádéés.⟧",
+      "context": "Gateway catalogue description for am-core; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.omega.name": {
+      "format": "plain",
+      "text": "⟦Théé OMEGA Pááráálléél Suupéércóómpuutéér        ⟧",
+      "context": "Gateway catalogue name for omega; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.omega.description": {
+      "format": "plain",
+      "text": "⟦A hiigh spééééd suupéércóómpuutéér systéém wiith 16 pááráálléél próócééssóór slóóts. ⟧",
+      "context": "Gateway catalogue description for omega; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.trinity.name": {
+      "format": "plain",
+      "text": "⟦Théé TRINITY-1686áá gáátééwááy⟧",
+      "context": "Gateway catalogue name for trinity; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.trinity.description": {
+      "format": "plain",
+      "text": "⟦Théé béést ááll róóuund gáátééwááy móónééy cáán buuy⟧",
+      "context": "Gateway catalogue description for trinity; independent of the legacy resource key."
     }
   }
 }

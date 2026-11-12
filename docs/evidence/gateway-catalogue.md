@@ -168,3 +168,44 @@ are recorded in [PROGRESS.md](../../PROGRESS.md).
 No original implementation or retail files are imported. No new dependency,
 Lua API/host, provider, catalog entry, saved field or gameplay identity is added.
 The catalogue view, actual exchange and dynamic definition discovery stay pending.
+
+## T12a3b2 selected catalogue and quotes
+
+[GatewayCatalogue](../../src/game/gateway_catalogue.h) owns a copied resource
+snapshot and activates the selected gateway.catalogue provider. Fresh read-only
+VerifyCorrectness, GatewayDefComparator and GetGatewayPrice/disassembly reads
+retain the same reference identity/revision, unsaved false. The implementation
+uses the proven integer cost/load/multiply/truncate order; no decompiler float
+cast or binary32 intermediate is carried into the default rule.
+
+The [public API](../CONTENT_PACKS.md#gateway-catalogue-contract) defines five
+phase-scoped read/declaration hosts, one-based source indices and stateless
+catalogue/quote exports. C++ validates usable capacity, unique source identities,
+catalog authority and signed 32-bit quote results. It does not sort, calculate a
+credit, replace description text or fall back after a provider error.
+
+Default Lua skips unusable definitions, sorts cost then unsigned name bytes and
+quotes new cost minus current cost times three divided by four, truncated. This
+is exact within the supported nonnegative resource bounds. Catalogs map the ten
+known names to twenty semantic name/description IDs. English retains native
+padding and the recovered corrected descriptions; pseudo-localization is
+authored separately. Raw descriptions remain available to rules without
+overriding catalogs. Unknown usable names require explicit selected text mappings.
+The [provenance](../../packs/org.hackerelite.base/provenance/gateway-catalogue.json)
+records all twenty English hashes against the resource ledger/native correction.
+
+The public replacement changes ordering, the credit to 80 percent and ALPHA's
+description. It uses the same activation, source and text-authority contract as
+the default. Synthetic checks compare all ten native entries, shuffled sources,
+equal-cost names, current/negative quotes and exact truncation boundaries at
+16777219 and 999999999. Other checks cover owned snapshot/selection lifetimes,
+raw legacy bytes, empty/custom mappings, invalid phases/indices/fields/text,
+schema/signature/features, budgets, result bounds, cancellation and no fallback.
+Optional retail mode repeats the default comparison through each resource loader.
+
+Base 0.120.0/runtime v119 version the new host surface and seventeenth provider.
+Numeric patches and body 8 are unchanged; no catalogue cursor, VM or quote is
+saved. No additional source implementation or retail files are imported. This
+headless contract does not implement interface type 32, prove native rendering
+or satisfy chapter three. T12a3c, exchange/dynamic discovery and both plans remain
+open. Exact local/installed/sanitizer checks are recorded in PROGRESS.md.

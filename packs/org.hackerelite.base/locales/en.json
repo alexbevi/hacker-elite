@@ -5570,6 +5570,106 @@
       "format": "plain",
       "text": "Click to send this information to yourself in an email",
       "context": "MessageScreenInterface::Create 0x080a5400; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "gateway.catalogue.definition.alpha.name": {
+      "format": "plain",
+      "text": "Gateway ALPHA       ",
+      "context": "Gateway catalogue name for alpha; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha.description": {
+      "format": "plain",
+      "text": "The standard starting gateway for all new agents. No room for CPU upgrades and limited memory capacity.",
+      "context": "Gateway catalogue description for alpha; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha-cpu.name": {
+      "format": "plain",
+      "text": "Gateway ALPHA  /CPU       ",
+      "context": "Gateway catalogue name for alpha-cpu; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha-cpu.description": {
+      "format": "plain",
+      "text": "Identical to Gateway ALPHA, with an extra slot for CPU upgrades",
+      "context": "Gateway catalogue description for alpha-cpu; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha-memory.name": {
+      "format": "plain",
+      "text": "Gateway ALPHA  /MEMORY ",
+      "context": "Gateway catalogue name for alpha-memory; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.alpha-memory.description": {
+      "format": "plain",
+      "text": "Identical to Gateway ALPHA, but with double memory capacity",
+      "context": "Gateway catalogue description for alpha-memory; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.virtuanet.name": {
+      "format": "plain",
+      "text": "The VIRTUANET R-Access Gateway",
+      "context": "Gateway catalogue name for virtuanet; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.virtuanet.description": {
+      "format": "plain",
+      "text": "A good small all rounder.",
+      "context": "Gateway catalogue description for virtuanet; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.kronos.name": {
+      "format": "plain",
+      "text": "The KRONOS Corp 80-860 Gateway",
+      "context": "Gateway catalogue name for kronos; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.kronos.description": {
+      "format": "plain",
+      "text": "Increased CPU and memory capacity. This gateway also has room for one security system (such as a camera).",
+      "context": "Gateway catalogue description for kronos; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.zion.name": {
+      "format": "plain",
+      "text": "The ZION-780 series Workstation",
+      "context": "Gateway catalogue name for zion; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.zion.description": {
+      "format": "plain",
+      "text": "A good all rounder with no major weaknesses, and plenty of room for future expansion.",
+      "context": "Gateway catalogue description for zion; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.unity.name": {
+      "format": "plain",
+      "text": "The UNITY High-Security platform",
+      "context": "Gateway catalogue name for unity; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.unity.description": {
+      "format": "plain",
+      "text": "A Gateway housed in a dedicated room, designed with maximum possible security in mind. ",
+      "context": "Gateway catalogue description for unity; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.am-core.name": {
+      "format": "plain",
+      "text": "The AM-CORE File Server",
+      "context": "Gateway catalogue name for am-core; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.am-core.description": {
+      "format": "plain",
+      "text": "This gateway has a high-bandwidth connection, and a huge amount of space for memory upgrades.",
+      "context": "Gateway catalogue description for am-core; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.omega.name": {
+      "format": "plain",
+      "text": "The OMEGA Parallel Supercomputer        ",
+      "context": "Gateway catalogue name for omega; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.omega.description": {
+      "format": "plain",
+      "text": "A high speed supercomputer system with 16 parallel processor slots. ",
+      "context": "Gateway catalogue description for omega; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.trinity.name": {
+      "format": "plain",
+      "text": "The TRINITY-1686a gateway",
+      "context": "Gateway catalogue name for trinity; independent of the legacy resource key."
+    },
+    "gateway.catalogue.definition.trinity.description": {
+      "format": "plain",
+      "text": "The best all round gateway money can buy",
+      "context": "Gateway catalogue description for trinity; independent of the legacy resource key."
     }
   }
 }
