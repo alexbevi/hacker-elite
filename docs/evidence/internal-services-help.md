@@ -1,8 +1,8 @@
 # Internal Services Help
 
 T12a2a, 2026-11-12. Read-only recovery covers the complete Help graph and its
-mail-to-self action before implementation. The runtime still reports Help as
-unavailable. This checkpoint adds no page, catalog, mail API or gameplay behavior.
+mail-to-self action before implementation. T12a2b implements the C++ tree and
+catalogs below; mail-to-self remains explicitly unsupported until T12a2c.
 
 ## Native reference
 
@@ -18,8 +18,8 @@ pages, their exact text, ordered links and mail flags. The pages' 172 text field
 to 118 distinct ASCII strings, all matched as complete NUL-terminated bytes in
 file-backed ELF sections. Each unique text has a byte count, SHA-256 and matching
 file/virtual addresses. Multiple matches are not assigned to individual call
-sites. Generator calls establish which field owns each text. Proposed semantic
-IDs describe the next C++/catalog mapping; the runtime does not load this ledger.
+sites. Generator calls establish which field owns each text. The ledger's semantic
+IDs now map to C++ pages and catalogs; the runtime does not load this ledger.
 
 | Native anchor | Address | Contract |
 | --- | --- | --- |
@@ -111,6 +111,46 @@ open until both are verified. Neither narration nor viewing a document delivers
 mail. Gateway catalogue and chapter-three progression follow independently.
 
 Graph/reachability, native text/hash, source guards, documentation links and diff
-checks validate this recovery. The original ScummVM code has no Help tree or document-copy action to import. No runtime test is added for a documentation-only
-slice. No standalone Help page, native runtime/raster/audio parity, platform or
-physical/listening acceptance is claimed. The original checkout stays unchanged.
+checks validate T12a2a's recovery. The original ScummVM code has no Help tree or
+document-copy action to import. That documentation checkpoint adds no runtime
+test or standalone page. It establishes no native runtime/raster/audio or
+platform/physical/listening acceptance. The original checkout stays unchanged.
+
+## T12a2b C++ navigation and catalogs
+
+`HelpPage` owns the complete tree through scoped frame controls, prepared text,
+menu motion and CaptionReveal. Desktop prepares entry/return before replacing
+the current remote page. Each subsequent edge prepares its full destination
+before retiring the current frame. Frame generations, session/agent/route and
+principal/access epochs reject stale controls. Current selected ReadHelp is
+rechecked without introducing a second security rule.
+
+Base English retains the recovered geometry and integer menu cadence. Drawing
+uses the existing standalone menu's negative-origin suppression and clipped
+opaque icons; no native raster-equivalence claim is added. Documents reveal over
+2000 ms and Return navigates immediately, including before reveal completion.
+Positive game speed gates keyboard Return; menu Return and Help Escape stay inert.
+Localized pages preflight wider headings/rows, a bounded measured body and footer,
+and complete glyph rendering before publication. Prefixes reveal whole graphemes
+with the accepted full-body baseline metrics. Catalogs preserve all native text;
+only unsupported receipt feedback is authored.
+
+The eight-scenario Desktop contract walks all 29 pages in English/pseudo and with
+a translation-only document override. It checks each menu's motion boundaries,
+negative-origin drawing, every document's initial/1999/2000-ms caption, final-frame
+body pixels, native or measured bounds, early Return, inert Escape, foreign/paused/
+modal input, six unsupported mail controls, retained draft/world/storage and main
+menu return. Invalid glyph/overflow entry and document rollback, selected denial
+and stale/reset access are checked separately. The overflow fixture uses 100 hard
+lines, below the shared 128-line safety bound, so it tests layout rejection with
+both fixture and retail font metrics.
+
+Full Dev build/install and focused regressions pass on Intel macOS. The final
+Help contract passes in 53.26 s and under ASAN/UBSAN in 129.35 s. All eight routes
+also pass with installed content and macOS retail data on Cocoa/Metal, and with
+the Windows/Linux resource layout on macOS dummy/software. English and pseudo
+retail readbacks were inspected. These use synthetic input/dummy audio and do not
+establish native raster/timing/audio parity, physical input, Windows/Linux OS or
+hosted CI results. CI adds the installed-content driver to the existing matrix.
+Base/runtime v118, sixteen providers, body 8 and gameplay digest are unchanged.
+T12a2c receipts, chapter-three observations and both plans remain open.

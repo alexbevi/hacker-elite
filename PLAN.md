@@ -81,10 +81,11 @@ T12a1a's [mission-board recovery](docs/evidence/mission-board.md) establishes a
 company offer bank, separate from assigned missions. T12a1b now supplies selected
 offer data/visibility and body-8 storage, including unknown versus known-empty
 banks and reserved claim identities. T12a1c now supplies the authenticated C++
-page/session binding and completes the board locally. Help and gateway catalogue
-pages are next; native startup offer generation remains separate. T12a2a's Help
-recovery identifies five menus, 24 documents and six mail-to-self controls. Next
-is the C++ tree, then checked server-authored receipts that preserve the draft;
+page/session binding and completes the board locally. T12a2a's Help recovery
+identifies five menus, 24 documents and six mail-to-self controls. T12a2b now
+implements the C++ tree, catalogs, input/timing, measured localization and checked
+replacement. Next is T12a2c's server-authored receipts that preserve the draft,
+then the gateway catalogue; native startup offer generation remains separate and
 the Help parent remains open until both are verified.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.

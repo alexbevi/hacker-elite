@@ -390,6 +390,9 @@ jobs:
           board_page_contract = contract_dir / ("mission-board-page-contract.exe" if os.name == "nt" else "mission-board-page-contract")
           board_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mission_board_page.py"
           subprocess.run([sys.executable, str(board_page_checks), str(board_page_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=180)
+          help_page_contract = contract_dir / ("help-page-contract.exe" if os.name == "nt" else "help-page-contract")
+          help_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "help_page.py"
+          subprocess.run([sys.executable, str(help_page_checks), str(help_page_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           file_server_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_server_page.py"
           subprocess.run([sys.executable, str(file_server_checks), str(file_server_contract), str(icu_data), str(base_pack)], check=True, timeout=180)
           authentication_contract = contract_dir / ("world-authentication-contract.exe" if os.name == "nt" else "world-authentication-contract")

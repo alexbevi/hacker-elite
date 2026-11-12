@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Walk every native Help document through the real desktop with disposable state."""
+
+from pathlib import Path
+import copy
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def variants(root, base):
+    replacements = {
+        "translated": {
+            "remote.help.getting-started.introduction.body": message(
+                "Révision localisée. " * 80
+            )
+        },
+        "bad-entry": {"remote.help.root.title": message("\U0010ffff")},
+        "bad-document": {
+            "remote.help.getting-started.introduction.body": message("\U0010ffff")
+        },
+        "overflow": {"remote.help.getting-started.tools.body": message("é\n" * 100)},
+    }
+    for name, entries in replacements.items():
+        manifest, _ = translation_fixture(
+            root / name,
+            namespace="org.hackerelite.base",
+            locale="en",
+            messages=entries,
+            replaces=list(entries),
+        )
+        manifest["dependencies"]["org.hackerelite.base"] = "0.118.0"
+        write_json(root / name / "manifest.json", manifest)
+    folder = root / "denied"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("world-authentication-v2")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.118.0"}
+    behavior = copy.deepcopy(
+        json.loads((base / "manifest.json").read_text())["behaviors"][
+            "world.authentication"
+        ]
+    )
+    behavior["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"accounts": behavior}
+    manifest["replacements"] = {"org.hackerelite.base:world.authentication": "accounts"}
+    write_json(folder / "manifest.json", manifest)
+    source = (
+        (base / "scripts/world_authentication.lua")
+        .read_text()
+        .replace(
+            "permits = function(address, name, security, operation)",
+            'permits = function(address, name, security, operation)\n        if operation == "help.read" then return false end',
+        )
+    )
+    (folder / "scripts/flow.lua").write_text(source)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
+    repository = Path(__file__).resolve().parent.parent
+    retail = []
+    if "--retail" in sys.argv:
+        i = sys.argv.index("--retail")
+        retail = [sys.argv[i + 1], str(Path(sys.argv[i + 2]).resolve(strict=True))]
+    with tempfile.TemporaryDirectory(prefix="hacker élite Help ") as directory:
+        root = Path(directory)
+        variants(root, base)
+        if not retail:
+            fixtures(root, base)
+            for name, width, height in [
+                ("userid", 220, 120),
+                ("proceed", 80, 15),
+                ("proceed_h", 80, 15),
+                ("proceed_c", 80, 15),
+            ]:
+                (root / f"graphics/{name}.tif").write_bytes(
+                    tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
+                )
+        result = subprocess.run(
+            [
+                str(binary),
+                directory,
+                str(data),
+                str(base),
+                str(repository / "tests/fixtures/calendar-fallback.ttf"),
+                str(repository / "docs/evidence/internal-services-help-pages.json"),
+                *retail,
+            ],
+            cwd=root,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=270,
+            check=False,
+        )
+        assert "help-page-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if "--capture" in sys.argv:
+            destination = Path(sys.argv[sys.argv.index("--capture") + 1])
+            destination.mkdir(parents=True, exist_ok=True)
+            for capture in root.glob("*-help.bmp"):
+                shutil.copy2(capture, destination / capture.name)
+        if result.returncode:
+            raise RuntimeError(result.stderr)

@@ -8307,15 +8307,35 @@ translation-only contributions remain compatible. See
 [evidence](evidence/notification-sounds.md) and
 [provenance](../packs/org.hackerelite.base/provenance/notification-sounds.json).
 
-## Internal Services Help recovery
+## Internal Services Help
 
 T12a2a's [native evidence](evidence/internal-services-help.md) and
 [content ledger](evidence/internal-services-help-pages.json) recover the complete
 five-menu/24-document Help tree. These are C++ UX and localizable explanatory
-content, governed by the existing selected ReadHelp permission. Proposed
-`remote.help.<semantic-page>` catalog IDs and C++ page IDs will be finalized by
-T12a2b; the evidence ledger is not a runtime pack input. Add no Lua UI behavior or
-presentation host. Help descriptions do not implement the gameplay they explain.
+content, governed by the existing selected ReadHelp permission. T12a2b implements
+the tree in C++ `HelpPage`; the evidence ledger is not a runtime pack input.
+Add no Lua UI behavior or presentation host. Help descriptions do not implement
+the gameplay they explain.
+
+Catalogs use the qualified `org.hackerelite.base:remote.help.` prefix. Each ledger
+page's semantic ID owns `.title` and `.subtitle`; documents add `.body` and
+`.return`. Menus own `.option.<destination-id>.label` and `.tooltip`, with
+`main-menu` for the external return. Shared `mail.label`/`mail.tooltip` retain
+native wording; authored `mail.unavailable.title`/`.body` identify the current
+unsupported action. English and en-xa contain all 176 entries. Native text hashes
+and use-site attribution are in
+[the provenance](../packs/org.hackerelite.base/provenance/internal-help.json).
+
+Translation packs can replace these catalog entries through the existing catalog
+selection API. Reference base English uses native geometry. A translated entry,
+non-English locale or forced localized mode selects the measured layout for its
+whole page: wider headings/menu rows, a 640-pixel body region up to 480 pixels
+high and measured footer widths below the accepted body. Invalid glyphs or a page
+that cannot fit fail before replacing the previous page. Revealed prefixes remain
+valid UTF-8. Catalog selection affects neither the graph nor saved gameplay state.
+The route uses current selected ReadHelp access and rejects stale callbacks. No
+new behavior, feature, host, export or persistent state is introduced; base/runtime
+v118, sixteen providers and body 8 are unchanged.
 
 Six documents also create mail-to-self receipts. T12a2c must supply checked
 server-authored inbox admission, preserving raw sender identity, complete/localizable

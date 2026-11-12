@@ -1389,3 +1389,15 @@ public_server inputs expose no Help tree or mail-to-self implementation to impor
 Existing standalone menu/caption/text/notification/storage owners are reference
 boundaries for later implementation. This recovery adds no production code or
 runtime contract. The source checkout and guarded input inventory remain unchanged.
+
+### T12a2b C++ Help tree, 2026-11-12
+
+`HelpPage` adapts existing standalone remote-text, caption, control ownership and
+checked Desktop replacement mechanisms to the recovered native tree. No ScummVM
+Help implementation exists to import. The five-menu/24-document graph is C++ UX;
+all native headings, bodies, edge labels/tooltips and mail controls are catalog
+entries with [source attribution](../packs/org.hackerelite.base/provenance/internal-help.json).
+Unsupported mail feedback is authored separately. The reference ledger supplies
+test expectations, not runtime content loading. Selected ReadHelp remains the
+only gameplay permission; there is no new Lua provider or host. Source, retail
+archives and personal saves are not modified or copied into the repository.

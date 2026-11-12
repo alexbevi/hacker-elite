@@ -160,9 +160,10 @@ progression/menu/reveal/hints under v5/base/runtime v117. T11d now verifies the
 whole default/pseudo/custom-market hack through actual controls and the selected
 clock, with committed-file observation, independent deferred mission effects and
 fresh Tutorial after restore. T9c/T11 are complete locally. Next is T12a's
-Internal Services tour pages. T12a1a recovers the mission board and identifies
-missing company offer state; next is T12a1b's selected offer data/saved bank,
-then T12a1c's C++ page and menu route.
+Internal Services tour pages. T12a1's selected offer bank and C++ board are complete
+locally. T12a2a recovers Help; T12a2b now implements its complete C++ navigation
+tree and catalogs. T12a2c's checked mail receipts are next, then the gateway
+catalogue and chapter-three progression. The Help parent remains open.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14218,3 +14219,61 @@ viewing Help must not pretend to deliver mail. Gateway catalogue, chapter-three
 progression/T13, T5b's missing-row/physical/listening report, L3/L4/M14 and both
 full plans remain open. Static recovery establishes no Help runtime, native
 raster/audio or other-platform result.
+
+## T12a2b authenticated C++ Help tree, 2026-11-12
+
+Internal Services Help now opens all five native menus and 24 documents through
+`HelpPage`. C++ owns the graph, menu motion, controls, keyboard handling and
+two-second document reveal. English/pseudo catalogs contain 176 new entries,
+with native text attribution and hashes in internal-help.json. Selected ReadHelp
+remains the only game-rule permission. No Lua UX behavior is introduced.
+
+Every destination's text/assets/controls render before the prior frame retires.
+Weak frame callbacks and current session/agent/route/principal/access checks
+disable stale actions. Failed glyph/layout preparation retains the prior page.
+Base English preserves native geometry and menu cadence, including negative-origin
+suppression and the existing standalone icon path. Documents accept early Return;
+menu Return and all Help Escape keys are inert. Positive game speed gates keyboard
+Return. Localized pages measure wider headings/menu rows, body height and footer
+widths before publication; reveal keeps complete graphemes and accepted baselines.
+
+The six Mail this to me controls report a compact unsupported message. They do
+not deliver mail, restart reveal, navigate or clear an existing draft. T12a2c
+still owns checked server-authored receipts and their persistence/notification
+contract. Help currently reports Other to the tutorial; the exact Help/ root
+observation belongs with chapter-three progression.
+
+Checks on Intel macOS:
+
+- Full CMake 3.28.4 Dev build and install to out/dev pass. Twelve focused Dev
+  contracts pass in 151.19 s: Help, board page, market page, Internal Services,
+  file server, Desktop world, session mail/opening/storage/record, base catalog
+  and tutorial replay. After the menu drawing correction, the final Help driver
+  passes in 53.26 s; Internal Services and tutorial replay also pass again.
+- Final ASAN/UBSAN Help contract passes in 129.35 s with
+  ASAN_OPTIONS=detect_leaks=0 and UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- The eight-scenario driver walks every page in English, pseudo and a translated
+  document, checking native motion/reveal/input, negative-origin and final body
+  pixels, bounded reflow, unsupported actions, selected denial, rollback/stale
+  access and unchanged encoded world/draft/storage. Its over-height fixture stays
+  below the shared hard-line limit and rejects under both fixture and retail fonts.
+- All eight routes pass with installed ICU/base and macOS retail data on
+  Cocoa/Metal. English/pseudo retail readbacks were inspected. Installed content
+  also passes with the Windows/Linux retail layout on macOS dummy/software.
+  These are synthetic-input resource-layout checks, not Windows/Linux OS,
+  physical/listening, native raster/audio parity or hosted CI results.
+- Installed asset-free --smoke-test passes. Frozen v111 read-only inspection,
+  including saved bytes/mtimes, matches its captured result. The selection retains
+  sixteen providers and gameplay SHA-256
+  4fd113f40695e32dc4e4ea1598fc54a024f6565919c4164f1674c8a8156a390b.
+- All 176 English/pseudo entries and native byte provenance, Python/JSON syntax,
+  Ruff 0.14.4, clang-format 21.1.8 for new C++, changed documentation links,
+  CI YAML/Python and installed driver invocation pass checks. Complete and staged
+  diffs inspected. Original source HEAD/status and all 153 guarded files,
+  sixteen retail archives and the reference ELF identity remain unchanged.
+
+Base/runtime v118, body 8, numeric patches, dependency pins and all Lua APIs,
+exports, features and schemas remain unchanged. T12a2b is complete locally. Next
+is **T12a2c: checked Help receipts**, then the gateway catalogue and chapter-three
+progression/T13. The parent Help gate, T5b's missing-row/physical/listening report,
+L3/L4/M14 and both full plans remain open. Neither plan is retired by this slice.

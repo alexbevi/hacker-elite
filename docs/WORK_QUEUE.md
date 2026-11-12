@@ -65,8 +65,9 @@ the goal remains active.
    visibility and body-8 storage, separate from assigned missions. T12a1c now
    supplies the authenticated C++ page/session binding and completes the board
    locally. T12a2a now recovers Help's complete graph/text and mail-to-self action.
-   Next is T12a2b's C++ Help tree, then T12a2c's checked receipts and the gateway
-   catalogue. The parent Help gate stays open until both are checked.
+   T12a2b's complete C++ tree and catalogs now pass local navigation, localization,
+   timing/input and rollback checks. Next is T12a2c's checked receipts and the
+   gateway catalogue. The parent Help gate stays open until receipts are checked.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -122,8 +123,8 @@ custom-market checks, including the independent evaluated mission result.
 T12a1a recovers the native company board and its missing standalone state.
 T12a1b's selected offer data/visibility and body-8 bank are complete locally.
 T12a1c's C++ page/session binding is complete locally. T12a2 Help and the gateway
-catalogue follow before chapter-three progression. Help recovery is complete in
-T12a2a; the C++ tree and checked mail receipts are next. Narration still cannot
+catalogue follow before chapter-three progression. Help recovery and the C++
+tree are complete in T12a2a/b; checked mail receipts are next. Narration still cannot
 award a mission.
 The computer-only API still rejects pending mail; it cannot consume
 the shared cursor while omitting recipients.

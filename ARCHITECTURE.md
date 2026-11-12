@@ -5666,22 +5666,36 @@ trace timing. Unsupported legal/account/log consequences remain explicit.
 This transient cadence and saved counters do not satisfy L3 provider-state
 persistence. Tracker presentation and installed tutorial-route acceptance follow.
 
-## Internal Services Help recovery
+## Internal Services Help
 
 T12a2a [recovers five menus and 24 documents](docs/evidence/internal-services-help.md),
 including exact native text/edges and six Mail this to me controls. Help navigation,
 menu movement, body reveal, input and layout belong to C++ and catalogs. There is
 no Help Lua UX behavior. The existing selected ReadHelp permission gates the tree.
-T12a2b must preserve menu versus document keyboard behavior and prepare complete
-localized pages before publication; Help/ is the exact root observed by the
-future tutorial rule.
+T12a2b implements this tree in `HelpPage`, embedded in Desktop's existing checked
+remote-page replacement. Frame ownership covers registrations, prepared text,
+caption and motion. Each navigation prepares the complete destination before
+retiring the prior frame. Weak callbacks and frame generations reject retired
+controls; session revision, agent, route, principal and access epoch reject stale
+connections. Selected permission is checked again on navigation.
+
+Reference English retains native geometry, menu cadence and the 2000-ms document
+reveal. Document Return accepts early navigation; menus ignore Return and all
+Help pages ignore Escape. Keyboard Return requires positive game speed. C++
+measures translated headings/footer and body reflow before publication, retaining
+full-body baseline metrics while revealing graphemes. Unrenderable or oversized
+translations preserve the prior page and report a failure. Catalog-only overrides
+do not change gameplay identity. Help/ remains the exact root predicate for the
+future chapter-three observation; the current tutorial reports Help as Other.
 
 Mail to self requires a checked server-authored receipt in T12a2c. It uses the
 complete source body, raw computer identity and current date, keeps the Help
 page/reveal and existing composer draft, and appends another message per click.
 The current PLAYER-authored draft-send API clears the draft and cannot be used
 unchanged. Keep protocol sender identity independent of translated host captions,
-and retain document text as localizable saved references. Define the incoming
+and retain document text as localizable saved references. The six visible mail
+controls report unsupported until that candidate exists. Define the incoming
 candidate/authority contract when implementing it, with notification preflight
 and failure rollback. The parent Help slice stays open until navigation and
-receipt checks pass. This recovery changes no dependency, runtime or save format.
+receipt checks pass. T12a2b changes no dependency, Lua API, provider, runtime or
+save format; base/runtime v118 and body 8 remain current.

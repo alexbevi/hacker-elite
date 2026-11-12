@@ -4700,6 +4700,886 @@
       "format": "plain",
       "text": "Accept/Contact are not implemented.",
       "context": "Authored unsupported operation feedback; C++ board presentation, not game identity."
+    },
+    "remote.help.root.title": {
+      "format": "plain",
+      "text": "Uplink",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.subtitle": {
+      "format": "plain",
+      "text": "Help/",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.getting-started.label": {
+      "format": "plain",
+      "text": "Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.getting-started.tooltip": {
+      "format": "plain",
+      "text": "If you're new to this, you should read this section",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.connections.label": {
+      "format": "plain",
+      "text": "Secure Connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.connections.tooltip": {
+      "format": "plain",
+      "text": "Info on establishing secure, untraceable connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.gateways.label": {
+      "format": "plain",
+      "text": "Gateway Computers",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.gateways.tooltip": {
+      "format": "plain",
+      "text": "Info on the usage of your Gateway computer",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.security.label": {
+      "format": "plain",
+      "text": "Security Systems",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.security.tooltip": {
+      "format": "plain",
+      "text": "Info on the various security systems in use",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.main-menu.label": {
+      "format": "plain",
+      "text": "Main Menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.main-menu.tooltip": {
+      "format": "plain",
+      "text": "Return to main menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.title": {
+      "format": "plain",
+      "text": "Uplink Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.subtitle": {
+      "format": "plain",
+      "text": "Help/Secure Connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.introduction.label": {
+      "format": "plain",
+      "text": "Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.introduction.tooltip": {
+      "format": "plain",
+      "text": "Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.bouncing.label": {
+      "format": "plain",
+      "text": "Call bouncing",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.bouncing.tooltip": {
+      "format": "plain",
+      "text": "Info on routing your call through multiple servers",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.active-traces.label": {
+      "format": "plain",
+      "text": "Active Traces",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.active-traces.tooltip": {
+      "format": "plain",
+      "text": "Info on the Active Traces that can be employed to track you",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.passive-traces.label": {
+      "format": "plain",
+      "text": "Passive Traces",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.passive-traces.tooltip": {
+      "format": "plain",
+      "text": "Info on the Passive Traces that can be employed to track you",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.trace-tracking.label": {
+      "format": "plain",
+      "text": "Trace tracking",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.trace-tracking.tooltip": {
+      "format": "plain",
+      "text": "Info on ways to monitor traces on your connection",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.active-tips.label": {
+      "format": "plain",
+      "text": "Active Tips",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.active-tips.tooltip": {
+      "format": "plain",
+      "text": "How to avoid being traced by active traces",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.passive-tips.label": {
+      "format": "plain",
+      "text": "Passive Tips",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.passive-tips.tooltip": {
+      "format": "plain",
+      "text": "How to avoid being traced by passive traces",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.root.label": {
+      "format": "plain",
+      "text": "Help Menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.root.tooltip": {
+      "format": "plain",
+      "text": "Return to help menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.introduction.title": {
+      "format": "plain",
+      "text": "Secure connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.introduction.subtitle": {
+      "format": "plain",
+      "text": "Help/Secure Connections/Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.introduction.body": {
+      "format": "plain",
+      "text": "When you connect to a computer from your links screen, a direct connection is established between  your Gateway and the computer.  This type of connection is very easy to trace back to your Gateway.  If a connection is traced back to your Gateway, you will receive blame for the crime and risk legal action.  \n\nThis section of the help files will teach you to establish safe connections that cannot be traced back to you.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.introduction.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.bouncing.title": {
+      "format": "plain",
+      "text": "Secure connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.bouncing.subtitle": {
+      "format": "plain",
+      "text": "Help/Secure Connections/Call bouncing",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.bouncing.body": {
+      "format": "plain",
+      "text": "The first step in establishing a secure untracable connection is to route your connection through multiple servers all over the world.  In order to trace you, the agents on the target machine will be forced to trace each link individually, which takes time.  They will get you eventually, but it will take much longer and you will have warning before they finally get back to you.  \n\nCall bouncing can be set up from the main map screen - simply click on each location to route the call through, clicking finally on the target as the final node in the chain.  Then click on the connect button to establish the connection.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.bouncing.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-traces.title": {
+      "format": "plain",
+      "text": "Secure connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-traces.subtitle": {
+      "format": "plain",
+      "text": "Help/Secure Connections/Active traces",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-traces.body": {
+      "format": "plain",
+      "text": "Whenever you begin to act suspiciously, the target machine will begin to trace you.  Many computers are running security software which begins a trace on certain key actions - such as trying hundreds of passwords very fast (eg a Dictionary Hacker), deleting logs or use of the admin account.  \n\nWhilst you are connected you will be traced with an Active Trace - the agents on the target machine trace the physical lines that you are using.  This method can result in a trace back to your Gateway in as little as one minute.  You can see an active trace as it happens on your mini-map, which should provide ample warning before the trace completes.  You are strongly advised to disconnect before an active trace is completed.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-traces.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-traces.title": {
+      "format": "plain",
+      "text": "Secure connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-traces.subtitle": {
+      "format": "plain",
+      "text": "Help/Secure Connections/Passive traces",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-traces.body": {
+      "format": "plain",
+      "text": "Whenever you use call bouncing to connect to a computer, you will leave logs behind on each computer used.  Normally this is not a problem, but this information can be used against you.  If you disconnect before an active trace has completed, the company that owned that computer may begin a Passive Trace. \n\nThey will dig up any logs left by you and trace you that way.  It can take longer - usually several hours, but the results can be just as severe.  Because of this, you should make every effort to delete the logs you leave.\n\nYou never need to delete all the logs on every system you bounce through.  Deleting the logs on one system will be sufficient to break the chain and prevent traces from proceding.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-traces.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.trace-tracking.title": {
+      "format": "plain",
+      "text": "Secure connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.trace-tracking.subtitle": {
+      "format": "plain",
+      "text": "Help/Secure Connections/Trace tracking",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.trace-tracking.body": {
+      "format": "plain",
+      "text": "Whilst you are hacking, it is inevitable that people will attempt to trace you.  It is very important that you avoid being traced - this of course requires that you know how close you are to being traced at any point.\n\nIf you purchase the relevent HUD upgrade (from the software sales screen), the mini-map will show you the progress of any Active Traces visually.  You can also purchase software such as the Trace Tracker which will sit in the corner of your screen and will report on the progress of any active traces.  Some later versions even report the time you have remaining before you are traced. ",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.trace-tracking.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-tips.title": {
+      "format": "plain",
+      "text": "Secure connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-tips.subtitle": {
+      "format": "plain",
+      "text": "Help/Secure Connections/Passive Tips",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-tips.body": {
+      "format": "plain",
+      "text": "There are several methods of preventing Passive traces from coming back to you.  Here are some suggestions. \nFirst, it is best to delete any logs left behind on the target machine.  This is not always possible though, (you may be forced to disconnect quickly) and it is not always successful.\n\nIf you can establish one link in the chain on a computer that you can access easily, you can erase the logs on that machine after every call bounce.  This requires admin access on a low security system.  Academic systems are ideal for this due to the low consequence if caught.\n\nAnother common trick is to route through a financial or government system.  These companies are typically very resistive to opening their logs to other agents, due to the sensitivity of their data. ",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-tips.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.title": {
+      "format": "plain",
+      "text": "Uplink help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.subtitle": {
+      "format": "plain",
+      "text": "Help/Gateway Computers",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.introduction.label": {
+      "format": "plain",
+      "text": "Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.introduction.tooltip": {
+      "format": "plain",
+      "text": "Introduction to the use of Gateway computers",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.purpose.label": {
+      "format": "plain",
+      "text": "Why use Gateways",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.purpose.tooltip": {
+      "format": "plain",
+      "text": "Info on the purpose of the Gateway",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.specifications.label": {
+      "format": "plain",
+      "text": "Physical specs",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.specifications.tooltip": {
+      "format": "plain",
+      "text": "Info on the physical specifications of a Gateway computer",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.upgrading.label": {
+      "format": "plain",
+      "text": "Upgrading your Gateway",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.upgrading.tooltip": {
+      "format": "plain",
+      "text": "Info on how to maintain your Gateway computer",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.root.label": {
+      "format": "plain",
+      "text": "Return to Help Menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.root.tooltip": {
+      "format": "plain",
+      "text": "Return to the help menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.introduction.title": {
+      "format": "plain",
+      "text": "Gateway computers",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.introduction.subtitle": {
+      "format": "plain",
+      "text": "Help/Gateway Computers/Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.introduction.body": {
+      "format": "plain",
+      "text": "When an Uplink agent logs on to his local machine, the Uplink software on his computer establishes a direct connection to his Gateway computer and runs the Uplink Operating System on that Gateway.  This allows each agent to retain a safe distance from his jumping off point onto the Web.  This gives Uplink Agents virtual anonymity in the world - there is no way to trace an agent from a Gateway.\n\nA gateway also provides the processor power, storage and high bandwidth connection necessary for an Uplink agent to complete his tasks.\nGateway computers are rented to Uplink Agents as part of the contract and are stored in secure server rooms around the world.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.introduction.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.purpose.title": {
+      "format": "plain",
+      "text": "Gateway computers",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.purpose.subtitle": {
+      "format": "plain",
+      "text": "Help/Gateway Computers/Why use Gateways",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.purpose.body": {
+      "format": "plain",
+      "text": "A gateway computer gives total physical anonymity to all Uplink Agents who use them.  A gateway computer is programmed to automatically disconnect any connection that has been traced back to the Gateway, thus ensuring that an agents physical location can never be determined.  Gateway computers keep no logs of access.  Further more, there is no record of which real person uses which username.  This means that, in a worse case scenario when a connection is traced back to a Gateway, any federal agents inspecting the Gateway will be able to determine the username but not the real person who uses that username.\nUnfortunately, when this happens it is often necessary for Uplink Corporation to disavow the agent in question, in order to avoid any legal consequences.  That user's account and rating will be deleted, and his gateway will be given to another agent.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.purpose.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.specifications.title": {
+      "format": "plain",
+      "text": "Gateway computers",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.specifications.subtitle": {
+      "format": "plain",
+      "text": "Help/Gateway Computers/Physical specifications",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.specifications.body": {
+      "format": "plain",
+      "text": "Uplink Corporation owns several large offices around the world, which are used to house hundreds of Gateway computers.  These computers are openly connected to the phone network, allowing Agents to connect to them from any local computer.  The buildings are under 24 hour guard.  Engineering teams from Uplink Corporation routinely service the computers inside, installing new hardware when requested.\n\nAs such, the physical specifications of each machine can vary drastically.  With enough money, an Uplink Agent could upgrade his Gateway to enormous power.  Typically a Gateway contains an inbound modem (to allow the agent to dial in), a high speed processor and large quantities of memory storage, and a high speed broadband connection to the Net.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.specifications.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.upgrading.title": {
+      "format": "plain",
+      "text": "Gateway Computers",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.upgrading.subtitle": {
+      "format": "plain",
+      "text": "Help/Gateway Computers/Upgrading your gateway",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.upgrading.body": {
+      "format": "plain",
+      "text": "You can order new hardware upgrades for your Gateway from the Hardware Menu on the Uplink Internal Services Machine.  All hardware will be installed within 24 hours by a certified Uplink technician.  Available upgrades include faster processors, more memory capacity, higher speed connections to the Net, and many more.\n\nYou can also add extra security to your Gateway by buying security camera's, laser trip wires etc, which will inform you if your Gateway is about to be seized by Federal Agents.  This can give you warning, allowing you to destroy any incriminating evidence.  You can even fit your Gateway to self-destruct on your command.  In this case, Federal Agents have no way of finding out who was using the Gateway - allowing you to keep your username and established reputation.  ",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.upgrading.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.title": {
+      "format": "plain",
+      "text": "Uplink Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.subtitle": {
+      "format": "plain",
+      "text": "Help/Security Systems",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.introduction.label": {
+      "format": "plain",
+      "text": "Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.introduction.tooltip": {
+      "format": "plain",
+      "text": "Introduction to security systems",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.proxy.label": {
+      "format": "plain",
+      "text": "the Proxy",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.proxy.tooltip": {
+      "format": "plain",
+      "text": "Information on the Proxy security system",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.firewall.label": {
+      "format": "plain",
+      "text": "the Firewall",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.firewall.tooltip": {
+      "format": "plain",
+      "text": "Information on the Firewall security system",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.monitor.label": {
+      "format": "plain",
+      "text": "the Monitor",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.monitor.tooltip": {
+      "format": "plain",
+      "text": "Information on the Monitor security system",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.voice.label": {
+      "format": "plain",
+      "text": "Voice print ID Systems",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.voice.tooltip": {
+      "format": "plain",
+      "text": "Information on voice print security",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.elliptic-curve.label": {
+      "format": "plain",
+      "text": "Elliptic Curve Systems",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.elliptic-curve.tooltip": {
+      "format": "plain",
+      "text": "Information on the Elliptic Curve system",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.root.label": {
+      "format": "plain",
+      "text": "Help Menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.root.tooltip": {
+      "format": "plain",
+      "text": "Return to the help menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.introduction.title": {
+      "format": "plain",
+      "text": "Security Systems Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.introduction.subtitle": {
+      "format": "plain",
+      "text": "Help/Security Systems/Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.introduction.body": {
+      "format": "plain",
+      "text": "As you accept more work from Uplink Corporation you will encounter more and more security systems of different types and strengths.  All security systems are designed with one primary goal - to keep you out, and as an Agent you must learn to bypass them.\n\nMost systems can be simply disabled once Administrative access has been gained, but this method is considered unprofessional and is 'noisy' - most systems will detect this act and will begin tracing your connection immediately.\nIn nearly all cases a better method exists - most systems can be bypassed or fooled in some way.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.introduction.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.proxy.title": {
+      "format": "plain",
+      "text": "Security Systems Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.proxy.subtitle": {
+      "format": "plain",
+      "text": "Help/Security Systems/the Proxy",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.proxy.body": {
+      "format": "plain",
+      "text": "The primary purpose of the Proxy server is to stop unauthorised users from modifying records or logs.  A system with a good Proxy server will permit you to examine records and logs but will not allow you to change them.  As such, you will not be able to remove any logs of your actions, nor will you be able to make any alterations to any records on the target system.\n\nProxy servers are extremely popular on government data systems (such as the social security database) and other systems were the data itself is sensitive.  They can be bypassed simply by disabling them on the target computer (which will typically require admin access) or by running a Proxy_Disable tool.  Both of these methods will cause you to get noticed.  You can also bypass them silently with more advanced software tools and a Connection Analyser.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.proxy.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.firewall.title": {
+      "format": "plain",
+      "text": "Security Systems Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.firewall.subtitle": {
+      "format": "plain",
+      "text": "Help/Security Systems/the Firewall",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.firewall.body": {
+      "format": "plain",
+      "text": "The primary purpose of the firewall is to prevent unauthorised usage of files on the target system.  A good Firewall will stop you from copying, deleting or downloading any files in existence on the target computer.\n\nFirewalls are common on File Servers or any system where the contents of the files are sensitive or valuable. They can be bypassed simply by disabling them on the target computer (which will typically require admin access) or by running a Firewall_Disable tool.  Both of these methods will cause you to get noticed.  You can also bypass them silently with more advanced software tools and a Connection Analyser.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.firewall.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.title": {
+      "format": "plain",
+      "text": "Uplink Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.subtitle": {
+      "format": "plain",
+      "text": "Help/Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.introduction.label": {
+      "format": "plain",
+      "text": "Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.introduction.tooltip": {
+      "format": "plain",
+      "text": "What this section is about",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.tools.label": {
+      "format": "plain",
+      "text": "Basic tools",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.tools.tooltip": {
+      "format": "plain",
+      "text": "Information on the first software tools to buy",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.connection.label": {
+      "format": "plain",
+      "text": "the Connection",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.connection.tooltip": {
+      "format": "plain",
+      "text": "Information on opening a connection to a target",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.passwords.label": {
+      "format": "plain",
+      "text": "Password Breaking",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.passwords.tooltip": {
+      "format": "plain",
+      "text": "Information on breaking the opening password",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.files.label": {
+      "format": "plain",
+      "text": "Stealing",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.files.tooltip": {
+      "format": "plain",
+      "text": "Information on stealing the files you need",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.tracks.label": {
+      "format": "plain",
+      "text": "Hide",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.tracks.tooltip": {
+      "format": "plain",
+      "text": "Information on covering your tracks",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.missions.label": {
+      "format": "plain",
+      "text": "Missions",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.missions.tooltip": {
+      "format": "plain",
+      "text": "Information on getting new mission contracts",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.root.label": {
+      "format": "plain",
+      "text": "Help Menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.root.tooltip": {
+      "format": "plain",
+      "text": "Return to the help menu",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.introduction.title": {
+      "format": "plain",
+      "text": "Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.introduction.subtitle": {
+      "format": "plain",
+      "text": "Help/Getting Started/Introduction",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.introduction.body": {
+      "format": "plain",
+      "text": "This section of the help documents is designed to help new Uplink Agents with their first few hours online.\n\nWe will start with the Uplink Test Mission.  You will notice this mission has already been given to you (it is given to all new agents) and you can read the details by clicking on its icon at the bottom right of the screen.  This mission is the perfect opportunity to test yourself against real computer defenses, without risking jail time.\n\nWe will go over the basic equipment needed, how to do the mission, and how to aquire more missions afterwards.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.introduction.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tools.title": {
+      "format": "plain",
+      "text": "Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tools.subtitle": {
+      "format": "plain",
+      "text": "Help/Getting Started/Basic Tools",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tools.body": {
+      "format": "plain",
+      "text": "The basic tools that you will require for the Uplink Test mission will also be required for almost every other type of mission, so you will not be wasting your money when you buy these.  We recommend you purchase these tools immediately as they will be essential.\n\nPassword Breaker (V1.0) - You will need this to break through password protection screens.\nLog Deleter (V1.0) - For removing traces of your actions.\nTrace Tracker (V2.0) - Will allow you to monitor your communication lines, so you will know when you are about to be traced.  We recommend version 2.0 for beginners as it will show you the percentage of your connection that has been traced.\n\nYou can purchase all of these items with your starting loan, from the 'Software Sales' section of this site.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tools.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.connection.title": {
+      "format": "plain",
+      "text": "Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.connection.subtitle": {
+      "format": "plain",
+      "text": "Help/Getting Started/The Connection",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.connection.body": {
+      "format": "plain",
+      "text": "The Uplink Test Mission requires you to connect to the Uplink Test Machine and steal a file.  You should not connect directly to it - they would be able to trace you very quickly.  Instead, you should bounce our call around the world.\nOpen the Communications map by clicking on the world map, top right.  Click on a few other nodes to bounce through them.  Bounce through at least 3 other nodes before the Uplink Test Machine.  Click on the connect button to connect to the target computer.\n\nNow would be a good time to start up your TraceTracker  (click the software menu bottom left).  This tool will tell you if you are being traced.  Once you start hacking, you'll have a couple of minutes before they trace you and cut you off.  In the real world, this would get you in trouble.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.connection.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.passwords.title": {
+      "format": "plain",
+      "text": "Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.passwords.subtitle": {
+      "format": "plain",
+      "text": "Help/Getting Started/Password breaking",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.passwords.body": {
+      "format": "plain",
+      "text": "Once connected to the Uplink Test Machine, you will see the main log in screen.  Since you do not have security clearence to use this machine, you will need to hack through this screen.  Passwords can be broken in one of two ways - either using a dictionary hacker (which tries every english word from a large dictionary) or a password cracker, which takes longer but can break non-english-word passwords.  \n\nRun your Password Breaker and target the password box.  It will take around 10 seconds to break this password (security is low) and they will begin tracing you immediately.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.passwords.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.files.title": {
+      "format": "plain",
+      "text": "Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.files.subtitle": {
+      "format": "plain",
+      "text": "Help/Getting Started/Stealing the file",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.files.body": {
+      "format": "plain",
+      "text": "Once you are in the system, you should have no trouble accessing the file server and downloading the file you need.  (Use the file copier and download the file 'uplink test data' into your memory banks.)  In many cases this might not be so easy - you may find that Firewall or Proxy systems are running, which will prevent you from just copying files easily.  You will learn to bypass these in time.\n\nOnce you've got the file, disconnect from the system as soon as possible.\nYou can now send it to the employer (by clicking on 'reply' in the mission screen) and receive your payment, which in this case will be zero (it was only a test after all).",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.files.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tracks.title": {
+      "format": "plain",
+      "text": "Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tracks.subtitle": {
+      "format": "plain",
+      "text": "Help/Getting Started/Covering your tracks",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tracks.body": {
+      "format": "plain",
+      "text": "The final step in any hack is to cover your tracks.  Access the log banks and run your log deleter.  Remember to keep an eye on the trace tracker.  Locate the logs that you have created from your actions (especially the ones that detail where your connection came from) and target your log deleter on them.  The logs will be deleted but will leave a clear marker behind.  More advanced versions of the log deleter can cover your tracks better, but this will be sufficient for now.\n\nIn the real world of hacking, you would probably not delete the logs on the target machine - you would not have time.  Instead, you would bounce your connection through a system on which you have admin access.  After the hack, you would connect to that system and remove those logs in safety - breaking the chain of logs between yourself and the target.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tracks.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.missions.title": {
+      "format": "plain",
+      "text": "Getting Started",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.missions.subtitle": {
+      "format": "plain",
+      "text": "Help/Getting Started/Future missions",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.missions.body": {
+      "format": "plain",
+      "text": "The Uplink test mission is the easiest mission you will ever attempt.  Once you feel good enough, connect to the Uplink Internal Services Machine and go to the Missions section.  You will see some missions that are already available.  You may be able to auto-accept some of them, and you will need to contact the employer to accept others.  As your rating increases, more and more missions will appear here.  You will find that you will need to upgrade your hardware and software before the more complex missions can be attempted.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.missions.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-tips.title": {
+      "format": "plain",
+      "text": "Secure connections",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-tips.subtitle": {
+      "format": "plain",
+      "text": "Help/Secure Connections/Active Tips",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-tips.body": {
+      "format": "plain",
+      "text": "There are several important points to keep in mind when setting up connections. If done correctly, you can give yourself the extra few seconds need to get the job done without being caught.\n\nFirstly, bouncing through a random computer will not work against any reasonably secure system. They will be able to trace through that link in seconds.\nIf you bounce through a system that you have already compromised, and have an access account available, the trace will take much longer.\nIf you bounce through a system on which you have Admin access, the trace will take longer still.\nIn general, the higher security the system you bounce through, the longer it will take to trace through that link.\n\nIt is worth keeping in mind that you can lose your username and password login on a system if you route through it too many times.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-tips.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.monitor.title": {
+      "format": "plain",
+      "text": "Security Systems Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.monitor.subtitle": {
+      "format": "plain",
+      "text": "Help/Security Systems/the Monitor",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.monitor.body": {
+      "format": "plain",
+      "text": "Monitor systems are designed to detect unauthorised activity. They are usually triggered when a user attempts to hack a password, or makes use of the Admin account, or starts deleting files. Once they have detected illegal activity they will sound the alarm and start an Active Trace on your connection. They will also flag your logs as suspicious.\n\nMonitor systems will also periodically check the other security systems running locally, to see if they have been disabled.\n\nYou can bypass a monitor system with a connection Analyser HUD upgrade and a Monitor Bypass.  This will allow you to hack without being noticed.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.monitor.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.voice.title": {
+      "format": "plain",
+      "text": "Security Systems Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.voice.subtitle": {
+      "format": "plain",
+      "text": "Help/Security Systems/Voice Print ID",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.voice.body": {
+      "format": "plain",
+      "text": "Many systems that require a specific person to log in use Voice Print technology.  The users voice is first sampled and analysed by the company, then digitised and encrypted onto their system.  When that person logs in, he reproduces a certain phrase or set of words.  These are then analysed and compared.\n\nRecent advances in this area have made it very difficult to crack.  For many years Digital Approximation software was capable of defeating these systems, but this is no longer the case.  In most modern systems, the only real way is to obtain a sample of the users voice directly.  Agents can then use Voice Analysis software to reproduce the phrase digitally from that sample.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.voice.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.elliptic-curve.title": {
+      "format": "plain",
+      "text": "Security Systems Help",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.elliptic-curve.subtitle": {
+      "format": "plain",
+      "text": "Help/Security Systems/Elliptic Curve Security",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.elliptic-curve.body": {
+      "format": "plain",
+      "text": "Faced with the growing threat of hackers, many companies have begun using Elliptic Curve Cryptography.  A user on a system must input a large block of data in sequence, synchronised with the system.  This cannot be done by hand - the timings must be perfect. Elliptic Curve Cryptography is popular due to the large amount of CPU power needed to force crack it.\n\nHowever, as with all cryptography, even this system can be broken given enough time and CPU cycles.  Agents can use the Decypher software tool to force crack one of these systems, but a fast CPU rig will be required.",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.elliptic-curve.return": {
+      "format": "plain",
+      "text": "Return",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.mail.label": {
+      "format": "plain",
+      "text": "Mail this to me",
+      "context": "MessageScreenInterface::Create 0x080a5400; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.mail.tooltip": {
+      "format": "plain",
+      "text": "Click to send this information to yourself in an email",
+      "context": "MessageScreenInterface::Create 0x080a5400; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.mail.unavailable.title": {
+      "format": "plain",
+      "text": "Unavailable",
+      "context": "Authored unsupported Help receipt feedback; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.mail.unavailable.body": {
+      "format": "plain",
+      "text": "Mailing Help is not implemented.",
+      "context": "Authored unsupported Help receipt feedback; Internal Services Help presentation, not a game or protocol identity."
     }
   }
 }

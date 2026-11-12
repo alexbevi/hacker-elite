@@ -153,6 +153,7 @@ Desktop::~Desktop() {
     _bankView.reset();
     _bank.reset();
     _files.reset();
+    _help.reset();
     _board.reset();
     _market.reset();
     _computer.reset();
@@ -460,13 +461,16 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect=Effect::Market;
             else if (permitted && *_remoteOperation == RemoteOperation::ListMissions && destination() == "internal-services")
                 _effect = Effect::Board;
+            else if (permitted && *_remoteOperation == RemoteOperation::ReadHelp && destination() == "internal-services")
+                _effect = Effect::Help;
             else if (permitted && *_remoteOperation == RemoteOperation::ListFiles && destination() == "test-machine")
                 _effect = Effect::Files;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
-    } else if ((source == "software-market" || source == "file-server" || source == "mission-board") && action == "menu") {
+    } else if ((source == "software-market" || source == "file-server" || source == "mission-board" || source == "help") && action == "menu") {
         if (!_session->state()->connected ||
-            (source == "mission-board" ? (!_board || destination() != "internal-services")
+            (source == "help" ? (!_help || destination() != "internal-services")
+             : source == "mission-board" ? (!_board || destination() != "internal-services")
              : source == "software-market" ? (!_market || destination() != "internal-services")
                                          : (!_files || destination() != "test-machine")))
             throw std::runtime_error("Remote menu return requires its current connection");
@@ -849,6 +853,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _market->registrations();
     if (_files) return _files->registrations();
     if (_board) return _board->registrations();
+    if (_help) return _help->registrations();
     if (_bank)
         return _bank->registrations();
     if (_account)
@@ -857,6 +862,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
 }
 void Desktop::clearRemote() {
     _files.reset();
+    _help.reset();
     _board.reset();
     _market.reset();
     _computer.reset();
@@ -872,7 +878,7 @@ void Desktop::clearRemote() {
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    if (!live() || (!connection && !fromWelcome && !_market && !_files && !_board &&
+    if (!live() || (!connection && !fromWelcome && !_market && !_files && !_board && !_help &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -956,6 +962,30 @@ void Desktop::installBoard(std::uint32_t now) {
     clearRemote();
     _board = std::move(next);
     _board->start();
+    replacement.commit();
+}
+void Desktop::installHelp(std::uint32_t now) {
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto next = std::make_unique<HelpPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
+    next->draw();
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    clearRemote();
+    _help = std::move(next);
+    _help->start();
     replacement.commit();
 }
 std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view page, std::uint32_t now) {
@@ -1408,6 +1438,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::RemoteDenied) { _computer->invalidCredentials(now); return; }
     if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect == Effect::Market) { installMarket(now); return; }
+    if (_effect == Effect::Help) { installHelp(now); return; }
     if (_effect == Effect::Board) { installBoard(now); return; }
     if (_effect == Effect::Files) {
         installFiles(now);
@@ -1598,6 +1629,10 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
+    if (_help) {
+        if (auto error = _help->takeError()) { record("desktop.help", *error); _helpFailure = true; }
+        if (_help->takeMenuRequest()) request("help", "menu", now);
+    }
     if (_board) {
         if (auto error = _board->takeError()) { record("desktop.mission-board", *error); _boardFailure = true; }
         if (_board->takeMenuRequest()) request("mission-board", "menu", now);
@@ -1799,6 +1834,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         serviceErrors(now);
         return;
     }
+    if (_help && _help->event(event,now)) { consume(now); serviceErrors(now); return; }
     if (_board && _board->event(event,now)) { consume(now); serviceErrors(now); return; }
     if (_market && _market->event(event,now)) { consume(now); serviceErrors(now); return; }
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
@@ -1884,6 +1920,7 @@ void Desktop::update(std::uint32_t now) {
         _market->update(now);
     if (_files) _files->update(now);
     if (_board) _board->update(now);
+    if (_help) _help->update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
     consume(now);
@@ -1979,7 +2016,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
         return;
     const char *key = _saveFailure                                                       ? "desktop.logoff.failed"
                       : _clockFailure                                                    ? "desktop.clock.failed"
-                      : (_taskFailure || _marketFailure || _fileFailure || _boardFailure || _mailFailure) ? "ui.action.failed.body"
+                      : (_taskFailure || _marketFailure || _fileFailure || _boardFailure || _helpFailure || _mailFailure) ? "ui.action.failed.body"
                                                                                          : nullptr;
     if (!key)
         return;
@@ -1993,6 +2030,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_marketFailure) _marketFailure = false;
     else if (_fileFailure) _fileFailure = false;
     else if (_boardFailure) _boardFailure = false;
+    else if (_helpFailure) _helpFailure = false;
     else if (_mailFailure)
         _mailFailure = false;
     else _taskFailure = false;
@@ -2039,7 +2077,7 @@ bool Desktop::animating() const {
                       (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
                       (_public && _public->animating()) || (_bank && _bank->animating()) ||
                       (_computer && _computer->animating()) || (_market && _market->animating()) ||
-                      (_board && _board->animating()) ||
+                      (_board && _board->animating()) || (_help && _help->animating()) ||
                       (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
                       _messages.animating() || _buttons.tooltipAnimating());
 }
@@ -2086,6 +2124,8 @@ void Desktop::draw() {
         _public->draw();
     else if (_computer)
         _computer->draw();
+    else if (_help)
+        _help->draw();
     else if (_board)
         _board->draw();
     else if (_market)
@@ -2144,7 +2184,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                                                                                   : TutorialRemotePage::MainMenu)
                       : _market                        ? TutorialRemotePage::SoftwareSales
                       : _files                         ? TutorialRemotePage::FileServer
-                      : (_public || _bank || _account || _board) ? TutorialRemotePage::Other
+                      : (_public || _bank || _account || _board || _help) ? TutorialRemotePage::Other
                                                        : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
     return {pane,

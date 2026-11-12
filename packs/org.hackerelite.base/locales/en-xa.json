@@ -3713,6 +3713,886 @@
       "format": "plain",
       "text": "⟦AAccéépt/Cóóntááct ááréé nóót iimpléémééntééd.⟧",
       "context": "Authored unsupported operation feedback; C++ board presentation, not game identity."
+    },
+    "remote.help.root.title": {
+      "format": "plain",
+      "text": "⟦UUpliink⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.getting-started.label": {
+      "format": "plain",
+      "text": "⟦Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.getting-started.tooltip": {
+      "format": "plain",
+      "text": "⟦IIf yóóuu'réé nééw tóó thiis, yóóuu shóóuuld rééáád thiis sééctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.connections.label": {
+      "format": "plain",
+      "text": "⟦Séécuuréé Cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.connections.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón ééstáábliishiing séécuuréé, uuntráácééáábléé cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.gateways.label": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy Cóómpuutéérs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.gateways.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón théé uusáágéé óóf yóóuur Gáátééwááy cóómpuutéér⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.security.label": {
+      "format": "plain",
+      "text": "⟦Séécuuriity Systééms⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.security.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón théé vááriióóuus séécuuriity systééms iin uuséé⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.main-menu.label": {
+      "format": "plain",
+      "text": "⟦Mááiin Méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.root.option.main-menu.tooltip": {
+      "format": "plain",
+      "text": "⟦Réétuurn tóó mááiin méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.title": {
+      "format": "plain",
+      "text": "⟦UUpliink Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuréé Cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.introduction.label": {
+      "format": "plain",
+      "text": "⟦IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.introduction.tooltip": {
+      "format": "plain",
+      "text": "⟦IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.bouncing.label": {
+      "format": "plain",
+      "text": "⟦Cááll bóóuunciing⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.bouncing.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón róóuutiing yóóuur cááll thróóuugh muultiipléé séérvéérs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.active-traces.label": {
+      "format": "plain",
+      "text": "⟦AActiivéé Tráácéés⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.active-traces.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón théé AActiivéé Tráácéés tháát cáán béé éémplóóyééd tóó trááck yóóuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.passive-traces.label": {
+      "format": "plain",
+      "text": "⟦Páássiivéé Tráácéés⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.passive-traces.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón théé Páássiivéé Tráácéés tháát cáán béé éémplóóyééd tóó trááck yóóuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.trace-tracking.label": {
+      "format": "plain",
+      "text": "⟦Tráácéé trááckiing⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.trace-tracking.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón wááys tóó móóniitóór tráácéés óón yóóuur cóónnééctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.active-tips.label": {
+      "format": "plain",
+      "text": "⟦AActiivéé Tiips⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.active-tips.tooltip": {
+      "format": "plain",
+      "text": "⟦Hóów tóó áávóóiid bééiing tráácééd by ááctiivéé tráácéés⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.passive-tips.label": {
+      "format": "plain",
+      "text": "⟦Páássiivéé Tiips⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.connections.passive-tips.tooltip": {
+      "format": "plain",
+      "text": "⟦Hóów tóó áávóóiid bééiing tráácééd by páássiivéé tráácéés⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.root.label": {
+      "format": "plain",
+      "text": "⟦Héélp Méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.option.root.tooltip": {
+      "format": "plain",
+      "text": "⟦Réétuurn tóó héélp méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.introduction.title": {
+      "format": "plain",
+      "text": "⟦Séécuuréé cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.introduction.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuréé Cóónnééctiióóns/IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.introduction.body": {
+      "format": "plain",
+      "text": "⟦Whéén yóóuu cóónnééct tóó áá cóómpuutéér fróóm yóóuur liinks scréééén, áá diirééct cóónnééctiióón iis ééstáábliishééd béétwéééén  yóóuur Gáátééwááy áánd théé cóómpuutéér.  Thiis typéé óóf cóónnééctiióón iis vééry ééáásy tóó tráácéé bááck tóó yóóuur Gáátééwááy.  IIf áá cóónnééctiióón iis tráácééd bááck tóó yóóuur Gáátééwááy, yóóuu wiill réécééiivéé blááméé fóór théé criiméé áánd riisk léégáál ááctiióón.  \n\nThiis sééctiióón óóf théé héélp fiiléés wiill tééáách yóóuu tóó ééstáábliish sááféé cóónnééctiióóns tháát cáánnóót béé tráácééd bááck tóó yóóuu.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.introduction.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.bouncing.title": {
+      "format": "plain",
+      "text": "⟦Séécuuréé cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.bouncing.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuréé Cóónnééctiióóns/Cááll bóóuunciing⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.bouncing.body": {
+      "format": "plain",
+      "text": "⟦Théé fiirst stéép iin ééstáábliishiing áá séécuuréé uuntráácáábléé cóónnééctiióón iis tóó róóuutéé yóóuur cóónnééctiióón thróóuugh muultiipléé séérvéérs ááll óóvéér théé wóórld.  IIn óórdéér tóó tráácéé yóóuu, théé áágéénts óón théé táárgéét mááchiinéé wiill béé fóórcééd tóó tráácéé ééáách liink iindiiviiduuáálly, whiich táákéés tiiméé.  Thééy wiill géét yóóuu éévééntuuáálly, buut iit wiill táákéé muuch lóóngéér áánd yóóuu wiill háávéé wáárniing bééfóóréé thééy fiináálly géét bááck tóó yóóuu.  \n\nCááll bóóuunciing cáán béé séét uup fróóm théé mááiin mááp scréééén - siimply cliick óón ééáách lóócáátiióón tóó róóuutéé théé cááll thróóuugh, cliickiing fiináálly óón théé táárgéét áás théé fiináál nóódéé iin théé chááiin.  Théén cliick óón théé cóónnééct buuttóón tóó ééstáábliish théé cóónnééctiióón.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.bouncing.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-traces.title": {
+      "format": "plain",
+      "text": "⟦Séécuuréé cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-traces.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuréé Cóónnééctiióóns/AActiivéé tráácéés⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-traces.body": {
+      "format": "plain",
+      "text": "⟦Whéénéévéér yóóuu béégiin tóó ááct suuspiiciióóuusly, théé táárgéét mááchiinéé wiill béégiin tóó tráácéé yóóuu.  Máány cóómpuutéérs ááréé ruunniing séécuuriity sóóftwááréé whiich béégiins áá tráácéé óón céértááiin kééy ááctiióóns - suuch áás tryiing huundrééds óóf páásswóórds vééry fáást (éég áá Diictiióónááry Hááckéér), dééléétiing lóógs óór uuséé óóf théé áádmiin ááccóóuunt.  \n\nWhiilst yóóuu ááréé cóónnééctééd yóóuu wiill béé tráácééd wiith áán AActiivéé Tráácéé - théé áágéénts óón théé táárgéét mááchiinéé tráácéé théé physiicáál liinéés tháát yóóuu ááréé uusiing.  Thiis mééthóód cáán réésuult iin áá tráácéé bááck tóó yóóuur Gáátééwááy iin áás liittléé áás óónéé miinuutéé.  Yóóuu cáán séééé áán ááctiivéé tráácéé áás iit hááppééns óón yóóuur miinii-mááp, whiich shóóuuld próóviidéé áámpléé wáárniing bééfóóréé théé tráácéé cóómpléétéés.  Yóóuu ááréé stróóngly áádviisééd tóó diiscóónnééct bééfóóréé áán ááctiivéé tráácéé iis cóómpléétééd.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-traces.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-traces.title": {
+      "format": "plain",
+      "text": "⟦Séécuuréé cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-traces.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuréé Cóónnééctiióóns/Páássiivéé tráácéés⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-traces.body": {
+      "format": "plain",
+      "text": "⟦Whéénéévéér yóóuu uuséé cááll bóóuunciing tóó cóónnééct tóó áá cóómpuutéér, yóóuu wiill lééáávéé lóógs bééhiind óón ééáách cóómpuutéér uusééd.  Nóórmáálly thiis iis nóót áá próóbléém, buut thiis iinfóórmáátiióón cáán béé uusééd áágááiinst yóóuu.  IIf yóóuu diiscóónnééct bééfóóréé áán ááctiivéé tráácéé háás cóómpléétééd, théé cóómpáány tháát óównééd tháát cóómpuutéér mááy béégiin áá Páássiivéé Tráácéé. \n\nThééy wiill diig uup áány lóógs lééft by yóóuu áánd tráácéé yóóuu tháát wááy.  IIt cáán táákéé lóóngéér - uusuuáálly séévééráál hóóuurs, buut théé réésuults cáán béé juust áás séévééréé.  Béécááuuséé óóf thiis, yóóuu shóóuuld máákéé éévééry ééffóórt tóó dééléétéé théé lóógs yóóuu lééáávéé.\n\nYóóuu néévéér nééééd tóó dééléétéé ááll théé lóógs óón éévééry systéém yóóuu bóóuuncéé thróóuugh.  Dééléétiing théé lóógs óón óónéé systéém wiill béé suuffiiciiéént tóó brééáák théé chááiin áánd préévéént tráácéés fróóm próócéédiing.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-traces.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.trace-tracking.title": {
+      "format": "plain",
+      "text": "⟦Séécuuréé cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.trace-tracking.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuréé Cóónnééctiióóns/Tráácéé trááckiing⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.trace-tracking.body": {
+      "format": "plain",
+      "text": "⟦Whiilst yóóuu ááréé hááckiing, iit iis iinééviitáábléé tháát pééóópléé wiill ááttéémpt tóó tráácéé yóóuu.  IIt iis vééry iimpóórtáánt tháát yóóuu áávóóiid bééiing tráácééd - thiis óóf cóóuurséé rééquuiiréés tháát yóóuu knóów hóów clóóséé yóóuu ááréé tóó bééiing tráácééd áát áány póóiint.\n\nIIf yóóuu puurchááséé théé rééléévéént HUUD uupgráádéé (fróóm théé sóóftwááréé sááléés scréééén), théé miinii-mááp wiill shóów yóóuu théé próógrééss óóf áány AActiivéé Tráácéés viisuuáálly.  Yóóuu cáán áálsóó puurchááséé sóóftwááréé suuch áás théé Tráácéé Trááckéér whiich wiill siit iin théé cóórnéér óóf yóóuur scréééén áánd wiill réépóórt óón théé próógrééss óóf áány ááctiivéé tráácéés.  Sóóméé láátéér véérsiióóns éévéén réépóórt théé tiiméé yóóuu háávéé réémááiiniing bééfóóréé yóóuu ááréé tráácééd. ⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.trace-tracking.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-tips.title": {
+      "format": "plain",
+      "text": "⟦Séécuuréé cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-tips.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuréé Cóónnééctiióóns/Páássiivéé Tiips⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-tips.body": {
+      "format": "plain",
+      "text": "⟦Thééréé ááréé séévééráál mééthóóds óóf préévééntiing Páássiivéé tráácéés fróóm cóómiing bááck tóó yóóuu.  Hééréé ááréé sóóméé suuggééstiióóns. \nFiirst, iit iis béést tóó dééléétéé áány lóógs lééft bééhiind óón théé táárgéét mááchiinéé.  Thiis iis nóót áálwááys póóssiibléé thóóuugh, (yóóuu mááy béé fóórcééd tóó diiscóónnééct quuiickly) áánd iit iis nóót áálwááys suuccééssfuul.\n\nIIf yóóuu cáán ééstáábliish óónéé liink iin théé chááiin óón áá cóómpuutéér tháát yóóuu cáán ááccééss ééáásiily, yóóuu cáán éérááséé théé lóógs óón tháát mááchiinéé ááftéér éévééry cááll bóóuuncéé.  Thiis rééquuiiréés áádmiin ááccééss óón áá lóów séécuuriity systéém.  AAcáádéémiic systééms ááréé iidééáál fóór thiis duuéé tóó théé lóów cóónsééquuééncéé iif cááuught.\n\nAAnóóthéér cóómmóón triick iis tóó róóuutéé thróóuugh áá fiináánciiáál óór góóvéérnméént systéém.  Thééséé cóómpáániiéés ááréé typiicáálly vééry réésiistiivéé tóó óópééniing thééiir lóógs tóó óóthéér áágéénts, duuéé tóó théé séénsiitiiviity óóf thééiir dáátáá. ⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.passive-tips.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.title": {
+      "format": "plain",
+      "text": "⟦UUpliink héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gáátééwááy Cóómpuutéérs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.introduction.label": {
+      "format": "plain",
+      "text": "⟦IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.introduction.tooltip": {
+      "format": "plain",
+      "text": "⟦IIntróóduuctiióón tóó théé uuséé óóf Gáátééwááy cóómpuutéérs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.purpose.label": {
+      "format": "plain",
+      "text": "⟦Why uuséé Gáátééwááys⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.purpose.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón théé puurpóóséé óóf théé Gáátééwááy⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.specifications.label": {
+      "format": "plain",
+      "text": "⟦Physiicáál spéécs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.specifications.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón théé physiicáál spééciifiicáátiióóns óóf áá Gáátééwááy cóómpuutéér⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.upgrading.label": {
+      "format": "plain",
+      "text": "⟦UUpgráádiing yóóuur Gáátééwááy⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.gateways.upgrading.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóó óón hóów tóó mááiintááiin yóóuur Gáátééwááy cóómpuutéér⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.root.label": {
+      "format": "plain",
+      "text": "⟦Réétuurn tóó Héélp Méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.option.root.tooltip": {
+      "format": "plain",
+      "text": "⟦Réétuurn tóó théé héélp méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.introduction.title": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy cóómpuutéérs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.introduction.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gáátééwááy Cóómpuutéérs/IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.introduction.body": {
+      "format": "plain",
+      "text": "⟦Whéén áán UUpliink áágéént lóógs óón tóó hiis lóócáál mááchiinéé, théé UUpliink sóóftwááréé óón hiis cóómpuutéér ééstáábliishéés áá diirééct cóónnééctiióón tóó hiis Gáátééwááy cóómpuutéér áánd ruuns théé UUpliink OOpééráátiing Systéém óón tháát Gáátééwááy.  Thiis áállóóws ééáách áágéént tóó réétááiin áá sááféé diistááncéé fróóm hiis juumpiing óóff póóiint óóntóó théé Wééb.  Thiis giivéés UUpliink AAgéénts viirtuuáál áánóónymiity iin théé wóórld - thééréé iis nóó wááy tóó tráácéé áán áágéént fróóm áá Gáátééwááy.\n\nAA gáátééwááy áálsóó próóviidéés théé próócééssóór póówéér, stóóráágéé áánd hiigh báándwiidth cóónnééctiióón néécééssááry fóór áán UUpliink áágéént tóó cóómpléétéé hiis táásks.\nGáátééwááy cóómpuutéérs ááréé rééntééd tóó UUpliink AAgéénts áás páárt óóf théé cóóntrááct áánd ááréé stóórééd iin séécuuréé séérvéér róóóóms ááróóuund théé wóórld.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.introduction.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.purpose.title": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy cóómpuutéérs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.purpose.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gáátééwááy Cóómpuutéérs/Why uuséé Gáátééwááys⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.purpose.body": {
+      "format": "plain",
+      "text": "⟦AA gáátééwááy cóómpuutéér giivéés tóótáál physiicáál áánóónymiity tóó ááll UUpliink AAgéénts whóó uuséé théém.  AA gáátééwááy cóómpuutéér iis próógráámmééd tóó ááuutóómáátiicáálly diiscóónnééct áány cóónnééctiióón tháát háás béééén tráácééd bááck tóó théé Gáátééwááy, thuus éénsuuriing tháát áán áágéénts physiicáál lóócáátiióón cáán néévéér béé déétéérmiinééd.  Gáátééwááy cóómpuutéérs kéééép nóó lóógs óóf ááccééss.  Fuurthéér móóréé, thééréé iis nóó réécóórd óóf whiich rééáál péérsóón uuséés whiich uuséérnááméé.  Thiis mééááns tháát, iin áá wóórséé cááséé scéénááriióó whéén áá cóónnééctiióón iis tráácééd bááck tóó áá Gáátééwááy, áány féédééráál áágéénts iinspééctiing théé Gáátééwááy wiill béé áábléé tóó déétéérmiinéé théé uuséérnááméé buut nóót théé rééáál péérsóón whóó uuséés tháát uuséérnááméé.\nUUnfóórtuunáátéély, whéén thiis hááppééns iit iis óóftéén néécééssááry fóór UUpliink Cóórpóóráátiióón tóó diisáávóów théé áágéént iin quuééstiióón, iin óórdéér tóó áávóóiid áány léégáál cóónsééquuééncéés.  Tháát uuséér's ááccóóuunt áánd ráátiing wiill béé dééléétééd, áánd hiis gáátééwááy wiill béé giivéén tóó áánóóthéér áágéént.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.purpose.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.specifications.title": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy cóómpuutéérs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.specifications.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gáátééwááy Cóómpuutéérs/Physiicáál spééciifiicáátiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.specifications.body": {
+      "format": "plain",
+      "text": "⟦UUpliink Cóórpóóráátiióón óówns séévééráál láárgéé óóffiicéés ááróóuund théé wóórld, whiich ááréé uusééd tóó hóóuuséé huundrééds óóf Gáátééwááy cóómpuutéérs.  Thééséé cóómpuutéérs ááréé óópéénly cóónnééctééd tóó théé phóónéé néétwóórk, áállóówiing AAgéénts tóó cóónnééct tóó théém fróóm áány lóócáál cóómpuutéér.  Théé buuiildiings ááréé uundéér 24 hóóuur guuáárd.  EEngiinéééériing tééááms fróóm UUpliink Cóórpóóráátiióón róóuutiinéély séérviicéé théé cóómpuutéérs iinsiidéé, iinstáálliing nééw háárdwááréé whéén rééquuééstééd.\n\nAAs suuch, théé physiicáál spééciifiicáátiióóns óóf ééáách mááchiinéé cáán vááry dráástiicáálly.  Wiith éénóóuugh móónééy, áán UUpliink AAgéént cóóuuld uupgráádéé hiis Gáátééwááy tóó éénóórmóóuus póówéér.  Typiicáálly áá Gáátééwááy cóóntááiins áán iinbóóuund móódéém (tóó áállóów théé áágéént tóó diiáál iin), áá hiigh spééééd próócééssóór áánd láárgéé quuáántiitiiéés óóf méémóóry stóóráágéé, áánd áá hiigh spééééd bróóáádbáánd cóónnééctiióón tóó théé Néét.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.specifications.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.upgrading.title": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy Cóómpuutéérs⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.upgrading.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gáátééwááy Cóómpuutéérs/UUpgráádiing yóóuur gáátééwááy⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.upgrading.body": {
+      "format": "plain",
+      "text": "⟦Yóóuu cáán óórdéér nééw háárdwááréé uupgráádéés fóór yóóuur Gáátééwááy fróóm théé Háárdwááréé Méénuu óón théé UUpliink IIntéérnáál Séérviicéés Mááchiinéé.  AAll háárdwááréé wiill béé iinstáállééd wiithiin 24 hóóuurs by áá céértiifiiééd UUpliink tééchniiciiáán.  AAvááiiláábléé uupgráádéés iincluudéé fáástéér próócééssóórs, móóréé méémóóry cáápááciity, hiighéér spééééd cóónnééctiióóns tóó théé Néét, áánd máány móóréé.\n\nYóóuu cáán áálsóó áádd ééxtráá séécuuriity tóó yóóuur Gáátééwááy by buuyiing séécuuriity cáámééráá's, lááséér triip wiiréés éétc, whiich wiill iinfóórm yóóuu iif yóóuur Gáátééwááy iis áábóóuut tóó béé sééiizééd by Féédééráál AAgéénts.  Thiis cáán giivéé yóóuu wáárniing, áállóówiing yóóuu tóó dééstróóy áány iincriimiináátiing ééviidééncéé.  Yóóuu cáán éévéén fiit yóóuur Gáátééwááy tóó séélf-dééstruuct óón yóóuur cóómmáánd.  IIn thiis cááséé, Féédééráál AAgéénts háávéé nóó wááy óóf fiindiing óóuut whóó wáás uusiing théé Gáátééwááy - áállóówiing yóóuu tóó kéééép yóóuur uuséérnááméé áánd ééstáábliishééd réépuutáátiióón.  ⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.gateways.upgrading.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.title": {
+      "format": "plain",
+      "text": "⟦UUpliink Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuriity Systééms⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.introduction.label": {
+      "format": "plain",
+      "text": "⟦IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.introduction.tooltip": {
+      "format": "plain",
+      "text": "⟦IIntróóduuctiióón tóó séécuuriity systééms⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.proxy.label": {
+      "format": "plain",
+      "text": "⟦théé Próóxy⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.proxy.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón théé Próóxy séécuuriity systéém⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.firewall.label": {
+      "format": "plain",
+      "text": "⟦théé Fiirééwááll⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.firewall.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón théé Fiirééwááll séécuuriity systéém⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.monitor.label": {
+      "format": "plain",
+      "text": "⟦théé Móóniitóór⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.monitor.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón théé Móóniitóór séécuuriity systéém⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.voice.label": {
+      "format": "plain",
+      "text": "⟦Vóóiicéé priint IID Systééms⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.voice.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón vóóiicéé priint séécuuriity⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.elliptic-curve.label": {
+      "format": "plain",
+      "text": "⟦EElliiptiic Cuurvéé Systééms⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.security.elliptic-curve.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón théé EElliiptiic Cuurvéé systéém⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.root.label": {
+      "format": "plain",
+      "text": "⟦Héélp Méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.option.root.tooltip": {
+      "format": "plain",
+      "text": "⟦Réétuurn tóó théé héélp méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.introduction.title": {
+      "format": "plain",
+      "text": "⟦Séécuuriity Systééms Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.introduction.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuriity Systééms/IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.introduction.body": {
+      "format": "plain",
+      "text": "⟦AAs yóóuu ááccéépt móóréé wóórk fróóm UUpliink Cóórpóóráátiióón yóóuu wiill ééncóóuuntéér móóréé áánd móóréé séécuuriity systééms óóf diiffééréént typéés áánd strééngths.  AAll séécuuriity systééms ááréé déésiignééd wiith óónéé priimááry góóáál - tóó kéééép yóóuu óóuut, áánd áás áán AAgéént yóóuu muust lééáárn tóó bypááss théém.\n\nMóóst systééms cáán béé siimply diisááblééd óóncéé AAdmiiniistráátiivéé ááccééss háás béééén gááiinééd, buut thiis mééthóód iis cóónsiidéérééd uunpróófééssiióónáál áánd iis 'nóóiisy' - móóst systééms wiill déétééct thiis ááct áánd wiill béégiin trááciing yóóuur cóónnééctiióón iimméédiiáátéély.\nIIn nééáárly ááll cááséés áá bééttéér mééthóód ééxiists - móóst systééms cáán béé bypáássééd óór fóóóólééd iin sóóméé wááy.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.introduction.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.proxy.title": {
+      "format": "plain",
+      "text": "⟦Séécuuriity Systééms Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.proxy.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuriity Systééms/théé Próóxy⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.proxy.body": {
+      "format": "plain",
+      "text": "⟦Théé priimááry puurpóóséé óóf théé Próóxy séérvéér iis tóó stóóp uunááuuthóóriisééd uuséérs fróóm móódiifyiing réécóórds óór lóógs.  AA systéém wiith áá góóóód Próóxy séérvéér wiill péérmiit yóóuu tóó ééxáámiinéé réécóórds áánd lóógs buut wiill nóót áállóów yóóuu tóó cháángéé théém.  AAs suuch, yóóuu wiill nóót béé áábléé tóó réémóóvéé áány lóógs óóf yóóuur ááctiióóns, nóór wiill yóóuu béé áábléé tóó máákéé áány ááltééráátiióóns tóó áány réécóórds óón théé táárgéét systéém.\n\nPróóxy séérvéérs ááréé ééxtrééméély póópuuláár óón góóvéérnméént dáátáá systééms (suuch áás théé sóóciiáál séécuuriity dáátáábááséé) áánd óóthéér systééms wééréé théé dáátáá iitséélf iis séénsiitiivéé.  Thééy cáán béé bypáássééd siimply by diisáábliing théém óón théé táárgéét cóómpuutéér (whiich wiill typiicáálly rééquuiiréé áádmiin ááccééss) óór by ruunniing áá Próóxy_Diisáábléé tóóóól.  Bóóth óóf thééséé mééthóóds wiill cááuuséé yóóuu tóó géét nóótiicééd.  Yóóuu cáán áálsóó bypááss théém siilééntly wiith móóréé áádvááncééd sóóftwááréé tóóóóls áánd áá Cóónnééctiióón AAnáályséér.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.proxy.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.firewall.title": {
+      "format": "plain",
+      "text": "⟦Séécuuriity Systééms Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.firewall.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuriity Systééms/théé Fiirééwááll⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.firewall.body": {
+      "format": "plain",
+      "text": "⟦Théé priimááry puurpóóséé óóf théé fiirééwááll iis tóó préévéént uunááuuthóóriisééd uusáágéé óóf fiiléés óón théé táárgéét systéém.  AA góóóód Fiirééwááll wiill stóóp yóóuu fróóm cóópyiing, dééléétiing óór dóównlóóáádiing áány fiiléés iin ééxiistééncéé óón théé táárgéét cóómpuutéér.\n\nFiirééwáálls ááréé cóómmóón óón Fiiléé Séérvéérs óór áány systéém whééréé théé cóóntéénts óóf théé fiiléés ááréé séénsiitiivéé óór vááluuáábléé. Thééy cáán béé bypáássééd siimply by diisáábliing théém óón théé táárgéét cóómpuutéér (whiich wiill typiicáálly rééquuiiréé áádmiin ááccééss) óór by ruunniing áá Fiirééwááll_Diisáábléé tóóóól.  Bóóth óóf thééséé mééthóóds wiill cááuuséé yóóuu tóó géét nóótiicééd.  Yóóuu cáán áálsóó bypááss théém siilééntly wiith móóréé áádvááncééd sóóftwááréé tóóóóls áánd áá Cóónnééctiióón AAnáályséér.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.firewall.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.title": {
+      "format": "plain",
+      "text": "⟦UUpliink Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.introduction.label": {
+      "format": "plain",
+      "text": "⟦IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.introduction.tooltip": {
+      "format": "plain",
+      "text": "⟦Wháát thiis sééctiióón iis áábóóuut⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.tools.label": {
+      "format": "plain",
+      "text": "⟦Báásiic tóóóóls⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.tools.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón théé fiirst sóóftwááréé tóóóóls tóó buuy⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.connection.label": {
+      "format": "plain",
+      "text": "⟦théé Cóónnééctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.connection.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón óópééniing áá cóónnééctiióón tóó áá táárgéét⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.passwords.label": {
+      "format": "plain",
+      "text": "⟦Páásswóórd Brééáákiing⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.passwords.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón brééáákiing théé óópééniing páásswóórd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.files.label": {
+      "format": "plain",
+      "text": "⟦Stééááliing⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.files.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón stééááliing théé fiiléés yóóuu nééééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.tracks.label": {
+      "format": "plain",
+      "text": "⟦Hiidéé⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.tracks.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón cóóvéériing yóóuur tráácks⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.missions.label": {
+      "format": "plain",
+      "text": "⟦Miissiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.getting-started.missions.tooltip": {
+      "format": "plain",
+      "text": "⟦IInfóórmáátiióón óón gééttiing nééw miissiióón cóóntráácts⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.root.label": {
+      "format": "plain",
+      "text": "⟦Héélp Méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.option.root.tooltip": {
+      "format": "plain",
+      "text": "⟦Réétuurn tóó théé héélp méénuu⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.introduction.title": {
+      "format": "plain",
+      "text": "⟦Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.introduction.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gééttiing Stáártééd/IIntróóduuctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.introduction.body": {
+      "format": "plain",
+      "text": "⟦Thiis sééctiióón óóf théé héélp dóócuuméénts iis déésiignééd tóó héélp nééw UUpliink AAgéénts wiith thééiir fiirst fééw hóóuurs óónliinéé.\n\nWéé wiill stáárt wiith théé UUpliink Téést Miissiióón.  Yóóuu wiill nóótiicéé thiis miissiióón háás áálrééáády béééén giivéén tóó yóóuu (iit iis giivéén tóó ááll nééw áágéénts) áánd yóóuu cáán rééáád théé déétááiils by cliickiing óón iits iicóón áát théé bóóttóóm riight óóf théé scréééén.  Thiis miissiióón iis théé péérfééct óóppóórtuuniity tóó téést yóóuurséélf áágááiinst rééáál cóómpuutéér dééféénséés, wiithóóuut riiskiing jááiil tiiméé.\n\nWéé wiill góó óóvéér théé báásiic ééquuiipméént néééédééd, hóów tóó dóó théé miissiióón, áánd hóów tóó ááquuiiréé móóréé miissiióóns ááftéérwáárds.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.introduction.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tools.title": {
+      "format": "plain",
+      "text": "⟦Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tools.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gééttiing Stáártééd/Báásiic Tóóóóls⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tools.body": {
+      "format": "plain",
+      "text": "⟦Théé báásiic tóóóóls tháát yóóuu wiill rééquuiiréé fóór théé UUpliink Téést miissiióón wiill áálsóó béé rééquuiirééd fóór áálmóóst éévééry óóthéér typéé óóf miissiióón, sóó yóóuu wiill nóót béé wáástiing yóóuur móónééy whéén yóóuu buuy thééséé.  Wéé réécóómméénd yóóuu puurchááséé thééséé tóóóóls iimméédiiáátéély áás thééy wiill béé ééssééntiiáál.\n\nPáásswóórd Brééáákéér (V1.0) - Yóóuu wiill nééééd thiis tóó brééáák thróóuugh páásswóórd próótééctiióón scrééééns.\nLóóg Dééléétéér (V1.0) - Fóór réémóóviing tráácéés óóf yóóuur ááctiióóns.\nTráácéé Trááckéér (V2.0) - Wiill áállóów yóóuu tóó móóniitóór yóóuur cóómmuuniicáátiióón liinéés, sóó yóóuu wiill knóów whéén yóóuu ááréé áábóóuut tóó béé tráácééd.  Wéé réécóómméénd véérsiióón 2.0 fóór béégiinnéérs áás iit wiill shóów yóóuu théé péércééntáágéé óóf yóóuur cóónnééctiióón tháát háás béééén tráácééd.\n\nYóóuu cáán puurchááséé ááll óóf thééséé iitééms wiith yóóuur stáártiing lóóáán, fróóm théé 'Sóóftwááréé Sááléés' sééctiióón óóf thiis siitéé.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tools.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.connection.title": {
+      "format": "plain",
+      "text": "⟦Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.connection.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gééttiing Stáártééd/Théé Cóónnééctiióón⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.connection.body": {
+      "format": "plain",
+      "text": "⟦Théé UUpliink Téést Miissiióón rééquuiiréés yóóuu tóó cóónnééct tóó théé UUpliink Téést Mááchiinéé áánd stééáál áá fiiléé.  Yóóuu shóóuuld nóót cóónnééct diirééctly tóó iit - thééy wóóuuld béé áábléé tóó tráácéé yóóuu vééry quuiickly.  IInstééáád, yóóuu shóóuuld bóóuuncéé óóuur cááll ááróóuund théé wóórld.\nOOpéén théé Cóómmuuniicáátiióóns mááp by cliickiing óón théé wóórld mááp, tóóp riight.  Cliick óón áá fééw óóthéér nóódéés tóó bóóuuncéé thróóuugh théém.  Bóóuuncéé thróóuugh áát lééáást 3 óóthéér nóódéés bééfóóréé théé UUpliink Téést Mááchiinéé.  Cliick óón théé cóónnééct buuttóón tóó cóónnééct tóó théé táárgéét cóómpuutéér.\n\nNóów wóóuuld béé áá góóóód tiiméé tóó stáárt uup yóóuur TráácééTrááckéér  (cliick théé sóóftwááréé méénuu bóóttóóm lééft).  Thiis tóóóól wiill tééll yóóuu iif yóóuu ááréé bééiing tráácééd.  OOncéé yóóuu stáárt hááckiing, yóóuu'll háávéé áá cóóuupléé óóf miinuutéés bééfóóréé thééy tráácéé yóóuu áánd cuut yóóuu óóff.  IIn théé rééáál wóórld, thiis wóóuuld géét yóóuu iin tróóuubléé.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.connection.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.passwords.title": {
+      "format": "plain",
+      "text": "⟦Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.passwords.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gééttiing Stáártééd/Páásswóórd brééáákiing⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.passwords.body": {
+      "format": "plain",
+      "text": "⟦OOncéé cóónnééctééd tóó théé UUpliink Téést Mááchiinéé, yóóuu wiill séééé théé mááiin lóóg iin scréééén.  Siincéé yóóuu dóó nóót háávéé séécuuriity clééáárééncéé tóó uuséé thiis mááchiinéé, yóóuu wiill nééééd tóó hááck thróóuugh thiis scréééén.  Páásswóórds cáán béé bróókéén iin óónéé óóf twóó wááys - ééiithéér uusiing áá diictiióónááry hááckéér (whiich triiéés éévééry ééngliish wóórd fróóm áá láárgéé diictiióónááry) óór áá páásswóórd crááckéér, whiich táákéés lóóngéér buut cáán brééáák nóón-ééngliish-wóórd páásswóórds.  \n\nRuun yóóuur Páásswóórd Brééáákéér áánd táárgéét théé páásswóórd bóóx.  IIt wiill táákéé ááróóuund 10 séécóónds tóó brééáák thiis páásswóórd (séécuuriity iis lóów) áánd thééy wiill béégiin trááciing yóóuu iimméédiiáátéély.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.passwords.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.files.title": {
+      "format": "plain",
+      "text": "⟦Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.files.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gééttiing Stáártééd/Stééááliing théé fiiléé⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.files.body": {
+      "format": "plain",
+      "text": "⟦OOncéé yóóuu ááréé iin théé systéém, yóóuu shóóuuld háávéé nóó tróóuubléé ááccééssiing théé fiiléé séérvéér áánd dóównlóóáádiing théé fiiléé yóóuu nééééd.  (UUséé théé fiiléé cóópiiéér áánd dóównlóóáád théé fiiléé 'uupliink téést dáátáá' iintóó yóóuur méémóóry báánks.)  IIn máány cááséés thiis miight nóót béé sóó ééáásy - yóóuu mááy fiind tháát Fiirééwááll óór Próóxy systééms ááréé ruunniing, whiich wiill préévéént yóóuu fróóm juust cóópyiing fiiléés ééáásiily.  Yóóuu wiill lééáárn tóó bypááss thééséé iin tiiméé.\n\nOOncéé yóóuu'véé góót théé fiiléé, diiscóónnééct fróóm théé systéém áás sóóóón áás póóssiibléé.\nYóóuu cáán nóów séénd iit tóó théé éémplóóyéér (by cliickiing óón 'rééply' iin théé miissiióón scréééén) áánd réécééiivéé yóóuur pááyméént, whiich iin thiis cááséé wiill béé zééróó (iit wáás óónly áá téést ááftéér ááll).⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.files.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tracks.title": {
+      "format": "plain",
+      "text": "⟦Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tracks.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gééttiing Stáártééd/Cóóvéériing yóóuur tráácks⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tracks.body": {
+      "format": "plain",
+      "text": "⟦Théé fiináál stéép iin áány hááck iis tóó cóóvéér yóóuur tráácks.  AAccééss théé lóóg báánks áánd ruun yóóuur lóóg dééléétéér.  Rééméémbéér tóó kéééép áán ééyéé óón théé tráácéé trááckéér.  Lóócáátéé théé lóógs tháát yóóuu háávéé crééáátééd fróóm yóóuur ááctiióóns (ééspééciiáálly théé óónéés tháát déétááiil whééréé yóóuur cóónnééctiióón cááméé fróóm) áánd táárgéét yóóuur lóóg dééléétéér óón théém.  Théé lóógs wiill béé dééléétééd buut wiill lééáávéé áá clééáár máárkéér bééhiind.  Móóréé áádvááncééd véérsiióóns óóf théé lóóg dééléétéér cáán cóóvéér yóóuur tráácks bééttéér, buut thiis wiill béé suuffiiciiéént fóór nóów.\n\nIIn théé rééáál wóórld óóf hááckiing, yóóuu wóóuuld próóbáábly nóót dééléétéé théé lóógs óón théé táárgéét mááchiinéé - yóóuu wóóuuld nóót háávéé tiiméé.  IInstééáád, yóóuu wóóuuld bóóuuncéé yóóuur cóónnééctiióón thróóuugh áá systéém óón whiich yóóuu háávéé áádmiin ááccééss.  AAftéér théé hááck, yóóuu wóóuuld cóónnééct tóó tháát systéém áánd réémóóvéé thóóséé lóógs iin sááfééty - brééáákiing théé chááiin óóf lóógs béétwéééén yóóuurséélf áánd théé táárgéét.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.tracks.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.missions.title": {
+      "format": "plain",
+      "text": "⟦Gééttiing Stáártééd⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.missions.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Gééttiing Stáártééd/Fuutuuréé miissiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.missions.body": {
+      "format": "plain",
+      "text": "⟦Théé UUpliink téést miissiióón iis théé ééáásiiéést miissiióón yóóuu wiill éévéér ááttéémpt.  OOncéé yóóuu féééél góóóód éénóóuugh, cóónnééct tóó théé UUpliink IIntéérnáál Séérviicéés Mááchiinéé áánd góó tóó théé Miissiióóns sééctiióón.  Yóóuu wiill séééé sóóméé miissiióóns tháát ááréé áálrééáády áávááiiláábléé.  Yóóuu mááy béé áábléé tóó ááuutóó-ááccéépt sóóméé óóf théém, áánd yóóuu wiill nééééd tóó cóóntááct théé éémplóóyéér tóó ááccéépt óóthéérs.  AAs yóóuur ráátiing iincrééááséés, móóréé áánd móóréé miissiióóns wiill ááppééáár hééréé.  Yóóuu wiill fiind tháát yóóuu wiill nééééd tóó uupgráádéé yóóuur háárdwááréé áánd sóóftwááréé bééfóóréé théé móóréé cóómplééx miissiióóns cáán béé ááttéémptééd.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.getting-started.missions.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-tips.title": {
+      "format": "plain",
+      "text": "⟦Séécuuréé cóónnééctiióóns⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-tips.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuréé Cóónnééctiióóns/AActiivéé Tiips⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-tips.body": {
+      "format": "plain",
+      "text": "⟦Thééréé ááréé séévééráál iimpóórtáánt póóiints tóó kéééép iin miind whéén sééttiing uup cóónnééctiióóns. IIf dóónéé cóórrééctly, yóóuu cáán giivéé yóóuurséélf théé ééxtráá fééw séécóónds nééééd tóó géét théé jóób dóónéé wiithóóuut bééiing cááuught.\n\nFiirstly, bóóuunciing thróóuugh áá ráándóóm cóómpuutéér wiill nóót wóórk áágááiinst áány rééáásóónáábly séécuuréé systéém. Thééy wiill béé áábléé tóó tráácéé thróóuugh tháát liink iin séécóónds.\nIIf yóóuu bóóuuncéé thróóuugh áá systéém tháát yóóuu háávéé áálrééáády cóómpróómiisééd, áánd háávéé áán ááccééss ááccóóuunt áávááiiláábléé, théé tráácéé wiill táákéé muuch lóóngéér.\nIIf yóóuu bóóuuncéé thróóuugh áá systéém óón whiich yóóuu háávéé AAdmiin ááccééss, théé tráácéé wiill táákéé lóóngéér stiill.\nIIn géénééráál, théé hiighéér séécuuriity théé systéém yóóuu bóóuuncéé thróóuugh, théé lóóngéér iit wiill táákéé tóó tráácéé thróóuugh tháát liink.\n\nIIt iis wóórth kéééépiing iin miind tháát yóóuu cáán lóóséé yóóuur uuséérnááméé áánd páásswóórd lóógiin óón áá systéém iif yóóuu róóuutéé thróóuugh iit tóóóó máány tiiméés.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.connections.active-tips.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.monitor.title": {
+      "format": "plain",
+      "text": "⟦Séécuuriity Systééms Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.monitor.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuriity Systééms/théé Móóniitóór⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.monitor.body": {
+      "format": "plain",
+      "text": "⟦Móóniitóór systééms ááréé déésiignééd tóó déétééct uunááuuthóóriisééd ááctiiviity. Thééy ááréé uusuuáálly triiggéérééd whéén áá uuséér ááttéémpts tóó hááck áá páásswóórd, óór máákéés uuséé óóf théé AAdmiin ááccóóuunt, óór stáárts dééléétiing fiiléés. OOncéé thééy háávéé déétééctééd iilléégáál ááctiiviity thééy wiill sóóuund théé ááláárm áánd stáárt áán AActiivéé Tráácéé óón yóóuur cóónnééctiióón. Thééy wiill áálsóó fláág yóóuur lóógs áás suuspiiciióóuus.\n\nMóóniitóór systééms wiill áálsóó péériióódiicáálly chééck théé óóthéér séécuuriity systééms ruunniing lóócáálly, tóó séééé iif thééy háávéé béééén diisááblééd.\n\nYóóuu cáán bypááss áá móóniitóór systéém wiith áá cóónnééctiióón AAnáályséér HUUD uupgráádéé áánd áá Móóniitóór Bypááss.  Thiis wiill áállóów yóóuu tóó hááck wiithóóuut bééiing nóótiicééd.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.monitor.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.voice.title": {
+      "format": "plain",
+      "text": "⟦Séécuuriity Systééms Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.voice.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuriity Systééms/Vóóiicéé Priint IID⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.voice.body": {
+      "format": "plain",
+      "text": "⟦Máány systééms tháát rééquuiiréé áá spééciifiic péérsóón tóó lóóg iin uuséé Vóóiicéé Priint tééchnóólóógy.  Théé uuséérs vóóiicéé iis fiirst sáámplééd áánd áánáálysééd by théé cóómpáány, théén diigiitiisééd áánd ééncryptééd óóntóó thééiir systéém.  Whéén tháát péérsóón lóógs iin, héé réépróóduucéés áá céértááiin phrááséé óór séét óóf wóórds.  Thééséé ááréé théén áánáálysééd áánd cóómpáárééd.\n\nRéécéént áádvááncéés iin thiis áárééáá háávéé máádéé iit vééry diiffiicuult tóó crááck.  Fóór máány yééáárs Diigiitáál AAppróóxiimáátiióón sóóftwááréé wáás cáápáábléé óóf dééfééáátiing thééséé systééms, buut thiis iis nóó lóóngéér théé cááséé.  IIn móóst móódéérn systééms, théé óónly rééáál wááy iis tóó óóbtááiin áá sáámpléé óóf théé uuséérs vóóiicéé diirééctly.  AAgéénts cáán théén uuséé Vóóiicéé AAnáálysiis sóóftwááréé tóó réépróóduucéé théé phrááséé diigiitáálly fróóm tháát sáámpléé.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.voice.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.elliptic-curve.title": {
+      "format": "plain",
+      "text": "⟦Séécuuriity Systééms Héélp⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.elliptic-curve.subtitle": {
+      "format": "plain",
+      "text": "⟦Héélp/Séécuuriity Systééms/EElliiptiic Cuurvéé Séécuuriity⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.elliptic-curve.body": {
+      "format": "plain",
+      "text": "⟦Fáácééd wiith théé gróówiing thrééáát óóf hááckéérs, máány cóómpáániiéés háávéé bééguun uusiing EElliiptiic Cuurvéé Cryptóógrááphy.  AA uuséér óón áá systéém muust iinpuut áá láárgéé blóóck óóf dáátáá iin sééquuééncéé, synchróóniisééd wiith théé systéém.  Thiis cáánnóót béé dóónéé by háánd - théé tiimiings muust béé péérfééct. EElliiptiic Cuurvéé Cryptóógrááphy iis póópuuláár duuéé tóó théé láárgéé áámóóuunt óóf CPUU póówéér néééédééd tóó fóórcéé crááck iit.\n\nHóówéévéér, áás wiith ááll cryptóógrááphy, éévéén thiis systéém cáán béé bróókéén giivéén éénóóuugh tiiméé áánd CPUU cycléés.  AAgéénts cáán uuséé théé Déécyphéér sóóftwááréé tóóóól tóó fóórcéé crááck óónéé óóf thééséé systééms, buut áá fáást CPUU riig wiill béé rééquuiirééd.⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.security.elliptic-curve.return": {
+      "format": "plain",
+      "text": "⟦Réétuurn⟧",
+      "context": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.mail.label": {
+      "format": "plain",
+      "text": "⟦Mááiil thiis tóó méé⟧",
+      "context": "MessageScreenInterface::Create 0x080a5400; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.mail.tooltip": {
+      "format": "plain",
+      "text": "⟦Cliick tóó séénd thiis iinfóórmáátiióón tóó yóóuurséélf iin áán éémááiil⟧",
+      "context": "MessageScreenInterface::Create 0x080a5400; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.mail.unavailable.title": {
+      "format": "plain",
+      "text": "⟦UUnáávááiiláábléé⟧",
+      "context": "Authored unsupported Help receipt feedback; Internal Services Help presentation, not a game or protocol identity."
+    },
+    "remote.help.mail.unavailable.body": {
+      "format": "plain",
+      "text": "⟦Mááiiliing Héélp iis nóót iimpléémééntééd.⟧",
+      "context": "Authored unsupported Help receipt feedback; Internal Services Help presentation, not a game or protocol identity."
     }
   }
 }

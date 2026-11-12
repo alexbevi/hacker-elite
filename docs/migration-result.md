@@ -837,3 +837,13 @@ attachment Send, followed by the independent deferred mission result. Save/resto
 retains the committed record and starts a fresh Tutorial. This closes T9c/T11
 locally without changing v117, fifteen providers or body 7. T12/T13, T5b's missing
 row/physical/listening report, L3/L4/M14 and both full plans remain open.
+
+T12a2b adds [the C++ Help tree](evidence/internal-services-help.md#t12a2b-c-navigation-and-catalogs)
+using the existing selected ReadHelp permission. All five menus and 24 documents
+now have native input/timing, catalog text and checked localized preparation.
+No Lua UX host, provider, runtime or saved field is added; the current v118/body-8
+selection retains sixteen providers. Local synthetic/sanitizer and installed
+retail-layout checks pass. Six mail controls explicitly report unsupported until
+T12a2c; the Help parent, gateway catalogue, chapter three/T13, T5b and L3/L4/M14
+remain open. This does not close either full plan or establish other-platform,
+hosted, physical/listening or native raster/audio acceptance.

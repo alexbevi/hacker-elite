@@ -8281,4 +8281,17 @@ route. MailMeClick creates a server-authored PLAYER message from the complete
 document, with no navigation/reveal/draft effect. Help/ is the exact tutorial
 root predicate. C++ owns the future view and receipt mechanism; selected existing
 permission/delivery policy and catalog/reference authority remain explicit.
-No Help runtime, Lua API, catalog or save change is implemented by this recovery.
+The recovery itself introduces no runtime change. T12a2b now maps this graph to
+`HelpPage` and the `org.hackerelite.base:remote.help.` catalogs. Desktop owns
+checked entry/return; each frame owns controls, native menu motion, document
+reveal and prepared text. Native English uses the recovered rectangles. Localized
+pages measure bounded body/footer layout before replacing the prior page.
+Document Return works during reveal and requires positive game speed; menu Return
+and all Help Escape keys remain inert. Current principal/route/access and frame
+generation checks reject stale actions. Existing selected ReadHelp remains the
+game-rule boundary; no Lua UX behavior is added.
+
+Six Mail this to me controls explicitly report unsupported until T12a2c's checked
+receipts land. Current tutorial snapshots report Help as Other; chapter-three's
+exact Help/ root observation is still future work. Navigation/catalog changes
+preserve base/runtime v118, sixteen providers and body 8.

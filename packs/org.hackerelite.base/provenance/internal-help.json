@@ -1,0 +1,1936 @@
+{
+  "base_version": "0.118.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v118",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0; shared MessageScreenInterface 0x080a5400 and MenuScreenInterface 0x080a4830. Native text copyright Introversion Software.",
+  "owner": "src/app/help_page.cpp",
+  "evidence": "docs/evidence/internal-services-help.md",
+  "catalogs": {
+    "remote.help.root.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e9413f86c25a1932f9ac27e4f0433293c87cb24e47668ce37c10600fc21d5290",
+      "native_matches": [
+        {
+          "file_offset": "0x0014c278",
+          "virtual_address": "0x08194278"
+        },
+        {
+          "file_offset": "0x0014fb48",
+          "virtual_address": "0x08197b48"
+        },
+        {
+          "file_offset": "0x001615a1",
+          "virtual_address": "0x081a95a1"
+        },
+        {
+          "file_offset": "0x00165065",
+          "virtual_address": "0x081ad065"
+        },
+        {
+          "file_offset": "0x00165f31",
+          "virtual_address": "0x081adf31"
+        },
+        {
+          "file_offset": "0x001eec4e",
+          "virtual_address": "0x0000fcbe"
+        },
+        {
+          "file_offset": "0x001fd4a2",
+          "virtual_address": "0x0001e512"
+        },
+        {
+          "file_offset": "0x0020ad45",
+          "virtual_address": "0x0002bdb5"
+        }
+      ]
+    },
+    "remote.help.root.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "52f5afb16970edc00b3583660036d4c70bf297d1ae4a4169c4028112b410a5b4",
+      "native_matches": [
+        {
+          "file_offset": "0x0015cb6c",
+          "virtual_address": "0x081a4b6c"
+        }
+      ]
+    },
+    "remote.help.root.option.getting-started.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1",
+      "native_matches": [
+        {
+          "file_offset": "0x00183170",
+          "virtual_address": "0x081cb170"
+        }
+      ]
+    },
+    "remote.help.root.option.getting-started.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6527e16a1ed30f16d2d11dda445109514d5ed099c7c8fc351a8438a844f0fd9f",
+      "native_matches": [
+        {
+          "file_offset": "0x00185acc",
+          "virtual_address": "0x081cdacc"
+        }
+      ]
+    },
+    "remote.help.root.option.connections.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e290f40f2c6651daf841890be48215e4a1e6f478dea0f6a92ffad2da336d904b",
+      "native_matches": [
+        {
+          "file_offset": "0x00182fc2",
+          "virtual_address": "0x081cafc2"
+        }
+      ]
+    },
+    "remote.help.root.option.connections.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "0c855ce5bb7811f94606911557c49b5f1363a062e803257b807bc082f27b1b69",
+      "native_matches": [
+        {
+          "file_offset": "0x00185b00",
+          "virtual_address": "0x081cdb00"
+        }
+      ]
+    },
+    "remote.help.root.option.gateways.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "7f2873ca77f974b163a094315c74bac6f24c3147a9b019d6ecfd237344b5c905",
+      "native_matches": [
+        {
+          "file_offset": "0x00183067",
+          "virtual_address": "0x081cb067"
+        }
+      ]
+    },
+    "remote.help.root.option.gateways.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "8380bbadf5ea156d99de77bb23a584293e28fe47c8809e8df1f1d4076414accc",
+      "native_matches": [
+        {
+          "file_offset": "0x00185b38",
+          "virtual_address": "0x081cdb38"
+        }
+      ]
+    },
+    "remote.help.root.option.security.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "64e50202dabad89cbba2b74f7f0b9b05a923ed3f2dc6505df464e3d1726b08b7",
+      "native_matches": [
+        {
+          "file_offset": "0x001830f3",
+          "virtual_address": "0x081cb0f3"
+        }
+      ]
+    },
+    "remote.help.root.option.security.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "77932db633fc8f48bed20826c8e9e00d52d0cc0cc077b969100cb249ad2461f4",
+      "native_matches": [
+        {
+          "file_offset": "0x00185b64",
+          "virtual_address": "0x081cdb64"
+        }
+      ]
+    },
+    "remote.help.root.option.main-menu.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "35f9896e9461c34ecced23977e78fc90b58447df64c5d30eeb4dadfd4bf44805",
+      "native_matches": [
+        {
+          "file_offset": "0x0015cb84",
+          "virtual_address": "0x081a4b84"
+        },
+        {
+          "file_offset": "0x00160b3c",
+          "virtual_address": "0x081a8b3c"
+        },
+        {
+          "file_offset": "0x00163a10",
+          "virtual_address": "0x081aba10"
+        },
+        {
+          "file_offset": "0x00182958",
+          "virtual_address": "0x081ca958"
+        },
+        {
+          "file_offset": "0x00182e41",
+          "virtual_address": "0x081cae41"
+        },
+        {
+          "file_offset": "0x00182f49",
+          "virtual_address": "0x081caf49"
+        },
+        {
+          "file_offset": "0x00183206",
+          "virtual_address": "0x081cb206"
+        }
+      ]
+    },
+    "remote.help.root.option.main-menu.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "b05fc009c8f91869f53f6e04d478b432df666112799b352c9048b31d2c9497de",
+      "native_matches": [
+        {
+          "file_offset": "0x00182f9d",
+          "virtual_address": "0x081caf9d"
+        }
+      ]
+    },
+    "remote.help.connections.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "95a5afd258679fc458339c47ac9ca27dad535eae67b5689e65c5fd794677affc",
+      "native_matches": [
+        {
+          "file_offset": "0x00182fb1",
+          "virtual_address": "0x081cafb1"
+        }
+      ]
+    },
+    "remote.help.connections.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ebad79c42567f6ea4683f4266075b8c68efff90ebe6b9161eb63d5ee6d5212a6",
+      "native_matches": [
+        {
+          "file_offset": "0x00182fbd",
+          "virtual_address": "0x081cafbd"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.introduction.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "b605350bc00209520b7cd8f546322663356ba630708f71bbf30aead6b3dd608e",
+      "native_matches": [
+        {
+          "file_offset": "0x00182a3b",
+          "virtual_address": "0x081caa3b"
+        },
+        {
+          "file_offset": "0x00185ce4",
+          "virtual_address": "0x081cdce4"
+        },
+        {
+          "file_offset": "0x00186db3",
+          "virtual_address": "0x081cedb3"
+        },
+        {
+          "file_offset": "0x00187b5a",
+          "virtual_address": "0x081cfb5a"
+        },
+        {
+          "file_offset": "0x001884cd",
+          "virtual_address": "0x081d04cd"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.introduction.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "b605350bc00209520b7cd8f546322663356ba630708f71bbf30aead6b3dd608e",
+      "native_matches": [
+        {
+          "file_offset": "0x00182a3b",
+          "virtual_address": "0x081caa3b"
+        },
+        {
+          "file_offset": "0x00185ce4",
+          "virtual_address": "0x081cdce4"
+        },
+        {
+          "file_offset": "0x00186db3",
+          "virtual_address": "0x081cedb3"
+        },
+        {
+          "file_offset": "0x00187b5a",
+          "virtual_address": "0x081cfb5a"
+        },
+        {
+          "file_offset": "0x001884cd",
+          "virtual_address": "0x081d04cd"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.bouncing.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "34636b0649a5a8f412feb89d8ebe5f5d48d6963ccd0bd1e732b0ca67cb45779f",
+      "native_matches": [
+        {
+          "file_offset": "0x00182fd5",
+          "virtual_address": "0x081cafd5"
+        },
+        {
+          "file_offset": "0x00185eb4",
+          "virtual_address": "0x081cdeb4"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.bouncing.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "7d91849071905395847cf079bd9690e3ec7f9b47ad2982842e35537604a44429",
+      "native_matches": [
+        {
+          "file_offset": "0x00185b90",
+          "virtual_address": "0x081cdb90"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.active-traces.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "a2b119121b12e97461733462ef0bbe7f0d1aee05b01055bf1d681173fdb33603",
+      "native_matches": [
+        {
+          "file_offset": "0x00182fe3",
+          "virtual_address": "0x081cafe3"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.active-traces.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "8a301c5baa5e249daa735b1926f4485a3745eb2dd04996e1aea9973132fa2a93",
+      "native_matches": [
+        {
+          "file_offset": "0x00185bc4",
+          "virtual_address": "0x081cdbc4"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.passive-traces.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "4ea2954d7fcbc7b37c05a51a4864ddd6c18e76059e01cc97caf1bd0bb5bf73dc",
+      "native_matches": [
+        {
+          "file_offset": "0x00182ff1",
+          "virtual_address": "0x081caff1"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.passive-traces.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "b717a73816d885da3e4a5cd47a82f4ab186a90bb912724603021ca646bce333c",
+      "native_matches": [
+        {
+          "file_offset": "0x00185c00",
+          "virtual_address": "0x081cdc00"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.trace-tracking.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "0fc6b675e9484508143ff540e02352c90d1cade40ca715716f22d7eff662e4ef",
+      "native_matches": [
+        {
+          "file_offset": "0x00183000",
+          "virtual_address": "0x081cb000"
+        },
+        {
+          "file_offset": "0x00186740",
+          "virtual_address": "0x081ce740"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.trace-tracking.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "38f3fb32eca2e1e6ad5f418e139e507bfe2fa0358ef7b6334bd3d80a43f9c61d",
+      "native_matches": [
+        {
+          "file_offset": "0x00185c40",
+          "virtual_address": "0x081cdc40"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.active-tips.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "311d9d8198c5374ba46e18d28fd367e6c4e72b3633d1df3f3f0dc701522f457f",
+      "native_matches": [
+        {
+          "file_offset": "0x0018300f",
+          "virtual_address": "0x081cb00f"
+        },
+        {
+          "file_offset": "0x0018984c",
+          "virtual_address": "0x081d184c"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.active-tips.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "f369e88659c35a745e5ffbda54baffddccecc76fec5c08e3a7e8f74804ddc531",
+      "native_matches": [
+        {
+          "file_offset": "0x00185c74",
+          "virtual_address": "0x081cdc74"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.passive-tips.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "095ac0f55b8ca8de059cd3aa0fd137854404855d1bc68327d70f63a0b099998d",
+      "native_matches": [
+        {
+          "file_offset": "0x0018301b",
+          "virtual_address": "0x081cb01b"
+        },
+        {
+          "file_offset": "0x001869c8",
+          "virtual_address": "0x081ce9c8"
+        }
+      ]
+    },
+    "remote.help.connections.option.connections.passive-tips.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "80279ae3f9c9fb27ed974932b1aa09af89444a92fd1eb347f06cb4a1d05ab2fa",
+      "native_matches": [
+        {
+          "file_offset": "0x00185ca0",
+          "virtual_address": "0x081cdca0"
+        }
+      ]
+    },
+    "remote.help.connections.option.root.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "14227731f09a17992ca5ebad37a69717ec720af528c74fefa2d3af2378f7b439",
+      "native_matches": [
+        {
+          "file_offset": "0x001830d2",
+          "virtual_address": "0x081cb0d2"
+        }
+      ]
+    },
+    "remote.help.connections.option.root.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "78f5829e7c3ece7ad93f92271616edcad14ff7c4151511988315db7e33d5f5f5",
+      "native_matches": [
+        {
+          "file_offset": "0x00183028",
+          "virtual_address": "0x081cb028"
+        }
+      ]
+    },
+    "remote.help.connections.introduction.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ef52eabde10bc0df1150ee38913cc8be7ff435ba89a303a2f5b1015d72852bbd",
+      "native_matches": [
+        {
+          "file_offset": "0x0018303c",
+          "virtual_address": "0x081cb03c"
+        }
+      ]
+    },
+    "remote.help.connections.introduction.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "94fbed2d8ac052bc9b4b710d5fcde89ebb0182adb094f9e0f1011414f0bf524a",
+      "native_matches": [
+        {
+          "file_offset": "0x00185ccc",
+          "virtual_address": "0x081cdccc"
+        }
+      ]
+    },
+    "remote.help.connections.introduction.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e3e8aee51735e2c10405a6ae29e5dfe041774043197e38bebed4995176b6e370",
+      "native_matches": [
+        {
+          "file_offset": "0x00185cf4",
+          "virtual_address": "0x081cdcf4"
+        }
+      ]
+    },
+    "remote.help.connections.introduction.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.connections.bouncing.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ef52eabde10bc0df1150ee38913cc8be7ff435ba89a303a2f5b1015d72852bbd",
+      "native_matches": [
+        {
+          "file_offset": "0x0018303c",
+          "virtual_address": "0x081cb03c"
+        }
+      ]
+    },
+    "remote.help.connections.bouncing.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "23cbe11011cc8dabdfcb4579b9e2092a0481cb89b243644025ebf536eb519949",
+      "native_matches": [
+        {
+          "file_offset": "0x00185e9c",
+          "virtual_address": "0x081cde9c"
+        }
+      ]
+    },
+    "remote.help.connections.bouncing.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "4868d8e787fe6745487e990e29c52a5bb7a10fef114e45f118ecef19691dfa89",
+      "native_matches": [
+        {
+          "file_offset": "0x00185ec4",
+          "virtual_address": "0x081cdec4"
+        }
+      ]
+    },
+    "remote.help.connections.bouncing.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.connections.active-traces.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ef52eabde10bc0df1150ee38913cc8be7ff435ba89a303a2f5b1015d72852bbd",
+      "native_matches": [
+        {
+          "file_offset": "0x0018303c",
+          "virtual_address": "0x081cb03c"
+        }
+      ]
+    },
+    "remote.help.connections.active-traces.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "3790f130e1b4e71d2dc42ee077358c4af6578cc2571f73825532b57aa2325650",
+      "native_matches": [
+        {
+          "file_offset": "0x00186134",
+          "virtual_address": "0x081ce134"
+        }
+      ]
+    },
+    "remote.help.connections.active-traces.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e56ed0ca5484536adbfccb65b7a8f7afcd382c24673be523dafaa768056308a8",
+      "native_matches": [
+        {
+          "file_offset": "0x0018615c",
+          "virtual_address": "0x081ce15c"
+        }
+      ]
+    },
+    "remote.help.connections.active-traces.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.connections.passive-traces.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ef52eabde10bc0df1150ee38913cc8be7ff435ba89a303a2f5b1015d72852bbd",
+      "native_matches": [
+        {
+          "file_offset": "0x0018303c",
+          "virtual_address": "0x081cb03c"
+        }
+      ]
+    },
+    "remote.help.connections.passive-traces.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "200547c6c52eff007c1122edfcd170436ccfb6a35972e36824dd70aa13b4b8c1",
+      "native_matches": [
+        {
+          "file_offset": "0x00186434",
+          "virtual_address": "0x081ce434"
+        }
+      ]
+    },
+    "remote.help.connections.passive-traces.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "1045a6fcbd860d4ac5a84df5a058b8c8e2ad6085ac1226e356a12749b3c5434c",
+      "native_matches": [
+        {
+          "file_offset": "0x0018645c",
+          "virtual_address": "0x081ce45c"
+        }
+      ]
+    },
+    "remote.help.connections.passive-traces.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.connections.trace-tracking.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ef52eabde10bc0df1150ee38913cc8be7ff435ba89a303a2f5b1015d72852bbd",
+      "native_matches": [
+        {
+          "file_offset": "0x0018303c",
+          "virtual_address": "0x081cb03c"
+        }
+      ]
+    },
+    "remote.help.connections.trace-tracking.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "f92048e3e0a3f5bb6e90c5691b8af4a5b6ae25c91d478152896743b20b070b0c",
+      "native_matches": [
+        {
+          "file_offset": "0x00186728",
+          "virtual_address": "0x081ce728"
+        }
+      ]
+    },
+    "remote.help.connections.trace-tracking.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "96910a1eecbcffbf63293ae2b20c12c4e6ce6b89924cdf385cca5481e3846e23",
+      "native_matches": [
+        {
+          "file_offset": "0x00186750",
+          "virtual_address": "0x081ce750"
+        }
+      ]
+    },
+    "remote.help.connections.trace-tracking.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.connections.passive-tips.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ef52eabde10bc0df1150ee38913cc8be7ff435ba89a303a2f5b1015d72852bbd",
+      "native_matches": [
+        {
+          "file_offset": "0x0018303c",
+          "virtual_address": "0x081cb03c"
+        }
+      ]
+    },
+    "remote.help.connections.passive-tips.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d44951dd3365d632254e3a4550ae52525c7112aaabf9e97c411f9d7632a17109",
+      "native_matches": [
+        {
+          "file_offset": "0x001869b0",
+          "virtual_address": "0x081ce9b0"
+        }
+      ]
+    },
+    "remote.help.connections.passive-tips.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "26931f83f56ea0eb93590e66f7887f8311fabf223c46b269347f593fed52471a",
+      "native_matches": [
+        {
+          "file_offset": "0x001869d8",
+          "virtual_address": "0x081ce9d8"
+        }
+      ]
+    },
+    "remote.help.connections.passive-tips.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.gateways.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "0776c397be97aaa7d40ed153e65537efa4dca4d56d94b9d4806e19e469a4d171",
+      "native_matches": [
+        {
+          "file_offset": "0x00183056",
+          "virtual_address": "0x081cb056"
+        }
+      ]
+    },
+    "remote.help.gateways.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ed2146a7df8c9587ec4e1d7e93dc8a33958a22d0dd2efa0975980e152f479cc4",
+      "native_matches": [
+        {
+          "file_offset": "0x00183062",
+          "virtual_address": "0x081cb062"
+        }
+      ]
+    },
+    "remote.help.gateways.option.gateways.introduction.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "b605350bc00209520b7cd8f546322663356ba630708f71bbf30aead6b3dd608e",
+      "native_matches": [
+        {
+          "file_offset": "0x00182a3b",
+          "virtual_address": "0x081caa3b"
+        },
+        {
+          "file_offset": "0x00185ce4",
+          "virtual_address": "0x081cdce4"
+        },
+        {
+          "file_offset": "0x00186db3",
+          "virtual_address": "0x081cedb3"
+        },
+        {
+          "file_offset": "0x00187b5a",
+          "virtual_address": "0x081cfb5a"
+        },
+        {
+          "file_offset": "0x001884cd",
+          "virtual_address": "0x081d04cd"
+        }
+      ]
+    },
+    "remote.help.gateways.option.gateways.introduction.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e98faf5b6f4c84fbb41c74f48f2630c2232828eb13b1682459c94ce829de6419",
+      "native_matches": [
+        {
+          "file_offset": "0x00186cdc",
+          "virtual_address": "0x081cecdc"
+        }
+      ]
+    },
+    "remote.help.gateways.option.gateways.purpose.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "eff8e3850e96f377b6519400250eb35164c2f7dff2b589a078e1448a47336719",
+      "native_matches": [
+        {
+          "file_offset": "0x00183079",
+          "virtual_address": "0x081cb079"
+        },
+        {
+          "file_offset": "0x0018706b",
+          "virtual_address": "0x081cf06b"
+        }
+      ]
+    },
+    "remote.help.gateways.option.gateways.purpose.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "666ca4df87b4ef4cd1348b8f52ba4a9403b2fb07c9cd7a12b0f1bbfaa301435d",
+      "native_matches": [
+        {
+          "file_offset": "0x00186d0c",
+          "virtual_address": "0x081ced0c"
+        }
+      ]
+    },
+    "remote.help.gateways.option.gateways.specifications.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "cff93c534ba67ac218896187e97e0793663790337fd8bc6a9edb2b5a444e1a68",
+      "native_matches": [
+        {
+          "file_offset": "0x0018308a",
+          "virtual_address": "0x081cb08a"
+        }
+      ]
+    },
+    "remote.help.gateways.option.gateways.specifications.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e8fc3f3d93563a522ea6933c6a430790e86ea3f8d4cac4ba111d918a8211d024",
+      "native_matches": [
+        {
+          "file_offset": "0x00186d30",
+          "virtual_address": "0x081ced30"
+        }
+      ]
+    },
+    "remote.help.gateways.option.gateways.upgrading.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "1cad2f2a72d6778f38014b0e00a48984908a8c070228c7950dc217ea7d871836",
+      "native_matches": [
+        {
+          "file_offset": "0x00183099",
+          "virtual_address": "0x081cb099"
+        }
+      ]
+    },
+    "remote.help.gateways.option.gateways.upgrading.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "c6a56e3649df267ba8a3ea9ae3c8db30a24e80f5279a4fc762c8322c8b52d32b",
+      "native_matches": [
+        {
+          "file_offset": "0x00186d6c",
+          "virtual_address": "0x081ced6c"
+        }
+      ]
+    },
+    "remote.help.gateways.option.root.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "22995b4074a1673f96027b26e045d6628a4c55d954ae36251434119d7b138a3d",
+      "native_matches": [
+        {
+          "file_offset": "0x001830c8",
+          "virtual_address": "0x081cb0c8"
+        }
+      ]
+    },
+    "remote.help.gateways.option.root.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "63fd851875b90db1a239119d98be4c841f0af6c4e3ee0afa7845c011aaf0adb7",
+      "native_matches": [
+        {
+          "file_offset": "0x001830b0",
+          "virtual_address": "0x081cb0b0"
+        }
+      ]
+    },
+    "remote.help.gateways.introduction.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "fe7ccbf4d5cf3728bbe8c7c2f2d4f7dc9f6b12a71aaa20c2bd49bf76f12c94a9",
+      "native_matches": [
+        {
+          "file_offset": "0x001830dc",
+          "virtual_address": "0x081cb0dc"
+        },
+        {
+          "file_offset": "0x00186cf7",
+          "virtual_address": "0x081cecf7"
+        }
+      ]
+    },
+    "remote.help.gateways.introduction.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "b420023c73718682bc8ad94d919b74944b85b4b5fabb09e7bfcc2d23b53da76f",
+      "native_matches": [
+        {
+          "file_offset": "0x00186d9c",
+          "virtual_address": "0x081ced9c"
+        }
+      ]
+    },
+    "remote.help.gateways.introduction.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "63b980882ddc96a3b4b3f9677ae380e331c669b5842da892968e3fb409f4e105",
+      "native_matches": [
+        {
+          "file_offset": "0x00186dc0",
+          "virtual_address": "0x081cedc0"
+        }
+      ]
+    },
+    "remote.help.gateways.introduction.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.gateways.purpose.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "fe7ccbf4d5cf3728bbe8c7c2f2d4f7dc9f6b12a71aaa20c2bd49bf76f12c94a9",
+      "native_matches": [
+        {
+          "file_offset": "0x001830dc",
+          "virtual_address": "0x081cb0dc"
+        },
+        {
+          "file_offset": "0x00186cf7",
+          "virtual_address": "0x081cecf7"
+        }
+      ]
+    },
+    "remote.help.gateways.purpose.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6147d646da3b81d87fe4bcd8576a0e901547119944f217d501cb92d7883866b7",
+      "native_matches": [
+        {
+          "file_offset": "0x00187054",
+          "virtual_address": "0x081cf054"
+        }
+      ]
+    },
+    "remote.help.gateways.purpose.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ec88ce3b77b61827decbd236a533138825cdddf07a973bef25ccb327dee0a414",
+      "native_matches": [
+        {
+          "file_offset": "0x0018707c",
+          "virtual_address": "0x081cf07c"
+        }
+      ]
+    },
+    "remote.help.gateways.purpose.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.gateways.specifications.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "fe7ccbf4d5cf3728bbe8c7c2f2d4f7dc9f6b12a71aaa20c2bd49bf76f12c94a9",
+      "native_matches": [
+        {
+          "file_offset": "0x001830dc",
+          "virtual_address": "0x081cb0dc"
+        },
+        {
+          "file_offset": "0x00186cf7",
+          "virtual_address": "0x081cecf7"
+        }
+      ]
+    },
+    "remote.help.gateways.specifications.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "bea0963c1d3dd2840dd14a54ef5ba578b72278d1b617860ede62839ebee347fc",
+      "native_matches": [
+        {
+          "file_offset": "0x001873e0",
+          "virtual_address": "0x081cf3e0"
+        }
+      ]
+    },
+    "remote.help.gateways.specifications.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e7acc0cb2a200277cc99346bb144422e5e5f993f9ba2c3daf3693cfacb4a3b60",
+      "native_matches": [
+        {
+          "file_offset": "0x00187410",
+          "virtual_address": "0x081cf410"
+        }
+      ]
+    },
+    "remote.help.gateways.specifications.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.gateways.upgrading.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "7f2873ca77f974b163a094315c74bac6f24c3147a9b019d6ecfd237344b5c905",
+      "native_matches": [
+        {
+          "file_offset": "0x00183067",
+          "virtual_address": "0x081cb067"
+        }
+      ]
+    },
+    "remote.help.gateways.upgrading.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "f1cfbbcceed51119dde894f9b573d8bc61b433bd852d8ee849ae75a3dff5df94",
+      "native_matches": [
+        {
+          "file_offset": "0x00187700",
+          "virtual_address": "0x081cf700"
+        }
+      ]
+    },
+    "remote.help.gateways.upgrading.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "3fae23da527349b5fe82a4da10b7eda666ebd2a7a8b1cb36b48151ff108f5189",
+      "native_matches": [
+        {
+          "file_offset": "0x00187730",
+          "virtual_address": "0x081cf730"
+        }
+      ]
+    },
+    "remote.help.gateways.upgrading.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.security.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "95a5afd258679fc458339c47ac9ca27dad535eae67b5689e65c5fd794677affc",
+      "native_matches": [
+        {
+          "file_offset": "0x00182fb1",
+          "virtual_address": "0x081cafb1"
+        }
+      ]
+    },
+    "remote.help.security.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "f64130755d22272a6254bbe3a9c1fcc9782f56acc857fcef733a173c61771ba3",
+      "native_matches": [
+        {
+          "file_offset": "0x001830ee",
+          "virtual_address": "0x081cb0ee"
+        }
+      ]
+    },
+    "remote.help.security.option.security.introduction.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "b605350bc00209520b7cd8f546322663356ba630708f71bbf30aead6b3dd608e",
+      "native_matches": [
+        {
+          "file_offset": "0x00182a3b",
+          "virtual_address": "0x081caa3b"
+        },
+        {
+          "file_offset": "0x00185ce4",
+          "virtual_address": "0x081cdce4"
+        },
+        {
+          "file_offset": "0x00186db3",
+          "virtual_address": "0x081cedb3"
+        },
+        {
+          "file_offset": "0x00187b5a",
+          "virtual_address": "0x081cfb5a"
+        },
+        {
+          "file_offset": "0x001884cd",
+          "virtual_address": "0x081d04cd"
+        }
+      ]
+    },
+    "remote.help.security.option.security.introduction.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "f24d2ac9cfc6c6203944064f55cea95f46455529cc159163cc141f412a7296b2",
+      "native_matches": [
+        {
+          "file_offset": "0x00187a4c",
+          "virtual_address": "0x081cfa4c"
+        }
+      ]
+    },
+    "remote.help.security.option.security.proxy.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "7f2c0f81ceecc12e04acc2cf8be7776f9ce68cd667b16b233377e475b8062b8e",
+      "native_matches": [
+        {
+          "file_offset": "0x00183104",
+          "virtual_address": "0x081cb104"
+        },
+        {
+          "file_offset": "0x00187dc6",
+          "virtual_address": "0x081cfdc6"
+        }
+      ]
+    },
+    "remote.help.security.option.security.proxy.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "56c038eb78bb96cd92d85851be9b087c57bf8fe82ff31d98f3d94dee5bf87b97",
+      "native_matches": [
+        {
+          "file_offset": "0x00187a70",
+          "virtual_address": "0x081cfa70"
+        }
+      ]
+    },
+    "remote.help.security.option.security.firewall.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "a1448ebbcbc3e8d92208f072fb73f9c44b86b501f299b6fcad990883b47bf06c",
+      "native_matches": [
+        {
+          "file_offset": "0x0018310e",
+          "virtual_address": "0x081cb10e"
+        },
+        {
+          "file_offset": "0x00188122",
+          "virtual_address": "0x081d0122"
+        }
+      ]
+    },
+    "remote.help.security.option.security.firewall.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "224d23dc4e485c0eaf730585af2ce6009ff9c0144d7125556edddae6afcce5a2",
+      "native_matches": [
+        {
+          "file_offset": "0x00187a9c",
+          "virtual_address": "0x081cfa9c"
+        }
+      ]
+    },
+    "remote.help.security.option.security.monitor.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "a659437d4714ab9c0adff8c4b0bf757c1370ef5fe43b049c4079b0e31c88b104",
+      "native_matches": [
+        {
+          "file_offset": "0x0018311b",
+          "virtual_address": "0x081cb11b"
+        },
+        {
+          "file_offset": "0x00189baa",
+          "virtual_address": "0x081d1baa"
+        }
+      ]
+    },
+    "remote.help.security.option.security.monitor.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "9d9d7a58c3e6b9b4dd8d0e7d2302e8a03db05b7f2359b482c3479f9e14b82f4d",
+      "native_matches": [
+        {
+          "file_offset": "0x00187ac8",
+          "virtual_address": "0x081cfac8"
+        }
+      ]
+    },
+    "remote.help.security.option.security.voice.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "5e82f89e82bb4d92277958748506c8d37d584ed25bbaf29d9137654762f0a8f6",
+      "native_matches": [
+        {
+          "file_offset": "0x00183127",
+          "virtual_address": "0x081cb127"
+        }
+      ]
+    },
+    "remote.help.security.option.security.voice.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "df863ffeb95701de2c2d240957bce94558e81976fe52eb73e506d6cc96933fcb",
+      "native_matches": [
+        {
+          "file_offset": "0x00187af4",
+          "virtual_address": "0x081cfaf4"
+        }
+      ]
+    },
+    "remote.help.security.option.security.elliptic-curve.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "79c5a552aafc50ee850ee1172a2c043210d9291da23f7a03283d4c5937958d0a",
+      "native_matches": [
+        {
+          "file_offset": "0x0018313e",
+          "virtual_address": "0x081cb13e"
+        }
+      ]
+    },
+    "remote.help.security.option.security.elliptic-curve.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "17433989c89188e221aedf812203235383e6acce17e397ad6fec4958807d92ab",
+      "native_matches": [
+        {
+          "file_offset": "0x00187b18",
+          "virtual_address": "0x081cfb18"
+        }
+      ]
+    },
+    "remote.help.security.option.root.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "14227731f09a17992ca5ebad37a69717ec720af528c74fefa2d3af2378f7b439",
+      "native_matches": [
+        {
+          "file_offset": "0x001830d2",
+          "virtual_address": "0x081cb0d2"
+        }
+      ]
+    },
+    "remote.help.security.option.root.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "63fd851875b90db1a239119d98be4c841f0af6c4e3ee0afa7845c011aaf0adb7",
+      "native_matches": [
+        {
+          "file_offset": "0x001830b0",
+          "virtual_address": "0x081cb0b0"
+        }
+      ]
+    },
+    "remote.help.security.introduction.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "52c6c611510b02632248f77f5558c0b5af6060a14c4b0f36d568d544481159b5",
+      "native_matches": [
+        {
+          "file_offset": "0x00183155",
+          "virtual_address": "0x081cb155"
+        }
+      ]
+    },
+    "remote.help.security.introduction.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e5a234df7b2cf2ff71b92876d5b9402f3adcca10cb5547192792276c7406c85c",
+      "native_matches": [
+        {
+          "file_offset": "0x00187b44",
+          "virtual_address": "0x081cfb44"
+        }
+      ]
+    },
+    "remote.help.security.introduction.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "a2e62be37bbbf5d4ed44eda5cfac48b520199eca6921f3c922c38c6c4928aeca",
+      "native_matches": [
+        {
+          "file_offset": "0x00187b68",
+          "virtual_address": "0x081cfb68"
+        }
+      ]
+    },
+    "remote.help.security.introduction.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.security.proxy.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "52c6c611510b02632248f77f5558c0b5af6060a14c4b0f36d568d544481159b5",
+      "native_matches": [
+        {
+          "file_offset": "0x00183155",
+          "virtual_address": "0x081cb155"
+        }
+      ]
+    },
+    "remote.help.security.proxy.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "fd8f0d6fd1fff22392a8a9b416ba80b9bb00360dc2059148e63a44cb75518014",
+      "native_matches": [
+        {
+          "file_offset": "0x00187db0",
+          "virtual_address": "0x081cfdb0"
+        }
+      ]
+    },
+    "remote.help.security.proxy.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "81f328c0d76675791dfc38c872b77eaff09664a44d543d581ba714d62f5ac48f",
+      "native_matches": [
+        {
+          "file_offset": "0x00187dd0",
+          "virtual_address": "0x081cfdd0"
+        }
+      ]
+    },
+    "remote.help.security.proxy.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.security.firewall.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "52c6c611510b02632248f77f5558c0b5af6060a14c4b0f36d568d544481159b5",
+      "native_matches": [
+        {
+          "file_offset": "0x00183155",
+          "virtual_address": "0x081cb155"
+        }
+      ]
+    },
+    "remote.help.security.firewall.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "7ad19a78e8ea8260e29e97503f9dfdc4fb71abddbdecea7ca6e8abe16a322191",
+      "native_matches": [
+        {
+          "file_offset": "0x0018810c",
+          "virtual_address": "0x081d010c"
+        }
+      ]
+    },
+    "remote.help.security.firewall.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d5ef5310b14bc0c0b247119f697fe44a2d265035ea5c48dcf0bb8d9406c865f2",
+      "native_matches": [
+        {
+          "file_offset": "0x00188130",
+          "virtual_address": "0x081d0130"
+        }
+      ]
+    },
+    "remote.help.security.firewall.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.getting-started.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "95a5afd258679fc458339c47ac9ca27dad535eae67b5689e65c5fd794677affc",
+      "native_matches": [
+        {
+          "file_offset": "0x00182fb1",
+          "virtual_address": "0x081cafb1"
+        }
+      ]
+    },
+    "remote.help.getting-started.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "3479d225966c5d25c2fa76f7b3edeca7fa288fc4daabc2580978efa23e9e17c1",
+      "native_matches": [
+        {
+          "file_offset": "0x0018316b",
+          "virtual_address": "0x081cb16b"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.introduction.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "b605350bc00209520b7cd8f546322663356ba630708f71bbf30aead6b3dd608e",
+      "native_matches": [
+        {
+          "file_offset": "0x00182a3b",
+          "virtual_address": "0x081caa3b"
+        },
+        {
+          "file_offset": "0x00185ce4",
+          "virtual_address": "0x081cdce4"
+        },
+        {
+          "file_offset": "0x00186db3",
+          "virtual_address": "0x081cedb3"
+        },
+        {
+          "file_offset": "0x00187b5a",
+          "virtual_address": "0x081cfb5a"
+        },
+        {
+          "file_offset": "0x001884cd",
+          "virtual_address": "0x081d04cd"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.introduction.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "8229245857fad7ef9d43503e1fe936358da5d376752044d7aff9bde6fe76d38c",
+      "native_matches": [
+        {
+          "file_offset": "0x00183180",
+          "virtual_address": "0x081cb180"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.tools.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "0a7c4a6bc675207b0536557a1de96fe89791a8237065a4ca538abbd76261256c",
+      "native_matches": [
+        {
+          "file_offset": "0x0018319b",
+          "virtual_address": "0x081cb19b"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.tools.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "02dd2c7bce58d6b6c14c4daeb2506c13eaa50a8b29403a186eb352c999dd0fe4",
+      "native_matches": [
+        {
+          "file_offset": "0x001883a8",
+          "virtual_address": "0x081d03a8"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.connection.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "5db97d416a4e09c1eaabfeebd7190faf06e08f96b581919379d7ee1246b83ff2",
+      "native_matches": [
+        {
+          "file_offset": "0x001831a7",
+          "virtual_address": "0x081cb1a7"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.connection.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "885d50b3b24f4395178f22b172a633f25d1f332ff0cb4670e8caa4f89c81b337",
+      "native_matches": [
+        {
+          "file_offset": "0x001883d8",
+          "virtual_address": "0x081d03d8"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.passwords.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "8e6ab585451a15f2bc929cf0316a4b156022a99e75043eac3ae9a9f3950e5532",
+      "native_matches": [
+        {
+          "file_offset": "0x001831b6",
+          "virtual_address": "0x081cb1b6"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.passwords.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "f3e3d49806308abcb1bf0e7b74ed393a708603eeee70d1cc61c9019a778ae434",
+      "native_matches": [
+        {
+          "file_offset": "0x00188408",
+          "virtual_address": "0x081d0408"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.files.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "0a08b154ae46f3d3096c945e2adeaf6f582168f66ee853d560ce23a89b595223",
+      "native_matches": [
+        {
+          "file_offset": "0x001831c8",
+          "virtual_address": "0x081cb1c8"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.files.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "aa3fcca44eaff95fc3106e60f9f76374c049746544859c6e59452beef82548fa",
+      "native_matches": [
+        {
+          "file_offset": "0x00188438",
+          "virtual_address": "0x081d0438"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.tracks.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ac20a57bfde0bbc40bfe70895eb1cfacc944aaff06ca784053623c569b3e1b3d",
+      "native_matches": [
+        {
+          "file_offset": "0x001831d1",
+          "virtual_address": "0x081cb1d1"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.tracks.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "1ae43a4b50b5672ca17e0813a2c444f619258bba5e721405db6986b0cae1ad86",
+      "native_matches": [
+        {
+          "file_offset": "0x00188464",
+          "virtual_address": "0x081d0464"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.missions.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "93ffb8ce98c75447c13e7fb1f2028e7edb262f14d62531fd3315a2cf4adb3e7f",
+      "native_matches": [
+        {
+          "file_offset": "0x001831d6",
+          "virtual_address": "0x081cb1d6"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.getting-started.missions.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "a4511bb80cfdb04252cbbe0d76e6416e2cc5abbafed064f3446cd0b835fa9560",
+      "native_matches": [
+        {
+          "file_offset": "0x00188488",
+          "virtual_address": "0x081d0488"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.root.label": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "14227731f09a17992ca5ebad37a69717ec720af528c74fefa2d3af2378f7b439",
+      "native_matches": [
+        {
+          "file_offset": "0x001830d2",
+          "virtual_address": "0x081cb0d2"
+        }
+      ]
+    },
+    "remote.help.getting-started.option.root.tooltip": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "63fd851875b90db1a239119d98be4c841f0af6c4e3ee0afa7845c011aaf0adb7",
+      "native_matches": [
+        {
+          "file_offset": "0x001830b0",
+          "virtual_address": "0x081cb0b0"
+        }
+      ]
+    },
+    "remote.help.getting-started.introduction.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1",
+      "native_matches": [
+        {
+          "file_offset": "0x00183170",
+          "virtual_address": "0x081cb170"
+        }
+      ]
+    },
+    "remote.help.getting-started.introduction.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "4c69c8abdbcabde71bed8761c189539001271af9b5dbb8ecaae0147f99813fe7",
+      "native_matches": [
+        {
+          "file_offset": "0x001884b8",
+          "virtual_address": "0x081d04b8"
+        }
+      ]
+    },
+    "remote.help.getting-started.introduction.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "74997f03a03d71b0cddf375db08ea3a03962edebecbb11c7235742f8cca0dd3c",
+      "native_matches": [
+        {
+          "file_offset": "0x001884dc",
+          "virtual_address": "0x081d04dc"
+        }
+      ]
+    },
+    "remote.help.getting-started.introduction.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.getting-started.tools.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1",
+      "native_matches": [
+        {
+          "file_offset": "0x00183170",
+          "virtual_address": "0x081cb170"
+        }
+      ]
+    },
+    "remote.help.getting-started.tools.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "a4bcfa54fac59e1d158c0dc34db2cccfae6443e221cdaf408fcbdea8bea342ff",
+      "native_matches": [
+        {
+          "file_offset": "0x00188710",
+          "virtual_address": "0x081d0710"
+        }
+      ]
+    },
+    "remote.help.getting-started.tools.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "a1aed4187ba6de1e6752bb797c8e8574d8f120871b0d81b56170bd5efa0787d2",
+      "native_matches": [
+        {
+          "file_offset": "0x00188734",
+          "virtual_address": "0x081d0734"
+        }
+      ]
+    },
+    "remote.help.getting-started.tools.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.getting-started.connection.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1",
+      "native_matches": [
+        {
+          "file_offset": "0x00183170",
+          "virtual_address": "0x081cb170"
+        }
+      ]
+    },
+    "remote.help.getting-started.connection.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "fcf025c419288c05bcc6e7aca4125209d4fa4c20b5fdf01dbfa5e9387f049465",
+      "native_matches": [
+        {
+          "file_offset": "0x00188a34",
+          "virtual_address": "0x081d0a34"
+        }
+      ]
+    },
+    "remote.help.getting-started.connection.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6f1d357b7f166e91f08e8e677f526d6fbbed46e027e704496eeaf0473482aec8",
+      "native_matches": [
+        {
+          "file_offset": "0x00188a58",
+          "virtual_address": "0x081d0a58"
+        }
+      ]
+    },
+    "remote.help.getting-started.connection.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.getting-started.passwords.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1",
+      "native_matches": [
+        {
+          "file_offset": "0x00183170",
+          "virtual_address": "0x081cb170"
+        }
+      ]
+    },
+    "remote.help.getting-started.passwords.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "89f6d097a52ea98a5bbd3f5499b22e722a149807df1a6c66cd9083895ede5506",
+      "native_matches": [
+        {
+          "file_offset": "0x00188d68",
+          "virtual_address": "0x081d0d68"
+        }
+      ]
+    },
+    "remote.help.getting-started.passwords.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "e35fee29f69a6e9ce5479d31a8426ca280535f364ebfdd485c1937a3997f712b",
+      "native_matches": [
+        {
+          "file_offset": "0x00188d90",
+          "virtual_address": "0x081d0d90"
+        }
+      ]
+    },
+    "remote.help.getting-started.passwords.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.getting-started.files.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1",
+      "native_matches": [
+        {
+          "file_offset": "0x00183170",
+          "virtual_address": "0x081cb170"
+        }
+      ]
+    },
+    "remote.help.getting-started.files.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "176d2580d0160bf7abbda774e6fa5dd2917ab3d0a81a9a218290da40564890b6",
+      "native_matches": [
+        {
+          "file_offset": "0x00188fd8",
+          "virtual_address": "0x081d0fd8"
+        }
+      ]
+    },
+    "remote.help.getting-started.files.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "0c7a06e98f3f6066db5854f63520a3332a060b8c15f8925e8367211f3c126254",
+      "native_matches": [
+        {
+          "file_offset": "0x00189000",
+          "virtual_address": "0x081d1000"
+        }
+      ]
+    },
+    "remote.help.getting-started.files.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.getting-started.tracks.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1",
+      "native_matches": [
+        {
+          "file_offset": "0x00183170",
+          "virtual_address": "0x081cb170"
+        }
+      ]
+    },
+    "remote.help.getting-started.tracks.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "c90514af8feeb066d0324b18dc916095746229d6e94c918bf5e00f672d9dc13c",
+      "native_matches": [
+        {
+          "file_offset": "0x00189288",
+          "virtual_address": "0x081d1288"
+        }
+      ]
+    },
+    "remote.help.getting-started.tracks.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "334f74568ad5f1b72a0cfc9fa59ac9084815757b44c9b298b1025bdaeafa18f7",
+      "native_matches": [
+        {
+          "file_offset": "0x001892b4",
+          "virtual_address": "0x081d12b4"
+        }
+      ]
+    },
+    "remote.help.getting-started.tracks.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.getting-started.missions.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1",
+      "native_matches": [
+        {
+          "file_offset": "0x00183170",
+          "virtual_address": "0x081cb170"
+        }
+      ]
+    },
+    "remote.help.getting-started.missions.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "618b6322b7d3af21fcf62831ccbcda426eaec7875153601a2f7942f0da5c0ef4",
+      "native_matches": [
+        {
+          "file_offset": "0x001895f8",
+          "virtual_address": "0x081d15f8"
+        }
+      ]
+    },
+    "remote.help.getting-started.missions.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "49f7e2aae480201006d2b5c908dcabe4bbeeb15ad05b8770d26e5932df8d8879",
+      "native_matches": [
+        {
+          "file_offset": "0x00189620",
+          "virtual_address": "0x081d1620"
+        }
+      ]
+    },
+    "remote.help.getting-started.missions.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.connections.active-tips.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "ef52eabde10bc0df1150ee38913cc8be7ff435ba89a303a2f5b1015d72852bbd",
+      "native_matches": [
+        {
+          "file_offset": "0x0018303c",
+          "virtual_address": "0x081cb03c"
+        }
+      ]
+    },
+    "remote.help.connections.active-tips.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "eae066cf712c8ed4469fa9f30ae8e00dc96a7afd4866dfc577298cc05e01bf47",
+      "native_matches": [
+        {
+          "file_offset": "0x00189834",
+          "virtual_address": "0x081d1834"
+        }
+      ]
+    },
+    "remote.help.connections.active-tips.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "da8145d3eb4cf52d9dafd60e07d3df4813eb9729119726c1545308e5a86c48f8",
+      "native_matches": [
+        {
+          "file_offset": "0x00189858",
+          "virtual_address": "0x081d1858"
+        }
+      ]
+    },
+    "remote.help.connections.active-tips.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.security.monitor.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "52c6c611510b02632248f77f5558c0b5af6060a14c4b0f36d568d544481159b5",
+      "native_matches": [
+        {
+          "file_offset": "0x00183155",
+          "virtual_address": "0x081cb155"
+        }
+      ]
+    },
+    "remote.help.security.monitor.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "13ab363e587c50fe60e8f50a0a69cd55edaafc9da3d5de7fc6f822a06799640c",
+      "native_matches": [
+        {
+          "file_offset": "0x00189b94",
+          "virtual_address": "0x081d1b94"
+        }
+      ]
+    },
+    "remote.help.security.monitor.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "5b1cc239e42c9503d84e8cfbec7ec78d588e2d737b11f08a6c51b3cdc5527ca8",
+      "native_matches": [
+        {
+          "file_offset": "0x00189bb8",
+          "virtual_address": "0x081d1bb8"
+        }
+      ]
+    },
+    "remote.help.security.monitor.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.security.voice.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "52c6c611510b02632248f77f5558c0b5af6060a14c4b0f36d568d544481159b5",
+      "native_matches": [
+        {
+          "file_offset": "0x00183155",
+          "virtual_address": "0x081cb155"
+        }
+      ]
+    },
+    "remote.help.security.voice.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "30cebc994a362e7af0c35a0b99d97b86da99762424dd09576561d846b82e7d07",
+      "native_matches": [
+        {
+          "file_offset": "0x00189e24",
+          "virtual_address": "0x081d1e24"
+        }
+      ]
+    },
+    "remote.help.security.voice.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "00e127df709a74ceffe981ba3fadbdf86c0e616ea3c65193913bda5a489907f6",
+      "native_matches": [
+        {
+          "file_offset": "0x00189e4c",
+          "virtual_address": "0x081d1e4c"
+        }
+      ]
+    },
+    "remote.help.security.voice.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.security.elliptic-curve.title": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "52c6c611510b02632248f77f5558c0b5af6060a14c4b0f36d568d544481159b5",
+      "native_matches": [
+        {
+          "file_offset": "0x00183155",
+          "virtual_address": "0x081cb155"
+        }
+      ]
+    },
+    "remote.help.security.elliptic-curve.subtitle": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "1307432d876cad5e01220c4042e9b04461cbfa46a2c05f9f5a1cffb6d8482dcd",
+      "native_matches": [
+        {
+          "file_offset": "0x0018a0fc",
+          "virtual_address": "0x081d20fc"
+        }
+      ]
+    },
+    "remote.help.security.elliptic-curve.body": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "2e59cf20a3ba2e7f6f14631073c3daa536c4edd8da247baf465b7a25434e5ef0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018a12c",
+          "virtual_address": "0x081d212c"
+        }
+      ]
+    },
+    "remote.help.security.elliptic-curve.return": {
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+      "sha256_utf8": "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0",
+      "native_matches": [
+        {
+          "file_offset": "0x0018304f",
+          "virtual_address": "0x081cb04f"
+        }
+      ]
+    },
+    "remote.help.mail.label": {
+      "source": "MessageScreenInterface::Create 0x080a5400",
+      "sha256_utf8": "151a13b3d89e69a5f6959c66da0b267013a34a34bf2e84fca2c2b374efdf50fe",
+      "native_matches": [
+        {
+          "file_offset": "0x00156d3d",
+          "virtual_address": "0x0819ed3d"
+        }
+      ]
+    },
+    "remote.help.mail.tooltip": {
+      "source": "MessageScreenInterface::Create 0x080a5400",
+      "sha256_utf8": "a672492a8ceb677a26a8b6813cac7a15010ded787ac89172b6aac91880243544",
+      "native_matches": [
+        {
+          "file_offset": "0x00156c48",
+          "virtual_address": "0x0819ec48"
+        }
+      ]
+    },
+    "remote.help.mail.unavailable.title": {
+      "source": "Authored unsupported Help receipt feedback",
+      "sha256_utf8": "ca184496974204a0bd3fd4925e0540bc4b0df6fcc232994d29754272b7183812"
+    },
+    "remote.help.mail.unavailable.body": {
+      "source": "Authored unsupported Help receipt feedback",
+      "sha256_utf8": "4c0b51e79007eb2fb79d6ce381adfeb8999d790b986df98294e0e68c5d2c50fb"
+    }
+  },
+  "limits": "Complete C++ navigation tree and catalogs; Mail this to me reports unsupported until the checked receipt slice. No Lua surface, provider count, runtime or body change."
+}

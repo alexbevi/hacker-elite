@@ -60,8 +60,9 @@ owners. T11b supplies bounded read-only snapshots under tutorial-progression-v4
 and base/runtime v116. T11c adds chapter-two progression/daemon wiring under
 v5/base/runtime v117. T11d completes the actual default/pseudo/custom-market hack,
 including deferred mission effects and fresh Tutorial after restore. T9c/T11 are
-complete locally. The T12a1 mission board is now complete locally; T12a2 Help
-and the gateway catalogue follow before chapter-three progression.
+complete locally. The T12a1 mission board and T12a2b C++ Help tree are complete
+locally. T12a2c's checked receipts and the gateway catalogue follow before
+chapter-three progression. The parent Help gate remains open.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -234,7 +235,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T12a1c: C++ board page and route, complete locally | T12a1b | Authenticated C++ rows/dates/colors, scrolling, public reveal and Exit/Escape consume session-owned Lua visibility. Empty/custom/locked/localized, stale state, return, rollback and unsupported actions pass focused checks. Accept/Contact change no world state. |
 | T12a2: Help tree, in progress | T6a, T11 | Implement the recovered five menus/24 documents and six mail-to-self controls, with C++ UX and catalogs. Preserve native input, timing, delivery and parent returns. No Lua UX host. Complete only after T12a2b/c pass. |
 | T12a2a: Help recovery, complete | T12a1c | [Graph/text/mail recovery](evidence/internal-services-help.md) identifies 29 reachable pages, exact Help/ root, inherited no-Escape behavior, 2000-ms documents and full-body server-authored receipts. Native hashes/addresses are in the ledger; no runtime change. |
-| T12a2b: C++ Help tree and route | T12a2a | Authenticated root, all category/document links, native menu movement, reference geometry, Return/no-Escape, localized catalogs/reflow and rollback. Keep Mail this to me explicitly unsupported until checked delivery lands. Test every document in English/pseudo, stale access and unchanged world/draft. |
+| T12a2b: C++ Help tree and route, complete locally | T12a2a | Authenticated root and every category/document link, native menu cadence/drawing, reference geometry, Return/no-Escape and bounded localized reflow pass English/pseudo/translated, rollback, permission and stale-access checks. World/draft/storage are unchanged. Mail this to me explicitly reports unsupported until T12a2c. |
 | T12a2c: checked Help receipts | T12a2b | Implement full-body mail-to-self with canonical raw server sender and localizable references, without clearing drafts, leaving the page or restarting reveal. Check repeats, notification preflight, bounds/errors, stale requests, save/reload and locale changes. Define/version any required incoming-mail or sender-data contract in this slice. |
 | T12a3: gateway catalogue | T6a, T11 | Recover the real gateway catalogue data, permission, selection/details and page lifetime before implementing its C++ view with selected game data. Keep actual exchange/purchase unsupported until separately implemented. |
 | T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |
@@ -286,8 +287,8 @@ physical walkthrough/listening and missing CPU-row report.
 
 T12a1a recovers the native board. T12a1b implements selected offer data/visibility
 and body-8 storage, distinguishing missing and known-empty state. T12a1c adds
-the actual authenticated C++ page and live session permission. Next implement
-T12a2b's complete C++ Help tree, then T12a2c's checked mail receipts
+the actual authenticated C++ page and live session permission. T12a2b implements
+the complete C++ Help tree and catalogs. Next implement T12a2c's checked mail receipts
 and the gateway catalogue separately before
 chapter-three progression. An empty
 mission list must remain empty; do not invent work or add gateway purchasing

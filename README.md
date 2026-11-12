@@ -31,6 +31,13 @@ Escape returns to the menu. The default bank is explicitly empty. A
 [custom example](examples/packs/org.example.mission-board/README.md) supplies
 authored offers through the same API. Accept/Contact report unsupported; native
 startup/recurring generation remains upcoming.
+Internal Services' Help now opens all five native menus and 24 documents. C++
+owns navigation, animated rows and the two-second text reveal; catalogs own
+headings, documents, controls and tooltips. Return leaves a document immediately;
+Escape does not navigate Help. Localized pages use measured, bounded layouts.
+The six Mail this to me controls currently report unsupported; checked delivery
+is the next Help slice. Run `ctest --test-dir build/dev -R '^help-page-contract$'
+--output-on-failure`. See [the Help contract](docs/CONTENT_PACKS.md#internal-services-help).
 The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked
 progress/RNG/code publication. Purchased Password Breaker launches its C++ window
