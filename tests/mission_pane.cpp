@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "game/session_creation.h"
+#include "game/file_mission.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -165,14 +166,72 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "mission_reply", 1214);
         require(desktop.buttons().get("sendmail_title") && !desktop.buttons().get("mission_title") &&
                     !desktop.messages().visible(), "Mission Reply did not hand off to the composer");
+        desktop.storeState();
+        const std::vector<MissionClaim> claims{{model.missions[0].id, description}};
+        require(model.draft.claims == claims, "Reply did not capture the description alongside its staged body");
+        FileMissionRule evaluator(*shared->content);
+        auto partial = model.draft;
+        partial.attachment = FileData{"Uplink test data", 1, 6, 0, 0, 1, 0};
+        require(evaluator.evaluate(model.missions[0], partial, claims[0]) == FileMissionOutcome::Unmatched,
+                "Captured metadata awarded a mission before its description reached the visible body");
         desktop.update(3214);
         desktop.storeState();
         require(model.draft.to == model.missions[0].contact && model.draft.subject == "Mission completed" &&
                     model.draft.body == "I have completed the following mission:\n" + description +
                         "\n\nPlease credit my account with the remaining payment ASAP.\nAdditional requested data:\n" &&
-                    model.messages.size() == 1 && model.missions.size() == 1 && model.account.balance == 3000 &&
+                    model.draft.claims == claims && model.messages.size() == 1 && model.missions.size() == 1 &&
+                    model.account.balance == 3000 &&
                     snapshot(root / "active") == files,
                 "Mission Reply changed outcomes or failed to prefill the native claim draft");
+    }
+    {
+        auto shared = load("translation");
+        GameSession session;
+        prepare(*shared, session);
+        const auto profile = session.state()->profile;
+        SessionDraft draft;
+        std::string description;
+        {
+            Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+            open(desktop);
+            click(desktop, "mission_reply", 1002);
+            desktop.update(3002);
+            desktop.storeState();
+            draft = session.state()->draft;
+            description = formatSessionText(*shared->content, "en", session.state()->missions[0].description);
+            require(draft.claims == std::vector<MissionClaim>{{session.state()->missions[0].id, description}} &&
+                        draft.body.find(description) != std::string::npos,
+                    "Translated reply did not retain the actual composed description");
+            session.save(*shared->sessions, *shared->content);
+        }
+        const auto saved = snapshot(root / "active");
+        session.reset();
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load({base}, &shared->data));
+        shared->locale = "en-xa";
+        GameSession restored;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        restored.publish(opening, *shared->content);
+        Desktop reloaded(*renderer, *shared, restored, *restored.state(), 0, Desktop::Entry::Restored);
+        reloaded.start(0);
+        click(reloaded, "okbutton 0 0 127.0.0.1", 1);
+        reloaded.update(1000);
+        click(reloaded, "hud_sendmail", 1001);
+        reloaded.storeState();
+        require(restored.state()->draft == draft &&
+                    formatSessionText(*shared->content, shared->locale, restored.state()->missions[0].description) !=
+                        description &&
+                    snapshot(root / "active") == saved,
+                "Reopening under another locale/catalog regenerated the saved claim or wrote storage");
+        FileMissionRule evaluator(*shared->content);
+        auto submission = restored.state()->draft;
+        submission.attachment = FileData{"Uplink test data", 1, 6, 0, 0, 1, 0};
+        require(evaluator.evaluate(restored.state()->missions[0], submission, submission.claims[0]) ==
+                    FileMissionOutcome::Completed,
+                "Selected rule rejected a retained translated claim after save/reload");
+        submission.body = "edited reply without the mission description";
+        require(evaluator.evaluate(restored.state()->missions[0], submission, submission.claims[0]) ==
+                    FileMissionOutcome::Unmatched,
+                "Deleting the claim text still satisfied native substring matching");
     }
     {
         auto shared = load();

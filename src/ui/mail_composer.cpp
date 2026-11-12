@@ -89,6 +89,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     std::optional<Operation> operation;
     std::uint64_t revision;
     SessionDraft initial;
+    std::vector<MissionClaim> claims;
     bool reference, failed = false, cancelled = false, requested = false, windowFocused = true;
     std::uint32_t now;
     std::array<std::uint32_t, 3> captionStarts{};
@@ -129,7 +130,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
           bool force, ScriptCancellation token)
         : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&d), content(&c), fonts(&f), theme(&t), buttons(&b),
           messages(&m), session(&s), locale(std::move(language)), agent(s.state()->profile.registration.name),
-          revision(s.revision()), initial(draft), reference(!force && locale == "en"), now(time),
+          revision(s.revision()), initial(draft), claims(draft.claims), reference(!force && locale == "en"), now(time),
           cancellation(std::move(token)), backgrounds(r, t), painter(r, f, t), glyphs(r, f.cascade(FontRole::Small)),
           input(*window), border(t.color("PanelBorder").rgb()), foreground(t.color("DefaultText").rgb()),
           hover(t.color("ButtonHighlightedB").rgb()), pressed(t.color("ButtonClickedB").rgb()) {}
@@ -263,9 +264,10 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     }
     SessionDraft draft() const {
         SessionDraft value{fields[0]->caption, fields[1]->caption, fields[2]->caption,
-                           session->state()->draft.attachment};
+                           session->state()->draft.attachment, claims};
         for (unsigned i = 0; i < 3; ++i)
             validate(*data, fields[i]->caption, byteLimits[i]);
+        value.validate();
         return value;
     }
     void applyAttachment(AttachmentChange next) {
@@ -324,6 +326,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
             controls[7]->caption.swap(fileCaption);
         }
         session->state()->draft = std::move(stored);
+        claims.clear();
     }
     void failure(const std::exception &why) {
         if (failed)
@@ -495,9 +498,12 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     }
     void prefill(const MailPrefill &values) {
         const auto subject = fit(1, values.subject);
+        SessionDraft next{fit(0, values.to), subject, fit(2, values.body), {}, values.claims};
+        next.validate();
         stageCaption(0, values.to, 1);
         stageCaption(1, subject, static_cast<std::uint32_t>(subject.size() * 50));
         stageCaption(2, values.body, 1000);
+        claims = std::move(next.claims);
     }
     MailPickerRow pickerRow(std::optional<std::size_t> key, CatalogSelection label, std::string tooltip,
                             SDL_Rect bounds, std::uint32_t duration) const {
@@ -625,10 +631,10 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
     if (!session.state() || !session.state()->bootComplete || !SDL_GetRenderWindow(&renderer))
         throw std::runtime_error("Composer requires a booted session and window renderer");
     session.state()->validate(content);
+    initial.validate();
     validate(data, initial.to, 127);
     validate(data, initial.subject, 127);
     validate(data, initial.body, 32768);
-    if (initial.attachment) initial.attachment->validate();
     _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, initial,
                                      std::move(locale), now, localized, std::move(cancellation));
     _state->invoke(Operation::Start, [&] { _state->prepareStart(); });

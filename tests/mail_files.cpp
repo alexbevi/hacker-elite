@@ -127,7 +127,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.gateway.memory = 128;
         model.gateway.files = Test::placedFiles(model.gateway.memory,
             {{{"A",1,2,4,1,2.f,0},40}, {{"B",2,3,0,0,1.f,1},5}, {{"A",2,1,0,0,1.f,1},20}});
-        model.draft = {"Before", "Subject", "Body", model.gateway.files.atMemory(6)->data};
+        model.draft = {"Before", "Subject", "Body", model.gateway.files.atMemory(6)->data, {{1, "Retained claim"}}};
         model.validate(*shared.content);
     };
     {
@@ -166,7 +166,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "sendmail_file 2", 2001);
         require(!desktop.buttons().get("sendmail_file 0") && desktop.buttons().get("sendmail_addressbook 0") &&
                     model.draft.attachment && model.draft.attachment->title == "A" && model.draft.attachment->version == 2.f && model.draft.to == "Before" && model.draft.subject == "Subject" &&
-                    model.draft.body == "Body" && text(desktop, "sendmail_file") == "File: A",
+                    model.draft.body == "Body" && text(desktop, "sendmail_file") == "File: A" &&
+                    model.draft.claims == std::vector<MissionClaim>{{1, "Retained claim"}},
                 "File selection lost current first-title match, committed fields or sibling picker");
         const auto record =
             decodeSessionRecord(encodeSessionRecord(model, *shared->content), model.profile, *shared->content);

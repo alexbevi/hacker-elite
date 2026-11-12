@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "game/file_mission.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -427,6 +428,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                             session.state()->account == accountBeforeAttach && session.state()->missions.size() == 1 &&
                             session.state()->missions.front().contact == mission.contact,
                         "Attaching copied Data lost metadata, moved the file or completed the mission");
+                const auto &draft = session.state()->draft;
+                require(draft.claims == std::vector<MissionClaim>{{mission.id,
+                            formatSessionText(*shared->content, shared->locale, mission.description)}},
+                        "Attaching copied Data dropped the actual mission reply claim");
+                FileMissionRule evaluator(*shared->content);
+                require(evaluator.evaluate(mission, draft, draft.claims[0]) == FileMissionOutcome::Completed,
+                        "The selected evaluator rejected the real copied Data and composed claim");
                 const auto copyId = session.state()->gateway.files.atMemory(*slot)->id;
                 session.state()->gateway.files.erase(copyId);
                 require(session.state()->draft.attachment == data, "Draft attachment borrowed deleted gateway Data");

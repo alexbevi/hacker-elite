@@ -195,9 +195,10 @@ struct MissionPane::State {
                 }
             } else if (name == "reply") {
                 const auto &mission = session->state()->missions[identity.index];
+                auto description = formatSessionText(*content, locale, mission.description);
                 MailPrefill fields{mission.contact, catalog("reply.subject").message.text,
-                                   catalog("reply.body", {{"description",
-                                       formatSessionText(*content, locale, mission.description)}}).message.text};
+                                   catalog("reply.body", {{"description", description}}).message.text,
+                                   {{mission.id, std::move(description)}}};
                 for (const auto *value : {&fields.to, &fields.subject, &fields.body}) {
                     if (value->size() > 65536)
                         throw std::runtime_error("Mission reply exceeds its text limit");

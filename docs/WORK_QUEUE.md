@@ -50,8 +50,9 @@ the goal remains active.
    claim matching and actual test-mission effects. T10b2a supplies selected
    file-mission acceptance with captured claims. T10b2b adds selected routing,
    score/payment/log/narrative candidates and the native scan order.
-   T10b3b2's C++ world-result preflight is complete locally. T10b4's C++ Send
-   precedes T11 through T13.
+   T10b3b2's C++ world-result preflight is complete locally. T10b4a captures and
+   retains actual Mission Reply claims. T10b4b's raw sender facts/routing and
+   T10b4c's checked admission/Send precede T11 through T13.
    T11 must still implement the tutorial's committed-file observation to close T9c.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
@@ -91,8 +92,10 @@ routing/effect candidates. T10b3a now stores mail facts/references and the share
 cursor in body 7. T10b3b1 initializes missing scores/targetability through selected
 rules and supplies checked prepared-world dispatch. T10b3b2 connects Desktop
 after C++ notification/view/cue and caught-disconnect preparation. Default/custom
-results and late rollback pass locally. Next is T10b4's C++ Send, then chapter-two
-progression. The computer-only API still rejects pending mail; it cannot consume
+results and late rollback pass locally. T10b4a preserves composed mission claims
+through editing and locale/catalog save/reload. Next is T10b4b's raw sender facts/
+reply routing, then T10b4c's admission/Send and chapter-two progression.
+The computer-only API still rejects pending mail; it cannot consume
 the shared cursor while omitting recipients.
 Use the existing shared world-update cursor for computer-before-person order;
 do not add another timer. Preserve raw sender and deferred text references through

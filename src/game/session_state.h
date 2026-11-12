@@ -99,6 +99,7 @@ struct SessionDraft {
     std::string to, subject, body;
     std::optional<FileData> attachment;
     std::vector<MissionClaim> claims{};
+    void validate() const;
     bool operator==(const SessionDraft &) const = default;
 };
 struct SessionQueuedMail {

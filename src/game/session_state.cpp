@@ -37,6 +37,13 @@ bool text(std::string_view value, std::size_t limit) {
     catch (const nlohmann::json::exception &) { return false; }
 }
 }
+void SessionDraft::validate() const {
+    require(text(to, 127) && text(subject, 127) && text(body, 32768) && claims.size() <= 256);
+    if (attachment) attachment->validate();
+    std::set<std::uint32_t> identities;
+    for (const auto &claim : claims)
+        require(claim.mission && identities.emplace(claim.mission).second && text(claim.description, 32768));
+}
 const SessionHost *SessionState::findHost(std::string_view address) const {
     const auto found = std::find_if(hosts.begin(), hosts.end(), [&](const auto &host) { return host.address == address; });
     return found == hosts.end() ? nullptr : &*found;
@@ -123,14 +130,7 @@ void SessionState::validate(const ContentSet &content) const {
             && argumentMatches("contact", mission.contact));
         display(mission.employer); display(mission.description); display(mission.details); addresses(mission.links);
     }
-    const auto validateDraft = [&](const SessionDraft &value) {
-        require(text(value.to, 127) && text(value.subject, 127) && text(value.body, 32768) && value.claims.size() <= 256);
-        if (value.attachment) value.attachment->validate();
-        std::set<std::uint32_t> claims;
-        for (const auto &claim : value.claims)
-            require(claim.mission && claims.emplace(claim.mission).second && text(claim.description, 32768));
-    };
-    validateDraft(draft);
+    draft.validate();
     if (mail) {
         require(mail->nextQueueId && mail->nextMessageId && mail->pending.size() <= 256);
         for (const auto &message : messages) require(message.id < mail->nextMessageId);
@@ -139,7 +139,7 @@ void SessionState::validate(const ContentSet &content) const {
             require(queued.id > previous && queued.id < mail->nextQueueId && queued.date &&
                 !queued.sender.empty() && text(queued.sender, 127) && !queued.mailbox.empty() &&
                 queued.mailbox != "PLAYER" && text(queued.mailbox, 127));
-            validateDraft(queued.draft);
+            queued.draft.validate();
             previous = queued.id;
         }
     }

@@ -65,7 +65,9 @@ T10b2b now supplies selected routing/result candidates with deferred text and
 native scan order. T10b3a stores the owned mail fields and shared cursor in body 7.
 T10b3b1 now initializes missing facts through selected rules and provides atomic
 prepared-world dispatch. T10b3b2 adds C++ notification/view/audio preflight and
-Desktop adoption. T10b4 retains checked admission and actual Send under that gate.
+Desktop adoption. T10b4a retains actual Mission Reply claims through editing and
+save/reload. T10b4b/T10b4c retain raw-sender facts/routing and checked admission/
+actual Send under that gate.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail

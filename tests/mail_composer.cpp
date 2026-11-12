@@ -162,7 +162,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.gateway.memory = 128;
         Test::resizeBank(model.gateway.files, model.gateway.memory);
         model.gateway.files = Test::placedFiles(128, {{{"File_Copier",2,3,0,0,1,1},40}});
-        model.draft = {"Recipient", "Subject", "Body", model.gateway.files.at(0)->data};
+        model.draft = {"Recipient", "Subject", "Body", model.gateway.files.at(0)->data, {{1, "Captured claim"}}};
         const auto seed = model.hosts.front();
         while (model.links.size() < 42) {
             auto host = seed;
@@ -210,7 +210,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         draw(desktop);
         require(text(desktop, "sendmail_body box") == "a", "IME preview changed the committed body");
         desktop.storeState();
-        require(model.draft.body == "a", "Draft storage captured IME preedit");
+        require(model.draft.body == "a" && model.draft.claims == std::vector<MissionClaim>{{1, "Captured claim"}},
+                "Draft storage captured IME preedit or dropped claim metadata");
         key(desktop, SDLK_ESCAPE, 1011);
         require(text(desktop, "sendmail_body box") == "a", "IME cancel cleared the committed body");
         desktop.event(preedit, 1012);
@@ -232,7 +233,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto body = text(desktop, "sendmail_body box");
         click(desktop, "hud_hardware", 1020);
         require(!desktop.buttons().get("sendmail_title") && desktop.buttons().get("hw_title") &&
-                    model.draft.body == body && model.draft.to == "Recipient ",
+                    model.draft.body == body && model.draft.to == "Recipient " &&
+                    model.draft.claims == std::vector<MissionClaim>{{1, "Captured claim"}},
                 "Local replacement lost visible fields");
         click(desktop, "hud_sendmail", 1021);
         require(text(desktop, "sendmail_body box") == body, "Reopening lost the retained body");
@@ -242,7 +244,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "sendmail_clear", 1024);
         require(text(desktop, "sendmail_to") == " " && text(desktop, "sendmail_subject") == " " &&
                     text(desktop, "sendmail_body box") == " " &&
-                    text(desktop, "sendmail_file") == "File: None attached" && model.draft.attachment == std::nullopt,
+                    text(desktop, "sendmail_file") == "File: None attached" && model.draft.attachment == std::nullopt &&
+                    model.draft.claims.empty(),
                 "Clear did not reset all visible fields and attachment");
         click(desktop, "sendmail_close", 1025);
         auto restored =
@@ -397,7 +400,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        model.draft = {"Before", "Before subject", "Before body", model.gateway.files.at(0)->data};
+        model.draft = {"Before", "Before subject", "Before body", model.gateway.files.at(0)->data,
+                       {{1, "Previous mission claim"}}};
         const auto original = encodeSessionRecord(model, *shared->content);
         const auto files = snapshot(root / "active");
         const auto sender = formatSessionText(*shared->content, "en", model.messages[0].from);
@@ -430,7 +434,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!text(desktop, "sendmail_body box").ends_with(" typed"), "Typing canceled the native pending reveal");
         desktop.storeState();
         const auto partial = model.draft.body;
-        require(body.starts_with(partial) && partial.size() < body.size(), "Storage completed a pending reveal");
+        require(body.starts_with(partial) && partial.size() < body.size() && model.draft.claims.empty(),
+                "Storage completed a pending reveal or kept mission claims in an unrelated email reply");
         desktop.update(2100);
         draw(desktop);
         require(text(desktop, "sendmail_body box") == body && model.draft.body == partial &&
@@ -470,7 +475,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
-        session.state()->draft = {"Kept", "subject", "body", {}};
+        session.state()->draft = {"Kept", "subject", "body", {}, {{1, "Retained claim"}}};
         const auto record = encodeSessionRecord(*session.state(), *shared->content);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         reply(desktop);

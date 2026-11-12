@@ -2,10 +2,10 @@
 """Check mission details and reply handoff with synthetic session data."""
 import copy
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
@@ -19,6 +19,7 @@ def mission_fixtures(root, base):
         ("translation", {
             "desktop.mission.title": "Contrat e\u0301",
             "session.owner.uplink": "Société e\u0301",
+            "session.mission.test.description": "Mission Uplink -\nCopiez les données du serveur",
             "session.mission.test.details": "Ligne e\u0301\n" * 80 + "{target_file}\n{contact}",
         }),
         ("bad-title", {"desktop.mission.title": "\U0010ffff"}),
@@ -46,7 +47,7 @@ if __name__ == "__main__":
         result = subprocess.run(
             [str(contract), directory, str(data), str(base),
              str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
-            cwd=directory, capture_output=True, encoding="utf-8", timeout=240,
+            cwd=directory, capture_output=True, encoding="utf-8", timeout=240, check=False,
         )
         assert "mission-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")

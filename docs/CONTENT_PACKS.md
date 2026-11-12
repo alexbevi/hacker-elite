@@ -301,9 +301,30 @@ retain their existing arrival/reflow and selection semantics. Custom rewards,
 ratings and mail use the same C++ consumers as defaults. This changes no Lua
 signature, provider/schema identity, save body or content version.
 
-T10b4 must still supply checked admission, raw-sender reply routing and composer
-claim capture/Send. Backend and Desktop checks use authored queues; they do not
+T10b4b/T10b4c must still supply raw-sender reply routing and checked admission/
+Send. Backend and Desktop checks use authored queues; they do not
 prove real Send, complete tutorial gameplay or the recurring-rule acceptance.
+
+### Composed mission claims
+
+T10b4a connects the existing body-7 claim field to Mission Reply and MailComposer.
+The UI captures the mission ID and exact description that it formats into the
+reply body. It does not translate that snapshot again when storing, restoring or
+evaluating the draft. Editing, changing attachments and replacing/reopening the
+local pane preserve the claim. Clear and an unrelated email Reply reset claims;
+failed reply preparation leaves the old draft and pane intact.
+
+This metadata is input to selected missions.file-copy, not a completion flag.
+Default Lua still requires the captured description as a literal body substring.
+A partially revealed body or an edit that removes the description cannot bypass
+that predicate. A saved French reply can still match after an English/pseudo
+locale reopen, because delivery uses its captured text rather than a new catalog
+lookup. New manually composed submissions still need admission-time claim capture
+in T10b4c; this slice captures Mission Reply only.
+
+No new Lua host/export, behavior ID, catalog key, state schema or runtime identity
+is introduced. Fifteen providers, base/runtime v114 and body 7 remain unchanged.
+Raw sender recovery/routing and actual admission/Send remain T10b4b/T10b4c.
 
 ## File-mission acceptance
 

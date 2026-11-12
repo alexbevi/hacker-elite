@@ -8157,3 +8157,13 @@ including a late disconnect-screen failure. No Lua/API/body/version changes are
 needed. Authored queues exercise default/custom results and selected save/reload;
 real Send remains T10b4. These checks do not prove native execution, listening,
 physical-window or cross-platform acceptance.
+
+T10b4a [maps actual composed claims](docs/evidence/mission-mail.md#t10b4a-composed-mission-claims).
+Fresh MissionInterface::ReplyClick 0x0807c5e0 reads confirm the live mission
+identity check and exact description copied into the body. C++ now captures that
+description and stable mission ID together, retains them through the composer
+and body-7 save/reload, and clears them with Clear or an unrelated email reply.
+Selected Lua still performs literal body matching; metadata alone never awards
+a mission. Locale/catalog changes preserve the saved snapshot. This adds no
+Lua host, provider/schema identity or save version. Raw sender initialization/
+reply routing and actual Send remain T10b4b/T10b4c.

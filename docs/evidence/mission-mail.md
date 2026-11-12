@@ -362,3 +362,47 @@ Queues are authored fixtures. Send/admission, raw-sender reply routing and claim
 capture remain T10b4. These checks do not establish original-game raster/audio
 parity, physical input/listening, other OS execution, full chapters 2/3 or L3.
 Exact local runs and installed checks are recorded in PROGRESS.md.
+
+## T10b4a composed mission claims
+
+Fresh read-only manager/project/metadata/function queries on 2026-11-12 verify
+the same exact Linux program, architecture/compiler/base, original executable
+hash and saved revision recorded above. PID 9614 is ready; doctor retains its
+known basename/path mismatch. No native execution or Ghidra mutation occurs.
+
+MissionInterface::ReplyClick 0x0807c5e0 checks the captured mission pointer
+against the indexed live entry. A mismatch closes the local pane. On a match,
+it copies the raw contact at offset 0x60 and the exact description at offset
+0xe0 into the existing completion-claim body, then opens SendMail and stages
+the To/Subject/Body caption changes. SendMailInterface::SendClick 0x0807dee0
+later reads the visible captions, not an unrevealed target string.
+Person::Update 0x08163a20 retains the literal description/body substring predicate
+already recovered above; capturing a claim is not a completion event.
+
+C++ MissionPane resolves one description for both the reply body and owned
+MissionClaim. MailPrefill transports the stable mission ID and that exact text;
+MailComposer retains it independently of the current catalog and its caption
+animation. Visible-draft capture, editing, attachment selection, pane changes
+and save/reload retain the value. Clear and a new unrelated email reply reset
+claims. Failed prefill leaves the source pane and saved draft intact.
+The existing desktop.mission.reply.subject/body catalogs still frame the reply;
+the mission description retains its existing selected producer/catalog identity.
+SessionDraft::validate reuses the existing field/Data/claim constraints without
+changing body 7. There is no new game policy, Lua API, catalog key or runtime ID.
+
+The existing selected missions.file-copy evaluator receives the owned snapshot.
+Default checks prove that a partial reveal and an edited-away description remain
+unmatched. A French reply saved through SessionStorage reopens under the base
+catalog and en-xa locale with the same body/claim and passes the default candidate
+predicate with matching Data. The real File Copier/Memory/Reply/attachment path
+also retains its claim and reaches the selected evaluator. These checks publish
+no mail, reward or mission completion. Existing file-mission checks separately
+cover custom replacement through the same API.
+
+EmailInterface::EmailReply 0x080667c0 copies raw sender offset 0x90, whereas the
+current standalone reader still uses displayed From text. Message::Send
+0x08163620 distinguishes direct delivery from the MAIL SERVER bounce. Those
+fresh findings remain T10b4b/T10b4c work, including explicit missing-sender
+preparation for older worlds and new manually composed claim capture. Do not
+infer sender identities from translated captions. Full Send/tutorial, physical,
+audible, native-raster and other-platform acceptance remain open.

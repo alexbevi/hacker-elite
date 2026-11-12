@@ -136,6 +136,21 @@ Queue admission and raw-sender/claim-aware Send remain T10b4. These checks use
 authored queues, do not complete the tutorial, and do not satisfy recurring
 gameplay acceptance L3. Base/runtime v114, fifteen providers and body 7 are unchanged.
 
+T10b4a captures a mission reply's stable ID and the exact localized description
+used in its body. MailPrefill transports this owned claim to MailComposer, which
+retains it through visible-draft capture, edits, attachment changes, pane changes
+and saved reopen. Clear and a new unrelated email reply remove the prior claims.
+Failed prefill preparation leaves the preceding pane and retained draft intact.
+SessionDraft::validate shares the existing field/claim/Data bounds between UI
+capture and the saved-world validator; body 7 and Lua signatures are unchanged.
+
+Claims do not establish completion. The selected missions.file-copy rule still
+checks the actual body for the captured description, including after a locale or
+catalog change. A partial reveal or a later edit can therefore remain unmatched.
+The [claim evidence](docs/evidence/mission-mail.md#t10b4a-composed-mission-claims)
+separates this C++ capture mechanism from Lua acceptance and the pending Send path.
+Raw-sender facts/routing and checked admission remain T10b4b/T10b4c.
+
 ## Current C++ and Lua boundary
 
 Lua owns game initialization/data, simulation rules, gameplay timing and

@@ -148,7 +148,8 @@ T9b2b connects installed File Copier task/window and remote source binding.
 T9c1 adds checked bank placement and native Memory targets; T10 mail effects and
 T11 committed-file tutorial observation follow.
 T10b3b2 now connects prepared world results to Desktop after notification/view/
-cue preparation. Actual Send and claim/raw-sender capture remain T10b4.
+cue preparation. T10b4a captures and retains Mission Reply claims. Raw sender
+facts/routing and actual Send remain T10b4b/T10b4c.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13551,3 +13552,53 @@ T10b3b2 is complete locally. Next is **T10b4: checked mail admission, raw-sender
 reply routing, locale-stable claim capture and actual C++ Send**, then T11's
 chapter-two progression and committed-file observation. T10b/T9c/T11/T12/T13,
 T5b, L3/L4/M14 and both plans remain open.
+
+## T10b4a captured mission reply claims, 2026-11-12
+
+Mission Reply now captures the stable mission ID and exact localized description
+used in its body. MailPrefill owns that value; MailComposer retains it through
+visible-draft capture, editing, attachment selection, pane changes and saved
+reopen. Clear and an unrelated email Reply reset old claims. Failed prefill
+preparation preserves the previous draft/owner. SessionDraft::validate shares
+the existing field/Data/claim bounds with the saved-world validator.
+
+Fresh Ghidra ReplyClick/EmailReply/SendClick/Message::Send reads establish the
+native captured description, raw sender and visible-caption boundaries. See
+[the evidence](docs/evidence/mission-mail.md#t10b4a-composed-mission-claims).
+Only claim capture is implemented here. Lua still owns literal body matching
+and acceptance through the selected missions.file-copy provider; no metadata flag
+awards a mission. No Lua API, catalog key, runtime/base version, provider count
+or body-7 schema changes. T10b4 is split explicitly in the tutorial plan.
+
+- Pinned CMake 3.28.4 full Dev build and install to out/dev pass. The four focused
+  mission-pane, mail-composer, mail-files and session-record contracts pass;
+  the final mission-pane rerun takes 12.99 seconds. Seven related file-server,
+  mail/backend, evaluator and tutorial contracts pass in 84.94 seconds.
+- Actual Mission Reply retains its claim before and after reveal. With matching
+  Data, a partial body remains unmatched. A French reply saved through
+  SessionStorage reopens under the base catalog and en-xa locale with unchanged
+  body/claim, passes the selected default candidate predicate, and becomes
+  unmatched when the description is edited away. This test retires the old
+  Desktop/session before changing content and shares the existing ICU owner.
+- The actual File Copier/Memory/Reply/attachment path retains its claim and
+  reaches selected file acceptance without publishing a reward. Composer checks
+  cover editing/IME, attachment changes, pane replacement, Clear, unrelated email
+  Reply and failed-prefill rollback with retained metadata. Existing evaluator
+  default/custom checks pass through the unchanged public API.
+- ASAN/UBSAN pass 2/2 in 100.82 seconds for mission-pane/mail-composer, with leak
+  detection disabled. Both drivers pass against installed content/ICU; the
+  installed asset-free dummy video/audio/software-renderer smoke exits zero.
+- The installed fifteen-provider digest remains debe365120a50f4f8bc9f9a2646f166310ef0b2696a0183c90fce17d02431307.
+  Frozen v111 generation-12 load inspection and four profile hashes/mtimes are
+  unchanged. Original source HEAD/status/all 153 guarded hashes, original
+  executable hash and sixteen retail archive sizes/hashes remain unchanged.
+  Python lint/parsing, changed document links and staged diff are checked.
+
+These are Intel macOS synthetic UI/compatibility checks. They do not enable Send,
+publish a mission outcome, or establish native runtime/raster/audio, physical
+input/listening, hosted CI, Windows/Linux or recurring-rule L3 acceptance.
+
+T10b4a is complete locally. Next is **T10b4b: selected raw sender facts and reply
+routing**, then checked admission/Send and its installed acceptance in T10b4c.
+T10b/T9c/T11/T12/T13, T5b's missing-row/physical/listening gate, L3/L4/M14 and both
+plans remain open.
