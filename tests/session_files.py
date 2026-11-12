@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check selected remote-bank definitions and transactional legacy upgrades."""
-from pathlib import Path
 import copy
 import json
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
@@ -14,7 +14,7 @@ from gameplay_pack_fixture import gameplay_pack
 def fixtures(root, base):
     source = (base / "scripts/session_initialize.lua").read_text()
     manifest = json.loads((base / "manifest.json").read_text())
-    first, last = source.index("  initialize_files = function()"), source.index("  deliver = function()")
+    first, last = source.index("  initialize_files = function()"), source.index("  message_sender = function(")
     bodies = {
         "custom": source[first:last].replace("test, 20", "test, 12").replace('"Random file", 1, 3, 4, 1, 1.0', '"Random file", 1, 3, 7, 1, 2.5'),
         "empty": '  initialize_files = function() host.remote_bank(test, 0); return nil end,\n',
@@ -33,7 +33,7 @@ def fixtures(root, base):
             body = body.removesuffix("end,\n") + "return nil end,\n"
         directory = root / name
         pack = gameplay_pack(directory)
-        pack["requires"].append("session-initialize-v3")
+        pack["requires"].append("session-initialize-v4")
         pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         pack["behaviors"] = {"initialize": copy.deepcopy(manifest["behaviors"]["session.initialize"])}
         pack["behaviors"]["initialize"]["script"] = "scripts/flow.lua"

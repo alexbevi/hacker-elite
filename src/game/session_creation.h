@@ -6,6 +6,11 @@
 #include "scripts/program.h"
 namespace HackerElite {
 class Resources;
+void validateSessionInitializer(const ContentSet &content);
+// Fill only missing identities on initializer-owned messages through the selected
+// data provider. Known senders and all other world state remain unchanged.
+SessionState prepareMessageSenders(const ContentSet &content, const SessionState &state,
+                                   ScriptCancellation cancellation = {});
 // Caller retains this generator/candidate across later persistence retries.
 SessionRandom acquireSessionRandom();
 Image loadSessionMask(const Resources &resources, bool defcon);

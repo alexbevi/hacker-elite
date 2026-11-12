@@ -20,6 +20,7 @@
  */
 
 #include "game/session_creation.h"
+#include "content/content_set.h"
 #include "game/access_codes.h"
 #include "game/session_files.h"
 #include "game/session_mail.h"
@@ -27,6 +28,7 @@
 #include "game/session_start_date.h"
 #include "resources/resources.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <random>
@@ -60,6 +62,47 @@ template<class T> T &byId(std::vector<T> &values, std::int64_t id) {
 }
 }
 
+void validateSessionInitializer(const ContentSet &content) {
+    const auto selected = content.behavior(behavior);
+    if (!selected.requirements.contains("session-initialize-v4") || selected.declaration.stateSchema ||
+        selected.declaration.exports.size() != 4)
+        throw std::runtime_error("Session initialization provider requires session-initialize-v4 and "
+                                 "initialize/deliver/initialize_files/message_sender exports");
+    for (const auto name : {"initialize", "deliver", "initialize_files"}) {
+        const auto found = selected.declaration.exports.find(name);
+        if (found == selected.declaration.exports.end() || !found->second.arguments.empty() ||
+            found->second.result != ScriptKind::Nil)
+            throw std::runtime_error(
+                "Session initialization exports must be initialize/deliver/initialize_files() -> nil");
+    }
+    const auto sender = selected.declaration.exports.find("message_sender");
+    if (sender == selected.declaration.exports.end() || sender->second.result != ScriptKind::String ||
+        sender->second.arguments != std::vector{ScriptKind::Integer, ScriptKind::String, ScriptKind::String})
+        throw std::runtime_error("Message sender query must be message_sender(integer,string,string) -> string");
+}
+SessionState prepareMessageSenders(const ContentSet &content, const SessionState &state,
+                                   ScriptCancellation cancellation) {
+    const auto stopped = [&] {
+        if (cancellation && cancellation->load()) throw std::runtime_error("Message sender preparation cancelled");
+    };
+    stopped();
+    state.validate(content);
+    auto result = state;
+    std::unique_ptr<BehaviorInstance> instance;
+    for (auto &message : result.messages) {
+        if (!message.sender.empty() || message.from.behavior != behavior || message.subject.behavior != behavior)
+            continue;
+        if (!instance) {
+            validateSessionInitializer(content);
+            instance = content.activate(behavior, {}, cancellation);
+        }
+        const std::array<ScriptValue, 3> arguments{std::int64_t(message.id), message.from.key, message.subject.key};
+        message.sender = std::get<std::string>(instance->invoke("message_sender", arguments, cancellation));
+    }
+    stopped();
+    result.validate(content);
+    return result;
+}
 SessionRandom acquireSessionRandom() { return SessionRandom(static_cast<std::uint32_t>(std::random_device{}())); }
 Image loadSessionMask(const Resources &resources, bool defcon) {
     const auto path = defcon ? "graphics/worldmaplarge_mask_defcon.tif" : "graphics/worldmaplarge_mask_new.tif";

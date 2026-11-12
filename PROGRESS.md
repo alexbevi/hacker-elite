@@ -148,8 +148,9 @@ T9b2b connects installed File Copier task/window and remote source binding.
 T9c1 adds checked bank placement and native Memory targets; T10 mail effects and
 T11 committed-file tutorial observation follow.
 T10b3b2 now connects prepared world results to Desktop after notification/view/
-cue preparation. T10b4a captures and retains Mission Reply claims. Raw sender
-facts/routing and actual Send remain T10b4b/T10b4c.
+cue preparation. T10b4a captures and retains Mission Reply claims. T10b4b prepares
+missing raw sender facts through selected data and uses them for C++ Reply,
+independently of displayed From text. Actual Send remains T10b4c.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13602,3 +13603,60 @@ T10b4a is complete locally. Next is **T10b4b: selected raw sender facts and repl
 routing**, then checked admission/Send and its installed acceptance in T10b4c.
 T10b/T9c/T11/T12/T13, T5b's missing-row/physical/listening gate, L3/L4/M14 and both
 plans remain open.
+
+## T10b4b raw sender facts and Reply routing, 2026-11-12
+
+Fresh Script33/EmailReply recovery proves the welcome raw sender is Uplink public
+access system, distinct from the test mission contact internal@Uplink.net. C++
+Reply now uses that raw identity while From/reply framing remain localizable.
+The [evidence](docs/evidence/mission-mail.md#t10b4b-raw-sender-facts-and-reply-routing)
+separates native behavior from the new standalone query and unknown-fact feedback.
+
+Session initialization v4 adds host-free message_sender(integer,string,string)
+-> string. New/restored preparation fills only missing initializer-owned sender
+facts, preserving known saved identities and unrelated state. Unknown references
+remain empty. Errors, invalid output, cancellation and late failure discard the
+whole candidate. Structural inspection stays rule-free; live preparation writes
+no files. Explicit save persists accepted facts through body 7. Unknown Reply
+shows existing failure feedback and leaves the reader/draft usable.
+
+Base 0.115.0/runtime v115 retire initializer v3 and advance exact example/fixture
+pins. Fifteen providers, null initializer schema, existing hosts/catalog keys,
+numeric patches and body 7 remain unchanged. The selected query uses qualified
+references, not captions or credentials. Tutorial's sender-reference objective
+remains unchanged. No source code or retail bytes are imported.
+
+- Pinned CMake 3.28.4 full Dev build and install to out/dev pass. Seventeen distinct
+  focused/related contracts pass across the targeted runs: session-mail,
+  session-creation contract/probe, session-opening contract/probe, session-files,
+  mail-reader, mail-composer, desktop-world, file-mission, world-mail,
+  tutorial-replay, session-storage, session-record, gameplay-pack, script-program
+  and base-catalog. The final creation probe takes 53.37 seconds and opening probe
+  22.94 seconds. Earlier stale probe binaries and a version-6 fixture carrying a
+  version-7 field were corrected before those reruns; no relevant failure remains.
+- Default/custom creation and restore cover native/custom identities, known saved
+  values across provider changes, producer/reference ownership, malformed types,
+  NUL/oversize values, absent hosts, cancellation and partial-query rollback.
+  Reply checks cover translated From independence and retained draft/reader Close
+  after unknown-sender feedback. Save/reopen preserves accepted raw facts.
+- ASAN/UBSAN pass 2/2 session-mail/mail-reader contracts in 69.03 seconds, with
+  leak detection disabled. Installed ICU/base/example drivers pass for
+  session-mail, reader and composer, including installed app startup/close and
+  retired API rejection. The asset-free installed dummy video/audio/software
+  smoke exits zero. These are synthetic Intel macOS checks, not physical input.
+- The installed fifteen-provider digest is
+  4e67c90416c08f471524ced62b866ffa86acdf056745b2d861d4ef799fc7931f.
+  Frozen v111 generation-12 structural inspection and four profile hashes/mtimes
+  remain unchanged. Original source HEAD/status/all 153 guarded hashes, original
+  executable hash and sixteen retail archive sizes/hashes remain unchanged.
+  Python lint/parsing, changed document links, provenance JSON and staged diff
+  are checked.
+
+T10b4b is complete locally. Next is **T10b4c: checked admission and actual Send**,
+including visible-draft/manual-claim capture, direct delivery/bounce versus queued
+recipient processing, duplicate/failure/save-retry guards and installed
+default/custom/locale acceptance under the existing shared world gate. These
+checks do not enable Send, complete a mission, reproduce the reported missing
+Tutorial row, or establish native raster/audio, physical/listening, Windows/Linux,
+hosted CI or recurring L3 acceptance. T10b/T9c/T11/T12/T13, T5b, L3/L4/M14 and
+both plans remain open.

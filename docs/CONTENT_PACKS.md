@@ -324,7 +324,55 @@ in T10b4c; this slice captures Mission Reply only.
 
 No new Lua host/export, behavior ID, catalog key, state schema or runtime identity
 is introduced. Fifteen providers, base/runtime v114 and body 7 remain unchanged.
-Raw sender recovery/routing and actual admission/Send remain T10b4b/T10b4c.
+T10b4b below supplies raw sender recovery/routing; admission/Send remain T10b4c.
+
+### Raw sender facts
+
+T10b4b adds session-initialize-v4 under base 0.115.0/runtime v115. The selected
+org.hackerelite.base:session.initialize provider retains its three nil-returning
+initialize/deliver/initialize_files exports and must additionally declare:
+
+```text
+message_sender(message_id: integer, from_key, subject_key: string) -> string
+```
+
+This query runs in a fresh initialization context with no hosts, clock, RNG or UI
+operations. Treat it as a deterministic data lookup; VM locals are not durable
+state. One context serves the missing entries of one preparation. It receives a
+persistent nonzero uint32 message ID and qualified
+catalog references, never rendered captions, message body or credentials. It
+returns a raw identity of at most 127 UTF-8 bytes without NUL. Empty means unknown.
+The identity need not name an available recipient; selected world.mail still
+owns recipient lookup and future bouncing.
+
+The default recognizes its welcome From/Subject references and returns the native
+value Uplink public access system. It does not substitute internal@Uplink.net.
+New/restored world preparation asks only for empty sender fields whose From and
+Subject producer target is session.initialize. Other producers retain explicit
+unknown state. Inbox order determines query order. Existing nonempty senders are
+saved facts and never invoke the query or change with selection/catalog/locale.
+Tutorial's sender-reference observation remains a separate semantic input. This
+query supplies raw mail routing, not a replacement for that objective predicate.
+
+Preparation returns a checked copy and publishes no files, RNG/date, new messages
+or regenerated world/file banks. Query errors, invalid output and cancellation
+discard the complete candidate, including earlier assigned sender fields. No
+default provider is invoked after custom failure. A normal explicit save persists
+accepted facts through the existing body-7 sender field.
+Structural record inspection does not run the query. Live GameSession preparation
+runs it before publication; restore's stale-record check retains the original
+decoded record rather than comparing storage to upgraded fields.
+
+C++ MailReader copies the captured raw sender into Reply's To field. It continues
+to localize displayed From and reply framing separately. If the raw fact remains
+unknown, existing failure feedback and an explicit diagnostic leave the reader
+and retained draft intact; Close/Delete remain available after dismissing it.
+
+Version-3 initializer requirements retire. Custom initializers must implement
+this same export and use the v4 feature plus an exact base dependency. No new host,
+behavior/provider, schema or body version is introduced; fifteen providers remain.
+Saved gameplay fingerprints remain diagnostic, so supported older worlds reopen
+under the current selection. Admission and actual Send remain T10b4c.
 
 ## File-mission acceptance
 
@@ -1088,7 +1136,8 @@ maps these limits and the C++/Lua owners.
 ## Gateway file-bank contract
 
 T7a2 implements the gateway portion of the [native bank contract](evidence/file-banks.md).
-T7a3 now requires **session-initialize-v3** under base 0.103.0/runtime v103.
+T7a3 introduced **session-initialize-v3** under base 0.103.0/runtime v103;
+[the current v4 contract](#raw-sender-facts) also requires message_sender.
 The old software host and v1/v2 feature declarations are rejected. There is one
 mutable inventory per bank. The existing initializer owns initialize, deliver and
 initialize_files() -> nil; the [file phase](#remote-banks-and-one-time-file-initialization)
@@ -1164,10 +1213,10 @@ later tutorial slices.
 ## Remote banks and one-time file initialization
 
 T7a3 extends the existing selected session.initialize provider, rather than
-introducing a second starting-content rule. session-initialize-v3 requires null
-state_schema and exactly initialize/deliver/initialize_files, each taking no
-arguments and returning one nil value. Update earlier replacement manifests and
-implement initialize_files when moving from v2. No compatibility host or default
+introducing a second starting-content rule. The current session-initialize-v4
+requires null state_schema, initialize/deliver/initialize_files() -> nil and the
+[host-free message_sender query](#raw-sender-facts). Update earlier replacement
+manifests and implement initialize_files when moving from v2. No compatibility host or default
 fallback is provided for failed custom content.
 
 A new session runs its existing world/date/delivery phases, then initialize_files
@@ -5192,7 +5241,7 @@ Catalog-only contributions remain compatible. See
 
 Historical initialization host inventory. [T7a2](#gateway-file-bank-contract)
 replaces software with gateway_file; T7a3 adds initialize_files under
-session-initialize-v3.
+session-initialize-v3. [T10b4b](#raw-sender-facts) adds the current v4 sender query.
 
 Base 0.20.0/runtime v20 add gateway-locations-v1 and session-initialize-v1. Each
 requires behaviors-v1. Base state schemas are null; locals are transient and the

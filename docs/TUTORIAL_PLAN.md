@@ -51,8 +51,8 @@ native claim matching, zero-payment logging and score/promotion effects;
 selected rules are complete in T10b2. T10b3a stores mail fields and the shared
 world cursor in body 7. T10b3b1 prepares missing facts and combined world results;
 T10b3b2 connects Desktop with notification/view/cue preflight. T10b4a preserves
-actual composed mission claims through edits and save/reload. Raw sender routing
-and actual Send remain T10b4b/T10b4c.
+actual composed mission claims through edits and save/reload. T10b4b supplies
+selected raw sender facts and C++ Reply routing; actual Send remains T10b4c.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -209,7 +209,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T10b3b2: C++ world-result preflight, complete locally | T10b3b1 | Desktop adopts prepareWorldUpdate after notification/control/tooltip/render, Finance/Status text, cue-capacity and caught-disconnect preparation. Default/custom publication, native view timing, late rollback and selected save/reload checks pass. Authored queues; Send remains T10b4. |
 | T10b4: C++ Send and installed acceptance | T10b3 | Capture the real composer draft, enqueue once, clear/close only after accepted publication, and process mail through the shared game clock. Check default/custom, unknown recipient, wrong body/file, duplicate sends, localization/locale change and save/reload through the installed application path. Tutorial narration cannot stand in for the evaluated outcome. |
 | T10b4a: composed mission claims, complete locally | T10b3 | Capture the exact description and stable mission ID with Mission Reply; preserve them through editing, attachment changes, saved reopen and locale/catalog changes. Clear/new unrelated replies reset claims; Lua still checks the actual body. No Send or rule/schema/version change. |
-| T10b4b: raw sender facts and reply routing | T10b4a | Recover/populate raw sender identities for new/older messages through the selected data owner, preserving known saved values. Reply must use the raw identity independently of translated From text. Define unsupported custom/legacy cases explicitly; do not guess from captions. |
+| T10b4b: raw sender facts and reply routing, complete locally | T10b4a | Selected initializer v4 prepares missing raw identities without hosts or writes, preserving known saved values. C++ Reply uses the raw fact independently of translated From; unknown cases keep the reader/draft usable with failure feedback. Default/custom, rollback, restore and localization checks pass; admission/Send remain T10b4c. |
 | T10b4c: checked admission and Send | T10b4b | Capture the visible draft and any manually composed native claims, route through selected world.mail, enqueue/deliver/bounce once, and clear/close only after checked notification/UI publication. Complete the parent T10b4 default/custom, failure, duplicate, locale and installed save/reload acceptance under the shared world gate. |
 | T11: finish chapter 2 | T7b, T8b, T9c1, T10b | Implement the recovered chapter-two progression/observations and run the entire direct-failure/bounced-success/copy/submission lesson through the real engine, including native wrong-site/route retries. Observe the committed copied file to close T9c. Mission outcome is verified independently of the tutorial's potentially optimistic narrative gates. |
 | T12a: Internal Services tour pages | T6a, T11 | C++ presents the real mission-list, Help and gateway-upgrade catalogue pages required by chapter 3, with Lua-owned mission/catalogue data and localizable text. Split these page families into independent commits. Do not add gateway purchasing or future mission generation solely because the narration mentions them. |

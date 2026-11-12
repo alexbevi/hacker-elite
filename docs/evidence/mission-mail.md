@@ -406,3 +406,61 @@ fresh findings remain T10b4b/T10b4c work, including explicit missing-sender
 preparation for older worlds and new manually composed claim capture. Do not
 infer sender identities from translated captions. Full Send/tutorial, physical,
 audible, native-raster and other-platform acceptance remain open.
+
+## T10b4b raw sender facts and reply routing
+
+Fresh read-only recovery on 2026-11-12 verifies the exact Linux program and
+original executable SHA-256 above. ScriptLibrary::Script33 0x08060ea0 calls
+SetTo with PLAYER, SetFrom with Uplink public access system and SetSubject with
+Welcome to Uplink. Its later mission uses internal@Uplink.net as a different raw
+contact. EmailInterface::EmailReply 0x080667c0 copies the message's raw sender at
+offset 0x90 into a 128-byte buffer, then schedules sendmail_to over 1 ms. It does
+not resolve a translated From caption or substitute the mission contact.
+Saved function revision remains 1792877132011:770c9b27:3, unsaved false. No Ghidra
+mutation or native execution occurs.
+
+The existing Message::Send 0x08163620 and World::GetPerson 0x08170870 recovery
+still governs delivery. A sender need not be a supported recipient. In the
+ordinary default world the welcome sender resolves to unknown, so a future
+submission to it can bounce. Preserve GetPerson's player-handle alias precedence;
+do not describe that raw value as universally unrouteable for every player name.
+
+This is mixed data/UI ownership. Selected session.initialize supplies the native
+raw value; C++ owns missing-fact preparation, validation and Reply presentation.
+The new standalone API is message_sender(message_id, from_key, subject_key),
+not a recovered native export. It receives qualified references and no hosts.
+The default matches its welcome pair and returns the native literal; custom
+providers use the same public activation and signature. A deterministic lookup
+needs no durable VM state, RNG, world body or credential access.
+
+prepareMessageSenders in session_creation.cpp considers only empty sender fields
+whose From and Subject producer is session.initialize. Known saved values and
+other producers are untouched. Unrecognized references remain empty. The full
+candidate is validated before return; errors, invalid values and cancellation
+discard it. prepareMailState integrates this with new/restored world preparation.
+Structural record inspection remains rule-free. Restore keeps the original
+record for stale-publication checks; initialization neither writes a save nor
+regenerates world/file state. Explicit save persists accepted facts in body 7.
+
+MailReader uses the captured raw sender for Reply's To and independently formats
+From, Subject and reply framing through existing catalogs. An unknown raw fact
+uses ui.action.failed.title/body and leaves the reader and retained draft intact;
+that feedback is a standalone unsupported-case policy, not a native empty-sender
+behavior claim. Tutorial's sender-reference objective is unchanged.
+
+Base 0.115.0/runtime v115 require session-initialize-v4 and retire v3. Fifteen
+providers, null initializer schema, body 7, numeric patches, existing initialization
+hosts and catalog keys remain unchanged. Existing custom packs/fixtures advance
+their exact base pins; initializer replacements add the typed query. See
+[the authoring contract](../CONTENT_PACKS.md#raw-sender-facts).
+
+Focused checks cover default/custom new worlds and restored missing facts,
+known-fact preservation under replacement/failing modules, producer/reference
+ownership, malformed/oversized/NUL results, absent hosts, cancellation and late
+rollback. Reader/composer checks cover raw routing with translated From, retained
+drafts and usable Close after unknown-sender feedback. SessionStorage checks
+separate in-memory preparation from unchanged files and subsequent explicit save.
+Installed-content/default/custom checks and ASAN/UBSAN pass locally. These do not
+exercise real Send, mission publication, native raster/audio, physical input,
+Windows/Linux execution, hosted CI or L3 recurring-gameplay acceptance. T10b4c
+retains actual admission/Send and the parent T10b4 installed gameplay gate.

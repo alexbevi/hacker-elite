@@ -221,8 +221,15 @@ struct MailReader::State {
                 session->state()->messages.erase(session->state()->messages.begin() + identity.index);
                 requested = true;
             } else if (name == "reply") {
-                MailPrefill fields{formatSessionText(*content, locale, snapshot.from),
-                                   catalog("reply.subject").message.text,
+                if (snapshot.sender.empty()) {
+                    if (messages->show(
+                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+                        dialog = buttons->get("msgbox_title");
+                    error = "This message has no stored sender identity";
+                    return;
+                }
+                MailPrefill fields{snapshot.sender, catalog("reply.subject").message.text,
                                    format("reply.body", formatSessionText(*content, locale, snapshot.subject))};
                 for (const auto *value : {&fields.to, &fields.subject, &fields.body}) {
                     if (value->size() > 65536)

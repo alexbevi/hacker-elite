@@ -237,6 +237,30 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(3001);
         require(!desktop.buttons().get("email_title"), "Modal consumed and lost a pending stale-reader close");
     }
+    {
+        auto shared = load();
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->messages[0].sender.clear();
+        session.state()->draft = {"Kept", "subject", "body", {}, {{1, "Retained claim"}}};
+        const auto record = encodeSessionRecord(*session.state(), *shared->content);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        const auto reader = desktop.buttons().get("email_title");
+        click(desktop, "email_reply", 1100);
+        require(desktop.messages().visible() && desktop.buttons().get("email_title") == reader &&
+                    !desktop.buttons().get("sendmail_title") &&
+                    encodeSessionRecord(*session.state(), *shared->content) == record &&
+                    snapshot(root / "active") == files,
+                "Unknown sender used translated routing, replaced the reader or changed its draft");
+        const auto error = desktop.takeError();
+        require(error && error->find("no stored sender identity") != std::string::npos,
+                "Unknown sender had no explicit diagnostic");
+        desktop.messages().close();
+        click(desktop, "email_close", 1101);
+        require(!desktop.buttons().get("email_title"), "Unknown-sender notice disabled ordinary reader Close");
+    }
     for (const auto variant : {"bad-title", "bad-tooltip", "bad-scroll-tip", "bad-header", "bad-date",
                                 "bad-subject", "bad-body", "bad-body-limit"}) {
         auto shared = load(variant);

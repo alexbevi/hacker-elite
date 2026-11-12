@@ -1303,3 +1303,14 @@ world-mail-v2 add selected targetability data without changing body 7 or numeric
 patches. Existing example/fixture edits advance exact base pins; only the mail
 example's declared query/custom hiding policy changes. The original checkout
 remains unchanged. Desktop preflight/adoption and Send remain pending.
+
+### T10b4b raw sender preparation, 2026-11-12
+
+The selected initializer query, checked missing-fact preparation and C++ Reply
+routing are authored from [fresh Script33/EmailReply recovery](evidence/mission-mail.md#t10b4b-raw-sender-facts-and-reply-routing).
+No source implementation, retail bytes or personal save is imported. The new
+session-initialize-v4 query is a standalone data API; existing saved identities
+remain facts and displayed From remains localizable. Base/runtime v115 advances
+exact example/fixture pins without adding a provider, schema, host or body version.
+The original checkout and guarded source inventory remain unchanged. Admission
+and Send remain T10b4c.

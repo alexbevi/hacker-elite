@@ -51,6 +51,12 @@ return {
     end
     return nil
   end,
+  message_sender = function(id, from, subject)
+    if from == prefix .. "mail.welcome.from" and subject == prefix .. "mail.welcome.subject" then
+      return "Uplink public access system"
+    end
+    return ""
+  end,
   deliver = function()
     host.message(1, "PLAYER", prefix .. "mail.welcome.from", prefix .. "mail.welcome.subject", prefix .. "mail.welcome.body")
     host.message_link(1, internal, true)

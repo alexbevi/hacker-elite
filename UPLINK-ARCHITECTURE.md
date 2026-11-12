@@ -8167,3 +8167,16 @@ Selected Lua still performs literal body matching; metadata alone never awards
 a mission. Locale/catalog changes preserve the saved snapshot. This adds no
 Lua host, provider/schema identity or save version. Raw sender initialization/
 reply routing and actual Send remain T10b4b/T10b4c.
+
+T10b4b [recovers and prepares raw senders](docs/evidence/mission-mail.md#t10b4b-raw-sender-facts-and-reply-routing).
+Script33 0x08060ea0 sets the welcome sender to Uplink public access system,
+distinct from the mission contact internal@Uplink.net. EmailReply 0x080667c0
+copies raw offset 0x90 into sendmail_to. The selected initializer's new v4
+message_sender query supplies missing standalone facts without hosts, writes,
+RNG or world regeneration. Known saved facts survive content changes; unsupported
+references remain explicitly unknown. C++ Reply keeps this raw identity separate
+from localized From/reply framing and leaves the reader/draft usable on unknown
+facts. Base/runtime v115 retains fifteen providers, body 7 and existing numeric
+patches. This new query is a standalone data contract, not a native export.
+Admission and actual Send remain T10b4c; no physical, audio or native runtime
+parity is established.

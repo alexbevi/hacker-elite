@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v109 runtime declares twelve game rules/data providers and no mixed/UI providers.
+v115 runtime declares fifteen game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -93,6 +93,13 @@ Multi-account/current-account debits, overdraft fines and mutable/original log t
 gameplay, physical UI/audio or complete tutorial acceptance.
 
 ## Source families and standalone owners
+
+T10b4b's [raw sender preparation](evidence/mission-mail.md#t10b4b-raw-sender-facts-and-reply-routing)
+extends selected session.initialize data with a host-free query. New/older worlds
+fill only missing initializer-owned facts without writes or regeneration; known
+saved senders survive provider changes. C++ Reply uses the raw identity while
+displayed From stays localizable. Unknown facts retain the reader/draft and show
+failure feedback. This does not enable Send or close tutorial/L3 acceptance.
 
 Source filenames below are relative to engines/uplink. Integration-only detection,
 plugin, Engine/OSystem and module.mk code is replaced by the application/build,

@@ -190,6 +190,71 @@ void legacyFacts(const ContentSet &content, const fs::path &root) {
                 disk(f.home) == before,
             "Missing fact upgrade regenerated the world or wrote a save");
 }
+void senderFacts(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
+    Fixture f(content, root / "sender-profile");
+    auto missing = *f.session.state();
+    missing.messages[0].sender.clear();
+    const auto original = encodeSessionRecord(missing, content);
+    auto expected = missing;
+    expected.messages[0].sender = "Uplink public access system";
+    MailRule routing(content);
+    require(routing.route(expected.messages[0].sender, missing.profile.registration.name).empty(),
+            "Welcome sender was substituted with a known mission mailbox");
+    require(encodeSessionRecord(prepareMessageSenders(content, missing), content) ==
+                    encodeSessionRecord(expected, content) &&
+                encodeSessionRecord(missing, content) == original,
+            "Selected sender preparation changed unrelated state or the caller");
+    auto foreign = missing;
+    foreign.messages[0].from.behavior = std::string(mailRuleTarget);
+    foreign.messages[0].subject.behavior = std::string(mailRuleTarget);
+    require(prepareMessageSenders(content, foreign).messages[0].sender.empty(),
+            "Initializer claimed another producer's message");
+    auto unknown = missing;
+    unknown.messages[0].subject.key = unknown.messages[0].body.key;
+    require(prepareMessageSenders(content, unknown).messages[0].sender.empty(),
+            "Unrecognized message was assigned a guessed sender");
+    const auto custom = ContentSet::load({base, root / "sender-custom"}, &icu);
+    auto changed = prepareMessageSenders(custom, missing);
+    require(changed.messages[0].sender == "practice@example", "Custom sender data did not replace the query");
+    auto known = missing;
+    known.messages[0].sender = "saved@example";
+    require(prepareMessageSenders(custom, known).messages[0].sender == "saved@example",
+            "Changed selection overwrote a known saved sender");
+    const auto unsupported = ContentSet::load({base, root / "sender-unknown"}, &icu);
+    require(prepareMessageSenders(unsupported, missing).messages[0].sender.empty(),
+            "Unknown custom sender silently used a default");
+    const auto files = disk(f.home);
+    for (const auto variant : {"error", "host", "oversize", "nul", "type", "late"}) {
+        const auto selected = ContentSet::load({base, root / (std::string("sender-") + variant)}, &icu);
+        auto input = missing;
+        if (std::string_view(variant) == "late") {
+            auto second = input.messages[0];
+            second.id = input.mail->nextMessageId++;
+            input.messages.push_back(std::move(second));
+        }
+        const auto before = encodeSessionRecord(input, selected);
+        rejects([&] { prepareMessageSenders(selected, input); });
+        require(encodeSessionRecord(input, selected) == before && disk(f.home) == files,
+                "Failed sender query published partial fields or wrote storage");
+        require(prepareMessageSenders(selected, known).messages[0].sender == "saved@example",
+                "Known sender activated an unnecessary failing query");
+    }
+    auto cancelled = std::make_shared<std::atomic_bool>(true);
+    rejects([&] { prepareMessageSenders(content, missing, cancelled); });
+    f.session.state()->messages[0].sender.clear();
+    f.session.save(SessionStorage(f.home), content);
+    const auto saved = disk(f.home);
+    GameSession restored;
+    f.restore(restored);
+    require(restored.state()->messages[0].sender == "Uplink public access system" && disk(f.home) == saved &&
+                SessionStorage(f.home).load(f.profile, content)->state.messages[0].sender.empty(),
+            "Opening did not prepare the missing sender in memory only");
+    restored.save(SessionStorage(f.home), content);
+    GameSession replaced;
+    f.restore(replaced, &custom);
+    require(replaced.state()->messages[0].sender == "Uplink public access system",
+            "Saved native sender changed after provider replacement");
+}
 void combinedWorld(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "caught-world");
     auto &s = f.session;
@@ -261,6 +326,7 @@ int main(int argc, char *argv[]) {
         failures(content, base, icu, root);
         combinedWorld(content, root);
         legacyFacts(content, root);
+        senderFacts(content, base, icu, root);
         const auto selected = ContentSet::load({base, example}, &icu);
         custom(content, selected, root);
         std::cout

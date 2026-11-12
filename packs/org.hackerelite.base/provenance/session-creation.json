@@ -36,5 +36,14 @@
     "Initial display text remains catalog references and typed arguments, not saved English.",
     "Engine lifecycle starts generation 0, boot incomplete and disconnected at localhost. Persistence/live publication remain later work."
   ],
-  "evidence": "docs/evidence/session-creation.md"
+  "evidence": "docs/evidence/session-creation.md",
+  "T10b4b": {
+    "base_version": "0.115.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v115",
+    "evidence": "docs/evidence/mission-mail.md#t10b4b-raw-sender-facts-and-reply-routing",
+    "native": "ScriptLibrary::Script33 0x08060ea0 sets raw welcome sender Uplink public access system; EmailInterface::EmailReply 0x080667c0 copies raw sender offset 0x90.",
+    "data": "Selected session.initialize message_sender(integer,string,string) -> string under session-initialize-v4, with no hosts. Fill missing initializer-owned identities only; retain known saved facts.",
+    "presentation": "C++ MailReader uses raw sender for Reply To; From and reply framing retain their existing catalog IDs. Unknown facts show existing failure feedback without retiring the reader or changing its draft.",
+    "limits": "No new catalog key, host, provider/schema or body version. No native execution or Send acceptance; admission/Send remain T10b4c."
+  }
 }

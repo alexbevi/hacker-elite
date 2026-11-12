@@ -50,12 +50,13 @@ def pack(root, source=None, custom_values=False):
         ]
     }
     manifest["requires"] += [
-        "session-initialize-v3",
+        "session-initialize-v4",
         "gateway-locations-v1",
         "session-start-date-v1",
     ]
     init = (BASE / "scripts/session_initialize.lua").read_text()
     if custom_values:
+        init = init.replace('return "Uplink public access system"', 'return "practice@example"')
         init = init.replace("host.cpu(60)", "host.cpu(90)").replace(
             "3000, 3000", "4567, 123"
         )
@@ -101,6 +102,9 @@ def pack(root, source=None, custom_values=False):
             },
             "state_schema": None,
         },
+    }
+    manifest["behaviors"]["initialize"]["exports"]["message_sender"] = {
+        "function": "message_sender", "arguments": ["integer", "string", "string"], "result": "string"
     }
     manifest["replacements"] = {
         "org.hackerelite.base:session.initialize": "initialize",
@@ -434,16 +438,41 @@ class SessionCreation(unittest.TestCase):
                 checkpoint(self.profiles, [BASE, custom])
                 self.invoke(packs=[BASE, custom], error=error)
         (custom / "scripts/flow.lua").write_text(source)
-        manifest["requires"].remove("session-initialize-v3")
+        manifest["requires"].remove("session-initialize-v4")
         write_json(custom / "manifest.json", manifest)
         checkpoint(self.profiles, [BASE, custom])
-        self.invoke(packs=[BASE, custom], error="requires session-initialize-v3")
+        self.invoke(packs=[BASE, custom], error="requires session-initialize-v4")
 
     def test_automatic_seed_is_a_complete_candidate(self):
         state = self.invoke(seed="auto")
         self.assertGreater(state["initial_random_state"], 0)
         self.assertEqual(len(state["hosts"]), 6)
         self.assertEqual(state["messages"][0]["date"], state["date"])
+
+    def test_sender_query_signature_and_retired_requirement(self):
+        custom = self.root / "sender-signature"
+        manifest = pack(custom)
+        for arguments, result in [([], "string"), (["integer", "string", "string"], "nil")]:
+            with self.subTest(arguments=arguments, result=result):
+                manifest["behaviors"]["initialize"]["exports"]["message_sender"] = {
+                    "function": "message_sender", "arguments": arguments, "result": result
+                }
+                write_json(custom / "manifest.json", manifest)
+                rejected = subprocess.run(
+                    [str(PACK), "--selection", str(BASE), str(custom), "--icu", str(DATA)],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(rejected.returncode, 1)
+                self.assertIn("incompatible public contract", rejected.stderr)
+        manifest["requires"].remove("session-initialize-v4")
+        manifest["requires"].append("session-initialize-v3")
+        write_json(custom / "manifest.json", manifest)
+        rejected = subprocess.run(
+            [str(PACK), "--selection", str(BASE), str(custom), "--icu", str(DATA)],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(rejected.returncode, 1)
+        self.assertIn("session-initialize-v3", rejected.stderr)
 
 
 if __name__ == "__main__":
@@ -458,7 +487,7 @@ if __name__ == "__main__":
             pack(custom, custom_values=True)
             pack(
                 failing,
-                source='return {initialize=function() host.random(0,59);error("after draw") end,deliver=function()end,initialize_files=function()end}',
+                source='return {initialize=function() host.random(0,59);error("after draw") end,deliver=function()end,initialize_files=function()end,message_sender=function()return "" end}',
             )
             subprocess.run(
                 [str(binary), str(DATA), str(BASE), str(custom), str(failing)],

@@ -404,7 +404,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                        {{1, "Previous mission claim"}}};
         const auto original = encodeSessionRecord(model, *shared->content);
         const auto files = snapshot(root / "active");
-        const auto sender = formatSessionText(*shared->content, "en", model.messages[0].from);
+        const auto sender = model.messages[0].sender;
         const auto subject = formatSessionText(*shared->content, "en", model.messages[0].subject);
         const auto body = "RE your email\n'" + subject + "'\n\n";
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
@@ -488,6 +488,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
+        if (variant == std::string_view("translation")) session.state()->messages[0].sender = "training@example";
         session.state()->draft = {"Kept", "subject", "body", {}};
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         reply(desktop);
@@ -499,14 +500,17 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             TextBuffer valid(shared->data, text(desktop, "sendmail_body box"));
         }
         if (variant == std::string_view("translation")) {
-            require(text(desktop, "sendmail_to") == std::string(126, 'a') &&
+            require(text(desktop, "sendmail_to") == session.state()->messages[0].sender &&
+                        text(desktop, "sendmail_to") !=
+                            formatSessionText(*shared->content, "en", session.state()->messages[0].from) &&
                         text(desktop, "sendmail_subject") == "Réponse e\u0301" &&
                         text(desktop, "sendmail_body box") == "Suite\n'Épreuve e\u0301'\n\n",
-                    "Translated reply split a truncated grapheme or lost localized framing");
+                    "Translated reply changed raw routing identity or lost localized framing");
             require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
                     "Reply translations changed gameplay identity");
         } else
-            require(text(desktop, "sendmail_to") == "Kept" && text(desktop, "sendmail_body box") == "body typed",
+            require(text(desktop, "sendmail_to") == session.state()->messages[0].sender &&
+                        text(desktop, "sendmail_body box") == "body typed",
                     "Empty prefill overwrote accepted fields or edits");
     }
     {

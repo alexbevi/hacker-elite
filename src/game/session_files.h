@@ -4,7 +4,6 @@
 #include "scripts/program.h"
 
 namespace HackerElite {
-void validateSessionInitializer(const ContentSet &content);
 // Returns a checked candidate. Existing banks, unrelated state and caller-owned
 // files stay untouched. An initialized world does not activate a provider again.
 SessionState prepareRemoteFiles(const ContentSet &content, const SessionState &state,

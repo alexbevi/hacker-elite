@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.114.0/v114 runtime runs login help, navigation, profile UI,
+The current base 0.115.0/v115 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -64,8 +64,14 @@ response references, plus the shared world-update cursor. Older records convert
 in memory without writing files or guessing missing gameplay facts.
 prepareWorldUpdate now stages recipient effects with security under the shared
 world gate; commitSecurity validates and publishes that result once. The backend
-checks use authored queues. Desktop preflight and actual Send remain pending.
+checks use authored queues. Desktop now preflights notifications, local views and
+cues before publication. Actual Send remains pending.
 Run `ctest --test-dir build/dev -R '^session-mail-contract$' --output-on-failure`.
+Email Reply uses a stored raw sender independently of translated From text.
+Selected initialization prepares missing sender facts for supported older/new
+messages without inspection writes. Known saved senders remain unchanged.
+Missing sender identities produce explicit Reply feedback while the reader
+remains usable. See [the sender contract](docs/CONTENT_PACKS.md#raw-sender-facts).
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

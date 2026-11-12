@@ -33,6 +33,7 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
     require(state.age==21 && state.speed==1 && state.uplinkRating==1 && state.neuromancerRating==5 && state.creditRating==10,"Starting statistics changed");
     require(state.messages.size()==1 && state.messages[0].date==state.date && state.messages[0].codes.size()==1 && state.missions.size()==1,"Initial delivery is incomplete");
     require(state.messages[0].codes[0].value=="NAME:'Agent', CODE:'M9-private-secret'","Initial message credentials differ");
+    require(state.messages[0].sender=="Uplink public access system","Initial raw sender was not selected native data");
     require(state.codes[0].value=="NAME:'"+std::to_string(state.account.number)+"', CODE:'M9-private-secret'","Initial bank credentials differ");
     require(state.route==std::vector<std::string>{"127.0.0.1"} && state.savedRoute.empty() && !state.draft.attachment,"Initial connection/draft changed");
     const auto repeated=createSession(content,agent,mask,input);
@@ -84,6 +85,7 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
         rejects([&]{invalid.validate(content);});
     }
     const auto altered=createSession(custom,profile(custom),mask,input);
+    require(altered.messages[0].sender=="practice@example","Custom initializer sender data was ignored");
     require(altered.gateway.cpus==std::vector<std::uint32_t>{90} && altered.account.balance==4567 && altered.account.loan==123,
         "Custom initializer did not replace defaults");
     require(altered.findHost("127.0.0.1")->location==WorldPoint{103,113},"Custom shared gateway mapping was ignored");

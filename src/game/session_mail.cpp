@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_mail.h"
+#include "game/session_creation.h"
 #include <algorithm>
 #include <map>
 #include <set>
 
 namespace HackerElite {
 SessionState prepareMailState(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
-    state.validate(content);
+    auto result = prepareMessageSenders(content, state, cancellation);
     MailRule rule(content, cancellation);
-    auto result = state;
     if (!result.mail) {
         const auto ratings = rule.initialize(state.uplinkRating, state.neuromancerRating, state.creditRating);
         std::uint32_t last = 0;

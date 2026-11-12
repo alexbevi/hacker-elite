@@ -184,7 +184,7 @@ class SessionOpening(unittest.TestCase):
         path.write_bytes(records.record(body))
         self.invoke(mask=self.root / "missing", seed="ignored", error="agent-mismatch")
 
-    def test_custom_restore_executes_no_startup_module(self):
+    def test_custom_restore_with_known_facts_executes_no_startup_module(self):
         custom = self.root / "custom"
         records.custom(custom)
         for name in ["flow.lua", "locations.lua", "date.lua"]:
@@ -192,8 +192,10 @@ class SessionOpening(unittest.TestCase):
                 'error("open must not execute startup rules")', encoding="utf-8"
             )
         fixture.checkpoint(self.profiles, [BASE, custom])
-        body = copy.deepcopy(self.body)
+        body = records.version7(self.body)
         body["profile"] = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
+        for message in body["state"]["messages"]:
+            message["sender"] = "saved@example"
         (self.profiles / "Agent.state0").write_bytes(records.record(body))
         opened = self.invoke(
             mask=self.root / "missing",

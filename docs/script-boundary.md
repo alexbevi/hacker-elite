@@ -94,6 +94,11 @@ current-session/queue checks and publication through the prepared-world backend.
 C++ validates stored facts and binds/publishes one complete result. Desktop
 notification/view/audio preflight and admission/Send remain T10b3b2/T10b4.
 Base/runtime v114 retains fifteen game providers and body 7.
+T10b4b extends session.initialize with host-free raw sender data under v4 and
+base/runtime v115. C++ prepares only missing facts, preserves known saved values
+and owns Reply prefill/unknown-sender feedback. Displayed From remains a catalog
+reference; it cannot supply routing identity. Admission/Send remain T10b4c.
+No UI host, provider or saved schema is added. See [the contract](CONTENT_PACKS.md#raw-sender-facts).
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

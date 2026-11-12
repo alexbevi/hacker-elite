@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_files.h"
+#include "game/session_creation.h"
 #include "content/content_set.h"
 #include <algorithm>
 #include <cmath>
@@ -17,20 +18,6 @@ std::int32_t integer(const ScriptValue &value, std::int32_t minimum = 0) {
     return static_cast<std::int32_t>(number);
 }
 } // namespace
-void validateSessionInitializer(const ContentSet &content) {
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("session-initialize-v3") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 3)
-        throw std::runtime_error("Session initialization provider requires session-initialize-v3 and "
-                                 "initialize/deliver/initialize_files exports");
-    for (const auto name : {"initialize", "deliver", "initialize_files"}) {
-        const auto found = selected.declaration.exports.find(name);
-        if (found == selected.declaration.exports.end() || !found->second.arguments.empty() ||
-            found->second.result != ScriptKind::Nil)
-            throw std::runtime_error(
-                "Session initialization exports must be initialize/deliver/initialize_files() -> nil");
-    }
-}
 SessionState prepareRemoteFiles(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) throw std::runtime_error("File initialization cancelled");

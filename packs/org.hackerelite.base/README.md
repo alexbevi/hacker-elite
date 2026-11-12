@@ -1,9 +1,15 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.104.0`, runtime contract v104, contains ten
+`org.hackerelite.base` version `0.115.0`, runtime contract v115, contains fifteen
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
+
+Session initialization v4 adds a host-free message_sender query for raw identity
+facts. New/restored worlds fill only missing facts on initializer-owned messages;
+known senders survive selection changes. C++ Reply uses that fact independently
+of the translated From caption. See [the API](../../docs/CONTENT_PACKS.md#raw-sender-facts).
+The current application scope is described in the [project README](../../README.md).
 
 software.market owns all 27 products/73 versions, prices, HUD prerequisites and
 purchase outcomes. GameSession publishes a checked file/HUD grant, debit and
@@ -14,7 +20,7 @@ later slices; headless default/custom purchase and save/restart checks cover thi
 backend. See [the API](../../docs/CONTENT_PACKS.md#software-market-contract),
 provenance/software-market.json and examples/packs/org.example.software-market.
 
-Session initialization now requires session-initialize-v3. Its gateway_file host
+T7a3 introduced session-initialize-v3. Its gateway_file host
 supplies canonical title, type, size, encryption/compression, binary32 version,
 category and initial memory position. The engine owns one sparse file bank,
 checked placement and copied draft attachments. Standalone record versions 1/2

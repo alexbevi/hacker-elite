@@ -15,8 +15,9 @@ The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
 supports stateless providers only. Version-1/2/3/4/5/6 standalone records convert structurally in memory to version 7.
-Session preparation separately initializes missing remote file state once. Original retail
-records remain unsupported.
+Session preparation separately initializes missing remote file state and raw
+sender facts through selected rules, without rewriting the inspected record.
+Original retail records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
 ## Mission mail prerequisites
@@ -150,6 +151,24 @@ catalog change. A partial reveal or a later edit can therefore remain unmatched.
 The [claim evidence](docs/evidence/mission-mail.md#t10b4a-composed-mission-claims)
 separates this C++ capture mechanism from Lua acceptance and the pending Send path.
 Raw-sender facts/routing and checked admission remain T10b4b/T10b4c.
+
+T10b4b adds a host-free message_sender query to the selected initializer under
+session-initialize-v4, base 0.115.0/runtime v115. C++ queries only missing raw
+sender fields on initializer-owned messages. Known saved identities survive
+provider changes; unsupported references remain explicitly unknown. The query
+uses stable message IDs and qualified From/Subject references, independently of
+locale. It cannot regenerate the world, consume RNG or write storage. A failed
+or invalid result discards the whole candidate.
+
+MailReader now copies the raw sender into Reply's To field while keeping displayed
+From and reply framing localizable. Unknown facts show existing failure feedback
+and leave the reader/draft usable. The native welcome sender is Uplink public
+access system, distinct from the test mission contact internal@Uplink.net.
+Neither an unknown sender nor a translated caption supplies a guessed mailbox.
+The [sender contract](docs/CONTENT_PACKS.md#raw-sender-facts) and
+[evidence](docs/evidence/mission-mail.md#t10b4b-raw-sender-facts-and-reply-routing)
+record the default/custom and restore checks. Fifteen providers and body 7 remain;
+admission, bounce publication and actual Send are still T10b4c.
 
 ## Current C++ and Lua boundary
 
