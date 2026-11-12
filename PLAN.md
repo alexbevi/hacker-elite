@@ -58,8 +58,10 @@ numeric mapping. T9b2a adds native completed-target ownership to the shared C++
 registry. T9b2b connects the runnable task and C++ window; T9c1 adds checked bank
 storage and Memory targeting. T10 mail effects and T11's committed-file tutorial
 observation follow. T10a now verifies the existing owned attachment path with
-the actual copied file; sending/evaluation remains T10b. See the
-[market evidence](docs/evidence/software-market.md) for native multi-account
+the actual copied file. T10b1's [native mail recovery](docs/evidence/mission-mail.md)
+now establishes deferred dispatch, claim matching and the actual score/log/mail
+effects. T10b2 through T10b4 retain selected rules, saved dispatch and C++ Send.
+[The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail
 resource layouts on macOS/Metal using installed content. The reported missing

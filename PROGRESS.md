@@ -13211,3 +13211,42 @@ T10a is complete locally for the tutorial's picker path. Next is **T10b: actual
 mail dispatch and selected Lua mission evaluation**. File Copier's direct Message
 target and incoming attachments remain unsupported. T9c's chapter-two observation,
 T11/T12/T13, T5b, L3/L4/M14 and both full plans remain open.
+
+## T10b1 native mail dispatch and mission recovery, 2026-11-12
+
+Recovered [the real Send-to-mission path](docs/evidence/mission-mail.md) in the
+verified Linux Ghidra reference. Message::Send queues known-recipient mail;
+Person::Update evaluates it later under the strict world-date gate. Mission
+matching requires the contact and a complete description substring in the body,
+not a particular subject. The test needs the exact attached title and encryption
+zero. It does not validate the source, type, size or compression.
+
+The test pays zero but still appends a bank log. Difficulty adds one Uplink score
+point and promotes a fresh agent from Registered to Beginner. Completion mail
+precedes promotion mail; Neuromancer and credit ratings stay unchanged. A later
+duplicate has no mission left to award. Unknown recipients bounce immediately;
+known contacts without a matching mission consume the mail silently. Native
+queued attachments and the next-update date do not survive serialization.
+
+Split T10b into recovered contract, selected candidates/claim identity, durable
+dispatch/effects and C++ Send/installed acceptance. Architecture/content guidance
+now records the missing queue/score/cursor fields and the localized-claim design
+requirement. No API/schema, rule, production code, catalog or installed build
+changes in this slice. Send remains unavailable.
+
+- Fresh manager/MCP project, program, language/base, executable SHA-256 and saved
+  revision checks identify the intended reference. Exact-path function reads,
+  MissionCompleted disassembly, rating tables and setter/save cross-checks
+  establish the recorded contract. Doctor retains its known basename/path
+  mismatch; exact-path reads work. No native execution or Ghidra writes occurred.
+- The original checkout is clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e;
+  all 153 guarded source hashes match. No source import or retail asset changes.
+- All 1,715 relative link targets in the changed documents resolve; staged
+  whitespace/full-diff review passes. No
+  build or runtime tests are needed for this documentation-only recovery; no
+  new runtime, visual, audible, native or platform acceptance is claimed.
+
+T10b1 is complete. Next is **T10b2: the selected mail/mission candidate and claim
+contract**, followed by saved dispatch and real Send integration. T10b overall,
+T9c's tutorial observation, chapters 2/3, T5b's unreproduced missing CPU row and
+physical/listening acceptance, L3/L4/M14 and both full plans remain open.

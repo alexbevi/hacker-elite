@@ -45,8 +45,10 @@ page and checked targeting. T9b1 adds the selected File Copier candidate rule an
 recovery. T9b2a supplies native last-target ownership in C++; T9b2b connects
 installed task launch, remote source binding and the C++ window. Destination
 placement now works through T9c1's native Memory targets and checked bank writes.
-The tutorial's committed-file observation remains a T11 requirement; mission
-effects remain T10.
+The tutorial's committed-file observation remains a T11 requirement. T10a
+verifies the owned Data attachment path. T10b1 recovers deferred mail processing,
+native claim matching, zero-payment logging and score/promotion effects;
+selected rules, saved dispatch and Send integration remain T10b2 through T10b4.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -192,6 +194,10 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T9c1: checked bank placement and Memory targets, complete locally | T7a, T9b2 | Ready default/custom tasks clone the current source into a valid gateway/remote slot. C++ preflights destination text and checks bank/source/task/view lifetime before publication. Native reset, paused placement, local sources, stale/full rejection and saved metadata are checked. No attachment or chapter-two progression is enabled. |
 | T10a: reply with Data, complete locally | T4, T9c1 | The actual copied non-program Data goes through Mission Reply and the existing C++ picker into an owned draft. Native sparse order/first-title matching and missing-title retention reuse T7a2; saved fields/metadata survive reload and source deletion. Existing UTF-8/catalog contracts remain. Sending/evaluation remains T10b. |
 | T10b: send and evaluate | T10a | A validated mail dispatch reaches the selected Lua test-mission evaluator. Matching, completion, rating/reward and resulting mail are recovered from the actual handlers and committed once. Wrong recipient/data, duplicate send, provider failure and save retry cannot create partial or repeated rewards. |
+| T10b1: native dispatch and mission recovery, complete | T10a | [Recover](evidence/mission-mail.md) queued delivery, known/unknown recipients, body-description matching, single-file acceptance, zero-credit account log, score/promotion mail and native save omissions. No runtime/API change. |
+| T10b2: selected mail and mission candidates | T10b1 | Define locale-independent claims and stable mailbox/mission behavior identities, then implement selected Lua matching, cadence and test-file outcomes with validated candidates. Preserve native English matching, scan order and numeric effects; check custom providers and failures independently. No direct UI or filesystem hosts. |
+| T10b3: durable dispatch and effect publication | T10b2 | Own queued Data, scores and the update cursor in checked session state. Version/convert saves explicitly and publish consumption, mission removal, log/rating/payment and response mail once. Check duplicate/stale candidates, provider/preflight failures and save retry; retain the documented native persistence differences. |
+| T10b4: C++ Send and installed acceptance | T10b3 | Capture the real composer draft, enqueue once, clear/close only after accepted publication, and process mail through the shared game clock. Check default/custom, unknown recipient, wrong body/file, duplicate sends, localization/locale change and save/reload through the installed application path. Tutorial narration cannot stand in for the evaluated outcome. |
 | T11: finish chapter 2 | T7b, T8b, T9c1, T10b | Implement the recovered chapter-two progression/observations and run the entire direct-failure/bounced-success/copy/submission lesson through the real engine, including native wrong-site/route retries. Observe the committed copied file to close T9c. Mission outcome is verified independently of the tutorial's potentially optimistic narrative gates. |
 | T12a: Internal Services tour pages | T6a, T11 | C++ presents the real mission-list, Help and gateway-upgrade catalogue pages required by chapter 3, with Lua-owned mission/catalogue data and localizable text. Split these page families into independent commits. Do not add gateway purchasing or future mission generation solely because the narration mentions them. |
 | T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |

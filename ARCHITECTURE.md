@@ -19,6 +19,27 @@ Session preparation separately initializes missing remote file state once. Origi
 records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
+## Mission mail prerequisites
+
+T10b1's [native recovery](docs/evidence/mission-mail.md) establishes deferred
+recipient processing, body-description matching and the test mission's actual
+effects. Sending is still unavailable. Body 6 has owned draft Data and displayed
+ratings, but no outgoing queues, score totals or world-update cursor.
+
+T10b2 through T10b4 must add selected Lua mail/mission policy around C++ owned
+queues and checked publication. Recipient existence must survive mission removal.
+The native claim uses an English description substring; the new claim contract
+must preserve that behavior while allowing localized replies and saved drafts
+after a locale change. Do not use active translated captions as game identities.
+
+Dispatch must preserve the game's strict world-date update gate and ordered
+consumption. Queued Data and the scheduling cursor need explicit standalone
+save semantics because native serialization omits attachments and the next-update
+date. Mission removal, account/logs, ratings and generated mail publish together.
+The test pays zero but still writes a bank log and promotes a fresh agent.
+UI navigation and success/new-mail cues stay with the C++ owners. No new API,
+schema or behavior is implemented by this recovery checkpoint.
+
 ## Current C++ and Lua boundary
 
 Lua owns game initialization/data, simulation rules, gameplay timing and

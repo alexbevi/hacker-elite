@@ -1,0 +1,162 @@
+# Mission mail dispatch and evaluation
+
+T10b1 recovers the native path from Send to the test mission's actual result.
+It does not enable sending. T10a's owned draft attachment remains the current
+runtime boundary.
+
+## Reference and scope
+
+Read-only recovery on 2026-11-12 verifies `/Users/alex/Uplink.gpr`, exact program
+`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base `0x08048000` and 6,710
+functions. Program Information and the original executable agree on SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Function reads retain saved revision `1792877132011:770c9b27:3`, unsaved false.
+Manager identifies ready PID 9614. Doctor reports its known basename/exact-path
+mismatch; exact-path MCP reads work. No annotations or native execution occurred.
+
+The ScummVM source remains clean at
+`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`; its supported session/draft subset
+has no outgoing-mail dispatch or mission evaluator. No implementation is copied.
+These findings apply to the analyzed Linux executable, not other executables.
+
+## Send and deferred delivery
+
+| Native anchor | Recovered contract |
+| --- | --- |
+| SendMailInterface::SendClick `0x0807dee0` | Capture current To, Subject and Body, truncate To at 127 bytes, set From to PLAYER and call Message::Send. Replace the draft with a fresh Message and return local screen zero. There is no mission-success check in this callback. |
+| Message::Send `0x08163620` | Stamp the current world date and resolve To through World::GetPerson. A known person receives the message through virtual GiveMessage. An unknown recipient creates a MAIL SERVER reply with subject Failed to deliver this email - unknown recipient and the original body. That reply is sent to the original From. |
+| World::GetPerson `0x08170870` | Resolve the player's handle alias first, then exact person-name lookup. There is no email parsing, domain normalization or case folding. |
+| GenerateCompanyUplink `0x081622c0` | Create the ordinary Person internal@Uplink.net at 128.185.0.8 independently of the player's active missions. Completing/removing the test mission does not make that mailbox unknown. |
+| Person::GiveMessage `0x081645f0` | Append to that person's message list. It does not evaluate the mission inline. |
+| World::Update `0x081702f0`, Date::After `0x08120fa0` | After updating the game date, run object trees only when current date is strictly after the next-update date. Run locations, companies, computers, then people, followed by events/plot. Set the next-update date to the current date plus two seconds. Do not replay missed intervals. |
+| Person::Update `0x08163a20` | PLAYER returns without consuming inbox mail. Each other person consumes at most the first queued message per world update. Only a message from PLAYER reaches the mission scan. |
+
+The person scans the player's live mission list in index order. A mission is
+eligible when its contact exactly equals that person's name and `strstr` finds
+the entire mission description in the message body. Subject is ignored. A
+matching body can contain surrounding text. Case and line breaks matter.
+Without a matching mission, the queued message is consumed silently. ARC and
+Arunmor contacts have plot hooks before this scan; those are outside T10.
+
+A successful evaluator removes/destroys the mission at the current index. The
+loop still increments its index, so an adjacent mission shifted into that slot
+is skipped. Failed evaluation retains the mission and scanning continues. The
+incoming message is destroyed and removed after the scan. A second queued copy
+cannot award the already removed mission, even if processed in a later update.
+
+## Test file acceptance and effects
+
+Script33 at `0x08060ea0` creates a type-1 mission with difficulty 1, employer
+Uplink, contact internal@Uplink.net, payment 0 and target data title
+`Uplink test data`. Its completion address is 128.185.0.8 even though its attached
+link points to the test machine at 128.185.0.4. Do not replace that native value
+with an assumed file-origin requirement.
+
+Mission::SetDifficulty `0x08104110` writes the score award; SetPayment
+`0x081040e0` writes the amount. The constructor `0x08105ae0` initializes payment
+status to zero. Mission::SetDescription `0x08104dc0` stores the full description,
+including its LF, at the field searched by Person::Update.
+
+MissionGenerator::IsMissionComplete `0x081325e0` dispatches type 1 to
+IsMissionComplete_StealFile `0x081323e0`:
+
+- A present attachment with an exact matching raw title and encryption zero
+  succeeds. Type, size, compression, version, originating host, access logs and
+  the existence of a remaining gateway copy are not tested in this branch.
+- A matching title with positive encryption produces Mission NOT completed mail
+  identifying the level and requesting decryption. The mission remains active.
+- Missing/wrong-title data reaches the missing-attachment response. Negative
+  encryption reaches that response too; the standalone FileData validator
+  currently excludes negative encryption.
+- The all-files data marker takes a different handler. T10's single test file
+  does not establish all-files mission support.
+
+MissionNotCompleted `0x0812f380` sends the response from the contact to the
+original sender and appends the automated-response footer. It does not change
+balance or ratings. Subject/body claim alone is not success.
+
+MissionCompleted `0x0812f480` performs these effects in order:
+
+1. Send Mission completed mail from the contact, reporting the payment and
+   employer. Payment status zero reports/pays the full amount; status one uses
+   signed division by two. Other payment statuses omit the payment operation.
+2. Call Person::ChangeBalance `0x08164610` with Anonymous benefactor, even for
+   zero. BankAccount::ChangeBalance `0x08107ff0` changes the current account and
+   appends its ordinary access log with source unknown, owner the account
+   holder, suspicious 0 and type 1. Thus the test adds a log without adding cash.
+3. Add difficulty to the Uplink score through Rating::ChangeUplinkScore
+   `0x08166e00`; then apply the type-indexed Neuromancer score change through
+   Rating::ChangeNeuromancerScore `0x08166b60`.
+4. Run ConsequenceGenerator::MissionCompleted `0x08123d90`. Its steal-file
+   handler `0x081226f0` returns for this single-file case. Its all-files
+   news/trace/random branch is not reached.
+5. Hide attached locations only when their computers have the relevant native
+   targetable flag, then request sounds/success.wav. GenerateUplinkTestMachine
+   `0x0815efb0` sets that flag false, so the test link remains displayed. C++ must
+   own the UI cue.
+
+The Uplink table at `0x0818fac0` has score thresholds 0, 1, 2, 6, 15, 35, 60,
+90, 125, 160, 220, 300, 400, 600, 1000, 1500 and 2500. Reads at `0x0818f660`
+confirm Registered at index 1 and Beginner at index 2. SetUplinkRating
+`0x08166720` initializes the score to the chosen rank's threshold. The fresh
+test mission therefore changes score 1 to 2 and rank 1 to 2. The promotion
+handler sends Congratulations from internal@Uplink.net after the completion
+mail. Its body names the player handle and new rating. The table read and
+instruction at `0x0812f61c` establish the type-1 Neuromancer delta as zero from
+`0x0818fbc4`. Initial Neuromancer rank 5/score 0 and credit rating 10 stay fixed.
+No RNG draw is reached by this fresh-agent single-file result.
+
+Tutorial chapter-two step 69 only checks local screen zero. Step 70 announces
+completion and two emails without checking the mission result. See the
+[transition ledger](tutorial-transitions.md). T11 must test the real result
+separately from this optimistic narrative gate.
+
+## Saved state and standalone mapping
+
+Person::Save/Load `0x08163d60` / `0x08163f10` include the queued message list.
+Rating::Save `0x081668f0` includes scores as well as displayed ranks and credit.
+Message::Save/Load `0x08162cb0` / `0x08162d60` omit attached Data. World::Save/Load
+`0x08170470` / `0x08170530` persist the current date but omit the next-update
+date. Saving native queued mail therefore does not establish attachment or
+scheduling continuity. Standalone persistence must specify those extensions.
+
+Lua must own recipient availability, claim/mission matching, update eligibility,
+acceptance, score/payment policy and narrative outcomes. C++ must own draft
+capture/editing, mailbox/mission identities, ordered dispatch, owned Data,
+validated candidate publication, storage, pane closure and UI cues. Use selected
+providers through ContentSet::activate for base and replacements; custom errors
+must never run a default evaluator.
+
+T10b2 defines the public rule boundary from this contract. It must cover:
+
+- Stable mailbox and mission/behavior IDs, including a mailbox that outlives
+  its last active mission. Do not derive known recipients from current contacts.
+- A claim representation that preserves native body matching in English while
+  keeping translated replies and saved drafts usable after a locale change.
+  The existing raw draft has no semantic claim metadata. Feeding the active
+  translated caption into a rule would make content-only translations change
+  gameplay. This needs an explicit contract before live dispatch.
+- Bounded ordered mail candidates and producer-authorized SessionText outcomes,
+  with matching, payment/rating data and response IDs owned by the selected pack.
+  Subjects and file titles must not become translated routing identities.
+- Actual score values, queued owned attachments, accepted effect identities and
+  the next world-update cursor in the save contract. Infer older missing scores
+  only through an explicit selected migration; inspection must not write saves.
+- One publication of queue consumption, mission removal, account/logs, ratings
+  and resulting mail. Failed validation/preflight/provider calls or save retries
+  must not leave partial or repeated rewards. Preserve the native scan order.
+
+These are implementation requirements, not a shipped API/schema or claimed
+restore behavior. Base/runtime v111, thirteen providers and body 6 are unchanged.
+Mutable access logs, plot recipients, other mission families, incoming player
+attachments and retail save import remain outside this recovery's supported scope.
+
+## Checks and limits
+
+Evidence comes from the reachable decompilation, MissionCompleted payment/index
+disassembly, native setter cross-checks and raw table/string reads. Source
+HEAD/status and all 153 guarded source hashes are unchanged. No runtime code,
+catalog, installed build or save is changed by this slice. Documentation links
+and staged diff checks are recorded in PROGRESS.md. There is no new test suite
+for a documentation-only recovery. Native execution, audible/raster parity,
+other-platform behavior and T10b dispatch remain unverified or unimplemented.

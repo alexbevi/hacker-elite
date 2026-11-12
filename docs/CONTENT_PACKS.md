@@ -58,6 +58,29 @@ Draft attachments persist independently of the gateway file. This adds no rule,
 host or schema. Sending and mission outcomes remain T10b. See
 [the native/standalone mapping](evidence/mail-files.md#t10a-copied-data-attachment-2026-11-12).
 
+## Mission mail recovery
+
+T10b1 [recovers native sending and test-mission evaluation](evidence/mission-mail.md).
+This is not yet a public scripting API. Base/runtime v111, thirteen providers
+and body 6 stay fixed; Send remains unavailable.
+
+The next slices must place recipient/claim matching, processing cadence,
+single-file acceptance and payment/rating/narrative outcomes in selected Lua
+providers. C++ owns draft capture, ordered queues, stable references, Data
+ownership, validation, storage and presentation. Both defaults and replacements
+must activate through ContentSet::activate. Mission removal must not remove the
+mailbox or make a repeat send bounce as an unknown recipient.
+
+Native matching searches the body for the full mission description and ignores
+the subject. Define the localized claim contract before enabling that operation:
+raw saved drafts must remain usable after locale changes, and translations must
+not replace mission IDs or silently change gameplay. Define producer-authorized
+response SessionText, saved score values, queue/cursor state and older-record
+migration with the implemented API. Preserve the zero-payment bank log and
+completion-before-promotion mail order. Validate compound effects before one
+publication, including duplicate sends, provider errors and save retry. Tutorial
+narration alone cannot prove success or satisfy recurring-rule acceptance.
+
 ## File Copier rule
 
 T9b1 implements org.hackerelite.base:tasks.file-copier under file-copier-v1,

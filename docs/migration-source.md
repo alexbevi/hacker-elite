@@ -1253,3 +1253,12 @@ path. The integration test connects the real copied file, Mission Reply, picker,
 source deletion and saved draft. No source implementation or retail bytes are
 imported, and no second attachment owner is added. See
 [the evidence](evidence/mail-files.md#t10a-copied-data-attachment-2026-11-12).
+
+### T10b1 native mission mail recovery, 2026-11-12
+
+The [dispatch/evaluation record](evidence/mission-mail.md) is authored from fresh
+read-only Ghidra control flow, setter/disassembly checks and native score tables.
+The source session model has no outgoing queue or mission evaluator; no code is
+imported. Source HEAD/status and all 153 guarded files remain unchanged. Runtime,
+catalogs, base/runtime v111 and body 6 remain unchanged. Selected policy, saved
+dispatch and C++ Send stay queued as T10b2 through T10b4.

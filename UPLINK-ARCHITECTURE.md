@@ -8080,3 +8080,24 @@ reverifies ToggleFileList/AttachFileClick against the real stored test Data.
 The existing C++ picker preserves sparse order, first raw-title match and owned
 metadata. Mission Reply fields and the independent attachment survive standalone
 draft save/reload. This adds no Lua API or schema and does not send/evaluate mail.
+
+## T10b1 native mission mail recovery, 2026-11-12
+
+[The dispatch/evaluation evidence](docs/evidence/mission-mail.md) follows SendClick
+through Message::Send, the ordinary internal@Uplink.net Person queue and its
+world-update mission scan. Matching uses contact plus the full description as a
+case-sensitive body substring; subject is ignored. The test evaluator accepts
+the exact raw file title with encryption zero and does not check source or type.
+
+The zero-credit test still creates an Anonymous benefactor bank log. Difficulty
+adds one Uplink score point, promoting a fresh Registered agent to Beginner.
+Completion mail precedes promotion mail; type-1 Neuromancer delta is zero.
+Mission removal prevents a later queued duplicate from awarding it again.
+Tutorial's send/complete narration does not verify those effects.
+
+Native world updates use a strict date gate and process at most one message per
+recipient per update. Person queues and score totals are serialized, but attached
+Data and the next world-update date are omitted. T10b2 through T10b4 must specify
+localized claims and standalone persistence, then implement selected Lua policy,
+checked state publication and C++ Send. This read-only recovery changes no runtime
+or save contract and claims no native execution or platform parity.

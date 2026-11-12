@@ -46,8 +46,10 @@ the goal remains active.
    T9b2a supplies native completed-target ownership in the shared registry.
    T9b2b connects installed File Copier tasks and the C++ window through the
    destination prompt. T9c1 connects Memory targeting and checked bank placement.
-   Continue T10 attachments/send and the remaining tutorial through T13. T11 must
-   still implement the tutorial's committed-file observation to close T9c.
+   T10a verifies copied Data attachments. T10b1 recovers deferred dispatch,
+   claim matching and actual test-mission effects. Continue T10b2's selected
+   candidates, T10b3's saved dispatch and T10b4's C++ Send before T11 through T13.
+   T11 must still implement the tutorial's committed-file observation to close T9c.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -79,9 +81,10 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-T10a verifies the existing owned Data attachment path with the real copied file.
-Next is T10b's selected mission dispatch/evaluation, followed by chapter-two
-progression. T9c1 supplies Memory targeting and late file
+T10b1's [mail recovery](evidence/mission-mail.md) establishes deferred evaluation,
+body matching and the zero-credit log/promotion result. Next is T10b2's selected
+rule/claim contract, then saved dispatch, C++ Send and chapter-two progression.
+T9c1 supplies Memory targeting and late file
 publication around the selected copier, preserving source bank/slot lifetime.
 Its full tutorial observation gate remains open for T11. Keep sending, rewards
 and narrative acceptance separate from a successful bank write.
