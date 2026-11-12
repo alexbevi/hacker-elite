@@ -68,7 +68,9 @@ the goal remains active.
    T12a2b's complete C++ tree and catalogs now pass local navigation, localization,
    timing/input and rollback checks. T12a2c's checked receipts also pass, including
    selected sender/routing, retained drafts, notification rollback and localized
-   saved MailReader rendering. Help is complete locally. Next is the gateway catalogue.
+   saved MailReader rendering. Help is complete locally. T12a3a now recovers the
+   gateway catalogue and identifies discarded cost/description data. Next is
+   T12a3b's retained metadata/selected rules, then T12a3c's C++ page.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -93,6 +95,7 @@ the goal remains active.
 | L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
 | T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening. Final-frame software/Metal checks show the Tutorial name/bar with both retail layouts; the supplied missing-row failure is not reproduced. Earlier exact-path attachment attempts timed out. Automated T5a replay does not close this gate. |
 | Banking and mutable logs | T7b1 software-market evidence | T7b2 saves the ordinary purchase log with the debit/item. Multiple accounts/current-account charging, overdraft fine generation and mutable visible/original log banks need their own recovery/implementation slices before those operations are supported. They are not prerequisites for the tutorial's single-account ordinary purchase. |
+| Gateway exchange/dynamic definitions | T12a3a gateway-catalogue evidence | Native dynamic definitions use the same admitted/sorted catalogue. Discovery/authoring, pending exchange, debit/refund, scheduled transfer/cancellation and reconnect need separate implementation. The base catalogue view must not claim these operations. |
 | M14b5 onward | PLAN.md acceptance slices | Localized onboarding/Desktop, explicit expansion/fallback limits, Cocoa and actual Windows/MSVC/hosted results; physical input/IME and audible gates recorded separately. |
 
 Tutorial is new gameplay beyond the source migration. Completing either plan
@@ -125,7 +128,8 @@ T12a1a recovers the native company board and its missing standalone state.
 T12a1b's selected offer data/visibility and body-8 bank are complete locally.
 T12a1c's C++ page/session binding and T12a2a/b/c's Help recovery, C++ tree and checked
 receipts are complete locally. The gateway catalogue follows before chapter-three
-progression. Narration still cannot
+progression. T12a3a recovers missing catalogue metadata and splits data/rules from
+the C++ page in T12a3b/c. Narration still cannot
 award a mission.
 The computer-only API still rejects pending mail; it cannot consume
 the shared cursor while omitting recipients.

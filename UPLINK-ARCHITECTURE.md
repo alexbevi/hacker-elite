@@ -8306,3 +8306,20 @@ sixteen providers and body 8 remain unchanged.
 
 Current tutorial snapshots report Help as Other; chapter-three's exact Help/
 root observation and the remaining plan gates are still future work.
+
+T12a3a [recovers the gateway catalogue](docs/evidence/gateway-catalogue.md),
+Internal Services page 8/interface type 32. Native creation selects the current
+exact padded gateway name, with ten row slots, selected thumbnail/stats and
+1500-ms description reveal. Scroll offset is process-global and does not change
+selection. Return is false; Escape invokes same-computer Close. Quotes subtract
+the truncated 75-percent current-definition credit, including negative/current
+gateway quotes. Assembly proves no intermediate binary32 store despite the
+decompiler cast. World admission sorts valid definitions by cost/name, preserving
+their source image identity; loading corrects the VIRTUANET anonymity claim.
+
+Both retail layouts contain the same ten-definition table; the existing resource
+parser discards cost, upgrade capacity and description. T12a3b must retain them
+and define selected catalogue/quote/text contracts, then T12a3c adds the C++ view.
+Native purchase/event completion and dynamic definition discovery remain separate
+unsupported work. The recovery/metadata ledger changes no production behavior,
+runtime v118, base 0.119.0, sixteen providers or body 8.

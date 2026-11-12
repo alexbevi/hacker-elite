@@ -163,7 +163,8 @@ fresh Tutorial after restore. T9c/T11 are complete locally. Next is T12a's
 Internal Services tour pages. T12a1's selected offer bank and C++ board are complete
 locally. T12a2a recovers Help; T12a2b now implements its complete C++ navigation
 tree and catalogs. T12a2c now adds checked/localizable mail receipts and completes
-Help locally. The gateway catalogue and chapter-three progression are next.
+Help locally. T12a3a recovers the gateway catalogue and its missing resource
+metadata. T12a3b's data/rules and T12a3c's C++ page precede chapter-three progression.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14340,3 +14341,46 @@ implement the gateway catalogue**, then chapter-three progression/T13. Native
 offer generation/Accept/Contact, T5b's missing-row/physical/listening report,
 L3/L4/M14 and both full plans remain open. This receipt mechanism does not prove
 recurring gameplay or complete either plan.
+
+## T12a3a gateway catalogue recovery, 2026-11-12
+
+Fresh read-only Ghidra recovery establishes Internal Services page 8/type 32,
+its ten-row catalogue, current padded-name selection, details/thumbnails,
+process-global scroll offset, Return/Escape behavior and same-computer Close.
+The [evidence](docs/evidence/gateway-catalogue.md) separates catalogue viewing
+from unsupported purchase, dynamic definitions and scheduled exchange completion.
+
+GetGatewayPrice assembly resolves the decompiler's float cast/ROUND ambiguity:
+FILD integer cost, FMUL by exact 0.75, truncate-to-integer under a temporary
+rounding control, restore and subtract. There is no binary32 store. Current
+ALPHA's 15000 cost gives a 3750 current-model quote; selecting the current model
+is not free. Native admission sorts valid definitions by cost then exact name,
+and the loader replaces VIRTUANET's anonymity claim with A good small all rounder.
+
+The standalone parser currently discards cost, upgrade capacity and description.
+The [ledger](docs/evidence/gateway-catalogue.json) records all ten definitions,
+exact name bytes, original image indices and raw/corrected descriptions, plus
+twelve native UI string/hash/address records. It is evidence, not runtime pack
+input or a frozen modding API. T12a3 is split into metadata/selected-rule work
+and the C++ page, preserving game-data versus UI ownership.
+
+- Exact-program decompilation, price disassembly, vtable and scroll-offset
+  memory/xrefs retain the analyzed reference identity/revision, unsaved false.
+  The global offset's only recovered write is ScrollChange. No native execution
+  or annotation is performed.
+- Both retail resource layouts contain the same 5087-byte gatewaydefs table,
+  SHA-256 360840be305207ad463cdc14cc31c03b856a7ef0c39bd64f9f73845e4ea9ed04.
+  Installed resource readers match its size/CRC; both installed catalogue probes
+  agree with recovered names, image indices, slot counts and dimensions. Missing
+  cost/description fields are confirmed in the current parser/report.
+- Native UI strings match NUL-terminated ELF bytes and ledger hashes/addresses.
+  JSON, metadata/order/provenance, documentation links and complete/staged diff
+  checks pass. Source HEAD/status, all 153 guarded files, sixteen retail archives
+  and reference ELF remain unchanged. This documentation/data slice adds no dummy
+  runtime tests and establishes no view/raster/audio, physical or other-OS parity.
+
+T12a3a is complete. Next is **T12a3b: retain metadata and implement selected
+catalogue/quote rules**, then T12a3c's C++ view and chapter-three progression/T13.
+No production code, dependency, Lua API/provider, runtime v118, base 0.119.0,
+sixteen-provider selection, body 8 or gameplay identity changes here. Actual
+exchange/dynamic discovery, T5b, L3/L4/M14 and both full plans remain open.

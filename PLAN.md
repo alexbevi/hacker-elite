@@ -86,8 +86,10 @@ identifies five menus, 24 documents and six mail-to-self controls. T12a2b now
 implements the C++ tree, catalogs, input/timing, measured localization and checked
 replacement. T12a2c now delivers checked server-authored receipts with raw sender
 data, localizable references and retained drafts. The Help parent is complete
-locally. Next is T12a3's gateway catalogue; native startup offer generation remains
-separate, and the full tutorial/migration acceptance gates stay open.
+locally. T12a3a now recovers the gateway catalogue and identifies discarded
+cost/description metadata. Next is T12a3b's data/selected-rule foundation, then
+T12a3c's C++ view. Native startup offer generation remains separate, and the full
+tutorial/migration acceptance gates stay open.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail

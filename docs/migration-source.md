@@ -1415,3 +1415,16 @@ are recorded in [receipt provenance](../packs/org.hackerelite.base/provenance/he
 Base data advances to 0.119.0 with runtime v118, sixteen providers and body 8
 unchanged; existing recipe/sender fields support persistence. Original source,
 retail inputs and personal saves remain read-only.
+
+### T12a3a gateway catalogue recovery, 2026-11-12
+
+Fresh ChangeGatewayScreenInterface, definition loader/admission/comparator and
+caption/keyboard reads establish [the catalogue contract](evidence/gateway-catalogue.md).
+Price assembly resolves the misleading decompiler cast/ROUND expression; native
+strings match ELF bytes. Both installed resource-reader variants match the
+5087-byte definition table and the retained parser metadata. The new ledger
+records only extracted metadata/text and provenance, not retail archives/images.
+The standalone parser currently omits cost, upgrade capacity and descriptions.
+No ScummVM implementation is imported or changed by this documentation slice.
+T12a3b/c will implement the missing data/rules and C++ page separately; runtime,
+provider count and body remain unchanged here.

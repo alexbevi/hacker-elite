@@ -5710,3 +5710,26 @@ fixture dependencies. The Lua signatures, bindings, numeric patches and VM surfa
 are unchanged, so runtime v118 and sixteen providers remain. Existing body-8
 fields already store these references/identities; no schema or save migration is
 needed. Chapter-three observations/progression and the remaining plans stay open.
+
+## Gateway catalogue recovery
+
+T12a3a [recovers the catalogue](docs/evidence/gateway-catalogue.md) and its
+[ten-definition metadata](docs/evidence/gateway-catalogue.json). The current
+resource parser discards cost, upgrade capacity and descriptions; these must be
+retained before a view can show native data. Keep padded legacy names and source
+image indices as identities. Native world admission checks usable capacity, then
+sorts by cost/name; sorted rows must not change image identity.
+
+The selected base catalogue rule will own availability, ordering and trade-in
+quotes. C++ owns parsing, definition integrity, current access, stable lookups and
+the view's rows/scrolling/selection/reveal. Native price is new cost minus a
+truncated three-quarter credit, with no intermediate binary32 store. Names and
+descriptions need an explicit string-table mapping, including the native VIRTUANET
+description correction. Define/version that authoring contract in T12a3b rather
+than putting semantic text rewrites or a second price policy into C++.
+
+T12a3c will implement the actual C++ page after that data foundation. Current
+gateway selection, process-transient scroll state, unaffordable selection,
+negative quotes and stale/failure behavior must remain explicit. Actual exchange
+and dynamic definition discovery are still unsupported. This recovery adds no
+dependency, runtime, provider or saved field.

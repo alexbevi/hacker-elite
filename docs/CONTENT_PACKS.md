@@ -8385,3 +8385,24 @@ dependencies advance together. All Lua exports/hosts, numeric/VM contracts, sixt
 providers and body 8 are unchanged, so scriptRuntimeContract remains v118. No new
 state field or compatibility conversion is needed. See
 [receipt provenance](../packs/org.hackerelite.base/provenance/help-receipts.json).
+
+## Gateway catalogue recovery
+
+T12a3a's [native contract](evidence/gateway-catalogue.md) and
+[resource ledger](evidence/gateway-catalogue.json) establish the page, ordered
+definitions, current-gateway lookup, price and description behavior. T12a3b must
+retain the currently discarded resource metadata and define a selected catalogue/
+quote API. The proposed org.hackerelite.base:gateway.catalogue target is not yet
+registered or an authoring contract. Define its inputs/outputs, identity, bounds,
+text ownership and feature/version requirements before enabling it.
+
+Default availability/order/quote data belong in the base pack; the view, reveal,
+scrolling, input and localization layout belong in C++. Native description
+correction must map to default data/catalogs, with raw external bytes retained
+separately. Legacy names and image indices remain resource identity, independent
+of translations and sorted rows. Defaults/custom providers must use the same
+ContentSet::activate path and reject unsupported identities/errors without
+silently calling defaults. Viewing/quotes do not authorize or complete an exchange.
+Dynamic definition discovery and multiple-account economics remain separate gaps.
+The evidence ledger is not a runtime input. This checkpoint adds no Lua API,
+host, provider, schema, catalog entry, runtime or body change.

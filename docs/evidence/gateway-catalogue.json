@@ -1,0 +1,421 @@
+{
+  "schema": 1,
+  "note": "Read-only evidence metadata, not a runtime pack or an implemented modding API. Native text copyright Introversion Software. No retail archive/executable is included.",
+  "program": {
+    "project": "/Users/alex/Uplink.gpr",
+    "path": "/Linux/uplink.bin.x86",
+    "language": "x86:LE:32:default",
+    "compiler": "gcc",
+    "base": "0x08048000",
+    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+    "revision": "1792877132011:770c9b27:3",
+    "unsaved_changes": false
+  },
+  "resource": {
+    "member": "data/gatewaydefs.txt",
+    "archive": "data.dat",
+    "variants": [
+      "macos",
+      "windows-linux"
+    ],
+    "bytes": 5087,
+    "sha256": "360840be305207ad463cdc14cc31c03b856a7ef0c39bd64f9f73845e4ea9ed04"
+  },
+  "page": {
+    "computer": "128.185.0.8",
+    "index": 8,
+    "interface_type": 32,
+    "next": 1,
+    "security_threshold": 10
+  },
+  "functions": {
+    "generator": "0x0815f5e0",
+    "create": "0x0808cfc0",
+    "show": "0x0808cd00",
+    "quote": "0x0808c540",
+    "row_draw": "0x0808dc40",
+    "row_click": "0x0808db70",
+    "scroll": "0x0808cc60",
+    "close": "0x0808dab0",
+    "escape": "0x0808db50",
+    "return": "0x0808c280",
+    "remove": "0x0808c3f0",
+    "load_definition": "0x081174f0",
+    "verify": "0x081158a0",
+    "admit_sort": "0x08170910",
+    "compare": "0x081162a0",
+    "dynamic_loader": "0x08155180"
+  },
+  "ui_strings": {
+    "title": {
+      "text": "Uplink",
+      "sha256_utf8": "e9413f86c25a1932f9ac27e4f0433293c87cb24e47668ce37c10600fc21d5290",
+      "matches": [
+        {
+          "file_offset": "0x0014c278",
+          "virtual_address": "0x08194278"
+        },
+        {
+          "file_offset": "0x0014fb48",
+          "virtual_address": "0x08197b48"
+        },
+        {
+          "file_offset": "0x001615a1",
+          "virtual_address": "0x081a95a1"
+        },
+        {
+          "file_offset": "0x00165065",
+          "virtual_address": "0x081ad065"
+        },
+        {
+          "file_offset": "0x00165f31",
+          "virtual_address": "0x081adf31"
+        }
+      ],
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0 / ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    "subtitle": {
+      "text": "Exchange gateway",
+      "sha256_utf8": "e5c06e26fc558237b18d56dc776ef72db5f42fdf02fb1490865654e425ab71e3",
+      "matches": [
+        {
+          "file_offset": "0x00182f71",
+          "virtual_address": "0x081caf71"
+        }
+      ],
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0 / ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    "list.heading": {
+      "text": "Gateway Name and Cost",
+      "sha256_utf8": "31b64bde5adab2ae7a1dda65c07c7c2ccdf961b188089118c0805454e25b6662",
+      "matches": [
+        {
+          "file_offset": "0x00153334",
+          "virtual_address": "0x0819b334"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    "row.tooltip": {
+      "text": "View this gateway",
+      "sha256_utf8": "6801047c6a2a8a4adfc5dd8d2095d48e3d2c60b2dcae0245a8a9651af0999091",
+      "matches": [
+        {
+          "file_offset": "0x0015334a",
+          "virtual_address": "0x0819b34a"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    "upgrade.label": {
+      "text": "Upgrade",
+      "sha256_utf8": "7ec0261b8e8aa3e0b1affde5f18ca1930ae73d81a5303d667aae9ffd2803cbc7",
+      "matches": [
+        {
+          "file_offset": "0x001533b3",
+          "virtual_address": "0x0819b3b3"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    "upgrade.tooltip": {
+      "text": "Click to change your gateway for this one",
+      "sha256_utf8": "9020eb884ebbd6817ee21045f126e3a1dfc78199e2d7ad8af6a7e804fc6d0635",
+      "matches": [
+        {
+          "file_offset": "0x001530b0",
+          "virtual_address": "0x0819b0b0"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    "close.label": {
+      "text": "Close",
+      "sha256_utf8": "7d9eb7acb13e24625c404401d8e88b2350e32162455885f18276cf802f7701ed",
+      "matches": [
+        {
+          "file_offset": "0x00001d11",
+          "virtual_address": "0x08049d11"
+        },
+        {
+          "file_offset": "0x001468f5",
+          "virtual_address": "0x0818e8f5"
+        },
+        {
+          "file_offset": "0x0018f099",
+          "virtual_address": "0x081d7099"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    "close.tooltip": {
+      "text": "Return to the main menu",
+      "sha256_utf8": "6126fdddc1229d5e7262f295bf2293b5439b9c461e50ea226d86f50e3a3277e8",
+      "matches": [
+        {
+          "file_offset": "0x00153380",
+          "virtual_address": "0x0819b380"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    "stats.left": {
+      "text": "Max CPUs : %d\nMax Memory : %dGq",
+      "sha256_utf8": "3c3b1d915b4a0acbee5d46f065619c5f28cc477b9911abe98ccc5e8dd10cb0e6",
+      "matches": [
+        {
+          "file_offset": "0x0015306c",
+          "virtual_address": "0x0819b06c"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::ShowGateway 0x0808cd00"
+    },
+    "stats.right": {
+      "text": "Max Security : %d\nBandwidth : %dGqs",
+      "sha256_utf8": "586907869a3f45aeafcb804c73ef4e30798e67b6503aca09034d1599d6d86b7c",
+      "matches": [
+        {
+          "file_offset": "0x0015308c",
+          "virtual_address": "0x0819b08c"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::ShowGateway 0x0808cd00"
+    },
+    "price": {
+      "text": "%dc",
+      "sha256_utf8": "df1cb8e39b9900fe5320fd596d03c1c95c3669f9448756499fa4b491836f4522",
+      "matches": [
+        {
+          "file_offset": "0x0014eb3c",
+          "virtual_address": "0x08196b3c"
+        },
+        {
+          "file_offset": "0x0015677a",
+          "virtual_address": "0x0819e77a"
+        },
+        {
+          "file_offset": "0x00159015",
+          "virtual_address": "0x081a1015"
+        },
+        {
+          "file_offset": "0x001591cb",
+          "virtual_address": "0x081a11cb"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::GatewayButtonDraw 0x0808dc40"
+    },
+    "description.corrected": {
+      "text": "A good small all rounder.",
+      "sha256_utf8": "9ef2897c11e8686942f94bba78721a378e2a7363b40a80b4b1c5591205d7c34f",
+      "matches": [
+        {
+          "file_offset": "0x001681b7",
+          "virtual_address": "0x081b01b7"
+        }
+      ],
+      "source": "GatewayDef::LoadGatewayDefinition 0x081174f0"
+    }
+  },
+  "price": {
+    "old_cost_input": "signed integer definition cost; loader clamps negative to zero",
+    "operation": "new_cost - truncate_toward_zero(old_cost * 0.75)",
+    "assembly": "0x0808c5c4..0x0808c5f7",
+    "constant": {
+      "address": "0x0819b3dc",
+      "hex_little_endian": "0000403f",
+      "value": 0.75
+    },
+    "intermediate_binary32_store": false,
+    "alpha_current_quote": 3750
+  },
+  "scroll_offset": {
+    "address": "0x082067e4",
+    "initial": 0,
+    "writer": "0x0808cc70",
+    "storage": "process-global UI state; not a saved rule cursor"
+  },
+  "definitions": [
+    {
+      "source_index": 0,
+      "name": "Gateway ALPHA       ",
+      "name_hex": "4761746577617920414c50484120202020202020",
+      "cost": 15000,
+      "max_cpus": 1,
+      "memory_slots": 4,
+      "max_upgrades": 0,
+      "max_security": 0,
+      "bandwidth": 1,
+      "width": 200,
+      "height": 200,
+      "raw_description": "The standard starting gateway for all new agents. No room for CPU upgrades and limited memory capacity.",
+      "native_description": "The standard starting gateway for all new agents. No room for CPU upgrades and limited memory capacity.",
+      "diagram": "gateway/gateway0.tif",
+      "thumbnail": "gateway/gateway_t0.tif"
+    },
+    {
+      "source_index": 1,
+      "name": "Gateway ALPHA  /CPU       ",
+      "name_hex": "4761746577617920414c50484120202f43505520202020202020",
+      "cost": 20000,
+      "max_cpus": 2,
+      "memory_slots": 4,
+      "max_upgrades": 0,
+      "max_security": 0,
+      "bandwidth": 1,
+      "width": 200,
+      "height": 200,
+      "raw_description": "Identical to Gateway ALPHA, with an extra slot for CPU upgrades",
+      "native_description": "Identical to Gateway ALPHA, with an extra slot for CPU upgrades",
+      "diagram": "gateway/gateway1.tif",
+      "thumbnail": "gateway/gateway_t1.tif"
+    },
+    {
+      "source_index": 2,
+      "name": "Gateway ALPHA  /MEMORY ",
+      "name_hex": "4761746577617920414c50484120202f4d454d4f525920",
+      "cost": 20000,
+      "max_cpus": 1,
+      "memory_slots": 8,
+      "max_upgrades": 0,
+      "max_security": 0,
+      "bandwidth": 2,
+      "width": 200,
+      "height": 200,
+      "raw_description": "Identical to Gateway ALPHA, but with double memory capacity",
+      "native_description": "Identical to Gateway ALPHA, but with double memory capacity",
+      "diagram": "gateway/gateway2.tif",
+      "thumbnail": "gateway/gateway_t2.tif"
+    },
+    {
+      "source_index": 3,
+      "name": "The VIRTUANET R-Access Gateway",
+      "name_hex": "546865205649525455414e455420522d4163636573732047617465776179",
+      "cost": 27000,
+      "max_cpus": 2,
+      "memory_slots": 6,
+      "max_upgrades": 0,
+      "max_security": 0,
+      "bandwidth": 2,
+      "width": 350,
+      "height": 200,
+      "raw_description": "An embedded broad-band radio transmitter provides total anonymity for the user - you cannot be caught with this gateway.",
+      "native_description": "A good small all rounder.",
+      "diagram": "gateway/gateway3.tif",
+      "thumbnail": "gateway/gateway_t3.tif"
+    },
+    {
+      "source_index": 4,
+      "name": "The KRONOS Corp 80-860 Gateway",
+      "name_hex": "546865204b524f4e4f5320436f72702038302d3836302047617465776179",
+      "cost": 38000,
+      "max_cpus": 2,
+      "memory_slots": 8,
+      "max_upgrades": 0,
+      "max_security": 1,
+      "bandwidth": 4,
+      "width": 300,
+      "height": 230,
+      "raw_description": "Increased CPU and memory capacity. This gateway also has room for one security system (such as a camera).",
+      "native_description": "Increased CPU and memory capacity. This gateway also has room for one security system (such as a camera).",
+      "diagram": "gateway/gateway4.tif",
+      "thumbnail": "gateway/gateway_t4.tif"
+    },
+    {
+      "source_index": 5,
+      "name": "The ZION-780 series Workstation",
+      "name_hex": "546865205a494f4e2d3738302073657269657320576f726b73746174696f6e",
+      "cost": 50000,
+      "max_cpus": 3,
+      "memory_slots": 12,
+      "max_upgrades": 0,
+      "max_security": 2,
+      "bandwidth": 6,
+      "width": 350,
+      "height": 250,
+      "raw_description": "A good all rounder with no major weaknesses, and plenty of room for future expansion.",
+      "native_description": "A good all rounder with no major weaknesses, and plenty of room for future expansion.",
+      "diagram": "gateway/gateway5.tif",
+      "thumbnail": "gateway/gateway_t5.tif"
+    },
+    {
+      "source_index": 6,
+      "name": "The UNITY High-Security platform",
+      "name_hex": "54686520554e49545920486967682d536563757269747920706c6174666f726d",
+      "cost": 80000,
+      "max_cpus": 4,
+      "memory_slots": 8,
+      "max_upgrades": 0,
+      "max_security": 4,
+      "bandwidth": 6,
+      "width": 400,
+      "height": 300,
+      "raw_description": "A Gateway housed in a dedicated room, designed with maximum possible security in mind. ",
+      "native_description": "A Gateway housed in a dedicated room, designed with maximum possible security in mind. ",
+      "diagram": "gateway/gateway6.tif",
+      "thumbnail": "gateway/gateway_t6.tif"
+    },
+    {
+      "source_index": 7,
+      "name": "The AM-CORE File Server",
+      "name_hex": "54686520414d2d434f52452046696c6520536572766572",
+      "cost": 100000,
+      "max_cpus": 3,
+      "memory_slots": 32,
+      "max_upgrades": 0,
+      "max_security": 2,
+      "bandwidth": 10,
+      "width": 350,
+      "height": 200,
+      "raw_description": "This gateway has a high-bandwidth connection, and a huge amount of space for memory upgrades.",
+      "native_description": "This gateway has a high-bandwidth connection, and a huge amount of space for memory upgrades.",
+      "diagram": "gateway/gateway7.tif",
+      "thumbnail": "gateway/gateway_t7.tif"
+    },
+    {
+      "source_index": 8,
+      "name": "The OMEGA Parallel Supercomputer        ",
+      "name_hex": "546865204f4d45474120506172616c6c656c205375706572636f6d70757465722020202020202020",
+      "cost": 100000,
+      "max_cpus": 16,
+      "memory_slots": 6,
+      "max_upgrades": 0,
+      "max_security": 1,
+      "bandwidth": 4,
+      "width": 300,
+      "height": 300,
+      "raw_description": "A high speed supercomputer system with 16 parallel processor slots. ",
+      "native_description": "A high speed supercomputer system with 16 parallel processor slots. ",
+      "diagram": "gateway/gateway8.tif",
+      "thumbnail": "gateway/gateway_t8.tif"
+    },
+    {
+      "source_index": 9,
+      "name": "The TRINITY-1686a gateway",
+      "name_hex": "546865205452494e4954592d31363836612067617465776179",
+      "cost": 125000,
+      "max_cpus": 8,
+      "memory_slots": 16,
+      "max_upgrades": 0,
+      "max_security": 3,
+      "bandwidth": 8,
+      "width": 400,
+      "height": 300,
+      "raw_description": "The best all round gateway money can buy",
+      "native_description": "The best all round gateway money can buy",
+      "diagram": "gateway/gateway9.tif",
+      "thumbnail": "gateway/gateway_t9.tif"
+    }
+  ],
+  "native_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ]
+}
