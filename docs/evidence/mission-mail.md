@@ -262,3 +262,47 @@ checks cover record round trips, translation after reload, malformed fields,
 owned snapshots, stale cursors and strict-gate reload continuity. These are
 storage/security checks; live recipient dispatch, one-time mission publication,
 C++ Send, original native execution and physical/raster/audio parity remain open.
+
+## T10b3b1 prepared world dispatch
+
+Fresh read-only queries use the same /Users/alex/Uplink.gpr, exact
+/Linux/uplink.bin.x86, x86:LE:32:default/gcc/base 0x08048000 and saved revision
+1792877132011:770c9b27:3, unsaved false. The original executable hash remains
+ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
+Doctor retains its known basename/exact-path mismatch; exact metadata/function
+calls succeed. No Ghidra mutation or original executable execution occurs.
+
+| Native read | Backend mapping |
+| --- | --- |
+| MissionCompleted 0x0812f480; VLocation::SetDisplayed 0x0816f680 | Targetable attached locations receive SetDisplayed(false), writing offset 0x65. Preserve the saved link; the current standalone display model becomes 0/hidden. |
+| GenerateUplinkTestMachine 0x0815efb0; Computer::SetIsTargetable 0x08109a10 | The test machine explicitly stores false at computer offset 0xb4. The selected targetable query reports protected for this address; unverified addresses remain unsupported. |
+| Rating::ChangeUplinkScore 0x08166e00; Gateway::HasHUDUpgrade 0x08113620 | Skilled information checks bit 2 of the gateway HUD byte. Supply the actual canonical HUD_ConnectionAnalysis upgrade fact, not an inventory caption. |
+| World::Update 0x081702f0; Person::Update 0x08163a20 | Strict shared gate; computers precede people, one queued head per non-player person. Mission removal still skips the shifted adjacent index. |
+| UpdateBTree 0x08058860; ConvertToDArray 0x08059f80; RecursiveConvertToDArray 0x08059f00 | Convert using node/left/right preorder and update valid array entries in order. This does not establish sorted-key traversal of a general native people tree. |
+
+SessionMail prepares missing scores/targetability through selected world.mail
+queries and processes owned queue snapshots using the selected file evaluator.
+The v2 targetable export is new standalone API; it does not mirror a native method
+or grant permission to regenerate saved facts. Known values persist across pack
+changes. Other targetability/world-recipient families remain explicit gaps.
+The default supported person subset has one processing recipient. Multiple custom
+recipients use deterministic raw-key order, an authored extension with separate
+checks. Canonical queued mailboxes must remain available; changed selection cannot
+silently bounce/drop their previously accepted submissions.
+
+GameSession::prepareWorldUpdate stages the existing computer result, then mail
+when the selected shared cursor changes. commitSecurity binds the complete source
+world with transport generation normalized, then swaps/assigns the owned result
+without replacing the SessionState allocation. It publishes queue consumption,
+mission removal, account/logs, score/rank/credit, messages/raw sender/references,
+host display, caught effects, RNG and cursor together. Failed/unsupported dispatch
+retires its mail owner and publishes nothing; there is no default retry.
+
+Synthetic checks cover one head, duplicates, stale queues/funds, save-generation
+continuity, failed-save retry, uninterrupted/restarted equality, missing facts,
+selected failures after staged computer effects, and combined caught/completed
+publication. Custom rewards/narrative, targetability, preserved saved facts and
+multiple-mailbox ordering are checked separately from the native default.
+These are backend checks. Desktop notification/view/audio preflight and adoption
+remain T10b3b2; admission, raw-sender reply routing, claim capture and Send remain
+T10b4. No physical, audible, raster or general native people parity is claimed.

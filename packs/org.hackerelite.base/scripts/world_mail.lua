@@ -67,6 +67,10 @@ local function award(index)
   return true
 end
 return {
+  targetable = function(address)
+    if address == "128.185.0.4" then return "protected" end
+    return "unsupported"
+  end,
   initialize = function(u, n, c)
     assert(u >= 0 and u < #uplink and n >= 0 and n < #neuromancer)
     host.ratings(uplink[u + 1], neuromancer[n + 1], u, n, c)

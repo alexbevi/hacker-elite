@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_state.h"
 #include "game/world_security.h"
+#include "game/session_mail.h"
 #include <map>
 
 namespace HackerElite {
@@ -22,6 +23,8 @@ class SessionSecurity {
     void connectionChanged() noexcept;
     struct Connection;
     WorldSecurity _rule;
+    const ContentSet *_content;
+    SessionMail _mail;
     std::string _bank;
     std::map<std::string, std::optional<SecurityComputer>, std::less<>> _computers;
     std::unique_ptr<Connection> _connection;
@@ -38,6 +41,7 @@ class SessionSecurityChange {
     SessionSecurityChange &operator=(const SessionSecurityChange &) = delete;
     const SessionState &state() const;
     bool caught() const;
+    std::uint32_t completedMissions() const;
     SecurityCaughtOutcome outcome() const;
     const std::vector<std::int32_t> &accounts() const;
 

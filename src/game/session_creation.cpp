@@ -22,6 +22,7 @@
 #include "game/session_creation.h"
 #include "game/access_codes.h"
 #include "game/session_files.h"
+#include "game/session_mail.h"
 #include "game/gateway_locations.h"
 #include "game/session_start_date.h"
 #include "resources/resources.h"
@@ -206,6 +207,6 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     state.date=date.date.seconds();random=date.random;
     invoke("deliver",Phase::Deliver);
     stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
-    return prepareRemoteFiles(content, state, cancellation);
+    return prepareMailState(content, prepareRemoteFiles(content, state, cancellation), cancellation);
 }
 }

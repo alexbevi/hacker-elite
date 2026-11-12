@@ -1291,3 +1291,15 @@ No source implementation or retail assets are imported. Structural conversion
 keeps missing scores/targetability explicit. Base/runtime v113, fifteen providers
 and the guarded source inventory stay unchanged. Selected preparation, dispatch
 and Send remain pending.
+
+### T10b3b1 selected facts and world publication, 2026-11-12
+
+SessionMail and the prepared-world binding are authored from
+[the fresh bounded recovery](evidence/mission-mail.md#t10b3b1-prepared-world-dispatch).
+No source implementation or retail assets are imported. Native location hiding
+preserves saved links; canonical upgrade tags supply HUD ownership. Custom mailbox
+order is explicitly separate from native tree traversal. Base/runtime v114 and
+world-mail-v2 add selected targetability data without changing body 7 or numeric
+patches. Existing example/fixture edits advance exact base pins; only the mail
+example's declared query/custom hiding policy changes. The original checkout
+remains unchanged. Desktop preflight/adoption and Send remain pending.

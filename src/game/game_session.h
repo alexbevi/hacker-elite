@@ -204,6 +204,9 @@ public:
     // World updates prepare without changing live state; Desktop preflights
     // disconnect presentation before commit. Other operations stage their own triggers.
     SessionSecurityChange prepareSecurity(SecurityEvent event);
+    // Computer update followed by one recipient head each under the same gate.
+    // Caller preflights the proposed UI before publishing with commitSecurity.
+    SessionSecurityChange prepareWorldUpdate();
     void commitSecurity(SessionSecurityChange &change);
     // Borrowed until security/connection publication or session replacement.
     const SessionSecuritySnapshot *security();
@@ -292,7 +295,7 @@ private:
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
-    SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {});
+    SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {}, bool world = false);
     void revokeAuthentication() noexcept;
     std::unique_ptr<SessionState> _state;
     std::string _gameplayFingerprint;

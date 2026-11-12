@@ -1,0 +1,273 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "game/access_codes.h"
+#include "profiles/onboarding_identity.h"
+#include <fstream>
+#include <iostream>
+#include <map>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool ok, const char *why) {
+    if (!ok) throw std::runtime_error(why);
+}
+template <class F> void rejects(F operation) {
+    try {
+        operation();
+    } catch (const std::exception &why) {
+        require(std::string_view(why.what()).find("mail-private-marker") == std::string_view::npos,
+                "Mail failure disclosed the composed body");
+        return;
+    }
+    throw std::runtime_error("Expected world publication rejection");
+}
+auto disk(const fs::path &root) {
+    std::map<fs::path, std::string> files;
+    for (const auto &entry : fs::recursive_directory_iterator(root))
+        if (entry.is_regular_file()) {
+            std::ifstream input(entry.path(), std::ios::binary);
+            files.emplace(entry.path().lexically_relative(root),
+                          std::string(std::istreambuf_iterator<char>(input), {}));
+        }
+    return files;
+}
+struct Fixture {
+    const ContentSet &content;
+    fs::path home;
+    OnboardingProfile profile;
+    GameSession session;
+    Fixture(const ContentSet &selected, fs::path directory)
+        : content(selected), home(std::move(directory)), profile{{"Agent", "mail-private-marker"},
+                                                                 {3, true},
+                                                                 OnboardingProfile::Stage::GatewaySelected,
+                                                                 captureOnboardingIdentity(content)} {
+        fs::create_directory(home);
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Profile setup failed");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
+            return createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                 SessionRandom(12345), token);
+        });
+        session.publish(opening, content);
+        session.state()->bootComplete = true;
+    }
+    void enqueue(bool attached = true, std::string mailbox = "internal@Uplink.net", std::size_t missionIndex = 0) {
+        auto &state = *session.state();
+        const auto &mission = state.missions.at(missionIndex);
+        const auto claim = formatSessionText(content, "en", mission.description);
+        SessionDraft draft{mission.contact, "Ignored subject", "Reply\n" + claim, {}, {{mission.id, claim}}};
+        if (attached) draft.attachment = FileData{"Uplink test data", 1, 6, 0, 0, 1, 0};
+        auto &mail = *state.mail;
+        mail.pending.push_back({mail.nextQueueId++, state.date, "PLAYER", std::move(mailbox), std::move(draft)});
+    }
+    void restore(GameSession &destination, const ContentSet *selected = nullptr) {
+        const auto &active = selected ? *selected : content;
+        auto opening = prepareSession(SessionStorage(home), active, profile, {});
+        destination.publish(opening, active);
+    }
+};
+void defaults(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "default");
+    auto &s = f.session;
+    require(s.state()->mail && s.state()->mail->uplinkScore == 1 && s.state()->mail->neuromancerScore == 0 &&
+                s.state()->findHost("128.185.0.4")->targetable == false &&
+                !s.state()->findHost("128.185.0.8")->targetable,
+            "Selected initialization guessed missing facts");
+    f.enqueue();
+    f.enqueue();
+    const auto before = encodeSessionRecord(*s.state(), content);
+    const auto files = disk(f.home);
+    rejects([&] { s.prepareSecurity(SecurityEvent::Update); });
+    auto discarded = s.prepareWorldUpdate();
+    auto accepted = s.prepareWorldUpdate();
+    require(encodeSessionRecord(*s.state(), content) == before && accepted.completedMissions() == 1 &&
+                accepted.state().mail->pending.size() == 1 && accepted.state().messages.size() == 3 &&
+                accepted.state().account.logs.size() == 1 && accepted.state().missions.empty(),
+            "World preparation published early or consumed more than one recipient head");
+    s.commitSecurity(accepted);
+    rejects([&] { s.commitSecurity(accepted); });
+    rejects([&] { s.commitSecurity(discarded); });
+    require(s.state()->account.balance == 3000 && s.state()->uplinkRating == 2 && s.state()->creditRating == 10 &&
+                s.state()->mail->uplinkScore == 2 && s.state()->findHost("128.185.0.4")->display == 1 &&
+                s.state()->links.size() == 5 && disk(f.home) == files,
+            "Default effects or explicit-save ownership differ");
+    require(s.state()->messages[1].sender == "internal@Uplink.net" &&
+                formatSessionText(content, "en", s.state()->messages[1].subject) == "Mission completed" &&
+                formatSessionText(content, "en-xa", s.state()->messages[2].body).find("⟦") != std::string::npos,
+            "Published messages lost order, sender or deferred localization");
+    const auto completed = encodeSessionRecord(*s.state(), content);
+    rejects([&] { s.save(SessionStorage(f.home / "missing"), content); });
+    require(encodeSessionRecord(*s.state(), content) == completed, "Failed save changed accepted effects");
+    s.save(SessionStorage(f.home), content);
+    GameSession restarted;
+    const auto saved = disk(f.home);
+    f.restore(restarted);
+    require(disk(f.home) == saved, "Restore wrote upgraded files");
+    for (GameSession *owner : {&s, &restarted}) {
+        owner->state()->date = owner->state()->worldNextUpdate;
+        auto boundary = owner->prepareWorldUpdate();
+        require(boundary.state().mail->pending.size() == 1, "Reload consumed at the strict world boundary");
+        owner->commitSecurity(boundary);
+        ++owner->state()->date;
+        auto second = owner->prepareWorldUpdate();
+        require(second.completedMissions() == 0 && second.state().messages.size() == 3 &&
+                    second.state().account.logs.size() == 1 && second.state().mail->pending.empty(),
+                "Duplicate queued submission repeated a reward or response");
+        owner->commitSecurity(second);
+    }
+    require(encodeSessionRecord(*s.state(), content) == encodeSessionRecord(*restarted.state(), content),
+            "Uninterrupted and restarted dispatch differ");
+}
+void failures(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
+    Fixture f(content, root / "stale");
+    f.enqueue();
+    auto &s = f.session;
+    const auto before = *s.state();
+    auto queued = s.prepareWorldUpdate();
+    s.state()->mail->pending[0].draft.body += " edited";
+    rejects([&] { s.commitSecurity(queued); });
+    *s.state() = before;
+    auto balance = s.prepareWorldUpdate();
+    ++s.state()->account.balance;
+    rejects([&] { s.commitSecurity(balance); });
+    *s.state() = before;
+    auto saved = s.prepareWorldUpdate();
+    s.save(SessionStorage(f.home), content);
+    const auto generation = s.state()->generation;
+    s.commitSecurity(saved);
+    require(s.state()->generation == generation && s.state()->missions.empty(),
+            "Transport save generation invalidated a current world preparation");
+    for (const auto variant : {"error", "missing-argument", "foreign-key", "budget"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &icu);
+        Fixture broken(selected, root / (std::string(variant) + "-profile"));
+        if (std::string_view(variant) == "error") {
+            auto &owner = broken.session;
+            owner.state()->rememberCode({"128.185.0.4", userIdAccessCode("admin", "rosebud")});
+            auto connection = owner.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, selected);
+            owner.commitConnection(connection);
+            auto target = owner.prepareSecurity(SecurityEvent::PasswordTarget);
+            owner.commitSecurity(target);
+            owner.state()->date += 3;
+        }
+        broken.enqueue();
+        const auto original = encodeSessionRecord(*broken.session.state(), selected);
+        rejects([&] { broken.session.prepareWorldUpdate(); });
+        require(encodeSessionRecord(*broken.session.state(), selected) == original,
+                "Failed provider published a partial world/queue");
+    }
+    Fixture unsupported(content, root / "unknown");
+    unsupported.enqueue(true, "unavailable@recipient");
+    unsupported.enqueue();
+    const auto original = encodeSessionRecord(*unsupported.session.state(), content);
+    rejects([&] { unsupported.session.prepareWorldUpdate(); });
+    require(encodeSessionRecord(*unsupported.session.state(), content) == original, "Unknown mailbox consumed work");
+    Fixture missing(content, root / "missing-data");
+    missing.enqueue(false);
+    auto result = missing.session.prepareWorldUpdate();
+    require(result.completedMissions() == 0 && result.state().messages.size() == 2 &&
+                result.state().account.logs.empty() && result.state().missions.size() == 1,
+            "Missing Data was accepted");
+    missing.session.commitSecurity(result);
+}
+void legacyFacts(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "legacy-facts");
+    auto &state = *f.session.state();
+    state.mail.reset();
+    for (auto &host : state.hosts)
+        host.targetable.reset();
+    f.session.save(SessionStorage(f.home), content);
+    const auto before = disk(f.home);
+    const auto date = state.date, random = state.randomSeed;
+    GameSession restored;
+    f.restore(restored);
+    require(restored.state()->mail && restored.state()->mail->uplinkScore == 1 &&
+                restored.state()->findHost("128.185.0.4")->targetable == false && restored.state()->date == date &&
+                restored.state()->randomSeed == random && restored.state()->gateway == state.gateway &&
+                restored.state()->messages.size() == 1 && restored.state()->missions.size() == 1 &&
+                disk(f.home) == before,
+            "Missing fact upgrade regenerated the world or wrote a save");
+}
+void combinedWorld(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "caught-world");
+    auto &s = f.session;
+    s.state()->rememberCode({"128.185.0.4", userIdAccessCode("admin", "rosebud")});
+    auto connection = s.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, content);
+    s.commitConnection(connection);
+    auto target = s.prepareSecurity(SecurityEvent::PasswordTarget);
+    s.commitSecurity(target);
+    f.enqueue();
+    s.state()->date += 3;
+    const auto before = encodeSessionRecord(*s.state(), content);
+    auto world = s.prepareWorldUpdate();
+    require(world.caught() && world.outcome() == SecurityCaughtOutcome::Disconnect && world.completedMissions() == 1 &&
+                !world.state().connected && world.state().missions.empty() &&
+                world.state().findHost("128.185.0.4")->recentHacks.recent == 1 &&
+                encodeSessionRecord(*s.state(), content) == before,
+            "Computer and recipient effects were not one unpublished world candidate");
+    s.commitSecurity(world);
+    require(!s.state()->connected && s.state()->messages.size() == 3 && s.state()->account.logs.size() == 1 &&
+                s.state()->findHost("128.185.0.4")->recentHacks.recent == 1,
+            "Combined world publication lost effects");
+}
+void custom(const ContentSet &base, const ContentSet &selected, const fs::path &root) {
+    Fixture f(selected, root / "custom");
+    f.enqueue();
+    auto result = f.session.prepareWorldUpdate();
+    require(result.completedMissions() == 1 && result.state().account.balance == 3025 &&
+                result.state().uplinkRating == 3 && result.state().messages.size() == 2 &&
+                result.state().findHost("128.185.0.4")->display == 0 && result.state().links.size() == 5,
+            "Custom rewards/narrative/targetability fell back or deleted a saved link");
+    f.session.commitSecurity(result);
+    f.session.save(SessionStorage(f.home), selected);
+    GameSession restarted;
+    f.restore(restarted);
+    require(restarted.state()->account.balance == 3025 && restarted.state()->mail->uplinkScore == 6,
+            "Custom effects did not survive save/reload");
+    Fixture ordered(selected, root / "ordered");
+    auto second = ordered.session.state()->missions[0];
+    second.id = 2;
+    second.contact = "training@example";
+    second.details.arguments["contact"] = second.contact;
+    ordered.session.state()->missions.push_back(second);
+    ordered.enqueue(true, "training@example", 1);
+    ordered.enqueue();
+    auto order = ordered.session.prepareWorldUpdate();
+    require(order.completedMissions() == 2 && order.state().account.balance == 3050 &&
+                order.state().messages[1].sender == "internal@Uplink.net" &&
+                order.state().messages[2].sender == "training@example",
+            "Custom mailbox key order became global arrival order");
+    Fixture older(base, root / "provider-change");
+    older.session.save(SessionStorage(older.home), base);
+    GameSession changed;
+    older.restore(changed, &selected);
+    require(changed.state()->findHost("128.185.0.4")->targetable == false && changed.state()->mail->uplinkScore == 1,
+            "Provider change replaced already saved world facts");
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 5) return 2;
+        const IcuData icu{fs::path(argv[1])};
+        const auto base = fs::path(argv[2]), root = fs::path(argv[3]), example = fs::path(argv[4]);
+        const auto content = ContentSet::load({base}, &icu);
+        defaults(content, root);
+        failures(content, base, icu, root);
+        combinedWorld(content, root);
+        legacyFacts(content, root);
+        const auto selected = ContentSet::load({base, example}, &icu);
+        custom(content, selected, root);
+        std::cout
+            << "Prepared world mail, duplicate/stale guards, failure atomicity and default/custom restart passed\n";
+        return 0;
+    } catch (const std::exception &why) {
+        std::cerr << why.what() << '\n';
+        return 1;
+    }
+}

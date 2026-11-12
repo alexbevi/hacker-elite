@@ -13421,3 +13421,67 @@ T10b3a is complete locally. Next is **T10b3b: selected fact preparation and atom
 recipient dispatch after computers under the shared gate**, followed by C++ Send
 and chapter-two progression. T10b overall, T9c's tutorial observation, T11/T12/T13,
 T5b's missing-row/physical/listening gate, L3/L4/M14 and both plans remain open.
+
+
+## T10b3b1 selected mail facts and prepared world dispatch, 2026-11-12
+
+Added [SessionMail](src/game/session_mail.h) and GameSession::prepareWorldUpdate.
+Selected rules initialize missing scores/targetability in new and restored worlds
+without writes, date/RNG changes or regenerated inboxes/missions/files. Known
+saved facts survive provider changes. World-mail-v2 adds the pure targetable
+query; base/runtime v114 retain fifteen providers and body 7. Existing fixture/
+example pins advance to the new base; the mail example additionally declares the
+query and deliberately makes the test machine targetable.
+
+The combined candidate stages computers first, then one queued head per supported
+recipient when the selected shared cursor changes. It owns consumption, mission
+removal, logs/funds, scores/ratings, raw-sender/deferred-text responses, display,
+caught effects, RNG and cursor. Commit checks the complete captured world while
+allowing transport-generation changes, then publishes once without replacing the
+SessionState allocation. Failed/unsupported delivery retires the mail owner and
+leaves live state intact. Old computer-only updates reject pending mail rather
+than consuming a world gate while omitting people.
+
+Fresh native reads corrected two binding details: completion hides the location,
+without deleting its saved link, and Skilled information tests the gateway HUD
+upgrade bit 2. Native tree conversion is node/left/right preorder; general native
+recipient sorting is not established. The supported default has one recipient.
+Multiple custom mailboxes use an explicit raw-key ordering contract, checked
+separately. See [the evidence](docs/evidence/mission-mail.md#t10b3b1-prepared-world-dispatch)
+and [public backend contract](docs/CONTENT_PACKS.md#prepared-world-mail).
+
+- Full Dev build passes with pinned CMake 3.28.4. Focused creation/opening/record/
+  storage/security/mail/tutorial checks pass **13/13 in 271.55 seconds**.
+  Pack/VM/catalog/file-mission/backend checks pass **9/9 in 18.10 seconds**.
+  These cover 21 distinct checks; the backend is present in both selections.
+- Backend checks cover one head, strict-boundary suppression, duplicates,
+  stale queue/funds, transport-generation continuity, failed-save retry,
+  uninterrupted/restarted equality and selected missing-fact upgrades. They also
+  cover mail failure after staged caught effects, failure after an earlier
+  recipient result, combined caught/completed publication, missing Data,
+  default/custom rewards/narrative, custom hiding with retained links, saved-fact
+  preservation and custom mailbox ordering. Queues are authored fixtures; Send
+  is not exercised.
+- ASAN/UBSAN pass **2/2 in 36.53 seconds**, with leak detection disabled, for
+  session-mail and world-mail contracts. Build/install to out/dev passes; both
+  drivers pass against installed base/example/ICU. The installed asset-free
+  lifecycle smoke exits zero with dummy video/audio and software rendering.
+- The installed fifteen-provider selection digest is debe365120a50f4f8bc9f9a2646f166310ef0b2696a0183c90fce17d02431307.
+  Frozen v111 generation-12 inspection is identical; four profile file hashes/
+  mtimes are unchanged. Original source HEAD/status/all 153 guarded hashes,
+  original executable hash and both retail layouts' 16 archive sizes/hashes
+  remain unchanged. Catalog provenance, Python lint, CI YAML/embedded Python,
+  relative doc links and staged diff are checked. The installed CI job is
+  configured for the new backend; hosted jobs were not run.
+
+These are Intel macOS backend/compatibility checks. No original native execution,
+physical input/listening, raster parity or Linux/Windows/hosted execution is
+claimed. Desktop has not adopted prepareWorldUpdate: T10b3b2 must preflight
+notifications/local views and success/new-mail cues before commit. T10b4 must add
+validated admission, raw-sender reply routing, claim capture and actual Send.
+The backend does not satisfy those gates, the complete tutorial or L3.
+
+T10b3b1 is complete locally. Next is **T10b3b2: C++ world-result preflight and
+Desktop adoption**, then Send and chapter-two progression. T10b overall, T9c's
+committed-file observation, T11/T12/T13, T5b's missing-row/physical/listening,
+L3/L4/M14 and both plans remain open.

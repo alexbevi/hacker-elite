@@ -1,6 +1,6 @@
 {
-  "base_version": "0.113.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v113",
+  "base_version": "0.114.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v114",
   "owner": "src/game/mail_rule.cpp",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
@@ -117,5 +117,10 @@
       "sha256_utf8": "2fcf5d5d0ea521dd7e684a0c9a9de102387ca8b5b3048f7774548073006a7b7e"
     }
   },
-  "limits": "Candidate-only. Native unknown recipient, single-file effects and score branches; no live queues, saves, plot hooks or other mission evaluation. Pseudo-locale authored by Hacker Elite."
+  "limits": "Prepared world backend only. Default native recipient subset is internal@Uplink.net; custom mailbox key order is a standalone extension. Desktop preflight/Send, plot hooks and other mission evaluation remain pending. Pseudo-locale authored by Hacker Elite.",
+  "targetability": {
+    "source": "WorldGenerator::GenerateUplinkTestMachine 0x0815efb0 / Computer::SetIsTargetable 0x08109a10",
+    "128.185.0.4": false,
+    "other_addresses": "unsupported"
+  }
 }

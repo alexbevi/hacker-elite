@@ -53,8 +53,9 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     const std::map<std::string, std::pair<std::vector<ScriptKind>, ScriptKind>, std::less<>> exports{
         {"initialize", {{ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil}},
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
-        {"process", {{ScriptKind::String}, ScriptKind::String}}};
-    require(selected.requirements.contains("world-mail-v1") && !selected.declaration.stateSchema &&
+        {"process", {{ScriptKind::String}, ScriptKind::String}},
+        {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
+    require(selected.requirements.contains("world-mail-v2") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
     for (const auto &[name, expected] : exports) {
         const auto found = selected.declaration.exports.find(name);
@@ -293,6 +294,24 @@ std::string MailRule::route(std::string_view recipient, std::string_view agent) 
     } catch (...) {
         fail();
         throw std::runtime_error("Mail routing failed: " + _instance->provider());
+    }
+}
+std::optional<bool> MailRule::targetable(std::string_view address) {
+    require(_phase == Phase::Idle);
+    text(address, 23);
+    require(!address.empty());
+    if (!checkActive()) throw std::runtime_error("Mail rule is inactive");
+    try {
+        const std::array<ScriptValue, 1> args{std::string(address)};
+        const auto result = std::get<std::string>(_instance->invoke("targetable", args, _cancellation));
+        require(checkActive());
+        if (result == "targetable") return true;
+        if (result == "protected") return false;
+        require(result == "unsupported");
+        return {};
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Mail targetability failed: " + _instance->provider());
     }
 }
 std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput &input) {

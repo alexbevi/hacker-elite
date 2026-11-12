@@ -89,8 +89,11 @@ log/narrative candidates. C++ owns snapshot integrity and candidate/reference
 formatting. It delegates file acceptance through the selected leaf rule and
 reuses the existing shared world gate; no new timer or UI host is added. Raw
 sender and deferred employer/rank references now use the body-7 storage contract,
-alongside the shared world cursor. Selected preparation,
-current-session/queue checks and actual publication remain T10b3b/T10b4.
+alongside the shared world cursor. T10b3b1 now implements selected preparation,
+current-session/queue checks and publication through the prepared-world backend. World-mail-v2 adds selected targetability data;
+C++ validates stored facts and binds/publishes one complete result. Desktop
+notification/view/audio preflight and admission/Send remain T10b3b2/T10b4.
+Base/runtime v114 retains fifteen game providers and body 7.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

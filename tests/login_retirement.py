@@ -18,7 +18,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def retired_retirement(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.retirement"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.113.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.114.0"}
     if feature:
         manifest["requires"].append("login-retirement-v1")
     manifest["behaviors"] = {"old.retirement": {
@@ -36,7 +36,7 @@ def translation(root):
     root.mkdir()
     manifest, _, _ = catalog_fixture(root)
     manifest.update({"id": "org.example.retirement-text", "requires": ["catalogs-v1", "translations-v1", "messageformat-v1"],
-                     "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.113.0"},
+                     "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.114.0"},
                      "translations": [{"namespace": "org.hackerelite.base", "locale": "fr", "path": "locales/fr.json", "replaces": []}]})
     write_json(root / "manifest.json", manifest)
     write_json(root / "locales/fr.json", {"format_version": 1, "locale": "fr", "messages": {

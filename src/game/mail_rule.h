@@ -56,7 +56,10 @@ class MailRule {
     std::string route(std::string_view recipient, std::string_view agent);
     // nullopt means explicitly unsupported. No partial candidate is returned.
     std::optional<MailEvaluation> process(MailEvent event, const MailInput &input);
+    // Unknown is distinct from a protected computer; persisted facts win on reload.
+    std::optional<bool> targetable(std::string_view address);
     bool checkActive();
+    void cancel() noexcept { fail(); }
 
   private:
     enum class Phase { Idle, Initialize, Process };

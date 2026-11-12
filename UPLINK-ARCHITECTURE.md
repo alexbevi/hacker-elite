@@ -8132,3 +8132,16 @@ explicitly preserves both. SessionSecurity now publishes the saved shared cursor
 through SessionState; no independent mail timer is added. Structural older-body
 conversion runs no rules and leaves missing scores/targetability explicit. Live
 selected preparation/dispatch and Send remain pending.
+
+T10b3b1 [binds the prepared world backend](docs/evidence/mission-mail.md#t10b3b1-prepared-world-dispatch)
+to selected scores/targetability and the existing computer update. Fresh reads
+confirm MissionCompleted calls VLocation::SetDisplayed(false), not link deletion;
+the current three-mode host display becomes hidden while its saved link remains.
+Skilled information tests Gateway::HasHUDUpgrade(2), mapped to the existing
+HUD_ConnectionAnalysis tag. UpdateBTree uses a node/left/right array conversion,
+so general native recipient sorting is not claimed. The supported default has
+one recipient; custom mailbox raw-key order is an explicit API choice.
+World-mail-v2/base/runtime v114 retain fifteen providers and body 7. Missing facts
+initialize through selected queries without writes/RNG. The prepared result binds
+and publishes security/cursor and mail/mission/account/rating/display effects once.
+Desktop preflight/adoption and actual Send remain T10b3b2/T10b4.

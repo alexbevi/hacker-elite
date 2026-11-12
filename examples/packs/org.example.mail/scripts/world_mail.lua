@@ -6,6 +6,10 @@ local function reply(sender, subject, body)
   host.text("from", "sender", sender)
 end
 return {
+  targetable = function(address)
+    if address == "128.185.0.4" then return "targetable" end
+    return "unsupported"
+  end,
   initialize = function(u, n, c)
     host.ratings(u, 0, u, n, c)
     return nil
@@ -34,6 +38,7 @@ return {
           host.pay(25, own .. "payment")
           host.ratings(host.rating("uplink_score") + 5, host.rating("neuromancer_score"), 3,
             host.rating("neuromancer"), host.rating("credit"))
+          host.hide_links(i)
           host.complete(i)
         elseif outcome == "unsupported" then
           return "unsupported"

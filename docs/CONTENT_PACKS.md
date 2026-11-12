@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.113.0/runtime v113 declares fifteen game rules/data providers. All mixed/UI
+Base 0.114.0/runtime v114 declares fifteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -235,6 +235,65 @@ patches and public rule signatures are unchanged.
 Live queue admission, selected fact initialization, one-time publication, UI
 preflight and duplicate/save-retry acceptance remain T10b3b/T10b4. No mission
 completion or recurring-rule acceptance follows from a codec round trip.
+
+### Prepared world mail
+
+T10b3b1 extends world.mail to `world-mail-v2` under base 0.114.0/runtime v114.
+The three existing exports retain their signatures. The fourth is
+`targetable(address: string) -> string`, with no hosts, returning targetable,
+protected or unsupported. Unsupported leaves the saved host fact unknown. The
+base identifies only 128.185.0.4 as protected from the recovered generator;
+other addresses remain unsupported. This is initialization data, not permission
+to reinterpret an existing saved flag on every open. Custom providers can supply
+different facts for new/previously unknown locations. Old world-mail-v1 providers
+must update explicitly; there is no compatibility fallback.
+
+prepareMailState uses selected initialize/targetable queries for missing scores
+and flags. Existing scores, flags, queues, allocation cursors and other world
+values are preserved. New worlds prepare these fields before returning from
+createSession; older worlds upgrade in memory during prepareSession. No inbox,
+mission, file bank, date or RNG is regenerated and no upgrade save is forced.
+The default initial scores remain 1/0 for Registered/Neutral. A custom initializer
+may choose its returned ratings; that is a custom migration policy.
+
+SessionMail uses the independently selected file and mail rules. It supplies
+actual account/rating/draft/claim/payment facts, gateway upgrade ownership and
+saved targetability. Missing targetability on a mission link is explicitly
+unsupported. HUD_ConnectionAnalysis is the existing canonical upgrade tag for
+native HasHUDUpgrade(2), independent of translated software names.
+
+GameSession::prepareWorldUpdate stages computers first, then recipients when the
+selected security rule changes the shared next-update cursor. An unchanged cursor
+suppresses the sweep; there is no C++ date formula or catch-up loop. Each canonical
+recipient consumes at most its first queued message. The default supported world
+has one non-player recipient, internal@Uplink.net. For custom recipients the API
+uses ascending raw mailbox-key order, independently of arrival order across
+mailboxes. This is a deterministic standalone choice, not a claim that native
+BTree traversal is sorted. Native UpdateBTree converts the tree using node/left/
+right preorder; general native people/tree construction remains unsupported.
+
+The prepared result includes queue consumption, mission removal, account/logs,
+scores/ratings, response IDs/raw sender/deferred text, host display and the shared
+cursor. Hiding a targetable location sets its existing display state to hidden;
+it does not delete the saved link, its codes or route. Each response gets a
+monotonic inbox ID and the current world date. Completed-mission count is a
+semantic result for future C++ success cues, not a Lua audio operation.
+
+commitSecurity publishes the combined result after checking its session, owners,
+access epoch and complete captured world. Transport-only save-generation changes
+are allowed; draft/queue, mission, funds, ratings, host, clock or RNG edits reject
+as stale. A preparation can publish once. Failed/unsupported dispatch returns no
+partial world and retires its mail owner, with no default fallback. Successful
+publication is in memory; existing checked save/retry publishes its complete
+record without rerunning the rule. Tests compare uninterrupted and restarted
+processing, duplicate submissions and saved custom effects.
+
+Desktop has not adopted prepareWorldUpdate yet. The old computer-only update
+rejects pending mail so it cannot advance the shared gate while omitting people.
+T10b3b2 must preflight affected notifications/local views and success/new-mail
+cues before adopting the combined operation. T10b4 must supply checked admission,
+raw-sender reply routing and composer claim capture/Send. These backend checks
+use authored queues; they do not prove presentation or complete tutorial gameplay.
 
 ## File-mission acceptance
 

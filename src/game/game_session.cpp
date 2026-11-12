@@ -22,6 +22,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
 #include "game/session_files.h"
+#include "game/session_mail.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -102,6 +103,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
             throw std::runtime_error("New session factory returned a different checkpoint or existing state");
         origin = SessionOrigin::Created;
     }
+    *state = prepareMailState(content, *state, cancellation);
     disconnect(*state);
     state->validate(content);
     auto clock = std::make_unique<SessionClock>(content, cancellation);
