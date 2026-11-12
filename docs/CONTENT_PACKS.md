@@ -374,6 +374,64 @@ behavior/provider, schema or body version is introduced; fifteen providers remai
 Saved gameplay fingerprints remain diagnostic, so supported older worlds reopen
 under the current selection. Admission and actual Send remain T10b4c.
 
+### Send admission
+
+T10b4c1 implements GameSession::prepareMailSend(draft, locale) and commitMailSend.
+The caller supplies an owned snapshot of accepted visible text, attachment and
+claims. Preparation publishes nothing. Its move-only SessionMailSend exposes a
+read-only proposed world and Queued/Delivered/Bounced outcome for C++ preflight.
+The composer is not connected until T10b4c2.
+
+Selected world.mail route chooses the canonical destination, independently of
+active missions and translations. PLAYER or the selected player alias delivers
+immediately. An unknown recipient invokes the selected bounce event immediately;
+the default creates MAIL SERVER mail with the original body and recovered
+unknown-recipient subject. Bounce input has no mission/link facts because native
+Message::Send does not evaluate missions. No default is called after custom error
+or unsupported output. Other canonical recipients append one owned body-7 queue
+entry stamped with the current date and raw sender PLAYER.
+
+Recipient admission captures any missing claim IDs from the current mission
+descriptions in the composing locale. This is text capture, not an acceptance
+predicate. Existing claim snapshots are never reformatted. The selected file rule
+still searches the actual body and evaluates actual Data at the later world gate.
+An older manually written draft without metadata has no recoverable prior locale;
+its missing claims use the locale supplied for this submission. Reply-created
+saved claims retain their original text across locale/catalog changes.
+
+Direct player mail keeps raw To/sender and stores From/Subject/body through the
+new mail.authored ICU template, whose sole value argument contains literal user
+text. Both English and en-xa use exactly {value}; braces/apostrophes inside the
+argument are data. No authored text enters Lua source or a formatting template.
+Incoming player attachments remain outside the current inbox model and reject
+explicitly, without clearing the draft or discarding Data as success. Recipient
+queue attachments remain owned and persist independently of gateway files.
+
+Admission does not change RNG, date, world cursor, security connection or task
+state. It does not process a recipient mission inline. IDs are monotonic, queues
+and inboxes retain the 256-entry bound, and no existing message is evicted. Full
+collections/exhausted IDs reject; freeing capacity allows a new preparation.
+Immediate player delivery and bounce both require a free inbox slot and ID before
+invoking an outcome provider. This is the standalone capacity contract, not a
+native eviction policy. Custom bounce output must also fit the remaining space.
+Candidate encoding checks the existing record-size contract before publication.
+
+Commit checks the original session/revision, selected rule owner, cancellation
+and complete encoded world. A changed transport generation alone is permitted,
+so an explicit save between preparation and commit neither repeats nor consumes
+the candidate. Stale, moved, consumed, reset or cancelled candidates reject.
+Successful commit retains the SessionState allocation and atomically publishes
+draft clearing with inbox/queue and any selected bounce effects. It never invokes
+Lua a second time. Explicit saves retain their existing separate ownership.
+
+The existing world dispatcher consumes queued recipient heads under its strict
+computer-before-person gate; no timer is added. Default/custom admitted Data and
+manual claims reach that same path after save/reload. No Lua signature, host,
+feature, schema, provider, base/runtime version or body version changes. Only the
+literal catalog recipe is added under base/runtime v115. UI notification/cue
+preflight, visible click capture, close and installed Send acceptance remain
+T10b4c2; T10b4c and the parent T10b4 are still incomplete.
+
 ## File-mission acceptance
 
 T10b2a adds `org.hackerelite.base:missions.file-copy` under `file-mission-v1`,

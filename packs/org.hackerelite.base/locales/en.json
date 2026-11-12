@@ -4227,6 +4227,14 @@
       "format": "plain",
       "text": "Firstly allow us to congratulate you on your recent successes.  We have been following your career with interest.  As an up-and-coming Agent, you will find a number of new opportunities are now available to you.  At this point we feel we should give you an important piece of information.\n\nNow that the stakes are higher, you will certainly begin to encounter computer systems that are more secure than before.  These systems can be difficult to attack.\n\nMost of our Agents now use the HUD-Connection-Analyser to get around these systems.  This item of software was designed by Uplink Corporation specifically for bypassing security systems, and can be purchased from Uplink Internal Services.  It is designed to be used in conjunction with Security-Bypassers, also available from that site.\n\nUplink Corporation wishes you luck.",
       "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.authored": {
+      "format": "icu-mf1",
+      "text": "{value}",
+      "context": "Literal player-authored mail field. Preserve the argument without translating its contents.",
+      "arguments": {
+        "value": "string"
+      }
     }
   }
 }

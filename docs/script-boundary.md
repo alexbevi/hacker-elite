@@ -99,6 +99,11 @@ base/runtime v115. C++ prepares only missing facts, preserves known saved values
 and owns Reply prefill/unknown-sender feedback. Displayed From remains a catalog
 reference; it cannot supply routing identity. Admission/Send remain T10b4c.
 No UI host, provider or saved schema is added. See [the contract](CONTENT_PACKS.md#raw-sender-facts).
+T10b4c1 adds C++ owned admission and one-shot draft/inbox/queue publication around
+the existing selected route/bounce policy. Missing manual claims capture text
+once; Lua retains actual matching/outcomes. Direct player delivery transports
+literal authored text. No VM surface changes; composer/installed Send acceptance
+remains T10b4c2. See [the contract](CONTENT_PACKS.md#send-admission).
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

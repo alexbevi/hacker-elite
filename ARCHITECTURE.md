@@ -170,6 +170,27 @@ The [sender contract](docs/CONTENT_PACKS.md#raw-sender-facts) and
 record the default/custom and restore checks. Fifteen providers and body 7 remain;
 admission, bounce publication and actual Send are still T10b4c.
 
+T10b4c1 adds GameSession::prepareMailSend/commitMailSend around the existing
+selected world.mail route/bounce API. A candidate owns its draft, captured
+claims/Data and resulting world. Known recipients queue; player delivery and
+unknown-recipient bounce are immediate. Commit rechecks the complete captured
+world and session owner, allowing only a save-generation change. It publishes
+once without replacing the SessionState allocation, advancing the shared cursor
+or running recipient evaluation inline. Dropped/failed preparation leaves live
+state and files untouched. Expected capacity/unsupported-input failures permit
+retry; selected provider errors retain the existing no-fallback retirement.
+
+Missing claim IDs capture the mission description in the composing locale once
+at admission. Already captured text survives locale/catalog changes. Lua still
+decides body/file acceptance during the later world update. Direct player text
+uses the catalog's literal mail.authored wrapper, preserving its bytes as an
+argument rather than interpreting user content as a format string. Incoming
+player attachments remain unsupported and reject before publication. Body 7,
+base/runtime v115 and the fifteen providers are unchanged. See
+[the contract](docs/CONTENT_PACKS.md#send-admission) and
+[evidence](docs/evidence/mission-mail.md#t10b4c1-checked-mail-admission).
+Composer capture, preflight and close remain T10b4c2; the button is still disabled.
+
 ## Current C++ and Lua boundary
 
 Lua owns game initialization/data, simulation rules, gameplay timing and

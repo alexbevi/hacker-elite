@@ -11,6 +11,10 @@ known senders survive selection changes. C++ Reply uses that fact independently
 of the translated From caption. See [the API](../../docs/CONTENT_PACKS.md#raw-sender-facts).
 The current application scope is described in the [project README](../../README.md).
 
+Checked C++ mail admission uses selected world.mail routing/bounces and owns the
+queued draft/Data. Composer Send remains pending. The new mail.authored catalog
+recipe preserves literal player fields; see [the contract](../../docs/CONTENT_PACKS.md#send-admission).
+
 software.market owns all 27 products/73 versions, prices, HUD prerequisites and
 purchase outcomes. GameSession publishes a checked file/HUD grant, debit and
 saved purchase log together. Version-1/2/3 records gain an empty log without

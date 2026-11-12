@@ -1,11 +1,80 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_mail.h"
 #include "game/session_creation.h"
+#include "game/game_session.h"
 #include <algorithm>
 #include <map>
 #include <set>
+#include <type_traits>
 
 namespace HackerElite {
+namespace {
+MailInput mailInput(const SessionState &after, MailSubmission submission, MailEvent event) {
+    MailInput input;
+    const auto &mail = *after.mail;
+    input.agent = after.profile.registration.name;
+    input.date = after.date;
+    input.balance = after.account.balance;
+    input.ratings = {mail.uplinkScore, mail.neuromancerScore, after.uplinkRating, after.neuromancerRating,
+                     after.creditRating};
+    input.connectionAnalysis =
+        std::ranges::find(after.gateway.upgrades, "HUD_ConnectionAnalysis") != after.gateway.upgrades.end();
+    input.messageCount = after.messages.size();
+    input.logCount = after.account.logs.size();
+    input.submission = {submission.sender, submission.mailbox, std::move(submission.draft)};
+    if (event == MailEvent::Recipient)
+        for (const auto &mission : after.missions) {
+            MailMission facts{mission, {}};
+            for (const auto &address : mission.links) {
+                const auto *host = after.findHost(address);
+                if (!host || !host->targetable) throw std::runtime_error("Mission link targetability is unsupported");
+                if (*host->targetable) facts.targetableLinks.push_back(address);
+            }
+            input.missions.push_back(std::move(facts));
+        }
+    return input;
+}
+std::uint32_t applyMail(SessionState &after, MailEvaluation result) {
+    auto &mail = *after.mail;
+    after.account.balance = result.balance;
+    mail.uplinkScore = result.ratings.uplinkScore;
+    mail.neuromancerScore = result.ratings.neuromancerScore;
+    after.uplinkRating = result.ratings.uplink;
+    after.neuromancerRating = result.ratings.neuromancer;
+    after.creditRating = result.ratings.credit;
+    for (auto &description : result.logs)
+        after.account.logs.push_back(
+            {after.date, "unknown", after.profile.registration.name, 1, 0, std::move(description)});
+    for (const auto &address : result.hidden) {
+        const auto host = std::ranges::find(after.hosts, address, &SessionHost::address);
+        if (host == after.hosts.end() || host->targetable != true)
+            throw std::runtime_error("Mail result cannot hide this location");
+        host->display = 0;
+    }
+    std::set<std::uint32_t> completed(result.completed.begin(), result.completed.end());
+    if (completed.size() != result.completed.size()) throw std::runtime_error("Duplicate mission completion");
+    const auto removed =
+        std::erase_if(after.missions, [&](const auto &mission) { return completed.contains(mission.id); });
+    if (removed != completed.size()) throw std::runtime_error("Completed mission is missing");
+    const auto completedCount = static_cast<std::uint32_t>(removed);
+    for (auto &response : result.responses) {
+        if (mail.nextMessageId == UINT32_MAX) throw std::runtime_error("Inbox message identities are exhausted");
+        after.messages.push_back({mail.nextMessageId++,
+                                  after.date,
+                                  "PLAYER",
+                                  std::move(response.from),
+                                  std::move(response.subject),
+                                  std::move(response.body),
+                                  {},
+                                  {},
+                                  std::move(response.sender)});
+    }
+    return completedCount;
+}
+SessionText authored(std::string value) {
+    return {std::string(mailRuleTarget), "org.hackerelite.base:mail.authored", {{"value", std::move(value)}}};
+}
+} // namespace
 SessionState prepareMailState(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
     auto result = prepareMessageSenders(content, state, cancellation);
     MailRule rule(content, cancellation);
@@ -46,62 +115,10 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
                 throw std::runtime_error("Queued mailbox is unavailable in the selected world");
             const auto queued = std::ranges::find(mail.pending, id, &SessionQueuedMail::id);
             if (queued == mail.pending.end()) throw std::logic_error("Queued mail head is missing");
-            MailInput input;
-            input.agent = after.profile.registration.name;
-            input.date = after.date;
-            input.balance = after.account.balance;
-            input.ratings = {mail.uplinkScore, mail.neuromancerScore, after.uplinkRating, after.neuromancerRating,
-                             after.creditRating};
-            input.connectionAnalysis =
-                std::ranges::find(after.gateway.upgrades, "HUD_ConnectionAnalysis") != after.gateway.upgrades.end();
-            input.messageCount = after.messages.size();
-            input.logCount = after.account.logs.size();
-            input.submission = {queued->sender, queued->mailbox, queued->draft};
-            for (const auto &mission : after.missions) {
-                MailMission facts{mission, {}};
-                for (const auto &address : mission.links) {
-                    const auto *host = after.findHost(address);
-                    if (!host || !host->targetable)
-                        throw std::runtime_error("Mission link targetability is unsupported");
-                    if (*host->targetable) facts.targetableLinks.push_back(address);
-                }
-                input.missions.push_back(std::move(facts));
-            }
+            auto input = mailInput(after, {queued->sender, queued->mailbox, queued->draft}, MailEvent::Recipient);
             auto result = _rule.process(MailEvent::Recipient, input);
             if (!result) throw std::runtime_error("Selected mail outcome is unsupported");
-            after.account.balance = result->balance;
-            mail.uplinkScore = result->ratings.uplinkScore;
-            mail.neuromancerScore = result->ratings.neuromancerScore;
-            after.uplinkRating = result->ratings.uplink;
-            after.neuromancerRating = result->ratings.neuromancer;
-            after.creditRating = result->ratings.credit;
-            for (auto &description : result->logs)
-                after.account.logs.push_back({after.date, "unknown", input.agent, 1, 0, std::move(description)});
-            for (const auto &address : result->hidden) {
-                const auto host = std::ranges::find(after.hosts, address, &SessionHost::address);
-                if (host == after.hosts.end() || host->targetable != true)
-                    throw std::runtime_error("Mail result cannot hide this location");
-                host->display = 0;
-            }
-            std::set<std::uint32_t> completed(result->completed.begin(), result->completed.end());
-            if (completed.size() != result->completed.size()) throw std::runtime_error("Duplicate mission completion");
-            const auto removed =
-                std::erase_if(after.missions, [&](const auto &mission) { return completed.contains(mission.id); });
-            if (removed != completed.size()) throw std::runtime_error("Completed mission is missing");
-            prepared.completed += static_cast<std::uint32_t>(removed);
-            for (auto &response : result->responses) {
-                if (mail.nextMessageId == UINT32_MAX)
-                    throw std::runtime_error("Inbox message identities are exhausted");
-                after.messages.push_back({mail.nextMessageId++,
-                                          after.date,
-                                          "PLAYER",
-                                          std::move(response.from),
-                                          std::move(response.subject),
-                                          std::move(response.body),
-                                          {},
-                                          {},
-                                          std::move(response.sender)});
-            }
+            prepared.completed += applyMail(after, std::move(*result));
             mail.pending.erase(queued);
         }
         after.validate(*_content);
@@ -111,5 +128,109 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
         _rule.cancel();
         throw;
     }
+}
+MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft draft, std::string_view locale) {
+    state.validate(*_content);
+    draft.validate();
+    if (!state.mail || !_rule.checkActive())
+        throw std::runtime_error("Mail admission requires initialized active rules");
+    const auto recipient = _rule.route(draft.to, state.profile.registration.name);
+    MailSendResult result{state, MailAdmission::Queued};
+    auto &after = result.state;
+    auto &mail = *after.mail;
+    if (recipient == "PLAYER") {
+        if (draft.attachment) throw std::runtime_error("Incoming player attachments are unsupported");
+        if (after.messages.size() == 256 || mail.nextMessageId == UINT32_MAX)
+            throw std::runtime_error("Player inbox is full or its identities are exhausted");
+        after.messages.push_back({mail.nextMessageId++,
+                                  after.date,
+                                  draft.to,
+                                  authored("PLAYER"),
+                                  authored(draft.subject),
+                                  authored(draft.body),
+                                  {},
+                                  {},
+                                  "PLAYER"});
+        result.outcome = MailAdmission::Delivered;
+    } else if (recipient.empty()) {
+        if (after.messages.size() == 256 || mail.nextMessageId == UINT32_MAX)
+            throw std::runtime_error("Player inbox is full or its identities are exhausted");
+        auto input = mailInput(after, {"PLAYER", {}, std::move(draft)}, MailEvent::Bounce);
+        auto response = _rule.process(MailEvent::Bounce, input);
+        if (!response) throw std::runtime_error("Selected bounce outcome is unsupported");
+        try {
+            applyMail(after, std::move(*response));
+            after.validate(*_content);
+        } catch (...) {
+            _rule.cancel();
+            throw;
+        }
+        result.outcome = MailAdmission::Bounced;
+    } else {
+        if (mail.pending.size() == 256 || mail.nextQueueId == UINT32_MAX)
+            throw std::runtime_error("Recipient queue is full or its identities are exhausted");
+        for (const auto &mission : state.missions)
+            if (std::ranges::find(draft.claims, mission.id, &MissionClaim::mission) == draft.claims.end())
+                draft.claims.push_back({mission.id, formatSessionText(*_content, locale, mission.description)});
+        draft.validate();
+        mail.pending.push_back({mail.nextQueueId++, after.date, "PLAYER", recipient, std::move(draft)});
+    }
+    after.draft = {};
+    after.validate(*_content);
+    if (!_rule.checkActive()) throw std::runtime_error("Mail admission is inactive");
+    return result;
+}
+struct SessionMailSend::Data {
+    GameSession *session;
+    std::shared_ptr<SessionSecurity> owner;
+    std::uint64_t revision;
+    std::uint32_t generation;
+    std::vector<std::uint8_t> original;
+    MailSendResult result;
+};
+SessionMailSend::SessionMailSend(std::unique_ptr<Data> data) : _data(std::move(data)) {}
+SessionMailSend::SessionMailSend(SessionMailSend &&) noexcept = default;
+SessionMailSend &SessionMailSend::operator=(SessionMailSend &&) noexcept = default;
+SessionMailSend::~SessionMailSend() = default;
+const SessionState &SessionMailSend::state() const {
+    if (!_data) throw std::logic_error("Consumed mail preparation");
+    return _data->result.state;
+}
+MailAdmission SessionMailSend::outcome() const {
+    if (!_data) throw std::logic_error("Consumed mail preparation");
+    return _data->result.outcome;
+}
+SessionMailSend GameSession::prepareMailSend(SessionDraft draft, std::string_view locale) {
+    if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content))
+        throw std::logic_error("Mail admission requires a live session");
+    auto original = encodeSessionRecord(*_state, *_security->_content);
+    auto result = _security->_mail.prepareSend(*_state, std::move(draft), locale);
+    (void)encodeSessionRecord(result.state, *_security->_content);
+    return SessionMailSend(std::make_unique<SessionMailSend::Data>(
+        SessionMailSend::Data{this, _security, _revision, _state->generation, std::move(original), std::move(result)}));
+}
+void GameSession::commitMailSend(SessionMailSend &change) {
+    if (!change._data || !_state || !_state->bootComplete || change._data->session != this ||
+        change._data->owner != _security || change._data->revision != _revision || !_security->_mail.active())
+        throw std::logic_error("Mail preparation is stale, consumed or inactive");
+    auto &data = *change._data;
+    auto current = *_state;
+    current.generation = data.generation;
+    if (encodeSessionRecord(current, *_security->_content) != data.original)
+        throw std::logic_error("World changed after mail preparation");
+    auto &after = data.result.state;
+    using std::swap;
+    static_assert(std::is_nothrow_swappable_v<SessionDraft> && std::is_nothrow_swappable_v<SessionAccount>);
+    swap(_state->draft, after.draft);
+    swap(_state->account, after.account);
+    _state->messages.swap(after.messages);
+    _state->missions.swap(after.missions);
+    _state->mail.swap(after.mail);
+    _state->uplinkRating = after.uplinkRating;
+    _state->neuromancerRating = after.neuromancerRating;
+    _state->creditRating = after.creditRating;
+    for (std::size_t i = 0; i < _state->hosts.size(); ++i)
+        _state->hosts[i].display = after.hosts[i].display;
+    change._data.reset();
 }
 } // namespace HackerElite

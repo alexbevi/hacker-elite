@@ -208,6 +208,10 @@ public:
     // Caller preflights the proposed UI before publishing with commitSecurity.
     SessionSecurityChange prepareWorldUpdate();
     void commitSecurity(SessionSecurityChange &change);
+    // Capture an owned visible draft, then preflight the proposed UI. Publication
+    // clears the retained draft only after accepting the complete mail candidate.
+    SessionMailSend prepareMailSend(SessionDraft draft, std::string_view locale);
+    void commitMailSend(SessionMailSend &change);
     // Borrowed until security/connection publication or session replacement.
     const SessionSecuritySnapshot *security();
     // Borrowed until reset/publication; callbacks should resolve current handles

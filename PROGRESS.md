@@ -150,7 +150,8 @@ T11 committed-file tutorial observation follow.
 T10b3b2 now connects prepared world results to Desktop after notification/view/
 cue preparation. T10b4a captures and retains Mission Reply claims. T10b4b prepares
 missing raw sender facts through selected data and uses them for C++ Reply,
-independently of displayed From text. Actual Send remains T10b4c.
+independently of displayed From text. T10b4c1 supplies checked mail admission and
+one-shot publication; composer Send/installed acceptance remain T10b4c2.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13660,3 +13661,55 @@ checks do not enable Send, complete a mission, reproduce the reported missing
 Tutorial row, or establish native raster/audio, physical/listening, Windows/Linux,
 hosted CI or recurring L3 acceptance. T10b/T9c/T11/T12/T13, T5b, L3/L4/M14 and
 both plans remain open.
+
+## T10b4c1 checked mail admission, 2026-11-12
+
+GameSession now prepares an owned Send candidate and publishes it once after a
+caller can inspect/preflight the proposed world. Selected world.mail routing
+chooses immediate player delivery/bounce or a deferred recipient queue. Recipient
+Data/claims remain owned; missing manual claim IDs capture text once, and existing
+snapshots survive locale changes. Lua still decides later body/file acceptance.
+Direct player fields use the authored mail.authored literal catalog recipe.
+No Lua API, host, feature, provider, schema, body or base/runtime version changes.
+
+The [native evidence](docs/evidence/mission-mail.md#t10b4c1-checked-mail-admission)
+records fresh SendClick, Message::Send, Agent/Person::GiveMessage and Message::Save
+reads. Commit binds the entire encoded world and current session/rule owner,
+allowing only a transport-generation change. It preserves the SessionState
+allocation, clock/cursor and security/task ownership. Dropped/failed preparation
+writes nothing. Moved, consumed, stale, reset and cancelled candidates reject.
+Draft clearing and inbox/queue/bounce effects publish together without a second
+rule invocation. Incoming player Data remains explicitly unsupported; recipient
+Data is retained. Capacity is checked before immediate delivery/bounce, with no
+eviction. Expected capacity failures permit retry after freeing space.
+
+- Pinned CMake 3.28.4 full Dev build and install to out/dev pass. Eight related
+  contracts pass in 27.47 seconds: session-mail, desktop-world, session-security,
+  world-mail, session-record, session-storage, base-catalog and file-mission.
+  The final session-mail rerun passes in 12.48 seconds, including an authored
+  training@example mission admitted through the custom provider's distinct route.
+- New coverage checks unpublished/drop state, owned Data/manual claims, immediate
+  PLAYER/handle and unknown-recipient handling, literal Unicode/braces/apostrophes,
+  known mailboxes without active missions, duplicate/move/stale/reset/cancellation,
+  full inbox/queue and exhausted IDs, healthy capacity retry, provider errors,
+  failed-save retry and a save-generation change before commit. Default/custom
+  admitted queues process through the strict shared gate with matching uninterrupted
+  and restarted records. These are synthetic backend fixtures, not button input.
+- ASAN/UBSAN session-mail-contract passes in 32.40 seconds, with leak detection
+  disabled. The driver passes against installed ICU/base/mail example, and the
+  installed asset-free dummy video/audio/software smoke exits zero.
+- Fifteen providers and the v115 gameplay digest remain unchanged:
+  4e67c90416c08f471524ced62b866ffa86acdf056745b2d861d4ef799fc7931f.
+  Frozen v111 generation-12 inspection and four profile hashes/mtimes, original
+  source HEAD/status/153 guarded hashes, native executable hash and sixteen retail
+  archive sizes/hashes remain unchanged. Changed JSON, 23 mail catalog provenance
+  hashes, document links and staged whitespace/diff are checked.
+
+T10b4c1 is complete locally. Next is **T10b4c2: composer Send and installed
+acceptance**. Capture the actual visible draft at the click, preflight resulting
+notifications/UI and close only after accepted publication without restoring the
+old draft. Preserve edit/retry and duplicate-click behavior; complete every parent
+default/custom, wrong-body/file, locale-change and installed save/reload gate.
+The Send button remains disconnected. Native raster/audio, physical/listening,
+other-platform/hosted CI and L3 are unverified. T10b4c/T10b4, T9c/T11/T12/T13,
+T5b's missing-row/physical gate, L3/L4/M14 and both plans remain open.

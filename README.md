@@ -72,6 +72,9 @@ Selected initialization prepares missing sender facts for supported older/new
 messages without inspection writes. Known saved senders remain unchanged.
 Missing sender identities produce explicit Reply feedback while the reader
 remains usable. See [the sender contract](docs/CONTENT_PACKS.md#raw-sender-facts).
+Checked mail admission now prepares direct delivery, selected bounces or owned
+recipient queues, with one-shot publication and save/reload checks. The composer
+Send handoff is still pending. See [the API](docs/CONTENT_PACKS.md#send-admission).
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

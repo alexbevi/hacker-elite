@@ -1314,3 +1314,13 @@ remain facts and displayed From remains localizable. Base/runtime v115 advances
 exact example/fixture pins without adding a provider, schema, host or body version.
 The original checkout and guarded source inventory remain unchanged. Admission
 and Send remain T10b4c.
+
+### T10b4c1 checked mail admission, 2026-11-12
+
+The admission candidate, session binding and shared effect application are authored
+from [fresh Send/GiveMessage/Save recovery](evidence/mission-mail.md#t10b4c1-checked-mail-admission)
+around existing standalone selected mail rules and owned body-7 drafts. No source
+code, retail bytes or personal save is imported. The literal mail.authored catalog
+recipe is authored formatting machinery. Base/runtime v115, Lua APIs, schemas and
+the guarded source inventory stay unchanged. The composer/installed Send gate
+remains T10b4c2.

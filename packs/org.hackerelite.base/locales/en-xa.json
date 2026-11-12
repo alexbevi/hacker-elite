@@ -3230,6 +3230,14 @@
       "format": "plain",
       "text": "⟦Fiirstly áállóów uus tóó cóóngráátuuláátéé yóóuu óón yóóuur réécéént suuccéésséés.  Wéé háávéé béééén fóóllóówiing yóóuur cááréééér wiith iintééréést.  ÁÁs áán uup-áánd-cóómiing ÁÁgéént, yóóuu wiill fiind áá nuumbéér óóf nééw óóppóórtuuniitiiéés ááréé nóów áávááiiláábléé tóó yóóuu.  ÁÁt thiis póóiint wéé féééél wéé shóóuuld giivéé yóóuu áán iimpóórtáánt piiéécéé óóf iinfóórmáátiióón.\n\nNóów tháát théé stáákéés ááréé hiighéér, yóóuu wiill céértááiinly béégiin tóó ééncóóuuntéér cóómpuutéér systééms tháát ááréé móóréé séécuuréé tháán bééfóóréé.  Thééséé systééms cáán béé diiffiicuult tóó ááttááck.\n\nMóóst óóf óóuur ÁÁgéénts nóów uuséé théé HUUD-Cóónnééctiióón-ÁÁnáályséér tóó géét ááróóuund thééséé systééms.  Thiis iitéém óóf sóóftwááréé wáás déésiignééd by UUpliink Cóórpóóráátiióón spééciifiicáálly fóór bypáássiing séécuuriity systééms, áánd cáán béé puurcháásééd fróóm UUpliink IIntéérnáál Séérviicéés.  IIt iis déésiignééd tóó béé uusééd iin cóónjuunctiióón wiith Séécuuriity-Bypáásséérs, áálsóó áávááiiláábléé fróóm tháát siitéé.\n\nUUpliink Cóórpóóráátiióón wiishéés yóóuu luuck.⟧",
       "context": "Native mission/mail wording; docs/evidence/mission-mail.md"
+    },
+    "mail.authored": {
+      "format": "icu-mf1",
+      "text": "{value}",
+      "context": "Literal player-authored mail field. Preserve the argument without translating its contents.",
+      "arguments": {
+        "value": "string"
+      }
     }
   }
 }

@@ -464,3 +464,56 @@ Installed-content/default/custom checks and ASAN/UBSAN pass locally. These do no
 exercise real Send, mission publication, native raster/audio, physical input,
 Windows/Linux execution, hosted CI or L3 recurring-gameplay acceptance. T10b4c
 retains actual admission/Send and the parent T10b4 installed gameplay gate.
+
+## T10b4c1 checked mail admission
+
+Fresh read-only SendMailInterface::SendClick 0x0807dee0, Message::Send 0x08163620,
+Person::GiveMessage 0x081645f0, Agent::GiveMessage 0x081019e0 and Message::Save
+0x08162cb0 queries on 2026-11-12 retain the exact project/program, original hash,
+architecture/compiler/base and saved revision above. PID 9614 remains ready;
+doctor retains only its basename/exact-path mismatch. No native execution or
+Ghidra mutation occurs.
+
+SendClick reads the visible To/Subject/Body, sets raw From to PLAYER and invokes
+Send before replacing the draft and returning local screen zero. Send stamps
+the current world date. A known recipient's virtual GiveMessage receives the
+owned message immediately; ordinary Person only appends it. Unknown routing
+creates a new MAIL SERVER message to the original sender with the recovered
+failure subject and original body, then repeats routing for that response.
+Agent::GiveMessage appends the message and imports its links/codes. It does not
+evaluate a mission or move an attached Data object into the gateway. Native
+Message::Save still omits Data. Incoming player attachments remain outside the
+supported inbox scope established in T10b1; they are not silently discarded here.
+
+SessionMail::prepareSend uses the existing selected route/bounce API. It returns
+an owned queued/direct/bounced candidate, clearing only the candidate draft.
+Recipient Data remains owned; its missing claim snapshots are captured once in
+the composing locale without a C++ matching predicate. Existing claims survive
+locale changes. The later selected file/mail rules still decide the actual
+body/Data result under the existing shared world gate. Bounce inputs carry no
+mission/link facts. No timer or inline recipient evaluator is introduced.
+
+GameSession::prepareMailSend captures the original encoded world and validates
+candidate encoding before exposing it for presentation preflight. commitMailSend
+checks session/revision, rule owner, cancellation and every captured world field,
+allowing a changed transport generation alone. A consumed/moved/reset/stale
+candidate cannot publish again. Publication swaps only mail/draft and possible
+bounce-effect fields, retaining the SessionState allocation and current clock,
+security and task owners. A dropped preparation writes nothing. Capacity and
+unsupported incoming-Data failures leave healthy rules available for retry.
+
+Direct player fields use the new mail.authored value template. This is authored
+formatting machinery, not recovered narrative. Both catalogs preserve the literal
+argument, including braces/apostrophes. Existing world.mail and missions.file-copy
+activation, features, hosts, schemas, numeric patches, body 7 and base/runtime
+v115 are unchanged. Default/custom admitted submissions, restart/gate ordering,
+immediate delivery/bounce, failed-save retry, duplicate/stale/move/reset/cancel,
+capacity and provider-error checks pass locally. Installed-content and sanitizer
+results are recorded in PROGRESS.md.
+
+T10b4c is split at this publication boundary. T10b4c2 must connect actual visible
+click capture, notification/UI preflight and composer retirement without storing
+the old draft again, then complete all parent installed default/custom/locale
+acceptance. No Send button is enabled by this backend slice. These checks do not
+complete a physical tutorial or establish native raster/audio, other-platform,
+hosted CI or L3 acceptance.

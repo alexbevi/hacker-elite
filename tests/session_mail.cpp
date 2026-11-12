@@ -38,7 +38,7 @@ struct Fixture {
     fs::path home;
     OnboardingProfile profile;
     GameSession session;
-    Fixture(const ContentSet &selected, fs::path directory)
+    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {})
         : content(selected), home(std::move(directory)), profile{{"Agent", "mail-private-marker"},
                                                                  {3, true},
                                                                  OnboardingProfile::Stage::GatewaySelected,
@@ -50,7 +50,7 @@ struct Fixture {
         auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
             return createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                                  SessionRandom(12345), token);
-        });
+        }, cancellation);
         session.publish(opening, content);
         session.state()->bootComplete = true;
     }
@@ -311,6 +311,215 @@ void custom(const ContentSet &base, const ContentSet &selected, const fs::path &
     require(changed.state()->findHost("128.185.0.4")->targetable == false && changed.state()->mail->uplinkScore == 1,
             "Provider change replaced already saved world facts");
 }
+SessionDraft submission(const ContentSet &content, const SessionState &state, std::string_view locale = "en") {
+    const auto &mission = state.missions.front();
+    return {mission.contact,
+            "Ignored subject",
+            "Reply\n" + formatSessionText(content, locale, mission.description),
+            FileData{"Uplink test data", 1, 6, 0, 0, 1, 0},
+            {}};
+}
+void admission(const ContentSet &content, const fs::path &root, bool replacement) {
+    Fixture f(content, root / (replacement ? "admission-custom" : "admission-default"));
+    auto &s = f.session;
+    auto *const model = s.state();
+    if (replacement) {
+        model->missions[0].contact = "training@example";
+        model->missions[0].details.arguments["contact"] = model->missions[0].contact;
+    }
+    model->draft = {"Retained", "Subject", "mail-private-marker", {}, {{1, "Earlier description"}}};
+    model->worldNextUpdate = model->date + 2;
+    auto draft = submission(content, *model);
+    const auto original = encodeSessionRecord(*model, content);
+    const auto files = disk(f.home);
+    auto abandoned = s.prepareMailSend(draft, "en");
+    auto accepted = s.prepareMailSend(draft, "en");
+    require(accepted.outcome() == MailAdmission::Queued && accepted.state().mail->pending.size() == 1 &&
+                accepted.state().messages.size() == 1 && accepted.state().missions.size() == 1 &&
+                accepted.state().account.logs.empty() && accepted.state().draft == SessionDraft{} &&
+                accepted.state().worldNextUpdate == model->worldNextUpdate &&
+                accepted.state().randomSeed == model->randomSeed && accepted.state().date == model->date &&
+                encodeSessionRecord(*model, content) == original && disk(f.home) == files,
+            "Admission published early, evaluated a mission inline or advanced the world");
+    draft.attachment->title = "Caller edit";
+    require(accepted.state().mail->pending[0].draft.attachment->title == "Uplink test data" &&
+                accepted.state().mail->pending[0].draft.claims.size() == 1,
+            "Admission borrowed Data or failed to capture a manual claim");
+    rejects([&] { s.save(SessionStorage(f.home / "missing"), content); });
+    require(encodeSessionRecord(*model, content) == original && disk(f.home) == files,
+            "Failed save consumed a mail candidate or changed its draft");
+    s.save(SessionStorage(f.home), content);
+    const auto generation = model->generation;
+    auto moved = std::move(accepted);
+    rejects([&] { s.commitMailSend(accepted); });
+    s.commitMailSend(moved);
+    rejects([&] { s.commitMailSend(moved); });
+    rejects([&] { s.commitMailSend(abandoned); });
+    require(s.state() == model && model->generation == generation && model->draft == SessionDraft{} &&
+                model->mail->pending.size() == 1 && model->mail->nextQueueId == 2,
+            "Accepted admission replaced session storage, repeated a send or lost a save generation");
+    s.save(SessionStorage(f.home), content);
+    GameSession restarted;
+    f.restore(restarted);
+    const auto stored = disk(f.home);
+    for (auto *owner : {&s, &restarted}) {
+        owner->state()->date = owner->state()->worldNextUpdate;
+        auto boundary = owner->prepareWorldUpdate();
+        require(boundary.completedMissions() == 0 && boundary.state().mail->pending.size() == 1,
+                "Admitted mail ignored the strict world gate");
+        owner->commitSecurity(boundary);
+        ++owner->state()->date;
+        auto delivered = owner->prepareWorldUpdate();
+        require(delivered.completedMissions() == 1 && delivered.state().mail->pending.empty() &&
+                    delivered.state().missions.empty() && delivered.state().account.logs.size() == 1 &&
+                    delivered.state().messages[1].sender == (replacement ? "training@example" : "internal@Uplink.net") &&
+                    delivered.state().account.balance == (replacement ? 3025 : 3000),
+                "Admitted manual claim/Data did not reach selected default/custom mission processing");
+        owner->commitSecurity(delivered);
+    }
+    require(encodeSessionRecord(*s.state(), content) == encodeSessionRecord(*restarted.state(), content) &&
+                disk(f.home) == stored,
+            "Restarted admitted-mail dispatch differs or writes storage without an explicit save");
+}
+void immediateMail(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "immediate-mail");
+    auto &s = f.session;
+    s.state()->speed = 0;
+    for (const auto &recipient : {std::string("PLAYER"), s.state()->profile.registration.name}) {
+        const auto before = *s.state();
+        const SessionDraft draft{recipient, "Résumé '{subject}'", "mail-private-marker\n{body} O'Connor", {}, {}};
+        auto delivered = s.prepareMailSend(draft, "en-xa");
+        require(delivered.outcome() == MailAdmission::Delivered && delivered.state().mail->pending.empty() &&
+                    delivered.state().messages.size() == before.messages.size() + 1 &&
+                    delivered.state().worldNextUpdate == before.worldNextUpdate,
+                "Player/handle delivery was deferred or changed the world gate");
+        const auto &message = delivered.state().messages.back();
+        require(message.sender == "PLAYER" && message.to == recipient && message.date == before.date &&
+                    formatSessionText(content, "en", message.from) == "PLAYER" &&
+                    formatSessionText(content, "en-xa", message.subject) == draft.subject &&
+                    formatSessionText(content, "en", message.body) == draft.body,
+                "Direct delivery interpreted or translated player-authored text");
+        s.commitMailSend(delivered);
+    }
+    const auto before = *s.state();
+    const SessionDraft unknown{
+        "unknown@example", "Unused subject", "Unknown\n{body}", FileData{"Uplink test data", 1, 6, 0, 0, 1, 0}, {}};
+    auto bounced = s.prepareMailSend(unknown, "en");
+    const auto &message = bounced.state().messages.back();
+    require(bounced.outcome() == MailAdmission::Bounced && bounced.state().mail->pending.empty() &&
+                bounced.state().messages.size() == before.messages.size() + 1 && message.sender == "MAIL SERVER" &&
+                formatSessionText(content, "en", message.subject) ==
+                    "Failed to deliver this email - unknown recipient" &&
+                formatSessionText(content, "en", message.body) == unknown.body &&
+                bounced.state().account == before.account && bounced.state().worldNextUpdate == before.worldNextUpdate,
+            "Unknown-recipient bounce was deferred, guessed a mailbox or lost its original body");
+    s.commitMailSend(bounced);
+    s.save(SessionStorage(f.home), content);
+    GameSession restored;
+    f.restore(restored);
+    require(encodeSessionRecord(*restored.state(), content) == encodeSessionRecord(*s.state(), content),
+            "Immediate delivery/bounce did not survive save/reload");
+    auto withData = unknown;
+    withData.to = "PLAYER";
+    const auto original = encodeSessionRecord(*s.state(), content);
+    rejects([&] { s.prepareMailSend(withData, "en"); });
+    require(encodeSessionRecord(*s.state(), content) == original, "Unsupported incoming Data was discarded as success");
+    withData.attachment.reset();
+    auto retry = s.prepareMailSend(withData, "en");
+    s.commitMailSend(retry);
+    s.state()->missions.clear();
+    const auto messages = s.state()->messages.size();
+    auto known = s.prepareMailSend(SessionDraft{"internal@Uplink.net", {}, "No active claim", {}, {}}, "en");
+    require(known.outcome() == MailAdmission::Queued, "Mailbox availability depended on an active mission");
+    s.commitMailSend(known);
+    auto consumed = s.prepareWorldUpdate();
+    require(consumed.state().mail->pending.empty() && consumed.state().messages.size() == messages,
+            "Unmatched mail to a known recipient bounced or invented a mission");
+    s.commitSecurity(consumed);
+}
+void admissionGuards(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
+    Fixture f(content, root / "admission-guards");
+    auto &s = f.session;
+    const auto initial = *s.state();
+    const auto draft = submission(content, initial);
+    for (const auto field : {"draft", "date", "queue", "mission", "inbox"}) {
+        auto pending = s.prepareMailSend(draft, "en");
+        if (std::string_view(field) == "draft")
+            s.state()->draft.body = "Changed draft";
+        else if (std::string_view(field) == "date")
+            ++s.state()->date;
+        else if (std::string_view(field) == "queue")
+            ++s.state()->mail->nextQueueId;
+        else if (std::string_view(field) == "mission")
+            s.state()->missions[0].payment = 1;
+        else
+            s.state()->messages.clear();
+        const auto before = encodeSessionRecord(*s.state(), content);
+        rejects([&] { s.commitMailSend(pending); });
+        require(encodeSessionRecord(*s.state(), content) == before, "Stale admission changed the live world");
+        *s.state() = initial;
+    }
+    auto captured = draft;
+    captured.body = "Previously captured résumé";
+    captured.claims = {{1, captured.body}};
+    auto localized = s.prepareMailSend(captured, "en-xa");
+    require(localized.state().mail->pending[0].draft.claims == captured.claims,
+            "Admission reformatted a saved claim through the active locale");
+    s.state()->mail->nextQueueId = UINT32_MAX;
+    rejects([&] { s.prepareMailSend(draft, "en"); });
+    *s.state() = initial;
+    s.state()->mail->nextMessageId = UINT32_MAX;
+    rejects([&] { s.prepareMailSend(SessionDraft{"PLAYER", {}, {}, {}, {}}, "en"); });
+    *s.state() = initial;
+    for (unsigned i = 0; i < 256; ++i)
+        s.state()->mail->pending.push_back(
+            {s.state()->mail->nextQueueId++, s.state()->date, "PLAYER", draft.to, draft});
+    const auto full = encodeSessionRecord(*s.state(), content);
+    rejects([&] { s.prepareMailSend(draft, "en"); });
+    require(encodeSessionRecord(*s.state(), content) == full, "Full recipient queue evicted mail or changed its draft");
+    s.state()->mail->pending.clear();
+    auto retry = s.prepareMailSend(draft, "en");
+    s.commitMailSend(retry);
+    *s.state() = initial;
+    while (s.state()->messages.size() < 256) {
+        auto message = s.state()->messages.front();
+        message.id = s.state()->mail->nextMessageId++;
+        s.state()->messages.push_back(std::move(message));
+    }
+    const auto inbox = encodeSessionRecord(*s.state(), content);
+    rejects([&] { s.prepareMailSend(SessionDraft{"PLAYER", {}, {}, {}, {}}, "en"); });
+    rejects([&] { s.prepareMailSend(SessionDraft{"unknown", {}, {}, {}, {}}, "en"); });
+    require(encodeSessionRecord(*s.state(), content) == inbox, "Full player inbox evicted existing mail");
+    s.state()->messages.pop_back();
+    auto available = s.prepareMailSend(SessionDraft{"PLAYER", {}, {}, {}, {}}, "en");
+    s.commitMailSend(available);
+    s.state()->messages.pop_back();
+    auto bounceRetry = s.prepareMailSend(SessionDraft{"unknown", {}, {}, {}, {}}, "en");
+    s.commitMailSend(bounceRetry);
+    for (const auto variant : {"error", "missing-argument", "foreign-key", "budget", "route-host", "route-value"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &icu);
+        Fixture broken(selected, root / (std::string("send-") + variant));
+        const auto before = encodeSessionRecord(*broken.session.state(), selected);
+        const auto files = disk(broken.home);
+        rejects(
+            [&] { broken.session.prepareMailSend(SessionDraft{"unknown", {}, "mail-private-marker", {}, {}}, "en"); });
+        require(encodeSessionRecord(*broken.session.state(), selected) == before && disk(broken.home) == files,
+                "Failed selected routing/bounce published partial mail or wrote storage");
+    }
+    auto invalidated = s.prepareMailSend(draft, "en");
+    s.reset();
+    rejects([&] { s.commitMailSend(invalidated); });
+    GameSession empty;
+    rejects([&] { empty.prepareMailSend(draft, "en"); });
+    auto cancellation = std::make_shared<std::atomic_bool>(false);
+    Fixture cancelled(content, root / "admission-cancelled", cancellation);
+    auto pending = cancelled.session.prepareMailSend(draft, "en");
+    const auto before = encodeSessionRecord(*cancelled.session.state(), content);
+    cancellation->store(true);
+    rejects([&] { cancelled.session.commitMailSend(pending); });
+    require(encodeSessionRecord(*cancelled.session.state(), content) == before,
+            "Cancelled admission changed the live world");
+}
 } // namespace
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
@@ -329,8 +538,12 @@ int main(int argc, char *argv[]) {
         senderFacts(content, base, icu, root);
         const auto selected = ContentSet::load({base, example}, &icu);
         custom(content, selected, root);
+        admission(content, root, false);
+        admission(selected, root, true);
+        immediateMail(content, root);
+        admissionGuards(content, base, icu, root);
         std::cout
-            << "Prepared world mail, duplicate/stale guards, failure atomicity and default/custom restart passed\n";
+            << "Mail admission/world publication, duplicate/stale guards, atomicity and default/custom restart passed\n";
         return 0;
     } catch (const std::exception &why) {
         std::cerr << why.what() << '\n';

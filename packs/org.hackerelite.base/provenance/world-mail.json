@@ -1,6 +1,6 @@
 {
-  "base_version": "0.114.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v114",
+  "base_version": "0.115.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v115",
   "owner": "src/game/mail_rule.cpp",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
@@ -115,12 +115,26 @@
       "source": "Rating::ChangeUplinkScore 0x08166e00",
       "text": "Firstly allow us to congratulate you on your recent successes.  We have been following your career with interest.  As an up-and-coming Agent, you will find a number of new opportunities are now available to you.  At this point we feel we should give you an important piece of information.\n\nNow that the stakes are higher, you will certainly begin to encounter computer systems that are more secure than before.  These systems can be difficult to attack.\n\nMost of our Agents now use the HUD-Connection-Analyser to get around these systems.  This item of software was designed by Uplink Corporation specifically for bypassing security systems, and can be purchased from Uplink Internal Services.  It is designed to be used in conjunction with Security-Bypassers, also available from that site.\n\nUplink Corporation wishes you luck.",
       "sha256_utf8": "2fcf5d5d0ea521dd7e684a0c9a9de102387ca8b5b3048f7774548073006a7b7e"
+    },
+    "mail.authored": {
+      "source": "Authored literal field formatter for direct player delivery; not recovered narrative.",
+      "text": "{value}",
+      "sha256_utf8": "db9a5a9b5a4cce07bf37a9a971eca3fcb9a404acf91b2afb1e3828dee0ff78b2"
     }
   },
-  "limits": "Prepared world backend only. Default native recipient subset is internal@Uplink.net; custom mailbox key order is a standalone extension. Desktop preflight/Send, plot hooks and other mission evaluation remain pending. Pseudo-locale authored by Hacker Elite.",
+  "limits": "Checked admission and prepared world publication. Default native recipient subset is internal@Uplink.net; custom mailbox key order is a standalone extension. Composer Send, incoming player Data, plot hooks and other mission evaluation remain pending. Pseudo-locale authored by Hacker Elite.",
   "targetability": {
     "source": "WorldGenerator::GenerateUplinkTestMachine 0x0815efb0 / Computer::SetIsTargetable 0x08109a10",
     "128.185.0.4": false,
     "other_addresses": "unsupported"
+  },
+  "T10b4c1": {
+    "base_version": "0.115.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v115",
+    "owner": "GameSession::prepareMailSend/commitMailSend and SessionMail::prepareSend",
+    "evidence": "docs/evidence/mission-mail.md#t10b4c1-checked-mail-admission",
+    "native": "SendMailInterface::SendClick 0x0807dee0; Message::Send 0x08163620; Person::GiveMessage 0x081645f0; Agent::GiveMessage 0x081019e0; Message::Save 0x08162cb0.",
+    "contract": "Selected routing/bounce; immediate player delivery or bounce versus owned deferred recipient mail. Checked one-shot publication clears the draft without changing the clock/cursor. Existing claim snapshots survive locale changes.",
+    "limits": "No VM/host/feature/schema/provider/body change. Incoming player Data remains unsupported. Composer Send and installed UI acceptance remain T10b4c2."
   }
 }

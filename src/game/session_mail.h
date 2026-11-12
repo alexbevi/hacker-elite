@@ -11,12 +11,37 @@ struct MailDispatch {
     SessionState state;
     std::uint32_t completed = 0;
 };
-// ContentSet outlives this owner. The session binds its copied result to the
-// live world/queue and publishes it with the accepted computer update.
+enum class MailAdmission { Queued, Delivered, Bounced };
+struct MailSendResult {
+    SessionState state;
+    MailAdmission outcome;
+};
+class GameSession;
+// The session outlives this candidate. A move consumes the old handle; publication
+// rechecks the captured world and never reevaluates selected rules.
+class SessionMailSend {
+  public:
+    SessionMailSend(SessionMailSend &&) noexcept;
+    SessionMailSend &operator=(SessionMailSend &&) noexcept;
+    ~SessionMailSend();
+    SessionMailSend(const SessionMailSend &) = delete;
+    SessionMailSend &operator=(const SessionMailSend &) = delete;
+    const SessionState &state() const;
+    MailAdmission outcome() const;
+
+  private:
+    friend class GameSession;
+    struct Data;
+    explicit SessionMailSend(std::unique_ptr<Data> data);
+    std::unique_ptr<Data> _data;
+};
+// ContentSet outlives this owner. The session binds copied send/update candidates
+// to the live world and queue before publication.
 class SessionMail {
   public:
     explicit SessionMail(const ContentSet &content, ScriptCancellation cancellation = {});
     MailDispatch prepare(const SessionState &state);
+    MailSendResult prepareSend(const SessionState &state, SessionDraft draft, std::string_view locale);
     bool active() { return _rule.checkActive(); }
     void cancel() noexcept { _rule.cancel(); }
 

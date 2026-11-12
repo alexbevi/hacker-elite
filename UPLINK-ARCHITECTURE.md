@@ -8180,3 +8180,13 @@ facts. Base/runtime v115 retains fifteen providers, body 7 and existing numeric
 patches. This new query is a standalone data contract, not a native export.
 Admission and actual Send remain T10b4c; no physical, audio or native runtime
 parity is established.
+
+T10b4c1 [binds checked mail admission](docs/evidence/mission-mail.md#t10b4c1-checked-mail-admission).
+Fresh SendClick/Message::Send/GiveMessage/Save reads distinguish immediate player
+delivery/bounce from deferred recipient processing and confirm the native Data
+serialization omission. C++ now prepares and publishes an owned draft/queue/inbox
+candidate once against the captured session/world, using existing selected Lua
+routing and bounce policy. Claim capture precedes later Lua acceptance. Literal
+player text uses the new mail.authored catalog recipe; incoming player attachments
+reject explicitly. Body 7, fifteen providers and base/runtime v115 remain.
+Composer Send and full installed acceptance remain T10b4c2.
