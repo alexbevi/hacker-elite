@@ -232,7 +232,10 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T12a1a: board recovery, complete | T11d | [Native recovery](evidence/mission-board.md) proves the company list, ordering/persistence, minimum versus accept rank, public versus assigned details, empty-row controls and startup generation outside the view. Body 7 has no offer bank; do not reuse assigned missions or infer a native empty list from absent state. No runtime change. |
 | T12a1b: selected offer data and saved bank, complete locally | T12a1a | mission-board-v1/base/runtime v118 supplies selected data/visibility and body-8 available state. Default is explicitly empty; authored/custom offers, typed text, rank branches, failures, ID/cursor/claim bounds and known/missing restore pass without inspection writes. Native full-world generation remains unsupported. |
 | T12a1c: C++ board page and route, complete locally | T12a1b | Authenticated C++ rows/dates/colors, scrolling, public reveal and Exit/Escape consume session-owned Lua visibility. Empty/custom/locked/localized, stale state, return, rollback and unsupported actions pass focused checks. Accept/Contact change no world state. |
-| T12a2: Help page | T6a, T11 | Recover the actual Internal Services Help content and navigation, then add its C++ page/catalogs and real route. Preserve native input, timing, errors and return behavior; add no Lua UX host. |
+| T12a2: Help tree, in progress | T6a, T11 | Implement the recovered five menus/24 documents and six mail-to-self controls, with C++ UX and catalogs. Preserve native input, timing, delivery and parent returns. No Lua UX host. Complete only after T12a2b/c pass. |
+| T12a2a: Help recovery, complete | T12a1c | [Graph/text/mail recovery](evidence/internal-services-help.md) identifies 29 reachable pages, exact Help/ root, inherited no-Escape behavior, 2000-ms documents and full-body server-authored receipts. Native hashes/addresses are in the ledger; no runtime change. |
+| T12a2b: C++ Help tree and route | T12a2a | Authenticated root, all category/document links, native menu movement, reference geometry, Return/no-Escape, localized catalogs/reflow and rollback. Keep Mail this to me explicitly unsupported until checked delivery lands. Test every document in English/pseudo, stale access and unchanged world/draft. |
+| T12a2c: checked Help receipts | T12a2b | Implement full-body mail-to-self with canonical raw server sender and localizable references, without clearing drafts, leaving the page or restarting reveal. Check repeats, notification preflight, bounds/errors, stale requests, save/reload and locale changes. Define/version any required incoming-mail or sender-data contract in this slice. |
 | T12a3: gateway catalogue | T6a, T11 | Recover the real gateway catalogue data, permission, selection/details and page lifetime before implementing its C++ view with selected game data. Keep actual exchange/purchase unsupported until separately implemented. |
 | T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |
 | T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
@@ -283,8 +286,9 @@ physical walkthrough/listening and missing CPU-row report.
 
 T12a1a recovers the native board. T12a1b implements selected offer data/visibility
 and body-8 storage, distinguishing missing and known-empty state. T12a1c adds
-the actual authenticated C++ page and live session permission. Next recover and
-implement T12a2's Help page, then the gateway catalogue separately before
+the actual authenticated C++ page and live session permission. Next implement
+T12a2b's complete C++ Help tree, then T12a2c's checked mail receipts
+and the gateway catalogue separately before
 chapter-three progression. An empty
 mission list must remain empty; do not invent work or add gateway purchasing
 just to satisfy narration. C++ owns page navigation, input, reveal and presentation;

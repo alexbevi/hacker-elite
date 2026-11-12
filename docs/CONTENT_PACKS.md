@@ -8306,3 +8306,25 @@ saved field/schema/wire or catalog changes. v57 records need prior content/runti
 translation-only contributions remain compatible. See
 [evidence](evidence/notification-sounds.md) and
 [provenance](../packs/org.hackerelite.base/provenance/notification-sounds.json).
+
+## Internal Services Help recovery
+
+T12a2a's [native evidence](evidence/internal-services-help.md) and
+[content ledger](evidence/internal-services-help-pages.json) recover the complete
+five-menu/24-document Help tree. These are C++ UX and localizable explanatory
+content, governed by the existing selected ReadHelp permission. Proposed
+`remote.help.<semantic-page>` catalog IDs and C++ page IDs will be finalized by
+T12a2b; the evidence ledger is not a runtime pack input. Add no Lua UI behavior or
+presentation host. Help descriptions do not implement the gameplay they explain.
+
+Six documents also create mail-to-self receipts. T12a2c must supply checked
+server-authored inbox admission, preserving raw sender identity, complete/localizable
+document references, current date, notification preflight and the existing draft.
+Current PLAYER-authored prepareSend clears the draft and cannot satisfy that
+contract unchanged. Define producer authority and any missing canonical sender
+fact explicitly; do not format translated display text into a protocol sender.
+Use the selected mail policy where applicable, with explicit unsupported outcomes
+and no fallback. Any new rule API or persisted field must be versioned when
+implemented. This recovery introduces no feature, host, schema, provider, runtime
+or body change, and does not freeze an unimplemented API. The parent Help slice
+remains open until both navigation and receipt acceptance pass.

@@ -1378,3 +1378,14 @@ No ScummVM implementation, retail bytes or personal save is imported. Existing
 pseudo-profile characters are used for the new strings and example. C++ formatter
 metadata, live visibility ownership and UI catalogs add no Lua API/runtime/body
 change. The original checkout remains read-only.
+
+### T12a2a Help recovery, 2026-11-12
+
+Fresh exact-program generator, menu/message view, vtable and Message/Agent reads
+establish [the complete Help contract](evidence/internal-services-help.md). The
+ledger preserves original Introversion text as evidence, with decoded-byte hashes
+and matching ELF addresses; the executable/archive itself is not copied. Original
+public_server inputs expose no Help tree or mail-to-self implementation to import.
+Existing standalone menu/caption/text/notification/storage owners are reference
+boundaries for later implementation. This recovery adds no production code or
+runtime contract. The source checkout and guarded input inventory remain unchanged.

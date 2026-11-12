@@ -14172,3 +14172,49 @@ and chapter-three progression/T13. Accept/Contact, native offer generation,
 T5b's missing-row/physical/listening gates, L3/L4/M14, other-platform/hosted results
 and both full plans remain open. No recurring-gameplay proof or full tutorial
 completion is claimed by this page.
+
+## T12a2a Internal Services Help recovery, 2026-11-12
+
+Fresh read-only Ghidra recovery establishes the complete Help tree: five menus,
+24 documents and six Mail this to me controls. The
+[evidence](docs/evidence/internal-services-help.md) records exact native identity,
+functions, vtable slots, graph/return/input behavior, menu cadence, document reveal
+and immediate server-authored receipt semantics. The
+[ledger](docs/evidence/internal-services-help-pages.json) retains 29 reachable
+pages and ordered edges. All 172 generated text fields, 118 unique strings,
+match NUL-terminated bytes in the verified ELF; shared mail caption/tooltip and
+raw sender have separate provenance. Original text/spelling is preserved.
+
+Menu Return/Escape are inherited false; document Return takes the configured
+parent before reveal completion, while Escape remains false. Help/ is the exact
+root predicate required by tutorial chapter three. Six Getting Started documents
+copy their complete source body to a new player message, with raw computer sender,
+subtitle subject and current date. Repeated clicks duplicate receipts and preserve
+the page/reveal. No attachment, mission effect or explicit success cue is added.
+
+The current PLAYER-authored prepareSend clears the draft and cannot implement
+this receipt unchanged. A checked incoming-document candidate must preserve the
+draft, canonical sender, producer-authorized/localizable text and notification
+publication. Exact API/schema choices remain for implementation; no Lua UX host
+or fictional Help game rule is introduced by this recovery.
+
+- Exact-program decompilation, analyzed/imported-hash options and vtable reads
+  match the saved reference revision, unsaved false. Native ELF bytes independently
+  verify the extracted text and virtual/file locations. Every graph edge resolves
+  within Help or to main menu 1; all pages are reachable, all 24 Return edges
+  target their category and only pages 42..47 enable mail.
+- Current source inspection identifies reusable standalone view/mail boundaries
+  and the draft/sender mismatch. The original ScummVM code has no Help
+  tree or document-copy action to import. Source HEAD/status and all guarded bytes remain
+  unchanged; no retail executable/archive or personal save is copied.
+- JSON syntax, graph/text/provenance, documentation links and full/staged diff
+  whitespace checks pass. This documentation-only slice adds no dummy runtime
+  suite and changes no production code, UI catalog, Lua API, runtime/base v118,
+  sixteen-provider selection or body 8.
+
+T12a2a is complete. Next is **T12a2b: the authenticated C++ Help tree and catalogs**,
+then T12a2c's checked mail receipts. The parent T12a2 remains open until both pass;
+viewing Help must not pretend to deliver mail. Gateway catalogue, chapter-three
+progression/T13, T5b's missing-row/physical/listening report, L3/L4/M14 and both
+full plans remain open. Static recovery establishes no Help runtime, native
+raster/audio or other-platform result.

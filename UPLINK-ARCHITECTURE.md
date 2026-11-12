@@ -8271,3 +8271,14 @@ Prepared Desktop replacement and stable-ID/epoch checks preserve rollback and
 stale-request safety. Accept/Contact report unsupported without world effects.
 New UI catalogs and formatting metadata preserve runtime/base v118, sixteen
 providers and body 8. Chapter-three progression and other pages remain separate.
+
+T12a2a [recovers Internal Services Help](docs/evidence/internal-services-help.md):
+29 reachable pages, five menus, 24 documents and six mail-enabled documents.
+The [content ledger](docs/evidence/internal-services-help-pages.json) records
+ordered native edges, text hashes/ELF locations and proposed semantic IDs. Message
+Return uses its configured parent; both Help screen types inherit no Escape
+route. MailMeClick creates a server-authored PLAYER message from the complete
+document, with no navigation/reveal/draft effect. Help/ is the exact tutorial
+root predicate. C++ owns the future view and receipt mechanism; selected existing
+permission/delivery policy and catalog/reference authority remain explicit.
+No Help runtime, Lua API, catalog or save change is implemented by this recovery.

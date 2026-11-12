@@ -1,0 +1,1850 @@
+{
+  "source": {
+    "project": "/Users/alex/Uplink.gpr",
+    "program": "/Linux/uplink.bin.x86",
+    "language": "x86:LE:32:default",
+    "compiler": "gcc",
+    "image_base": "0x08048000",
+    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+    "generator": "WorldGenerator::GenerateUplinkInternalServicesSystem",
+    "entry": "0x0815f5e0",
+    "revision": {
+      "token": "1792877132011:770c9b27:3",
+      "epoch": "770c9b27",
+      "modification_number": 3,
+      "saved_time": 1792877132011,
+      "unsaved_changes": false,
+      "decompiled": true
+    },
+    "license": "Native text copyright Introversion Software. Included as reverse-engineering evidence; no retail executable or archive is included."
+  },
+  "note": "Recovered static pages and edges. IDs name the proposed C++/catalog mapping; they are not an implemented pack API. This evidence file is not loaded by the runtime.",
+  "pages": [
+    {
+      "page": 20,
+      "kind": "menu",
+      "title": "Uplink",
+      "subtitle": "Help/",
+      "body": null,
+      "button": null,
+      "next": null,
+      "mail": false,
+      "options": [
+        {
+          "label": "Getting Started",
+          "tooltip": "If you're new to this, you should read this section",
+          "page": 40,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "getting-started"
+        },
+        {
+          "label": "Secure Connections",
+          "tooltip": "Info on establishing secure, untraceable connections",
+          "page": 21,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "connections"
+        },
+        {
+          "label": "Gateway Computers",
+          "tooltip": "Info on the usage of your Gateway computer",
+          "page": 28,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "gateways"
+        },
+        {
+          "label": "Security Systems",
+          "tooltip": "Info on the various security systems in use",
+          "page": 35,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "security"
+        },
+        {
+          "label": "Main Menu",
+          "tooltip": "Return to main menu",
+          "page": 1,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "main-menu"
+        }
+      ],
+      "id": "root"
+    },
+    {
+      "page": 21,
+      "kind": "menu",
+      "title": "Uplink Help",
+      "subtitle": "Help/Secure Connections",
+      "body": null,
+      "button": null,
+      "next": null,
+      "mail": false,
+      "options": [
+        {
+          "label": "Introduction",
+          "tooltip": "Introduction",
+          "page": 22,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "connections.introduction"
+        },
+        {
+          "label": "Call bouncing",
+          "tooltip": "Info on routing your call through multiple servers",
+          "page": 23,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "connections.bouncing"
+        },
+        {
+          "label": "Active Traces",
+          "tooltip": "Info on the Active Traces that can be employed to track you",
+          "page": 24,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "connections.active-traces"
+        },
+        {
+          "label": "Passive Traces",
+          "tooltip": "Info on the Passive Traces that can be employed to track you",
+          "page": 25,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "connections.passive-traces"
+        },
+        {
+          "label": "Trace tracking",
+          "tooltip": "Info on ways to monitor traces on your connection",
+          "page": 26,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "connections.trace-tracking"
+        },
+        {
+          "label": "Active Tips",
+          "tooltip": "How to avoid being traced by active traces",
+          "page": 48,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "connections.active-tips"
+        },
+        {
+          "label": "Passive Tips",
+          "tooltip": "How to avoid being traced by passive traces",
+          "page": 27,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "connections.passive-tips"
+        },
+        {
+          "label": "Help Menu",
+          "tooltip": "Return to help menu",
+          "page": 20,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "root"
+        }
+      ],
+      "id": "connections"
+    },
+    {
+      "page": 22,
+      "kind": "message",
+      "title": "Secure connections",
+      "subtitle": "Help/Secure Connections/Introduction",
+      "body": "When you connect to a computer from your links screen, a direct connection is established between  your Gateway and the computer.  This type of connection is very easy to trace back to your Gateway.  If a connection is traced back to your Gateway, you will receive blame for the crime and risk legal action.  \n\nThis section of the help files will teach you to establish safe connections that cannot be traced back to you.",
+      "button": "Return",
+      "next": 21,
+      "mail": false,
+      "options": [],
+      "id": "connections.introduction"
+    },
+    {
+      "page": 23,
+      "kind": "message",
+      "title": "Secure connections",
+      "subtitle": "Help/Secure Connections/Call bouncing",
+      "body": "The first step in establishing a secure untracable connection is to route your connection through multiple servers all over the world.  In order to trace you, the agents on the target machine will be forced to trace each link individually, which takes time.  They will get you eventually, but it will take much longer and you will have warning before they finally get back to you.  \n\nCall bouncing can be set up from the main map screen - simply click on each location to route the call through, clicking finally on the target as the final node in the chain.  Then click on the connect button to establish the connection.",
+      "button": "Return",
+      "next": 21,
+      "mail": false,
+      "options": [],
+      "id": "connections.bouncing"
+    },
+    {
+      "page": 24,
+      "kind": "message",
+      "title": "Secure connections",
+      "subtitle": "Help/Secure Connections/Active traces",
+      "body": "Whenever you begin to act suspiciously, the target machine will begin to trace you.  Many computers are running security software which begins a trace on certain key actions - such as trying hundreds of passwords very fast (eg a Dictionary Hacker), deleting logs or use of the admin account.  \n\nWhilst you are connected you will be traced with an Active Trace - the agents on the target machine trace the physical lines that you are using.  This method can result in a trace back to your Gateway in as little as one minute.  You can see an active trace as it happens on your mini-map, which should provide ample warning before the trace completes.  You are strongly advised to disconnect before an active trace is completed.",
+      "button": "Return",
+      "next": 21,
+      "mail": false,
+      "options": [],
+      "id": "connections.active-traces"
+    },
+    {
+      "page": 25,
+      "kind": "message",
+      "title": "Secure connections",
+      "subtitle": "Help/Secure Connections/Passive traces",
+      "body": "Whenever you use call bouncing to connect to a computer, you will leave logs behind on each computer used.  Normally this is not a problem, but this information can be used against you.  If you disconnect before an active trace has completed, the company that owned that computer may begin a Passive Trace. \n\nThey will dig up any logs left by you and trace you that way.  It can take longer - usually several hours, but the results can be just as severe.  Because of this, you should make every effort to delete the logs you leave.\n\nYou never need to delete all the logs on every system you bounce through.  Deleting the logs on one system will be sufficient to break the chain and prevent traces from proceding.",
+      "button": "Return",
+      "next": 21,
+      "mail": false,
+      "options": [],
+      "id": "connections.passive-traces"
+    },
+    {
+      "page": 26,
+      "kind": "message",
+      "title": "Secure connections",
+      "subtitle": "Help/Secure Connections/Trace tracking",
+      "body": "Whilst you are hacking, it is inevitable that people will attempt to trace you.  It is very important that you avoid being traced - this of course requires that you know how close you are to being traced at any point.\n\nIf you purchase the relevent HUD upgrade (from the software sales screen), the mini-map will show you the progress of any Active Traces visually.  You can also purchase software such as the Trace Tracker which will sit in the corner of your screen and will report on the progress of any active traces.  Some later versions even report the time you have remaining before you are traced. ",
+      "button": "Return",
+      "next": 21,
+      "mail": false,
+      "options": [],
+      "id": "connections.trace-tracking"
+    },
+    {
+      "page": 27,
+      "kind": "message",
+      "title": "Secure connections",
+      "subtitle": "Help/Secure Connections/Passive Tips",
+      "body": "There are several methods of preventing Passive traces from coming back to you.  Here are some suggestions. \nFirst, it is best to delete any logs left behind on the target machine.  This is not always possible though, (you may be forced to disconnect quickly) and it is not always successful.\n\nIf you can establish one link in the chain on a computer that you can access easily, you can erase the logs on that machine after every call bounce.  This requires admin access on a low security system.  Academic systems are ideal for this due to the low consequence if caught.\n\nAnother common trick is to route through a financial or government system.  These companies are typically very resistive to opening their logs to other agents, due to the sensitivity of their data. ",
+      "button": "Return",
+      "next": 21,
+      "mail": false,
+      "options": [],
+      "id": "connections.passive-tips"
+    },
+    {
+      "page": 28,
+      "kind": "menu",
+      "title": "Uplink help",
+      "subtitle": "Help/Gateway Computers",
+      "body": null,
+      "button": null,
+      "next": null,
+      "mail": false,
+      "options": [
+        {
+          "label": "Introduction",
+          "tooltip": "Introduction to the use of Gateway computers",
+          "page": 29,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "gateways.introduction"
+        },
+        {
+          "label": "Why use Gateways",
+          "tooltip": "Info on the purpose of the Gateway",
+          "page": 30,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "gateways.purpose"
+        },
+        {
+          "label": "Physical specs",
+          "tooltip": "Info on the physical specifications of a Gateway computer",
+          "page": 31,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "gateways.specifications"
+        },
+        {
+          "label": "Upgrading your Gateway",
+          "tooltip": "Info on how to maintain your Gateway computer",
+          "page": 32,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "gateways.upgrading"
+        },
+        {
+          "label": "Return to Help Menu",
+          "tooltip": "Return to the help menu",
+          "page": 20,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "root"
+        }
+      ],
+      "id": "gateways"
+    },
+    {
+      "page": 29,
+      "kind": "message",
+      "title": "Gateway computers",
+      "subtitle": "Help/Gateway Computers/Introduction",
+      "body": "When an Uplink agent logs on to his local machine, the Uplink software on his computer establishes a direct connection to his Gateway computer and runs the Uplink Operating System on that Gateway.  This allows each agent to retain a safe distance from his jumping off point onto the Web.  This gives Uplink Agents virtual anonymity in the world - there is no way to trace an agent from a Gateway.\n\nA gateway also provides the processor power, storage and high bandwidth connection necessary for an Uplink agent to complete his tasks.\nGateway computers are rented to Uplink Agents as part of the contract and are stored in secure server rooms around the world.",
+      "button": "Return",
+      "next": 28,
+      "mail": false,
+      "options": [],
+      "id": "gateways.introduction"
+    },
+    {
+      "page": 30,
+      "kind": "message",
+      "title": "Gateway computers",
+      "subtitle": "Help/Gateway Computers/Why use Gateways",
+      "body": "A gateway computer gives total physical anonymity to all Uplink Agents who use them.  A gateway computer is programmed to automatically disconnect any connection that has been traced back to the Gateway, thus ensuring that an agents physical location can never be determined.  Gateway computers keep no logs of access.  Further more, there is no record of which real person uses which username.  This means that, in a worse case scenario when a connection is traced back to a Gateway, any federal agents inspecting the Gateway will be able to determine the username but not the real person who uses that username.\nUnfortunately, when this happens it is often necessary for Uplink Corporation to disavow the agent in question, in order to avoid any legal consequences.  That user's account and rating will be deleted, and his gateway will be given to another agent.",
+      "button": "Return",
+      "next": 28,
+      "mail": false,
+      "options": [],
+      "id": "gateways.purpose"
+    },
+    {
+      "page": 31,
+      "kind": "message",
+      "title": "Gateway computers",
+      "subtitle": "Help/Gateway Computers/Physical specifications",
+      "body": "Uplink Corporation owns several large offices around the world, which are used to house hundreds of Gateway computers.  These computers are openly connected to the phone network, allowing Agents to connect to them from any local computer.  The buildings are under 24 hour guard.  Engineering teams from Uplink Corporation routinely service the computers inside, installing new hardware when requested.\n\nAs such, the physical specifications of each machine can vary drastically.  With enough money, an Uplink Agent could upgrade his Gateway to enormous power.  Typically a Gateway contains an inbound modem (to allow the agent to dial in), a high speed processor and large quantities of memory storage, and a high speed broadband connection to the Net.",
+      "button": "Return",
+      "next": 28,
+      "mail": false,
+      "options": [],
+      "id": "gateways.specifications"
+    },
+    {
+      "page": 32,
+      "kind": "message",
+      "title": "Gateway Computers",
+      "subtitle": "Help/Gateway Computers/Upgrading your gateway",
+      "body": "You can order new hardware upgrades for your Gateway from the Hardware Menu on the Uplink Internal Services Machine.  All hardware will be installed within 24 hours by a certified Uplink technician.  Available upgrades include faster processors, more memory capacity, higher speed connections to the Net, and many more.\n\nYou can also add extra security to your Gateway by buying security camera's, laser trip wires etc, which will inform you if your Gateway is about to be seized by Federal Agents.  This can give you warning, allowing you to destroy any incriminating evidence.  You can even fit your Gateway to self-destruct on your command.  In this case, Federal Agents have no way of finding out who was using the Gateway - allowing you to keep your username and established reputation.  ",
+      "button": "Return",
+      "next": 28,
+      "mail": false,
+      "options": [],
+      "id": "gateways.upgrading"
+    },
+    {
+      "page": 35,
+      "kind": "menu",
+      "title": "Uplink Help",
+      "subtitle": "Help/Security Systems",
+      "body": null,
+      "button": null,
+      "next": null,
+      "mail": false,
+      "options": [
+        {
+          "label": "Introduction",
+          "tooltip": "Introduction to security systems",
+          "page": 36,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "security.introduction"
+        },
+        {
+          "label": "the Proxy",
+          "tooltip": "Information on the Proxy security system",
+          "page": 37,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "security.proxy"
+        },
+        {
+          "label": "the Firewall",
+          "tooltip": "Information on the Firewall security system",
+          "page": 38,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "security.firewall"
+        },
+        {
+          "label": "the Monitor",
+          "tooltip": "Information on the Monitor security system",
+          "page": 49,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "security.monitor"
+        },
+        {
+          "label": "Voice print ID Systems",
+          "tooltip": "Information on voice print security",
+          "page": 50,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "security.voice"
+        },
+        {
+          "label": "Elliptic Curve Systems",
+          "tooltip": "Information on the Elliptic Curve system",
+          "page": 51,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "security.elliptic-curve"
+        },
+        {
+          "label": "Help Menu",
+          "tooltip": "Return to the help menu",
+          "page": 20,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "root"
+        }
+      ],
+      "id": "security"
+    },
+    {
+      "page": 36,
+      "kind": "message",
+      "title": "Security Systems Help",
+      "subtitle": "Help/Security Systems/Introduction",
+      "body": "As you accept more work from Uplink Corporation you will encounter more and more security systems of different types and strengths.  All security systems are designed with one primary goal - to keep you out, and as an Agent you must learn to bypass them.\n\nMost systems can be simply disabled once Administrative access has been gained, but this method is considered unprofessional and is 'noisy' - most systems will detect this act and will begin tracing your connection immediately.\nIn nearly all cases a better method exists - most systems can be bypassed or fooled in some way.",
+      "button": "Return",
+      "next": 35,
+      "mail": false,
+      "options": [],
+      "id": "security.introduction"
+    },
+    {
+      "page": 37,
+      "kind": "message",
+      "title": "Security Systems Help",
+      "subtitle": "Help/Security Systems/the Proxy",
+      "body": "The primary purpose of the Proxy server is to stop unauthorised users from modifying records or logs.  A system with a good Proxy server will permit you to examine records and logs but will not allow you to change them.  As such, you will not be able to remove any logs of your actions, nor will you be able to make any alterations to any records on the target system.\n\nProxy servers are extremely popular on government data systems (such as the social security database) and other systems were the data itself is sensitive.  They can be bypassed simply by disabling them on the target computer (which will typically require admin access) or by running a Proxy_Disable tool.  Both of these methods will cause you to get noticed.  You can also bypass them silently with more advanced software tools and a Connection Analyser.",
+      "button": "Return",
+      "next": 35,
+      "mail": false,
+      "options": [],
+      "id": "security.proxy"
+    },
+    {
+      "page": 38,
+      "kind": "message",
+      "title": "Security Systems Help",
+      "subtitle": "Help/Security Systems/the Firewall",
+      "body": "The primary purpose of the firewall is to prevent unauthorised usage of files on the target system.  A good Firewall will stop you from copying, deleting or downloading any files in existence on the target computer.\n\nFirewalls are common on File Servers or any system where the contents of the files are sensitive or valuable. They can be bypassed simply by disabling them on the target computer (which will typically require admin access) or by running a Firewall_Disable tool.  Both of these methods will cause you to get noticed.  You can also bypass them silently with more advanced software tools and a Connection Analyser.",
+      "button": "Return",
+      "next": 35,
+      "mail": false,
+      "options": [],
+      "id": "security.firewall"
+    },
+    {
+      "page": 40,
+      "kind": "menu",
+      "title": "Uplink Help",
+      "subtitle": "Help/Getting Started",
+      "body": null,
+      "button": null,
+      "next": null,
+      "mail": false,
+      "options": [
+        {
+          "label": "Introduction",
+          "tooltip": "What this section is about",
+          "page": 41,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "getting-started.introduction"
+        },
+        {
+          "label": "Basic tools",
+          "tooltip": "Information on the first software tools to buy",
+          "page": 42,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "getting-started.tools"
+        },
+        {
+          "label": "the Connection",
+          "tooltip": "Information on opening a connection to a target",
+          "page": 43,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "getting-started.connection"
+        },
+        {
+          "label": "Password Breaking",
+          "tooltip": "Information on breaking the opening password",
+          "page": 44,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "getting-started.passwords"
+        },
+        {
+          "label": "Stealing",
+          "tooltip": "Information on stealing the files you need",
+          "page": 45,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "getting-started.files"
+        },
+        {
+          "label": "Hide",
+          "tooltip": "Information on covering your tracks",
+          "page": 46,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "getting-started.tracks"
+        },
+        {
+          "label": "Missions",
+          "tooltip": "Information on getting new mission contracts",
+          "page": 47,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "getting-started.missions"
+        },
+        {
+          "label": "Help Menu",
+          "tooltip": "Return to the help menu",
+          "page": 20,
+          "security": 10,
+          "shortcut": -1,
+          "destination": "root"
+        }
+      ],
+      "id": "getting-started"
+    },
+    {
+      "page": 41,
+      "kind": "message",
+      "title": "Getting Started",
+      "subtitle": "Help/Getting Started/Introduction",
+      "body": "This section of the help documents is designed to help new Uplink Agents with their first few hours online.\n\nWe will start with the Uplink Test Mission.  You will notice this mission has already been given to you (it is given to all new agents) and you can read the details by clicking on its icon at the bottom right of the screen.  This mission is the perfect opportunity to test yourself against real computer defenses, without risking jail time.\n\nWe will go over the basic equipment needed, how to do the mission, and how to aquire more missions afterwards.",
+      "button": "Return",
+      "next": 40,
+      "mail": false,
+      "options": [],
+      "id": "getting-started.introduction"
+    },
+    {
+      "page": 42,
+      "kind": "message",
+      "title": "Getting Started",
+      "subtitle": "Help/Getting Started/Basic Tools",
+      "body": "The basic tools that you will require for the Uplink Test mission will also be required for almost every other type of mission, so you will not be wasting your money when you buy these.  We recommend you purchase these tools immediately as they will be essential.\n\nPassword Breaker (V1.0) - You will need this to break through password protection screens.\nLog Deleter (V1.0) - For removing traces of your actions.\nTrace Tracker (V2.0) - Will allow you to monitor your communication lines, so you will know when you are about to be traced.  We recommend version 2.0 for beginners as it will show you the percentage of your connection that has been traced.\n\nYou can purchase all of these items with your starting loan, from the 'Software Sales' section of this site.",
+      "button": "Return",
+      "next": 40,
+      "mail": true,
+      "options": [],
+      "id": "getting-started.tools"
+    },
+    {
+      "page": 43,
+      "kind": "message",
+      "title": "Getting Started",
+      "subtitle": "Help/Getting Started/The Connection",
+      "body": "The Uplink Test Mission requires you to connect to the Uplink Test Machine and steal a file.  You should not connect directly to it - they would be able to trace you very quickly.  Instead, you should bounce our call around the world.\nOpen the Communications map by clicking on the world map, top right.  Click on a few other nodes to bounce through them.  Bounce through at least 3 other nodes before the Uplink Test Machine.  Click on the connect button to connect to the target computer.\n\nNow would be a good time to start up your TraceTracker  (click the software menu bottom left).  This tool will tell you if you are being traced.  Once you start hacking, you'll have a couple of minutes before they trace you and cut you off.  In the real world, this would get you in trouble.",
+      "button": "Return",
+      "next": 40,
+      "mail": true,
+      "options": [],
+      "id": "getting-started.connection"
+    },
+    {
+      "page": 44,
+      "kind": "message",
+      "title": "Getting Started",
+      "subtitle": "Help/Getting Started/Password breaking",
+      "body": "Once connected to the Uplink Test Machine, you will see the main log in screen.  Since you do not have security clearence to use this machine, you will need to hack through this screen.  Passwords can be broken in one of two ways - either using a dictionary hacker (which tries every english word from a large dictionary) or a password cracker, which takes longer but can break non-english-word passwords.  \n\nRun your Password Breaker and target the password box.  It will take around 10 seconds to break this password (security is low) and they will begin tracing you immediately.",
+      "button": "Return",
+      "next": 40,
+      "mail": true,
+      "options": [],
+      "id": "getting-started.passwords"
+    },
+    {
+      "page": 45,
+      "kind": "message",
+      "title": "Getting Started",
+      "subtitle": "Help/Getting Started/Stealing the file",
+      "body": "Once you are in the system, you should have no trouble accessing the file server and downloading the file you need.  (Use the file copier and download the file 'uplink test data' into your memory banks.)  In many cases this might not be so easy - you may find that Firewall or Proxy systems are running, which will prevent you from just copying files easily.  You will learn to bypass these in time.\n\nOnce you've got the file, disconnect from the system as soon as possible.\nYou can now send it to the employer (by clicking on 'reply' in the mission screen) and receive your payment, which in this case will be zero (it was only a test after all).",
+      "button": "Return",
+      "next": 40,
+      "mail": true,
+      "options": [],
+      "id": "getting-started.files"
+    },
+    {
+      "page": 46,
+      "kind": "message",
+      "title": "Getting Started",
+      "subtitle": "Help/Getting Started/Covering your tracks",
+      "body": "The final step in any hack is to cover your tracks.  Access the log banks and run your log deleter.  Remember to keep an eye on the trace tracker.  Locate the logs that you have created from your actions (especially the ones that detail where your connection came from) and target your log deleter on them.  The logs will be deleted but will leave a clear marker behind.  More advanced versions of the log deleter can cover your tracks better, but this will be sufficient for now.\n\nIn the real world of hacking, you would probably not delete the logs on the target machine - you would not have time.  Instead, you would bounce your connection through a system on which you have admin access.  After the hack, you would connect to that system and remove those logs in safety - breaking the chain of logs between yourself and the target.",
+      "button": "Return",
+      "next": 40,
+      "mail": true,
+      "options": [],
+      "id": "getting-started.tracks"
+    },
+    {
+      "page": 47,
+      "kind": "message",
+      "title": "Getting Started",
+      "subtitle": "Help/Getting Started/Future missions",
+      "body": "The Uplink test mission is the easiest mission you will ever attempt.  Once you feel good enough, connect to the Uplink Internal Services Machine and go to the Missions section.  You will see some missions that are already available.  You may be able to auto-accept some of them, and you will need to contact the employer to accept others.  As your rating increases, more and more missions will appear here.  You will find that you will need to upgrade your hardware and software before the more complex missions can be attempted.",
+      "button": "Return",
+      "next": 40,
+      "mail": true,
+      "options": [],
+      "id": "getting-started.missions"
+    },
+    {
+      "page": 48,
+      "kind": "message",
+      "title": "Secure connections",
+      "subtitle": "Help/Secure Connections/Active Tips",
+      "body": "There are several important points to keep in mind when setting up connections. If done correctly, you can give yourself the extra few seconds need to get the job done without being caught.\n\nFirstly, bouncing through a random computer will not work against any reasonably secure system. They will be able to trace through that link in seconds.\nIf you bounce through a system that you have already compromised, and have an access account available, the trace will take much longer.\nIf you bounce through a system on which you have Admin access, the trace will take longer still.\nIn general, the higher security the system you bounce through, the longer it will take to trace through that link.\n\nIt is worth keeping in mind that you can lose your username and password login on a system if you route through it too many times.",
+      "button": "Return",
+      "next": 21,
+      "mail": false,
+      "options": [],
+      "id": "connections.active-tips"
+    },
+    {
+      "page": 49,
+      "kind": "message",
+      "title": "Security Systems Help",
+      "subtitle": "Help/Security Systems/the Monitor",
+      "body": "Monitor systems are designed to detect unauthorised activity. They are usually triggered when a user attempts to hack a password, or makes use of the Admin account, or starts deleting files. Once they have detected illegal activity they will sound the alarm and start an Active Trace on your connection. They will also flag your logs as suspicious.\n\nMonitor systems will also periodically check the other security systems running locally, to see if they have been disabled.\n\nYou can bypass a monitor system with a connection Analyser HUD upgrade and a Monitor Bypass.  This will allow you to hack without being noticed.",
+      "button": "Return",
+      "next": 35,
+      "mail": false,
+      "options": [],
+      "id": "security.monitor"
+    },
+    {
+      "page": 50,
+      "kind": "message",
+      "title": "Security Systems Help",
+      "subtitle": "Help/Security Systems/Voice Print ID",
+      "body": "Many systems that require a specific person to log in use Voice Print technology.  The users voice is first sampled and analysed by the company, then digitised and encrypted onto their system.  When that person logs in, he reproduces a certain phrase or set of words.  These are then analysed and compared.\n\nRecent advances in this area have made it very difficult to crack.  For many years Digital Approximation software was capable of defeating these systems, but this is no longer the case.  In most modern systems, the only real way is to obtain a sample of the users voice directly.  Agents can then use Voice Analysis software to reproduce the phrase digitally from that sample.",
+      "button": "Return",
+      "next": 35,
+      "mail": false,
+      "options": [],
+      "id": "security.voice"
+    },
+    {
+      "page": 51,
+      "kind": "message",
+      "title": "Security Systems Help",
+      "subtitle": "Help/Security Systems/Elliptic Curve Security",
+      "body": "Faced with the growing threat of hackers, many companies have begun using Elliptic Curve Cryptography.  A user on a system must input a large block of data in sequence, synchronised with the system.  This cannot be done by hand - the timings must be perfect. Elliptic Curve Cryptography is popular due to the large amount of CPU power needed to force crack it.\n\nHowever, as with all cryptography, even this system can be broken given enough time and CPU cycles.  Agents can use the Decypher software tool to force crack one of these systems, but a fast CPU rig will be required.",
+      "button": "Return",
+      "next": 35,
+      "mail": false,
+      "options": [],
+      "id": "security.elliptic-curve"
+    }
+  ],
+  "text_provenance": {
+    "method": "SHA-256 of decoded ASCII text. Matches locate complete NUL-terminated bytes in file-backed ELF sections; multiple matches are not resolved to individual call sites. Native generator calls establish field ownership.",
+    "strings": {
+      "00e127df709a74ceffe981ba3fadbdf86c0e616ea3c65193913bda5a489907f6": {
+        "bytes": 684,
+        "matches": [
+          {
+            "file_offset": "0x00189e4c",
+            "virtual_address": "0x081d1e4c"
+          }
+        ]
+      },
+      "02dd2c7bce58d6b6c14c4daeb2506c13eaa50a8b29403a186eb352c999dd0fe4": {
+        "bytes": 46,
+        "matches": [
+          {
+            "file_offset": "0x001883a8",
+            "virtual_address": "0x081d03a8"
+          }
+        ]
+      },
+      "0776c397be97aaa7d40ed153e65537efa4dca4d56d94b9d4806e19e469a4d171": {
+        "bytes": 11,
+        "matches": [
+          {
+            "file_offset": "0x00183056",
+            "virtual_address": "0x081cb056"
+          }
+        ]
+      },
+      "095ac0f55b8ca8de059cd3aa0fd137854404855d1bc68327d70f63a0b099998d": {
+        "bytes": 12,
+        "matches": [
+          {
+            "file_offset": "0x0018301b",
+            "virtual_address": "0x081cb01b"
+          },
+          {
+            "file_offset": "0x001869c8",
+            "virtual_address": "0x081ce9c8"
+          }
+        ]
+      },
+      "0a08b154ae46f3d3096c945e2adeaf6f582168f66ee853d560ce23a89b595223": {
+        "bytes": 8,
+        "matches": [
+          {
+            "file_offset": "0x001831c8",
+            "virtual_address": "0x081cb1c8"
+          }
+        ]
+      },
+      "0a7c4a6bc675207b0536557a1de96fe89791a8237065a4ca538abbd76261256c": {
+        "bytes": 11,
+        "matches": [
+          {
+            "file_offset": "0x0018319b",
+            "virtual_address": "0x081cb19b"
+          }
+        ]
+      },
+      "0c7a06e98f3f6066db5854f63520a3332a060b8c15f8925e8367211f3c126254": {
+        "bytes": 647,
+        "matches": [
+          {
+            "file_offset": "0x00189000",
+            "virtual_address": "0x081d1000"
+          }
+        ]
+      },
+      "0c855ce5bb7811f94606911557c49b5f1363a062e803257b807bc082f27b1b69": {
+        "bytes": 52,
+        "matches": [
+          {
+            "file_offset": "0x00185b00",
+            "virtual_address": "0x081cdb00"
+          }
+        ]
+      },
+      "0fc6b675e9484508143ff540e02352c90d1cade40ca715716f22d7eff662e4ef": {
+        "bytes": 14,
+        "matches": [
+          {
+            "file_offset": "0x00183000",
+            "virtual_address": "0x081cb000"
+          },
+          {
+            "file_offset": "0x00186740",
+            "virtual_address": "0x081ce740"
+          }
+        ]
+      },
+      "1045a6fcbd860d4ac5a84df5a058b8c8e2ad6085ac1226e356a12749b3c5434c": {
+        "bytes": 712,
+        "matches": [
+          {
+            "file_offset": "0x0018645c",
+            "virtual_address": "0x081ce45c"
+          }
+        ]
+      },
+      "1307432d876cad5e01220c4042e9b04461cbfa46a2c05f9f5a1cffb6d8482dcd": {
+        "bytes": 45,
+        "matches": [
+          {
+            "file_offset": "0x0018a0fc",
+            "virtual_address": "0x081d20fc"
+          }
+        ]
+      },
+      "13ab363e587c50fe60e8f50a0a69cd55edaafc9da3d5de7fc6f822a06799640c": {
+        "bytes": 33,
+        "matches": [
+          {
+            "file_offset": "0x00189b94",
+            "virtual_address": "0x081d1b94"
+          }
+        ]
+      },
+      "14227731f09a17992ca5ebad37a69717ec720af528c74fefa2d3af2378f7b439": {
+        "bytes": 9,
+        "matches": [
+          {
+            "file_offset": "0x001830d2",
+            "virtual_address": "0x081cb0d2"
+          }
+        ]
+      },
+      "17433989c89188e221aedf812203235383e6acce17e397ad6fec4958807d92ab": {
+        "bytes": 40,
+        "matches": [
+          {
+            "file_offset": "0x00187b18",
+            "virtual_address": "0x081cfb18"
+          }
+        ]
+      },
+      "176d2580d0160bf7abbda774e6fa5dd2917ab3d0a81a9a218290da40564890b6": {
+        "bytes": 38,
+        "matches": [
+          {
+            "file_offset": "0x00188fd8",
+            "virtual_address": "0x081d0fd8"
+          }
+        ]
+      },
+      "1ae43a4b50b5672ca17e0813a2c444f619258bba5e721405db6986b0cae1ad86": {
+        "bytes": 35,
+        "matches": [
+          {
+            "file_offset": "0x00188464",
+            "virtual_address": "0x081d0464"
+          }
+        ]
+      },
+      "1cad2f2a72d6778f38014b0e00a48984908a8c070228c7950dc217ea7d871836": {
+        "bytes": 22,
+        "matches": [
+          {
+            "file_offset": "0x00183099",
+            "virtual_address": "0x081cb099"
+          }
+        ]
+      },
+      "200547c6c52eff007c1122edfcd170436ccfb6a35972e36824dd70aa13b4b8c1": {
+        "bytes": 38,
+        "matches": [
+          {
+            "file_offset": "0x00186434",
+            "virtual_address": "0x081ce434"
+          }
+        ]
+      },
+      "224d23dc4e485c0eaf730585af2ce6009ff9c0144d7125556edddae6afcce5a2": {
+        "bytes": 43,
+        "matches": [
+          {
+            "file_offset": "0x00187a9c",
+            "virtual_address": "0x081cfa9c"
+          }
+        ]
+      },
+      "22995b4074a1673f96027b26e045d6628a4c55d954ae36251434119d7b138a3d": {
+        "bytes": 19,
+        "matches": [
+          {
+            "file_offset": "0x001830c8",
+            "virtual_address": "0x081cb0c8"
+          }
+        ]
+      },
+      "23cbe11011cc8dabdfcb4579b9e2092a0481cb89b243644025ebf536eb519949": {
+        "bytes": 37,
+        "matches": [
+          {
+            "file_offset": "0x00185e9c",
+            "virtual_address": "0x081cde9c"
+          }
+        ]
+      },
+      "26931f83f56ea0eb93590e66f7887f8311fabf223c46b269347f593fed52471a": {
+        "bytes": 771,
+        "matches": [
+          {
+            "file_offset": "0x001869d8",
+            "virtual_address": "0x081ce9d8"
+          }
+        ]
+      },
+      "2e59cf20a3ba2e7f6f14631073c3daa536c4edd8da247baf465b7a25434e5ef0": {
+        "bytes": 578,
+        "matches": [
+          {
+            "file_offset": "0x0018a12c",
+            "virtual_address": "0x081d212c"
+          }
+        ]
+      },
+      "30cebc994a362e7af0c35a0b99d97b86da99762424dd09576561d846b82e7d07": {
+        "bytes": 36,
+        "matches": [
+          {
+            "file_offset": "0x00189e24",
+            "virtual_address": "0x081d1e24"
+          }
+        ]
+      },
+      "311d9d8198c5374ba46e18d28fd367e6c4e72b3633d1df3f3f0dc701522f457f": {
+        "bytes": 11,
+        "matches": [
+          {
+            "file_offset": "0x0018300f",
+            "virtual_address": "0x081cb00f"
+          },
+          {
+            "file_offset": "0x0018984c",
+            "virtual_address": "0x081d184c"
+          }
+        ]
+      },
+      "334f74568ad5f1b72a0cfc9fa59ac9084815757b44c9b298b1025bdaeafa18f7": {
+        "bytes": 835,
+        "matches": [
+          {
+            "file_offset": "0x001892b4",
+            "virtual_address": "0x081d12b4"
+          }
+        ]
+      },
+      "34636b0649a5a8f412feb89d8ebe5f5d48d6963ccd0bd1e732b0ca67cb45779f": {
+        "bytes": 13,
+        "matches": [
+          {
+            "file_offset": "0x00182fd5",
+            "virtual_address": "0x081cafd5"
+          },
+          {
+            "file_offset": "0x00185eb4",
+            "virtual_address": "0x081cdeb4"
+          }
+        ]
+      },
+      "3479d225966c5d25c2fa76f7b3edeca7fa288fc4daabc2580978efa23e9e17c1": {
+        "bytes": 20,
+        "matches": [
+          {
+            "file_offset": "0x0018316b",
+            "virtual_address": "0x081cb16b"
+          }
+        ]
+      },
+      "35f9896e9461c34ecced23977e78fc90b58447df64c5d30eeb4dadfd4bf44805": {
+        "bytes": 9,
+        "matches": [
+          {
+            "file_offset": "0x0015cb84",
+            "virtual_address": "0x081a4b84"
+          },
+          {
+            "file_offset": "0x00160b3c",
+            "virtual_address": "0x081a8b3c"
+          },
+          {
+            "file_offset": "0x00163a10",
+            "virtual_address": "0x081aba10"
+          },
+          {
+            "file_offset": "0x00182958",
+            "virtual_address": "0x081ca958"
+          },
+          {
+            "file_offset": "0x00182e41",
+            "virtual_address": "0x081cae41"
+          },
+          {
+            "file_offset": "0x00182f49",
+            "virtual_address": "0x081caf49"
+          },
+          {
+            "file_offset": "0x00183206",
+            "virtual_address": "0x081cb206"
+          }
+        ]
+      },
+      "3790f130e1b4e71d2dc42ee077358c4af6578cc2571f73825532b57aa2325650": {
+        "bytes": 37,
+        "matches": [
+          {
+            "file_offset": "0x00186134",
+            "virtual_address": "0x081ce134"
+          }
+        ]
+      },
+      "38f3fb32eca2e1e6ad5f418e139e507bfe2fa0358ef7b6334bd3d80a43f9c61d": {
+        "bytes": 49,
+        "matches": [
+          {
+            "file_offset": "0x00185c40",
+            "virtual_address": "0x081cdc40"
+          }
+        ]
+      },
+      "3fae23da527349b5fe82a4da10b7eda666ebd2a7a8b1cb36b48151ff108f5189": {
+        "bytes": 793,
+        "matches": [
+          {
+            "file_offset": "0x00187730",
+            "virtual_address": "0x081cf730"
+          }
+        ]
+      },
+      "4868d8e787fe6745487e990e29c52a5bb7a10fef114e45f118ecef19691dfa89": {
+        "bytes": 621,
+        "matches": [
+          {
+            "file_offset": "0x00185ec4",
+            "virtual_address": "0x081cdec4"
+          }
+        ]
+      },
+      "49f7e2aae480201006d2b5c908dcabe4bbeeb15ad05b8770d26e5932df8d8879": {
+        "bytes": 530,
+        "matches": [
+          {
+            "file_offset": "0x00189620",
+            "virtual_address": "0x081d1620"
+          }
+        ]
+      },
+      "4c69c8abdbcabde71bed8761c189539001271af9b5dbb8ecaae0147f99813fe7": {
+        "bytes": 33,
+        "matches": [
+          {
+            "file_offset": "0x001884b8",
+            "virtual_address": "0x081d04b8"
+          }
+        ]
+      },
+      "4ea2954d7fcbc7b37c05a51a4864ddd6c18e76059e01cc97caf1bd0bb5bf73dc": {
+        "bytes": 14,
+        "matches": [
+          {
+            "file_offset": "0x00182ff1",
+            "virtual_address": "0x081caff1"
+          }
+        ]
+      },
+      "52c6c611510b02632248f77f5558c0b5af6060a14c4b0f36d568d544481159b5": {
+        "bytes": 21,
+        "matches": [
+          {
+            "file_offset": "0x00183155",
+            "virtual_address": "0x081cb155"
+          }
+        ]
+      },
+      "52f5afb16970edc00b3583660036d4c70bf297d1ae4a4169c4028112b410a5b4": {
+        "bytes": 5,
+        "matches": [
+          {
+            "file_offset": "0x0015cb6c",
+            "virtual_address": "0x081a4b6c"
+          }
+        ]
+      },
+      "56c038eb78bb96cd92d85851be9b087c57bf8fe82ff31d98f3d94dee5bf87b97": {
+        "bytes": 40,
+        "matches": [
+          {
+            "file_offset": "0x00187a70",
+            "virtual_address": "0x081cfa70"
+          }
+        ]
+      },
+      "5b1cc239e42c9503d84e8cfbec7ec78d588e2d737b11f08a6c51b3cdc5527ca8": {
+        "bytes": 619,
+        "matches": [
+          {
+            "file_offset": "0x00189bb8",
+            "virtual_address": "0x081d1bb8"
+          }
+        ]
+      },
+      "5db97d416a4e09c1eaabfeebd7190faf06e08f96b581919379d7ee1246b83ff2": {
+        "bytes": 14,
+        "matches": [
+          {
+            "file_offset": "0x001831a7",
+            "virtual_address": "0x081cb1a7"
+          }
+        ]
+      },
+      "5e82f89e82bb4d92277958748506c8d37d584ed25bbaf29d9137654762f0a8f6": {
+        "bytes": 22,
+        "matches": [
+          {
+            "file_offset": "0x00183127",
+            "virtual_address": "0x081cb127"
+          }
+        ]
+      },
+      "6147d646da3b81d87fe4bcd8576a0e901547119944f217d501cb92d7883866b7": {
+        "bytes": 39,
+        "matches": [
+          {
+            "file_offset": "0x00187054",
+            "virtual_address": "0x081cf054"
+          }
+        ]
+      },
+      "618b6322b7d3af21fcf62831ccbcda426eaec7875153601a2f7942f0da5c0ef4": {
+        "bytes": 36,
+        "matches": [
+          {
+            "file_offset": "0x001895f8",
+            "virtual_address": "0x081d15f8"
+          }
+        ]
+      },
+      "63b980882ddc96a3b4b3f9677ae380e331c669b5842da892968e3fb409f4e105": {
+        "bytes": 659,
+        "matches": [
+          {
+            "file_offset": "0x00186dc0",
+            "virtual_address": "0x081cedc0"
+          }
+        ]
+      },
+      "63fd851875b90db1a239119d98be4c841f0af6c4e3ee0afa7845c011aaf0adb7": {
+        "bytes": 23,
+        "matches": [
+          {
+            "file_offset": "0x001830b0",
+            "virtual_address": "0x081cb0b0"
+          }
+        ]
+      },
+      "64e50202dabad89cbba2b74f7f0b9b05a923ed3f2dc6505df464e3d1726b08b7": {
+        "bytes": 16,
+        "matches": [
+          {
+            "file_offset": "0x001830f3",
+            "virtual_address": "0x081cb0f3"
+          }
+        ]
+      },
+      "6527e16a1ed30f16d2d11dda445109514d5ed099c7c8fc351a8438a844f0fd9f": {
+        "bytes": 51,
+        "matches": [
+          {
+            "file_offset": "0x00185acc",
+            "virtual_address": "0x081cdacc"
+          }
+        ]
+      },
+      "666ca4df87b4ef4cd1348b8f52ba4a9403b2fb07c9cd7a12b0f1bbfaa301435d": {
+        "bytes": 34,
+        "matches": [
+          {
+            "file_offset": "0x00186d0c",
+            "virtual_address": "0x081ced0c"
+          }
+        ]
+      },
+      "6b0143d03864993fdf6922b8be1c69b93b24babb9989edd7533f9eeb680148e0": {
+        "bytes": 6,
+        "matches": [
+          {
+            "file_offset": "0x0018304f",
+            "virtual_address": "0x081cb04f"
+          }
+        ]
+      },
+      "6f1d357b7f166e91f08e8e677f526d6fbbed46e027e704496eeaf0473482aec8": {
+        "bytes": 783,
+        "matches": [
+          {
+            "file_offset": "0x00188a58",
+            "virtual_address": "0x081d0a58"
+          }
+        ]
+      },
+      "74997f03a03d71b0cddf375db08ea3a03962edebecbb11c7235742f8cca0dd3c": {
+        "bytes": 561,
+        "matches": [
+          {
+            "file_offset": "0x001884dc",
+            "virtual_address": "0x081d04dc"
+          }
+        ]
+      },
+      "77932db633fc8f48bed20826c8e9e00d52d0cc0cc077b969100cb249ad2461f4": {
+        "bytes": 43,
+        "matches": [
+          {
+            "file_offset": "0x00185b64",
+            "virtual_address": "0x081cdb64"
+          }
+        ]
+      },
+      "78f5829e7c3ece7ad93f92271616edcad14ff7c4151511988315db7e33d5f5f5": {
+        "bytes": 19,
+        "matches": [
+          {
+            "file_offset": "0x00183028",
+            "virtual_address": "0x081cb028"
+          }
+        ]
+      },
+      "79c5a552aafc50ee850ee1172a2c043210d9291da23f7a03283d4c5937958d0a": {
+        "bytes": 22,
+        "matches": [
+          {
+            "file_offset": "0x0018313e",
+            "virtual_address": "0x081cb13e"
+          }
+        ]
+      },
+      "7ad19a78e8ea8260e29e97503f9dfdc4fb71abddbdecea7ca6e8abe16a322191": {
+        "bytes": 34,
+        "matches": [
+          {
+            "file_offset": "0x0018810c",
+            "virtual_address": "0x081d010c"
+          }
+        ]
+      },
+      "7d91849071905395847cf079bd9690e3ec7f9b47ad2982842e35537604a44429": {
+        "bytes": 50,
+        "matches": [
+          {
+            "file_offset": "0x00185b90",
+            "virtual_address": "0x081cdb90"
+          }
+        ]
+      },
+      "7f2873ca77f974b163a094315c74bac6f24c3147a9b019d6ecfd237344b5c905": {
+        "bytes": 17,
+        "matches": [
+          {
+            "file_offset": "0x00183067",
+            "virtual_address": "0x081cb067"
+          }
+        ]
+      },
+      "7f2c0f81ceecc12e04acc2cf8be7776f9ce68cd667b16b233377e475b8062b8e": {
+        "bytes": 9,
+        "matches": [
+          {
+            "file_offset": "0x00183104",
+            "virtual_address": "0x081cb104"
+          },
+          {
+            "file_offset": "0x00187dc6",
+            "virtual_address": "0x081cfdc6"
+          }
+        ]
+      },
+      "80279ae3f9c9fb27ed974932b1aa09af89444a92fd1eb347f06cb4a1d05ab2fa": {
+        "bytes": 43,
+        "matches": [
+          {
+            "file_offset": "0x00185ca0",
+            "virtual_address": "0x081cdca0"
+          }
+        ]
+      },
+      "81f328c0d76675791dfc38c872b77eaff09664a44d543d581ba714d62f5ac48f": {
+        "bytes": 824,
+        "matches": [
+          {
+            "file_offset": "0x00187dd0",
+            "virtual_address": "0x081cfdd0"
+          }
+        ]
+      },
+      "8229245857fad7ef9d43503e1fe936358da5d376752044d7aff9bde6fe76d38c": {
+        "bytes": 26,
+        "matches": [
+          {
+            "file_offset": "0x00183180",
+            "virtual_address": "0x081cb180"
+          }
+        ]
+      },
+      "8380bbadf5ea156d99de77bb23a584293e28fe47c8809e8df1f1d4076414accc": {
+        "bytes": 42,
+        "matches": [
+          {
+            "file_offset": "0x00185b38",
+            "virtual_address": "0x081cdb38"
+          }
+        ]
+      },
+      "885d50b3b24f4395178f22b172a633f25d1f332ff0cb4670e8caa4f89c81b337": {
+        "bytes": 47,
+        "matches": [
+          {
+            "file_offset": "0x001883d8",
+            "virtual_address": "0x081d03d8"
+          }
+        ]
+      },
+      "89f6d097a52ea98a5bbd3f5499b22e722a149807df1a6c66cd9083895ede5506": {
+        "bytes": 38,
+        "matches": [
+          {
+            "file_offset": "0x00188d68",
+            "virtual_address": "0x081d0d68"
+          }
+        ]
+      },
+      "8a301c5baa5e249daa735b1926f4485a3745eb2dd04996e1aea9973132fa2a93": {
+        "bytes": 59,
+        "matches": [
+          {
+            "file_offset": "0x00185bc4",
+            "virtual_address": "0x081cdbc4"
+          }
+        ]
+      },
+      "8e6ab585451a15f2bc929cf0316a4b156022a99e75043eac3ae9a9f3950e5532": {
+        "bytes": 17,
+        "matches": [
+          {
+            "file_offset": "0x001831b6",
+            "virtual_address": "0x081cb1b6"
+          }
+        ]
+      },
+      "93ffb8ce98c75447c13e7fb1f2028e7edb262f14d62531fd3315a2cf4adb3e7f": {
+        "bytes": 8,
+        "matches": [
+          {
+            "file_offset": "0x001831d6",
+            "virtual_address": "0x081cb1d6"
+          }
+        ]
+      },
+      "94fbed2d8ac052bc9b4b710d5fcde89ebb0182adb094f9e0f1011414f0bf524a": {
+        "bytes": 36,
+        "matches": [
+          {
+            "file_offset": "0x00185ccc",
+            "virtual_address": "0x081cdccc"
+          }
+        ]
+      },
+      "95a5afd258679fc458339c47ac9ca27dad535eae67b5689e65c5fd794677affc": {
+        "bytes": 11,
+        "matches": [
+          {
+            "file_offset": "0x00182fb1",
+            "virtual_address": "0x081cafb1"
+          }
+        ]
+      },
+      "96910a1eecbcffbf63293ae2b20c12c4e6ce6b89924cdf385cca5481e3846e23": {
+        "bytes": 605,
+        "matches": [
+          {
+            "file_offset": "0x00186750",
+            "virtual_address": "0x081ce750"
+          }
+        ]
+      },
+      "9d9d7a58c3e6b9b4dd8d0e7d2302e8a03db05b7f2359b482c3479f9e14b82f4d": {
+        "bytes": 42,
+        "matches": [
+          {
+            "file_offset": "0x00187ac8",
+            "virtual_address": "0x081cfac8"
+          }
+        ]
+      },
+      "a1448ebbcbc3e8d92208f072fb73f9c44b86b501f299b6fcad990883b47bf06c": {
+        "bytes": 12,
+        "matches": [
+          {
+            "file_offset": "0x0018310e",
+            "virtual_address": "0x081cb10e"
+          },
+          {
+            "file_offset": "0x00188122",
+            "virtual_address": "0x081d0122"
+          }
+        ]
+      },
+      "a1aed4187ba6de1e6752bb797c8e8574d8f120871b0d81b56170bd5efa0787d2": {
+        "bytes": 764,
+        "matches": [
+          {
+            "file_offset": "0x00188734",
+            "virtual_address": "0x081d0734"
+          }
+        ]
+      },
+      "a2b119121b12e97461733462ef0bbe7f0d1aee05b01055bf1d681173fdb33603": {
+        "bytes": 13,
+        "matches": [
+          {
+            "file_offset": "0x00182fe3",
+            "virtual_address": "0x081cafe3"
+          }
+        ]
+      },
+      "a2e62be37bbbf5d4ed44eda5cfac48b520199eca6921f3c922c38c6c4928aeca": {
+        "bytes": 580,
+        "matches": [
+          {
+            "file_offset": "0x00187b68",
+            "virtual_address": "0x081cfb68"
+          }
+        ]
+      },
+      "a4511bb80cfdb04252cbbe0d76e6416e2cc5abbafed064f3446cd0b835fa9560": {
+        "bytes": 44,
+        "matches": [
+          {
+            "file_offset": "0x00188488",
+            "virtual_address": "0x081d0488"
+          }
+        ]
+      },
+      "a4bcfa54fac59e1d158c0dc34db2cccfae6443e221cdaf408fcbdea8bea342ff": {
+        "bytes": 32,
+        "matches": [
+          {
+            "file_offset": "0x00188710",
+            "virtual_address": "0x081d0710"
+          }
+        ]
+      },
+      "a659437d4714ab9c0adff8c4b0bf757c1370ef5fe43b049c4079b0e31c88b104": {
+        "bytes": 11,
+        "matches": [
+          {
+            "file_offset": "0x0018311b",
+            "virtual_address": "0x081cb11b"
+          },
+          {
+            "file_offset": "0x00189baa",
+            "virtual_address": "0x081d1baa"
+          }
+        ]
+      },
+      "aa3fcca44eaff95fc3106e60f9f76374c049746544859c6e59452beef82548fa": {
+        "bytes": 42,
+        "matches": [
+          {
+            "file_offset": "0x00188438",
+            "virtual_address": "0x081d0438"
+          }
+        ]
+      },
+      "ac20a57bfde0bbc40bfe70895eb1cfacc944aaff06ca784053623c569b3e1b3d": {
+        "bytes": 4,
+        "matches": [
+          {
+            "file_offset": "0x001831d1",
+            "virtual_address": "0x081cb1d1"
+          }
+        ]
+      },
+      "b05fc009c8f91869f53f6e04d478b432df666112799b352c9048b31d2c9497de": {
+        "bytes": 19,
+        "matches": [
+          {
+            "file_offset": "0x00182f9d",
+            "virtual_address": "0x081caf9d"
+          }
+        ]
+      },
+      "b420023c73718682bc8ad94d919b74944b85b4b5fabb09e7bfcc2d23b53da76f": {
+        "bytes": 35,
+        "matches": [
+          {
+            "file_offset": "0x00186d9c",
+            "virtual_address": "0x081ced9c"
+          }
+        ]
+      },
+      "b605350bc00209520b7cd8f546322663356ba630708f71bbf30aead6b3dd608e": {
+        "bytes": 12,
+        "matches": [
+          {
+            "file_offset": "0x00182a3b",
+            "virtual_address": "0x081caa3b"
+          },
+          {
+            "file_offset": "0x00185ce4",
+            "virtual_address": "0x081cdce4"
+          },
+          {
+            "file_offset": "0x00186db3",
+            "virtual_address": "0x081cedb3"
+          },
+          {
+            "file_offset": "0x00187b5a",
+            "virtual_address": "0x081cfb5a"
+          },
+          {
+            "file_offset": "0x001884cd",
+            "virtual_address": "0x081d04cd"
+          }
+        ]
+      },
+      "b717a73816d885da3e4a5cd47a82f4ab186a90bb912724603021ca646bce333c": {
+        "bytes": 60,
+        "matches": [
+          {
+            "file_offset": "0x00185c00",
+            "virtual_address": "0x081cdc00"
+          }
+        ]
+      },
+      "bea0963c1d3dd2840dd14a54ef5ba578b72278d1b617860ede62839ebee347fc": {
+        "bytes": 46,
+        "matches": [
+          {
+            "file_offset": "0x001873e0",
+            "virtual_address": "0x081cf3e0"
+          }
+        ]
+      },
+      "c6a56e3649df267ba8a3ea9ae3c8db30a24e80f5279a4fc762c8322c8b52d32b": {
+        "bytes": 45,
+        "matches": [
+          {
+            "file_offset": "0x00186d6c",
+            "virtual_address": "0x081ced6c"
+          }
+        ]
+      },
+      "c90514af8feeb066d0324b18dc916095746229d6e94c918bf5e00f672d9dc13c": {
+        "bytes": 41,
+        "matches": [
+          {
+            "file_offset": "0x00189288",
+            "virtual_address": "0x081d1288"
+          }
+        ]
+      },
+      "cff93c534ba67ac218896187e97e0793663790337fd8bc6a9edb2b5a444e1a68": {
+        "bytes": 14,
+        "matches": [
+          {
+            "file_offset": "0x0018308a",
+            "virtual_address": "0x081cb08a"
+          }
+        ]
+      },
+      "d00eca1bae6742803906ab42a831e8b5396d15b6573ea13c139ec31631208ec1": {
+        "bytes": 15,
+        "matches": [
+          {
+            "file_offset": "0x00183170",
+            "virtual_address": "0x081cb170"
+          }
+        ]
+      },
+      "d44951dd3365d632254e3a4550ae52525c7112aaabf9e97c411f9d7632a17109": {
+        "bytes": 36,
+        "matches": [
+          {
+            "file_offset": "0x001869b0",
+            "virtual_address": "0x081ce9b0"
+          }
+        ]
+      },
+      "d5ef5310b14bc0c0b247119f697fe44a2d265035ea5c48dcf0bb8d9406c865f2": {
+        "bytes": 628,
+        "matches": [
+          {
+            "file_offset": "0x00188130",
+            "virtual_address": "0x081d0130"
+          }
+        ]
+      },
+      "da8145d3eb4cf52d9dafd60e07d3df4813eb9729119726c1545308e5a86c48f8": {
+        "bytes": 824,
+        "matches": [
+          {
+            "file_offset": "0x00189858",
+            "virtual_address": "0x081d1858"
+          }
+        ]
+      },
+      "df863ffeb95701de2c2d240957bce94558e81976fe52eb73e506d6cc96933fcb": {
+        "bytes": 35,
+        "matches": [
+          {
+            "file_offset": "0x00187af4",
+            "virtual_address": "0x081cfaf4"
+          }
+        ]
+      },
+      "e290f40f2c6651daf841890be48215e4a1e6f478dea0f6a92ffad2da336d904b": {
+        "bytes": 18,
+        "matches": [
+          {
+            "file_offset": "0x00182fc2",
+            "virtual_address": "0x081cafc2"
+          }
+        ]
+      },
+      "e35fee29f69a6e9ce5479d31a8426ca280535f364ebfdd485c1937a3997f712b": {
+        "bytes": 581,
+        "matches": [
+          {
+            "file_offset": "0x00188d90",
+            "virtual_address": "0x081d0d90"
+          }
+        ]
+      },
+      "e3e8aee51735e2c10405a6ae29e5dfe041774043197e38bebed4995176b6e370": {
+        "bytes": 421,
+        "matches": [
+          {
+            "file_offset": "0x00185cf4",
+            "virtual_address": "0x081cdcf4"
+          }
+        ]
+      },
+      "e56ed0ca5484536adbfccb65b7a8f7afcd382c24673be523dafaa768056308a8": {
+        "bytes": 724,
+        "matches": [
+          {
+            "file_offset": "0x0018615c",
+            "virtual_address": "0x081ce15c"
+          }
+        ]
+      },
+      "e5a234df7b2cf2ff71b92876d5b9402f3adcca10cb5547192792276c7406c85c": {
+        "bytes": 34,
+        "matches": [
+          {
+            "file_offset": "0x00187b44",
+            "virtual_address": "0x081cfb44"
+          }
+        ]
+      },
+      "e7acc0cb2a200277cc99346bb144422e5e5f993f9ba2c3daf3693cfacb4a3b60": {
+        "bytes": 751,
+        "matches": [
+          {
+            "file_offset": "0x00187410",
+            "virtual_address": "0x081cf410"
+          }
+        ]
+      },
+      "e8fc3f3d93563a522ea6933c6a430790e86ea3f8d4cac4ba111d918a8211d024": {
+        "bytes": 57,
+        "matches": [
+          {
+            "file_offset": "0x00186d30",
+            "virtual_address": "0x081ced30"
+          }
+        ]
+      },
+      "e9413f86c25a1932f9ac27e4f0433293c87cb24e47668ce37c10600fc21d5290": {
+        "bytes": 6,
+        "matches": [
+          {
+            "file_offset": "0x0014c278",
+            "virtual_address": "0x08194278"
+          },
+          {
+            "file_offset": "0x0014fb48",
+            "virtual_address": "0x08197b48"
+          },
+          {
+            "file_offset": "0x001615a1",
+            "virtual_address": "0x081a95a1"
+          },
+          {
+            "file_offset": "0x00165065",
+            "virtual_address": "0x081ad065"
+          },
+          {
+            "file_offset": "0x00165f31",
+            "virtual_address": "0x081adf31"
+          },
+          {
+            "file_offset": "0x001eec4e",
+            "virtual_address": "0x0000fcbe"
+          },
+          {
+            "file_offset": "0x001fd4a2",
+            "virtual_address": "0x0001e512"
+          },
+          {
+            "file_offset": "0x0020ad45",
+            "virtual_address": "0x0002bdb5"
+          }
+        ]
+      },
+      "e98faf5b6f4c84fbb41c74f48f2630c2232828eb13b1682459c94ce829de6419": {
+        "bytes": 44,
+        "matches": [
+          {
+            "file_offset": "0x00186cdc",
+            "virtual_address": "0x081cecdc"
+          }
+        ]
+      },
+      "eae066cf712c8ed4469fa9f30ae8e00dc96a7afd4866dfc577298cc05e01bf47": {
+        "bytes": 35,
+        "matches": [
+          {
+            "file_offset": "0x00189834",
+            "virtual_address": "0x081d1834"
+          }
+        ]
+      },
+      "ebad79c42567f6ea4683f4266075b8c68efff90ebe6b9161eb63d5ee6d5212a6": {
+        "bytes": 23,
+        "matches": [
+          {
+            "file_offset": "0x00182fbd",
+            "virtual_address": "0x081cafbd"
+          }
+        ]
+      },
+      "ec88ce3b77b61827decbd236a533138825cdddf07a973bef25ccb327dee0a414": {
+        "bytes": 864,
+        "matches": [
+          {
+            "file_offset": "0x0018707c",
+            "virtual_address": "0x081cf07c"
+          }
+        ]
+      },
+      "ed2146a7df8c9587ec4e1d7e93dc8a33958a22d0dd2efa0975980e152f479cc4": {
+        "bytes": 22,
+        "matches": [
+          {
+            "file_offset": "0x00183062",
+            "virtual_address": "0x081cb062"
+          }
+        ]
+      },
+      "ef52eabde10bc0df1150ee38913cc8be7ff435ba89a303a2f5b1015d72852bbd": {
+        "bytes": 18,
+        "matches": [
+          {
+            "file_offset": "0x0018303c",
+            "virtual_address": "0x081cb03c"
+          }
+        ]
+      },
+      "eff8e3850e96f377b6519400250eb35164c2f7dff2b589a078e1448a47336719": {
+        "bytes": 16,
+        "matches": [
+          {
+            "file_offset": "0x00183079",
+            "virtual_address": "0x081cb079"
+          },
+          {
+            "file_offset": "0x0018706b",
+            "virtual_address": "0x081cf06b"
+          }
+        ]
+      },
+      "f1cfbbcceed51119dde894f9b573d8bc61b433bd852d8ee849ae75a3dff5df94": {
+        "bytes": 45,
+        "matches": [
+          {
+            "file_offset": "0x00187700",
+            "virtual_address": "0x081cf700"
+          }
+        ]
+      },
+      "f24d2ac9cfc6c6203944064f55cea95f46455529cc159163cc141f412a7296b2": {
+        "bytes": 32,
+        "matches": [
+          {
+            "file_offset": "0x00187a4c",
+            "virtual_address": "0x081cfa4c"
+          }
+        ]
+      },
+      "f369e88659c35a745e5ffbda54baffddccecc76fec5c08e3a7e8f74804ddc531": {
+        "bytes": 42,
+        "matches": [
+          {
+            "file_offset": "0x00185c74",
+            "virtual_address": "0x081cdc74"
+          }
+        ]
+      },
+      "f3e3d49806308abcb1bf0e7b74ed393a708603eeee70d1cc61c9019a778ae434": {
+        "bytes": 44,
+        "matches": [
+          {
+            "file_offset": "0x00188408",
+            "virtual_address": "0x081d0408"
+          }
+        ]
+      },
+      "f64130755d22272a6254bbe3a9c1fcc9782f56acc857fcef733a173c61771ba3": {
+        "bytes": 21,
+        "matches": [
+          {
+            "file_offset": "0x001830ee",
+            "virtual_address": "0x081cb0ee"
+          }
+        ]
+      },
+      "f92048e3e0a3f5bb6e90c5691b8af4a5b6ae25c91d478152896743b20b070b0c": {
+        "bytes": 38,
+        "matches": [
+          {
+            "file_offset": "0x00186728",
+            "virtual_address": "0x081ce728"
+          }
+        ]
+      },
+      "fcf025c419288c05bcc6e7aca4125209d4fa4c20b5fdf01dbfa5e9387f049465": {
+        "bytes": 35,
+        "matches": [
+          {
+            "file_offset": "0x00188a34",
+            "virtual_address": "0x081d0a34"
+          }
+        ]
+      },
+      "fd8f0d6fd1fff22392a8a9b416ba80b9bb00360dc2059148e63a44cb75518014": {
+        "bytes": 31,
+        "matches": [
+          {
+            "file_offset": "0x00187db0",
+            "virtual_address": "0x081cfdb0"
+          }
+        ]
+      },
+      "fe7ccbf4d5cf3728bbe8c7c2f2d4f7dc9f6b12a71aaa20c2bd49bf76f12c94a9": {
+        "bytes": 17,
+        "matches": [
+          {
+            "file_offset": "0x001830dc",
+            "virtual_address": "0x081cb0dc"
+          },
+          {
+            "file_offset": "0x00186cf7",
+            "virtual_address": "0x081cecf7"
+          }
+        ]
+      }
+    }
+  },
+  "shared_text": {
+    "mail.label": {
+      "text": "Mail this to me",
+      "source": "MessageScreenInterface::Create 0x080a5400",
+      "purpose": "display",
+      "sha256": "151a13b3d89e69a5f6959c66da0b267013a34a34bf2e84fca2c2b374efdf50fe",
+      "matches": [
+        {
+          "file_offset": "0x00156d3d",
+          "virtual_address": "0x0819ed3d"
+        }
+      ]
+    },
+    "mail.tooltip": {
+      "text": "Click to send this information to yourself in an email",
+      "source": "MessageScreenInterface::Create 0x080a5400",
+      "purpose": "display",
+      "sha256": "a672492a8ceb677a26a8b6813cac7a15010ded787ac89172b6aac91880243544",
+      "matches": [
+        {
+          "file_offset": "0x00156c48",
+          "virtual_address": "0x0819ec48"
+        }
+      ]
+    },
+    "sender": {
+      "text": "Uplink Internal Services System",
+      "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0 / MessageScreenInterface::MailMeClick 0x080a5900",
+      "purpose": "raw protocol identity; independent of translated From caption",
+      "sha256": "810f367abd81582f228a16f0509ac5d5de083728a5eb9a32e014dbb1370bceba",
+      "matches": [
+        {
+          "file_offset": "0x0014d724",
+          "virtual_address": "0x08195724"
+        }
+      ]
+    }
+  }
+}
