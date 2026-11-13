@@ -4,7 +4,7 @@ A standalone C++ reimplementation of Uplink for Linux, Windows and macOS,
 grounded in the original executable through Ghidra. Recovered rules run through
 replaceable Lua providers, with display text in separately localizable catalogs.
 See the [migration acceptance record](docs/migration-result.md) for current
-behavior/source mappings and open runtime/platform gates. The
+behavior/source mappings and open local runtime checks. The
 [current runtime inventory](docs/runtime-inventory.md) lists the 18 active rules,
 their hosts, saved-state contracts and public examples.
 The [installed localized journey](docs/evidence/installed-localized-journey.md)
@@ -17,6 +17,12 @@ also completes the default training mission on Linux with both asset layouts,
 retaining its file, rank and mail after reopening.
 The [installed third tutorial](docs/evidence/installed-third-tutorial.md) visits
 the board, Help and gateway catalogue while preserving that world.
+
+During development, use native testing on the local macOS host only. Windows/
+Linux execution, other architectures and hosted CI are deferred unless explicitly
+requested; missing results do not block development or migration/tutorial
+checkpoints. Keep the cross-platform build configuration. See the
+[verification policy](ARCHITECTURE.md#development-verification).
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
@@ -632,7 +638,9 @@ contract drivers then use installed content from the runner's temporary director
 Linux additionally runs the installed window and help flow on X11 through Xvfb,
 with software rendering and dummy audio. The full job limit is 60 minutes;
 individual contract timeouts remain bounded.
-These jobs are configured; their results must be recorded after execution. See
+These jobs remain configured for later use. Do not trigger Windows/Linux or hosted
+checks during development unless explicitly requested; native local macOS checks
+are sufficient. Deferred results are not acceptance gates. See
 [the acceptance record](docs/migration-result.md) for tested platforms and
 [PROGRESS.md](PROGRESS.md) for local slice checks.
 
@@ -640,7 +648,7 @@ The [current platform record](docs/evidence/current-platforms.md) covers 177/177
 local Dev contracts on Linux/GCC and Intel macOS at 0101351, with focused caption
 checks on both at 0559bcc. The earlier [Linux record](docs/evidence/linux-build.md)
 also documents source-free installed execution and macOS save exchange. Hosted
-CI and Windows/MSVC remain pending. Physical input/audio and native full-flow
+CI and Windows/MSVC execution are deferred. Local physical input/audio and native full-flow
 parity retain their separate acceptance checks.
 
 [Retail login checks](docs/evidence/retail-login.md) additionally cover both

@@ -15760,3 +15760,26 @@ retail guards and staged diff/whitespace checks pass. Source, retail inputs,
 out/dev and runtime contracts remain unchanged. Neither plan can be retired.
 The remaining work needs the designated Windows environment and usable input/
 listening evidence; repeating completed Linux or install checks cannot supply it.
+
+### Local-only development verification, 2026-11-13
+
+Complete. The user directs development testing to the local host and explicitly
+excludes Windows/Linux test runs. Native macOS checks are sufficient for
+development slices and migration/tutorial checkpoints. Missing other-platform,
+other-architecture or hosted-CI results no longer block development, acceptance
+or retirement of the temporary plans. Earlier platform-gate statements in these
+historical records are superseded by this decision.
+
+AGENTS.md and the migration-slice skill now prohibit starting Windows/Linux
+tests, test containers/VMs, remote-host discovery or hosted jobs without an
+explicit request. The architecture decision, both plans, execution queue,
+acceptance ledger, current inventories, README and kickoff/handoff guidance use
+that policy. The earlier Windows-host and CI questions are withdrawn; no host
+selection or Windows/Linux environment setup is needed.
+
+Cross-platform design, CMake/presets and CI configuration remain intact. Existing
+results retain their original scope; deferred coverage is not reported as passed.
+No engine, content, build configuration or runtime contract changes. This slice
+uses documentation link/anchor, source-state and complete staged-diff/whitespace
+checks only; no Windows/Linux or gameplay tests are run. Continue remaining
+development work with relevant native macOS checks.

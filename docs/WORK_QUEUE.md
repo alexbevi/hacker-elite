@@ -5,6 +5,12 @@ outstanding migration work. Each verified slice gets a local commit and progress
 entry. Continue while the goal remains active. This queue orders the existing
 contracts; it does not replace their acceptance criteria.
 
+The [local-only development policy](../ARCHITECTURE.md#development-verification)
+supersedes earlier platform gates. Use native macOS checks. Do not run Linux or
+Windows tests, start test containers/VMs, discover remote hosts or trigger hosted
+CI unless explicitly requested. Missing other-platform results do not block this
+queue or plan retirement. The earlier Windows-host/CI requests are withdrawn.
+
 ## Current checkpoint, 2026-11-13
 
 Implementation and local automated acceptance cover all three tutorial chapters
@@ -25,7 +31,7 @@ linked evidence; do not treat their old next-work statements as the current queu
 | Installed Desktop/catalogs, L4b4c | [Desktop record](evidence/installed-localized-desktop.md): panes/navigation/mail, custom catalogs and exact UTF-8 draft restoration after catalog removal on both layouts. |
 | Installed default chapters two/three, L4b4d/e | [Actual mission](evidence/installed-second-tutorial.md) and [page tour](evidence/installed-third-tutorial.md), both layouts on Linux; complete body-9 comparisons retain saved consequences across fresh login/replay. |
 | Installed custom mail, L4b4f | [Selected replacement](evidence/installed-custom-gameplay.md): actual file submission, 25-credit reward, Novice rank and training response through the unchanged C++ UI and fresh process. Linux/windows-linux assets only. |
-| Current install/content/notices, M14b6 | [Install audit](evidence/installed-content-audit.md): fresh macOS installation matches out/dev, common data matches Linux, notices match configured inputs, all fifteen example selections resolve, loader dependencies resolve and retail/save inputs are excluded. Publication and remaining platform/runtime gates are separate. |
+| Current install/content/notices, M14b6 | [Install audit](evidence/installed-content-audit.md): fresh macOS installation matches out/dev, common data matches Linux, notices match configured inputs, all fifteen example selections resolve, loader dependencies resolve and retail/save inputs are excluded. Remaining local runtime checks and publication decisions are separate. |
 
 ## Next work
 
@@ -47,22 +53,19 @@ linked evidence; do not treat their old next-work statements as the current queu
 3. **Listening and intro continuity.** Listen to new-agent intro/music and UI
    audio on a real device. Dummy-audio acceptance does not establish audible
    continuity or close the reported stutter.
-4. **Windows/MSVC and hosted jobs.** Obtain actual build/install/runtime results
-   for the configured target matrix, then record them independently of local
-   Linux/Intel macOS results. No Git remote is configured here. Local automatic
-   commits do not authorize pushing or publishing. Apple Silicon is separately
-   unverified.
-5. **Final reconciliation and retirement.** Check every original migration gate,
-   accepted ownership correction, installed content/notices and proprietary-input
-   exclusion on the resulting revision. M14b6 now verifies the current Linux/Intel
+4. **Final reconciliation and retirement.** Check the remaining local migration/
+   tutorial requirements, accepted ownership correction, installed content/notices
+   and proprietary-input exclusion on the resulting revision. M14b6 now verifies
+   the current Linux/Intel
    macOS install portion; rerun affected parts if artifacts change. Update the
    durable migration record, architectures, README and skills/instructions before
    removing PLAN/PROGRESS in a final slice. Retain both plans until their own
    required acceptance passes.
 
 Use [the acceptance ledger](tutorial-acceptance.md) for current proof and limits.
-If one external gate cannot run locally, keep it unverified and continue useful
-independent work. A configured workflow is not an execution result.
+Keep portable code and the existing cross-platform build/CI configuration.
+Historical Windows/Linux results remain evidence; further execution, hosted CI
+and other architectures are deferred until explicitly requested.
 
 ## Boundaries retained
 

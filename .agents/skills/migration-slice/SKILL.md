@@ -39,6 +39,10 @@ replacement. Keep gameplay save identity independent of catalog-only changes.
 
 Run the relevant checks and inspect the complete diff, including untracked
 files. Resolve failures relevant to the slice and report remaining limitations.
+Follow AGENTS.md's local-only development policy. Use native macOS checks.
+Windows/Linux testing, host provisioning and CI require a new explicit user
+request. Missing cross-platform results do not block slices or plan retirement.
+Preserve existing build/CI configuration.
 
 Update `PROGRESS.md` with status, result, exact checks, evidence location, limits
 and the next slice. Update architecture decisions or native mappings when they

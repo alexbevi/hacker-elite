@@ -17,7 +17,7 @@ task captions. See the [mapping](docs/evidence/hud-cpu.md#tutorial-task-caption-
 The [installed Desktop check](docs/evidence/installed-localized-desktop.md)
 extends that Linux acceptance to navigation, panes and mail, with a catalog-only
 pack and draft restoration after its removal. It records English fallback and
-generated-input limits; physical input, listening and platform gates remain open.
+generated-input limits; local physical input and listening checks remain open.
 The [installed second tutorial](docs/evidence/installed-second-tutorial.md)
 completes the default training mission with both asset layouts on Linux and
 retains its result across login and fresh tutorial admission. This adds runtime
@@ -27,11 +27,28 @@ the real page gates and retains that completed world through the tour and
 fresh login. The [installed custom mail check](docs/evidence/installed-custom-gameplay.md)
 now verifies selected payment/rank/text through the same C++ mission/UI and
 fresh-process restore path on Linux. This changes no API or saved-state contract.
-The [acceptance ledger](docs/tutorial-acceptance.md) retains Cocoa/input/IME,
-listening, missing-row and Windows/MSVC/hosted gates before migration retirement.
+The [acceptance ledger](docs/tutorial-acceptance.md) retains local Cocoa/input/IME,
+listening and missing-row checks. Other-platform execution is deferred under the
+development policy below.
 The [current install audit](docs/evidence/installed-content-audit.md) verifies
 Linux/Intel macOS content, notices, example selection and loader dependencies,
 including a fresh macOS install. It changes no build or runtime contract.
+
+## Development verification
+
+User decision, 2026-11-13: native local macOS testing is sufficient during
+development, including migration/tutorial checkpoints. Run the focused build,
+install, tests or interaction checks relevant to the change. Do not run Linux or
+Windows tests, start test containers/VMs, discover remote hosts or trigger hosted
+CI without a new explicit user request. Earlier platform-testing requests are
+superseded. Missing other-OS, architecture or CI results do not block development
+or retirement of the temporary plans.
+
+Linux, Windows and macOS remain design targets; keep their build/CI configuration
+and report actual coverage accurately. Historical cross-platform requirements
+and pending-platform statements are superseded by this decision. Reading the
+Linux reference binary in Ghidra and checking retail asset layouts on macOS are
+still part of behavior recovery and local testing.
 
 ## Current save compatibility
 

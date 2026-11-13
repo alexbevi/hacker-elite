@@ -108,6 +108,16 @@ modding API. Define that API explicitly from the recovered use case.
 
 ## Verification
 
+During development, test only on the local macOS host. Local build/install and
+focused checks are sufficient for development slices and migration/tutorial
+checkpoints. Do not run Windows/Linux tests, start test containers or VMs,
+discover remote test hosts, or trigger hosted CI without a new explicit user
+request. Earlier cross-platform test requests are superseded. Keep portable code
+and the existing cross-platform build/CI configuration. Missing other-OS,
+architecture or hosted-CI results do not block
+development or plan retirement. This supersedes older platform gates in plans
+and evidence records. See [the decision](ARCHITECTURE.md#development-verification).
+
 Run the smallest checks that establish the changed contract. Useful tests cover
 parsing, archive precedence, state transitions, callback lifetime, script
 outcomes, save/load failure handling and localization formatting. Do not test

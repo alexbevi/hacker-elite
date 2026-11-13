@@ -150,14 +150,17 @@ unsupported operations.
 ## Remaining acceptance
 
 L4a closes the current inventory/documentation audit only. Keep both plans.
+The [local-only development policy](../ARCHITECTURE.md#development-verification)
+supersedes historical cross-platform gates: validate natively on macOS and defer
+Windows/Linux, other architectures and hosted execution unless explicitly requested.
 
 | Next work | Required evidence |
 | --- | --- |
 | L4b / M14b5 localization | [Installed Linux journeys](tutorial-acceptance.md) now cover onboarding/Desktop, all default chapters, custom catalogs/mail and retained facts. Cocoa/physical/IME acceptance remains. The 179 fallback entries are explicit limits, not proof of arbitrary translated fit. |
 | T13c / T5b interactive and missing row | Generated OS-input default/custom journeys pass on Linux. [Cocoa observation](evidence/cocoa-input-readiness.md) works but pointer releases arrive at different positions; its walkthrough is incomplete. Physical checks and the absent Tutorial row's original launch/session remain open. |
 | Listening | Hear intro/music continuity and tutorial/UI cues on a real audio device, including the reported stutter. Dummy audio is insufficient. |
-| Platform/input | [Current Linux/GCC and Intel macOS checks](evidence/current-platforms.md) supersede the old Linux gap. Windows/MSVC, hosted jobs, Apple Silicon, physical/IME and Cocoa walkthrough remain unverified. Configured CI is not an execution result. |
-| Installed content/notices | [M14b6](evidence/installed-content-audit.md) verifies current Linux/Intel macOS file sets, a fresh install, notices, default/fifteen example selections, dependency listings and retail/save exclusion. Windows and publication remain separate. |
+| Local platform/input | [Current checks](evidence/current-platforms.md) record Intel macOS results and historical Linux coverage. Local physical/IME and Cocoa walkthrough remain unchecked; Windows/Linux, hosted jobs and other architectures are deferred, not blockers. |
+| Installed content/notices | [M14b6](evidence/installed-content-audit.md) verifies existing Linux/Intel macOS file sets, a fresh macOS install, notices, default/fifteen example selections, dependency listings and retail/save exclusion. Further other-platform checks are deferred; publication is separate. |
 | Retirement | Audit every original and tutorial acceptance requirement after these checks. Move durable results, then remove PLAN/PROGRESS and their guidance dependencies in a separate final slice. |
 
 L4b1 subsequently records [installed font/startup preparation](evidence/installed-localization.md).

@@ -1,5 +1,11 @@
 # Run the native tutorial
 
+Use the [local-only development policy](../ARCHITECTURE.md#development-verification).
+Native macOS checks are sufficient during development. Windows/Linux, other
+architectures and hosted-CI execution are deferred unless explicitly requested;
+they do not block tutorial checkpoints or plan retirement. Earlier platform-gate
+statements below are superseded by this decision.
+
 ## Goal and current boundary
 
 Implement all three retail tutorial chapters from Ghidra evidence. Deliver the
@@ -80,8 +86,8 @@ in the supplied screenshot remains unknown. Chapter-one hint rendering retains
 its semantics under v3; these readbacks do not close physical/listening acceptance.
 L4a's [current inventory](runtime-inventory.md) and L4b4a..f's installed Linux
 default/localized/custom journeys are complete locally. L4b5a's Cocoa walkthrough
-is next in [the queue](WORK_QUEUE.md); physical/IME, listening, missing-row and
-Windows/MSVC/hosted acceptance remain open under L4/M14 and T13c/T5b.
+is next in [the queue](WORK_QUEUE.md); local physical/IME, listening and missing-row
+checks remain open under L4/M14 and T13c/T5b.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -257,10 +263,10 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T12a3b2: selected catalogue rules, complete locally | T12a3b1 | Frozen metadata, phase-scoped gateway-catalogue-v1 queries/declarations and authorized text mappings drive Lua admission/order/quotes. Native data, truncation boundaries, selected replacements, signed bounds, snapshot/cancellation and errors without fallback pass. Base 0.120.0/runtime v119 adds the seventeenth provider; body 8 remains. |
 | T12a3c: C++ catalogue page, complete locally | T12a3b | Authenticated view consumes selected data/quotes; current/invalid selections, thumbnails, ten rows/scrolling, caption timing, Return/Escape, live funds, measured localization and rollback/stale callbacks pass. Upgrade cannot deduct/schedule or fabricate an exchange. |
 | T12b: finish chapter 3, complete locally | T12a | Feature v6/base 0.121.0/runtime v120 add select-future and five published page tags. Native entries/flags, type-33 versus exact Help/main-menu gates, hints/reveals and menu return pass headless/real controls/default/pseudo/custom-market, installed resource-layout and restore checks. The empty bank remains empty; no narrated game effects are granted. |
-| T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
+| T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization and failure/identity through local macOS checks. |
 | T13a: combined installed sequence, complete locally | T12b, T5a | The existing driver completes all three chapters on the same live task/session, including retained Software availability, actual hack consequences, rendered CPU lesson and fresh Tutorial after save/restart. Default/pseudo/custom-market checks and exact acceptance limits are in PROGRESS.md. |
 | T13b: custom game consequences, complete locally | T13a | The public training-mail replacement changes the real submission to pay 25 credits, add five score points, set Novice rank and send its own response. Existing Finance/Status/MailReader show the results before/after restart; saved default facts remain. Separate custom-tutorial checks pass. This one-shot result does not satisfy L3. |
-| T13c: remaining acceptance | T13a, T13b, T5b | Reconcile physical/default/custom walkthrough, listening, platform and failure/identity evidence with the explicit gates. Keep T13, T5b, L3/L4/M14 and both full plans open wherever proof is missing. |
+| T13c: remaining acceptance | T13a, T13b, T5b | Reconcile local physical/default/custom walkthrough, listening and failure/identity evidence. Keep the plans open where required local proof is missing; other-platform and hosted execution are deferred, not blockers. |
 | T13c1: CPU-state comparison and audit, complete locally | T13b | Check the CPU lesson with Software closed and retained open, then preserve fresh/retained menu behavior through the actual hack. Software, focused sanitizer and both installed retail-layout checks pass locally. Record interactive attachment failure and all remaining gates in tutorial-acceptance.md; parent T13c remains open. |
 
 T2a can reuse the existing ownership-correction slice rather than maintaining a
@@ -291,8 +297,9 @@ state/RNG/order checks. A scripted tutorial window alone does not satisfy L3.
   Record original-string provenance when extracting tutorial text.
 - Run installed default/custom content with separately supplied retail assets.
   Verify intro audio continuity and daemon focus/movement/cleanup interactively.
-  Record Linux/GCC, Windows/MSVC and macOS/AppleClang results independently; a CI
-  entry, headless contract or Linux decompilation proves none of the others.
+  Use local macOS checks during development. Do not run Linux/Windows tests or
+  hosted jobs unless explicitly requested. Preserve their configuration and
+  report actual coverage without treating deferred platforms as missing gates.
 
 Keep native save import, arbitrary hacking tools, log deletion, campaign/world
 simulation, later mission families and actual gateway purchases outside this
@@ -330,5 +337,5 @@ rule/API from the recovered use case and version it in the same slice.
 Preserve the shared strict world-date gate, native numeric/RNG/order contracts,
 transient tasks and one tutorial transition per Tick. Do not add UI Lua hosts or
 a second scheduler. T13 and L4/M14 retain their separate default/custom,
-save/restart, physical/listening and platform gates. Continue through the queue,
+save/restart and local physical/listening checks. Continue through the queue,
 commit each verified slice and retain both plans until their actual gates pass.

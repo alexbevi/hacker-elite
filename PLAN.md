@@ -1,5 +1,10 @@
 # Migration plan
 
+Development verification follows the [local-only decision](ARCHITECTURE.md#development-verification).
+Use native macOS checks. Windows/Linux execution, other architectures and hosted
+CI are deferred unless explicitly requested; they do not block slices or plan
+retirement. This supersedes older platform requirements and pending gates below.
+
 Migrate the behavior already implemented in the ScummVM Uplink checkout into a
 standalone application. Preserve verified behavior and explicitly unsupported
 operations. Move game rules into Lua, UI/UX flow and mechanisms into C++, and
@@ -102,8 +107,8 @@ computer-name data independently of translated labels. L3b3b now publishes loan,
 notice and deadline together after C++ preflight. L3c now compares recurring
 default/custom worlds across session and process restarts and existing bank/mail UI.
 L4a inventory and L4b4a..f installed Linux localization/default/custom journeys
-are complete locally. Remaining Cocoa/input/IME, listening, missing-row and
-Windows/MSVC/hosted acceptance is ordered in [the queue](docs/WORK_QUEUE.md).
+are complete locally. Remaining local Cocoa/input/IME, listening and missing-row
+checks are ordered in [the queue](docs/WORK_QUEUE.md).
 Native startup offer generation remains separate,
 and the full tutorial/migration acceptance gates stay open.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
@@ -174,9 +179,9 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L3b3a, complete locally | Host-free selected computer_name(key) returns validated raw names independently of catalog labels. session-initialize-v5 adds the fifth export under base 0.124.0/runtime v123; v4 retires. The existing message_sender ownership boundary remains unchanged. Default/custom, localization, capacity, authority, error/budget/cancellation checks cover the query; no live interest dispatch. |
 | L3b3b, complete locally | Retain selected interest and the account view's same terms instance in the world owner. After computer/recipient updates, admit strict due events with at most two passes. Publish loan, raw/localizable notice and deadline together through existing C++ preflight. Default/custom, due/order/compounding, stale/error/cancellation/capacity and UI rollback checks cover live charges. No Lua API, runtime or wire change. |
 | L3c, complete locally | Default/capped Lua run through the same public API. Full records match across four due dates with matched saves and fresh session/VM restores before/after each charge; separate processes match uninterrupted events five/six. Catalog-only changes preserve state/digest. Existing Desktop bank/account/mail shows retained and live changes through another restore. Current state/compatibility/error/rollback checks pass. See [recurring acceptance](docs/evidence/recurring-interest.md). |
-| L4 | Re-audit remaining Lua/hosts/identity, examples and string ownership; re-run affected contracts and installed default/custom/localization/platform acceptance on the corrected revision. Retire migration documents only after these and the existing gates pass. |
+| L4 | Re-audit remaining Lua/hosts/identity, examples and string ownership; run affected local macOS contracts and installed default/custom/localization checks. Retire migration documents after the required local acceptance and durable handoff. Other-platform execution is deferred. |
 | L4a, complete locally | [Current runtime inventory](docs/runtime-inventory.md) records all 18 providers/38 exports, registered hosts, state lifetimes, examples and catalog/fallback counts at 8fb1244. Reconcile current mappings with historical L0/M14 claims; verify installed selection and copied-input provenance. Documentation only. |
-| L4b, in progress | Run current installed localized onboarding/Desktop and default/custom catalog checks for M14b5, including expansion/fallback and saved facts. Fix exposed defects in bounded slices. Physical input/listening/missing-row and platform gates remain separate and required. |
+| L4b, in progress | Run current installed localized onboarding/Desktop and default/custom catalog checks for M14b5, including expansion/fallback and saved facts. Fix exposed defects in bounded slices. Local physical input/listening/missing-row checks remain separate; Windows/Linux/hosted execution is not required. |
 | L4b1, complete locally | [Installed localization preparation](docs/evidence/installed-localization.md) checks explicit readable fallback coverage and current English/en-xa login-frame rendering with both retail layouts on Cocoa/Metal. The failed single-font launch is diagnosed; two-font launches succeed. No walkthrough/fit/restore/physical/audio acceptance is inferred. |
 | L4b2, automated checks complete locally | [Current platform checks](docs/evidence/current-platforms.md) record 177/177 Dev contracts on Linux/GCC and Intel macOS/AppleClang after launcher/fixture repairs, plus an independently verified Linux install. Raw saved pixels disprove the suspected idle registration-text defect. Continue the installed journey; no renderer patch is needed for that report. |
 | L4b4a, complete locally | [Installed en-xa onboarding/chapter one](docs/evidence/installed-localized-journey.md) runs through the Linux application event loop with both retail asset layouts. Fresh logins retain canonical facts; actual --run-tutorial launches recreate the view/CPU row. Generated input and dummy audio do not close physical/listening gates. |
@@ -185,7 +190,7 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L4b4d, complete locally | [Installed chapter two](docs/evidence/installed-second-tutorial.md) completes the default training mission with both retail layouts on Linux, including purchases, caught/direct and relay attempts, actual copy/Send, saved result, fresh login and --run-tutorial. Input corrections and complete body-9 comparisons are recorded separately from native/physical/platform acceptance. |
 | L4b4e, complete locally | [Installed chapter three](docs/evidence/installed-third-tutorial.md) visits actual Internal Services, the empty board, Help and gateway catalogue with both layouts on Linux. A child Help category does not satisfy the exact-root objective. Tour and fresh-login body-9 comparisons retain all facts except advancing clock/generation/update deadline. |
 | L4b4f, complete locally | [Installed custom gameplay](docs/evidence/installed-custom-gameplay.md) checks selected training-mail payment/rank/text through actual copy/Send, unchanged C++ views and fresh login. Complete body-9 comparisons retain twenty of twenty-three fields; only clock/generation/update deadline change. The current acceptance ledger and execution queue reconcile remaining gates. |
-| L4b5a, in progress | Exact installed Cocoa observation now works; the walkthrough still needs usable input. [Readiness evidence](docs/evidence/cocoa-input-readiness.md) records mismatched SDL press/release coordinates and successful F12 shutdown without changing controls. Default/custom focus, movement, cleanup and restore remain unchecked. Physical/IME, listening, Windows/MSVC/hosted and the original missing-row report remain separate. |
+| L4b5a, in progress | Exact installed Cocoa observation now works; the walkthrough still needs usable input. [Readiness evidence](docs/evidence/cocoa-input-readiness.md) records unexpected SDL pointer positions and successful F12 shutdown without changing controls. Local default/custom focus, movement, cleanup and restore remain unchecked. Physical/IME, listening and the original missing-row report remain separate. |
 
 L2 slices must precede removal of their mixed pane consumers and can interleave
 with L1. Each implementation slice removes its obsolete UX API and updates
@@ -213,7 +218,8 @@ session/process restart/UI acceptance are complete locally. L4a's current
 inventory and the installed Linux localized/default/custom journeys are complete.
 L4b/M14b5 remains open for the [remaining acceptance](docs/tutorial-acceptance.md#remaining-acceptance).
 The next local check is L4b5a's Cocoa walkthrough. v58 checks remain historical;
-Windows/MSVC, hosted CI, physical/IME and audible gates remain open.
+local physical/IME and audible checks remain open. Windows/Linux and hosted
+execution are deferred under the current development policy.
 
 ## How to execute
 
@@ -257,7 +263,7 @@ long sequence of broken intermediate builds.
 | M11 | Desktop navigation and connections | Port HUD, game clock/speed/pause, compact/expanded maps, link ordering/filtering and route editing/dialling. Move flow policy/text through established script/catalog interfaces. Check screen replacement and save-before-logoff failure. |
 | M12 | Desktop inspection panes | Migrate hardware/layout/memory, status, finance/bank and software browsing as separate slices. Preserve source read-only behavior and explicit unsupported task/purchase boundaries. Check transient view state and persistence boundaries. |
 | M13 | Pending mail work | Inspect the source's tracked and untracked mail changes before adopting them. Migrate notifications, reader, retained composer and pickers in separate slices. Re-establish tests/runtime evidence; do not inherit the unfinished verification claim. Native code display order needs separate tree/insertion/persistence recovery; the current byte sort remains a source adapter. Keep sending/transfer unsupported until separately recovered. |
-| M14 | Migration acceptance and retirement | Audit behavior/pack mappings, policy extraction and string coverage. Run installed base/custom packs on target platforms, validate distribution/notices and document remaining parity/localization limits. Remove temporary migration documents after durable records are complete. |
+| M14 | Migration acceptance and retirement | Audit behavior/pack mappings, policy extraction and string coverage. Run relevant local macOS base/custom checks, validate installed content/notices and document remaining parity/localization limits. Other-platform execution is deferred. Remove temporary migration documents after durable records and required local acceptance are complete. |
 
 M1 precedes all runtime work. M2 and M3 provide resource/rendering prerequisites;
 M4 and M5 establish text/script contracts before migrating the remaining flows.
@@ -306,7 +312,7 @@ only local execution is available, but M14 cannot claim that coverage from YAML.
 M2a and M2b are complete locally; platform execution limits are in PROGRESS.md.
 The byte-vector API is sufficient for the probe. Add streaming only when a
 real caller needs it; preserve ownership and seek/error behavior then.
-Cross-platform execution remains an M14 acceptance requirement.
+Cross-platform execution is deferred under the current local-only development policy.
 
 ## M3 slices
 
@@ -473,7 +479,7 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
 
 M7 is complete locally for roster, retirement and supported checkpoint/session
 restoration through M7c3b. Unsupported/native records remain opaque and reject
-without rewriting. Cross-platform execution remains pending. M11a3c/M9c2c supply
+without rewriting. Other-platform execution is deferred. M11a3c/M9c2c supply
 real Desktop entry and completion save/retry. Native world-save import and required
 provider-state transport remain separate unsupported operations.
 
@@ -668,10 +674,10 @@ source/native evidence before choosing exact timing or input contracts.
 - **M10d6, complete locally:** selected notification cues close the source gap,
   with staged publication, save retry and shared playback checks. Continue
   reconciling in-scope source consumers during M14b.
-- **M14b:** record installed base/custom execution, dependency/notices and
-  localization/retail acceptance with explicit backend/data scope. Run the actual
-  Linux/GCC and Windows/MSVC build/install/runtime jobs; configured YAML is not
-  completion. Preserve user data and distinguish supported source behavior from
+- **M14b:** record local macOS installed base/custom execution, dependency/notices
+  and localization/retail checks with explicit backend/data scope. Other-platform
+  jobs are deferred; preserve their configuration and do not claim unrun coverage.
+  Preserve user data and distinguish supported source behavior from
   native/full-game differences.
 - **M14b1, complete locally:** x86_64 Ubuntu/GCC 12 Debug build, 139 contracts,
   installed dummy/X11 software checks, source-free runtime and macOS save exchange.
@@ -692,10 +698,10 @@ source/native evidence before choosing exact timing or input contracts.
 - **M14b6, complete locally:** [current install audit](docs/evidence/installed-content-audit.md)
   checks Linux/Intel macOS file sets, a fresh macOS install, source/build notice
   bytes, default/fifteen example selections, dependency listings and retail/save
-  exclusion. It does not close M14b5, Cocoa/physical/listening or Windows/hosted
-  gates, or authorize publication.
+  exclusion. Local M14b5/Cocoa/physical/listening checks remain open. Other-platform
+  execution is deferred, and the audit does not authorize publication.
 - **M14c:** after the ownership correction, recurring-gameplay acceptance and
-  platform/runtime gates have actual results, update the durable record,
+  required local runtime checks pass, update the durable record,
   architectures and README, remove PLAN/PROGRESS, and adapt their instruction/skill
   references in one final retirement slice. Do not remove provenance/baselines.
 
@@ -721,9 +727,10 @@ source/native evidence before choosing exact timing or input contracts.
 - Synthetic tests run without assets. Optional retail comparisons record input
   identity, render/audio settings and their limits. Inspect callback teardown,
   cancellation, corrupt-input rejection and save failure/restart behavior.
-- Linux, Windows and macOS have actual recorded build/install/runtime results
-  for the supported toolchain/architecture matrix. Explain any remaining
-  unsupported combinations. An installed build needs neither source checkout,
+- Relevant local macOS build/install/runtime checks pass. Keep Linux/Windows
+  build support and CI configuration, but defer their execution until explicitly
+  requested. Missing other-platform or hosted results do not block acceptance.
+  An installed build needs neither source checkout,
   Ghidra, ScummVM nor the author's absolute paths.
 - Original user data remains untouched. Packaging carries scripts, catalogs,
   dependencies and notices, and excludes proprietary retail inputs. Verify
@@ -750,7 +757,7 @@ Native version conversion and Options remain unsupported.
 
 M8/M9 local acceptance is now recorded in the linked requirement audit, including
 legacy/provider-state limits and the separate-file preference/session boundary.
-Audio and other-platform acceptance remain explicit gates.
+Local audio checks remain open; other-platform execution is deferred.
 
 ## M10 next slice
 
@@ -805,8 +812,8 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 **M10d6 notification cues are implemented locally:** selected arrive requests
 publish with new controls, wait for successful Desktop start and use shared
 playback. Refresh/reflow remain silent; fresh restored controls request cues.
-Base/runtime v58 version hosts/exports and the sound capability. Physical/audible
-and other-platform acceptance remain separate M14 gates.
+Base/runtime v58 version hosts/exports and the sound capability. Local physical/
+audible checks remain separate; other-platform execution is deferred.
 
 **M11b1 expanded map is split into prepared components and live integration:**
 
@@ -931,8 +938,8 @@ and other-platform acceptance remain separate M14 gates.
   synthetic suite, X11 software help frames, source-free installed runs and
   bidirectional macOS saves are checked. Hosted jobs remain unexecuted.
 - **Next: remaining M14b acceptance:** reconcile the inventory, record remaining
-  retail/localization/audible results and obtain actual Windows/MSVC and hosted
-  CI results. Do not retire PLAN/PROGRESS from local synthetic checks alone.
+  local retail/localization/audible results and complete the durable handoff.
+  Windows/Linux and hosted-CI execution are deferred, not retirement gates.
 - **M14b3 complete locally:** installed default-content retail onboarding,
   boot, Desktop Links and fresh-process restoration pass for both resource
   variants on Linux/X11. No production/content contract changes.
@@ -942,8 +949,8 @@ and other-platform acceptance remain separate M14 gates.
 - **M14b5 / L4b, in progress:** installed Linux en-xa onboarding, Desktop, both
   default tutorial layouts, custom catalogs and a custom mail reward now pass
   with explicit fallback and retained saved facts. L4b5a's Cocoa walkthrough is
-  next. Keep Windows/MSVC/hosted, physical/IME, listening and the supplied
+  next. Keep local physical/IME, listening and the supplied
   missing-row report open in [the acceptance ledger](docs/tutorial-acceptance.md).
 
-Native/audible and other-platform acceptance remain separate; synthetic checks
-do not complete M10/M11 or the migration.
+Local native/audible acceptance remains separate from synthetic checks.
+Other-platform execution is deferred under the current development policy.

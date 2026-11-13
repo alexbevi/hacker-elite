@@ -1,5 +1,10 @@
 # Keep Lua focused on game logic
 
+Follow the [local-only development policy](../../ARCHITECTURE.md#development-verification):
+use native macOS checks. Windows/Linux tests, test hosts and hosted CI are deferred
+unless explicitly requested and do not block development or plan retirement.
+Older platform-gate statements in this historical note are superseded.
+
 Status: ownership correction is complete through L1d19 and L2a/L2b. The user has activated
 tutorial execution and all outstanding migration work. The maintained
 [execution queue](../../docs/WORK_QUEUE.md) orders the remaining work. All three
@@ -91,8 +96,8 @@ the accepted gameplay condition above.
    gameplay rule just to demonstrate the scripting mechanism.
 
 Use the repository's evidence and slice workflows for implementation. Re-run
-relevant acceptance checks after ownership changes. Existing platform/runtime
-gates remain open; the help result is bounded to its recorded checks.
+relevant local acceptance checks after ownership changes. Other-platform execution
+is deferred; the help result is bounded to its recorded checks.
 
 L0 changed documentation and workflow guidance only. L1a retires the first UX
 API and versions its identity; it introduces no saved-state schema or converter.

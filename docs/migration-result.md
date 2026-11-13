@@ -2,8 +2,14 @@
 
 M14a inventory, 2026-11-06, originally audited at runtime commit `40f7a03`,
 updated by M10d6. The source-supported notification arrival cue is now implemented.
-Cross-platform execution and remaining runtime acceptance work are open. Keep
-PLAN/PROGRESS until those gates and the retirement slice are complete.
+Required local runtime acceptance remains open. Keep PLAN/PROGRESS until those
+checks and the retirement slice are complete.
+
+The [local-only development decision](../ARCHITECTURE.md#development-verification)
+supersedes older platform gates in this record. Native macOS checks are sufficient
+during development. Do not run Windows/Linux tests, provision test hosts or trigger
+hosted CI unless explicitly requested. Missing other-platform/architecture results
+do not block development, tutorial/migration acceptance or plan retirement.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
@@ -16,7 +22,8 @@ tutorial asset layouts and selected custom mail through fresh login. The
 [custom result](evidence/installed-custom-gameplay.md) retains 925 credits,
 Novice rank and authored mail through the unchanged C++ UI and storage path.
 The [current ledger](tutorial-acceptance.md) retains Cocoa/input/IME, listening,
-the original missing-row report and Windows/MSVC/hosted acceptance. L4/M14 stay open.
+and the original missing-row report. Other-platform execution is deferred. L4/M14
+retain their required local checks.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
 remains separate development.
 
@@ -300,9 +307,9 @@ IME behavior, every translated pane's fit or a complete non-English release.
 | Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. The tutorial plan independently adds C++ Mission detail/reply and selected file-mission rewards. General mission generation/acceptance/abandonment remains unsupported. |
 | Full game and authoring APIs | Tutorial/software task execution, full world/next-event simulation, mission evaluation and mail dispatch are outside the supported source baseline. The tutorial adds selected task/security/copy/mail mechanics and rewards; L3 adds recurring interest and restart/UI proof. Packs replace exposed game rules and text. General mission generation and provider-owned persistent state remain unsupported. Directory packs are implemented; pack ZIPs, online distribution and hot reload are deferred. |
 | Native visual/audio comparison | [M14b2](evidence/retail-login.md) runs native Linux 1.55 and installed retail login/help/Exit. Settled English RGB matches outside the two fields, whose green level differs by one under the existing packing adapter. Both datasets also run in English/en-xa on X11/software and Cocoa/Metal. [M14b3](evidence/retail-onboarding.md) covers installed default onboarding/Links/restore for both datasets on Linux only. Native full-flow, native macOS/Windows and physical/audible output remain open. |
-| Platform matrix | [Current checks](evidence/current-platforms.md) record 177/177 local Dev contracts on Linux/GCC and Intel macOS at 0101351, with focused caption checks at 0559bcc. Installed Linux journeys check both retail layouts and default/custom content. [Cocoa observation](evidence/cocoa-input-readiness.md) works, but generated pointer delivery prevents its walkthrough. Hosted jobs and Windows/MSVC remain unexecuted. Apple Silicon and minimum-version combinations are unverified; no Git remote is configured. |
-| Distribution and notices | [M14b6](evidence/installed-content-audit.md) verifies 224 macOS/202 Linux files, a fresh matching macOS install, notice/source bytes, fifteen example selections and loader dependencies. Only executables and ICU data are binary payloads; Git's eight synthetic fonts are not installed. Retail assets/saves are excluded. Publication/provenance decisions, Windows dependency/install checks and release packaging remain separate. No build is published. |
-| Retirement | L3 and L4a inventory are verified locally. Complete L4b/localization and the actual remaining platform/runtime gates. Update durable records and remove PLAN/PROGRESS with their instruction/skill dependencies in a separate final slice only after all required acceptance passes. |
+| Development platform | [Current checks](evidence/current-platforms.md) record 177/177 local Dev contracts on Intel macOS at 0101351 and focused caption checks at 0559bcc. Historical Linux journeys/results remain evidence. [Cocoa observation](evidence/cocoa-input-readiness.md) works, but generated pointer delivery prevents its walkthrough. Use native macOS checks only; Windows/Linux, hosted jobs and other architectures are deferred unless explicitly requested and are not acceptance blockers. |
+| Distribution and notices | [M14b6](evidence/installed-content-audit.md) verifies 224 macOS/202 Linux files, a fresh matching macOS install, notice/source bytes, fifteen example selections and loader dependencies. Only executables and ICU data are binary payloads; Git's eight synthetic fonts are not installed. Retail assets/saves are excluded. Further other-platform checks are deferred. Publication/provenance decisions and release packaging remain separate; no build is published. |
+| Retirement | L3 and L4a inventory are verified locally. Complete the required local L4b/runtime checks and durable handoff, then remove PLAN/PROGRESS with their instruction/skill dependencies in a final slice. Missing other-platform or hosted results do not block retirement. |
 
 ## M14a verification at v57
 

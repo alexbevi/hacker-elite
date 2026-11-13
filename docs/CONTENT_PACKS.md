@@ -9,6 +9,10 @@ animation, focus and UI sound. The [current runtime inventory](runtime-inventory
 lists active exports, host capabilities, state and examples. The
 [ownership decision](script-boundary.md) records their required boundary.
 
+Development verification follows the [local macOS policy](../ARCHITECTURE.md#development-verification).
+Windows/Linux and hosted execution are deferred unless explicitly requested;
+they are not required to complete a pack-contract or migration slice.
+
 Base 0.124.0/runtime v123 declares eighteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new

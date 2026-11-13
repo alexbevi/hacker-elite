@@ -1,5 +1,11 @@
 # Tutorial acceptance
 
+The [local-only development decision](../ARCHITECTURE.md#development-verification)
+supersedes earlier cross-platform gates. Native macOS validation is sufficient
+during development. Windows/Linux, other architectures and hosted CI are deferred
+unless explicitly requested and do not block tutorial/migration acceptance or
+plan retirement. Earlier host/CI requests are withdrawn.
+
 ## Checkpoint, 2026-11-13
 
 All three tutorial chapters and their required supported mechanics are
@@ -20,12 +26,12 @@ Exact checks and historical checkpoints remain in [progress](../PROGRESS.md).
 | Custom gameplay consequence | [Installed training-mail replacement](evidence/installed-custom-gameplay.md): the real file submission pays 25 credits and changes score/rank/mail. Finance, Status and MailReader retain results across a fresh launch. | This Linux/windows-linux case is separate from the completed [recurring L3 proof](evidence/recurring-interest.md). Physical custom walkthrough/listening remains open. |
 | Native transient tasks and durable world | Whole encoded session/RNG restore; tasks/target/security teardown, fresh Tutorial, retained files/codes/mission/mail/score/log facts; no implicit saves. | L3c now compares complete records across recurring session/process restarts and existing bank/mail UI; native runtime remains unverified. |
 | Wrong actions, identity, failure and cancellation | Progression, replay, task/connection, mail candidate/publication and storage contracts cover rejected observations, stale targets, provider errors without fallback and ownership cleanup. | These scoped checks do not establish every native failure path. |
-| Localization and text ownership | [Installed en-xa onboarding/chapter one](evidence/installed-localized-journey.md), [Desktop/custom catalogs](evidence/installed-localized-desktop.md) and later chapters cover both layouts on Linux. UTF-8 drafts survive logoff, restart and catalog removal. English fallback and fixed-width limits are recorded. | Physical input/IME and other-platform walkthroughs remain open. Broad language/RTL coverage is not established. |
+| Localization and text ownership | [Installed en-xa onboarding/chapter one](evidence/installed-localized-journey.md), [Desktop/custom catalogs](evidence/installed-localized-desktop.md) and later chapters cover both layouts on Linux. UTF-8 drafts survive logoff, restart and catalog removal. English fallback and fixed-width limits are recorded. | Local physical input/IME remains open. Broad language/RTL coverage is not established; other-platform walkthroughs are deferred. |
 | Visible running-program row | T13c1 checks the completed CPU lesson with Finance and Software closed; other cases retain Software open. Software renderer and both retail layouts on macOS/Metal show name/bar/hint. | The supplied missing-row failure remains unexplained. No production fix is claimed. |
 | Interactive focus, movement and cleanup | Installed Linux/X11 journeys use generated OS pointer/key events against the real window, including daemon dragging, navigation, logoff, fresh login and F12 shutdown. [Cocoa readiness](evidence/cocoa-input-readiness.md) observes the window and verifies F12 shutdown, including a focused-window recheck. | Cocoa generated pointer coordinates miss the requested target before control dispatch, including after activation; its walkthrough remains incomplete. These checks do not establish physical input/IME. |
 | Intro/music continuity and UI audio | Existing decoding/refill, queue and scoped UI-audio contracts. Tutorial acceptance uses dummy audio. | Actual listening and the reported intro stutter acceptance remain open. |
-| Supported platforms | [Current platform checks](evidence/current-platforms.md) record 177/177 local Dev contracts on Linux/GCC and Intel macOS/AppleClang at 0101351, with focused caption checks at 0559bcc. Installed Linux journeys run both retail layouts. Cocoa/Metal has scoped rendering checks. | Windows/MSVC build/install/runtime and hosted CI are unexecuted. Apple Silicon is unverified. A macos asset layout on Linux is not macOS execution. |
-| Original migration acceptance and retirement | [Migration record](migration-result.md), [ownership contract](script-boundary.md), [current install/notices audit](evidence/installed-content-audit.md) and [plan](../PLAN.md). | L4a inventory and M14b6's Linux/Intel macOS install audit are complete locally; remaining M14/physical/audio/platform gates prevent retirement. Keep both plans. |
+| Development platform | [Current platform checks](evidence/current-platforms.md) record 177/177 local Dev contracts on Intel macOS at 0101351 and focused caption checks at 0559bcc. Historical Linux results remain evidence. | Use native macOS checks only. Windows/Linux, hosted CI and other architectures are deferred unless explicitly requested; missing results do not block development or retirement. |
+| Original migration acceptance and retirement | [Migration record](migration-result.md), [ownership contract](script-boundary.md), [current install/notices audit](evidence/installed-content-audit.md) and [plan](../PLAN.md). | L4a inventory and M14b6 install checks are complete locally; required local runtime/physical/audio checks remain. Other-platform results are not retirement gates. |
 
 ## CPU-row comparison and interactive attempt
 
@@ -66,11 +72,7 @@ failure. No native mouse or IME defect is inferred from these generated events.
    The current row checks pass, but they do not explain the supplied failure.
 3. Listen to new-agent intro/music continuity and UI audio on a real device.
    Dummy audio and PCM/queue contracts do not resolve the reported stutter.
-4. Obtain actual Windows/MSVC build/install/runtime and hosted-job results.
-   There is no Git remote configured in this checkout; configuring or publishing
-   a remote is separate from the authorized local commits. Record Apple Silicon
-   separately rather than inferring it from Intel macOS.
-5. Reconcile those results with the original migration acceptance, current
+4. Reconcile the required local results with the migration acceptance, current
    notices/distribution inventory and [execution queue](WORK_QUEUE.md). Retire
    PLAN/PROGRESS only in a final slice after the required gates pass.
 
@@ -80,4 +82,5 @@ remain unverified limits; these checks do not expand the tutorial into a full
 game simulation. General missions, log tools, gateway exchange, retail-save
 import, arbitrary stateful Lua providers and online pack distribution remain
 outside this plan. Keep both plans active without repeating already completed
-Linux journeys as their next action.
+journeys as their next action. Do not run further Windows/Linux tests or pursue
+hosted/other-architecture results during development without an explicit request.
