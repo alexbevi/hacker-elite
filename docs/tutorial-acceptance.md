@@ -56,6 +56,12 @@ charges, notices and deadlines through shared-world/C++ preflight. L3c now prove
 multiple-boundary default/custom session/process restart equivalence and existing
 UI consequences locally. L4a now records the [current inventory](runtime-inventory.md).
 Continue L4b/M14b5 installed localization and remaining M14 acceptance.
+The [current installed journey](evidence/installed-localized-journey.md) completes
+en-xa onboarding and chapter one on Linux/X11 with both retail asset layouts,
+including fresh login and actual --run-tutorial replay. Its CPU/Finance window
+contains the task row. Generated input and dummy audio leave physical/listening
+and the original missing-row report open. Localizing Tutorial's CPU caption is
+the next bounded fix; wider Desktop/custom-catalog acceptance still follows.
 Native interactive first-paid-date timing remains unverified. Keep L4/M14 open,
 and retain T13c/T5b's missing-row,
 interactive/listening and platform gates until their own evidence passes.

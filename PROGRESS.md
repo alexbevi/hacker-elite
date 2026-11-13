@@ -15352,3 +15352,48 @@ current platform record, architecture and plan; do not patch production code.
 Next: continue the installed onboarding/Desktop/restore/default/custom journey.
 Both full plans remain open. The misleading tool-image appearance remains
 unexplained, so subsequent visual checks must also inspect the captured pixels.
+
+### L4b4a: installed localized chapter-one journey, 2026-11-13
+
+Complete locally for default onboarding/chapter one, save/restart and actual CLI
+replay on both retail asset layouts. The installed executable remains the verified
+0101351 runtime. [The evidence](docs/evidence/installed-localized-journey.md)
+records exact environment, launch shape, observed steps and limits.
+
+- Ran the installed Linux application from /tmp with en-xa, --localized, explicit
+  DejaVu Sans, X11/software, Xvfb and dummy audio. No source mount, direct lesson
+  calls, test clock or diagnostic binary is involved. Generated xdotool input
+  creates disposable agents with the windows-linux/defcon and macos/original
+  resource layouts. The latter is assets on Linux, not macOS OS execution.
+- Registration, London gateway selection, explanation, connection, boot and
+  Gateway Yes reach the default tutorial. Hardware/Memory/Status/Finance, CPU,
+  expanded map Close, mail and mission details/Close finish chapter one at its
+  actual menu. Both menu RGB crops match exactly. No application error is logged.
+- The reported CPU lesson with Finance open and Software closed shows Tutorial and
+  its allocation/priority controls in the real window. Both task-row captures
+  retain 78 bright name pixels and 922 allocation pixels. The original user's
+  missing-row failure remains unexplained; these successful runs do not fix it.
+- Two fresh second-process roster/password logins reach restored Gateway/Finance.
+  Read-only installed storage inspection matches twelve canonical fact groups
+  across each opening, including account, messages, missions, RNG and deadline.
+  Native transient tasks are absent. Actual third-process --run-tutorial launches
+  recreate the daemon and the same name/allocation pixels. All six processes
+  exit zero through F12 with empty stdout/stderr.
+- Expanded pseudo text and dynamic daemon height work through this journey.
+  English fallback remains 179 entries. A concrete remaining localization gap is
+  queued as L4b4b: Tutorial's CPU row uses its canonical name directly, unlike the
+  other implemented task captions. Keep that C++ display fix separate from Lua
+  identity/rules and from this runtime-only evidence checkpoint.
+
+Next: L4b4b's CPU caption, then wider current Desktop/custom-catalog acceptance.
+Full L4b/M14b5, chapters two/three's installed journeys, physical/input/listening,
+the original missing-row report and remaining platform gates stay open. No
+production/content/save contract changes are part of this checkpoint. Both plans
+remain active; no migration document is retired.
+
+Local documentation paths, complete staged diff and whitespace checks pass.
+The installed application hash is unchanged. Original source HEAD/status/153
+guarded inputs and sixteen retail archive hashes remain unchanged. Captures,
+profiles and diagnostic binaries remain outside Git; all six journey processes
+are closed. No rebuild or dummy regression suite is needed for this evidence-only
+checkpoint.

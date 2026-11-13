@@ -7,6 +7,9 @@ See the [migration acceptance record](docs/migration-result.md) for current
 behavior/source mappings and open runtime/platform gates. The
 [current runtime inventory](docs/runtime-inventory.md) lists the 18 active rules,
 their hosts, saved-state contracts and public examples.
+The [installed localized journey](docs/evidence/installed-localized-journey.md)
+checks onboarding, chapter one and fresh login/replay with both asset layouts on
+Linux/X11. Physical input, audible output and wider acceptance remain open.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.

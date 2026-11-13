@@ -9,6 +9,10 @@ The [current platform checks](docs/evidence/current-platforms.md) record complet
 local Linux/GCC and Intel macOS/AppleClang runs at 0101351. Installed UI acceptance
 remains open. Its suspected registration-text defect was disproved by the saved
 pixels; no renderer change is justified by that inspection.
+The [installed localized journey](docs/evidence/installed-localized-journey.md)
+checks default onboarding, chapter one and fresh-process login/replay with both
+retail asset layouts on Linux. Tutorial's CPU caption still needs a catalog
+mapping that preserves its canonical task identity.
 
 ## Current save compatibility
 
