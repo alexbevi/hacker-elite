@@ -15451,3 +15451,63 @@ matches the new build. Original source HEAD/status/153 guarded inputs and sixtee
 retail archive hashes remain unchanged. Retail captures, private catalog/profile
 fixtures and transfer diagnostics stay outside Git. Reviewed the complete staged
 diff, including the new provenance file, before the local commit.
+
+### L4b4c: installed localized Desktop, 2026-11-13
+
+Complete locally. The [installed Desktop evidence](docs/evidence/installed-localized-desktop.md)
+and [metadata](docs/evidence/installed-localized-desktop.json) extend the current
+0559bcc application journey to panes, bank/map navigation, mail/composer and
+catalog-only selection with both retail resource layouts. Both run on Linux/X11
+with software rendering, dummy audio, en-xa, localized layout and explicit
+DejaVuSans.ttf. macos describes the second asset layout, not host OS execution.
+No production, provider API, catalog, runtime or storage contract changes.
+
+- Actual generated pointer/key input opens Hardware/layout, Memory, Status,
+  Finance/account, Software inspection, expanded map/public pages, welcome mail,
+  Reply and contact/file pickers. Save/Cancel/Load retain the expected route.
+  No software launch, loan mutation or Send action is part of this check.
+- A private ten-message en-xa contribution changes Memory/Finance/mail/composer
+  labels and saved welcome text through normal selection. Three existing
+  translations require explicit replacement; seven fill English fallback.
+  Eighteen default providers and gameplay SHA-256
+  0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6
+  remain selected. Read-only custom-catalog inspections preserve file bytes and
+  mtimes, and match the preceding default inspection after excluding rendered
+  display strings only.
+- Installed session-storage-probe --load comparisons cover 26 top-level groups
+  per agent. Twenty-one match the initial baseline exactly. Only date,
+  generation, draft, messages and saved_route differ after the complete journey.
+  Account, gateway/files, hosts, ratings, links, missions, interest deadline and
+  RNG are retained. Final live route is localhost/disconnected; the saved route
+  contains the public server. Only the welcome mail is deleted.
+- The exact UTF-8/multiline draft, recipient, subject and File_Copier metadata
+  survive view replacement, logoff/login, process restart and removal of the
+  custom catalog. Bulk xdotool Unicode/newline input initially loses characters;
+  a preassigned accent key and explicit Return deliver the accepted text. The
+  temporary mapping on the owned Xvfb server is restored afterward. A separate
+  generated sequence toggles the open composer closed before editing; reopening
+  it and repeating the edits passes logoff plus a fresh process. Neither attempt
+  establishes an application defect or physical/IME acceptance.
+- All seven application processes exit zero through F12, with empty logs and
+  retired directories. No game process remains. The installed executable stays
+  f169bd732eed7cb3435f0c2dbebae255feaa4638653259447269834ace7c9b94;
+  no diagnostic executable or direct controller driver is used.
+- Raw enlarged captures show the ten selected translations in their fields.
+  Memory/Status, Finance title/total, welcome body and restored draft-body crops
+  match between layouts at the recorded RGB regions. English fallback remains
+  visible in Hardware/Status, software categories and composer Clear/Send.
+  Base fallback is 179 of 1,129 entries; this custom selection reduces it to 172.
+  These fields do not certify arbitrary expansion or font coverage.
+
+No rebuild or dummy suite is needed for this evidence-only slice. JSON, changed
+local documentation links/anchors, complete staged diff and whitespace checks
+pass. Original source HEAD/status/153 input hashes and sixteen retail archive
+sizes/hashes remain unchanged. The two original private agents still match their
+full inspected baselines, and repeated inspection is read-only. Private profiles,
+captures, catalogs and input helpers remain outside Git.
+
+Next: L4b4d's installed chapter-two hack/mission journey, then chapter three.
+L4b/M14b5 and T13c/T5b remain open for the remaining installed, physical/IME,
+listening/intro continuity, original missing-row and platform gates. No native
+runtime/raster, Windows/MSVC, hosted CI or Apple Silicon result is inferred.
+Both plans remain active; no migration document is retired.

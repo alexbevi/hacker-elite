@@ -14,6 +14,10 @@ checks default onboarding, chapter one and fresh-process login/replay with both
 retail asset layouts on Linux. Tutorial's CPU caption now resolves through a
 catalog independently of its canonical task identity, like the other implemented
 task captions. See the [mapping](docs/evidence/hud-cpu.md#tutorial-task-caption-localization-2026-11-13).
+The [installed Desktop check](docs/evidence/installed-localized-desktop.md)
+extends that Linux acceptance to navigation, panes and mail, with a catalog-only
+pack and draft restoration after its removal. It records English fallback and
+generated-input limits; physical input, listening and platform gates remain open.
 
 ## Current save compatibility
 

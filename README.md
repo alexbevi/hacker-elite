@@ -9,7 +9,9 @@ behavior/source mappings and open runtime/platform gates. The
 their hosts, saved-state contracts and public examples.
 The [installed localized journey](docs/evidence/installed-localized-journey.md)
 checks onboarding, chapter one and fresh login/replay with both asset layouts on
-Linux/X11. Physical input, audible output and wider acceptance remain open.
+Linux/X11. The [installed Desktop check](docs/evidence/installed-localized-desktop.md)
+adds custom catalogs, navigation, mail and draft save/reload. Physical input,
+audible output and wider acceptance remain open.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
