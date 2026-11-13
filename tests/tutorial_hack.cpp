@@ -5,9 +5,11 @@
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <iostream>
 #include <map>
+#include <optional>
 
 namespace {
 using namespace HackerElite;
@@ -319,9 +321,46 @@ void futureTour(Tour &t, bool checkHelpCategory) {
             "Chapter-three narration changed game consequences beyond the advancing world clock");
 }
 
+void rewardViews(Tour &t, std::string_view checkpoint) {
+    require(t.session.state()->account.logs.size() == 3 &&
+                t.session.state()->account.logs.back().description.key == "org.example.mail:payment" &&
+                t.session.state()->mail->pending.empty(),
+            "Custom payment log or consumed submission did not survive");
+    const auto capture = [&](std::string_view view) {
+        if (const auto directory = std::getenv("HE_TUTORIAL_REWARD_CAPTURE")) {
+            t.desktop.draw();
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(&t.renderer, nullptr), SDL_DestroySurface);
+            check(bool(pixels));
+            const auto path = fs::path(directory) / (std::string(checkpoint) + "-" + std::string(view) + ".bmp");
+            check(SDL_SaveBMP(pixels.get(), utf8(path).c_str()));
+        }
+    };
+    t.click("hud_finance");
+    t.wait(1);
+    require(t.button("finance_balance")->caption == "Balance : 925 credits" &&
+                t.button("finance_account 0")->caption.ends_with("925c"),
+            "Finance did not present the custom mission payment");
+    capture("finance");
+    t.click("hud_status");
+    t.wait(50);
+    require(t.button("status_uplinkrating")->caption == "GRADE 14 UPLINK AGENT\nRating: Novice",
+            "Status did not present the custom mission rank");
+    capture("status");
+    t.click("hud_message 1");
+    t.wait(50);
+    require(t.button("email_subject")->caption == "Subject : Training submission accepted" &&
+                t.button("email_body box")->caption.find("Thank you, Agent. Your training payment is ready.") !=
+                    std::string::npos,
+            "MailReader did not present the selected response catalog");
+    capture("mail");
+    t.click("email_close");
+}
+
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &examples, std::string_view variant, const fs::path &retail, std::string_view scenario) {
     const bool custom = scenario == "custom";
+    const bool reward = scenario == "custom-reward";
     const auto home = root / (std::string(scenario) + "-profiles");
     fs::create_directory(home);
     std::vector<std::string> args{
@@ -329,27 +368,35 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         utf8(data),   utf8(base), "--profiles",         utf8(home),
         "--fallback", utf8(font), "--locale",           scenario == "pseudo" ? "en-xa" : "en"};
     if (custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.software-market")});
+    if (reward) args.insert(args.end(), {"--pack", utf8(examples / "org.example.mail")});
     std::vector<char *> argv;
     for (auto &arg : args)
         argv.push_back(arg.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    std::optional<ContentSet> baseline;
+    if (reward) baseline.emplace(ContentSet::load({base}, &shared->data));
+    const auto &creation = baseline ? *baseline : *shared->content;
     OnboardingProfile profile{{"Agent", "hack-private-key"},
                               {3, true},
                               OnboardingProfile::Stage::GatewaySelected,
-                              captureOnboardingIdentity(*shared->content)};
+                              captureOnboardingIdentity(creation)};
     require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
             "Cannot create tutorial profile");
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
-    auto initial = createSession(*shared->content, profile,
+    auto initial = createSession(creation, profile,
                                  retail.empty() ? Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}
                                                 : loadSessionMask(*shared->resources, true),
                                  SessionRandom(12345));
     initial.bootComplete = true;
     initial.speed = 1;
-    shared->sessions->save(initial, *shared->content);
+    shared->sessions->save(initial, creation);
     GameSession session;
     auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
     session.publish(opening, *shared->content);
+    if (reward)
+        require(session.state()->findHost("128.185.0.4")->targetable == false &&
+                    session.state()->mail->uplinkScore == 1,
+                "Selecting a new mail provider replaced saved native world facts");
     const auto original = files(home);
     std::cout << "Checking " << scenario << std::endl;
     {
@@ -555,10 +602,15 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
                 "Send did not defer the actual owned attachment and mission result");
         t.expect("hack.mission.complete");
         t.until([&] { return session.state()->missions.empty(); }, "Deferred actual mission did not complete");
-        require(session.state()->mail->pending.empty() && session.state()->account.balance == (custom ? 2100 : 900) &&
-                    session.state()->account.logs.size() == 3 && session.state()->uplinkRating == 2 &&
-                    session.state()->messages.size() == 3 && session.state()->mail->uplinkScore == 2,
-                "Actual native test reward, zero-value log or promotion differs");
+        require(session.state()->mail->pending.empty() &&
+                    session.state()->account.balance == (custom   ? 2100
+                                                         : reward ? 925
+                                                                  : 900) &&
+                    session.state()->account.logs.size() == 3 && session.state()->uplinkRating == (reward ? 3 : 2) &&
+                    session.state()->messages.size() == (reward ? 2 : 3) &&
+                    session.state()->mail->uplinkScore == (reward ? 6 : 2),
+                "Selected mission payment, log, rank or narrative differs");
+        if (reward) rewardViews(t, "live");
         t.next("hack.mission.payment");
         t.next("hack.mission.rating");
         t.next("hack.mission.future");
@@ -584,13 +636,28 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     const auto tutorial = session.tasks()->first("Tutorial");
     require(session.tutorial(tutorial)->lesson->id.ends_with("desktop.welcome") && files(home) == saved,
             "Replay did not start fresh chapter one with saved consequences");
+    if (reward) {
+        Tour t{renderer, *shared, session, replay, 0, tutorial};
+        t.click("okbutton 0 0 127.0.0.1");
+        t.drop();
+        t.wait(10);
+        rewardViews(t, "restored");
+        require(files(home) == saved, "Restored consequence views rewrote stored state");
+    }
 }
 } // namespace
 
 int main(int argc, char **argv) {
     try {
+        std::string_view selected;
+        if (argc >= 3 && std::string_view(argv[argc - 2]) == "--scenario") {
+            selected = argv[argc - 1];
+            argc -= 2;
+        }
+        constexpr std::array<std::string_view, 4> scenarios{"default", "custom", "pseudo", "custom-reward"};
+        require(selected.empty() || std::ranges::find(scenarios, selected) != scenarios.end(), "Unknown scenario");
         require(argc == 6 || argc == 8, "Expected root, ICU, base, font, examples "
-                                        "and optional variant/resources");
+                                        "and optional variant/resources and --scenario name");
         check(SDL_Init(SDL_INIT_VIDEO));
         struct Quit {
             ~Quit() { SDL_Quit(); }
@@ -602,9 +669,11 @@ int main(int argc, char **argv) {
             SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
         check(bool(renderer));
         check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-        for (const auto scenario : {"default", "custom", "pseudo"})
+        for (const auto scenario : scenarios) {
+            if (!selected.empty() && selected != scenario) continue;
             run(*renderer, argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos",
                 argc == 8 ? fs::path(argv[7]) : fs::path{}, scenario);
+        }
         std::cout << "Three-chapter UI sequence, direct failure, bounced crack, "
                      "copy, Send, menu return and fresh restore passed\n";
         return 0;

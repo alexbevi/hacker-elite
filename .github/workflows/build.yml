@@ -414,7 +414,7 @@ jobs:
           subprocess.run([sys.executable, str(replay_checks), str(replay_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=150)
           hack_contract = contract_dir / ("tutorial-hack-contract.exe" if os.name == "nt" else "tutorial-hack-contract")
           hack_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_hack.py"
-          subprocess.run([sys.executable, str(hack_checks), str(hack_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=450)
+          subprocess.run([sys.executable, str(hack_checks), str(hack_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=650)
           arithmetic_contract = contract_dir / ("extended-float-contract.exe" if os.name == "nt" else "extended-float-contract")
           arithmetic_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "extended_float.py"
           subprocess.run([sys.executable, str(arithmetic_checks), str(arithmetic_contract)], check=True, timeout=60)

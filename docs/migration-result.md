@@ -878,3 +878,11 @@ save/restore keeps the hack result and starts fresh Tutorial. Both installed
 retail layouts pass on macOS/Metal. Seventeen providers retain body 8. T13's
 combined three-chapter sequence/custom game-consequence proof and physical/
 platform acceptance, T5b/L3/L4/M14 and both full plans remain open.
+
+T13b's [custom mission acceptance](evidence/tutorial-custom-gameplay.md) selects
+the public training-mail pack on an existing default world. Real hack/copy/Send
+earns its 25-credit payment, Novice rank and owned response; the unchanged
+Finance/Status/MailReader show the results before and after restart. Known saved
+initialization facts remain. No engine API, rule, catalog or body change. This
+one-shot result closes neither recurring L3 nor T13c/T5b/L4/M14; both plans stay
+open until their actual acceptance gates pass.

@@ -167,8 +167,8 @@ Help locally. T12a3a recovers the gateway catalogue and its missing resource
 metadata. T12a3b supplies selected data/rules and T12a3c adds the authenticated
 C++ page. T12a and T12b are complete locally. Chapter three now uses the real
 authenticated pages and selected Lua progression. T13a now joins all three
-chapters on one live task. T13b custom game consequences and the retained
-physical/platform gates follow.
+chapters on one live task. T13b verifies custom mission rewards through existing
+views and restart. T13c and the retained recurring/physical/platform gates follow.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14667,3 +14667,50 @@ runtime/raster parity is claimed. The missing CPU-row report remains unresolved.
 T13b's distinct cracking/copy/mission consequence and L3's recurring-state proof
 remain separate from this selected-price case. T13a is complete locally. Next is
 **T13b: custom cracking/copy/mission consequences**. Both full plans stay open.
+
+## T13b custom mission consequences, 2026-11-12
+
+The tutorial-hack driver adds a separate custom-reward scenario selecting the
+public org.example.mail replacement. A disposable default world is saved first,
+then opened with the replacement. Known score and non-targetable test-machine
+facts remain; live mail binds the current provider. The real hack, copy to
+Memory, Mission Reply/attachment/Send and deferred dispatch now earn 25 credits,
+score 6, rank Novice and the pack's training response. Default native, pseudo
+and custom-market cases remain separate comparisons.
+
+Finance shows 925 credits after the two native purchases and custom payment.
+Status shows Novice; MailReader resolves the training response. The same views
+are checked after save/restart, with complete encoded world/RNG equality,
+transient task teardown, fresh Tutorial, consumed queue, custom payment log and
+unchanged saved bytes/mtimes. No production UI or rule edits were needed.
+The existing custom tutorial's Finance objective/text is checked independently.
+[Evidence](docs/evidence/tutorial-custom-gameplay.md) maps that boundary and
+links the native default. The example guide now documents live Send and retained
+saved facts, replacing its stale pending-implementation claim.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 Dev and ASAN tutorial-hack targets build; current Dev install
+  passes. Full tutorial-hack-contract passes all four scenarios in 160.73 s
+  using dummy video/software rendering/audio. Focused custom-reward passes
+  ASAN/UBSAN with ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Four existing contracts pass in 54.02 s: tutorial-progression, tutorial-replay,
+  world-mail and session-mail. They retain separate custom-objective selection,
+  default/custom candidate/publication, failure and restore checks.
+- The focused installed custom-reward scenario passes both macOS and Windows/
+  Linux retail resource layouts on macOS/Cocoa/Metal with dummy audio. Inspected
+  restored captures show Finance, Status and MailReader. Optional
+  HE_TUTORIAL_REWARD_CAPTURE writes live/restored BMPs outside Git.
+- Ruff 0.14.4, workflow YAML/embedded Python, local links and diff checks pass.
+  Unknown scenario selection rejects instead of reporting an empty success.
+  --scenario custom-reward allows focused runs. The four-case child deadline
+  is 600 s, with 650-s CTest/installed-CI limits to accommodate sanitizer work.
+
+Base 0.121.0/runtime v120, seventeen providers, body 8, gameplay identity,
+dependencies and public VM/API are unchanged. No hosted CI, other-OS execution,
+physical input, listening or native runtime/raster parity is claimed. The
+original checkout and retail inputs remain unchanged. T13b is complete locally.
+Next is **T13c: remaining acceptance audit**. The missing-row report, T5b,
+recurring L3, L4/M14 and both full plans remain open. This one-shot mission result
+is not the required recurring-gameplay/save/restart proof.

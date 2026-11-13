@@ -76,8 +76,9 @@ the goal remains active.
    chapter-three observations and Lua progression, checked through the actual
    default/pseudo/custom-market hack-to-tour flow. T13a joins all three chapters
    on one live Tutorial task and checks retained views and saved consequences.
-   Next is T13b custom cracking/copy/mission consequences, then T13c remaining
-   acceptance.
+   T13b now verifies a public custom mission reward through real Send, unchanged
+   views and restart. Next is T13c remaining acceptance, retaining the separate
+   L3 recurring-state requirement.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -140,8 +141,9 @@ T12a3b2 adds selected catalogue/quote/text rules. T12a3c supplies its authentica
 C++ view with checked default/custom/localized, scrolling and rollback behavior.
 T12a/T12b are complete locally. All three chapters now have local automated
 acceptance, including the actual hack followed by the empty board/Help/gateway
-tour. T13a adds the combined sequence; T13b/T13c retain custom game-consequence
-and physical/platform proof. L3 recurring gameplay remains independently required.
+tour. T13a adds the combined sequence; T13b verifies custom mission rewards
+through the existing views and restart. T13c retains the remaining physical/
+platform proof. L3 recurring gameplay remains independently required.
 Narration still cannot
 award a mission.
 The computer-only API still rejects pending mail; it cannot consume

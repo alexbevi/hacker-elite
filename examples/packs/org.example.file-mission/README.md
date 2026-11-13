@@ -14,9 +14,10 @@ python3 tests/file_mission.py build/dev/file-mission-contract \
   --example out/dev/share/hacker-elite/examples/packs/org.example.file-mission
 ```
 
-The C++ evaluator uses the same public API for both providers. Live mail sending,
-rewards and mission completion remain
-unimplemented; loading this pack does not yet change an in-game submission.
+The C++ evaluator uses the same public API for both providers. Live Send delegates
+file acceptance to the selected evaluator, then world.mail supplies the result
+effects. The command above isolates candidate acceptance; it does not exercise
+the composer, deferred dispatch or existing views.
 
 See [the API](../../../docs/CONTENT_PACKS.md#file-mission-acceptance) and
 [native evidence](../../../docs/evidence/mission-mail.md). Lua locals are not

@@ -80,14 +80,15 @@ Memory and click a valid destination slot to store the current source metadata.
 Local sources and authorized remote destinations use the same rule. Copied files
 survive save/reload; the running tool does not. Mission Reply's File picker can
 attach the owned copied Data, including after saving/reloading the draft.
-Mail submission and remote access logs remain pending. [The evidence](docs/evidence/file-copier.md)
+Mail submission now uses the checked Send path below; remote access logs remain
+pending. [The evidence](docs/evidence/file-copier.md)
 records source lifetime, placement, numeric behavior and localization.
 The selected `missions.file-copy` rule now evaluates recipient/body claims and
 attached metadata without publishing effects. Its default follows native title
 and encryption checks; [the custom example](examples/packs/org.example.file-mission/README.md)
-requires version-2 uncompressed data. This is a candidate contract, not live Send
-or a completed mission. Run `ctest --test-dir build/dev -R '^file-mission-contract$'
---output-on-failure`. See [the API](docs/CONTENT_PACKS.md#file-mission-acceptance).
+requires version-2 uncompressed data. The query publishes no effects; live Send
+delegates its acceptance to this selected rule. Run
+`ctest --test-dir build/dev -R '^file-mission-contract$' --output-on-failure`. See [the API](docs/CONTENT_PACKS.md#file-mission-acceptance).
 Selected `world.mail` now supplies routing and payment/rating/log/mail candidates
 around that file result. Its messages keep employer/rank references for localized
 display. [The training example](examples/packs/org.example.mail/README.md) changes
@@ -246,8 +247,12 @@ the three-relay hack, file placement and mission submission. Default English,
 pseudo-localization and the custom software-market prices use the same C++ UI.
 The test distinguishes download readiness, committed file possession, queued
 Send and deferred mission completion, visits the real Internal Services pages,
-then checks a fresh Tutorial after restore. It preserves the open Software menu
-across chapters and checks the rendered CPU row with Finance open.
+then checks a fresh Tutorial after restore. A fourth case selects the training
+mail pack: the same file earns 25 credits and rank Novice, shown in Finance,
+Status and MailReader before and after restart. See
+[custom gameplay acceptance](docs/evidence/tutorial-custom-gameplay.md).
+The walkthrough preserves the open Software menu across chapters and checks the
+rendered CPU row with Finance open.
 
 ```sh
 ctest --preset dev -R '^tutorial-hack-contract$' --output-on-failure
@@ -259,7 +264,9 @@ For installed content, use `tests/tutorial_hack.py` and
 assets and temporary profiles. See [the chapter-two evidence](docs/evidence/tutorial-chapter-two.md#t11d-whole-hack-acceptance)
 and [the combined sequence](docs/evidence/tutorial-sequence.md) for local results
 and physical/native/platform limits. Set `HE_TUTORIAL_SEQUENCE_CAPTURE` to an
-existing directory for optional English/pseudo CPU-lesson BMPs.
+existing directory for optional English/pseudo CPU-lesson BMPs. The driver
+accepts `--scenario custom-reward` for the focused mod case. Set
+`HE_TUTORIAL_REWARD_CAPTURE` to capture its live/restored consequence views.
 
 The [mission pane](docs/evidence/mission-details.md) reads the current mission's
 producer-scoped text and attached host names. Abandon requires a second click

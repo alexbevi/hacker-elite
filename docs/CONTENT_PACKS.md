@@ -181,14 +181,20 @@ formatter are authored additions; other text is mapped in
 [The training example](../examples/packs/org.example.mail/README.md) changes
 mailboxes, payments, scores and narrative through the same API. These changes
 are deliberately different from native defaults and require no C++ UI changes.
+T13b's [installed submission/restore check](evidence/tutorial-custom-gameplay.md)
+uses this public replacement on a saved default world. The actual copied file
+and Send produce 25 credits, score 6, rank Novice and the pack's response.
+Finance, Status and MailReader present the result before and after restart.
+Known saved initialization facts remain unchanged. This one-shot result does
+not satisfy L3's recurring-gameplay/provider-state acceptance.
 
-Body 7 now stores those values as described below. T10b3b must initialize missing
-facts and bind publication to live session/queue identities. T10b4 must capture
-all relevant claims at composition/submission,
-including manually written matching bodies, and retain older captured text after
-locale changes. Duplicate/stale dispatch and save retry are live-publication
-contracts, not proven by these candidate checks. Send remains unavailable. No
-recurring-rule/save/restart acceptance or full mission gameplay is claimed.
+T10b3/T10b4 now store the claims, owned queue Data, scores, scheduling cursor and
+deferred text; initialize only missing saved facts; and bind publication to live
+session/queue identities. Composer capture includes manually written matching
+bodies and retains earlier claims after locale changes. Send uses Desktop's
+checked notification/view preflight. session-mail and tutorial-hack cover live
+publication and restore separately from world-mail's candidate checks. This
+one-shot result does not establish recurring-rule/provider-state acceptance.
 
 ### Mail storage in body 7
 
@@ -667,12 +673,12 @@ matching without turning a rendered caption into a mission identity. A claim
 whose ID differs from the supplied mission is rejected before invocation. Live
 dispatch must also validate the current session and active mission lifetime.
 
-The claim value and evaluator are implemented; composer capture, legacy-draft
-conversion and serialized claims remain T10b3/T10b4. Current body-6 drafts do not
-store claims. No sending is enabled by this query, and `completed` does not award
-anything. Selected routing/cadence, payment/score/log/narrative candidates,
-ordered consumption and validated publication remain required before T10b closes.
-This stateless query does not satisfy L3 recurring gameplay acceptance.
+T10b3/T10b4 now capture and persist claims with drafts and queued Data. The
+query itself sends no message and awards nothing: selected world.mail supplies
+routing/payment/score/log/narrative candidates, and C++ stages ordered
+publication with Desktop preflight. Candidate checks remain separate from the
+live Send/restore checks. This stateless query does not satisfy L3 recurring
+gameplay acceptance.
 
 The installed [replacement example](../examples/packs/org.example.file-mission/README.md)
 requires type-1, uncompressed version-2 data of at least six units and software

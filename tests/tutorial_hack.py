@@ -25,6 +25,10 @@ if __name__ == "__main__":
             sys.argv[index + 1],
             str(Path(sys.argv[index + 2]).resolve(strict=True)),
         ]
+    scenario = []
+    if "--scenario" in sys.argv:
+        index = sys.argv.index("--scenario")
+        scenario = ["--scenario", sys.argv[index + 1]]
     with tempfile.TemporaryDirectory(prefix="hacker élite tutorial hack ") as directory:
         root = Path(directory)
         if not retail:
@@ -57,12 +61,13 @@ if __name__ == "__main__":
                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
                 str(examples),
                 *retail,
+                *scenario,
             ],
             cwd=root,
             env=os.environ.copy(),
             capture_output=True,
             encoding="utf-8",
-            timeout=420,
+            timeout=600,
             check=False,
         )
         assert "hack-private-key" not in result.stdout + result.stderr
