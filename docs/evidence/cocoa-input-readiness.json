@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-13",
+  "runtime_source_revision": "0559bccd16f5cacc7dd00a385ac6cdc5c1fda1d9",
+  "application_sha256": "ccefa4f867745edbda7cb03be9a1ecb196dab7c7f2761c8826e6eab7e710edac",
+  "environment": {
+    "os": "Intel macOS 26.7.1",
+    "video": "cocoa",
+    "renderer": "metal",
+    "audio": "dummy",
+    "locale": "en-xa",
+    "localized": true,
+    "retail_layout": "macos",
+    "world_map": "original",
+    "fallbacks": [
+      "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+      "/System/Library/Fonts/Apple Symbols.ttf"
+    ]
+  },
+  "attachment": {
+    "exact_path": "out/dev/hacker-elite.app",
+    "succeeded": true,
+    "window_title": "Hacker Elite",
+    "screenshot_pixels": [
+      2048,
+      1600
+    ],
+    "sdl_window_pixels": [
+      1024,
+      768
+    ],
+    "accessibility": "window chrome only"
+  },
+  "unlogged_check": {
+    "new_user_transition_observed": false,
+    "name_text_observed": false,
+    "F12_exit": 0,
+    "application_log_bytes": 0,
+    "active_and_retired_empty": true
+  },
+  "diagnostic_check": {
+    "SDL_EVENT_LOGGING": "1",
+    "click_methods": [
+      "120-ms click",
+      "0-ms click",
+      "two-pixel drag"
+    ],
+    "pointer_event_pairs": [
+      {
+        "press": [
+          975.0,
+          448.0
+        ],
+        "release": [
+          644.467,
+          515.394
+        ]
+      },
+      {
+        "press": [
+          975.0,
+          448.0
+        ],
+        "release": [
+          277.57,
+          31.8253
+        ]
+      },
+      {
+        "press": [
+          975.0,
+          448.0
+        ],
+        "release": [
+          388.288,
+          312.773
+        ]
+      }
+    ],
+    "F12_key_event_observed": true,
+    "exit": 0,
+    "active_and_retired_empty": true,
+    "event_log_sha256": "71d2f4275b42eed2ce40f169a1846edb65b028a24d584c0889438a75a67e4cc7"
+  },
+  "interpretation": "SDL receives the press and release at different client positions before ButtonManager dispatch; exact automation, AppKit or SDL cause remains unproven.",
+  "walkthrough_complete": false,
+  "production_changes": false
+}

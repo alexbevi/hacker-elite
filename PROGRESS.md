@@ -15661,3 +15661,29 @@ outside Git. This custom case uses windows-linux assets on Linux, not another OS
 Next: L4b5a's installed Cocoa observation/input and default/custom walkthrough,
 then the remaining acceptance gates in docs/WORK_QUEUE.md. Both plans stay active;
 neither is retired and the active execution goal is not complete.
+
+### L4b5a1: Cocoa observation and input diagnosis, 2026-11-13
+
+The bounded investigation is complete; parent L4b5a's walkthrough is incomplete.
+[Evidence](docs/evidence/cocoa-input-readiness.md) and
+[metadata](docs/evidence/cocoa-input-readiness.json) record two fresh installed
+Intel macOS/Cocoa/Metal runs with macos assets, explicit fallback fonts,
+en-xa/localized mode, dummy audio and empty disposable directories.
+
+Exact-path computer-use attachment now succeeds, showing the login window,
+native chrome and hover feedback. New User clicks and Name-entry checks do not
+advance the flow or show entered text. A second run enables only SDL's existing
+per-process event log. Three methods deliver presses at 975,448 but releases at
+different client positions before ButtonManager sees them. The native release-
+position contract remains correct; no production change is justified by these
+events. Exact automation/AppKit/SDL causality remains unproven. Both runs receive
+F12 and exit zero, with empty active/retired directories and no remaining game.
+The ordinary log is empty; the intentional diagnostic log stays private.
+
+Application/base/runtime/body and all source/retail inputs are unchanged. The
+JSON/event-pair/hash, changed links and staged diff/whitespace checks pass. No
+rebuild or dummy suite is needed. L4b5a needs usable generated or physical input
+before its default/custom walkthrough can pass. Physical/IME, listening/intro,
+the supplied missing-row report and Windows/MSVC/hosted gates stay open. Both
+plans and the execution goal remain active; independent final-install auditing
+can proceed while the input limitation remains unresolved.

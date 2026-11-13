@@ -31,9 +31,12 @@ linked evidence; do not treat their old next-work statements as the current queu
 1. **L4b5a: installed Cocoa input and walkthrough.** Establish usable observation
    and input for the exact installed app, then check default/custom views, focus,
    daemon movement, cleanup and restoration with disposable profiles/preferences.
-   Earlier exact-path attachment timed out. Another launch alone does not pass.
-   Record generated versus physical input separately; do not infer either from
-   a software-buffer capture.
+   [L4b5a1](evidence/cocoa-input-readiness.md) now attaches and observes the exact
+   bundle, but SDL press/release coordinates differ during generated clicks.
+   F12 shutdown works; the walkthrough is incomplete. Resolve input delivery or
+   use physical input without changing native release-position dispatch.
+   Record generated versus physical input separately. A screenshot alone is
+   insufficient.
 2. **Physical/IME and T5b's missing row.** Check actual typing, composition,
    cancellation and focus. Revisit the CPU/Finance lesson in the user's launch
    path. Current final-frame checks show the row; the supplied failure remains

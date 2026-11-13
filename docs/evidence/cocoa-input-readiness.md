@@ -1,0 +1,61 @@
+# Cocoa input readiness
+
+## Observation and delivery, 2026-11-13
+
+L4b5a1 establishes that the installed macOS window can now be attached and
+observed. It also isolates a pointer-coordinate mismatch before game-control
+dispatch. The parent L4b5a walkthrough remains incomplete. No production code,
+SDL pin, UI behavior, Lua API or saved contract changes.
+[Metadata](cocoa-input-readiness.json) records the event pairs and log hash.
+
+The exact installed bundle is out/dev/hacker-elite.app, runtime code 0559bcc,
+base 0.124.0/runtime v123/body 9. Its executable SHA-256 is
+ccefa4f867745edbda7cb03be9a1ecb196dab7c7f2761c8826e6eab7e710edac.
+Both runs use Intel macOS 26.7.1, Cocoa/Metal/dummy audio, the macos retail layout,
+original map, en-xa/localized mode and the explicit Arial Unicode/Apple Symbols
+fallbacks from [font preparation](installed-localization.md). Each starts from
+/tmp with empty disposable active/retired/preferences directories. Personal
+profiles are not opened.
+
+Exact-path computer-use attachment succeeds and shows the Hacker Elite login
+window at 2048x1600 screenshot pixels. SDL reports a 1024x768 client surface.
+The accessibility tree exposes native window chrome, not canvas controls.
+Coordinate input produces a New User highlight and Create tooltip. Repeated
+clicks, explicit press durations and window Raise do not advance onboarding.
+Click/typeText and click/key checks do not show entered Name text. F12 reaches
+the game and exits zero with an empty application log. These observations
+supersede the earlier attachment timeout without proving a walkthrough.
+
+A second run adds SDL's existing SDL_EVENT_LOGGING=1 environment option, without
+rebuilding or adding engine diagnostics. It uses only the empty login case.
+SDL logs the following client-coordinate pairs for New User input:
+
+| Requested method | Press | Release |
+| --- | --- | --- |
+| 120-ms click | 975,448 | 644.467,515.394 |
+| 0-ms click | 975,448 | 277.570,31.8253 |
+| Two-pixel drag | 975,448 | 388.288,312.773 |
+
+These mismatches already exist in the queued SDL events. The
+[recovered pointer contract](login-pointer.md) and
+[ButtonManager](../../src/ui/button_manager.cpp) dispatch by release position,
+independently of the preceding press. A New User press therefore does not prove
+its release callback ran. Changing the engine to activate the pressed control
+would violate that contract and would not validate the intended input path.
+
+The pinned SDL 3.4.18 Cocoa source contains global button-state reconciliation
+and a macOS-26 global-position workaround for motion. Those are investigation
+leads, not proof of which layer caused this mismatch. The exact interaction
+between computer-use delivery, AppKit and SDL remains unresolved. No physical
+mouse failure, text-input/IME defect or HiDPI scaling defect is established.
+
+F12 also exits the diagnostic process zero. Both active/retired directories
+remain empty and no game remains running. Event logging is confined to that
+process; it is disabled by default and no persistent setting changes. Private
+launch records and the diagnostic log remain outside Git. The source checkout
+and original retail inputs are unchanged.
+
+Continue with a usable input path or physical input before claiming the Cocoa
+default/custom walkthrough, movement, cleanup or restoration. Listening/intro,
+IME, the original Tutorial-row report and Windows/MSVC/hosted results remain
+separate work. A successful screenshot and keyboard shutdown do not close them.

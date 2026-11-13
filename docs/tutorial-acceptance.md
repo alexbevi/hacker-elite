@@ -22,7 +22,7 @@ Exact checks and historical checkpoints remain in [progress](../PROGRESS.md).
 | Wrong actions, identity, failure and cancellation | Progression, replay, task/connection, mail candidate/publication and storage contracts cover rejected observations, stale targets, provider errors without fallback and ownership cleanup. | These scoped checks do not establish every native failure path. |
 | Localization and text ownership | [Installed en-xa onboarding/chapter one](evidence/installed-localized-journey.md), [Desktop/custom catalogs](evidence/installed-localized-desktop.md) and later chapters cover both layouts on Linux. UTF-8 drafts survive logoff, restart and catalog removal. English fallback and fixed-width limits are recorded. | Physical input/IME and other-platform walkthroughs remain open. Broad language/RTL coverage is not established. |
 | Visible running-program row | T13c1 checks the completed CPU lesson with Finance and Software closed; other cases retain Software open. Software renderer and both retail layouts on macOS/Metal show name/bar/hint. | The supplied missing-row failure remains unexplained. No production fix is claimed. |
-| Interactive focus, movement and cleanup | Installed Linux/X11 journeys use generated OS pointer/key events against the real window, including daemon dragging, navigation, logoff, fresh login and F12 shutdown. | These establish generated event-loop input, not physical input/IME. Cocoa attachment previously timed out; its full interactive walkthrough remains open. |
+| Interactive focus, movement and cleanup | Installed Linux/X11 journeys use generated OS pointer/key events against the real window, including daemon dragging, navigation, logoff, fresh login and F12 shutdown. [Cocoa readiness](evidence/cocoa-input-readiness.md) now observes the window and verifies F12 shutdown. | Cocoa generated clicks have mismatched SDL press/release positions; its walkthrough remains incomplete. These checks do not establish physical input/IME. |
 | Intro/music continuity and UI audio | Existing decoding/refill, queue and scoped UI-audio contracts. Tutorial acceptance uses dummy audio. | Actual listening and the reported intro stutter acceptance remain open. |
 | Supported platforms | [Current platform checks](evidence/current-platforms.md) record 177/177 local Dev contracts on Linux/GCC and Intel macOS/AppleClang at 0101351, with focused caption checks at 0559bcc. Installed Linux journeys run both retail layouts. Cocoa/Metal has scoped rendering checks. | Windows/MSVC build/install/runtime and hosted CI are unexecuted. Apple Silicon is unverified. A macos asset layout on Linux is not macOS execution. |
 | Original migration acceptance and retirement | [Migration record](migration-result.md), [ownership contract](script-boundary.md) and [plan](../PLAN.md). | L4a's [current inventory](runtime-inventory.md) is complete; remaining M14/physical/audio/platform gates prevent retirement. Keep both plans. |
@@ -47,12 +47,17 @@ was returned and no game input was sent. The disposable process was stopped via
 SIGTERM and exited zero. This is an attachment limitation, not a reproduced game
 failure or a completed interactive walkthrough.
 
+L4b5a1's [fresh Cocoa attempt](evidence/cocoa-input-readiness.md) now attaches and
+observes the exact installed window. It exposes a different limitation: SDL
+queues each generated press/release at different client positions. F12 exits
+both attempts cleanly. No engine fix or completed walkthrough is claimed.
+
 ## Remaining acceptance
 
 1. Continue locally with an installed Cocoa walkthrough using disposable state.
    Establish usable window input/observation first, then check default/custom
-   views, focus, daemon movement, cleanup and saved restoration. Preserve the
-   earlier attachment failure; another launch alone is not a walkthrough.
+   views, focus, daemon movement, cleanup and saved restoration. Attachment now
+   works, but the observed pointer delivery mismatch must be resolved first.
 2. Record physical input and IME composition/cancellation separately from
    generated events. Revisit the CPU/Finance lesson in the user's launch path.
    The current row checks pass, but they do not explain the supplied failure.
