@@ -126,12 +126,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
 
     const auto contacts = [&](GameSession &session, const CatalogLoginData &shared, std::vector<std::string> values) {
         auto &model = *session.state();
-        require(!model.missions.empty(), "Contact fixture needs the initial source-model mission");
+        require(!model.missions.empty() && model.missionBoard, "Contact fixture needs the initial mission and board");
         const auto original = model.missions.front();
         model.missions.clear();
         for (std::size_t i = 0; i < values.size(); ++i) {
             auto mission = original;
-            mission.id = 1000 + std::uint32_t(i);
+            mission.id = static_cast<std::uint32_t>(model.missionBoard->nextMissionId++);
             mission.contact = values[i];
             mission.details.arguments["contact"] = values[i];
             model.missions.push_back(std::move(mission));

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/access_codes.h"
 #include "content/content_set.h"
+#include "game/bank_loan_interest.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
 #include "profiles/onboarding_identity.h"
@@ -37,6 +38,8 @@ Json version4(Json value) {
     auto &state = value["state"];
     state.erase("mail");
     state.erase("world_next_update");
+    state.erase("mission_board");
+    state.erase("loan_interest_next");
     state["draft"].erase("claims");
     for (auto &host : state["hosts"]) {
         host.erase("recent_hacks");
@@ -66,12 +69,12 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
                                SessionRandom(12345));
     world.generation = 1;
     auto oldBody = body(encodeSessionRecord(world, content));
-    require(oldBody.at("version") == 7, "Current writer did not declare code-bank semantics");
     oldBody = version4(std::move(oldBody));
     const auto oldBytes = record(oldBody), originalBytes = oldBytes;
     const auto restored = decodeSessionRecord(oldBytes, agent, content);
-    require(oldBytes == originalBytes && restored.codes == world.codes &&
-                body(encodeSessionRecord(restored, content)).at("version") == 7,
+    const auto prepared = prepareLoanInterestSchedule(content, restored);
+    const auto rewritten = decodeSessionRecord(encodeSessionRecord(prepared, content), agent, content);
+    require(oldBytes == originalBytes && restored.codes == world.codes && rewritten.codes == world.codes,
             "Version-4 conversion changed input or lost remembered codes");
 
     const auto pair = parseAccessCode("labels ignored 'agent', anything 'password'");
@@ -160,7 +163,7 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
     require(remember(userIdAccessCode("account0", "replacement")) && world.codes.size() == 256,
             "Full bank could not replace an existing account");
     world.validate(content);
-    std::cout << "Native code parsing/replacement, bounded publication and v4/v5 record compatibility passed\n";
+    std::cout << "Native code parsing/replacement, bounded publication and v4/current record compatibility passed\n";
 }
 } // namespace
 #ifdef _WIN32

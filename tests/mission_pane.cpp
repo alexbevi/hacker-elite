@@ -239,8 +239,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         auto &model = *session.state();
         auto other = model.missions.front();
-        ++other.id;
+        require(bool(model.missionBoard), "Mission fixture needs the initialized board");
+        other.id = static_cast<std::uint32_t>(model.missionBoard->nextMissionId++);
         model.missions.push_back(other);
+        model.validate(*shared->content);
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
         desktop.update(1101);

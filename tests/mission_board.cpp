@@ -164,7 +164,11 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
         rejects([&] { decodeSessionRecord(record(invalid), profile, custom); });
     }
     auto legacy = body(encodeSessionRecord(claimed, content));
-    require(legacy["version"] == 8 && legacy["state"]["mission_board"].is_null(), "Missing body-8 bank became empty");
+    require(legacy["state"]["mission_board"].is_null(), "Absent mission bank became empty");
+    legacy["version"] = 8;
+    legacy["state"].erase("loan_interest_next");
+    require(!decodeSessionRecord(record(legacy), profile, broken).missionBoard,
+            "Body-8 inspection initialized an absent bank");
     legacy["version"] = 7;
     legacy["state"].erase("mission_board");
     const auto old = record(legacy);

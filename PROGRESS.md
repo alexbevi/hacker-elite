@@ -15264,3 +15264,32 @@ The supported interpreter/toolchain versions and production build are unchanged.
 Staged-diff and whitespace review pass. Next: verify/commit those fixture repairs,
 then run the complete current Linux suite/install and M14b5 journey. L4/M14 and
 T13c/T5b remain open; the original source checkout is unchanged.
+
+### L4b2b: current record and mission fixtures, 2026-11-13
+
+Complete locally for four regressions exposed by current Linux acceptance.
+Only test fixtures change; production validation, Lua APIs, catalogs, body 9 and
+runtime v123 remain unchanged.
+
+- Access-code fixtures now remove later board/deadline fields when constructing
+  body-4 records. They explicitly prepare the missing deadline before a current
+  rewrite and compare remembered codes across both decodes, retaining the
+  immutable-input and duplicate-account checks. Multi-code round-trip behavior
+  proves the contract without pinning an unrelated current writer version.
+- Mission-board fixtures explicitly construct body 8 without the later interest
+  field and verify that inspection preserves an absent bank without initialization,
+  before the existing body-7/selected-opening checks.
+- Address-book and mission-pane fixtures reserve added mission IDs through the
+  initialized board cursor. The pane fixture validates its input before polling.
+  The earlier timing assertion failed with an invalid world; its timing/paused/
+  stale-entry assertions now pass without changing the C++ polling rule.
+- Dev builds and focused CTest pass 4/4 on Linux/GCC in 20.66 s and 4/4 on Intel
+  macOS/AppleClang in 26.93 s, with two jobs and dummy SDL rendering/audio. These
+  are access-code, mission-board, mail-address-book and mission-pane contracts.
+  Clang-format 21.1.8 checks only touched lines with the repository's 120-column
+  style. Staged diff/whitespace checks pass. Original source HEAD/status/153
+  guarded inputs and sixteen retail archive hashes remain unchanged.
+
+Next: full current Linux CTest/install, then M14b5's installed localized journey.
+No full-suite, Windows/hosted CI, physical/input/audio or migration-retirement
+claim is made. Keep both plans and the existing acceptance gates.
