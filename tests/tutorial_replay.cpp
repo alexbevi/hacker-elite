@@ -804,6 +804,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 desktop.buttons().get("tutorial_title 1")->caption.starts_with("⟦") &&
                 desktop.buttons().get("tutorial_text 1")->bounds.h > 50,
             "Pseudo-locale daemon did not expand its narrative panel");
+    const auto canonical = session.tasks()->first("Tutorial");
+    require(canonical && session.tasks()->record(canonical)->title == "Tutorial" &&
+                desktop.buttons().get("svb_priority 0")->caption == "⟦Tutorial⟧",
+            "Pseudo-locale CPU caption changed or bypassed the canonical Tutorial task");
 
     check(SDL_SetWindowSize(window.get(), 1600, 900));
     SDL_PumpEvents();

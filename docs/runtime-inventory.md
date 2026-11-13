@@ -7,6 +7,8 @@ The base is 0.124.0, with runtime contract `org.hackerelite.lua-5.5.1.v123`,
 18 Lua modules, 18 declared behaviors and 38 exports. Every behavior has a null
 state schema. The resolved base gameplay SHA-256 is
 `0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6`.
+The catalog totals below include L4b4b's Tutorial CPU caption on 2026-11-13;
+that presentation change leaves this runtime contract and gameplay digest fixed.
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
 features and budgets. The [behavior registry](migration-result.md#selected-behavior-registry)
@@ -125,8 +127,8 @@ only. It no longer replaces a help flow. No example declares durable provider
 state. These examples do not implement mission generation, pack ZIP loading,
 online distribution or hot reload.
 
-The English catalog has 1,128 messages: 1,044 plain and 84 ICU MessageFormat 1.
-en-xa has 949: 895 plain and 54 formatted. Its 179 missing IDs use English
+The English catalog has 1,129 messages: 1,045 plain and 84 ICU MessageFormat 1.
+en-xa has 950: 896 plain and 54 formatted. Its 179 missing IDs use English
 fallback: 36 boot, 134 desktop and nine gateway entries. This inventory is not
 a visual-fit or translated-language acceptance result. C++ owns UI lookup;
 game-authored SessionText retains producer authority and named arguments. Raw

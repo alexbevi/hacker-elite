@@ -15397,3 +15397,57 @@ guarded inputs and sixteen retail archive hashes remain unchanged. Captures,
 profiles and diagnostic binaries remain outside Git; all six journey processes
 are closed. No rebuild or dummy regression suite is needed for this evidence-only
 checkpoint.
+
+### L4b4b: localized Tutorial CPU caption, 2026-11-13
+
+Complete locally. HudCpu maps canonical Tutorial to the plain single-line
+org.hackerelite.base:tutorial.ui.task.title catalog entry, through the same path
+as the other implemented tasks. English retains Tutorial; en-xa uses authored
+brackets. C++ owns this display mapping. Task identity, handles, Lua inputs,
+allocation/lifetime, body 9, base 0.124.0 and runtime v123 remain unchanged.
+
+[Fresh Ghidra evidence](docs/evidence/hud-cpu.md#tutorial-task-caption-localization-2026-11-13)
+proves RunSoftware's original-name registration, wrapper storage and CPU caption
+copy. Exact project/program, analyzed state, imported/on-disk hash and saved
+revision match the reference. Doctor retains its known path/basename mismatch;
+exact-path MCP reads succeed. No Ghidra mutation or native executable runs.
+The focused provenance record separates native English from authored localization.
+
+- The new custom-caption regression first fails with "Tutorial CPU caption
+  bypassed the selected catalog" in 3.64 s. After the mapping change, it checks
+  shaped UTF-8 rendering at zero allocation width, same-handle Show routing,
+  unchanged gameplay identity and retained-row/callback integrity after a rejected
+  multiline caption. Real pseudo-locale replay checks the translated row and
+  canonical Tutorial together; existing default English and task lifetime checks
+  remain in that contract.
+- Five focused contracts pass on Intel macOS/AppleClang: CPU/replay in 29.31 s,
+  then catalog-selection/format/base-catalog in 22.87 s. Linux/GCC passes the same
+  five in 22.35 s. The initial Linux overlay carries macOS AppleDouble metadata
+  beside the JSON files, so two Python fixtures fail before entering C++. Remove
+  those owned transfer artifacts, refresh staged content, verify none remain and
+  use the clean rerun as acceptance. No production parsing workaround is added.
+- Native build/install updates out/dev. The Linux SDK verifies all seven changed
+  input files, builds the application/contracts and installs separately. All 202
+  runtime installation files match by SHA-256. Actual Linux/X11 default en-xa and
+  catalog-only Guide launches reopen a disposable saved agent and run Tutorial
+  through --run-tutorial. Both exit zero with empty logs. Their raw task masks
+  differ from the retained pre-transfer baseline and each other. Twelve saved
+  canonical fact groups survive both cases. No diagnostic binary is used.
+- Source/native-installed and Linux default/custom selections retain eighteen
+  providers and gameplay SHA-256
+  0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6.
+  English now has 1,129 entries, 1,045 plain/84 formatted; en-xa has 950,
+  896 plain/54 formatted. English fallback remains 179 IDs. Existing native
+  unclipped task text remains a fit limit for long translations.
+
+Next: L4b4c's wider current Desktop/custom-catalog acceptance. Both plans remain
+active. No full-suite rerun, physical input/listening, Windows/MSVC, hosted CI,
+Apple Silicon or native raster parity is claimed for this slice. The original
+missing-row report remains unresolved; this change addresses localization only.
+
+Changed-range clang-format 21.1.8, Ruff, catalog/provenance JSON, eight new/changed
+local links/anchors and whitespace checks pass. The native installed application
+matches the new build. Original source HEAD/status/153 guarded inputs and sixteen
+retail archive hashes remain unchanged. Retail captures, private catalog/profile
+fixtures and transfer diagnostics stay outside Git. Reviewed the complete staged
+diff, including the new provenance file, before the local commit.

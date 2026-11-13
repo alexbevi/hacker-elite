@@ -177,6 +177,46 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         view.draw(pseudo);
         check(SDL_RenderPresent(renderer.get()));
     }
+    const TaskRecord tutorial{{1, 1}, "Tutorial", 1.f, {}};
+    for (const auto variant : {"localized", "multiline"}) {
+        const auto content = ContentSet::load({base, root / ("cpu-task-" + std::string(variant))}, &shared->data);
+        require(content.canonical() == shared->content->canonical() && content.sha256() == shared->content->sha256(),
+                "Task caption contribution changed gameplay identity");
+        HudCpu cpu(shared->data, content.catalogs(), "en", shared->assets->fonts, buttons);
+        if (std::string_view(variant) == "multiline") {
+            const std::array previous{TaskRecord{{1, 2}, "Other", 1.f, {}}};
+            cpu.synchronize(previous, 0);
+            const auto retained = buttons.get("svb_priority 0");
+            const auto count = buttons.drawing().size();
+            const std::array next{previous.front(), tutorial};
+            rejects([&] { cpu.synchronize(next, 100); });
+            require(buttons.get("svb_priority 0") == retained && !buttons.get("svb_priority_mask 1") &&
+                        buttons.drawing().size() == count,
+                    "Invalid task caption changed the retained row or leaked controls");
+            buttons.activate("svb_priority 0");
+            const auto request = cpu.takeTaskRequest();
+            require(request && request->task == previous.front().handle &&
+                        request->action == HudCpu::TaskRequest::Action::Show,
+                    "Invalid task caption damaged retained task routing");
+            continue;
+        }
+        cpu.synchronize(std::span(&tutorial, 1), 0);
+        require(buttons.get("svb_priority 0")->caption == "école",
+                "Tutorial CPU caption bypassed the selected catalog");
+        buttons.activate("svb_priority 0");
+        const auto request = cpu.takeTaskRequest();
+        require(request && request->task == tutorial.handle && request->action == HudCpu::TaskRequest::Action::Show,
+                "Translated task caption changed task routing");
+        clear();
+        view.draw(cpu);
+        auto image = capture();
+        unsigned ink = 0;
+        for (int y = 23; y < area.h; ++y)
+            for (int x = 5; x < 105; ++x)
+                if (same(pixel(image, x, y), {255, 255, 255}))
+                    ++ink;
+        require(ink, "Translated Tutorial caption was not rendered at zero allocation width");
+    }
     require(buttons.drawing().size() == 1 && buttons.contains(unrelated), "CPU destruction left controls behind");
     require(snapshot(root / "active") == files, "CPU presentation changed profiles/session storage");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())

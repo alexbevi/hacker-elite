@@ -89,13 +89,15 @@ disproves the earlier disappearing-text diagnosis. Do not change the renderer
 on that evidence.
 
 This journey does not measure every catalog entry or certify every field's fit.
-The current en-xa catalog still falls back for 179 of 1,128 English entries.
+At this checkpoint en-xa falls back for 179 of 1,128 English entries.
 The CPU row also exposes a concrete ownership gap: Tutorial uses its canonical
 task name directly, unlike the catalog-backed File Copier, Password Breaker and
 Trace Tracker captions. Queue a C++ display/catalog fix while preserving task
 identity, Lua observations, save state and default English spelling.
+L4b4b subsequently closes that caption gap through the existing catalog path;
+see [the implementation](hud-cpu.md#tutorial-task-caption-localization-2026-11-13).
 
-L4b/M14b5 remains open for that fix, wider current Desktop/custom-catalog checks
+L4b/M14b5 remains open for wider current Desktop/custom-catalog checks
 and their localization limits. Chapters two/three retain their automated proofs;
 this installed journey completes only chapter one. T13c/T5b physical input,
 listening/intro stutter and the unexplained original missing-row report remain

@@ -140,3 +140,40 @@ A fresh exact-path desktop attachment timed out, and bundle-ID selection was
 ambiguous across four build/install copies. The app remained running, but no
 interactive game state was observed. See [the acceptance audit](../tutorial-acceptance.md).
 The original missing-row report and physical/listening gate remain open.
+
+## Tutorial task caption localization, 2026-11-13
+
+L4b4b starts from 4705ea5. Fresh read-only manager/MCP checks identify the same
+Uplink project, exact program, analyzed state and on-disk/imported SHA-256 listed
+above. The saved revision is still 1792877132011:770c9b27:3, unsaved false.
+Doctor retains its known basename/path mismatch; exact-path reads succeed.
+
+TaskManager::RunSoftware 0x080dbd50 compares the canonical name Tutorial, constructs
+Tutorial, sets its version and passes the original name into SvbRegisterTask.
+SvbRegisterTask 0x0817bd00 stores that name in the wrapper before publishing CPU
+controls. SvbCreateColumn 0x0817c3e0 copies the wrapper name into the row caption.
+These reads establish the default spelling and identity/display coupling, not
+a native localization API. No native execution or Ghidra mutation is performed.
+
+HudCpu now maps the canonical Tutorial name to the plain single-line catalog ID
+org.hackerelite.base:tutorial.ui.task.title, using the same path as the other
+implemented tasks. English retains Tutorial; en-xa uses authored bracketed text.
+Catalog contributors can replace the display caption without changing the task
+record, handle, Lua observations, priority actions or saved state. C++ owns this
+mapping; no Lua behavior, host or schema is added. Native unclipped row drawing
+is retained, so long translations can overlap adjacent controls.
+
+The [provenance](../../packs/org.hackerelite.base/provenance/tutorial-task-caption.json)
+separates native wording from the localization extension. Base 0.124.0/runtime
+v123, gameplay digest, eighteen providers, numeric patches and body 9 stay fixed.
+Focused default/custom, invalid-caption rollback and real pseudo-locale replay
+checks are recorded in [progress](../../PROGRESS.md). The earlier missing-row
+report and full platform/input/listening acceptance remain open.
+
+The installed Linux/X11 application also reopens a previous body-9 agent with
+the new en-xa caption and a private catalog-only Guide replacement. Both actual
+--run-tutorial launches create the view/row and exit zero with empty logs. Raw
+window crops distinguish the old name mask, new pseudo caption and custom caption;
+read-only probes retain twelve canonical saved-fact groups. Base/default/custom
+gameplay digests still match. This checks the presentation extension, not a
+custom gameplay rule or the user's original missing-row failure.

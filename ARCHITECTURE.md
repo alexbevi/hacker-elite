@@ -11,8 +11,9 @@ remains open. Its suspected registration-text defect was disproved by the saved
 pixels; no renderer change is justified by that inspection.
 The [installed localized journey](docs/evidence/installed-localized-journey.md)
 checks default onboarding, chapter one and fresh-process login/replay with both
-retail asset layouts on Linux. Tutorial's CPU caption still needs a catalog
-mapping that preserves its canonical task identity.
+retail asset layouts on Linux. Tutorial's CPU caption now resolves through a
+catalog independently of its canonical task identity, like the other implemented
+task captions. See the [mapping](docs/evidence/hud-cpu.md#tutorial-task-caption-localization-2026-11-13).
 
 ## Current save compatibility
 

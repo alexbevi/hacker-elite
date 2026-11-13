@@ -6,6 +6,9 @@ Source `01013515e4d4234ffb6b14c86becbe8b4cd7d5a5` passes the complete Dev
 build and CTest suite on local Linux/GCC and Intel macOS/AppleClang. These are
 local results, not hosted CI. The base remains 0.124.0, runtime contract v123,
 18 stateless providers and record body 9.
+L4b4b subsequently adds a catalog-backed Tutorial caption and verifies focused
+checks on both platforms; see [the caption evidence](hud-cpu.md#tutorial-task-caption-localization-2026-11-13).
+The complete-suite results below remain scoped to 0101351.
 
 | Environment | Complete CTest | Scope |
 | --- | --- | --- |

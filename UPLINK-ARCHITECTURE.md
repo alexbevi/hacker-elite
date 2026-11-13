@@ -2785,6 +2785,13 @@ write. Base 0.26.0/runtime v26 and gameplay identity remain unchanged. See
 [catalog contract](docs/CONTENT_PACKS.md#implemented-m11a2c-cpu-labels). Other claims
 in this section continue to describe the ScummVM source engine.
 
+Standalone L4b4b maps Tutorial's CPU caption to
+org.hackerelite.base:tutorial.ui.task.title without changing its canonical task
+name or task rules. Fresh RunSoftware, SvbRegisterTask and SvbCreateColumn reads
+prove the native launch-name/wrapper/caption chain. The localized display is an
+explicit C++/catalog extension; default English retains the native spelling.
+See [the caption mapping](docs/evidence/hud-cpu.md#tutorial-task-caption-localization-2026-11-13).
+
 Pause sets speed 0 and opens Message / Uplink is paused / Click Close to continue.
 Both Close and the title remove the dialog and resume speed 1. The modal backdrop
 blocks other mouse targets. Return does not dismiss it. UI caption/movement

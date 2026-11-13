@@ -60,8 +60,8 @@ The [current installed journey](evidence/installed-localized-journey.md) complet
 en-xa onboarding and chapter one on Linux/X11 with both retail asset layouts,
 including fresh login and actual --run-tutorial replay. Its CPU/Finance window
 contains the task row. Generated input and dummy audio leave physical/listening
-and the original missing-row report open. Localizing Tutorial's CPU caption is
-the next bounded fix; wider Desktop/custom-catalog acceptance still follows.
+and the original missing-row report open. L4b4b localizes Tutorial's CPU caption
+through catalogs; wider Desktop/custom-catalog acceptance still follows.
 Native interactive first-paid-date timing remains unverified. Keep L4/M14 open,
 and retain T13c/T5b's missing-row,
 interactive/listening and platform gates until their own evidence passes.

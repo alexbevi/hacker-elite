@@ -1948,6 +1948,13 @@ it. The tutorial uses the live session's gameplay selection. No UI owns this VM.
 registry owns contexts. T3b1 connects the C++ daemon through `--run-tutorial`.
 T3a3b emits `recreate` when Desktop attaches a missing view to a live task.
 Clicking the CPU row of a visible daemon leaves its rule state alone.
+The C++ CPU view looks up the plain single-line catalog ID
+`org.hackerelite.base:tutorial.ui.task.title` for its displayed caption. A catalog
+contribution can translate it independently of the canonical `Tutorial` name
+used for launch, lookup and Lua observations. English keeps the native spelling.
+This adds no rule API, provider state or gameplay identity change. Row drawing
+retains native unclipped text; long translations can overlap adjacent controls.
+See [caption evidence](evidence/hud-cpu.md#tutorial-task-caption-localization-2026-11-13).
 Gateway Setup Yes shares the direct Script43 launch with `--run-tutorial`.
 No opens Links directly. Software menu launch requires a live installed
 canonical title/version. Its C++ callback uses GameSession::runInstalledSoftware,

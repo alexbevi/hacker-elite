@@ -1742,6 +1742,11 @@
       "text": "⟦Wéélcóóméé tóó théé ÚÚplíínk Túútóórííáál.\nThíís próógráám shóóúúld héélp yóóúú tóó géét stáártééd.\nClííck nééxt tóó cóóntíínúúéé.⟧",
       "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
     },
+    "tutorial.ui.task.title": {
+      "format": "plain",
+      "text": "⟦Tutorial⟧",
+      "context": "CPU row caption. Canonical task identity is independent; see docs/evidence/hud-cpu.md."
+    },
     "tutorial.ui.title": {
       "format": "plain",
       "text": "⟦Tutorial Daemon⟧",

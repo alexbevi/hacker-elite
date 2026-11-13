@@ -556,6 +556,8 @@ T3b1 now connects Desktop observations and the monotonic SDL clock and supplies
 the C++ daemon through `--run-tutorial`. Running programs appear beneath CPU
 usage in the top bar. The arrows adjust each program's CPU share. Click a task
 bar to reopen its window if the task is still running and its window is absent.
+Tutorial's CPU caption uses `org.hackerelite.base:tutorial.ui.task.title`; catalog
+contributors can translate it while the canonical task name remains `Tutorial`.
 Gateway Setup **Yes** also starts the tutorial. Software **Other** launches the
 installed Tutorial, including a chosen copy from its version submenu.
 Build outputs are in `build/dev`;
