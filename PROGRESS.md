@@ -15293,3 +15293,41 @@ runtime v123 remain unchanged.
 Next: full current Linux CTest/install, then M14b5's installed localized journey.
 No full-suite, Windows/hosted CI, physical/input/audio or migration-retirement
 claim is made. Keep both plans and the existing acceptance gates.
+
+### L4b2c: current automated platform evidence, 2026-11-13
+
+Complete for the full automated checks and Linux installation at 0101351.
+[The evidence](docs/evidence/current-platforms.md) records environments, inputs,
+commands, recovery and the installed journey's newly reproduced failure.
+
+- Full Dev build and 177/177 CTest pass on local Ubuntu 24.04.5/GCC 12.4 in
+  984.35 s and Intel macOS/AppleClang in 1333.65 s, with two jobs. These use
+  synthetic fixtures and configured dummy backends; they are not hosted CI.
+- A host space shortage invalidates the first macOS run and stops Docker.
+  Remove generated test executables and temporary archives, recover the owned
+  containers, verify all 1,175 source files again, rebuild and repeat both full
+  suites. The reported results are complete post-recovery runs. The Dev test
+  executables are restored by the build; other generated test binaries remain
+  rebuildable. Application installs, retail data and profiles are preserved.
+- A fresh Linux install streams to the separate runtime container. All 201 files
+  match by SHA-256. Installed dummy-backend startup succeeds outside the checkout;
+  the pack probe retains 18 providers, runtime v123 and the current gameplay digest.
+- The real installed en-xa application reaches registration through X11/software,
+  Xvfb and generated input, using default rules and explicit DejaVu Sans. Static
+  registration text disappears at idle/password focus while input values and blue
+  buttons remain. Name focus restores it during cursor animation. Separate
+  diagnostic builds narrow this to drawing, but do not establish a fix or a
+  connection to the missing Tutorial row. No draft profile is submitted.
+- A fresh focused tutorial-replay-contract passes in 33.62 s on Intel macOS.
+  Read-only Ghidra SvbCreateColumn/UpdateInterface/column_draw again confirms the
+  Tutorial row's native geometry and unconditional caption drawing. The screenshot's
+  missing row is still not reproduced by that check.
+- Local documentation paths and whitespace checks pass. Original source
+  HEAD/status/153 guarded files and sixteen retail archive hashes remain unchanged.
+  No retail captures or disposable profiles enter the repository.
+
+This checkpoint records completed automated verification, not acceptance of the
+installed UI. Next: diagnose and fix idle registration text, then continue the
+full localized onboarding/Desktop/restore/default/custom journey. L4/M14 and
+T13c/T5b remain open for installed, physical/input/listening/missing-row and
+remaining platform gates. No runtime, pack API, save or catalog changes.

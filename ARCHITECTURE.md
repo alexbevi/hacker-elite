@@ -5,6 +5,9 @@ implemented source contracts, selected providers and remaining gates. Milestone
 sections below retain decisions and limits from the revisions when they landed.
 The [current runtime inventory](docs/runtime-inventory.md) lists active game-rule
 exports/hosts, canonical versus transient state, examples and outstanding gates.
+The [current platform checks](docs/evidence/current-platforms.md) record complete
+local Linux/GCC and Intel macOS/AppleClang runs at 0101351. Installed UI acceptance
+remains open, including a reproduced idle registration-text defect.
 
 ## Current save compatibility
 
