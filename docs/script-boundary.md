@@ -5,8 +5,8 @@
 The user decision adopted after M14b4 makes Lua responsible for game rules and
 C++ responsible for UI/UX flow and functional mechanisms. This supersedes the
 earlier decision to expose UI flows as replaceable Lua behaviors. It is an
-architectural correction, not a claim that the current implementation already
-meets it.
+architectural correction. The [current runtime inventory](runtime-inventory.md)
+records the implemented ownership and the remaining acceptance gates.
 
 Lua owns initialization, game-world data, simulation conditions, gameplay timing
 and outcomes. C++ owns the frame loop, deterministic dispatch, validated state
@@ -21,7 +21,12 @@ does not make their button dispatch, draft capture or route-list manipulation a
 Lua rule. Semantic permissions and game consequences belong in rules; index,
 range, reference, lifetime and supported-operation checks remain in C++.
 
-## Current inventory at 411a0b7
+## Ownership history
+
+The paragraphs below record successive landed slices. References to pending work,
+provider counts and versions apply at those checkpoints. Use the
+[current inventory](runtime-inventory.md) for active exports, hosts, state and
+examples. The L0 table is the original classification, not the current registry.
 
 L1a through L1d19 retire help, Exit, navigation, profile UI, startup, public-server
 pages, registration, gateway selection, explanation, connection, initial loading,
@@ -215,13 +220,17 @@ slices. These classifications do not change the v58 public API yet.
 
 ## Host API disposition
 
+This table records the L0 disposition at v58. L1/L2 have implemented its
+removals/splits; the [current host inventory](runtime-inventory.md#host-capabilities)
+replaces its API list, including the initializer's former software host.
+
 Every host binding in a C++ row retires from the Lua surface with that row,
 including bindings unused by the default module. Do not copy those APIs into a
 new UI scripting language, JSON flow interpreter or general compatibility layer.
 Shared loading/page bindings retire only after their last consumer moves.
 Existing [host signatures](CONTENT_PACKS.md) describe v58 during this transition.
 
-| Current API responsibility | Destination |
+| L0 API responsibility | Destination |
 | --- | --- |
 | `session.start-date`: `random`, `date`; `world.gateway-locations`: host-free coordinate result | Keep selected game-rule/data evaluation. C++ owns RNG/calendar representation and coordinate bounds. |
 | `session.initialize`: `random`, `land_count`, `land_coordinate`, `gateway_coordinate`, `occupied`, `has_host`, `stats`, `hardware`, `cpu`, `software`, `add_host`, `account`, `code`, `link`, `world_date`, `message`, `message_link`, `mission`, `mission_link` | Keep candidate-state initialization and delivery behind validated game hosts. Narrative IDs remain owned by the producing rule. Existing phase/range/identity checks stay in C++. `world_date` is offered even though the default module does not call it. |
@@ -242,9 +251,9 @@ or catalog semantics need their own recovered rules rather than reuse of a view.
 
 ## Compatibility and migration constraints
 
-- Current base 0.58.0/runtime v58 remains unchanged by this decision. Existing
-  UX replacement examples document current behavior and are scheduled for
-  retirement. No new UX Lua behavior or presentation host should be introduced.
+- L0 changed no runtime and retained base 0.58.0/runtime v58 at that checkpoint.
+  L1/L2 subsequently retire the UX replacement examples/APIs. No new UX Lua
+  behavior or presentation host should be introduced.
 - Each removal updates the manifest, required features, runtime contract,
   provider resolution, examples, install rules, CLI/docs and affected tests in
   the same slice. Preserve one active implementation. Port useful timing,
@@ -279,8 +288,10 @@ or one-time initialization. Prove it with a real native-backed recurring rule:
 
 1. Recover its trigger, schedule, inputs, mutations, numeric/RNG semantics,
    ordering and failures in Ghidra. Select a bounded supported use case from the
-   evidence. Bank interest or gateway rent may be investigated; neither charge
-   contract is established by the current read-only panes or this audit.
+   evidence. L3 selects native-backed loan interest; its
+   [recovery](evidence/loan-interest.md) and
+   [restart/UI acceptance](evidence/recurring-interest.md) are complete locally.
+   Gateway rent remains outside that proof.
 2. Implement its required C++ dispatch, validated operations and persisted
    scheduling/rule state. Use session time/RNG and stable order. Define pending
    work, cursor/deadline, schema/version and load-validation semantics; a restored
@@ -300,10 +311,15 @@ or one-time initialization. Prove it with a real native-backed recurring rule:
 
 Full mission/task simulation remains separate development. This bounded gameplay
 acceptance is now required in addition to the original source migration and
-platform gates. It must not be inferred from the existing 43 replacement APIs
-or a successful C++ UI migration.
+platform gates. It must not be inferred from the historical 43 replacement APIs
+or a successful C++ UI migration. L3 now supplies that bounded proof; it does
+not close the remaining L4 or platform gates.
 
 ## Next slice
+
+L4a's [current inventory](runtime-inventory.md) is complete locally. Continue
+L4b/M14b5 installed localization acceptance. The sequence below records earlier
+implementation checkpoints; later entries supersede their pending-work claims.
 
 L2a/L2b, T2b progression and T3a1/T3a2 numeric/CPU policy are complete locally.
 T3a3a registry/session dispatch, T3b1 replay, CPU controls and view recreation are

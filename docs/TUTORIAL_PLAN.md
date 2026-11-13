@@ -78,7 +78,8 @@ restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
 in the supplied screenshot remains unknown. Chapter-one hint rendering retains
 its semantics under v3; these readbacks do not close physical/listening acceptance.
-L4 inventory and remaining M14 acceptance stay queued.
+L4a's [current inventory](runtime-inventory.md) is complete locally. L4b/M14b5
+installed localization and the other remaining acceptance gates stay open.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -315,7 +316,8 @@ locally. T12b's observations and Lua progression also pass local policy and real
 hack-to-tour acceptance. T13a adds the combined sequence and T13b verifies a real
 custom mission result through existing views and restart. T13c1 records the
 remaining acceptance gates and closed/open Software comparison. Next independent
-work is L4 inventory and remaining M14 acceptance; L3 recurring interest now has
+work is L4b/M14b5 installed localization acceptance after the L4a inventory;
+L3 recurring interest now has
 local session/process restart/UI proof. T13c remains open. An empty mission
 list must remain empty; do not invent work or add gateway purchasing
 just to satisfy narration. C++ owns page navigation, input, reveal and presentation;

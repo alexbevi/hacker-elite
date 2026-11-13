@@ -101,7 +101,8 @@ legacy schedules through Lua without inspection writes. L3b3a supplies canonical
 computer-name data independently of translated labels. L3b3b now publishes loan,
 notice and deadline together after C++ preflight. L3c now compares recurring
 default/custom worlds across session and process restarts and existing bank/mail UI.
-L4 inventory and the remaining acceptance gates are next.
+L4a inventory is complete locally. L4b/M14b5 localization and the remaining
+acceptance gates are next.
 Native startup offer generation remains separate,
 and the full tutorial/migration acceptance gates stay open.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
@@ -111,7 +112,8 @@ resource layouts on macOS/Metal using installed content. The reported missing
 Tutorial row is not reproduced; its cause and physical-window acceptance remain
 open. See [the investigation](docs/evidence/hud-cpu.md#missing-tutorial-row-investigation-2026-11-11).
 Chapter-one lesson hints retain their v2 semantics under the v3 sender binding.
-L3 recurring gameplay remains required; its native recovery is complete locally.
+L3 recurring default/custom gameplay and restart/UI acceptance are complete locally.
+L4's remaining acceptance is still required.
 The tutorial reuses required ownership/state work instead of adding a second
 dispatcher or tutorial-only game model. It does not complete M14 or replace the
 queued gameplay/tutorial work. The user has now activated tutorial execution and
@@ -124,7 +126,7 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 
 | Slice | Result and acceptance |
 | --- | --- |
-| L0, complete | Classify all 43 current behaviors/hosts, define C++ destinations, identify mixed-rule splits and state the recurring-gameplay acceptance. No runtime/API change. |
+| L0, complete | Classify the original 43 behaviors/hosts, define C++ destinations, identify mixed-rule splits and state the recurring-gameplay acceptance. No runtime/API change. |
 | L1a, complete locally | LoginHelp/CatalogLogin/CaptionReveal own help in C++; native cadence, catalog selection, cancellation and preparation failures are checked. The behavior/host and example Lua are retired under base 0.59.0/runtime v59; prior sessions reject unchanged. |
 | L1b1, complete locally | C++ LoginExit owns immediate icon/label close and weak callback lifetime. Retire its UX host, reminder example and script-error path under base 0.60.0/runtime v60. Keep session save-before-exit unchanged. |
 | L1b2, complete locally | C++ LoginActions owns Name-only Proceed, New User and explicit unavailable Options; retire three navigation providers/hosts under base 0.61.0/runtime v61. Loading/onboarding/game initialization keep their owners. |
@@ -172,6 +174,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L3b3b, complete locally | Retain selected interest and the account view's same terms instance in the world owner. After computer/recipient updates, admit strict due events with at most two passes. Publish loan, raw/localizable notice and deadline together through existing C++ preflight. Default/custom, due/order/compounding, stale/error/cancellation/capacity and UI rollback checks cover live charges. No Lua API, runtime or wire change. |
 | L3c, complete locally | Default/capped Lua run through the same public API. Full records match across four due dates with matched saves and fresh session/VM restores before/after each charge; separate processes match uninterrupted events five/six. Catalog-only changes preserve state/digest. Existing Desktop bank/account/mail shows retained and live changes through another restore. Current state/compatibility/error/rollback checks pass. See [recurring acceptance](docs/evidence/recurring-interest.md). |
 | L4 | Re-audit remaining Lua/hosts/identity, examples and string ownership; re-run affected contracts and installed default/custom/localization/platform acceptance on the corrected revision. Retire migration documents only after these and the existing gates pass. |
+| L4a, complete locally | [Current runtime inventory](docs/runtime-inventory.md) records all 18 providers/38 exports, registered hosts, state lifetimes, examples and catalog/fallback counts at 8fb1244. Reconcile current mappings with historical L0/M14 claims; verify installed selection and copied-input provenance. Documentation only. |
+| L4b, next | Run current installed localized onboarding/Desktop and default/custom catalog checks for M14b5, including expansion/fallback and saved facts. Fix exposed defects in bounded slices. Physical input/listening/missing-row and platform gates remain separate and required. |
 
 L2 slices must precede removal of their mixed pane consumers and can interleave
 with L1. Each implementation slice removes its obsolete UX API and updates
@@ -186,14 +190,17 @@ L1d7 through L1d11 complete gateway layout, Hardware, Memory, Status and the Sof
 launcher; L1d12 completes the mail reader and L1d13 completes the composer.
 L1d15 completes the bank menu and L1d16 completes Desktop navigation. L1d17
 completes autosave; L1d18 completes menu music and L1d19 completes click feedback.
-L2a bank terms/account and L2b Links policy/view are complete locally. All ten
-current providers are game rules/data. T2b headless chapter-1 progression is
+L2a bank terms/account and L2b Links policy/view are complete locally. All eighteen
+current providers are game rules/data; see the [runtime inventory](docs/runtime-inventory.md).
+T2b headless chapter-1 progression is
 complete locally. T3a1 numeric support and T3a2 Lua CPU policy are also complete;
 T3a3a shared tasks/session dispatch and T3a3b CPU rows and task views are
 complete locally. T3b2 Gateway Yes and Software menu launch are complete locally.
 T4 mission details supply the Mission observation and Close hint. T5a automated
 acceptance is complete; T5b physical/listening acceptance remains open. T6 entry
-and T7a file-bank state are complete locally. L3 remains queued.
+and T7a file-bank state are complete locally. L3 recurring interest and its
+session/process restart/UI acceptance are complete locally. L4a's current
+inventory is complete; L4b/M14b5 localized installed acceptance is next.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

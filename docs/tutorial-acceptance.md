@@ -22,7 +22,7 @@ T13c1. Exact commands and results are in [progress](../PROGRESS.md).
 | Interactive focus, movement and cleanup | SDL-event contracts check these mechanisms; the installed app starts in disposable state. | OS-input walkthrough remains unverified because desktop attachment failed; synthetic input is not that gate. |
 | Intro/music continuity and UI audio | Existing decoding/refill, queue and scoped UI-audio contracts. Tutorial acceptance uses dummy audio. | Actual listening and the reported intro stutter acceptance remain open. |
 | Supported platforms | Current tutorial/default/custom checks run on Intel macOS. Both retail layouts are checked there. | Earlier Linux/GCC results predate these tutorial changes. Current Linux/GCC, Windows/MSVC, Apple Silicon and hosted CI results must be recorded separately. YAML is not an execution result. |
-| Original migration acceptance and retirement | [Migration record](migration-result.md), [ownership contract](script-boundary.md) and [plan](../PLAN.md). | L4's current inventory and remaining M14/physical/audio/platform gates prevent retirement. Keep both plans. |
+| Original migration acceptance and retirement | [Migration record](migration-result.md), [ownership contract](script-boundary.md) and [plan](../PLAN.md). | L4a's [current inventory](runtime-inventory.md) is complete; remaining M14/physical/audio/platform gates prevent retirement. Keep both plans. |
 
 ## CPU-row comparison and interactive attempt
 
@@ -54,7 +54,8 @@ only missing new/legacy schedules through Lua, without guessed back-charges or
 inspection writes. L3b3a supplies canonical names and L3b3b now publishes live
 charges, notices and deadlines through shared-world/C++ preflight. L3c now proves
 multiple-boundary default/custom session/process restart equivalence and existing
-UI consequences locally. Continue L4 inventory and remaining M14 acceptance.
-Native interactive first-paid-date timing remains unverified. Keep L4/M14 queued,
+UI consequences locally. L4a now records the [current inventory](runtime-inventory.md).
+Continue L4b/M14b5 installed localization and remaining M14 acceptance.
+Native interactive first-paid-date timing remains unverified. Keep L4/M14 open,
 and retain T13c/T5b's missing-row,
 interactive/listening and platform gates until their own evidence passes.

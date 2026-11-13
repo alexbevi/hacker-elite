@@ -5,16 +5,19 @@
 Lua packs own game rules/data, gameplay timing and semantic outcomes. C++ owns
 UI/UX flow and functional mechanisms. Display text stays in catalogs. Rules can
 select game-authored narrative content; C++ owns its presentation, navigation,
-animation, focus and UI sound. [The ownership inventory](script-boundary.md)
-classifies every current behavior and its host surface, including
-bank terms and the protected-link decision.
+animation, focus and UI sound. The [current runtime inventory](runtime-inventory.md)
+lists active exports, host capabilities, state and examples. The
+[ownership decision](script-boundary.md) records their required boundary.
 
 Base 0.124.0/runtime v123 declares eighteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1/L2 sections identify retired APIs. This decision
-was documentation-only in L0; L1a below implements the first API removal.
+was documentation-only in L0; L1a below records the first API removal.
+Historical headings such as Password Breaker preparation, Draft attachments and
+Mission mail recovery describe their landed checkpoints. Their pending-work
+claims do not override the current inventory or later implemented contracts.
 Earlier mismatch errors describe the releases when those checks landed. See
 [Saves and compatibility](#saves-and-compatibility) for current restore policy.
 

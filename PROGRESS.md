@@ -15138,3 +15138,58 @@ T13c/T5b missing-row/physical/listening and platform gates. The result does not
 establish real-time restart/frame behavior, native executable/raster parity or
 full multi-account/world simulation. Keep both full plans until their own
 requirements pass; no retirement is claimed.
+
+### L4a: current runtime inventory, 2026-11-12
+
+Complete locally as a documentation audit of runtime 8fb1244. No production,
+script, catalog, build or save-format change.
+
+- Added [runtime-inventory.md](docs/runtime-inventory.md) for all 18 active
+  providers/38 exports, phase-scoped named hosts, common numeric operations,
+  restricted VM libraries, canonical/transient state, public examples and
+  source/native evidence. All current state schemas are null; arbitrary
+  provider-owned persistence remains unsupported. L3's canonical loan/deadline
+  proof is retained without claiming a generic saved Lua VM.
+- Reconciled architecture, ownership, pack and migration records. The registry
+  now lists active rules only; retired UI owners keep their chronological
+  evidence. Marked the L0 and M14a inventories as historical, corrected body-9
+  compatibility and stale task/file/Send/L3 statements, and linked the current
+  inventory from the README and both plans. Source-baseline exclusions remain
+  scoped to the original migration rather than hiding later tutorial mechanics.
+- Counted 1,128 English messages, 1,044 plain/84 formatted; en-xa has 949,
+  895 plain/54 formatted. Its 179 fallbacks are 36 boot, 134 desktop and nine
+  gateway IDs. These are explicit localization limits, not measured fit results.
+  The next slice is L4b/M14b5 installed localized onboarding/Desktop acceptance.
+
+Checks and limits:
+
+- Ran the existing installed pack probe from /tmp with --selection and explicit
+  installed ICU data against source and installed base directories. Resolved
+  provider maps/records/digests match: base 0.124.0, runtime v123, 18 providers,
+  SHA-256 0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6.
+  The export inventory matches all manifest declarations and all 18 Lua files.
+- Selected each of the 15 examples independently with the base, against both
+  source and installed paths. All resolved selections match and all 14 explicit
+  game replacements resolve to their declared provider. The help example is
+  catalog-only and preserves the base gameplay digest. This is selection/load
+  verification, not a new execution of every custom rule or UI acceptance.
+- All 155 base/example source files match their installed copies. Five additional
+  installed license/provenance files match their explicit CMake input paths.
+  An initial whole-directory comparison rejected those expected additions;
+  accounting for the declared install sources resolves that audit assumption.
+- Catalog totals, provenance JSON parsing and 77 new/changed local documentation
+  link/heading targets pass. Reviewed the registered named host sets and current
+  source mappings. No ScriptProgram/BehaviorInstance/ScriptHostFunction references
+  remain in src/app, src/ui or src/audio; their activate methods are UI dispatch,
+  not direct Lua activation. No new native behavior recovery is claimed.
+- Original source HEAD/status and 153 guarded inputs plus sixteen retail archive
+  hashes remain unchanged. No personal profile or retail gameplay is opened.
+  Documentation-only checks do not require a rebuild, dummy tests or repetition
+  of the existing gameplay suite. Complete staged diff/whitespace review passes.
+
+L4a closes only the inventory audit. L4/M14 and T13c/T5b remain open for current
+installed localization, physical/default/custom walkthrough, the unexplained
+missing Tutorial row, listening/intro stutter and platform/input gates. Current
+checks run on Intel macOS; no new Linux/Windows/Apple Silicon or hosted CI result
+is established. Keep PLAN/PROGRESS and both full plans until their own required
+acceptance passes. Next: L4b/M14b5 installed localization.

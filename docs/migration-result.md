@@ -9,8 +9,9 @@ L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
 v123 runtime declares eighteen game rules/data providers and no mixed/UI providers.
 L3c independently [proves recurring default/custom interest](evidence/recurring-interest.md)
-through session/process restarts and existing bank/mail UI. L4's current inventory
-and remaining localization, physical/audio and platform acceptance stay open.
+through session/process restarts and existing bank/mail UI. L4a now records the
+[current providers, hosts, state, examples and catalogs](runtime-inventory.md).
+L4's localization, physical/audio and platform acceptance stay open.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
 remains separate development.
 
@@ -28,8 +29,10 @@ Its resolved gameplay SHA-256 is
 `0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
-remain authoritative for individual contracts. Provenance versions record when a
-slice landed; they are not current replacement dependency constraints.
+remain authoritative for individual contracts. The chronological paragraphs
+below retain the pending-work limits of their named slices; consult the current
+inventory before treating one as an active limitation. Provenance versions record
+when a slice landed; they are not current replacement dependency constraints.
 
 T2b adds the headless selected chapter-1 tutorial rule, beyond the source's
 unavailable boundary. It checks default/custom outcomes and transient restore;
@@ -111,7 +114,9 @@ platform acceptance. See [the evidence](evidence/mission-mail.md#t10b4c2-compose
 
 Source filenames below are relative to engines/uplink. Integration-only detection,
 plugin, Engine/OSystem and module.mk code is replaced by the application/build,
-not imported as a ScummVM compatibility layer.
+not imported as a ScummVM compatibility layer. The table records each source
+family's migration boundary. Later tutorial/L3 mechanics are indexed above and
+in the current registry; baseline exclusions do not describe the full runtime.
 
 | Source contract | Standalone owner and evidence | Boundary |
 | --- | --- | --- |
@@ -130,12 +135,12 @@ not imported as a ScummVM compatibility layer.
 
 ## Selected behavior registry
 
-The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
-marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving four game
-rules/data providers, 5 pending C++ controllers/services and two mixed cases.
-This registry lists implemented contexts; candidate-only rows identify owners
-not yet dispatched by the application. It is not a list of future extension points.
+The L0 [ownership classification](script-boundary.md#ownership-history) recorded
+four game rules/data providers, 37 C++ controllers/services and two mixed cases.
+L1/L2 retire or split all of its UI/mixed providers. This registry lists the 18
+active game providers at `8fb1244`; retired UI owners remain in the chronological
+evidence below. The [current inventory](runtime-inventory.md) adds exports, host
+capabilities, saved-state lifetimes and examples.
 
 All IDs here have prefix org.hackerelite.base:. There are eighteen declared rules
 and eighteen Lua files. Each listed host calls ContentSet::activate for the target;
@@ -154,21 +159,14 @@ a successful synthetic run does not establish native executable parity.
 | --- | --- | --- |
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
-| [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
+| [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp), [missing-file preparation](../src/game/session_files.cpp) and raw identity queries | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [bank.loan-interest](../packs/org.hackerelite.base/scripts/bank_loan_interest.lua) | [bank_loan_interest.cpp](../src/game/bank_loan_interest.cpp), candidate/seed preparation and [shared world publication](../src/game/session_security.cpp) | [bank-loan-interest-contract](../tests/bank_loan_interest.py), [session-interest-contract](../tests/session_interest.py), [recurring-interest-contract](../tests/recurring_interest.py), [evidence](evidence/loan-interest.md) |
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
-| desktop.links, retired by L2b | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
 | [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
 | [world.authentication](../packs/org.hackerelite.base/scripts/world_authentication.lua) | [world_authentication.cpp](../src/game/world_authentication.cpp), GameSession | [world-authentication-contract](../tests/world_authentication.py), [evidence](evidence/internal-services-entry.md#session-owned-authentication) |
 | [tutorial.progression](../packs/org.hackerelite.base/scripts/tutorial.lua) | [tutorial_progression.cpp](../src/game/tutorial_progression.cpp), independent GameSession task context | [tutorial-progression-contract](../tests/tutorial_progression.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
-| [tasks.password-breaker](../packs/org.hackerelite.base/scripts/password_breaker.lua) | [password_breaker.cpp](../src/game/password_breaker.cpp), direct candidate evaluation; task/view pending | [password-breaker-contract](../tests/password_breaker.py), [evidence](evidence/password-breaker.md) |
+| [tasks.password-breaker](../packs/org.hackerelite.base/scripts/password_breaker.lua) | [password_breaker.cpp](../src/game/password_breaker.cpp), candidate evaluation, session-owned task and C++ [window](../src/ui/password_breaker_window.cpp) | [password-breaker-contract](../tests/password_breaker.py), [evidence](evidence/password-breaker.md) |
 | [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
-| desktop.navigation, retired by L1d16 | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/cpp-desktop-navigation.md) |
-| session.autosave, retired by L1d17 | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/cpp-autosave.md) |
-| menu.music, retired by L1d18 | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/cpp-menu-music.md) |
-| ui.click, retired by L1d19 | [click_sound.cpp](../src/audio/click_sound.cpp) | [click-sound-contract](../tests/click_sound.py), [evidence](evidence/cpp-click-sound.md) |
-| desktop.bank-menu, retired by L1d15 | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/cpp-bank-menu.md) |
-| desktop.bank-account, retired by L2a | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
 | [bank.loan-terms](../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) | [bank_loan_terms.cpp](../src/game/bank_loan_terms.cpp), GameSession | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
 | [world.security](../packs/org.hackerelite.base/scripts/world_security.lua) | [world_security.cpp](../src/game/world_security.cpp), GameSession | [world-security-contract](../tests/world_security.py), [evidence](evidence/connection-tracing.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
@@ -203,9 +201,17 @@ rules must use the same selected-provider path, without another active default.
 | Profile filenames, checkpoint/session wire formats, identity checks, two-slot writes and publication | Storage and integrity. Scripts request validated operations and cannot rewrite a model or identity. Storage is single-writer; no cross-process locking or power-loss guarantee is claimed. |
 | Supported destination kinds, borrowed-owner lifetimes, staged effects and error notices | C++ owns navigation and presentation. Selected Lua supplies gameplay permissions/outcomes; C++ rejects unsupported/stale operations and presents catalog-owned feedback. |
 | SDL audio lifetime, gain validation, cache/voice ownership and fixed device configuration | C++ owns UI music/cues and presentation timing. User gain settings feed the validated mechanism; game rules add no audio host. |
-| Native file placement/size/version metadata | The migrated source model lacks native sparse file indices and copied Data. Slot ordering remains an explicit source adapter, not a second native rule. |
+| Native file placement/size/version metadata | The original source model lacked sparse indices and copied Data. T7a/T9 add [FileBank](../src/game/file_bank.h) holes, metadata, placement and owned copies; [native/source mapping](evidence/file-banks.md) retains their limits. |
 
 ## String inventory and exceptions
+
+The [current catalog inventory](runtime-inventory.md#examples-text-and-provenance)
+records 1,128 English and 949 pseudo-locale entries at this checkpoint. The
+600/419-entry table below is the historical M14a snapshot. Its original literal
+audit does not cover later tutorial, Help, catalogue, mail or interest additions;
+those have separate linked evidence and provenance.
+
+### M14a catalog snapshot
 
 The base [English catalog](../packs/org.hackerelite.base/locales/en.json) contains
 600 messages: 539 plain and 61 typed ICU MessageFormat 1 entries. Every message
@@ -282,16 +288,16 @@ IME behavior, every translated pane's fit or a complete non-English release.
 
 | Item | Evidence and required next action |
 | --- | --- |
-| Lua/gameplay ownership | L1/L2 retire or split mixed/UI providers. L3 now supplies native-backed recurring interest with canonical scheduling, custom replacement and session/process restart/UI acceptance. [Recurring evidence](evidence/recurring-interest.md) records the bounded result; L4 must still audit the current inventory and remaining acceptance. |
+| Lua/gameplay ownership | L1/L2 retire or split mixed/UI providers. L3 now supplies native-backed recurring interest with canonical scheduling, custom replacement and session/process restart/UI acceptance. [Recurring evidence](evidence/recurring-interest.md) records the bounded result; L4a audits the current inventory; L4b and remaining acceptance stay open. |
 | Notification arrival cues, implemented locally | M10d6 recovers the missing-control branches and adds selected arrive requests, staged row/cue publication and shared playback. Boot-save failure retains prepared requests for retry; retained/rebound/reflowing controls stay silent. Fresh restored controls request cues again. [Evidence](evidence/notification-sounds.md) records cache/error adapters and checks. Physical/audible acceptance remains open. |
-| Native file identities and attachments | Native file-array order differs from source slot order. Source metadata clears a missing title, while native retains a copied attachment. [M13c2 evidence](evidence/mail-files.md) records both. File-index/holes/copy semantics are deferred native model work; sending and transfer remain excluded from the baseline migration. |
+| Native file identities and attachments | Native file-array order differs from source slot order. Source metadata clears a missing title, while native retains a copied attachment. [M13c2 evidence](evidence/mail-files.md) records both. T7a/T9 add sparse file banks, owned Data and copy/placement; T10 adds Send and mission processing beyond the baseline. See [file banks](evidence/file-banks.md) and [mail](evidence/mission-mail.md). Full native model parity remains unverified. |
 | Native mail code order | L1d12 verifies that paired BTree key/value arrays use root/left/right traversal. The source/standalone byte sort remains an adapter. Recover message tree topology/insertion and persistence semantics before claiming native code display order. [Evidence](evidence/cpp-mail-reader.md) records the helper addresses. |
-| Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. Initial mission data/notifications are supported; detail/execute/abandon/reward APIs are not. |
-| Full game and authoring APIs | Tutorial/software task execution, full world/next-event simulation, mission evaluation and mail dispatch are outside the supported source baseline. Custom packs can replace exposed flows and text; a playable custom mission system still needs actual mechanics, persistent state APIs and schemas. Directory packs are implemented; pack ZIPs, online distribution and hot reload are deferred. |
+| Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. The tutorial plan independently adds C++ Mission detail/reply and selected file-mission rewards. General mission generation/acceptance/abandonment remains unsupported. |
+| Full game and authoring APIs | Tutorial/software task execution, full world/next-event simulation, mission evaluation and mail dispatch are outside the supported source baseline. The tutorial adds selected task/security/copy/mail mechanics and rewards; L3 adds recurring interest and restart/UI proof. Packs replace exposed game rules and text. General mission generation and provider-owned persistent state remain unsupported. Directory packs are implemented; pack ZIPs, online distribution and hot reload are deferred. |
 | Native visual/audio comparison | [M14b2](evidence/retail-login.md) runs native Linux 1.55 and installed retail login/help/Exit. Settled English RGB matches outside the two fields, whose green level differs by one under the existing packing adapter. Both datasets also run in English/en-xa on X11/software and Cocoa/Metal. [M14b3](evidence/retail-onboarding.md) covers installed default onboarding/Links/restore for both datasets on Linux only. Native full-flow, native macOS/Windows and physical/audible output remain open. |
-| Platform matrix | x86_64 macOS 26.7.1/AppleClang 21 and local x86_64 Ubuntu 24.04.5/GCC 12.4 are tested. [Linux scope](evidence/linux-build.md) includes the full Debug suite, installed X11/software/dummy runs and macOS save exchange. Hosted jobs and Windows/MSVC remain unexecuted. Apple Silicon and minimum-version combinations remain unverified. No Git remote is configured. |
+| Platform matrix | Current tutorial/L3 checks run on x86_64 macOS/AppleClang. Historical M14 Linux execution used x86_64 Ubuntu 24.04.5/GCC 12.4 and predates the corrected runtime. [Linux scope](evidence/linux-build.md) includes the full Debug suite, installed X11/software/dummy runs and macOS save exchange. Hosted jobs and Windows/MSVC remain unexecuted. Apple Silicon and minimum-version combinations remain unverified. No Git remote is configured. |
 | Distribution and notices | CMake installs scripts, catalogs, ICU data and project/dependency notices. Local file hashes match the built artifacts. Tracked binary assets are the eight authored test fonts; no retail executables, archives, saves, images or audio are tracked. Complete target-platform dependency/install checks and the existing content-publication/provenance review before distributing a build. Signing/notarization/release installers remain separate delivery work. |
-| Retirement | L3 is verified locally. Complete L4 inventory and the actual remaining platform/runtime gates. Update durable records and remove PLAN/PROGRESS with their instruction/skill dependencies in a separate final slice only after all required acceptance passes. |
+| Retirement | L3 and L4a inventory are verified locally. Complete L4b/localization and the actual remaining platform/runtime gates. Update durable records and remove PLAN/PROGRESS with their instruction/skill dependencies in a separate final slice only after all required acceptance passes. |
 
 ## M14a verification at v57
 

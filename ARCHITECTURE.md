@@ -3,6 +3,8 @@
 The [migration acceptance record](docs/migration-result.md) maps the current
 implemented source contracts, selected providers and remaining gates. Milestone
 sections below retain decisions and limits from the revisions when they landed.
+The [current runtime inventory](docs/runtime-inventory.md) lists active game-rule
+exports/hosts, canonical versus transient state, examples and outstanding gates.
 
 ## Current save compatibility
 
@@ -14,15 +16,21 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-7 standalone records
-convert structurally in memory to version 8. Session preparation separately
-initializes missing remote files, raw sender facts and mission-board state through
-selected rules, without rewriting the inspected record. A known saved board,
+supports stateless providers only. Version-1 through version-8 standalone records
+decode structurally in memory without Lua or writes. Current records use body 9
+and require a nonzero interest deadline. Session preparation separately
+initializes missing remote files, mail facts, raw senders, mission-board state
+and interest deadlines through selected rules, without rewriting the inspected
+record. Known facts, including the pending deadline, are preserved. A saved board,
 including an empty one, is preserved. Its domain state is not a serialized Lua VM.
 Original retail records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
 ## Mission mail prerequisites
+
+This section records T10's implementation sequence. Current Send/world dispatch
+is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).
+Pending-work statements below apply at the named checkpoints.
 
 T10b1's [native recovery](docs/evidence/mission-mail.md) establishes deferred
 recipient processing, body-description matching and the test mission's actual

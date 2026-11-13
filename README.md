@@ -4,7 +4,9 @@ A standalone C++ reimplementation of Uplink for Linux, Windows and macOS,
 grounded in the original executable through Ghidra. Recovered rules run through
 replaceable Lua providers, with display text in separately localizable catalogs.
 See the [migration acceptance record](docs/migration-result.md) for current
-behavior/source mappings and open runtime/platform gates.
+behavior/source mappings and open runtime/platform gates. The
+[current runtime inventory](docs/runtime-inventory.md) lists the 18 active rules,
+their hosts, saved-state contracts and public examples.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
