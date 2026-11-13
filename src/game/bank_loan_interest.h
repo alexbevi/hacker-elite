@@ -37,6 +37,7 @@ public:
     BankLoanInterest &operator=(const BankLoanInterest &) = delete;
     LoanInterestEvaluation evaluate(const LoanInterestInput &input);
     bool checkActive();
+    void cancel() noexcept { fail(); }
 
 private:
     void active() const;

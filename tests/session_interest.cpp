@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/access_codes.h"
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <source_location>
+
+using namespace HackerElite;
+namespace {
+namespace fs = std::filesystem;
+constexpr std::uint32_t period = 2592000;
+void require(bool value, std::string_view message) {
+    if (!value)
+        throw std::runtime_error(std::string(message));
+}
+template <class F> void rejects(F operation, const std::source_location caller = std::source_location::current()) {
+    try {
+        operation();
+    } catch (const std::exception &) {
+        return;
+    }
+    throw std::runtime_error("Expected interest rejection at line " + std::to_string(caller.line()));
+}
+auto disk(const fs::path &root) {
+    std::map<fs::path, std::string> result;
+    for (const auto &entry : fs::directory_iterator(root))
+        if (entry.is_regular_file()) {
+            std::ifstream input(entry.path(), std::ios::binary);
+            result.emplace(entry.path().filename(), std::string(std::istreambuf_iterator<char>(input), {}));
+        }
+    return result;
+}
+struct Fixture {
+    const ContentSet &content;
+    fs::path home;
+    OnboardingProfile profile;
+    GameSession session;
+    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation token = {})
+        : content(selected), home(std::move(directory)), profile{{"Agent", "interest-private-key"},
+                                                                 {3, true},
+                                                                 OnboardingProfile::Stage::GatewaySelected,
+                                                                 captureOnboardingIdentity(content)} {
+        fs::create_directory(home);
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Profile setup failed");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(
+            SessionStorage(home), content, profile,
+            [&](ScriptCancellation cancellation) {
+                return createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                     SessionRandom(12345), cancellation);
+            },
+            token);
+        session.publish(opening, content);
+        session.state()->bootComplete = true;
+    }
+    auto encoded() const { return encodeSessionRecord(*session.state(), content); }
+    void due(unsigned periods = 0) {
+        auto &s = *session.state();
+        s.loanInterestNext = s.date - periods * period - 1;
+        s.worldNextUpdate = s.date - 1;
+    }
+};
+void queueMission(SessionState &state, const ContentSet &content) {
+    const auto &mission = state.missions.front();
+    const auto claim = formatSessionText(content, "en", mission.description);
+    SessionDraft draft{
+        mission.contact, "Reply", claim, FileData{"Uplink test data", 1, 6, 0, 0, 1, 0}, {{mission.id, claim}}};
+    state.mail->pending.push_back({state.mail->nextQueueId++, state.date, "PLAYER", mission.contact, std::move(draft)});
+}
+void armCaught(GameSession &session, const ContentSet &content) {
+    session.state()->rememberCode({"128.185.0.4", userIdAccessCode("admin", "rosebud")});
+    auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, content);
+    session.commitConnection(connection);
+    auto target = session.prepareSecurity(SecurityEvent::PasswordTarget);
+    session.commitSecurity(target);
+    session.state()->date += 3;
+}
+void defaults(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "default-session");
+    auto &state = *f.session.state();
+    state.loanInterestNext = state.date;
+    state.worldNextUpdate = state.date - 1;
+    auto equal = f.session.prepareWorldUpdate();
+    require(equal.state().account.loan == 3000 && equal.state().messages.size() == 1 &&
+                equal.state().loanInterestNext == state.loanInterestNext,
+            "Equal deadline ran early");
+    f.session.commitSecurity(equal);
+    ++state.date;
+    auto gated = f.session.prepareWorldUpdate();
+    require(gated.state().account.loan == 3000, "Interest bypassed the shared world gate");
+    f.session.commitSecurity(gated);
+    state.date = state.worldNextUpdate + 1;
+    const auto deadline = *state.loanInterestNext, random = state.randomSeed;
+    const auto before = f.encoded();
+    const auto files = disk(f.home);
+    const auto missions = state.missions;
+    rejects([&] { f.session.prepareSecurity(SecurityEvent::Update); });
+    auto discarded = f.session.prepareWorldUpdate();
+    auto accepted = f.session.prepareWorldUpdate();
+    require(f.encoded() == before && accepted.state().account.loan == 3050 &&
+                accepted.state().loanInterestNext == deadline + period && accepted.completedMissions() == 0,
+            "Interest preparation changed live state or lost the selected result");
+    f.session.commitSecurity(accepted);
+    rejects([&] { f.session.commitSecurity(accepted); });
+    rejects([&] { f.session.commitSecurity(discarded); });
+    const auto &notice = state.messages.back();
+    require(
+        state.account.balance == 3000 && state.account.logs.empty() && state.randomSeed == random &&
+            state.missions == missions && state.messages.size() == 2 && state.mail->pending.empty() && notice.id == 2 &&
+            notice.date == state.date && notice.to == "PLAYER" && notice.sender == "Uplink International Bank" &&
+            notice.from == state.findHost(state.account.bank)->name && notice.links.empty() && notice.codes.empty() &&
+            formatSessionText(content, "en", notice.subject) == "Interest charged" && disk(f.home) == files,
+        "Committed interest changed unrelated state, notice identity/order or files");
+    require(formatSessionText(content, "en", notice.body).find("loan.Your new loan is 3050c.") != std::string::npos,
+            "Native notice wording or post-charge loan changed");
+    require(formatSessionText(content, "en-xa", notice.body) != formatSessionText(content, "en", notice.body),
+            "Interest notice lost deferred localization");
+    auto held = f.session.prepareWorldUpdate();
+    f.session.save(SessionStorage(f.home), content);
+    f.session.commitSecurity(held);
+    require(state.account.loan == 3050 && state.messages.size() == 2, "Save or repeated update duplicated interest");
+    auto afterReset = f.session.prepareWorldUpdate();
+    f.session.reset();
+    rejects([&] { f.session.commitSecurity(afterReset); });
+}
+void catchUp(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "catch-up");
+    f.due(3);
+    auto &s = *f.session.state();
+    const auto first = *s.loanInterestNext;
+    auto update = f.session.prepareWorldUpdate();
+    require(update.state().account.loan == 3151 && update.state().messages.size() == 3 &&
+                update.state().loanInterestNext == first + 2 * period,
+            "Overdue dispatch did not stop after two compounded events");
+    f.session.commitSecurity(update);
+    auto same = f.session.prepareWorldUpdate();
+    require(same.state().account.loan == 3151, "Catch-up bypassed the next world gate");
+    f.session.commitSecurity(same);
+    s.date = s.worldNextUpdate + 1;
+    auto later = f.session.prepareWorldUpdate();
+    require(later.state().messages.size() == 5 && later.state().loanInterestNext == first + 4 * period,
+            "Later world update lost the pending overdue stream");
+    f.session.commitSecurity(later);
+    for (const auto loan : {0, 1}) {
+        Fixture small(content, root / ("small-" + std::to_string(loan)));
+        small.due();
+        small.session.state()->account.loan = loan;
+        auto next = small.session.prepareWorldUpdate();
+        require(next.state().account.loan == loan && next.state().messages.size() == (loan ? 2u : 1u) &&
+                    *next.state().loanInterestNext > *small.session.state()->loanInterestNext,
+                "Zero loan or positive zero-truncation charge changed native behavior");
+        small.session.commitSecurity(next);
+    }
+}
+void selected(const IcuData &data, const fs::path &base, const fs::path &root, const fs::path &examples) {
+    for (const auto name : {"loan-interest", "loan-terms"}) {
+        const auto content = ContentSet::load({base, examples / (std::string("org.example.") + name)}, &data);
+        Fixture f(content, root / (std::string("selected-") + name));
+        f.due();
+        auto accepted = f.session.prepareWorldUpdate();
+        require(accepted.state().account.loan == (name == std::string_view("loan-interest") ? 3005 : 3042),
+                "Shared update ignored a selected interest or annual-rate provider");
+        f.session.commitSecurity(accepted);
+    }
+    const auto content = ContentSet::load({base, root / "cadence"}, &data);
+    Fixture f(content, root / "selected-cadence");
+    f.due();
+    const auto due = *f.session.state()->loanInterestNext;
+    auto next = f.session.prepareWorldUpdate();
+    require(next.state().loanInterestNext == due + 60 && next.state().account.loan == 3005,
+            "Host replaced the selected successor with a native period");
+    f.session.commitSecurity(next);
+}
+void failures(const IcuData &data, const ContentSet &content, const fs::path &base, const fs::path &root) {
+    for (const auto name : {"second-error", "error", "terms-error", "overflow-charge"}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        Fixture f(selected, root / (std::string("failure-") + name));
+        if (name == std::string_view("second-error")) {
+            armCaught(f.session, selected);
+            queueMission(*f.session.state(), selected);
+        }
+        f.due(1);
+        const auto before = f.encoded();
+        const auto files = disk(f.home);
+        rejects([&] { f.session.prepareWorldUpdate(); });
+        rejects([&] { f.session.prepareWorldUpdate(); });
+        require(f.encoded() == before && disk(f.home) == files, "Selected failure published a partial world");
+    }
+    for (const auto name : {"unknown", "error", "oversize"}) {
+        Fixture f(content, root / (std::string("sender-") + name));
+        f.due();
+        f.session.save(SessionStorage(f.home), content);
+        const auto selected = ContentSet::load({base, root / "names" / name}, &data);
+        auto opening = prepareSession(SessionStorage(f.home), selected, f.profile, {});
+        f.session.publish(opening, selected);
+        const auto before = encodeSessionRecord(*f.session.state(), selected);
+        const auto files = disk(f.home);
+        rejects([&] { f.session.prepareWorldUpdate(); });
+        require(encodeSessionRecord(*f.session.state(), selected) == before && disk(f.home) == files,
+                "Unknown or invalid canonical name changed the live world");
+    }
+    for (const auto kind : {"capacity", "identity", "overflow"}) {
+        Fixture f(content, root / kind);
+        f.due(1);
+        auto &s = *f.session.state();
+        if (kind == std::string_view("capacity")) {
+            auto message = s.messages.front();
+            for (unsigned id = 2; id <= 255; ++id) {
+                message.id = id;
+                s.messages.push_back(message);
+            }
+            s.mail->nextMessageId = 256;
+        } else if (kind == std::string_view("identity"))
+            s.mail->nextMessageId = UINT32_MAX;
+        else
+            s.account.loan = INT32_MAX;
+        const auto before = f.encoded();
+        rejects([&] { f.session.prepareWorldUpdate(); });
+        require(f.encoded() == before, "Late capacity/identity/overflow failure published the first event");
+    }
+    auto token = std::make_shared<std::atomic_bool>(false);
+    Fixture cancelled(content, root / "cancelled", token);
+    cancelled.due();
+    const auto before = cancelled.encoded();
+    auto pending = cancelled.session.prepareWorldUpdate();
+    token->store(true);
+    rejects([&] { cancelled.session.commitSecurity(pending); });
+    require(cancelled.encoded() == before, "Cancellation published a prepared charge");
+    const auto shared = ContentSet::load({base, root / "terms-shared"}, &data);
+    Fixture terms(shared, root / "shared-terms-session");
+    terms.due();
+    const auto originalTerms = terms.encoded();
+    auto heldTerms = terms.session.prepareWorldUpdate();
+    rejects([&] { terms.session.bankLoanRate(3000); });
+    rejects([&] { terms.session.commitSecurity(heldTerms); });
+    require(terms.encoded() == originalTerms, "Retired shared terms allowed a prepared interest charge to publish");
+    Fixture computer(content, root / "held-computer");
+    auto heldComputer = computer.session.prepareSecurity(SecurityEvent::Update);
+    computer.due();
+    const auto changedComputer = computer.encoded();
+    rejects([&] { computer.session.commitSecurity(heldComputer); });
+    require(computer.encoded() == changedComputer, "Computer-only candidate bypassed newly due interest");
+    Fixture stale(content, root / "stale");
+    stale.due();
+    for (const auto field : {"loan", "deadline", "sender", "queue"}) {
+        auto pending = stale.session.prepareWorldUpdate();
+        auto &s = *stale.session.state();
+        if (field == std::string_view("loan"))
+            ++s.account.loan;
+        else if (field == std::string_view("deadline"))
+            ++*s.loanInterestNext;
+        else if (field == std::string_view("sender"))
+            s.messages[0].sender = "changed";
+        else
+            ++s.mail->nextMessageId;
+        const auto changed = stale.encoded();
+        rejects([&] { stale.session.commitSecurity(pending); });
+        require(stale.encoded() == changed, "Stale candidate replaced a changed canonical field");
+    }
+}
+void mailOrder(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "mail-order");
+    f.due();
+    auto &s = *f.session.state();
+    armCaught(f.session, content);
+    queueMission(s, content);
+    const auto before = f.encoded();
+    auto change = f.session.prepareWorldUpdate();
+    require(f.encoded() == before && change.caught() && change.outcome() == SecurityCaughtOutcome::Disconnect &&
+                change.completedMissions() == 1 && change.state().messages.size() == 4 &&
+                formatSessionText(content, "en", change.state().messages[1].subject) == "Mission completed" &&
+                change.state().messages.back().sender == "Uplink International Bank" &&
+                change.state().messages.back().id == 4 && change.state().account.loan == 3050,
+            "Interest ran before recipient mail or fabricated a mission completion");
+    f.session.commitSecurity(change);
+    require(!s.connected && s.findHost("128.185.0.4")->recentHacks.recent == 1,
+            "Interest publication lost the earlier computer result");
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 5)
+            return 2;
+        const IcuData data{fs::path(argv[1])};
+        const fs::path base(argv[2]), root(argv[3]), examples(argv[4]);
+        const auto content = ContentSet::load({base}, &data);
+        defaults(content, root);
+        catchUp(content, root);
+        selected(data, base, root, examples);
+        failures(data, content, base, root);
+        mailOrder(content, root);
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

@@ -15,10 +15,10 @@ maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-A selected loan-interest rule now prepares native-backed charges and localizable
-notices. The pending deadline now survives saves; live dispatch awaits atomic
-world publication. Canonical computer names now come from a host-free selected
-Lua data query, independently of localized labels.
+A selected loan-interest rule now charges the supported account during shared
+world updates and delivers localizable notices. Loan, inbox and saved deadline
+publish together after C++ preflight. Canonical computer names come from a
+host-free selected Lua query, independently of localized labels.
 Links is C++, with selected Lua removal permission owned by the session. All eighteen
 providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software
@@ -124,7 +124,7 @@ without modification.
 The runtime supports login/roster operations, New User onboarding/boot,
 engine-created checkpoint/session restoration, Desktop navigation/inspection and
 mail reader/draft/picker operations, selected tasks and the test-mission Send
-path. Other tasks/mission families, full simulation, bank transfers/interest,
+path. Other tasks/mission families, full simulation, bank transfers,
 incoming player attachments and native save import remain unsupported.
 Probes and synthetic checks can run without retail assets; actual game
 presentation uses separately supplied retail data. The migration starts from the
@@ -2384,8 +2384,9 @@ retains native signed 32-bit wrap and the previous-balance -1 sentinel.
 The account row starts the existing account dial; closing Finance leaves that
 dialler and remote pages independent. Opening Finance preserves expanded-map
 mode; map expansion retires the pane after preparation. Catalog-only translations
-preserve gameplay identity. One current account is supported; transactions,
-interest charges and arbitrary bank authentication remain separate work.
+preserve gameplay identity. One current account is supported. Recurring loan
+interest now uses the shared world update; transfers and arbitrary bank
+authentication remain separate work.
 
 Run `ctest --preset dev -R '^(finance-contract|desktop-contract|map-handoff-contract|bank-contract)$' --output-on-failure`.
 The finance driver accepts `--app` for startup/close and retired-API rejection.
@@ -2445,8 +2446,9 @@ Base 0.94.0/runtime v94 retire desktop.bank-account, its seven hosts and three
 exports, desktop-bank-account-v1 and bank_account.lua. v93 sessions reject
 unchanged; API 1 and save fields/formats stay fixed. [The new API](docs/CONTENT_PACKS.md#l2a-bank-loan-terms-and-c-account-view)
 and [evidence](docs/evidence/bank-loan-terms.md) describe stateless terms and
-source timing adapters. Other bank pages, interest transactions, arbitrary bank
-login and native security/world effects remain unsupported. Platform, native
+source timing adapters. Loan interest now runs independently of this page through
+[shared world publication](docs/CONTENT_PACKS.md#l3b3b-live-loan-interest). Other bank
+pages, transfers and arbitrary bank login remain unsupported. Platform, native
 interactive and physical/audible acceptance remain separate.
 
 ## Prepared scrollbar

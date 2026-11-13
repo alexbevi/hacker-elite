@@ -12,6 +12,8 @@ public:
     BankLoanTerms(const BankLoanTerms &) = delete;
     BankLoanTerms &operator=(const BankLoanTerms &) = delete;
     std::int32_t annualRate(std::int32_t loan);
+    bool checkActive();
+    void cancel() noexcept;
 
 private:
     ScriptCancellation _cancellation;

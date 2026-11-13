@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_storage.h"
-#include "game/bank_loan_terms.h"
 #include "game/world_link_policy.h"
 #include "game/world_authentication.h"
 #include "game/software_market.h"
@@ -44,7 +43,7 @@ private:
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
-                   std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
+                   std::unique_ptr<WorldLinkPolicy> linkPolicy,
                    std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
                    std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security,
                    std::unique_ptr<MissionBoardRule> board);
@@ -55,7 +54,6 @@ private:
     std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
-    std::unique_ptr<BankLoanTerms> _loanTerms;
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
     std::shared_ptr<TaskRegistry> _tasks;
     std::unique_ptr<WorldAuthentication> _authentication;
@@ -207,7 +205,7 @@ public:
     // World updates prepare without changing live state; Desktop preflights
     // disconnect presentation before commit. Other operations stage their own triggers.
     SessionSecurityChange prepareSecurity(SecurityEvent event);
-    // Computer update followed by one recipient head each under the same gate.
+    // Computer update, one recipient head each, then due events under the same gate.
     // Caller preflights the proposed UI before publishing with commitSecurity.
     SessionSecurityChange prepareWorldUpdate();
     void commitSecurity(SessionSecurityChange &change);
@@ -312,7 +310,6 @@ private:
     std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
-    std::unique_ptr<BankLoanTerms> _loanTerms;
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
     std::unique_ptr<WorldAuthentication> _authentication;
     std::unique_ptr<SoftwareMarket> _market;

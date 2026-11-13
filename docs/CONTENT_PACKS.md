@@ -2340,10 +2340,59 @@ schema or saved Lua locals. Default/custom examples and fixture dependency pins
 advance together. The one canonical deadline suffices; no generic event queue or
 provider counter is introduced for this rule.
 
-L3b3 must still retain a live selected rule, join the existing shared world
-candidate after people/mail, preserve strict due checks/two-pass catch-up, and
-atomically publish loan, inbox and deadline after C++ preflight. Charges remain
-disabled. L3c's recurring default/custom uninterrupted/restart/UI proof stays open.
+L3b3b now supplies [live shared-world publication](#l3b3b-live-loan-interest).
+L3c's recurring default/custom uninterrupted/restart/UI proof stays open.
+
+## L3b3b live loan interest
+
+SessionSecurity, the existing shared world owner, retains one BankLoanTerms and
+one BankLoanInterest for the selected session. The interest rule borrows those
+same terms used by GameSession::bankLoanRate and the account page. A prepared
+world command retains this owner, so terms outlive interest even after reset or
+replacement. Reset/replacement cancels both. Opening must activate the selected
+live rule even when a known deadline skips seed initialization; invalid live
+modules fail preparation before replacing the old session.
+
+GameSession::prepareWorldUpdate first prepares the existing computer and recipient
+mail work. Only an admitted shared world update dispatches events. The C++ event
+mechanism compares current serial time strictly after the saved pending date and
+allows at most two passes, preserving the recovered native scheduler. Lua owns
+eligibility, charge calculation/text and successor selection; C++ does not impose
+a monthly period on custom output. Each pass uses the updated candidate loan.
+Zero-loan events still advance the deadline. Positive zero-truncation charges
+still create a notice. No additional clock or unbounded catch-up loop is added.
+
+Each charge appends immediate PLAYER inbox mail after recipient responses, with
+the current processing date, next checked message identity, the bank's name
+reference for displayed From, the selected subject/body recipes and the accepted
+canonical computer_name fact as raw sender. Unknown/raw-name failures, exhausted
+identities, a full 256-message inbox and invalid resulting state reject the whole
+candidate. A later pass failure discards earlier charges and earlier computer/
+recipient effects. Such dispatch errors retire the interest owner; no default
+provider runs after custom failure. Cash, logs, RNG and mission completion are
+unaffected by interest. Earlier computer/mail effects retain their own semantics.
+
+Publication rechecks the whole captured record, excluding save generation, plus
+live owner/revision and active security/mail/interest/terms rules. Stale, consumed,
+cancelled or failed candidates cannot publish. One no-throw commit transfers
+loan, inbox, mail identity and next deadline with the other accepted world fields.
+Preparation/publication never writes profiles; normal save/autosave/logoff owns
+storage. Computer-only Update rejects pending mail or due interest, including a
+held command whose inputs changed, so it cannot consume their shared gate.
+
+Desktop uses its existing notification, Finance, Status, cue and disconnect
+preflight. A collision, unsupported glyph or other preflight failure preserves
+all live world fields and publishes no cue; fixing presentation allows retry.
+Interest contributes no mission-success cue. Its new inbox row uses the normal
+mail-arrival cue and existing reader. Cached account values keep their native
+strict polling cadence; this slice does not force an early page refresh.
+
+No Lua export/host, feature, catalog ID, saved field or schema changes. Base
+0.124.0/runtime v123, eighteen providers, body 9 and numeric patches remain.
+The capped-interest and annual-rate examples use this same live path. L3c still
+requires multiple-boundary default/custom uninterrupted-versus-restart equivalence
+and consequences through existing C++ views. These scoped publication checks do
+not close native runtime, physical/listening or platform acceptance.
 
 ## L2a bank loan terms and C++ account view
 

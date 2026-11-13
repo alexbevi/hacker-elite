@@ -15,7 +15,7 @@ T13c1. Exact commands and results are in [progress](../PROGRESS.md).
 | Third chapter uses real pages | Actual authenticated empty board, Help root/categories/documents and gateway catalogue; exact host/page gates. | Narration does not implement mission generation, acceptance or gateway exchange. |
 | Custom instruction objective/text | Public Finance replacement, checked independently by tutorial-progression/replay. | Physical custom walkthrough/listening remains open. |
 | Custom gameplay consequence | [Training-mail replacement](evidence/tutorial-custom-gameplay.md): real file submission pays 25 credits and changes rank/mail; existing views show retained results after restart. | One-shot acceptance does not satisfy recurring L3. |
-| Native transient tasks and durable world | Whole encoded session/RNG restore; tasks/target/security teardown, fresh Tutorial, retained files/codes/mission/mail/score/log facts; no implicit saves. | Persistent recurring rule/schedule/provider state still needs L3. |
+| Native transient tasks and durable world | Whole encoded session/RNG restore; tasks/target/security teardown, fresh Tutorial, retained files/codes/mission/mail/score/log facts; no implicit saves. | Recurring default/custom uninterrupted-versus-restart/UI equivalence still needs L3c. |
 | Wrong actions, identity, failure and cancellation | Progression, replay, task/connection, mail candidate/publication and storage contracts cover rejected observations, stale targets, provider errors without fallback and ownership cleanup. | These scoped checks do not establish every native failure path. |
 | Localization and text ownership | English/pseudo traversal, grapheme reveal, measured layouts and native string provenance. | M14b5/L4 still require current full onboarding/Desktop expansion/fallback, input/IME and platform acceptance. |
 | Visible running-program row | T13c1 checks the completed CPU lesson with Finance and Software closed; other cases retain Software open. Software renderer and both retail layouts on macOS/Metal show name/bar/hint. | The supplied missing-row failure remains unexplained. No production fix is claimed. |
@@ -51,7 +51,9 @@ initial scheduling, strict admission, account order, binary80/truncation, notice
 and persisted deadlines. L3b1 supplies selected charge/deadline/notice candidates
 and custom replacement checks. L3b2 now persists the pending date and prepares
 only missing new/legacy schedules through Lua, without guessed back-charges or
-inspection writes. Continue shared-world publication before L3c acceptance.
+inspection writes. L3b3a supplies canonical names and L3b3b now publishes live
+charges, notices and deadlines through shared-world/C++ preflight. Continue L3c
+multiple-boundary default/custom save/restart/UI acceptance.
 Native interactive first-paid-date timing remains unverified. Keep L4/M14 queued,
 and retain T13c/T5b's missing-row,
 interactive/listening and platform gates until their own evidence passes.

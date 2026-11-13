@@ -491,6 +491,9 @@ if(BUILD_TESTING)
     add_executable(computer-name-contract tests/computer_name.cpp)
     target_link_libraries(computer-name-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets computer-name-contract)
+    add_executable(session-interest-contract tests/session_interest.cpp)
+    target_link_libraries(session-interest-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets session-interest-contract)
     add_executable(session-start-date-contract tests/session_start_date.cpp)
     target_link_libraries(session-start-date-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets session-start-date-contract)
@@ -1134,6 +1137,10 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/computer_name.py"
             "$<TARGET_FILE:computer-name-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(computer-name-contract PROPERTIES TIMEOUT 120)
+    add_test(NAME session-interest-contract
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_interest.py"
+            "$<TARGET_FILE:session-interest-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(session-interest-contract PROPERTIES TIMEOUT 150)
     add_test(NAME session-start-date-contract
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_start_date.py"
             "$<TARGET_FILE:hacker-elite-session-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"

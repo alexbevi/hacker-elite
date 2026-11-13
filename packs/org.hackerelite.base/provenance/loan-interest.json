@@ -30,9 +30,17 @@
   },
   "deliberate_limits": [
     "One canonical account; no native save import.",
-    "Nonnegative signed-32-bit loan/charge domain; reject overflow without publishing.",
-    "Schedule initialization/persistence and candidate evaluation only; live charge publication pending."
+    "Nonnegative signed-32-bit loan/charge domain; reject overflow without publishing."
   ],
   "initialization": "Selected host-free initialize(now) seeds the first midnight on the native monthly 24th at or after now. This is an explicit standalone new/legacy policy, not proof of native interactive first-paid timing. Known deadlines are preserved.",
-  "persistence": "Body 9 requires loan_interest_next as a nonzero uint32. Older bodies retain unknown until explicit selected preparation; inspection never executes Lua."
+  "persistence": "Body 9 requires loan_interest_next as a nonzero uint32. Older bodies retain unknown until explicit selected preparation; inspection never executes Lua.",
+  "publication": {
+    "slice": "L3b3b",
+    "base_version": "0.124.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v123",
+    "source": "src/game/session_security.cpp",
+    "mapping": "Retained terms/interest share one world lifetime. After computer/recipient updates, C++ dispatches strict due events with at most two passes. Lua selects charge/text/successor. Raw computer-name facts and localized references are separate; C++ preflight precedes one atomic loan/inbox/deadline commit.",
+    "evidence": "docs/evidence/loan-interest.md#l3b3b-shared-world-publication",
+    "limits": "One account; body 9 and existing APIs unchanged. Multiple-boundary uninterrupted/restart/UI acceptance remains L3c."
+  }
 }

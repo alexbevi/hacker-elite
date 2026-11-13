@@ -337,8 +337,19 @@ Known overdue/custom phases survive restart. SessionOpening retains the original
 selected bytes for stale publication, avoiding re-encoding older unknown state.
 [The persistence contract](docs/CONTENT_PACKS.md#l3b2-persisted-loan-interest-schedule)
 distinguishes this standalone seed choice from unverified native registration timing.
-L3b3 must join the shared world candidate after people/mail with atomic C++ preflight
-before enabling charges.
+L3b3b now retains BankLoanTerms and BankLoanInterest together in SessionSecurity,
+the existing shared world owner. Retained world commands keep both alive, and
+reset/replacement cancels both before retirement. GameSession::bankLoanRate uses
+the same terms instance as interest. Preparation follows computer/recipient work,
+then admits strictly overdue events with at most two passes; Lua selects charge,
+notice keys and successor. Each pass sees the updated candidate loan. C++ adds
+current-date inbox metadata with the canonical bank sender, validates capacity
+and prepares the complete world without publication. Commit rechecks the captured
+record, owner lifetime and active rules before no-throw loan/inbox/deadline swaps.
+Desktop's existing notification/Finance/Status/cue/disconnect preflight accepts or
+discards that whole candidate. Account pages retain their native cached poll
+cadence. [The live contract](docs/CONTENT_PACKS.md#l3b3b-live-loan-interest) records
+errors, order and UI boundaries. L3c recurring save/restart/UI acceptance remains.
 No provider counter is needed; required provider schemas remain unsupported.
 
 L1d19 removes the click configuration VM/export/host/feature. ClickSound preloads

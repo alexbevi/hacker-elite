@@ -8449,3 +8449,18 @@ references and validates returned UTF-8. The message_sender query retains its
 existing producer boundary. session-initialize-v5/base 0.124.0/runtime v123 add
 the fifth export without a new provider or saved field. Live interest publication
 and recurring save/restart/UI acceptance remain separate.
+
+## Standalone live loan-interest publication
+
+L3b3b joins the retained selected interest rule to the shared world candidate
+after computer and recipient mail updates. Fresh World::Update 0x081702f0 and
+EventScheduler::Update/UpdateProcessEvents 0x08169ce0/0x08169b70 reads recheck that
+order, strict admission and the two-pass limit. Lua owns charge calculation and
+successor selection; C++ owns event dispatch, validated inbox metadata and atomic
+publication. The bank's raw sender comes from the selected canonical-name query,
+separately from its localized From/body reference. Retained terms and interest
+share a lifetime and the account page uses the same terms instance.
+[The publication evidence](docs/evidence/loan-interest.md#l3b3b-shared-world-publication)
+records candidate failure/stale/cancellation, C++ preflight and scoped tests.
+Base/runtime, numeric patches, eighteen providers and body 9 remain unchanged.
+L3c recurring restart/UI and native physical/platform acceptance remain open.

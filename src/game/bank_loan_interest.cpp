@@ -107,7 +107,7 @@ void BankLoanInterest::fail() noexcept {
         _instance->cancel();
 }
 bool BankLoanInterest::checkActive() {
-    if (!_failed && _cancellation && _cancellation->load())
+    if (!_failed && ((_cancellation && _cancellation->load()) || !_terms->checkActive()))
         fail();
     return !_failed;
 }

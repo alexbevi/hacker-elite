@@ -1,7 +1,7 @@
 # Recurring loan interest
 
 L3a selects native loan interest for the required recurring-gameplay proof.
-This record recovers the contract; it does not enable charges in the engine.
+This record recovers the contract and maps the selected live publication path.
 [The byte and arithmetic ledger](loan-interest.json) records constants, strings
 and boundary vectors. Native strings remain Introversion Software text.
 
@@ -264,3 +264,44 @@ default native data from custom names, translated/pseudo labels, byte boundaries
 reference authority, module/query failures, host access, budgets and cancellation.
 The existing raw message sender field will capture the fact when L3b3b implements
 atomic interest publication. No live charge or recurring acceptance is claimed.
+
+## L3b3b shared-world publication
+
+Fresh exact-program World::Update, EventScheduler::Update and
+UpdateProcessEvents reads at the reference identity/revision above recheck object
+updates before events, strict Date::After admission and the two-pass bound.
+Existing account/arithmetic/message findings remain the policy authority. No
+native execution or Ghidra mutation occurs.
+
+SessionSecurity now retains the selected BankLoanTerms and BankLoanInterest
+instances together, with terms declared before its borrower. GameSession's bank
+account query uses that same terms instance. A retained world command owns their
+lifetime; reset/replacement cancels both. This replaces the separate terms
+transfer through SessionOpening, without adding a second selected rule.
+
+The existing admitted computer/recipient candidate now dispatches strictly due
+interest after mail. C++ implements the recovered event-admission/two-pass
+mechanism; Lua selects eligibility, charge, text and successor. Each pass sees
+the new candidate principal. C++ appends current-date PLAYER inbox metadata with
+the bank's display reference and separately queried raw computer name. Capacity,
+identity, name or later-pass failures discard the complete world, including
+preceding security/mail effects. Computer-only updates cannot bypass due events.
+
+Commit checks captured state and active owner/rules, then transfers loan, inbox,
+mail identity and deadline with the existing world fields. C++ Desktop's existing
+notification/pane/cue/disconnect preflight still controls publication. Interest
+adds no mission completion/success cue and performs no storage write. Cached
+account values retain their existing poll timing. Native success cases do not
+need a new Lua host, catalog, schema or body version; base 0.124.0/runtime v123,
+eighteen providers, body 9 and the gameplay digest remain unchanged.
+
+Focused checks cover equal/shared boundaries, compounding/two-pass limits,
+zero-loan/zero-truncation results, selected cap/rates/cadence, mail order,
+combined caught/mail/interest success and later rollback, raw-name/capacity/range
+failures, consumed/stale/cancelled commands, shared terms retirement and reset
+with a held command. Desktop checks cover accepted notices, the existing reader,
+mail-only audio, notification collision retry and missing-glyph rejection.
+These are synthetic contract checks. L3c must still establish recurring
+uninterrupted/restart equivalence and existing-view consequences across multiple
+default/custom boundaries; native runtime/physical/listening/platform gates stay
+open. Exact checks and limitations are recorded in PROGRESS.md.

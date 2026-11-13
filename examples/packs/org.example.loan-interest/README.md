@@ -6,7 +6,7 @@ arithmetic, then caps each monthly charge at five credits. Its notice text is
 owned by this pack. Requires exact base 0.124.0.
 
 The host-free initializer uses the default monthly seed; body-9 persistence
-retains it through restart. The engine does not yet dispatch live charges;
-shared-world publication follows in L3b3. This example
-is checked independently of the default rule and will be used for recurring
-save/restart/UI acceptance. It has no saved Lua state or retail assets.
+retains it through restart. Live shared-world updates apply the selected rule
+and publish loan, notice and deadline together after C++ preflight. This example
+is checked independently of the default rule; multiple-boundary save/restart/UI
+acceptance remains L3c. It has no saved Lua state or retail assets.

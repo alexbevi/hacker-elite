@@ -1531,3 +1531,15 @@ v123 version session-initialize-v5 and retire v4; eighteen providers, body 9 and
 numeric patches remain. Current examples/fixtures advance exact pins. Shared-world
 charge publication remains separate. Original source and retail inputs stay
 read-only.
+
+### L3b3b shared-world interest publication, 2026-11-12
+
+The retained rule lifetime, event dispatch and candidate publication are authored
+against existing standalone world, mail and Desktop mechanisms. Fresh read-only
+native world/scheduler reads confirm ordering, strict dates and the two-pass
+bound in [the evidence](evidence/loan-interest.md#l3b3b-shared-world-publication).
+No ScummVM implementation, retail asset or personal save is imported. Existing
+notices/provenance and GPL notices remain. Lua signatures, numeric semantics,
+base 0.124.0/runtime v123, eighteen providers and body 9 stay fixed. The account
+page retains its current C++ poll cadence; recurring view/restart acceptance
+remains L3c. Original source and retail inputs remain read-only.

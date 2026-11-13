@@ -15,10 +15,18 @@ BankLoanTerms::BankLoanTerms(const ContentSet &content, ScriptCancellation cance
         throw std::runtime_error("Bank loan terms require bank-loan-terms-v1 and annual_rate(integer) -> integer");
     _instance = content.activate("org.hackerelite.base:bank.loan-terms", {}, _cancellation);
 }
+void BankLoanTerms::cancel() noexcept {
+    _failed = true;
+    _instance->cancel();
+}
+bool BankLoanTerms::checkActive() {
+    if (_cancellation && _cancellation->load()) cancel();
+    return !_failed;
+}
 std::int32_t BankLoanTerms::annualRate(std::int32_t loan) {
     if (loan < 0)
         throw std::invalid_argument("Loan principal must be nonnegative");
-    if (_failed)
+    if (!checkActive())
         throw std::runtime_error("Bank loan terms are inactive");
     try {
         const std::array<ScriptValue, 1> arguments{std::int64_t(loan)};
@@ -27,8 +35,7 @@ std::int32_t BankLoanTerms::annualRate(std::int32_t loan) {
             throw std::runtime_error("Bank loan terms returned an invalid rate or were cancelled");
         return static_cast<std::int32_t>(result);
     } catch (...) {
-        _failed = true;
-        _instance->cancel();
+        cancel();
         throw std::runtime_error("Bank loan terms evaluation failed");
     }
 }

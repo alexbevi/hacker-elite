@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check shared-world loan publication with synthetic sessions and selected rules."""
+
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from bank_loan_interest import fixtures as interest_fixtures
+from catalog_fixture import write_json
+from computer_name import fixtures as name_fixtures
+from gameplay_pack_fixture import gameplay_pack
+
+
+def fixtures(root, base):
+    interest_fixtures(root, base)
+    (root / "names").mkdir()
+    name_fixtures(root / "names", base)
+    manifest = json.loads((base / "manifest.json").read_text())
+    for name, body in {
+        "second-error": 'calls=calls+1; host.charge(5,"org.hackerelite.base:loan-interest.subject",'
+        '"org.hackerelite.base:loan-interest.body"); host.schedule(deadline+60); '
+        'if calls==2 then error("second interest event failed") end',
+        "cadence": 'host.charge(5,"org.hackerelite.base:loan-interest.subject",'
+        '"org.hackerelite.base:loan-interest.body"); host.schedule(deadline+60)',
+    }.items():
+        directory = root / name
+        pack = gameplay_pack(directory)
+        pack["requires"].append("bank-loan-interest-v2")
+        pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        declaration = copy.deepcopy(manifest["behaviors"]["bank.loan-interest"])
+        declaration["script"] = "scripts/flow.lua"
+        pack["behaviors"] = {"interest": declaration}
+        pack["replacements"] = {"org.hackerelite.base:bank.loan-interest": "interest"}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/flow.lua").write_text(
+            "local calls=0; return {initialize=function(now) return now end,"
+            "evaluate=function(loan,deadline) " + body + "; return nil end}"
+        )
+    directory = root / "terms-shared"
+    pack = gameplay_pack(directory)
+    pack["requires"].append("bank-loan-terms-v1")
+    pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+    declaration = copy.deepcopy(manifest["behaviors"]["bank.loan-terms"])
+    declaration["script"] = "scripts/flow.lua"
+    pack["behaviors"] = {"terms": declaration}
+    pack["replacements"] = {"org.hackerelite.base:bank.loan-terms": "terms"}
+    write_json(directory / "manifest.json", pack)
+    (directory / "scripts/flow.lua").write_text(
+        "local calls=0; return {annual_rate=function() calls=calls+1; "
+        'if calls>1 then error("shared terms retired") end; return 20 end}'
+    )
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    examples = (
+        Path(sys.argv[sys.argv.index("--examples") + 1]).resolve()
+        if "--examples" in sys.argv
+        else Path(__file__).resolve().parent.parent / "examples/packs"
+    )
+    with tempfile.TemporaryDirectory(
+        prefix="hacker élite world interest "
+    ) as directory:
+        root = Path(directory)
+        fixtures(root, base)
+        subprocess.run(
+            [str(binary), str(data), str(base), str(root), str(examples)],
+            check=True,
+            timeout=120,
+        )

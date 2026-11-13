@@ -3,6 +3,7 @@
 #include "game/session_state.h"
 #include "game/world_security.h"
 #include "game/session_mail.h"
+#include "game/bank_loan_interest.h"
 #include <map>
 
 namespace HackerElite {
@@ -21,10 +22,16 @@ class SessionSecurity {
     friend class GameSession;
     friend class SessionSecurityChange;
     void connectionChanged() noexcept;
+    void prepareInterest(SessionState &after);
     struct Connection;
+    ScriptCancellation _cancellation;
     WorldSecurity _rule;
     const ContentSet *_content;
     SessionMail _mail;
+    // The same terms instance serves interest and the bank account view. Retained
+    // world commands keep both rules alive; destruction retires interest first.
+    BankLoanTerms _loanTerms;
+    BankLoanInterest _interest;
     std::string _bank;
     std::map<std::string, std::optional<SecurityComputer>, std::less<>> _computers;
     std::unique_ptr<Connection> _connection;

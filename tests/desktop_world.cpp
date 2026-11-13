@@ -45,7 +45,7 @@ struct Fixture {
         std::vector<fs::path> packs{base};
         if (custom) packs.push_back(example);
         if (name == "bad-status" || name == "bad-finance" || name == "send-glyph" || name == "send-french" ||
-            name == "send-provider")
+            name == "send-provider" || name == "interest-glyph")
             packs.push_back(root / name);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         OnboardingProfile profile{{std::string(name), "world-ui-private-key"},
@@ -461,6 +461,53 @@ void sendRestarts(SDL_Renderer &renderer, const fs::path &root, const fs::path &
                 "Reload after accepted Send repeated its outcome");
     }
 }
+void interestFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
+                   const fs::path &font, const fs::path &example) {
+    for (const auto name : {"interest-default", "interest-collision", "interest-glyph"}) {
+        const std::string_view scenario(name);
+        Fixture f(root, data, base, font, example, scenario);
+        auto &state = *f.session.state();
+        Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
+        open(desktop, renderer);
+        state.date = state.worldNextUpdate + 1;
+        state.loanInterestNext = state.date - 1;
+        const auto original = f.encoded();
+        const auto random = state.randomSeed;
+        const auto files = disk(root / "active");
+        std::shared_ptr<Button> foreign;
+        if (scenario == "interest-collision") foreign = desktop.buttons().add("hud_message 1", {20, 30, 10, 10});
+        desktop.takeSoundCommands();
+        desktop.update(1001);
+        if (scenario != "interest-default") {
+            require(f.encoded() == original && disk(root / "active") == files &&
+                        desktop.takeSoundCommands().empty() && desktop.messages().visible(),
+                    "Interest UI failure published loan, notice, deadline or cues");
+            const auto error = desktop.takeError();
+            require(error && error->starts_with("world:"), "Missing interest preflight failure diagnostic");
+            if (!foreign) continue;
+            require(desktop.buttons().contains(foreign), "Interest rollback removed an unrelated control");
+            desktop.buttons().remove(foreign);
+            desktop.messages().close();
+            desktop.update(1002);
+        }
+        require(state.account.loan == 3050 && state.account.balance == 3000 && state.account.logs.empty() &&
+                    state.messages.size() == 2 && *state.loanInterestNext > state.date && state.randomSeed == random &&
+                    desktop.buttons().get("hud_message 1") && !desktop.messages().visible() && !desktop.takeError() &&
+                    disk(root / "active") == files,
+                "Desktop did not publish interest and its new inbox control together");
+        const auto sounds = desktop.takeSoundCommands();
+        require(sounds.size() == 1 && std::holds_alternative<PlaySound>(sounds[0]) &&
+                    std::get<PlaySound>(sounds[0]).resource == "sounds/newmail.wav",
+                "Interest lost its arrival cue or fabricated mission success audio");
+        click(desktop, renderer, "hud_message 1", 1003);
+        desktop.update(4003);
+        require(desktop.buttons().get("email_title") && state.account.loan == 3050 && state.messages.size() == 2 &&
+                    desktop.takeSoundCommands().empty() && !desktop.takeError(),
+                "Interest notice could not open through the existing reader or was delivered twice");
+        desktop.draw();
+        check(SDL_RenderPresent(&renderer));
+    }
+}
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &example) {
     {
@@ -629,6 +676,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     }
     sendFlows(renderer, root, data, base, font, example);
     sendRestarts(renderer, root, data, base, font, example);
+    interestFlows(renderer, root, data, base, font, example);
 }
 } // namespace
 int main(int argc, char **argv) {

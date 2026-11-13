@@ -41,6 +41,7 @@ def fixtures(root, base):
     for name, entries in [
         ("bad-status", {"desktop.status.rating.uplink.beginner": "\U0010ffff"}),
         ("send-glyph", {"mail.returned.subject": "\U0010ffff"}),
+        ("interest-glyph", {"loan-interest.subject": "\U0010ffff"}),
         ("send-french", {"session.mission.test.description": "Mission Uplink -\nCopiez les données du serveur"}),
         (
             "bad-finance",

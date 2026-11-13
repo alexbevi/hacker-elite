@@ -65,20 +65,20 @@ void GameSession::reset() {
     _tasks.reset();
     _taskObservation = {};
     _remoteAccess.reset(); _authentication.reset(); _accessEpoch = 0;
-    _board.reset(); _market.reset(); _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset();
+    _board.reset(); _market.reset(); _linkPolicy.reset(); _autosave.reset(); _clock.reset(); _state.reset();
     _gameplayFingerprint.clear();
     ++_revision;
 }
 SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state, SessionOrigin origin,
                                std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                                std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
-                               std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
+                               std::unique_ptr<WorldLinkPolicy> linkPolicy,
                                std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
                                std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security,
                                std::unique_ptr<MissionBoardRule> board)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
       _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
-      _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
+      _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
       _authentication(std::move(authentication)), _market(std::move(market)), _board(std::move(board)), _security(std::move(security)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
@@ -108,7 +108,6 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     state->validate(content);
     auto clock = std::make_unique<SessionClock>(content, cancellation);
     auto autosave = std::make_unique<SessionAutosave>(cancellation);
-    auto loanTerms = std::make_unique<BankLoanTerms>(content, cancellation);
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
     auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
     auto authentication = std::make_unique<WorldAuthentication>(content, cancellation);
@@ -117,7 +116,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto board = std::make_unique<MissionBoardRule>(content, cancellation);
     checkCancellation(cancellation);
     return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock),
-                          std::move(autosave), std::move(loanTerms), std::move(linkPolicy), std::move(tasks),
+                          std::move(autosave), std::move(linkPolicy), std::move(tasks),
                           std::move(authentication), std::move(market), std::move(security), std::move(board));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
@@ -146,7 +145,6 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _gameplayFingerprint = std::move(opening._gameplayFingerprint);
     _clock = std::move(opening._clock);
     _autosave = std::move(opening._autosave);
-    _loanTerms = std::move(opening._loanTerms);
     _linkPolicy = std::move(opening._linkPolicy);
     _tasks = std::move(opening._tasks);
     _remoteAccess.reset();
@@ -327,8 +325,8 @@ void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observ
     tasks->update(static_cast<std::int32_t>(speed), _state->speed, clock);
 }
 std::int32_t GameSession::bankLoanRate(std::int32_t loan) {
-    if (!_state || !_loanTerms) throw std::logic_error("Loan terms require an active session");
-    return _loanTerms->annualRate(loan);
+    if (!_state || !_security) throw std::logic_error("Loan terms require an active session");
+    return _security->_loanTerms.annualRate(loan);
 }
 std::optional<SessionLinkRemoval> GameSession::prepareLinkRemoval(std::size_t index, std::string_view address) {
     if (!_state || !_state->bootComplete || !_linkPolicy || index >= _state->links.size() ||

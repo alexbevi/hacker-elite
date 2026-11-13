@@ -360,6 +360,9 @@ jobs:
           computer_name_contract = contract_dir / ("computer-name-contract.exe" if os.name == "nt" else "computer-name-contract")
           computer_name_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "computer_name.py"
           subprocess.run([sys.executable, str(computer_name_checks), str(computer_name_contract), str(icu_data), str(base_pack)], check=True, timeout=120)
+          session_interest_contract = contract_dir / ("session-interest-contract.exe" if os.name == "nt" else "session-interest-contract")
+          session_interest_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_interest.py"
+          subprocess.run([sys.executable, str(session_interest_checks), str(session_interest_contract), str(icu_data), str(base_pack), "--examples", str(Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs")], check=True, timeout=150)
           desktop_world_contract = contract_dir / ("desktop-world-contract.exe" if os.name == "nt" else "desktop-world-contract")
           desktop_world_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_world.py"
           subprocess.run([sys.executable, str(desktop_world_checks), str(desktop_world_contract), str(icu_data), str(base_pack), "--example", str(world_mail_example)], check=True, timeout=210)

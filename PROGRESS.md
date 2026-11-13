@@ -169,8 +169,9 @@ C++ page. T12a and T12b are complete locally. Chapter three now uses the real
 authenticated pages and selected Lua progression. T13a now joins all three
 chapters on one live task. T13b verifies custom mission rewards through existing
 views and restart. T13c1 now compares closed/open Software at the CPU lesson and
-records remaining acceptance; T13c stays open. L3a native recurring-rule recovery
-is the next independent work.
+records remaining acceptance; T13c stays open. L3a recovery and L3b's selected
+rule, schedule, raw names and atomic live publication are complete locally.
+L3c recurring default/custom uninterrupted/restart/UI acceptance is next.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14990,3 +14991,74 @@ this raw-name query when preparing the notice and publishing loan/inbox/deadline
 only after C++ preflight. Live charges remain disabled. L3c recurring default/
 custom save/restart/UI acceptance, L4/M14, T13c/T5b's missing-row/physical/listening
 report and both full plans remain open.
+
+## L3b3b shared-world interest publication, 2026-11-12
+
+Live shared-world updates now apply the selected interest rule after computer
+security and recipient mail. C++ admits strictly overdue saved deadlines with at
+most two native scheduler passes; Lua selects eligibility, charge/text and the
+successor. Each pass sees the compounded candidate loan. Zero loans reschedule;
+positive zero-truncation charges still create mail. The same retained world owner
+keeps terms alive for interest and serves the account page's existing rate query.
+Reset/replacement cancels both; a held command cannot outlive their dependency.
+
+Notices append current-date PLAYER inbox metadata after recipient responses,
+with localizable bank/subject/body references and a separate canonical raw bank
+sender. Capacity/identity/name/range/provider or later-pass failures discard the
+whole candidate, including earlier security/mail effects. Stale, consumed,
+cancelled and failed rules cannot commit. Computer-only Update cannot consume a
+gate with queued mail or due interest. Existing C++ notification/pane/cue and
+caught-disconnect preflight precedes one loan/inbox/deadline commit; presentation
+failures permit retry without partial world state or cues. Interest has no
+mission-success cue or implicit save. Cached account values keep native polling.
+
+[The live contract](docs/CONTENT_PACKS.md#l3b3b-live-loan-interest) and
+[publication evidence](docs/evidence/loan-interest.md#l3b3b-shared-world-publication)
+record ownership/order and the native mapping. Fresh exact-program world/scheduler
+reads recheck object-before-event order, strict dates and the two-pass bound at
+saved revision 1792877132011:770c9b27:3. No Ghidra mutation or native execution occurs.
+
+Base 0.124.0/runtime v123, eighteen providers, body 9, numeric patches and gameplay
+SHA-256 0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6
+remain unchanged. No Lua export/host, feature, catalog, schema or saved field is
+added. C++ lifetime/cancellation and dispatch integration use the existing API.
+The capped-interest example now runs through this same live path.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 full Dev build and final focused target rebuilds pass. The new
+  session-interest-contract passes in 9.26 s. It checks strict event/shared gates,
+  two-pass compounded catch-up, zero-loan/zero-truncation notices, custom charge/
+  terms/cadence, raw sender and mail order, combined caught/mail/interest success,
+  later-pass/capacity rollback, unknown/invalid names, overflow, shared-terms
+  retirement, stale/cancelled/consumed commands and reset with a retained command.
+  Explicit save can advance generation without invalidating an otherwise current
+  candidate; preparation/publication leaves profile bytes unchanged.
+- Extended desktop-world-contract passes in 46.98 s. Existing Desktop/reader
+  accepts the notice, publishes one mail-arrival cue without mission-success
+  audio, and preserves all world fields/cues on collision or missing-glyph
+  preflight failure. Removing a foreign notification control permits clean retry.
+- `ctest --test-dir build/dev --parallel 2 --output-on-failure -R '^(session-(security|mail|opening|exit|storage|record|startup|autosave)-contract|bank-account-contract|bank-loan-interest-contract|computer-name-contract|tutorial-(hack|replay)-contract|software-market-contract)$'`
+  passes 14/14 in 154.85 s, including the combined three-chapter hack/tour in
+  154.84 s and replay in 28.15 s. This focused batch plus the two contracts above
+  is not a full CTest run.
+- Targeted ASAN/UBSAN session-interest build and contract pass, 1/1 in 20.71 s,
+  with ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. Leak detection is excluded.
+- `cmake --install build/dev` refreshes out/dev. From /tmp, the new driver passes
+  against installed base/ICU/examples; installed --smoke-test exits zero with
+  dummy video/software renderer/audio. All 155 installed base/example files
+  match source. Installed pack-probe confirms the unchanged runtime/provider
+  count/digest. No personal profile is opened.
+- New C++/Python formatting, changed Python/JSON parsing, CI YAML/embedded Python,
+  new document targets and complete staged-diff/whitespace checks pass. Original
+  source HEAD/status and 153 guarded files, sixteen retail archives and the
+  native executable hash remain unchanged. No ScummVM code or retail asset is
+  imported. Existing three-platform CI now runs the new installed-content
+  contract; remote jobs and other-platform builds were not run.
+
+L3b3b completes L3b locally. Next: **L3c recurring acceptance**, comparing default
+and custom uninterrupted/save/restart runs over multiple boundaries, preserving
+canonical state/RNG/order and displaying retained consequences through existing
+C++ UI. Native interactive first-paid timing, L4/M14, T13c/T5b's missing-row,
+physical/listening and platform gates remain open. Keep both full plans.
