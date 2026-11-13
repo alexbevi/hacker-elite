@@ -2819,11 +2819,6 @@
       "text": "Working as an Agent",
       "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
     },
-    "tutorial.ui.unavailable": {
-      "format": "plain",
-      "text": "Tutorial chapter 3 is not available yet.",
-      "context": "Explicit unsupported chapter notice; authored engine text."
-    },
     "desktop.mission.title": {
       "format": "plain",
       "text": "MISSION",
@@ -5766,6 +5761,146 @@
       "format": "plain",
       "text": "Gateway purchases are not implemented yet.",
       "context": "Explains the current catalogue-only limitation."
+    },
+    "tutorial.future.welcome.prompt": {
+      "format": "plain",
+      "text": "Welcome to Part 3 of the Tutorial.\nHopefully you've finished the Test mission.\nThis part will show you what to do next.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.internal.connect.prompt": {
+      "format": "plain",
+      "text": "The Uplink Internal Services system is the place\nwhere you will find all of your future work.\nConnect there now.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.internal.login.prompt": {
+      "format": "plain",
+      "text": "Log in with your username and password.\n",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.open.prompt": {
+      "format": "plain",
+      "text": "Uplink maintains a list of available missions.\nYou can access this list by selecting\n'Mission List' from the menu.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.available.prompt": {
+      "format": "plain",
+      "text": "You should see a few missions that are available\nNow. If you don't see any available missions,\nyou can accelerate time until some appear.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.clock.accelerate.prompt": {
+      "format": "plain",
+      "text": "You can use these buttons at the top of the screen\nto accelerate time until a mission becomes\navailable.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.payment.prompt": {
+      "format": "plain",
+      "text": "Each time you successfully complete a mission,\nyou'll be paid and your Uplink rating will go up.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.rating.prompt": {
+      "format": "plain",
+      "text": "As your rating goes up, more missions will appear.\nEmployers are more likely to offer more dangerous\nmissions and more pay as your rating gets higher.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.neuromancer.prompt": {
+      "format": "plain",
+      "text": "In addition, your Neuromancer rating is affected\nby the types of missions you do. This rating\nis effectivly a record of your moral values.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.eligibility.prompt": {
+      "format": "plain",
+      "text": "You may find employees are unwilling to give you\ncertain missions if your Neuromancer rating\nis too low.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.close.prompt": {
+      "format": "plain",
+      "text": "Exit out from the Mission screen.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.intro.prompt": {
+      "format": "plain",
+      "text": "Uplink Corporation maintains a large database\nof useful information on the subject of hacking\nand computer security.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.open.prompt": {
+      "format": "plain",
+      "text": "Select 'Help' from the menu.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.security.prompt": {
+      "format": "plain",
+      "text": "As you attempt more complex missions,\nyou will undoubtably run into more complex\nsecurity systems.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.reference.prompt": {
+      "format": "plain",
+      "text": "All of the information we have on these systems\nis kept in these help pages. If you get stuck,\nthis is the place to look for data.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.tools.prompt": {
+      "format": "plain",
+      "text": "You may learn that you need some new software\nor a hardware upgrade.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.close.prompt": {
+      "format": "plain",
+      "text": "Exit out from the Help screen.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.intro.prompt": {
+      "format": "plain",
+      "text": "Once you are working on the harder missions,\nyou will find your current Gateway is too\nlimiting.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.capacity.prompt": {
+      "format": "plain",
+      "text": "You may need faster CPU capabilities,\nmore memory capacity or bandwidth,\nor more personal security.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.open.prompt": {
+      "format": "plain",
+      "text": "Select 'Gateway Upgrades' from the menu.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.options.prompt": {
+      "format": "plain",
+      "text": "This screen shows all of the Gateways\nthat you can buy from Uplink Corporation.\nCurrently you have the first one off the list.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.exchange.prompt": {
+      "format": "plain",
+      "text": "After a few missions you'll be able to afford\nto upgrade. Your old Gateway is part-exchanged,\nso you can work up the list slowly.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.privacy.prompt": {
+      "format": "plain",
+      "text": "Uplink Corporation does not store any records\non who is using which Gateway. This means that\nyour Gateway can be traced, but you are safe.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.seizure.prompt": {
+      "format": "plain",
+      "text": "If you are traced during a hack, we will be\nforced to sieze your accounts and Gateway.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.restart.prompt": {
+      "format": "plain",
+      "text": "This means you'll have to start from the bottom\nof the Gateway list again when you rejoin.\n",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.security.prompt": {
+      "format": "plain",
+      "text": "Later gateways have room for your own Security.\nYou can install cameras and motion sensors which\nwill give you early warning of trouble.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.destroy.prompt": {
+      "format": "plain",
+      "text": "If you destroy your gateway before it is siezed,\nyou can normally save your accounts and name.\nHowever you will of course lose your Gateway.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.complete.prompt": {
+      "format": "plain",
+      "text": "This is the end of Tutorial 3.\nYou should have a good idea of what to do next.\nUplink Corp. wishes you luck for the future.",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
     }
   }
 }

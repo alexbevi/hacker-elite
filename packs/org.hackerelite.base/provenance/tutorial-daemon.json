@@ -156,9 +156,14 @@
       "sha256_utf8": "a35d68cc209d48dd0e304fd880bd03e648fcf1f58564291b0befba9c305899d9"
     }
   },
-  "authored_strings": [
-    "tutorial.ui.unavailable"
-  ],
+  "authored_strings": [],
   "evidence": "docs/evidence/tutorial-replay.md",
-  "limits": "Chapter one only; CPU columns, owned hints, normal launcher/gateway routing, mission pane and later gameplay remain pending. No new rule, host or saved state."
+  "limits": "Chapter one only; CPU columns, owned hints, normal launcher/gateway routing, mission pane and later gameplay remain pending. No new rule, host or saved state.",
+  "chapter_three_followup": {
+    "controller": "src/ui/tutorial_daemon.cpp",
+    "base_version": "0.121.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v120",
+    "evidence": "docs/evidence/tutorial-chapter-three.md",
+    "mapping": "Both chapter-three labels dispatch select-future. Five 1000-ms captions extend the existing timing table; speed hints reuse current controls. Unsupported-chapter intent, request and authored catalog feedback are removed."
+  }
 }

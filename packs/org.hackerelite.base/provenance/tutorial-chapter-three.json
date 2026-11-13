@@ -1,0 +1,188 @@
+{
+  "behavior": "org.hackerelite.base:tutorial.progression",
+  "base_version": "0.121.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v120",
+  "feature": "tutorial-progression-v6",
+  "script": "scripts/tutorial.lua",
+  "evidence": "docs/evidence/tutorial-chapter-three.md",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "revision": "1792877132011:770c9b27:3",
+  "native": {
+    "entries": "0x080dfd10",
+    "completion": "0x080ddd40",
+    "menu_object_id": "0x0810fad0"
+  },
+  "entries": {
+    "tutorial.future.welcome.prompt": {
+      "addresses": [
+        "0x081a4e70"
+      ],
+      "sha256_utf8": "f9daeaa69d56ad4dbbc12f47b8d2e369c586e69fded049db4b7e892be122aee6"
+    },
+    "tutorial.future.internal.connect.prompt": {
+      "addresses": [
+        "0x081a4ee8"
+      ],
+      "sha256_utf8": "d21a469677d91c0a26f4aaa88552aae3bee5a89075cdf79a8bb59ccc0e26f184"
+    },
+    "tutorial.future.internal.login.prompt": {
+      "addresses": [
+        "0x081a4f5c"
+      ],
+      "sha256_utf8": "09abe9107f0ed371640de36cccec46f06b939c12c693c2d98c86e65a27bfb286"
+    },
+    "tutorial.future.missions.open.prompt": {
+      "addresses": [
+        "0x081a4f88"
+      ],
+      "sha256_utf8": "0ee3f960fbe7b099a46675c8a9bef32cc1cb8db9ab0191d03c2e4462df69cc88"
+    },
+    "tutorial.future.missions.available.prompt": {
+      "addresses": [
+        "0x081a4ffc"
+      ],
+      "sha256_utf8": "bd45742dc44af8565f1744214ee490eb7edc7c479f0c583856691d099de188ba"
+    },
+    "tutorial.future.clock.accelerate.prompt": {
+      "addresses": [
+        "0x081a5088"
+      ],
+      "sha256_utf8": "78135f03defa1e3d87e1b03b91bd1c2d105ac476d76d9fc16d2b1f5a0b6948b3"
+    },
+    "tutorial.future.missions.payment.prompt": {
+      "addresses": [
+        "0x081a50f4"
+      ],
+      "sha256_utf8": "d990def34121a47aa17f1e7085e0867c799082f342af6807eba9f75a21df67ef"
+    },
+    "tutorial.future.missions.rating.prompt": {
+      "addresses": [
+        "0x081a5158"
+      ],
+      "sha256_utf8": "58039c89a3602d8a6f5a0e0152c0e8b69349fa21f75091773c3c8634feb15a53"
+    },
+    "tutorial.future.missions.neuromancer.prompt": {
+      "addresses": [
+        "0x081a51f0"
+      ],
+      "sha256_utf8": "ed799b6a0b448b507cd2526b152daf00d560650cc0e969f959b2d05d52569c3a"
+    },
+    "tutorial.future.missions.eligibility.prompt": {
+      "addresses": [
+        "0x081a527c"
+      ],
+      "sha256_utf8": "f5dded2d9c244ac8d3a9fb26d1e0edbe16361c6e4e206428e25461c51e94136e"
+    },
+    "tutorial.future.missions.close.prompt": {
+      "addresses": [
+        "0x081a52e8"
+      ],
+      "sha256_utf8": "fbbde5f1d88345d1d96abd24ca86da273d8067bbf6561aed167fe78cf85e21f9"
+    },
+    "tutorial.future.help.intro.prompt": {
+      "addresses": [
+        "0x081a530c"
+      ],
+      "sha256_utf8": "3bfaf7952f505fe942d4d5ede286fce69ecc1edcfc6a320af6f66b69a387247e"
+    },
+    "tutorial.future.help.open.prompt": {
+      "addresses": [
+        "0x081a4d35"
+      ],
+      "sha256_utf8": "8b3fc43646e46c92c85410beb7f5fb30dcf85ae8acde919b7597d8049e680167"
+    },
+    "tutorial.future.help.security.prompt": {
+      "addresses": [
+        "0x081a5384"
+      ],
+      "sha256_utf8": "d718aa891d813b07d7ceae111f82bd43bf271e78dbddb53aa299a6e9d703edf6"
+    },
+    "tutorial.future.help.reference.prompt": {
+      "addresses": [
+        "0x081a53e8"
+      ],
+      "sha256_utf8": "efcc20c9e982e11da1f2d15783ba949531698d8addef8e15b1466bc0aba204cc"
+    },
+    "tutorial.future.help.tools.prompt": {
+      "addresses": [
+        "0x081a546c"
+      ],
+      "sha256_utf8": "defb722c3332471863ebe05bc45bc459052ed698795634a8b24836ffa0b8f7bf"
+    },
+    "tutorial.future.help.close.prompt": {
+      "addresses": [
+        "0x081a54b4"
+      ],
+      "sha256_utf8": "e6b42f9176a3bce0107826a715c71fd077bfbeeba56957c17bdc27957efe4757"
+    },
+    "tutorial.future.gateway.intro.prompt": {
+      "addresses": [
+        "0x081a54d4"
+      ],
+      "sha256_utf8": "c245adbad767ea93bc436a189b3dcfe9c684f74ee31fe41b4ada12cfe361a373"
+    },
+    "tutorial.future.gateway.capacity.prompt": {
+      "addresses": [
+        "0x081a5538"
+      ],
+      "sha256_utf8": "e929c2abc5a9f373c09cd849c18b9024592e8c5bec0b38c3a318e51d7ef07192"
+    },
+    "tutorial.future.gateway.open.prompt": {
+      "addresses": [
+        "0x081a559c"
+      ],
+      "sha256_utf8": "b43d6d08d1e45b6a8040d6cdc19c60c628170a95b5e835dad238ffec3d854680"
+    },
+    "tutorial.future.gateway.options.prompt": {
+      "addresses": [
+        "0x081a55c8"
+      ],
+      "sha256_utf8": "93d82e560b9f7ae46d92c71b91ea652fc9044af67853315044db17e48ee4ee96"
+    },
+    "tutorial.future.gateway.exchange.prompt": {
+      "addresses": [
+        "0x081a5648"
+      ],
+      "sha256_utf8": "95630c4672e9f0c53a0f23b48a29972e06716403f56d559c97b72c505130d58c"
+    },
+    "tutorial.future.gateway.privacy.prompt": {
+      "addresses": [
+        "0x081a56cc"
+      ],
+      "sha256_utf8": "75ad94d269686b2fdbb6c9f02244767f65b4649d4285ceb7ad6d088c07a42154"
+    },
+    "tutorial.future.gateway.seizure.prompt": {
+      "addresses": [
+        "0x081a5758"
+      ],
+      "sha256_utf8": "a8155ab36224afade3e034a6023d0614a206eb4e70e029ce7addb6c8a9254786"
+    },
+    "tutorial.future.gateway.restart.prompt": {
+      "addresses": [
+        "0x081a57b0"
+      ],
+      "sha256_utf8": "e33e2329b5007d7c308321cc888aa6367ee0557d66f16ac6c53f71aa0fd73b7e"
+    },
+    "tutorial.future.gateway.security.prompt": {
+      "addresses": [
+        "0x081a580c"
+      ],
+      "sha256_utf8": "f420727735db152d40835154c1178b619dfce1987908a7735c4bb09af0ab7697"
+    },
+    "tutorial.future.gateway.destroy.prompt": {
+      "addresses": [
+        "0x081a5898"
+      ],
+      "sha256_utf8": "63542b933bb9213322603ed6487968d1cb40b5e7fd61dc1e24361c529e3b07a4"
+    },
+    "tutorial.future.complete.prompt": {
+      "addresses": [
+        "0x081a5928"
+      ],
+      "sha256_utf8": "ba6589df1f0e09a526468a2b2cc3e9d685cc4139ef6871946b7c941ee0b23bc0"
+    }
+  },
+  "ownership": "Lua owns chapter-three entries, inherited Next/latch and completion predicates. C++ owns semantic page observations, chapter input, caption timing and owned hints. No game-world mutation or saved bookmark.",
+  "origin": "Original Introversion Software text; not re-licensed. Pseudo-localization authored by Hacker Elite."
+}

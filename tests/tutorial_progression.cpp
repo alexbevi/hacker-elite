@@ -5,6 +5,8 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "resources/gateway_definitions.h"
+#include <algorithm>
+#include <array>
 #include <iostream>
 #include <map>
 
@@ -308,11 +310,99 @@ void chapterTwo(const ContentSet &content, const fs::path &home, std::string loc
     require(at(restarted, "desktop.welcome") && !session.tasks()->first("File_Copier"),
             "Restore resumed a chapter/task bookmark");
 }
+void chapterThree(const ContentSet &content, const fs::path &home, std::string locale) {
+    Fixture fixture(content, home);
+    auto &state = *fixture.session.state();
+    const auto stored = files(home);
+    const auto initial = encodeSessionRecord(state, content);
+    TutorialProgression rule(content, fixture.session, locale);
+    rule.update(TutorialEvent::SelectFuture);
+    require(at(rule, "future.welcome"), "Chapter three required an earlier chapter");
+    unsigned narrated = 0;
+    for (unsigned guard = 0; rule.snapshot().lesson && guard < 32; ++guard) {
+        ++narrated;
+        const auto id = lesson(rule);
+        require(id.starts_with("org.hackerelite.base:tutorial.future."), "Chapter three crossed chapters");
+        require(rule.snapshot().lesson->narrative.message.locale == locale, "Future narrative ignored locale");
+        constexpr std::array<std::string_view, 7> objectives{
+            "future.internal.connect", "future.internal.login", "future.missions.open", "future.missions.close",
+            "future.help.open", "future.help.close", "future.gateway.open"};
+        const bool objective = std::ranges::any_of(objectives, [&](auto suffix) { return at(rule, suffix); });
+        require(rule.snapshot().lesson->canContinue == !objective,
+                "Chapter-three Next eligibility differs from the native entry flags");
+        const auto before = encodeSessionRecord(state, content);
+        if (rule.snapshot().lesson->canContinue) {
+            if (at(rule, "future.missions.available"))
+                require(!state.missionBoard || state.missionBoard->offers.empty(), "Tour invented available missions");
+            if (at(rule, "future.clock.accelerate"))
+                require(rule.snapshot().lesson->hints == std::vector{TutorialHint::Pause, TutorialHint::NormalSpeed,
+                                                                     TutorialHint::FastSpeed,
+                                                                     TutorialHint::FastestSpeed},
+                        "Future speed hints differ");
+            else
+                require(rule.snapshot().lesson->hints.empty(), "Future retained unrelated hints");
+            next(rule);
+        } else {
+            const auto blocked = rule.snapshot();
+            TutorialObservation view;
+            view.remotePage = TutorialRemotePage::Other;
+            rule.update(TutorialEvent::Continue, view);
+            rule.update(TutorialEvent::Tick, view);
+            require(same(blocked, rule.snapshot()), "Disabled Next or wrong page satisfied a future gate");
+            state.connected = true;
+            state.route = {"127.0.0.1", "128.185.0.4"};
+            view.remotePage = at(rule, "future.missions.open")  ? TutorialRemotePage::MissionBoard
+                              : at(rule, "future.help.open")    ? TutorialRemotePage::HelpRoot
+                              : at(rule, "future.gateway.open") ? TutorialRemotePage::GatewayCatalogue
+                                                                : TutorialRemotePage::MainMenu;
+            rule.update(TutorialEvent::Tick, view);
+            require(same(blocked, rule.snapshot()), "Wrong host satisfied a chapter-three page gate");
+            state.route = {"127.0.0.1", "128.185.0.8"};
+            if (at(rule, "future.internal.connect"))
+                view.remotePage = TutorialRemotePage::UserId;
+            else if (at(rule, "future.internal.login") || at(rule, "future.missions.close")) {
+                view.remotePage = TutorialRemotePage::HelpDocument;
+                rule.update(TutorialEvent::Tick, view);
+                require(same(blocked, rule.snapshot()), "Help document satisfied MenuScreen type 33");
+                view.remotePage = TutorialRemotePage::HelpMenu;
+            } else if (at(rule, "future.help.open") || at(rule, "future.help.close")) {
+                view.remotePage = TutorialRemotePage::HelpMenu;
+                rule.update(TutorialEvent::Tick, view);
+                require(same(blocked, rule.snapshot()), "Help category satisfied an exact root/main-menu gate");
+                view.remotePage =
+                    at(rule, "future.help.open") ? TutorialRemotePage::HelpRoot : TutorialRemotePage::MainMenu;
+            }
+            rule.update(TutorialEvent::Tick, view);
+            require(rule.snapshot().revision == blocked.revision + 1,
+                    "Correct future observation did not advance once");
+            // Restore only the connection facts supplied by this policy fixture.
+            state.connected = false;
+            state.route = {"127.0.0.1"};
+        }
+        require(encodeSessionRecord(state, content) == before && files(home) == stored,
+                "Tutorial narrative changed world, RNG or stored state");
+    }
+    require(narrated == 28 && !rule.snapshot().lesson && encodeSessionRecord(state, content) == initial,
+            "Chapter three did not return to the shared menu after all native captions");
+    rule.update(TutorialEvent::SelectFuture);
+    rule.update(TutorialEvent::Skip);
+    require(!rule.snapshot().lesson, "Future Skip did not suspend");
+    rule.update(TutorialEvent::SelectFuture);
+    fixture.session.save(SessionStorage(home), content);
+    const auto saved = files(home);
+    auto opening = prepareSession(SessionStorage(home), content, fixture.profile, {});
+    fixture.session.publish(opening, content);
+    require(!rule.checkActive() && files(home) == saved, "Restore retained chapter three or rewrote storage");
+    TutorialProgression restarted(content, fixture.session, locale);
+    require(at(restarted, "desktop.welcome"), "Restore resumed a future chapter bookmark");
+}
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, const fs::path &example) {
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
     chapterTwo(content, root / "hack-en", "en");
     chapterTwo(content, root / "hack-pseudo", "en-xa");
+    chapterThree(content, root / "future-en", "en");
+    chapterThree(content, root / "future-pseudo", "en-xa");
     Fixture fixture(content, root / "active");
     auto &session = fixture.session;
     const auto disk = files(fixture.home);
@@ -451,6 +541,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(replacement.provider() == "org.example.tutorial:tutorial" && lesson(replacement) == "org.example.tutorial:inspect-finance", "Custom provider was not selected");
     require(replacement.snapshot().lesson->hints == std::vector{TutorialHint::Finance}, "Custom provider did not choose Finance hint");
     require(replacement.snapshot().lesson->narrative.provider == "org.example.tutorial", "Custom narrative ownership changed");
+    replacement.update(TutorialEvent::SelectFuture);
+    require(lesson(replacement) == "org.example.tutorial:inspect-finance", "Future selection bypassed custom tutorial");
     replacement.update(TutorialEvent::Tick, {TutorialPane::Hardware});
     replacement.update(TutorialEvent::Continue);
     require(replacement.snapshot().lesson.has_value(), "Custom objective fell back to native Next/Hardware");
@@ -531,7 +623,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(encodeSessionRecord(*invalid.session.state(), selected) == beforeWorld && files(invalid.home) == beforeDisk, "Provider failure mutated world/storage");
     }
     rejects([&] { ContentSet::load({base, root / "signature"}, &data); }, "incompatible public contract");
-    for (const auto variant : {"retired-v1", "retired-v2", "retired-v3", "retired-v4"})
+    for (const auto variant : {"retired-v1", "retired-v2", "retired-v3", "retired-v4", "retired-v5"})
         rejects([&] { ContentSet::load({base, root / variant}, &data); }, "unsupported or duplicate required feature");
     for (const auto variant : {"feature", "module", "module-host", "module-query", "no-start"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);

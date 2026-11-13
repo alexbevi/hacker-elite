@@ -13,11 +13,12 @@ constexpr std::string_view target = "org.hackerelite.base:tutorial.progression";
 constexpr std::array<std::string_view, 9> panes{"none", "hardware", "memory", "status",  "finance",
                                                 "mail", "mission",  "other",  "composer"};
 constexpr std::array<std::string_view, 3> maps{"hidden", "compact", "expanded"};
-constexpr std::array<std::string_view, 7> pages{"none",           "welcome",     "user-id", "main-menu",
-                                                "software-sales", "file-server", "other"};
+constexpr std::array<std::string_view, 12> pages{"none",           "welcome",     "user-id",       "main-menu",
+                                                 "software-sales", "file-server", "other",         "mission-board",
+                                                 "help-root",      "help-menu",   "help-document", "gateway-catalogue"};
 constexpr std::array<std::string_view, 4> copierPhases{"source", "downloading", "destination", "stored"};
-constexpr std::array<std::string_view, 6> events{"tick",           "continue", "skip",
-                                                 "select-desktop", "recreate", "select-hack"};
+constexpr std::array<std::string_view, 7> events{"tick",     "continue",    "skip",         "select-desktop",
+                                                 "recreate", "select-hack", "select-future"};
 constexpr std::array<std::string_view, 25> hints{"tutorial-body",    "hardware",
                                                  "memory",           "status",
                                                  "finance",          "compose",
@@ -127,10 +128,10 @@ TutorialProgression::TutorialProgression(const ContentSet &content, const GameSe
     const auto operation = selected.declaration.exports.find("advance");
     const std::vector signature{ScriptKind::Integer, ScriptKind::String, ScriptKind::String,
                                 ScriptKind::String, ScriptKind::String, ScriptKind::String};
-    if (!selected.requirements.contains("tutorial-progression-v5") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains("tutorial-progression-v6") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 1 || operation == selected.declaration.exports.end() ||
         operation->second.arguments != signature || operation->second.result != ScriptKind::Integer)
-        throw std::runtime_error("Tutorial requires tutorial-progression-v5 and "
+        throw std::runtime_error("Tutorial requires tutorial-progression-v6 and "
                                  "advance(integer,string,string,string,string,string) -> integer");
     std::vector<ScriptHostFunction> hosts;
     const auto query = [&](std::string key, std::vector<ScriptKind> arguments, ScriptKind result, auto read) {

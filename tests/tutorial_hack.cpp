@@ -5,6 +5,7 @@
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include <map>
 
@@ -72,8 +73,8 @@ struct Tour {
         pointer(x, y, SDL_EVENT_MOUSE_BUTTON_UP);
     }
     void drop() { pointer(200, 600, SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_RIGHT); }
-    void frame() {
-        session.updateClock(now += 101);
+    void frame(std::uint32_t elapsed = 101) {
+        session.updateClock(now += elapsed);
         desktop.update(now);
         desktop.draw();
         check(SDL_RenderPresent(&renderer));
@@ -150,6 +151,99 @@ struct Tour {
                 "Password target did not start cracking and shared tracing");
     }
 };
+
+void futureTour(Tour &t, bool checkHelpCategory) {
+    const auto before = *t.session.state();
+    t.click("tutorial_part3button 3 " + std::to_string(t.tutorial.instance));
+    t.expect("future.welcome");
+    t.next("future.internal.connect");
+    t.connect("128.185.0.8");
+    t.expect("future.internal.login");
+    t.frame(999);
+    require(t.button("tutorial_text " + std::to_string(t.tutorial.instance))->caption !=
+                t.session.tutorial(t.tutorial)->lesson->narrative.message.text,
+            "Future login caption finished before 1000 ms");
+    t.frame(1);
+    require(t.button("tutorial_text " + std::to_string(t.tutorial.instance))->caption ==
+                t.session.tutorial(t.tutorial)->lesson->narrative.message.text,
+            "Future login caption missed its 1000-ms boundary");
+    t.click("useridscreen_code 0");
+    t.wait(50);
+    t.click("useridscreen_proceed");
+    t.expect("future.missions.open");
+    t.wait(10);
+    t.click("menuscreentext 1 4 128.185.0.8");
+    t.expect("future.missions.available");
+    require(t.session.state()->missionBoard && t.session.state()->missionBoard->offers.empty() &&
+                t.button("BBmessage 0")->caption.empty(),
+            "Tour fabricated missions for the board explanation");
+    t.next("future.clock.accelerate");
+    require(t.session.tutorial(t.tutorial)->lesson->hints == std::vector{TutorialHint::Pause, TutorialHint::NormalSpeed,
+                                                                         TutorialHint::FastSpeed,
+                                                                         TutorialHint::FastestSpeed},
+            "Future tour did not request all native speed hints");
+    t.next("future.missions.payment");
+    require(t.session.tutorial(t.tutorial)->lesson->hints.empty(), "Future tour retained speed hints");
+    for (const auto id : {"future.missions.rating", "future.missions.neuromancer", "future.missions.eligibility",
+                          "future.missions.close"})
+        t.next(id);
+    t.click("bbs_exit");
+    t.expect("future.help.intro");
+    t.wait(10);
+    if (checkHelpCategory) {
+        t.click("menuscreentext 6 20 128.185.0.8");
+        t.wait(10);
+        t.click("menuscreentext 3 35 128.185.0.8");
+        t.wait(10);
+    }
+    t.next("future.help.open");
+    if (checkHelpCategory) {
+        t.wait(10);
+        require(t.lesson().ends_with("future.help.open"), "A Help category satisfied the exact root gate");
+        t.click("menuscreentext 6 20 128.185.0.8");
+    } else
+        t.click("menuscreentext 6 20 128.185.0.8");
+    t.expect("future.help.security");
+    t.next("future.help.reference");
+    t.next("future.help.tools");
+    t.next("future.help.close");
+    t.wait(10);
+    t.click("menuscreentext 4 1 128.185.0.8");
+    t.expect("future.gateway.intro");
+    t.next("future.gateway.capacity");
+    t.next("future.gateway.open");
+    t.wait(10);
+    t.click("menuscreentext 4 8 128.185.0.8");
+    t.expect("future.gateway.options");
+    require(bool(t.desktop.buttons().get("changegateway_picture")), "Catalogue narration bypassed the actual view");
+    for (const auto id :
+         {"future.gateway.exchange", "future.gateway.privacy", "future.gateway.seizure", "future.gateway.restart",
+          "future.gateway.security", "future.gateway.destroy", "future.complete"})
+        t.next(id);
+    t.wait(30);
+    require(t.button("tutorial_text " + std::to_string(t.tutorial.instance))->caption ==
+                t.session.tutorial(t.tutorial)->lesson->narrative.message.text,
+            "Final future narrative did not complete its C++ reveal");
+    if (const auto directory = std::getenv("HE_TUTORIAL_FUTURE_CAPTURE")) {
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+            SDL_RenderReadPixels(&t.renderer, nullptr), SDL_DestroySurface);
+        check(bool(pixels));
+        const auto path = fs::path(directory) / ("future-" + t.shared.locale + ".bmp");
+        check(SDL_SaveBMP(pixels.get(), utf8(path).c_str()));
+    }
+    t.click("tutorial_next " + std::to_string(t.tutorial.instance));
+    t.until([&] { return !t.session.tutorial(t.tutorial)->lesson; }, "Future tour did not return to the chapter menu");
+    require(bool(t.desktop.buttons().get("changegateway_close")), "Tutorial menu navigated away from the catalogue");
+    t.click("changegateway_close");
+    t.wait(10);
+    t.disconnect();
+    auto observed = *t.session.state();
+    observed.date = before.date;
+    observed.worldNextUpdate = before.worldNextUpdate;
+    require(encodeSessionRecord(observed, *t.shared.content) == encodeSessionRecord(before, *t.shared.content),
+            "Chapter-three narration changed game consequences beyond the advancing world clock");
+}
 
 void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          const fs::path &examples, std::string_view variant, const fs::path &retail, std::string_view scenario) {
@@ -389,6 +483,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         t.next("hack.complete");
         t.click("tutorial_next 1");
         t.until([&] { return !session.tutorial(t.tutorial)->lesson; }, "Chapter did not return to menu");
+        futureTour(t, scenario == "default");
         require(files(home) == original, "Tutorial performed an implicit storage write");
         desktop.storeState();
         session.save(*shared->sessions, *shared->content);
@@ -428,7 +523,7 @@ int main(int argc, char **argv) {
             run(*renderer, argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos",
                 argc == 8 ? fs::path(argv[7]) : fs::path{}, scenario);
         std::cout << "Chapter-two UI purchase, direct failure, bounced crack, "
-                     "copy, Send and fresh restore passed\n";
+                     "copy, Send, chapter-three tour and fresh restore passed\n";
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

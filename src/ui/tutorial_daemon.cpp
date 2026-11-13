@@ -12,7 +12,7 @@ void check(bool value) {
     if (!value)
         throw std::runtime_error(SDL_GetError());
 }
-enum class Intent { None, Title, Next, Skip, Close, Desktop, Hack, Unavailable };
+enum class Intent { None, Title, Next, Skip, Close, Desktop, Hack, Future };
 constexpr std::array names{"tutorial_title",   "tutorial_skip",          "tutorial_close",   "tutorial_text",
                            "tutorial_next",    "tutorial_part1button 1", "tutorial_part1 1", "tutorial_part2button 2",
                            "tutorial_part2 2", "tutorial_part3button 3", "tutorial_part3 3"};
@@ -21,7 +21,7 @@ constexpr std::array rects{SDL_Rect{200, 400, 235, 13}, SDL_Rect{435, 400, 40, 1
                            SDL_Rect{290, 415, 190, 14}, SDL_Rect{210, 431, 80, 14}, SDL_Rect{290, 431, 190, 14},
                            SDL_Rect{210, 447, 80, 14},  SDL_Rect{290, 447, 150, 14}};
 std::uint32_t revealDuration(std::string_view id) {
-    constexpr std::array<std::pair<std::string_view, std::uint32_t>, 23> shorter{{
+    constexpr std::array<std::pair<std::string_view, std::uint32_t>, 28> shorter{{
         {"desktop.memory.open", 1000},     {"desktop.status.open", 1000},       {"desktop.finance.open", 1000},
         {"desktop.finance.balance", 2000}, {"desktop.location", 2000},          {"desktop.map.open", 2000},
         {"desktop.mail.open", 2000},       {"desktop.mail.open-generic", 2000}, {"hack.connection.disconnect", 1000},
@@ -29,7 +29,9 @@ std::uint32_t revealDuration(std::string_view id) {
         {"hack.route.map", 1000},          {"hack.connection.bypass", 1000},    {"hack.password.start", 1000},
         {"hack.files.copier-start", 1500}, {"hack.files.target", 1500},         {"hack.files.pickup", 1000},
         {"hack.files.store", 1500},        {"hack.connection.leave", 1500},     {"hack.mission.reply", 1000},
-        {"hack.mission.send", 1000},       {"hack.mission.complete", 1500},
+        {"hack.mission.send", 1000},       {"hack.mission.complete", 1500},     {"future.internal.login", 1000},
+        {"future.missions.close", 1000},   {"future.help.open", 1000},          {"future.help.close", 1000},
+        {"future.gateway.open", 1000},
     }};
     constexpr std::string_view prefix = "org.hackerelite.base:tutorial.";
     if (id.starts_with(prefix))
@@ -54,7 +56,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     GameSession &session;
     TaskHandle handle;
     std::uint64_t sessionRevision, outcomeRevision = 0;
-    bool reference, cancelled = false, menu = false, canContinue = false, unavailable = false;
+    bool reference, cancelled = false, menu = false, canContinue = false;
     TaskWindowMovement movement;
     Intent pending = Intent::None;
     std::optional<std::string> error;
@@ -156,7 +158,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
         if (visible) {
             try {
                 for (std::size_t i = 5; i < controls.size(); ++i)
-                    create(i, i < 7 ? Intent::Desktop : i < 9 ? Intent::Hack : Intent::Unavailable);
+                    create(i, i < 7 ? Intent::Desktop : i < 9 ? Intent::Hack : Intent::Future);
             } catch (...) {
                 for (std::size_t i = 5; i < controls.size(); ++i)
                     buttons.remove(controls[i]);
@@ -362,7 +364,6 @@ bool TutorialDaemon::animating() const {
            ((_state->reveal && _state->reveal->active()) || std::ranges::any_of(_state->hintButtons,
                [this](const auto &hint) { return _state->visibleHint(hint.lock()); }));
 }
-bool TutorialDaemon::takeUnavailableRequest() { return std::exchange(_state->unavailable, false); }
 std::optional<std::string> TutorialDaemon::takeError() { return std::exchange(_state->error, {}); }
 void TutorialDaemon::cancel() {
     if (_state)
@@ -435,8 +436,8 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
         case Intent::Hack:
             s.session.tutorialEvent(s.handle, TutorialEvent::SelectHack, observation);
             break;
-        case Intent::Unavailable:
-            s.unavailable = true;
+        case Intent::Future:
+            s.session.tutorialEvent(s.handle, TutorialEvent::SelectFuture, observation);
             break;
         case Intent::Close:
             s.session.tasks()->remove(s.handle);

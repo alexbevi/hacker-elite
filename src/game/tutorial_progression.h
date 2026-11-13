@@ -4,10 +4,23 @@
 
 namespace HackerElite {
 class GameSession;
-enum class TutorialEvent { Tick, Continue, Skip, SelectDesktop, Recreate, SelectHack };
+enum class TutorialEvent { Tick, Continue, Skip, SelectDesktop, Recreate, SelectHack, SelectFuture };
 enum class TutorialPane { None, Hardware, Memory, Status, Finance, Mail, Mission, Other, Composer };
 enum class TutorialMap { Hidden, Compact, Expanded };
-enum class TutorialRemotePage { None, Welcome, UserId, MainMenu, SoftwareSales, FileServer, Other };
+enum class TutorialRemotePage {
+    None,
+    Welcome,
+    UserId,
+    MainMenu,
+    SoftwareSales,
+    FileServer,
+    Other,
+    MissionBoard,
+    HelpRoot,
+    HelpMenu,
+    HelpDocument,
+    GatewayCatalogue
+};
 enum class TutorialHint {
     Body,
     Hardware,

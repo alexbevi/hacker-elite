@@ -8,6 +8,7 @@
 namespace HackerElite {
 class HelpPage {
   public:
+    enum class Kind { Root, Menu, Document };
     // Shared services, renderer and session outlive this embedded page tree.
     HelpPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
              GameSession &session, std::uint32_t now);
@@ -19,6 +20,7 @@ class HelpPage {
     void update(std::uint32_t now);
     void draw();
     bool animating() const;
+    Kind kind() const;
     bool takeMenuRequest();
     std::optional<SessionMailSend> takeMailRequest();
     std::optional<std::string> takeError();

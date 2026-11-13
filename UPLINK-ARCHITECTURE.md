@@ -8347,3 +8347,21 @@ source indices, five hosts and stateless catalogue/quote exports through base
 patch. The custom example deliberately changes order, trade-in credit and an
 authored description. A headless catalogue/quote is not interface type 32 and does
 not satisfy the tutorial's page observation. Purchase/exchange remain unsupported.
+
+## Standalone tutorial chapter three
+
+T12b maps RunTutorial3 0x080dfd10 and HasCompletedCurrentSection 0x080ddd40 to
+[the selected Lua graph](packs/org.hackerelite.base/scripts/tutorial.lua), using
+[chapter-three evidence](docs/evidence/tutorial-chapter-three.md). The 28 captions,
+inherited flags and final menu return preserve native conditions. MenuScreen's
+GetOBJECTID at 0x0810fad0 returns 33, so Help root/categories satisfy the two
+object-type gates; exact Help/ and Internal Services Main Menu remain distinct.
+Published C++ observations expose that distinction through semantic page tags.
+
+C++ owns both picker labels, reveal timing and speed-control hints. It removes
+temporary unsupported-chapter feedback. Lua owns completion predicates; no
+narrated money, mission, rating or exchange effect is performed. Feature v6/base
+0.121.0/runtime v120 version the new intent/page vocabulary while retaining the
+same primitive exports/hosts, seventeen providers, numeric patches and body 8.
+The chapter token stays transient. Native runtime/raster/platform acceptance and
+full-world generation/exchange remain separate from this mapping.

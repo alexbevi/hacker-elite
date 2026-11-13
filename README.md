@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.120.0/v119 runtime runs login help, navigation, profile UI,
+The current base 0.121.0/v120 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -18,11 +18,13 @@ The account view is C++, with selected Lua bank loan terms owned by the session.
 Links is C++, with selected Lua removal permission owned by the session. All seventeen
 providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software
-market catalogue/purchase rule. Tutorial v5 runs chapters one and two from selected
+market catalogue/purchase rule. Tutorial v6 runs all three chapters from selected
 Lua through read-only connection/page, file, task, route and live attachment
 snapshots. C++ owns the chapter menu, reveal and hint binding. Chapter two's
-automated walkthrough now covers the actual hack and deferred mission result;
-chapter three remains unavailable.
+automated walkthrough covers the actual hack and deferred mission result.
+Chapter three visits the authenticated mission board, exact Help root and gateway
+catalogue, then returns to the chapter menu. The tour preserves the supported
+empty board and does not grant narrated rewards or perform gateway purchases.
 See [the progression API](docs/CONTENT_PACKS.md#chapter-two-progression).
 Internal Services' Mission list now opens a C++ board backed by saved available
 offers, separate from assigned missions. Selected Lua supplies missing data and

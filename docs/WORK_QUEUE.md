@@ -72,8 +72,10 @@ the goal remains active.
    gateway catalogue and identifies discarded cost/description data. T12a3b1 now
    retains the raw metadata and reports it through the probe. T12a3b2 now supplies
    selected catalogue/quote/text contracts and default/custom checks. T12a3c adds
-   the authenticated C++ page and completes T12a locally. Next is T12b's
-   chapter-three observations and selected Lua progression.
+   the authenticated C++ page and completes T12a locally. T12b now supplies
+   chapter-three observations and Lua progression, checked through the actual
+   default/pseudo/custom-market hack-to-tour flow. Next is T13a's complete
+   installed three-chapter sequence, then T13b custom game consequences.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -134,7 +136,10 @@ receipts are complete locally. The gateway catalogue follows before chapter-thre
 progression. T12a3a recovers missing catalogue metadata; T12a3b1 retains it.
 T12a3b2 adds selected catalogue/quote/text rules. T12a3c supplies its authenticated
 C++ view with checked default/custom/localized, scrolling and rollback behavior.
-T12a is complete locally; chapter-three observations and progression follow.
+T12a/T12b are complete locally. All three chapters now have local automated
+acceptance, including the actual hack followed by the empty board/Help/gateway
+tour. T13 retains the combined sequence/custom-outcome proof and physical/platform
+gates; L3 recurring gameplay remains independently required.
 Narration still cannot
 award a mission.
 The computer-only API still rejects pending mail; it cannot consume

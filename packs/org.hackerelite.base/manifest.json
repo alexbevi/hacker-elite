@@ -10,7 +10,7 @@
     "session-clock-v1",
     "bank-loan-terms-v1",
     "world-link-policy-v1",
-    "tutorial-progression-v5",
+    "tutorial-progression-v6",
     "task-cpu-policy-v1",
     "world-authentication-v2",
     "software-market-v1",
@@ -23,7 +23,7 @@
     "gateway-catalogue-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.120.0",
+  "version": "0.121.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

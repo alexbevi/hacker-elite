@@ -434,6 +434,10 @@ bool HelpPage::animating() const {
                            (!s.frame->rows.empty() &&
                             s.now - s.frame->started < s.frame->rows.size() * (1000 / s.frame->rows.size())));
 }
+HelpPage::Kind HelpPage::kind() const {
+    const auto &spec = *_state->frame->spec;
+    return spec.page == 20 ? Kind::Root : spec.options.empty() ? Kind::Document : Kind::Menu;
+}
 bool HelpPage::takeMenuRequest() { return std::exchange(_state->returning, false); }
 std::optional<SessionMailSend> HelpPage::takeMailRequest() {
     if (!_state->interactive() || _state->mailFrame != _state->generation) {

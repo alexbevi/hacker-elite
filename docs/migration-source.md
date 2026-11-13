@@ -1468,3 +1468,19 @@ are distinguished there. Synthetic tests generate their own coordinates/images;
 retail checks are optional and read-only. No ScummVM implementation, retail asset
 or personal save is imported. Catalog/controller changes retain base 0.120.0,
 runtime v119, seventeen providers and body 8. Original source remains read-only.
+
+### T12b chapter-three progression, 2026-11-12
+
+The selected tutorial's chapter-three graph, typed C++ page observations and
+picker/reveal changes are authored from
+[fresh native entry/completion/menu reads](evidence/tutorial-chapter-three.md).
+Help root/category/document kind comes from its committed C++ frame. No ScummVM
+implementation is imported; its tutorial remains a read-only reference gap.
+Twenty-eight English captions retain Introversion text and matched ELF
+addresses/hashes, with separately authored pseudo-localization in
+[tutorial provenance](../packs/org.hackerelite.base/provenance/tutorial-chapter-three.json).
+Base 0.121.0/runtime v120 version tutorial-progression-v6, select-future and five
+new semantic page tags, retiring v5 requirements and temporary unavailable UI.
+Enabled examples/test fixtures update exact pins; the Finance replacement handles
+all three selections through the public API. Seventeen providers, numeric
+patches and body 8 remain unchanged. No retail assets or personal saves are copied.

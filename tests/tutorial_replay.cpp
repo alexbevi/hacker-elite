@@ -604,10 +604,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part1button 1 1"),
                     "Chapter one did not finish at the real menu");
             afterTour = std::max(afterTour, now + 10);
-            pointer(desktop, "tutorial_part3button 3 1", now + 2);
-            require(desktop.messages().visible() && !session.tutorial(handle)->lesson,
-                    "Unsupported chapter changed rule state or silently succeeded");
-            desktop.messages().close();
+            for (const auto control : {"tutorial_part3button 3 1", "tutorial_part3 3 1"}) {
+                pointer(desktop, control, now += 3);
+                require(!desktop.messages().visible() && session.tutorial(handle)->lesson &&
+                            session.tutorial(handle)->lesson->id.ends_with("future.welcome"),
+                        "Chapter-three label did not start the selected rule");
+                desktop.update(now += 3000);
+                require(desktop.buttons().get("tutorial_text 1")->caption ==
+                            session.tutorial(handle)->lesson->narrative.message.text,
+                        "Chapter-three welcome reveal did not finish");
+                pointer(desktop, "tutorial_skip 1", now += 3);
+                require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part3button 3 1"),
+                        "Chapter-three Skip did not return to menu");
+            }
             for (const auto control : {"tutorial_part2button 2 1", "tutorial_part2 2 1"}) {
                 pointer(desktop, control, now += 3);
                 require(!desktop.messages().visible() && session.tutorial(handle)->lesson &&

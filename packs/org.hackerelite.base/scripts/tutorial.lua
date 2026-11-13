@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Native chapter policy and narrative provenance: docs/evidence/tutorial-chapter-two.md.
+-- Native chapter policy and narrative provenance: docs/evidence/tutorial-chapter-two.md and tutorial-chapter-three.md.
 local prefix = "org.hackerelite.base:tutorial."
 local lessons = {
     {"desktop.welcome", true, false},
@@ -227,6 +227,60 @@ local function hack_complete(step, latch, pane, map)
     return latch
 end
 
+local future_lessons = {
+    {"future.welcome", true, false},
+    {"future.internal.connect", false, nil},
+    {"future.internal.login", nil, nil},
+    {"future.missions.open", nil, nil},
+    {"future.missions.available", true, false},
+    {"future.clock.accelerate", nil, false},
+    {"future.missions.payment", nil, false},
+    {"future.missions.rating", nil, false},
+    {"future.missions.neuromancer", nil, false},
+    {"future.missions.eligibility", nil, false},
+    {"future.missions.close", false, nil},
+    {"future.help.intro", true, false},
+    {"future.help.open", false, nil},
+    {"future.help.security", true, false},
+    {"future.help.reference", nil, false},
+    {"future.help.tools", nil, false},
+    {"future.help.close", false, nil},
+    {"future.gateway.intro", true, false},
+    {"future.gateway.capacity", nil, false},
+    {"future.gateway.open", false, nil},
+    {"future.gateway.options", true, false},
+    {"future.gateway.exchange", nil, false},
+    {"future.gateway.privacy", nil, false},
+    {"future.gateway.seizure", nil, false},
+    {"future.gateway.restart", nil, false},
+    {"future.gateway.security", nil, false},
+    {"future.gateway.destroy", nil, false},
+    {"future.complete", nil, false},
+}
+local function enter_future(step, allowed, latch)
+    if step == 29 then return suspend(latch) end
+    local lesson = future_lessons[step]
+    if lesson[2] ~= nil then allowed = lesson[2] end
+    if lesson[3] ~= nil then latch = lesson[3] end
+    host.lesson(prefix .. lesson[1], prefix .. lesson[1] .. ".prompt", allowed)
+    if step == 6 then
+        for _, hint in ipairs({"pause", "normal-speed", "fast-speed", "fastest-speed"}) do host.hint(hint) end
+    end
+    return encode(step, allowed, latch, 3)
+end
+local function future_complete(step, latch)
+    if step == 2 then return remote("128.185.0.8") end
+    if step == 3 or step == 11 then
+        local page = host.remote_page()
+        return remote("128.185.0.8") and (page == "main-menu" or page == "help-root" or page == "help-menu")
+    end
+    if step == 4 then return remote("128.185.0.8", "mission-board") end
+    if step == 13 then return remote("128.185.0.8", "help-root") end
+    if step == 17 then return remote("128.185.0.8", "main-menu") end
+    if step == 20 then return remote("128.185.0.8", "gateway-catalogue") end
+    return latch
+end
+
 local function advance(state, event, pane, map, mail, mission)
     local step, allowed, latch = state & 255, state & 256 ~= 0, state & 512 ~= 0
     local chapter = (state >> 10) & 3
@@ -234,10 +288,15 @@ local function advance(state, event, pane, map, mail, mission)
         return enter(1, false, false, mail, mission)
     end
     if event == "select-hack" then return enter_hack(1, false, false) end
+    if event == "select-future" then return enter_future(1, false, false) end
     if event == "skip" then return suspend(latch) end
     if step == 0 then return state end
     if event == "continue" then return encode(step, allowed, latch or allowed, chapter) end
     if event ~= "tick" then error("Unknown tutorial event") end
+    if chapter == 3 then
+        if future_complete(step, latch) then return enter_future(step + 1, allowed, latch) end
+        return state
+    end
     if chapter == 2 then
         if hack_complete(step, latch, pane, map) then return enter_hack(step + 1, allowed, latch) end
         return state

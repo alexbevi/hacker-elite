@@ -62,11 +62,12 @@ v5/base/runtime v117. T11d completes the actual default/pseudo/custom-market hac
 including deferred mission effects and fresh Tutorial after restore. T9c/T11 are
 complete locally. The T12a1 mission board and T12a2b C++ Help tree are complete
 locally. T12a2c's checked receipts complete Help locally. The gateway catalogue
-follows before chapter-three progression. T12a3a's recovery and T12a3b1's retained
+also supplies the real page needed by chapter three. T12a3a's recovery and T12a3b1's retained
 resource metadata are complete locally. T12a3b2 now adds selected catalogue/quote/
 text rules and default/custom contracts. T12a3c supplies the authenticated C++
-page and completes T12a locally. Chapter-three observations/progression follow
-in T12b.
+page and completes T12a locally. T12b now supplies chapter-three observations
+and Lua progression, with actual hack-to-tour default/pseudo/custom-market
+acceptance locally. T13's complete installed/custom acceptance follows.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -247,8 +248,11 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T12a3b1: retained resource metadata, complete locally | T12a3a | Retain cost, upgrade capacity and raw legacy descriptions. Probe reports numeric fields and description_hex without sorting, semantic correction or quotes. Check source/image identities, byte/numeric bounds, resource precedence and atomic failure. |
 | T12a3b2: selected catalogue rules, complete locally | T12a3b1 | Frozen metadata, phase-scoped gateway-catalogue-v1 queries/declarations and authorized text mappings drive Lua admission/order/quotes. Native data, truncation boundaries, selected replacements, signed bounds, snapshot/cancellation and errors without fallback pass. Base 0.120.0/runtime v119 adds the seventeenth provider; body 8 remains. |
 | T12a3c: C++ catalogue page, complete locally | T12a3b | Authenticated view consumes selected data/quotes; current/invalid selections, thumbnails, ten rows/scrolling, caption timing, Return/Escape, live funds, measured localization and rollback/stale callbacks pass. Upgrade cannot deduct/schedule or fabricate an exchange. |
-| T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |
+| T12b: finish chapter 3, complete locally | T12a | Feature v6/base 0.121.0/runtime v120 add select-future and five published page tags. Native entries/flags, type-33 versus exact Help/main-menu gates, hints/reveals and menu return pass headless/real controls/default/pseudo/custom-market, installed resource-layout and restore checks. The empty bank remains empty; no narrated game effects are granted. |
 | T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
+| T13a: combined installed sequence | T12b, T5a | Complete chapters 1, 2 and 3 through the same live tutorial/session, retaining native menu/latch, layout/hint lifetime and real hack consequences. Check default and pseudo content against installed resources; separate logical input from physical/platform results. |
+| T13b: custom game consequences | T13a | Select a public cracking/copy/mission replacement, observe its distinct real consequence in the existing UI, save/restart and retain it. Exercise custom tutorial selection separately. Do not count a price query, changed UI flow or this one-shot outcome as L3 recurring-state proof. |
+| T13c: remaining acceptance | T13a, T13b, T5b | Reconcile physical/default/custom walkthrough, listening, platform and failure/identity evidence with the explicit gates. Keep T13, T5b, L3/L4/M14 and both full plans open wherever proof is missing. |
 
 T2a can reuse the existing ownership-correction slice rather than maintaining a
 second migration. L1d15 bank-menu is complete locally; the unrelated L2 bank/link
@@ -301,7 +305,8 @@ the complete C++ Help tree and catalogs. T12a2c adds checked server-authored rec
 and completes Help locally. T12a3a recovers the gateway catalogue; T12a3b1 retains
 its resource metadata. T12a3b2 supplies selected rules/text and checked quotes.
 T12a3c supplies the authenticated C++ page and completes the page families
-locally. Next is T12b's chapter-three observations and Lua progression. An empty mission
+locally. T12b's observations and Lua progression also pass local policy and real
+hack-to-tour acceptance. Next is T13's complete installed/custom checks. An empty mission
 list must remain empty; do not invent work or add gateway purchasing
 just to satisfy narration. C++ owns page navigation, input, reveal and presentation;
 selected Lua owns mission/catalogue data and game permissions. Classify any new

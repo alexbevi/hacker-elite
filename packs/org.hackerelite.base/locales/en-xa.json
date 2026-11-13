@@ -1832,11 +1832,6 @@
       "text": "⟦Working as an Agent⟧",
       "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
     },
-    "tutorial.ui.unavailable": {
-      "format": "plain",
-      "text": "⟦Tutorial chapter 3 is not available yet.⟧",
-      "context": "Explicit unsupported chapter notice; authored engine text."
-    },
     "desktop.mission.title": {
       "format": "plain",
       "text": "⟦MISSION⟧",
@@ -4779,6 +4774,146 @@
       "format": "plain",
       "text": "⟦Gáátééwááy puurchááséés ááréé nóót iimpléémééntééd yéét.⟧",
       "context": "Explains the current catalogue-only limitation."
+    },
+    "tutorial.future.welcome.prompt": {
+      "format": "plain",
+      "text": "⟦Wéélcóóméé tóó Páárt 3 óóf théé Tuutóóriiáál.\nHóópééfuully yóóuu'véé fiiniishééd théé Téést miissiióón.\nThiis páárt wiill shóów yóóuu wháát tóó dóó nééxt.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.internal.connect.prompt": {
+      "format": "plain",
+      "text": "⟦Théé Upliink Intéérnáál Séérviicéés systéém iis théé pláácéé\nwhééréé yóóuu wiill fiind ááll óóf yóóuur fuutuuréé wóórk.\nCóónnééct thééréé nóów.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.internal.login.prompt": {
+      "format": "plain",
+      "text": "⟦Lóóg iin wiith yóóuur uuséérnááméé áánd páásswóórd.\n⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.open.prompt": {
+      "format": "plain",
+      "text": "⟦Upliink mááiintááiins áá liist óóf áávááiiláábléé miissiióóns.\nYóóuu cáán ááccééss thiis liist by séélééctiing\n'Miissiióón Liist' fróóm théé méénuu.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.available.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóuu shóóuuld séééé áá fééw miissiióóns tháát ááréé áávááiiláábléé\nNóów. If yóóuu dóón't séééé áány áávááiiláábléé miissiióóns,\nyóóuu cáán ááccéélééráátéé tiiméé uuntiil sóóméé ááppééáár.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.clock.accelerate.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóuu cáán uuséé thééséé buuttóóns áát théé tóóp óóf théé scréééén\ntóó ááccéélééráátéé tiiméé uuntiil áá miissiióón béécóóméés\náávááiiláábléé.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.payment.prompt": {
+      "format": "plain",
+      "text": "⟦Eáách tiiméé yóóuu suuccééssfuully cóómpléétéé áá miissiióón,\nyóóuu'll béé pááiid áánd yóóuur Upliink ráátiing wiill góó uup.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.rating.prompt": {
+      "format": "plain",
+      "text": "⟦As yóóuur ráátiing góóéés uup, móóréé miissiióóns wiill ááppééáár.\nEmplóóyéérs ááréé móóréé liikéély tóó óófféér móóréé dáángééróóuus\nmiissiióóns áánd móóréé pááy áás yóóuur ráátiing gééts hiighéér.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.neuromancer.prompt": {
+      "format": "plain",
+      "text": "⟦In ááddiitiióón, yóóuur Nééuuróómááncéér ráátiing iis ááffééctééd\nby théé typéés óóf miissiióóns yóóuu dóó. Thiis ráátiing\niis ééffééctiivly áá réécóórd óóf yóóuur móóráál vááluuéés.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.eligibility.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóuu mááy fiind éémplóóyéééés ááréé uunwiilliing tóó giivéé yóóuu\ncéértááiin miissiióóns iif yóóuur Nééuuróómááncéér ráátiing\niis tóóóó lóów.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.missions.close.prompt": {
+      "format": "plain",
+      "text": "⟦Exiit óóuut fróóm théé Miissiióón scréééén.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.intro.prompt": {
+      "format": "plain",
+      "text": "⟦Upliink Cóórpóóráátiióón mááiintááiins áá láárgéé dáátáábááséé\nóóf uusééfuul iinfóórmáátiióón óón théé suubjééct óóf hááckiing\náánd cóómpuutéér séécuuriity.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.open.prompt": {
+      "format": "plain",
+      "text": "⟦Séélééct 'Héélp' fróóm théé méénuu.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.security.prompt": {
+      "format": "plain",
+      "text": "⟦As yóóuu ááttéémpt móóréé cóómplééx miissiióóns,\nyóóuu wiill uundóóuubtáábly ruun iintóó móóréé cóómplééx\nséécuuriity systééms.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.reference.prompt": {
+      "format": "plain",
+      "text": "⟦All óóf théé iinfóórmáátiióón wéé háávéé óón thééséé systééms\niis kéépt iin thééséé héélp páágéés. If yóóuu géét stuuck,\nthiis iis théé pláácéé tóó lóóóók fóór dáátáá.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.tools.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóuu mááy lééáárn tháát yóóuu nééééd sóóméé nééw sóóftwááréé\nóór áá háárdwááréé uupgráádéé.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.help.close.prompt": {
+      "format": "plain",
+      "text": "⟦Exiit óóuut fróóm théé Héélp scréééén.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.intro.prompt": {
+      "format": "plain",
+      "text": "⟦Oncéé yóóuu ááréé wóórkiing óón théé háárdéér miissiióóns,\nyóóuu wiill fiind yóóuur cuurréént Gáátééwááy iis tóóóó\nliimiitiing.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.capacity.prompt": {
+      "format": "plain",
+      "text": "⟦Yóóuu mááy nééééd fáástéér CPU cáápáábiiliitiiéés,\nmóóréé méémóóry cáápááciity óór báándwiidth,\nóór móóréé péérsóónáál séécuuriity.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.open.prompt": {
+      "format": "plain",
+      "text": "⟦Séélééct 'Gáátééwááy Upgráádéés' fróóm théé méénuu.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.options.prompt": {
+      "format": "plain",
+      "text": "⟦Thiis scréééén shóóws ááll óóf théé Gáátééwááys\ntháát yóóuu cáán buuy fróóm Upliink Cóórpóóráátiióón.\nCuurrééntly yóóuu háávéé théé fiirst óónéé óóff théé liist.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.exchange.prompt": {
+      "format": "plain",
+      "text": "⟦Aftéér áá fééw miissiióóns yóóuu'll béé áábléé tóó ááffóórd\ntóó uupgráádéé. Yóóuur óóld Gáátééwááy iis páárt-ééxcháángééd,\nsóó yóóuu cáán wóórk uup théé liist slóówly.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.privacy.prompt": {
+      "format": "plain",
+      "text": "⟦Upliink Cóórpóóráátiióón dóóéés nóót stóóréé áány réécóórds\nóón whóó iis uusiing whiich Gáátééwááy. Thiis mééááns tháát\nyóóuur Gáátééwááy cáán béé tráácééd, buut yóóuu ááréé sááféé.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.seizure.prompt": {
+      "format": "plain",
+      "text": "⟦If yóóuu ááréé tráácééd duuriing áá hááck, wéé wiill béé\nfóórcééd tóó siiéézéé yóóuur ááccóóuunts áánd Gáátééwááy.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.restart.prompt": {
+      "format": "plain",
+      "text": "⟦Thiis mééááns yóóuu'll háávéé tóó stáárt fróóm théé bóóttóóm\nóóf théé Gáátééwááy liist áágááiin whéén yóóuu rééjóóiin.\n⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.security.prompt": {
+      "format": "plain",
+      "text": "⟦Láátéér gáátééwááys háávéé róóóóm fóór yóóuur óówn Séécuuriity.\nYóóuu cáán iinstááll cáámééráás áánd móótiióón séénsóórs whiich\nwiill giivéé yóóuu ééáárly wáárniing óóf tróóuubléé.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.gateway.destroy.prompt": {
+      "format": "plain",
+      "text": "⟦If yóóuu dééstróóy yóóuur gáátééwááy bééfóóréé iit iis siiéézééd,\nyóóuu cáán nóórmáálly sáávéé yóóuur ááccóóuunts áánd nááméé.\nHóówéévéér yóóuu wiill óóf cóóuurséé lóóséé yóóuur Gáátééwááy.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "tutorial.future.complete.prompt": {
+      "format": "plain",
+      "text": "⟦Thiis iis théé éénd óóf Tuutóóriiáál 3.\nYóóuu shóóuuld háávéé áá góóóód iidééáá óóf wháát tóó dóó nééxt.\nUpliink Cóórp. wiishéés yóóuu luuck fóór théé fuutuuréé.⟧",
+      "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
     }
   }
 }

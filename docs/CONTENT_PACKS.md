@@ -1883,7 +1883,7 @@ draw order. Abandonment consequences remain with the later mission rules.
 [Evidence](evidence/mission-details.md) records the native mapping and limits.
 
 Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
-`tutorial-progression-v5` and a null state schema. It exports `advance`.
+`tutorial-progression-v6` and a null state schema. It exports `advance`.
 
 ```text
 advance(state: integer, event: string, pane: string, map: string,
@@ -1911,7 +1911,7 @@ providers may choose another encoding. VM locals are never durable state.
 
 | Input | Values and ownership |
 | --- | --- |
-| event | `start` is constructor-only. Typed caller events are `tick`, `continue`, `skip`, `select-desktop`, `select-hack`, `recreate`. Start/recreate select chapter 1; the two selection events start chapters 1/2 without prerequisites. Chapter 3 remains unsupported. |
+| event | `start` is constructor-only. Typed caller events are `tick`, `continue`, `skip`, `select-desktop`, `select-hack`, `select-future`, `recreate`. Start/recreate select chapter 1; selection events start chapters 1/2/3 without prerequisites. |
 | pane | C++ reports `none`, `hardware`, `memory`, `status`, `finance`, `mail`, `mission`, `composer` or `other`. These are observations, not navigation commands. |
 | map | C++ reports `hidden`, `compact` or `expanded`. Hidden does not satisfy the default close-map objective. |
 | first mail sender | The first actual SessionMessage.from.key, or empty only when there is no mail. No translated text or C++ classification is passed. The subject does not select the default branch. |
@@ -2009,7 +2009,7 @@ See [replay evidence](evidence/tutorial-replay.md) for UI and acceptance limits.
 
 T11b introduced `tutorial-progression-v4` under base 0.116.0/runtime v116. The
 advance signature, lesson/hint/suspend operations and null state schema remain
-unchanged in current v5. T11c adds chapter-two selection/progression below.
+unchanged in current v6. T11c adds chapter-two selection/progression below; T12b adds chapter three.
 These reads report facts needed by
 [the recovered predicates](evidence/tutorial-chapter-two.md), without deciding
 whether an objective is complete.
@@ -2026,7 +2026,7 @@ the provider with no fallback.
 | --- | --- |
 | is_connected() -> boolean | Committed session connection state. |
 | remote_host() -> string | Connected route's final host; gateway while disconnected, even if the prospective route has more nodes. |
-| remote_page() -> string | Published `none`, `welcome`, `user-id`, `main-menu`, `software-sales`, `file-server` or `other`. It is independent of captions and pending navigation. |
+| remote_page() -> string | Published `none`, `welcome`, `user-id`, `main-menu`, `software-sales`, `file-server`, `other`, `mission-board`, `help-root`, `help-menu`, `help-document` or `gateway-catalogue`. The final five tags are v6 additions; captions and pending navigation are excluded. |
 | software_menu_open() -> boolean | Actual launcher overlay visibility. |
 | attachment_title() -> string | Live composer's owned Data title, or empty for no attachment/composer. The `composer` pane distinguishes those cases. No draft storage occurs. |
 | route_count() -> integer | Accepted route length, including the gateway; 1..256. |
@@ -2069,7 +2069,7 @@ requires positive finite versions up to 1000. T11b does not broaden that format
 or claim negative-version file support. Existing valid metadata is transported
 without rounding or filtering beyond the owning model's validation.
 
-Current replacements require v5 and the exact base 0.117.0 dependency.
+Current replacements require v6 and the exact base 0.121.0 dependency.
 T11b added no chapter-two event/hint/catalog or persisted field. Fifteen
 providers and body 7 remain. Saved gameplay fingerprints stay diagnostic; restore
 binds fresh current providers and drops transient tasks as before.
@@ -2079,8 +2079,8 @@ binds fresh current providers and drops transient tasks as before.
 T11c extends the same selected `tutorial.progression` provider under base
 0.117.0/runtime v117 and tutorial-progression-v5. `select-hack` begins chapter
 two at its welcome; `select-desktop` begins chapter one. The C++ chapter picker
-dispatches those intents and still reports chapter three as unavailable. The
-custom Finance example handles both selections through the same public API.
+dispatches those intents; T12b adds chapter three below. The custom Finance
+example handles all three selections through the same public API.
 
 Default Lua owns all 75 chapter-two entry/completion branches, inherited Next
 and latch flags, exact host/title/version predicates and wrong-site/route-reset
@@ -8516,6 +8516,43 @@ identity, base 0.120.0/runtime v119, seventeen providers or body 8.
 Upgrade explicitly reports that purchases are unimplemented. It does not debit,
 schedule or fabricate an exchange, including for negative/affordable quotes.
 Actual exchange and dynamic definition discovery remain separate work. The page
-alone does not implement chapter-three progression or its semantic observation;
-those remain T12b. This transient read-only view does not satisfy L3 recurring
+alone implements no progression; T12b supplies
+[the chapter-three observations and rule](#chapter-three-progression). This transient read-only view does not satisfy L3 recurring
 rule/save/reload acceptance.
+
+### Chapter-three progression
+
+T12b extends tutorial.progression under tutorial-progression-v6, base 0.121.0 and
+runtime v120. select-future starts chapter three through the same selected
+advance export. v1/v2/v3/v4/v5 requirements are retired; enabled examples and
+fixtures update their exact base pins. Host/export signatures, seventeen game
+providers, numeric patches and body 8 remain unchanged. Gameplay identity changes;
+saved fingerprints remain diagnostic and loaded sessions bind current providers.
+There is no saved chapter or VM state.
+
+Default Lua owns 28 narrated entries and the final menu return, inherited Next/
+latch values and all objective predicates from
+[the native contract](evidence/tutorial-chapter-three.md). Existing invocation
+snapshots gain five semantic page tags. HelpPage's committed root/category/
+document kind supplies Help tags independently of translations. For native
+ComputerScreen type 33, Lua accepts main-menu, help-root or help-menu at Internal
+Services. The exact Help/ gate accepts only help-root; the exact Internal
+Services Main Menu gate accepts only main-menu. Mission-board and gateway-
+catalogue gates require those actual pages at the correct host. The accepted
+empty mission bank needs no fabricated offer to progress.
+
+C++ owns chapter-picker input, the existing speed-control hints and the five
+1000-ms reveals; other chapter-three captions use 3000 ms. Next may latch during
+reveal, and each eligible task Tick advances once. Menu entry, Skip, cancellation
+and Close retain owned-hint cleanup. Both chapter-three labels dispatch the
+public select-future event; the custom Finance provider replaces its objective
+and narrative through that same API. Temporary unsupported-chapter intent,
+request and catalog feedback are removed.
+
+Twenty-eight tutorial.future.* English/pseudo entries retain native text and
+[provenance](../packs/org.hackerelite.base/provenance/tutorial-chapter-three.json).
+Descriptions of pay, ratings, gateway exchange and security remain narration.
+The tutorial cannot grant software, generate/accept a mission, debit a gateway,
+change ratings or alter RNG. Restore/recreation starts fresh chapter one.
+T13's whole-plan acceptance and L3's recurring-rule save/restart proof remain
+separate gates.

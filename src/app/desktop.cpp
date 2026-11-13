@@ -2249,13 +2249,20 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : _mission  ? TutorialPane::Mission
                       : _composer ? TutorialPane::Composer
                                   : TutorialPane::None;
-    const auto page = _computer ? (_computer->isWelcome()  ? TutorialRemotePage::Welcome
-                                   : _computer->isUserId() ? TutorialRemotePage::UserId
-                                                           : TutorialRemotePage::MainMenu)
-                      : _market ? TutorialRemotePage::SoftwareSales
-                      : _files  ? TutorialRemotePage::FileServer
-                      : (_public || _bank || _account || _board || _help || _gateways) ? TutorialRemotePage::Other
-                                                                                       : TutorialRemotePage::None;
+    const auto helpPage = !_help                                  ? TutorialRemotePage::None
+                          : _help->kind() == HelpPage::Kind::Root ? TutorialRemotePage::HelpRoot
+                          : _help->kind() == HelpPage::Kind::Menu ? TutorialRemotePage::HelpMenu
+                                                                  : TutorialRemotePage::HelpDocument;
+    const auto page = _computer                        ? (_computer->isWelcome()  ? TutorialRemotePage::Welcome
+                                                          : _computer->isUserId() ? TutorialRemotePage::UserId
+                                                                                  : TutorialRemotePage::MainMenu)
+                      : _market                        ? TutorialRemotePage::SoftwareSales
+                      : _files                         ? TutorialRemotePage::FileServer
+                      : _board                         ? TutorialRemotePage::MissionBoard
+                      : _help                          ? helpPage
+                      : _gateways                      ? TutorialRemotePage::GatewayCatalogue
+                      : (_public || _bank || _account) ? TutorialRemotePage::Other
+                                                       : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
     return {pane,
             _layout           ? TutorialMap::Hidden
@@ -2433,9 +2440,6 @@ void Desktop::serviceTasks(std::uint32_t now) {
                 catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
             }
         }
-        if (view->takeUnavailableRequest() && !_messages.visible())
-            _messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
-                _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:tutorial.ui.unavailable"), now);
     }
     std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
     std::erase_if(_taskViewOrder, [&](const auto task) {

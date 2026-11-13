@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Run chapter two through real UI actions, rules and the session clock."""
+"""Run the test hack and chapter-three tour through real controls and rules."""
 
 from pathlib import Path
 import os
@@ -29,6 +29,10 @@ if __name__ == "__main__":
         root = Path(directory)
         if not retail:
             fixtures(root, base)
+            (root / "graphics/gateway").mkdir(exist_ok=True)
+            (root / "graphics/gateway/gateway_t0.tif").write_bytes(
+                tiff(200, 140, 3, bytes([40, 70, 90]) * 200 * 140)
+            )
             (root / "graphics/software").mkdir(exist_ok=True)
             for family in ("audioon", "audiooff"):
                 for suffix in ("", "_h", "_c"):

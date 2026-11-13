@@ -773,8 +773,8 @@ transaction for earlier task-allocation callbacks.
 [TutorialDaemon](src/ui/tutorial_daemon.h) borrows the session/content and owns
 only controls, caption reveal, chapter-menu presentation and pointer following.
 Weak callbacks check revision, active registry and task identity. Next latches
-Continue without ticking; Skip and chapter-one selection use the selected rule.
-Close removes the task. Unsupported chapters show an explicit notice. Retiring
+Continue without ticking; Skip and all three chapter selections use the selected
+rule. Close removes the task. Retiring
 a view removes its controls and cancels reveal. Desktop retires these views
 before destroying their borrowed UI services.
 
@@ -847,8 +847,9 @@ SessionText formatting now also returns its CatalogSelection so the view can
 shape the actual resolved language/provider while retaining typed arguments and
 leaf references. This preserves the string-only helper's existing validation.
 New UI catalogs do not change the Lua surface, base/runtime v118, sixteen-provider
-selection, numeric contract or body 8. Chapter-three observations/progression,
-acceptance transfer and native startup/recurring generation remain separate work.
+selection, numeric contract or body 8. T12b supplies chapter-three observations/
+progression; acceptance transfer and native startup/recurring generation remain
+separate work.
 
 ## Tutorial button hints
 
@@ -878,7 +879,7 @@ consequences across save/restore while Tutorial restarts at chapter one.
 No engine API, provider, catalog or saved field changes in that acceptance slice.
 Physical input/listening and native raster/platform parity remain separate.
 
-The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v5`.
+The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v6`.
 TutorialDaemon binds the result to the current controls. Weak registrations let
 the halo follow movement and expire on retirement, even when a later control
 reuses a name. Desktop draws the shared two-second, three-pixel halo behind its
@@ -5761,3 +5762,21 @@ and dynamic definition discovery are still unsupported. Base 0.120.0/runtime v11
 version five new read/declaration hosts and the seventeenth game provider. Numeric
 patches, dependencies and body 8 are unchanged. No catalogue/VM cursor or quote is
 saved. This stateless price query does not satisfy recurring-rule acceptance L3.
+
+## Tutorial chapter three
+
+T12b adds the [native chapter-three graph](docs/evidence/tutorial-chapter-three.md)
+to the selected Lua tutorial. The existing snapshot exposes mission board, Help
+root/category/document and gateway-catalogue tags from published C++ owners.
+Help kind is independent of captions and native page numbers. Lua preserves the
+difference between any MenuScreen and exact Help root/main-menu predicates.
+C++ owns picker input, reveal timing and the existing speed-control hints; no Lua
+UI host or second progression owner is introduced.
+
+Base 0.121.0/runtime v120 require tutorial-progression-v6 and retire v5. The public
+select-future event and page vocabulary version that binding; exports, host
+signatures, numeric patches, seventeen providers and body 8 stay fixed. Temporary
+chapter-unavailable code/catalog feedback retires. Tutorial state remains
+transient, with fresh chapter one after restore. Viewing an empty board, reading
+Help and examining gateways do not implement narrated mission generation or
+exchange. Full tutorial/custom/platform acceptance and L3 remain separate work.

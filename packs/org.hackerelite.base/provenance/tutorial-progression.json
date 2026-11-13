@@ -565,5 +565,13 @@
     },
     "origin": "Original Introversion Software text; not re-licensed. Pseudo-localization authored by Hacker Elite.",
     "compatibility": "v1/v2/v3/v4 requirements retired. Query/export/outcome signatures, fifteen providers and body 7 stay fixed. Tutorial remains transient; no saved chapter bookmark. Chapter 3 and T11d full hack acceptance remain pending."
+  },
+  "chapter_three_followup": {
+    "base_version": "0.121.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v120",
+    "feature": "tutorial-progression-v6",
+    "evidence": "docs/evidence/tutorial-chapter-three.md",
+    "provenance": "provenance/tutorial-chapter-three.json",
+    "contract": "select-future and five published semantic page tags; existing host/export/hint signatures and opaque transient state remain. v1/v2/v3/v4/v5 retired; seventeen providers and body 8 unchanged."
   }
 }

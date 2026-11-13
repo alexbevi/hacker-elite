@@ -868,3 +868,13 @@ keys add no gameplay API/provider/schema/digest change. Upgrade remains explicit
 unsupported. T12a's page families are complete locally; T12b chapter-three
 observations/progression and T13 follow. T5b's missing-row report, recurring L3,
 L4/M14 and both full plans remain open.
+
+T12b adds chapter-three Lua progression and published C++ board/Help/catalogue
+observations under v6/base 0.121.0/runtime v120. Both picker labels, inherited
+flags, exact native gates, reveals/hints and menu return pass local default/
+pseudo/custom checks. The real hack driver continues through the empty board,
+Help and catalogue without changing game consequences beyond date/update cursor;
+save/restore keeps the hack result and starts fresh Tutorial. Both installed
+retail layouts pass on macOS/Metal. Seventeen providers retain body 8. T13's
+combined three-chapter sequence/custom game-consequence proof and physical/
+platform acceptance, T5b/L3/L4/M14 and both full plans remain open.

@@ -28,7 +28,6 @@ public:
     void raise();
     bool active() const;
     bool animating() const;
-    bool takeUnavailableRequest();
     std::optional<std::string> takeError();
     void cancel();
 

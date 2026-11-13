@@ -165,8 +165,9 @@ locally. T12a2a recovers Help; T12a2b now implements its complete C++ navigation
 tree and catalogs. T12a2c now adds checked/localizable mail receipts and completes
 Help locally. T12a3a recovers the gateway catalogue and its missing resource
 metadata. T12a3b supplies selected data/rules and T12a3c adds the authenticated
-C++ page. T12a is complete locally; T12b's chapter-three observations and Lua
-progression follow.
+C++ page. T12a and T12b are complete locally. Chapter three now uses the real
+authenticated pages and selected Lua progression. T13's complete installed/custom
+acceptance and the retained physical/platform gates follow.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14547,3 +14548,74 @@ is claimed. T5b's missing-row report remains unresolved. T12a3c, parent catalogu
 and T12a page families are complete locally. Next is **T12b: chapter-three
 observations and selected Lua progression**, then T13. Exchange/dynamic discovery,
 mission generation/Accept/Contact, T5b, L3/L4/M14 and both full plans remain open.
+
+## T12b chapter-three progression, 2026-11-12
+
+The selected Lua tutorial now runs chapter three through the real authenticated
+Internal Services pages. It preserves all 28 narrated entries, inherited Next/
+latch flags, page predicates and final menu return. C++ supplies published board,
+Help root/category/document and gateway-catalogue facts; Help kind is independent
+of captions. Lua preserves native MenuScreen type 33 versus exact Help/ and main-
+menu tests. The supported empty board remains empty. Narration changes no game
+consequences beyond the independently advancing world clock.
+
+Both chapter-three labels dispatch select-future. Existing speed hints are
+reused; five captions reveal over 1000 ms and the rest over 3000 ms. Temporary
+unsupported-chapter intent/request/catalog feedback is removed. Twenty-eight
+English/pseudo entries have matched native addresses/hashes in
+[provenance](packs/org.hackerelite.base/provenance/tutorial-chapter-three.json).
+[Fresh Ghidra entry/completion/menu/object reads](docs/evidence/tutorial-chapter-three.md)
+confirm selection without prerequisites, inherited flags, exact gates and menu
+cleanup. No original-source implementation is imported.
+
+Base 0.121.0/runtime v120 require tutorial-progression-v6, retiring v5. The new
+event/page vocabulary changes gameplay identity; exports/hosts retain their
+signatures, numeric patches are unchanged, and seventeen providers retain body 8.
+The Finance example handles all three selections through the public API. Enabled
+examples/fixtures update exact dependency pins. Saved fingerprints stay diagnostic;
+no chapter token or VM state is persisted. Installed base gameplay SHA-256 is
+c7f1584c6483672573605f41c9647662f8785089bbd31cb32441a9b2b9d8079d.
+
+Checks on Intel macOS:
+
+- Full CMake 3.28.4 Dev build/install passes. out/dev has the updated app, ICU,
+  base and examples. Installed selection reports runtime v120 and seventeen
+  providers. App startup/close smoke passes with disposable state and dummy
+  video/software rendering/audio. Frozen v111 stored facts, bytes and mtimes
+  remain unchanged after current installed read-only inspection.
+- tutorial-progression and tutorial-replay pass in 30.07 s together. Final
+  progression checks also pass in the twelve-test regression batch, 89.33 s:
+  tutorial-progression, task-registry, base-catalog, gameplay-pack, session
+  creation/opening/storage/record, mission-board-page, help-page,
+  gateway-catalogue-page and internal-services. Command: ctest --test-dir build/dev
+  --parallel 2 --output-on-failure -R
+  '^(tutorial-progression|task-registry|base-catalog|gameplay-pack|session-(creation|opening|storage|record)|mission-board-page|help-page|gateway-catalogue-page|internal-services)-contract$'.
+- The policy checks cover English/pseudo, all Next flags, wrong host/page,
+  MenuScreen category versus document, exact Help root/main-menu, hints, one-step
+  Tick, custom selection, no world/RNG/storage effects and fresh chapter one
+  after restore. v5 rejection and existing provider-error/cancellation checks pass.
+  Final ASAN/UBSAN tutorial-progression passes in 59.32 s with
+  ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- tutorial-hack-contract passes in 109.37 s. The existing actual hack now continues
+  into chapter three for default/pseudo/custom-market content: real login, empty
+  board, Help category rejection/exact-root acceptance, catalogue and menu return.
+  It checks a 1000-ms caption boundary and the final full reveal, preserves all
+  encoded consequences except date/shared world-update cursor, and restores
+  durable results with fresh Tutorial afterward. Both picker labels/Skip and
+  English/pseudo welcomes also pass replay checks.
+- The same extended driver passes with installed content/examples and both
+  macOS and Windows/Linux retail layouts on macOS/Cocoa/Metal with dummy audio.
+  Inspected English/pseudo readbacks show the final chapter narrative, real
+  catalogue and running-program rows. Optional HE_TUTORIAL_FUTURE_CAPTURE writes
+  BMP checkpoints to an existing external directory. These are synthetic-input
+  renderer/controller checks, not physical walkthrough or native execution.
+
+The original checkout, guarded source files and retail inputs remain unchanged.
+No Linux/Windows OS, hosted CI, physical input, listening or native raster parity
+is claimed. T5b's supplied missing-row failure remains unresolved. T12b and the
+chapter-three implementation are complete locally. T13 is split into a combined
+installed three-chapter sequence, a separate custom game-consequence proof, and
+remaining acceptance. Next is **T13a**. L3 recurring gameplay, L4 inventory, M14,
+unsupported native generation/exchange and both full plans remain open. Neither
+narration nor stateless/one-shot replacements close those gates.
