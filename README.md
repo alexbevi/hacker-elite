@@ -12,6 +12,9 @@ checks onboarding, chapter one and fresh login/replay with both asset layouts on
 Linux/X11. The [installed Desktop check](docs/evidence/installed-localized-desktop.md)
 adds custom catalogs, navigation, mail and draft save/reload. Physical input,
 audible output and wider acceptance remain open.
+The [installed second tutorial](docs/evidence/installed-second-tutorial.md)
+also completes the default training mission on Linux with both asset layouts,
+retaining its file, rank and mail after reopening.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.

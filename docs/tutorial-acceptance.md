@@ -64,8 +64,13 @@ and the original missing-row report open. L4b4b localizes Tutorial's CPU caption
 through catalogs. The [current Desktop check](evidence/installed-localized-desktop.md)
 now covers Linux installed panes/navigation/mail with both retail layouts and
 custom catalogs, including draft persistence after catalog removal. Installed
-chapters two/three, physical/IME input, listening and remaining platform gates
-still follow. The current platform record supplies Linux/GCC and Intel macOS
+chapter two now [completes the actual training mission](evidence/installed-second-tutorial.md)
+with both layouts on Linux. Fresh login and --run-tutorial retain its file,
+payment/log, code, rank and mail facts. Complete body-9 comparisons leave only
+date, generation and the world-update deadline changed after reopening.
+Installed chapter three, custom-rule consequence, physical/IME input, listening
+and remaining platform gates still follow. The current platform record supplies
+Linux/GCC and Intel macOS
 full-suite results at 0101351, with L4b4b's focused caption checks on both OSes;
 these newer results supersede the historical Linux gap in the checkpoint table.
 Native interactive first-paid-date timing remains unverified. Keep L4/M14 open,

@@ -15511,3 +15511,59 @@ L4b/M14b5 and T13c/T5b remain open for the remaining installed, physical/IME,
 listening/intro continuity, original missing-row and platform gates. No native
 runtime/raster, Windows/MSVC, hosted CI or Apple Silicon result is inferred.
 Both plans remain active; no migration document is retired.
+
+### L4b4d: installed second tutorial, 2026-11-13
+
+Complete locally. The [installed chapter-two record](docs/evidence/installed-second-tutorial.md)
+and [metadata](docs/evidence/installed-second-tutorial.json) check the current
+0559bcc application with windows-linux/defcon and macos/original assets on Linux.
+Each disposable agent completes the actual default training mission, reopens
+through a fresh login and starts a fresh context through --run-tutorial.
+SDL uses X11/software/dummy audio with en-xa, localized layout and explicit
+DejaVuSans.ttf. No production, content API, provider or save contract changes.
+
+- Actual controls purchase Password Breaker v1 and Tracker v2, run the caught
+  direct attempt, build the three-relay route, recover the password, authenticate
+  through Proceed and copy Uplink test data into Memory. Mission Reply captures
+  the localized claim; the picker attaches the owned Data and Send admits it.
+  The independently checked world result leaves no mission or pending mail,
+  balance 900, loan 3000, three bank logs, Uplink score/rating 2 and three inbox
+  messages. Exactly one caught event and the recovered Test Machine code remain.
+- Both daemon views return to their chapter menu. Their relative RGB crops
+  match. Fresh no-flag processes show the saved file, Finance, rank and result
+  mail through actual controls, with no task-row pixels. Complete decoded body-9
+  state comparisons retain twenty of twenty-three fields exactly; only date,
+  generation and world_next_update change. RNG, credentials, bank, files, mail
+  and mission facts survive. Installed readers validate the compared records.
+- Actual third-process --run-tutorial launches return to the chapter-one welcome
+  while retaining completed-world facts. Both CPU rows have 113 white/887 blue
+  pixels; both welcome bodies have 1473 bright pixels in the recorded region.
+  Admission preserves active file bytes/mtimes. Final installed probe comparisons
+  change only date, generation and storage metadata. The flag creates a transient
+  tutorial context; it does not reset the world.
+- Generated input initially runs ahead of lesson publication. OCR of saved
+  captions identifies that mismatch; subsequent input waits on the window.
+  Releasing the picked-up File Copier prevents it covering later controls.
+  In the macos world, dragging the daemon exposes the covered Internal Services
+  marker. Cancel resets the incorrect route before the prescribed order is
+  rebuilt and saved. Inspected input completes the final narration after an OCR
+  confidence stop. These driver corrections change no engine behavior.
+- A preliminary inspection delay lets the game's trace catch the second attempt;
+  that pass is excluded. Another preliminary attempt is interrupted when the
+  runtime container exits 137, without an established cause. All six acceptance
+  application processes exit zero through F12 with empty logs and retired
+  directories. No game process remains running.
+
+Base 0.124.0/runtime v123/body 9, eighteen default providers and gameplay SHA-256
+0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6
+are unchanged. The installed executable retains its verified SHA-256. No rebuild
+or dummy suite is needed for this evidence-only checkpoint. JSON, changed local
+links/anchors, artifact hashes, complete staged diff and whitespace checks pass.
+Original source HEAD/status/153 input hashes and sixteen original retail archive
+sizes/hashes remain unchanged; private agents, captures and helpers stay outside Git.
+
+Next: L4b4e's installed chapter-three pages, followed by L4b4f's selected custom
+gameplay consequence. L4b/M14b5, T13c/T5b physical/IME input, listening/intro
+continuity, the original missing-row report and remaining platform/native-parity
+gates remain open. macos is a resource layout here, not a Cocoa or Apple Silicon
+result. Both plans stay active; neither is retired.

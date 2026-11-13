@@ -18,6 +18,10 @@ The [installed Desktop check](docs/evidence/installed-localized-desktop.md)
 extends that Linux acceptance to navigation, panes and mail, with a catalog-only
 pack and draft restoration after its removal. It records English fallback and
 generated-input limits; physical input, listening and platform gates remain open.
+The [installed second tutorial](docs/evidence/installed-second-tutorial.md)
+completes the default training mission with both asset layouts on Linux and
+retains its result across login and fresh tutorial admission. This adds runtime
+acceptance evidence without changing ownership, APIs or saved-state contracts.
 
 ## Current save compatibility
 
