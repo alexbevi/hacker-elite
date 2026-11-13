@@ -1,0 +1,159 @@
+# Recurring loan interest
+
+L3a selects native loan interest for the required recurring-gameplay proof.
+This record recovers the contract; it does not enable charges in the engine.
+[The byte and arithmetic ledger](loan-interest.json) records constants, strings
+and boundary vectors. Native strings remain Introversion Software text.
+
+## Reference
+
+Read-only recovery uses `/Users/alex/Uplink.gpr`, `/Linux/uplink.bin.x86`,
+x86:LE:32:default/gcc, image base 0x08048000, 6,710 analyzed functions, saved
+revision `1792877132011:770c9b27:3`, unsaved false. Program Information and the
+original ELF independently agree on SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Manager status reports Ghidra 12.2/MCP 7.0.0; PID 9614 serves Uplink. Doctor's
+only error is the known basename versus exact-program-path mismatch. Exact-path
+MCP reads succeed. No project mutation or native game execution occurs.
+
+| Native owner | Address | Contract |
+| --- | --- | --- |
+| NotificationEvent::ScheduleStartingEvents | 0x0816b5a0 | Queue type 9 at current world date. |
+| NotificationEvent::Run | 0x0816d1f0 | Dispatch type 9 to AddInterestOnLoans. |
+| NotificationEvent::AddInterestOnLoans | 0x0816c590 | Charge known positive-loan accounts, deliver notices, enqueue successor. |
+| EventScheduler::ScheduleEvent | 0x08169de0 | Sort by date, preserving insertion order among equal dates. |
+| EventScheduler::UpdateProcessEvents / Update | 0x08169b70 / 0x08169ce0 | Detach due prefix, run it, optionally repeat once. |
+| World::Update | 0x081702f0 | Update world objects before scheduler, then plot; strict two-second gate. |
+| BankAccount::GetAccount | 0x08108230 | Resolve address and account number; missing/non-bank account returns null. |
+
+## Schedule and startup
+
+World::World at 0x08171c30 starts at 00:00:00, 24 February 2010.
+Game::NewGame at 0x0805b6f0 schedules events before GenerateAll and world warm-up.
+The initial same-date notifications are types 1, 2, 3, 4, 6, 8, 9 in that order.
+The type-9 handler always schedules another type 9 at its own previous run date
+plus 43,200 minutes, including when no account was charged. Uplink uses thirty-day
+months: this is one native month, with a midnight-on-the-24th phase. It is not
+Gregorian date arithmetic or thirty days from the processing/login time.
+
+GenerateAll at 0x08162650 calls GeneratePlayer at 0x08155e70 before warm-up.
+That player has no bank account. Registration Script33 at 0x08060ea0 creates the
+3000-cash/3000-loan account later. The February event therefore runs without that
+account. A March event can also be consumed before registration; an unconditional
+first paid date cannot be inferred from the account's creation or current date.
+The actual pending event is the authority. This recovery does not establish the
+interactive registration/frame interleaving or a native saved-game import.
+
+World::Update admits work only when now is strictly after its next-update date.
+It updates world objects, including computers and people/mail, before events,
+then sets the next world gate to now plus two seconds. Scheduler admission is
+also strict: an event dated exactly now stays pending. Each pass detaches the
+whole due prefix before running callbacks, preserving its order. A new pass runs
+only if callbacks changed the remaining queue count, with at most two passes
+per world update. Interest enqueues one successor, so a late schedule can charge
+twice in that update, then wait for the next world gate. Do not replace this
+with an unbounded catch-up loop. Each charge reads the newly compounded loan.
+
+## Account effects and arithmetic
+
+The handler scans Player's known account strings at Person+0xec in list order,
+parsing address and number with the internal `%s %s` format. Missing accounts and
+signed loans at or below zero are skipped. Duplicate references are not removed;
+a repeated positive account would be charged again. The standalone currently
+models one canonical account, so general multi-account behavior remains outside
+the selected implementation scope.
+
+For each positive loan, choose the annual rate from the original principal:
+
+| Loan | Annual rate |
+| --- | --- |
+| 1..3000 | binary64 0.2 |
+| 3001..7000 | binary64 0.4 |
+| 7001..10000 | binary64 0.7 |
+| Above 10000 | 100%, no multiply |
+
+The signed integer enters x87 binary80, is multiplied by the binary64 constant
+where applicable, then divided by binary32 12.0. There is no binary64 product
+store. FDIV at 0x0816c5d0 is followed by truncating FISTP at 0x0816c5f2; the prior
+control word is restored. The resulting integer is added to the loan and stored
+at 0x0816c607. For example, 3000 becomes 3050, then 3151 on the next charge.
+7200 incurs 419; prematurely storing the product as binary64 would yield 420.
+The ledger includes thresholds, zero-interest positive loans and overflow cases.
+
+Cash at BankAccount+0xcc and bank logs are unchanged. Even a positive loan whose
+interest truncates to zero produces a notice. No RNG is consumed in the handler
+or its examined successful delivery path. Native signed-32-bit addition can
+wrap the loan negative. Standalone nonnegative loan storage cannot represent
+that result: implementation must reject it before publication and document the
+unsupported range. Missing strings/location/computer can assert or crash native;
+the bank-name lookup follows the loan write. Standalone validation must instead
+retain the accepted state on error, including a failed notice preparation.
+
+## Notice and persistence
+
+The subject is `Interest charged`; From is the bank computer's name, To is the
+protocol value `PLAYER`. The body lists IP, BANK, ACCNO, charged amount and new
+loan. The ledger preserves all fragments and whitespace, including no separator
+between `loan.` and `Your new loan is`. Message::Send at 0x08163620 stamps the
+processing world date and immediately gives the message to the player through
+Player::GiveMessage at 0x081661d0, Agent::GiveMessage at 0x081019e0 and
+Person::GiveMessage at 0x081645f0. This is an inbox append, not outgoing NPC mail
+or mission evaluation. Multiple catch-up notices share the processing date.
+
+| Persisted native state | Save / Load |
+| --- | --- |
+| Account balance and loan | BankAccount, 0x08107af0 / 0x08107bf0 |
+| Known account references | Person::Save, 0x08163d60, includes list at +0xec |
+| Ordered pending event list | EventScheduler, 0x08169d40 / 0x08169d90 |
+| Notification type and base event date | NotificationEvent, 0x0816b1c0 / 0x0816b220; UplinkEvent, 0x0816eeb0 / 0x0816ef00 |
+| Calendar fields and enabled flag | Date, 0x08121740 / 0x08121850 |
+| World date and scheduler | World, 0x08170470 / 0x08170530 |
+
+LoadLList at 0x08057aa0 reconstructs events in saved order. Dates omit the host
+last-tick measurement. World omits its transient next-update date; standalone
+already persists worldNextUpdate deliberately for deterministic restart. Keep
+that existing contract. Canonical loan, inbox and pending deadline are the
+required durable state. This use case does not require a Lua heap or provider
+counter, and does not justify pretending unsupported provider schemas work.
+
+## Standalone boundary and next slices
+
+Lua should own charge eligibility, arithmetic and monthly successor selection
+under proposed `org.hackerelite.base:bank.loan-interest`. Reuse the selected
+`bank.loan-terms` authority for annual rates rather than duplicating its tier
+table. Reuse finite extended arithmetic operations without introducing a double
+store. C++ owns account references, checked candidates, calendar/numeric
+mechanisms, persistence and inbox/UI preparation. The existing shared world
+dispatcher must run this after people/mail, before advancing its gate.
+
+Proposed catalogs are `org.hackerelite.base:loan-interest.subject` and `.body`,
+with named address, bank, account, interest and loan arguments. Keep raw sender
+data separate from localized bank display text. Existing BankAccountPage and
+MailReader should display results without new UX policy. This is a planned API;
+no provider, host, feature, schema or catalog is added by L3a.
+
+L3b must define new-session seeding and one-time upgrades for older standalone
+bodies explicitly: their simplified warm-up has no saved scheduler to recover.
+Do not guess retroactive charges or reset deadlines on restore. New-format saves
+must require valid schedule state. Stage loan, inbox and deadline together with
+the existing world candidate and C++ presentation preflight. L3c must prove
+multiple default/custom boundaries, unchanged UI, uninterrupted versus restarted
+state/RNG/order and rejection/rollback without default fallback.
+
+## Checks and limits
+
+Fresh Ghidra calls cover the functions above and their reachable creation,
+delivery and save paths. ELF PT_LOAD bytes independently match all eleven
+terminated string fragments and four numeric constants in the JSON ledger.
+An Intel macOS C++20 scratch harness replays equivalent x87 arithmetic with a
+64-bit-significand control word and truncating integer conversion. All fifteen
+ledger vectors agree with existing portable ExtendedFloat operations and an
+independent Fraction reference rounding each arithmetic step to 64 significant
+bits. The harness links the existing Dev math/SoftFloat libraries; it does not
+execute Uplink or a newly implemented interest rule.
+
+The original source HEAD/status and 153 guarded files, plus sixteen retail
+archives, are unchanged. No code is imported. There is no engine build/install
+change or new production test in this recovery slice. Native runtime/UI/audio,
+interactive startup timing, other executable variants and platform execution
+remain unverified. L3b/L3c and all unrelated acceptance gates remain open.

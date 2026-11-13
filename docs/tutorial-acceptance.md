@@ -46,9 +46,10 @@ failure or a completed interactive walkthrough.
 
 ## Next work
 
-Continue the independent L3a native recurring-rule recovery. A fresh read found
-NotificationEvent::AddInterestOnLoans at 0x0816c590; initial scheduling, numeric
-stores/conversion, account order and save/restore still need to be proved before
-implementation. The account pane's advertised rates alone are not a charge
-contract. Keep L3b/L3c and L4/M14 queued, and retain T13c/T5b's missing-row,
+L3a now [recovers recurring loan interest](evidence/loan-interest.md), including
+initial scheduling, strict admission, account order, binary80/truncation, notices
+and persisted deadlines. Continue L3b1's selected rule, then canonical schedule
+storage and shared-world publication before L3c acceptance. Standalone new/legacy
+seeding needs an explicit policy; native interactive first-paid-date timing is
+unverified. Keep L4/M14 queued, and retain T13c/T5b's missing-row,
 interactive/listening and platform gates until their own evidence passes.

@@ -7519,6 +7519,27 @@ Base 0.93.0/runtime v93 retire ui.click, configure/click_sound, ui-click-v1 and 
 Lua file. No catalog, game rule, saved field/schema/wire change is added. Physical
 playback/listening, native failed-load retry and platform parity remain separate.
 
+## Standalone L3a recurring loan-interest recovery, 2026-11-12
+
+[The native contract](docs/evidence/loan-interest.md) and
+[byte/numeric ledger](docs/evidence/loan-interest.json) establish
+NotificationEvent::AddInterestOnLoans at 0x0816c590 in the hash-verified Linux
+reference. Type 9 starts at the world date before warm-up and recurs from its
+preceding deadline plus 43,200 minutes. Strict world/event gates, stable equal-date
+insertion and at most two scheduler passes bound catch-up. Known accounts are
+visited in list order; positive loans compound using binary80 intermediates and
+truncating integer conversion. Cash/logs stay unchanged. Each charge sends an
+immediate dated inbox notice, including a zero-truncated charge.
+
+The event list, type/date, account loan and inbox are durable native state.
+Registration occurs after player generation/warm-up, so the first paid deadline
+cannot be inferred from current time alone. Standalone new/legacy seeding remains
+an explicit L3b decision, not a recovered saved date. Implementation is pending:
+reuse selected bank.loan-terms, put charge/successor policy in Lua and validated
+canonical state/publication in C++. No provider, host, catalog or saved field
+changes in this recovery. Native runtime/interactive timing and other variants
+remain unverified.
+
 ## Standalone L2a bank loan terms/account ownership, 2026-11-09
 
 [Current evidence](docs/evidence/bank-loan-terms.md) records fresh account

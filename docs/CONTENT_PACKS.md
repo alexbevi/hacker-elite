@@ -2187,6 +2187,37 @@ Its deletion persists through ordinary save/reload, using the same game operatio
 and C++ UI. This one-shot permission does not satisfy the L3 recurring-rule gate.
 [Evidence](evidence/world-link-policy.md) records native/source contracts and limits.
 
+## Planned L3 recurring loan interest
+
+[Native recovery](evidence/loan-interest.md) selects loan interest for recurring
+gameplay acceptance. Nothing in this section is an implemented authoring API.
+Base 0.121.0/runtime v120, seventeen providers and body 8 remain unchanged.
+
+The proposed target is org.hackerelite.base:bank.loan-interest. Its selected Lua
+provider will decide positive-loan charges, use selected bank.loan-terms for the
+annual rate, perform native extended arithmetic through numeric mechanisms and
+advance the preceding deadline by one native month. Do not duplicate the rate
+table or introduce a binary64 product store. C++ will expose captured canonical
+inputs and validate an owned candidate without giving Lua UI or storage access.
+Finalize and version signatures/hosts/features in L3b1, including a separate
+replacement check; selection must use ContentSet::activate without fallback.
+
+Proposed catalog IDs org.hackerelite.base:loan-interest.subject and
+org.hackerelite.base:loan-interest.body own the notice text. Named body arguments
+are address, bank, account, interest and loan. Resolve bank display text through
+its producer while retaining raw sender facts independently. Existing account
+and mail views present the accepted result.
+
+Loan, inbox and next deadline belong to canonical session state. No provider
+counter is required for this rule; non-null required provider schemas continue
+to reject. L3b2 must define new-session/older-body schedule initialization and
+strict validation for the new body. Do not back-charge guessed history or reset
+on login/restore. L3b3 must join the shared world candidate after people/mail,
+preserve strict due tests and two-pass catch-up, and publish all effects only
+after C++ preflight. L3c must compare default/custom uninterrupted and restarted
+execution across multiple boundaries, including UI consequences, catalog-only
+changes, failures and cancellation. L3a alone satisfies none of that acceptance.
+
 ## L2a bank loan terms and C++ account view
 
 Target org.hackerelite.base:bank.loan-terms requires behaviors-v1 and

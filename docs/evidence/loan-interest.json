@@ -1,0 +1,215 @@
+{
+  "schema": "loan-interest-evidence-1",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "revision": "1792877132011:770c9b27:3",
+  "native": {
+    "schedule_start": "0x0816b5a0",
+    "run": "0x0816d1f0",
+    "interest": "0x0816c590",
+    "dispatch": "0x08169b70",
+    "update": "0x08169ce0",
+    "insert": "0x08169de0",
+    "world_update": "0x081702f0"
+  },
+  "initial_event_date": {
+    "year": 2010,
+    "month": 2,
+    "day": 24,
+    "hour": 0,
+    "minute": 0,
+    "second": 0
+  },
+  "notification_type": 9,
+  "period_minutes": 43200,
+  "world_update_seconds": 2,
+  "maximum_scheduler_passes": 2,
+  "rate_constants": [
+    {
+      "address": "0x081d4ff8",
+      "little_endian": "9a9999999999c93f",
+      "value": 0.2
+    },
+    {
+      "address": "0x0819a0d0",
+      "little_endian": "9a9999999999d93f",
+      "value": 0.4
+    },
+    {
+      "address": "0x081d3628",
+      "little_endian": "666666666666e63f",
+      "value": 0.7
+    },
+    {
+      "address": "0x081d5000",
+      "little_endian": "00004041",
+      "value": 12.0
+    }
+  ],
+  "string_origin": "Introversion Software Uplink text; not re-licensed. Fragments include their original whitespace.",
+  "strings": [
+    {
+      "address": "0x081d4d5c",
+      "text": "You have been charged interest on the following account:\n",
+      "sha256_utf8": "1cdf6c6ea7b2cd6cf25b283c5930bbff413d4f3c87b2933261dcd357503bd352"
+    },
+    {
+      "address": "0x081b7fdc",
+      "text": "IP : ",
+      "sha256_utf8": "981505eef58afaa715b452e780f93470c3f6b6ea32c06368eb906396058d17e7"
+    },
+    {
+      "address": "0x081b7ef0",
+      "text": "\n",
+      "sha256_utf8": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "address": "0x081b8118",
+      "text": "BANK : ",
+      "sha256_utf8": "135f5a47ecfbc9922f6b4474142681754ca19b83da2c0a963e5c78ea58afd172"
+    },
+    {
+      "address": "0x081b8162",
+      "text": "ACCNO : ",
+      "sha256_utf8": "3185b13128a44a1afc5aeea214cf93451307685b3c154f779c202e28d87321b6"
+    },
+    {
+      "address": "0x081b7eef",
+      "text": "\n\n",
+      "sha256_utf8": "75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070"
+    },
+    {
+      "address": "0x081d4b64",
+      "text": "You have been charged ",
+      "sha256_utf8": "889bb9da1745bb0d448715095ad9869e7c3b5656516f1bcae76fdd498174711d"
+    },
+    {
+      "address": "0x081d4b7b",
+      "text": "c extra on your loan.",
+      "sha256_utf8": "101b922bc8b9737432fd687493bcf928a84164466f2c082a8b69d8b30d0a8376"
+    },
+    {
+      "address": "0x081d4b91",
+      "text": "Your new loan is ",
+      "sha256_utf8": "ed6a2d0d8f1bb8f75e0ed2017fd29ddf2ed3f251b8161725156dbbc14eb9afe0"
+    },
+    {
+      "address": "0x081d4ba3",
+      "text": "c.",
+      "sha256_utf8": "3e542e86a7dd15e0a704ea5384152a859bf8c4de50a10e954c81d0cd9d902702"
+    },
+    {
+      "address": "0x081d4ba6",
+      "text": "Interest charged",
+      "sha256_utf8": "6e8a2978922fba0bf9b85a87e7b693cea9fc08da965b2100542781bac3bc558d"
+    }
+  ],
+  "arithmetic": "Signed integer loan loaded into binary80, multiply binary64 rate when below 100 percent, divide binary32 12, truncating FISTP; no binary64 product store. Each arithmetic step rounds to 64 significant bits.",
+  "arithmetic_vectors": [
+    {
+      "loan": 1,
+      "rate_percent": 20,
+      "interest": 0,
+      "native_loan_after": 1,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 59,
+      "rate_percent": 20,
+      "interest": 0,
+      "native_loan_after": 59,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 60,
+      "rate_percent": 20,
+      "interest": 1,
+      "native_loan_after": 61,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 2999,
+      "rate_percent": 20,
+      "interest": 49,
+      "native_loan_after": 3048,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 3000,
+      "rate_percent": 20,
+      "interest": 50,
+      "native_loan_after": 3050,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 3001,
+      "rate_percent": 40,
+      "interest": 100,
+      "native_loan_after": 3101,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 3050,
+      "rate_percent": 40,
+      "interest": 101,
+      "native_loan_after": 3151,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 7000,
+      "rate_percent": 40,
+      "interest": 233,
+      "native_loan_after": 7233,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 7001,
+      "rate_percent": 70,
+      "interest": 408,
+      "native_loan_after": 7409,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 7080,
+      "rate_percent": 70,
+      "interest": 412,
+      "native_loan_after": 7492,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 7200,
+      "rate_percent": 70,
+      "interest": 419,
+      "native_loan_after": 7619,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 10000,
+      "rate_percent": 70,
+      "interest": 583,
+      "native_loan_after": 10583,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 10001,
+      "rate_percent": 100,
+      "interest": 833,
+      "native_loan_after": 10834,
+      "representable_nonnegative_loan": true
+    },
+    {
+      "loan": 2000000000,
+      "rate_percent": 100,
+      "interest": 166666666,
+      "native_loan_after": -2128300630,
+      "representable_nonnegative_loan": false
+    },
+    {
+      "loan": 2147483647,
+      "rate_percent": 100,
+      "interest": 178956970,
+      "native_loan_after": -1968526679,
+      "representable_nonnegative_loan": false
+    }
+  ]
+}

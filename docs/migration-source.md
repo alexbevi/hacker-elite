@@ -1484,3 +1484,13 @@ new semantic page tags, retiring v5 requirements and temporary unavailable UI.
 Enabled examples/test fixtures update exact pins; the Finance replacement handles
 all three selections through the public API. Seventeen providers, numeric
 patches and body 8 remain unchanged. No retail assets or personal saves are copied.
+
+### L3a recurring loan-interest recovery, 2026-11-12
+
+[The recovery](evidence/loan-interest.md) is authored from read-only native
+notification, scheduler, account, message and save paths. No ScummVM code is
+imported. The JSON ledger retains attributed native text fragments, ELF addresses,
+byte hashes and arithmetic vectors; it contains no retail binary or archive.
+Original source HEAD/status and 153 guarded inputs, plus sixteen retail archives,
+remain unchanged. L3b will implement a selected rule and canonical scheduling
+state separately; this slice changes no runtime, provider or saved format.

@@ -14762,3 +14762,53 @@ schedule, numeric/store/order and saved event contract still require recovery
 before implementation. T13c1 is complete locally; parent T13c remains open.
 Next is **L3a: recover the recurring loan-interest contract**, while retaining
 T5b's missing-row/interactive/listening and current platform evidence gaps.
+
+## L3a recurring loan-interest recovery, 2026-11-12
+
+[The evidence record](docs/evidence/loan-interest.md) and
+[byte/numeric ledger](docs/evidence/loan-interest.json) establish a real recurring
+gameplay use case for the outstanding migration acceptance. Type 9 scans known
+accounts in order, compounds positive loans, immediately sends an inbox notice
+and schedules its successor from the prior deadline plus 43,200 native minutes.
+Cash and bank logs remain unchanged. Strict world/due comparisons, stable
+equal-date order and at most two scheduler passes govern catch-up. Native saves
+retain the event type/date, loan and inbox. New/legacy standalone initialization
+must be explicit because simplified warm-up never owned a pending event.
+Interactive registration's first paid date remains unverified.
+
+L3b is split into selected candidate rule, canonical schedule persistence and
+shared-world/C++ publication. Lua will reuse selected bank.loan-terms and finite
+extended arithmetic, with no second tier table or UI flow. Existing account/mail
+views will show consequences. Proposed target/catalog mappings are documented as
+pending; no API, provider, runtime, gameplay identity or save body changes here.
+Canonical loan/inbox/deadline state suffices for this use case; required provider
+schemas remain unsupported rather than silently discarded.
+
+Checks on Intel macOS:
+
+- Fresh manager status/instances/doctor and exact-program metadata/options prove
+  the analyzed Linux reference and saved revision. Doctor retains the known
+  basename/path mismatch; exact-path reads succeed. Read-only function/assembly
+  recovery covers initial scheduling, dispatch/order, account lookup/write,
+  message delivery, calendar and save/load. No Ghidra mutation or native game run.
+- Original ELF SHA-256 matches imported Program Information. Independent ELF
+  PT_LOAD reads match all eleven terminated string fragments/hashes and four
+  numeric constants in the ledger.
+- `c++ -std=c++20 -I src /tmp/he-loan-interest-numeric.cpp build/dev/libhacker-elite-math.a build/dev/libhe-softfloat.a -o /tmp/he-loan-interest-numeric`
+  builds the temporary arithmetic experiment. Running it compares equivalent x87
+  operations against existing ExtendedFloat; independent Fraction rounding also
+  agrees for all fifteen ledger cases. In particular 7200 incurs 419, not 420.
+  Thresholds, zero-truncated interest and signed-add overflow are recorded.
+  This does not execute a new Lua rule or prove native runtime parity.
+- Read-only guards confirm source HEAD/status and all 153 guarded files plus
+  sixteen retail archives unchanged. No code or retail asset is imported.
+  JSON integrity, changed-document links and complete staged diff checks pass.
+  Documentation-only recovery needs no engine rebuild/install or dummy tests.
+- While answering the CPU-row report, existing Dev
+  `hud-cpu-contract` and `tutorial-replay-contract` pass 2/2 in 29.46 seconds via
+  CMake 3.28.4. This adds evidence, not a production fix or physical-window proof.
+
+L3a is complete locally. Next: **L3b1 selected loan-interest candidate rule**,
+then persisted schedule and shared-world publication before L3c's multiple-boundary
+default/custom save/restart/UI acceptance. T13c/T5b missing-row, physical/listening,
+L3b/L3c/L4, M14 and current platform gates remain open. Keep both plans.

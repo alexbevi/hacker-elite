@@ -311,6 +311,17 @@ Page cancellation does not cancel the session's rule. No interest is charged and
 no durable provider state is added. [Evidence](docs/evidence/bank-loan-terms.md)
 records the native thresholds, supported stateless API and preparation/restore limits.
 
+L3a's [loan-interest recovery](docs/evidence/loan-interest.md) selects the recurring
+gameplay use case. Implementation is pending: Lua will own charge eligibility,
+arithmetic and successor selection, reusing selected bank.loan-terms and finite
+extended numeric mechanisms. C++ will validate and stage canonical loan, inbox
+and pending deadline in the existing shared world candidate after people/mail.
+The deadline must survive restart; never seed it from login time. Define explicit
+new/older-body initialization before enabling charges. Canonical state suffices
+for this rule; unsupported provider schemas remain rejected. Existing account
+and mail views will present the effects. No runtime or save contract changes in
+this recovery slice.
+
 L1d19 removes the click configuration VM/export/host/feature. ClickSound preloads
 fixed sounds/mouseclick.wav at native quarter gain without ContentSet/VM inputs.
 Unavailable samples stay unavailable until a fresh owner retries. ButtonManager

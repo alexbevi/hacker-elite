@@ -95,7 +95,8 @@ T12b supplies chapter-three observations and selected Lua progression. All
 three chapters pass local automated checks. T13a joins them on one live task.
 T13b verifies custom mission rewards through the unchanged views and save/restart;
 T13c1 now compares closed/open Software at the CPU lesson and audits the remaining
-gates. T13c stays open; independent L3a native recurring-rule recovery is next.
+gates. T13c stays open. L3a now recovers recurring loan interest; selected rule,
+persisted schedule and shared-world publication are next under L3b.
 Native startup offer generation remains separate,
 and the full tutorial/migration acceptance gates stay open.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
@@ -105,7 +106,7 @@ resource layouts on macOS/Metal using installed content. The reported missing
 Tutorial row is not reproduced; its cause and physical-window acceptance remain
 open. See [the investigation](docs/evidence/hud-cpu.md#missing-tutorial-row-investigation-2026-11-11).
 Chapter-one lesson hints retain their v2 semantics under the v3 sender binding.
-L3 recurring gameplay remains queued.
+L3 recurring gameplay remains required; its native recovery is complete locally.
 The tutorial reuses required ownership/state work instead of adding a second
 dispatcher or tutorial-only game model. It does not complete M14 or replace the
 queued gameplay/tutorial work. The user has now activated tutorial execution and
@@ -158,8 +159,11 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a, complete locally | Session-owned bank.loan-terms exposes host-free annual_rate(integer) -> integer; C++ account view owns catalogs/polling/actions. Retire mixed UI API atomically under base 0.94.0/runtime v94; check native/default/custom terms, translation, rollback and session/view lifetime. No interest charge is implemented. |
 | L2b, complete locally | Session-owned world.link-policy supplies host-free can_remove(string) -> boolean; GameSession prepares/commits validated removals. C++ owns matching/filtering/scrolling/display/connect flow. Retire the mixed UI API under base 0.95.0/runtime v95; native/default/custom and candidate/save/view checks pass locally. |
-| L3a | Recover one real recurring gameplay contract in Ghidra, including schedule, mutations, numeric/RNG/order and persisted-state needs. Choose from evidence, not a toy demonstration. Existing bank terms/rent descriptions do not prove charge timing. |
+| L3a, complete locally | [Loan-interest recovery](docs/evidence/loan-interest.md) proves type-9 dispatch, prior-deadline monthly recurrence, strict world/due gates, two-pass catch-up, account order, binary80/truncation, loan-only mutation, immediate notice and persisted event date/type. Interactive first-paid-date timing remains unverified; standalone new/legacy seeding must be explicit. No charges are enabled. |
 | L3b | Implement only that rule's required game dispatch, validated operations and persisted scheduling/provider state. Define schemas, compatibility and error/publication behavior. Required provider state must survive restore rather than be discarded or kept in Lua locals. |
+| L3b1, next | Add the selected bank.loan-interest candidate rule, reuse selected bank.loan-terms and finite extended arithmetic, and own notice recipes. Check native/default numeric/effect contracts and explicit custom replacement. Do not enable live dispatch yet. |
+| L3b2 | Persist the canonical pending deadline and define new/legacy initialization and strict current-body validation. Check round trips, boundary/range/missing-state failures and no write on inspection. Canonical state is sufficient for this rule; required provider schemas remain unsupported. |
+| L3b3 | Join the shared world candidate after people/mail, preserving strict admission and at most two scheduler passes. Atomically publish loan, inbox and deadline through existing C++ preflight; check stale/error/cancellation rollback before enabling live charges. |
 | L3c | Prove default native behavior and a distinct custom Lua replacement through the same API. Compare uninterrupted and save/restart runs across multiple due boundaries; state/RNG/order agree, effects occur once and the existing C++ UI displays the changed consequences without modification. Check missing/incompatible state, errors and catalog-only changes. |
 | L4 | Re-audit remaining Lua/hosts/identity, examples and string ownership; re-run affected contracts and installed default/custom/localization/platform acceptance on the corrected revision. Retire migration documents only after these and the existing gates pass. |
 

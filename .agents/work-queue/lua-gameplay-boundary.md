@@ -2,11 +2,11 @@
 
 Status: ownership correction is complete through L1d19 and L2a/L2b. The user has activated
 tutorial execution and all outstanding migration work. The maintained
-[execution queue](../../docs/WORK_QUEUE.md) now orders these slices; T2b
-headless rule/state, T3a1/T3a2 numeric/CPU policy and T3a3a registry/session
-dispatch are complete locally. T3a3b Desktop wiring/CPU controls are next. L3
-recurring gameplay remains required. Tutorial T1a/T1b recovery and T2a routing
-are complete locally. The
+[execution queue](../../docs/WORK_QUEUE.md) orders the remaining work. All three
+tutorial chapters and task/CPU controls pass local automated checks; physical,
+listening and platform acceptance remain open. L3a recovers native loan interest;
+L3b's selected rule, persisted schedule and shared-world publication are next.
+The
 [audit](../../docs/script-boundary.md) and
 [plan](../../PLAN.md#lua-ownership-correction) retain their acceptance contracts.
 This note preserves the original ownership decision rather than an obsolete
@@ -82,8 +82,9 @@ the accepted gameplay condition above.
 4. Required in each implementation slice: version changed script contracts and
    gameplay identity. Record save compatibility explicitly; do not silently
    convert or discard state.
-5. L3 pending: select one bounded recurring gameplay rule with native evidence.
-   Implement its dispatch, validated operations and persisted state, then prove
+5. L3a now recovers [native recurring loan interest](../../docs/evidence/loan-interest.md).
+   L3b1..3 must implement its selected rule, persisted deadline and shared-world
+   publication. Reuse selected loan terms; keep UI flow in C++. Then prove
    the accepted condition with default and custom providers. Do not invent a
    gameplay rule just to demonstrate the scripting mechanism.
 
