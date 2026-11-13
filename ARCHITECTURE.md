@@ -29,6 +29,9 @@ now verifies selected payment/rank/text through the same C++ mission/UI and
 fresh-process restore path on Linux. This changes no API or saved-state contract.
 The [acceptance ledger](docs/tutorial-acceptance.md) retains Cocoa/input/IME,
 listening, missing-row and Windows/MSVC/hosted gates before migration retirement.
+The [current install audit](docs/evidence/installed-content-audit.md) verifies
+Linux/Intel macOS content, notices, example selection and loader dependencies,
+including a fresh macOS install. It changes no build or runtime contract.
 
 ## Current save compatibility
 

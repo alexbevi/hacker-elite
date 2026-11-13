@@ -15687,3 +15687,47 @@ before its default/custom walkthrough can pass. Physical/IME, listening/intro,
 the supplied missing-row report and Windows/MSVC/hosted gates stay open. Both
 plans and the execution goal remain active; independent final-install auditing
 can proceed while the input limitation remains unresolved.
+
+### M14b6: current installed content and notices, 2026-11-13
+
+Complete locally. The [install audit](docs/evidence/installed-content-audit.md)
+and [metadata](docs/evidence/installed-content-audit.json) verify current
+Linux/Intel macOS artifacts without changing code, CMake, content or contracts.
+
+- An empty-prefix cmake --install build/dev produces 224 macOS files, all equal
+  to out/dev by size/hash. Every file matches its configured source/build input,
+  including renamed notices and directory copies. Normalized original manifest
+  paths match out/dev; that generated manifest is restored after the check.
+- Linux's separate runtime has 202 files. All 183 common shared files match
+  macOS. The remaining platform paths match the app/bin and notice install rules.
+  Each prefix has eighteen platform executables and one ICU binary; all other
+  files are UTF-8 content/notices. Neither has empty files, symlinks, game-data
+  directories or saves. Base content has 110 files, including eighteen scripts,
+  two catalogs and 86 provenance records; fifteen examples have 51 files.
+- Both installed shells pass asset-free --smoke-test from /tmp with dummy SDL
+  backends, zero exit and empty stdout/stderr. The macOS shell uses the fresh
+  prefix. Both installed probes resolve default content and all fifteen examples
+  with matching per-selection digests. Fourteen change only their declared game
+  target; catalog-only Help preserves the default gameplay digest. This checks
+  admission/selection, not every export's execution or another full gameplay run.
+- All eighteen macOS otool dependency lists use system libraries/frameworks;
+  all eighteen Linux ldd lists resolve without missing/source-workspace paths.
+  Optional dlopen backends remain outside those lists. Forty-six macOS notice
+  copies match configured inputs; Linux's shared files and additional SDL notice
+  match those same sources. Git's eight binary fixtures match the documented
+  synthetic font hashes and are not installed. No installed hash matches an
+  original retail archive.
+
+Application hashes, base 0.124.0/runtime v123/body 9 and default gameplay identity
+remain unchanged. JSON, report hashes, changed links/anchors, complete staged diff
+and whitespace checks pass. Original source HEAD/status/153 hashes and sixteen
+retail archive sizes/hashes remain unchanged. Private reports stay outside Git;
+out/dev is untouched. No new build, test fixture or dummy suite is needed.
+
+The audit closes the current Linux/Intel macOS install portion only. Cocoa
+walkthrough/input delivery, physical/IME, listening/intro continuity, the supplied
+missing-row report and Windows/MSVC/hosted results remain open. Recovered wording
+retains NOTICE's publication boundary; no build is published or release package
+certified. Both plans and the execution goal remain active. Continue the remaining
+acceptance when usable input/platform evidence is available; do not retire the
+plans from this audit.

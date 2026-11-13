@@ -25,6 +25,7 @@ linked evidence; do not treat their old next-work statements as the current queu
 | Installed Desktop/catalogs, L4b4c | [Desktop record](evidence/installed-localized-desktop.md): panes/navigation/mail, custom catalogs and exact UTF-8 draft restoration after catalog removal on both layouts. |
 | Installed default chapters two/three, L4b4d/e | [Actual mission](evidence/installed-second-tutorial.md) and [page tour](evidence/installed-third-tutorial.md), both layouts on Linux; complete body-9 comparisons retain saved consequences across fresh login/replay. |
 | Installed custom mail, L4b4f | [Selected replacement](evidence/installed-custom-gameplay.md): actual file submission, 25-credit reward, Novice rank and training response through the unchanged C++ UI and fresh process. Linux/windows-linux assets only. |
+| Current install/content/notices, M14b6 | [Install audit](evidence/installed-content-audit.md): fresh macOS installation matches out/dev, common data matches Linux, notices match configured inputs, all fifteen example selections resolve, loader dependencies resolve and retail/save inputs are excluded. Publication and remaining platform/runtime gates are separate. |
 
 ## Next work
 
@@ -52,9 +53,11 @@ linked evidence; do not treat their old next-work statements as the current queu
    unverified.
 5. **Final reconciliation and retirement.** Check every original migration gate,
    accepted ownership correction, installed content/notices and proprietary-input
-   exclusion on the resulting revision. Update the durable migration record,
-   architectures, README and skills/instructions before removing PLAN/PROGRESS
-   in a final slice. Retain both plans until their own required acceptance passes.
+   exclusion on the resulting revision. M14b6 now verifies the current Linux/Intel
+   macOS install portion; rerun affected parts if artifacts change. Update the
+   durable migration record, architectures, README and skills/instructions before
+   removing PLAN/PROGRESS in a final slice. Retain both plans until their own
+   required acceptance passes.
 
 Use [the acceptance ledger](tutorial-acceptance.md) for current proof and limits.
 If one external gate cannot run locally, keep it unverified and continue useful

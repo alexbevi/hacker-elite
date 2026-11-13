@@ -1,0 +1,388 @@
+{
+  "date": "2026-11-13",
+  "runtime_source_revision": "0559bccd16f5cacc7dd00a385ac6cdc5c1fda1d9",
+  "base": "0.124.0",
+  "runtime": "v123",
+  "body": 9,
+  "default_gameplay_sha256": "0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6",
+  "content": {
+    "base_files": 110,
+    "base_lua_modules": 18,
+    "base_catalogs": 2,
+    "base_provenance_files": 86,
+    "example_files": 51,
+    "example_packs": 15
+  },
+  "common_shared_files": 183,
+  "common_shared_files_equal": true,
+  "macos": {
+    "files": 224,
+    "file_classes": {
+      "Mach-O executables": 18,
+      "UTF-8 text": 205,
+      "ICU data": 1
+    },
+    "shared_notices": 21,
+    "bundle_notices": 22,
+    "pack_notices": 3,
+    "install_provenance_files_verified": 224,
+    "fresh_install_matches_out_dev": true,
+    "manifest_matches_out_dev": true,
+    "asset_free_smoke_exit": 0,
+    "smoke_logs_empty": true,
+    "system_dependency_lists_verified": 18,
+    "executables": {
+      "bin/hacker-elite-audio-probe": {
+        "bytes": 5809464,
+        "sha256": "c9804ac0a9fdf4a9486f1de6478ecbdf0d52d64c8c073826adff6f32fefde0fa",
+        "symlink": false
+      },
+      "bin/hacker-elite-catalog-probe": {
+        "bytes": 8983512,
+        "sha256": "0895b98e523d370dd612718ebe15884e159420b39568cd7c560bb18ce0bb7499",
+        "symlink": false
+      },
+      "bin/hacker-elite-date-probe": {
+        "bytes": 9016096,
+        "sha256": "466078a66c28e8185113e7617ddd786de621699e9e446de96fe12f7f9d55c016",
+        "symlink": false
+      },
+      "bin/hacker-elite-font-probe": {
+        "bytes": 9289288,
+        "sha256": "3aff322347391d541d20fd6b1c84ae9bf0e8426562acd4f13b7d85525af37981",
+        "symlink": false
+      },
+      "bin/hacker-elite-menu-music-probe": {
+        "bytes": 6143864,
+        "sha256": "cf4baac39049e5e05e3fee49bf08fd64d7d59105302e316495cf59123a3b198f",
+        "symlink": false
+      },
+      "bin/hacker-elite-message-probe": {
+        "bytes": 7120776,
+        "sha256": "7e8f5a9797d3f80d5fb723df56439d6c35ac88bd30d53528ea4647bd43898b62",
+        "symlink": false
+      },
+      "bin/hacker-elite-music-probe": {
+        "bytes": 862280,
+        "sha256": "8b509e8f41868e268f80a21b6613bcea339782fcc995e8cbe5393b6561395301",
+        "symlink": false
+      },
+      "bin/hacker-elite-pack-probe": {
+        "bytes": 9870816,
+        "sha256": "558846dc8cbb32f4b36a167b755a9202f56b3c2928cb71b135d94b1e467528cb",
+        "symlink": false
+      },
+      "bin/hacker-elite-preferences-probe": {
+        "bytes": 1144792,
+        "sha256": "7259003ee204764a43555f803481b992eefb6b8eceaa9805089a9729ba68e0b5",
+        "symlink": false
+      },
+      "bin/hacker-elite-probe": {
+        "bytes": 1465376,
+        "sha256": "27e5153ecc6b259a583b01b64d3e0f52a30d0d191860012d21f1ac801b95247b",
+        "symlink": false
+      },
+      "bin/hacker-elite-profile-probe": {
+        "bytes": 1846032,
+        "sha256": "a107c7de4f7df2fe18ef1bbb6525e30c8b6da9846597f420ccd30a724ffc5b62",
+        "symlink": false
+      },
+      "bin/hacker-elite-script-probe": {
+        "bytes": 1591696,
+        "sha256": "9aa65771206c3569e839c113184d4240a2859384c88cdd853c71e0493c1dd389",
+        "symlink": false
+      },
+      "bin/hacker-elite-session-probe": {
+        "bytes": 15818424,
+        "sha256": "dc0ade5f6006c0443ec9a9912ff0612defcebf735a17fc60d0e17820798a716c",
+        "symlink": false
+      },
+      "bin/hacker-elite-session-storage-probe": {
+        "bytes": 15838688,
+        "sha256": "e57a70fb2df7a51e9154feeed326290ca305826894ee250a41863379ad068955",
+        "symlink": false
+      },
+      "bin/hacker-elite-shape-probe": {
+        "bytes": 12741048,
+        "sha256": "06138e1dfed57c842a8e082d6abd24a1f1c44c273a66d0afce8c400bdb43cc4b",
+        "symlink": false
+      },
+      "bin/hacker-elite-sound-probe": {
+        "bytes": 5546112,
+        "sha256": "3958a1e508985cb66337a2b0faa64a10fa52ea2472d9347c9a25c8d7c57cd48e",
+        "symlink": false
+      },
+      "bin/hacker-elite-text-probe": {
+        "bytes": 3214976,
+        "sha256": "37657e77c613c25732b4e497f70d0565ed67077ea80e2e6bf285dbd9014d5980",
+        "symlink": false
+      },
+      "hacker-elite.app/Contents/MacOS/hacker-elite": {
+        "bytes": 39833704,
+        "sha256": "ccefa4f867745edbda7cb03be9a1ecb196dab7c7f2761c8826e6eab7e710edac",
+        "symlink": false
+      }
+    },
+    "tree_sha256": "52522119569363a07e8bc0bd6d0eafb0eaffef8a7e63f5fa3ec9881a8d6f0fc3"
+  },
+  "linux": {
+    "files": 202,
+    "file_classes": {
+      "ELF executables": 18,
+      "ICU data": 1,
+      "UTF-8 text": 183
+    },
+    "shared_notices": 22,
+    "pack_notices": 3,
+    "layout_matches_platform_install_rules": true,
+    "asset_free_smoke_exit": 0,
+    "smoke_logs_empty": true,
+    "resolved_dependency_lists_verified": 18,
+    "executables": {
+      "bin/hacker-elite": {
+        "bytes": 194410896,
+        "sha256": "f169bd732eed7cb3435f0c2dbebae255feaa4638653259447269834ace7c9b94",
+        "symlink": false
+      },
+      "bin/hacker-elite-audio-probe": {
+        "bytes": 15700208,
+        "sha256": "f9f955662aeceed412962108b9fe7b7dd167acac4695231569bc712e6c365da9",
+        "symlink": false
+      },
+      "bin/hacker-elite-catalog-probe": {
+        "bytes": 27733720,
+        "sha256": "a79612adee5b9c11afe43c6e0e4aba21275dfcfdbf4aa2ed89ab1b53b2bc394e",
+        "symlink": false
+      },
+      "bin/hacker-elite-date-probe": {
+        "bytes": 27949640,
+        "sha256": "062b935a0a9e2e1e0ab70502f6f55cbdf6eb6caa409a9f772ae1640a8182625e",
+        "symlink": false
+      },
+      "bin/hacker-elite-font-probe": {
+        "bytes": 53816320,
+        "sha256": "59ee233e85daffa7a79dd152b0d325c5ad947469113d7c00283df69e6c6ec2ce",
+        "symlink": false
+      },
+      "bin/hacker-elite-menu-music-probe": {
+        "bytes": 16981336,
+        "sha256": "0b3d19efe0440ff7e072c45d38abdbb74b08b4aacd46c77dff17465b25a8f090",
+        "symlink": false
+      },
+      "bin/hacker-elite-message-probe": {
+        "bytes": 21301784,
+        "sha256": "ed4be128e7460f79046125dd66a9078161baf0d3b551cebdd7a1cc321d8fd6d3",
+        "symlink": false
+      },
+      "bin/hacker-elite-music-probe": {
+        "bytes": 3091584,
+        "sha256": "4f8e6f31e20a88b8ed95c468183335758bbcee75cc7ccb75a8b116f2a03934d6",
+        "symlink": false
+      },
+      "bin/hacker-elite-pack-probe": {
+        "bytes": 30839592,
+        "sha256": "19796808c1f2c3ee38da6dccbc82bb9bb2d9666ff3904d30938ebd5e96105f2a",
+        "symlink": false
+      },
+      "bin/hacker-elite-preferences-probe": {
+        "bytes": 4010704,
+        "sha256": "7a575eb77a501a1e33e32e884edc5251bd563806b6a3442b5e62e0277439074a",
+        "symlink": false
+      },
+      "bin/hacker-elite-probe": {
+        "bytes": 4999336,
+        "sha256": "215a18fbdecb2e3bf6a4aa80ed645ab4ff9f95e4173318193db4e8e2f2bf7218",
+        "symlink": false
+      },
+      "bin/hacker-elite-profile-probe": {
+        "bytes": 6198816,
+        "sha256": "3bdf89c58267de8e8010b2660e3ed32245ab89f167db603012e8022d9acd7f89",
+        "symlink": false
+      },
+      "bin/hacker-elite-script-probe": {
+        "bytes": 4823736,
+        "sha256": "f617d7b0a70341f09228f98295c5a04ec4440a12c970b35a29b34e7774bfd6eb",
+        "symlink": false
+      },
+      "bin/hacker-elite-session-probe": {
+        "bytes": 61439184,
+        "sha256": "70c5227a1d93a79c803493bfd6c9dad949c33f810e61a418e918b6a0df6118f8",
+        "symlink": false
+      },
+      "bin/hacker-elite-session-storage-probe": {
+        "bytes": 61729768,
+        "sha256": "c010704923f25cdf84ee8a13d974adc7e71aa0fd5ece1979995ff3e473ed51a8",
+        "symlink": false
+      },
+      "bin/hacker-elite-shape-probe": {
+        "bytes": 63846432,
+        "sha256": "5d761e661d64db08cd75278d1fafa3acc5aaf8f35eed909be010a54be2b06ed1",
+        "symlink": false
+      },
+      "bin/hacker-elite-sound-probe": {
+        "bytes": 14920160,
+        "sha256": "5a32bfd0abfd36657a1c1fbd306bef02afacd326ba5ac9fdc430070a08bf7aa1",
+        "symlink": false
+      },
+      "bin/hacker-elite-text-probe": {
+        "bytes": 9788456,
+        "sha256": "712fb4febb7911e7ccc6c3834d09d65ff6776fa36eeffcc0877c39fc4d0d6b0f",
+        "symlink": false
+      }
+    },
+    "tree_sha256": "f60fb29b4c18625ed2e870c99be93323eba0a151fd0fdc010e102ad37f4c85c1"
+  },
+  "example_selections": {
+    "org.example.authentication": {
+      "changed_base_targets": [
+        "org.hackerelite.base:world.authentication"
+      ],
+      "gameplay_sha256": "44822eb76bd2c8718a49d342e04755de329017c9b229da4f605ca388d61d61e0"
+    },
+    "org.example.cpu-policy": {
+      "changed_base_targets": [
+        "org.hackerelite.base:tasks.cpu-policy"
+      ],
+      "gameplay_sha256": "0d639cf2762330cdffcb390e31610993d8045191f9f885cd731239c625fc84f8"
+    },
+    "org.example.file-copier": {
+      "changed_base_targets": [
+        "org.hackerelite.base:tasks.file-copier"
+      ],
+      "gameplay_sha256": "e42b66aee44a6a9e537ead8bb82e9faa2543624abf50772c473758ff5518bb38"
+    },
+    "org.example.file-mission": {
+      "changed_base_targets": [
+        "org.hackerelite.base:missions.file-copy"
+      ],
+      "gameplay_sha256": "1460ab2fed677b1430b57ccc93e5a14a1548ebc284246af7878b06a86ecadebd"
+    },
+    "org.example.gateway-catalogue": {
+      "changed_base_targets": [
+        "org.hackerelite.base:gateway.catalogue"
+      ],
+      "gameplay_sha256": "9964bc4a79034a9de8a5abb9d2aa9c22e1fab56dde5c1d39c06d5d33489297ae"
+    },
+    "org.example.help": {
+      "changed_base_targets": [],
+      "gameplay_sha256": "0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6"
+    },
+    "org.example.link-policy": {
+      "changed_base_targets": [
+        "org.hackerelite.base:world.link-policy"
+      ],
+      "gameplay_sha256": "dbf17a7812ed3314bc7c14d84b307483074e80c2669328dab1a8f52d191a8660"
+    },
+    "org.example.loan-interest": {
+      "changed_base_targets": [
+        "org.hackerelite.base:bank.loan-interest"
+      ],
+      "gameplay_sha256": "6d99d9eaa93fb46a3d52e325ce0da41b54468495808b36e686b3e2f82c18ea77"
+    },
+    "org.example.loan-terms": {
+      "changed_base_targets": [
+        "org.hackerelite.base:bank.loan-terms"
+      ],
+      "gameplay_sha256": "8bd3e1b04415ad592133b2ded133cd30965e359fe959cc34774071b38d804aff"
+    },
+    "org.example.mail": {
+      "changed_base_targets": [
+        "org.hackerelite.base:world.mail"
+      ],
+      "gameplay_sha256": "b373ed2c066745b8c1263495671e9a277247982c8fc1532d371404d4b44b8af2"
+    },
+    "org.example.mission-board": {
+      "changed_base_targets": [
+        "org.hackerelite.base:missions.board"
+      ],
+      "gameplay_sha256": "80a122612db2e7f0cdd0bf7b38a7478f5363da3b58486bd6c9a0d66ad6da0a6b"
+    },
+    "org.example.password-breaker": {
+      "changed_base_targets": [
+        "org.hackerelite.base:tasks.password-breaker"
+      ],
+      "gameplay_sha256": "efa5f4db3deead9b1e86b9ec471648509bd5577935b5cb56882bd38a7d14d9ef"
+    },
+    "org.example.security": {
+      "changed_base_targets": [
+        "org.hackerelite.base:world.security"
+      ],
+      "gameplay_sha256": "2ad808b6ba23d242bffd58dde9c820ff8efb6d54e2caabbbb559b59790142622"
+    },
+    "org.example.software-market": {
+      "changed_base_targets": [
+        "org.hackerelite.base:software.market"
+      ],
+      "gameplay_sha256": "8887656150719faa45e2f1e52ea68d3606930c26a412a8d46ab5dafba177ce68"
+    },
+    "org.example.tutorial": {
+      "changed_base_targets": [
+        "org.hackerelite.base:tutorial.progression"
+      ],
+      "gameplay_sha256": "cd6953dcd5575cb33075f67be809c4769e17cd0dbe8394cf827decbce8091f2b"
+    }
+  },
+  "tracked_binary_fixtures": [
+    {
+      "path": "tests/fixtures/broken-liga.ttf",
+      "bytes": 2288,
+      "sha256": "0b167b9b7010cb2cf1b607d86d5cabfa0ac0d79897e14686dba72c1136dd7924"
+    },
+    {
+      "path": "tests/fixtures/calendar-fallback.ttf",
+      "bytes": 2576,
+      "sha256": "3bf5e27fe5aab24d087eb7d3092d47123a02569ddb51af1cb7d13bea84dfdc25"
+    },
+    {
+      "path": "tests/fixtures/fallback.ttf",
+      "bytes": 2300,
+      "sha256": "f27df630a438a9ef62af61b787406a6a17d94d581ff6e81343235de47f9e46f9"
+    },
+    {
+      "path": "tests/fixtures/marks-only.ttf",
+      "bytes": 2228,
+      "sha256": "3f32e7fcfc280cba732cb63e580e04f87f52b18777b3ad96c4bc8d9afa9f58d4"
+    },
+    {
+      "path": "tests/fixtures/primary.ttf",
+      "bytes": 2240,
+      "sha256": "7a5785b8445effa0dae99d460dcf549bf2707f78a516b8947fcf1bf718774666"
+    },
+    {
+      "path": "tests/fixtures/pseudo-fallback.ttf",
+      "bytes": 2528,
+      "sha256": "ac1d23e34a6daf98950d7a4bc6aab4609921de696ee0b3e7b5ae33d07197bc18"
+    },
+    {
+      "path": "tests/fixtures/pseudo-primary.ttf",
+      "bytes": 2460,
+      "sha256": "fb089e8bd729b634f363919ff589710f0c31edbd32860a746580c2096e43d29e"
+    },
+    {
+      "path": "tests/fixtures/shaping.ttf",
+      "bytes": 2184,
+      "sha256": "e5f1bd7ae678c1f134244e633706c32816950bc02c4a259ba3575434d4554328"
+    }
+  ],
+  "checks": {
+    "no_original_retail_archive_hash_in_installs": true,
+    "installed_binary_payloads_only_executables_and_ICU": true,
+    "no_installed_symlinks_or_empty_files": true,
+    "source_head_status_and_153_hashes_unchanged": true,
+    "original_16_retail_archive_sizes_hashes_unchanged": true,
+    "runtime_or_content_changes": false,
+    "installed_pack_and_example_sources_are_tracked": true,
+    "executable_modes_verified": true,
+    "no_installed_game_data_or_saves": true
+  },
+  "private_reports_sha256": {
+    "install-provenance.json": "c9d6198c745d2b9f081ccd74ec0a8ca6efed85d5c7a805c5ce3bbcff54b809af",
+    "install.log": "1f40b1e518b5200d34bd58111014c4b0ecfadf67b5104cdc989697ba1e4ef132",
+    "linux-files.json": "df36b49b3b6a8599b8b25858029864f6878d6d818d45a2f403424aada2677303",
+    "linux-runtime.json": "d90b1f0748f626016e3aa914976915242766940756e1de5d82fdd36cdcc054be",
+    "macos-files.json": "e8c8c2a5d48cb3ec60eeb611982d1f0ae4166fc455622d7526e5e8177957c13f",
+    "macos-runtime.json": "4cbb58476a8845cc6f3e3e54a9f9848a075d40a43c2c3f92ae246ca4bed11718",
+    "tracked-binary-inputs.json": "8af188fd376d995491261b2375063d340b3c792b9ab69e3d70d1640b4083289c"
+  },
+  "tree_hash_format": "SHA256 of UTF-8 JSON inventory mapping relative path to bytes/sha256/symlink, with sorted keys and compact separators"
+}

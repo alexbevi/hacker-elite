@@ -689,6 +689,11 @@ source/native evidence before choosing exact timing or input contracts.
   inspection, supported connections, mail/draft/pickers, logoff and deletion pass
   with both resource layouts on Linux/X11. [Scope](docs/evidence/retail-desktop.md)
   keeps unsupported gameplay and other acceptance gates explicit.
+- **M14b6, complete locally:** [current install audit](docs/evidence/installed-content-audit.md)
+  checks Linux/Intel macOS file sets, a fresh macOS install, source/build notice
+  bytes, default/fifteen example selections, dependency listings and retail/save
+  exclusion. It does not close M14b5, Cocoa/physical/listening or Windows/hosted
+  gates, or authorize publication.
 - **M14c:** after the ownership correction, recurring-gameplay acceptance and
   platform/runtime gates have actual results, update the durable record,
   architectures and README, remove PLAN/PROGRESS, and adapt their instruction/skill

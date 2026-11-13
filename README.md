@@ -620,6 +620,11 @@ The MSVC runtime is linked statically. System display, graphics and audio librar
 platform requirements. Signing, notarization and release installers are later
 delivery work.
 
+The [current install audit](docs/evidence/installed-content-audit.md) verifies
+Linux and Intel macOS file sets, dependency notices, all fifteen installed example
+selections and a fresh macOS install matching out/dev. No retail assets or saves
+are bundled. This is local install evidence, separate from release packaging.
+
 [CI](.github/workflows/build.yml) configures Ubuntu 24.04/GCC 12,
 Windows Server 2022/MSVC and macOS 15/AppleClang jobs. Each builds, runs the
 configured contract suite and installs. Application/probe checks and authored
@@ -631,11 +636,12 @@ These jobs are configured; their results must be recorded after execution. See
 [the acceptance record](docs/migration-result.md) for tested platforms and
 [PROGRESS.md](PROGRESS.md) for local slice checks.
 
-The [Linux execution record](docs/evidence/linux-build.md) covers a local x86_64
-Ubuntu 24.04.5/GCC 12.4 Debug build, all 139 contracts, installed X11/software and
-source-free dummy runs, plus save exchange with macOS. Hosted CI and Windows/MSVC
-execution remain pending; these checks do not establish physical audio or retail
-playthrough parity.
+The [current platform record](docs/evidence/current-platforms.md) covers 177/177
+local Dev contracts on Linux/GCC and Intel macOS at 0101351, with focused caption
+checks on both at 0559bcc. The earlier [Linux record](docs/evidence/linux-build.md)
+also documents source-free installed execution and macOS save exchange. Hosted
+CI and Windows/MSVC remain pending. Physical input/audio and native full-flow
+parity retain their separate acceptance checks.
 
 [Retail login checks](docs/evidence/retail-login.md) additionally cover both
 resource layouts in English/en-xa on X11/software and Cocoa/Metal. A native Linux
