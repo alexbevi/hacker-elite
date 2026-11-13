@@ -8365,3 +8365,14 @@ narrated money, mission, rating or exchange effect is performed. Feature v6/base
 same primitive exports/hosts, seventeen providers, numeric patches and body 8.
 The chapter token stays transient. Native runtime/raster/platform acceptance and
 full-world generation/exchange remain separate from this mapping.
+
+## Standalone combined tutorial acceptance
+
+T13a's [combined sequence](docs/evidence/tutorial-sequence.md) joins all three
+chapters without recreating the session or resetting views between chapters.
+Fresh SWInterface reads confirm category availability is installed at menu
+creation; an unavailable callback and Update do not refresh it after a purchase.
+The test preserves the open menu from chapter one, checks its unavailable
+Crackers category, then closes/reopens it through the toolbar before launch.
+This preserves the existing C++ mechanism and native lesson predicate.
+No game rule, Lua host, catalog, runtime or save contract changes.

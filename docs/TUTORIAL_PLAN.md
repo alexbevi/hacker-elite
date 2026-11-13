@@ -67,7 +67,9 @@ resource metadata are complete locally. T12a3b2 now adds selected catalogue/quot
 text rules and default/custom contracts. T12a3c supplies the authenticated C++
 page and completes T12a locally. T12b now supplies chapter-three observations
 and Lua progression, with actual hack-to-tour default/pseudo/custom-market
-acceptance locally. T13's complete installed/custom acceptance follows.
+acceptance locally. T13a joins all three chapters on one live task; its local
+checks are recorded in PROGRESS.md. T13b custom consequences and T13c remaining
+acceptance follow.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -250,7 +252,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T12a3c: C++ catalogue page, complete locally | T12a3b | Authenticated view consumes selected data/quotes; current/invalid selections, thumbnails, ten rows/scrolling, caption timing, Return/Escape, live funds, measured localization and rollback/stale callbacks pass. Upgrade cannot deduct/schedule or fabricate an exchange. |
 | T12b: finish chapter 3, complete locally | T12a | Feature v6/base 0.121.0/runtime v120 add select-future and five published page tags. Native entries/flags, type-33 versus exact Help/main-menu gates, hints/reveals and menu return pass headless/real controls/default/pseudo/custom-market, installed resource-layout and restore checks. The empty bank remains empty; no narrated game effects are granted. |
 | T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
-| T13a: combined installed sequence | T12b, T5a | Complete chapters 1, 2 and 3 through the same live tutorial/session, retaining native menu/latch, layout/hint lifetime and real hack consequences. Check default and pseudo content against installed resources; separate logical input from physical/platform results. |
+| T13a: combined installed sequence, complete locally | T12b, T5a | The existing driver completes all three chapters on the same live task/session, including retained Software availability, actual hack consequences, rendered CPU lesson and fresh Tutorial after save/restart. Default/pseudo/custom-market checks and exact acceptance limits are in PROGRESS.md. |
 | T13b: custom game consequences | T13a | Select a public cracking/copy/mission replacement, observe its distinct real consequence in the existing UI, save/restart and retain it. Exercise custom tutorial selection separately. Do not count a price query, changed UI flow or this one-shot outcome as L3 recurring-state proof. |
 | T13c: remaining acceptance | T13a, T13b, T5b | Reconcile physical/default/custom walkthrough, listening, platform and failure/identity evidence with the explicit gates. Keep T13, T5b, L3/L4/M14 and both full plans open wherever proof is missing. |
 
@@ -306,7 +308,8 @@ and completes Help locally. T12a3a recovers the gateway catalogue; T12a3b1 retai
 its resource metadata. T12a3b2 supplies selected rules/text and checked quotes.
 T12a3c supplies the authenticated C++ page and completes the page families
 locally. T12b's observations and Lua progression also pass local policy and real
-hack-to-tour acceptance. Next is T13's complete installed/custom checks. An empty mission
+hack-to-tour acceptance. T13a adds the combined one-task sequence. Next is T13b's
+custom cracking/copy/mission consequence proof, then remaining acceptance. An empty mission
 list must remain empty; do not invent work or add gateway purchasing
 just to satisfy narration. C++ owns page navigation, input, reveal and presentation;
 selected Lua owns mission/catalogue data and game permissions. Classify any new

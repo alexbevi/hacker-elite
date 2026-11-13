@@ -166,8 +166,9 @@ tree and catalogs. T12a2c now adds checked/localizable mail receipts and complet
 Help locally. T12a3a recovers the gateway catalogue and its missing resource
 metadata. T12a3b supplies selected data/rules and T12a3c adds the authenticated
 C++ page. T12a and T12b are complete locally. Chapter three now uses the real
-authenticated pages and selected Lua progression. T13's complete installed/custom
-acceptance and the retained physical/platform gates follow.
+authenticated pages and selected Lua progression. T13a now joins all three
+chapters on one live task. T13b custom game consequences and the retained
+physical/platform gates follow.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14619,3 +14620,50 @@ installed three-chapter sequence, a separate custom game-consequence proof, and
 remaining acceptance. Next is **T13a**. L3 recurring gameplay, L4 inventory, M14,
 unsupported native generation/exchange and both full plans remain open. Neither
 narration nor stateless/one-shot replacements close those gates.
+
+## T13a combined tutorial sequence, 2026-11-12
+
+The existing tutorial-hack driver now completes all three chapters on one live
+Tutorial task/session. It uses the real desktop panes, shop, direct caught
+attempt, bounced crack, File Copier/Memory, Reply/Send, mission result and
+Internal Services pages. Menu changes retain the same task and clear the prior
+Next latch. The final save/restart preserves all encoded game consequences and
+RNG, drops transient tasks and starts fresh chapter one. No implicit storage
+write occurs during the tour.
+
+Chapter one's CPU lesson checks the actual Tutorial name, 100-percent allocation
+bar and owned hint in the final frame with Finance open. Optional
+HE_TUTORIAL_SEQUENCE_CAPTURE writes external English/pseudo BMPs.
+[Sequence evidence](docs/evidence/tutorial-sequence.md) records the native
+references and retained Software menu. Two initial combined attempts exposed old
+harness assumptions: an unconditional click closed that menu, and its pre-purchase
+empty Crackers category could not launch the new tool. Fresh native
+ToggleSoftwareMenu/Update/unavailable-highlight/AcceptClick reads confirm
+availability callbacks are captured on open and not refreshed by purchase.
+The corrected driver checks the old unavailable category, then closes/reopens
+through the toolbar. No production launcher or progression change was required.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 Dev and ASAN tutorial-hack targets build. The final public
+  tutorial-hack-contract passes all default, pseudo and custom-market sequences
+  in 118.58 s under dummy video/software rendering/audio.
+- The same combined contract passes ASAN/UBSAN in 337.80 s with
+  ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Installed-content runs pass all three cases with both macOS and Windows/Linux
+  retail resource layouts on macOS/Cocoa/Metal with dummy audio. English/pseudo
+  CPU-lesson readbacks show the task row, full caption and Finance pane.
+- Ruff 0.14.4, local Markdown link targets and diff checks pass. The installed
+  base's 102 files and enabled examples' 46 files match source. The original
+  checkout HEAD/status, 153 source hashes and sixteen retail archives are
+  unchanged. All test profiles and captures are outside tracked files.
+
+This acceptance slice changes no game code, catalog, Lua API, dependency,
+provider, fingerprint or saved field. Base 0.121.0/runtime v120, seventeen
+providers and body 8 remain. Configured CI already runs this installed-content
+driver; no hosted job, other-OS execution, physical input, listening or native
+runtime/raster parity is claimed. The missing CPU-row report remains unresolved.
+T13b's distinct cracking/copy/mission consequence and L3's recurring-state proof
+remain separate from this selected-price case. T13a is complete locally. Next is
+**T13b: custom cracking/copy/mission consequences**. Both full plans stay open.

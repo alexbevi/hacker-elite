@@ -92,8 +92,8 @@ raw bytes through the probe. T12a3b2 now supplies selected catalogue/quote/text
 contracts through base 0.120.0/runtime v119. T12a3c supplies the authenticated
 C++ catalogue and completes the Internal Services page families locally.
 T12b supplies chapter-three observations and selected Lua progression. All
-three chapters pass local automated checks; T13's complete installed/custom
-acceptance and the retained physical/platform gates follow.
+three chapters pass local automated checks. T13a joins them on one live task;
+T13b custom game consequences and the retained physical/platform gates follow.
 Native startup offer generation remains separate,
 and the full tutorial/migration acceptance gates stay open.
 [The market evidence](docs/evidence/software-market.md) records native multi-account

@@ -152,9 +152,83 @@ struct Tour {
     }
 };
 
+void desktopTour(Tour &t) {
+    t.expect("desktop.welcome");
+    t.next("desktop.move");
+    t.next("desktop.hardware.open");
+    t.click("hud_hardware");
+    t.expect("desktop.hardware.gateway");
+    t.next("desktop.hardware.location");
+    t.next("desktop.hardware.upgrades");
+    t.next("desktop.memory.open");
+    t.click("hud_memory");
+    t.expect("desktop.memory.contents");
+    t.next("desktop.status.open");
+    t.click("hud_status");
+    t.expect("desktop.status.ratings");
+    t.next("desktop.status.work");
+    t.next("desktop.finance.open");
+    t.click("hud_finance");
+    t.expect("desktop.finance.balance");
+    t.next("desktop.mail.compose");
+    t.next("desktop.software.run");
+    t.click("hud_software");
+    t.next("desktop.location");
+    t.next("desktop.clock.speed");
+    t.next("desktop.cpu.tasks");
+    t.wait(30);
+    const auto row = t.button("svb_priority 0");
+    require(row->caption == "Tutorial" && row->bounds.w == 100 && t.session.tasks()->snapshot().size() == 1 &&
+                t.session.tutorial(t.tutorial)->lesson->hints == std::vector{TutorialHint::FirstTaskPriority},
+            "CPU lesson lost the running Tutorial row or its owned hint");
+    t.desktop.draw();
+    std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&t.renderer, nullptr),
+                                                                       SDL_DestroySurface);
+    check(bool(pixels));
+    unsigned name = 0, bar = 0;
+    for (int y = 23; y < 33; ++y)
+        for (int x = 335; x < 435; ++x) {
+            Uint8 r, g, b, a;
+            check(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a));
+            if (r > 230 && g > 230 && b > 230) ++name;
+            if (x < 340 && b > 80 && b > r + 40) ++bar;
+        }
+    require(name >= 8 && bar >= 8, "The CPU lesson's final frame hides its Tutorial name or allocation bar");
+    if (const auto directory = std::getenv("HE_TUTORIAL_SEQUENCE_CAPTURE")) {
+        const auto path = fs::path(directory) / ("cpu-" + t.shared.locale + ".bmp");
+        check(SDL_SaveBMP(pixels.get(), utf8(path).c_str()));
+    }
+    check(SDL_RenderPresent(&t.renderer));
+    t.next("desktop.map.open");
+    t.click("worldmap_smallmap");
+    t.expect("desktop.map.connections");
+    t.next("desktop.map.close");
+    t.click("worldmap_close");
+    t.expect("desktop.mail.open");
+    t.click("hud_message 0");
+    t.expect("desktop.mail.welcome");
+    t.next("desktop.missions.queue");
+    t.next("desktop.mission.open");
+    t.click("hud_mission 0");
+    t.expect("desktop.mission.details");
+    t.next("desktop.mission.close");
+    t.click("mission_close");
+    t.expect("desktop.complete");
+    t.wait(30);
+    require(t.button("tutorial_text " + std::to_string(t.tutorial.instance))->caption ==
+                t.session.tutorial(t.tutorial)->lesson->narrative.message.text,
+            "Chapter-one final narrative did not finish its reveal");
+    t.click("tutorial_next " + std::to_string(t.tutorial.instance));
+    t.until([&] { return !t.session.tutorial(t.tutorial)->lesson; }, "Chapter one did not return to the menu");
+    require(t.session.tasks()->first("Tutorial") == t.tutorial && t.session.tasks()->snapshot().size() == 1 &&
+                !t.desktop.buttons().get("mission_close") && !t.desktop.buttons().get("worldmap_close"),
+            "Chapter-one completion replaced the task or retained an objective view");
+}
+
 void futureTour(Tour &t, bool checkHelpCategory) {
     const auto before = *t.session.state();
     t.click("tutorial_part3button 3 " + std::to_string(t.tutorial.instance));
+    t.wait(1);
     t.expect("future.welcome");
     t.next("future.internal.connect");
     t.connect("128.185.0.8");
@@ -287,8 +361,10 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         desktop.runTutorial(t.now);
         t.tutorial = session.tasks()->first("Tutorial");
         t.drop();
-        t.click("tutorial_skip 1");
+        desktopTour(t);
+        require(files(home) == original, "Chapter one wrote profile/session storage");
         t.click("tutorial_part2button 2 1");
+        t.wait(1);
         t.expect("hack.welcome");
         t.next("hack.mission.open");
         t.click("hud_mission 0");
@@ -332,8 +408,14 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         t.userId();
         t.expect("hack.software.run-menu");
         t.next("hack.software.open-menu");
-        t.click("hud_software");
+        if (!desktop.buttons().get("hud_swmenu 1")) t.click("hud_software");
         t.expect("hack.software.launch-password");
+        t.click("hud_swmenu 4");
+        require(!desktop.buttons().get("hud_software 0"),
+                "Previously empty Crackers category refreshed without reopening");
+        t.click("hud_software");
+        require(!desktop.buttons().get("hud_swmenu 1"), "Software menu did not close before refresh");
+        t.click("hud_software");
         auto breaker = t.launch("Password_Breaker", 4);
         t.expect("hack.software.password-running");
         t.drop();
@@ -484,6 +566,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         t.click("tutorial_next 1");
         t.until([&] { return !session.tutorial(t.tutorial)->lesson; }, "Chapter did not return to menu");
         futureTour(t, scenario == "default");
+        require(session.tasks()->first("Tutorial") == t.tutorial, "Chapter sequence replaced the Tutorial task");
         require(files(home) == original, "Tutorial performed an implicit storage write");
         desktop.storeState();
         session.save(*shared->sessions, *shared->content);
@@ -522,8 +605,8 @@ int main(int argc, char **argv) {
         for (const auto scenario : {"default", "custom", "pseudo"})
             run(*renderer, argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos",
                 argc == 8 ? fs::path(argv[7]) : fs::path{}, scenario);
-        std::cout << "Chapter-two UI purchase, direct failure, bounced crack, "
-                     "copy, Send, chapter-three tour and fresh restore passed\n";
+        std::cout << "Three-chapter UI sequence, direct failure, bounced crack, "
+                     "copy, Send, menu return and fresh restore passed\n";
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

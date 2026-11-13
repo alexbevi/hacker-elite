@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Run the test hack and chapter-three tour through real controls and rules."""
+"""Run all three tutorial chapters through one live task, real controls and rules."""
 
 from pathlib import Path
 import os

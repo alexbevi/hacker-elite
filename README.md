@@ -238,13 +238,16 @@ including Links rows covering most of the map Close halo.
 See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
 [replay evidence](docs/evidence/tutorial-replay.md).
 
-The chapter-two walkthrough uses real shop, launcher, map, UserID, file-server,
-Memory and composer controls with the selected session clock. It buys Password
+The combined walkthrough completes all three chapters on the same live Tutorial
+task, using real desktop, shop, launcher, map, UserID, file-server, Memory and
+composer controls with the selected session clock. It buys Password
 Breaker and Trace Tracker v2, gets caught on the direct attempt, then completes
 the three-relay hack, file placement and mission submission. Default English,
 pseudo-localization and the custom software-market prices use the same C++ UI.
 The test distinguishes download readiness, committed file possession, queued
-Send and deferred mission completion, then checks a fresh Tutorial after restore.
+Send and deferred mission completion, visits the real Internal Services pages,
+then checks a fresh Tutorial after restore. It preserves the open Software menu
+across chapters and checks the rendered CPU row with Finance open.
 
 ```sh
 ctest --preset dev -R '^tutorial-hack-contract$' --output-on-failure
@@ -254,7 +257,9 @@ For installed content, use `tests/tutorial_hack.py` and
 `build/dev/tutorial-hack-contract` with the same ICU/base/examples and optional
 `--retail` arguments as the replay command above. Public checks generate synthetic
 assets and temporary profiles. See [the chapter-two evidence](docs/evidence/tutorial-chapter-two.md#t11d-whole-hack-acceptance)
-for the local results and physical/native/platform limits.
+and [the combined sequence](docs/evidence/tutorial-sequence.md) for local results
+and physical/native/platform limits. Set `HE_TUTORIAL_SEQUENCE_CAPTURE` to an
+existing directory for optional English/pseudo CPU-lesson BMPs.
 
 The [mission pane](docs/evidence/mission-details.md) reads the current mission's
 producer-scoped text and attached host names. Abandon requires a second click
