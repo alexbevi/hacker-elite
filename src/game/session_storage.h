@@ -22,6 +22,8 @@ struct StoredSession {
     SessionState state;
     unsigned slot;
     bool recovered;
+    // Exact private selected bytes for read-only preparation/publication checks.
+    std::vector<std::uint8_t> record;
 };
 struct SessionPublication {
     unsigned slot;

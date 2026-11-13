@@ -65,6 +65,7 @@ void SessionState::validate(const ContentSet &content) const {
     require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected);
     require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
         && neuromancerRating <= 65535 && creditRating <= 65535);
+    require(!loanInterestNext || *loanInterestNext != 0);
     const auto display = [&](const SessionText &value) {
         require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
         (void)formatSessionText(content, "en", value);

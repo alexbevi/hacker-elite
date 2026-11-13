@@ -7557,6 +7557,25 @@ and [evidence](docs/evidence/loan-interest.md#l3b1-selected-candidate-rule) reco
 the mappings and checks. Live persistence/publication and recurring acceptance
 remain L3b2/L3b3/L3c.
 
+## Standalone L3b2 pending interest deadline, 2026-11-12
+
+The native type-9 event date maps to canonical SessionState.loanInterestNext,
+required as loan_interest_next in body 9. Older standalone bodies retain unknown
+on inspection; selected preparation alone supplies missing state. The default
+host-free initializer chooses the first native monthly 24th at midnight at or
+after current time, preserving the recovered phase without guessed back-charges.
+This is an explicit standalone new/legacy policy; native interactive first-paid
+timing remains unverified. Known overdue/custom phases survive unchanged.
+
+Base 0.123.0/runtime v122 require bank-loan-interest-v2 with initialize/evaluate,
+retiring v1. Original bytes bind restored SessionOpening publication, so older
+unknown state is not re-encoded or written merely to open it. Codec/storage reads
+execute no Lua; ordinary saves require preparation and emit body 9. Eighteen
+providers, numeric patches and unsupported provider-state schemas remain fixed.
+[The contract](docs/CONTENT_PACKS.md#l3b2-persisted-loan-interest-schedule) and
+[evidence](docs/evidence/loan-interest.md#l3b2-canonical-schedule) separate native
+facts, selected policy and bounds. Live dispatch/publication remains L3b3.
+
 ## Standalone L2a bank loan terms/account ownership, 2026-11-09
 
 [Current evidence](docs/evidence/bank-loan-terms.md) records fresh account

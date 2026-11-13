@@ -202,7 +202,8 @@ std::optional<StoredSession> SessionStorage::load(const OnboardingProfile &expec
         checkCheckpoint(root, expected, content);
         auto snapshot = readSlots(root, expected, content);
         if (!snapshot.selected) return {};
-        return StoredSession{std::move(*snapshot.slots[*snapshot.selected].state), *snapshot.selected, snapshot.recovered()};
+        auto &slot = snapshot.slots[*snapshot.selected];
+        return StoredSession{std::move(*slot.state), *snapshot.selected, snapshot.recovered(), std::move(slot.bytes)};
     } catch (const SessionStorageError &) { throw; }
     catch (const SessionRecordError &error) { throw SessionStorageError(SessionStorageCode::Record, {}, error.code()); }
     catch (const fs::filesystem_error &error) { throw SessionStorageError(SessionStorageCode::Io, error.code()); }

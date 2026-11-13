@@ -28,6 +28,7 @@
 #include "game/gateway_locations.h"
 #include "game/session_start_date.h"
 #include "resources/resources.h"
+#include "game/bank_loan_interest.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -260,6 +261,7 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     state.date=date.date.seconds();random=date.random;
     invoke("deliver",Phase::Deliver);
     stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
-    return prepareMissionBoard(content, prepareMailState(content, prepareRemoteFiles(content, state, cancellation), cancellation), cancellation);
+    auto candidate = prepareMissionBoard(content, prepareMailState(content, prepareRemoteFiles(content, state, cancellation), cancellation), cancellation);
+    return prepareLoanInterestSchedule(content, candidate, cancellation);
 }
 }

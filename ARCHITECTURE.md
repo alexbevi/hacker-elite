@@ -317,11 +317,18 @@ Lua owns eligibility, extended calculation, notice keys and successor selection;
 C++ checks ranges and returns an owned loan/notice/deadline candidate. No game
 state is published. Producer references retain localized bank names independently
 of raw sender facts. Errors/cancellation latch the rule without fallback. Base
-0.122.0/runtime v121 version this context and eighteenth provider; numeric patches
-and body 8 are unchanged. [The API](docs/CONTENT_PACKS.md#l3b1-loan-interest-candidates)
+0.123.0/runtime v122 require bank-loan-interest-v2 and its host-free initializer.
+Eighteen providers and numeric patches stay fixed. [The API](docs/CONTENT_PACKS.md#l3b1-loan-interest-candidates)
 and [native evidence](docs/evidence/loan-interest.md) distinguish default and custom
-contracts. L3b2/L3b3 must persist the canonical deadline and join the shared world
-candidate after people/mail with atomic C++ preflight before enabling charges.
+contracts. Body 9 requires the canonical pending deadline; older records retain
+unknown on inspection. Selected preparation seeds only missing state at the next
+native monthly 24th at or after current time, with no guessed back-charges.
+Known overdue/custom phases survive restart. SessionOpening retains the original
+selected bytes for stale publication, avoiding re-encoding older unknown state.
+[The persistence contract](docs/CONTENT_PACKS.md#l3b2-persisted-loan-interest-schedule)
+distinguishes this standalone seed choice from unverified native registration timing.
+L3b3 must join the shared world candidate after people/mail with atomic C++ preflight
+before enabling charges.
 No provider counter is needed; required provider schemas remain unsupported.
 
 L1d19 removes the click configuration VM/export/host/feature. ClickSound preloads

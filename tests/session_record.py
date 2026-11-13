@@ -44,6 +44,7 @@ def starting_body(output, profile):
         "defcon",
         "gameplay_sha256",
         "initial_random_state",
+        "loan_interest_next",
     ]:
         state.pop(key)
     state["generation"] = 1
@@ -182,6 +183,7 @@ class SessionRecord(unittest.TestCase):
         expected = copy.deepcopy(self.output)
         expected.pop("initial_random_state")
         expected["generation"] = 1
+        expected["loan_interest_next"] = None
         english = self.restore()
         self.assertEqual(english, expected)
         pseudo = self.restore(locale="en-xa")
@@ -192,6 +194,22 @@ class SessionRecord(unittest.TestCase):
             english["messages"][0]["subject"]["rendered"],
             pseudo["messages"][0]["subject"]["rendered"],
         )
+
+    def test_v9_required_schedule_and_legacy_unknown(self):
+        body = version7(self.body)
+        body["version"] = 8
+        body["state"]["mission_board"] = None
+        self.assertIsNone(self.restore(body=body)["loan_interest_next"])
+        body["version"] = 9
+        self.restore(body=body, error="invalid-fields")
+        for value in [None, 0, -1, 4294967296, 1.5, True, "123"]:
+            body["state"]["loan_interest_next"] = value
+            self.restore(body=body, error="invalid-fields")
+        for value in [1, body["state"]["date"] - 1, body["state"]["date"], 4294967295]:
+            body["state"]["loan_interest_next"] = value
+            self.assertEqual(self.restore(body=body)["loan_interest_next"], value)
+        body["version"] = 8
+        self.restore(body=body, error="invalid-fields")
 
     def test_v7_mail_references_and_wire_validation(self):
         body = version7(self.body)
@@ -384,7 +402,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 9, "version"),
+            ("version", 10, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -522,10 +540,11 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 8
+            assert body["version"] == 9
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2
+            assert state["loan_interest_next"] == state["date"] - 1
             assert state["mail"]["uplink_score"] == 17
             assert state["mail"]["neuromancer_score"] == -32
             assert [m["id"] for m in state["mail"]["pending"]] == [5, 7]

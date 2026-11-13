@@ -144,6 +144,29 @@ class SessionOpening(unittest.TestCase):
         )
         self.assertTrue(recovered["opening"]["recovered"])
 
+    def test_schedule_upgrade_is_selected_readonly_and_known_state_is_preserved(self):
+        from bank_loan_interest import fixtures as interest_fixtures
+
+        interest_root = self.root / "interest"
+        interest_fixtures(interest_root, BASE)
+        body = records.version7(self.body)
+        body["version"] = 8
+        body["state"]["mission_board"] = None
+        path = self.profiles / "Agent.state0"
+        path.write_bytes(records.record(body))
+        before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}
+        self.invoke(packs=[BASE, interest_root / "seed-error"], readonly=True, error="selected seed failed")
+        shifted = self.invoke(packs=[BASE, interest_root / "seed-custom"], readonly=True)
+        self.assertEqual(shifted["loan_interest_next"], body["state"]["date"] + 60)
+        self.assertEqual((shifted["random_state"], shifted["account"], len(shifted["messages"])),
+                         (body["state"]["random_state"], body["state"]["account"], len(body["state"]["messages"])))
+        self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}, before)
+        body["version"] = 9
+        body["state"]["loan_interest_next"] = body["state"]["date"] - 1
+        path.write_bytes(records.record(body))
+        known = self.invoke(packs=[BASE, interest_root / "seed-error"], readonly=True)
+        self.assertEqual(known["loan_interest_next"], body["state"]["loan_interest_next"])
+
     def test_version_two_bank_upgrade_is_readonly_and_uses_only_file_phase(self):
         body = copy.deepcopy(self.body)
         body["version"] = 2

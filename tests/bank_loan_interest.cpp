@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/bank_loan_interest.h"
+#include "game/game_date.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include <array>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
@@ -28,6 +32,50 @@ LoanInterestInput input(std::int32_t loan = 3000) {
 void run(const std::filesystem::path &root, const IcuData &data, const std::filesystem::path &base,
          const std::filesystem::path &evidence, const std::filesystem::path &examples) {
     const auto content = ContentSet::load({base}, &data);
+    const OnboardingProfile profile{{"Agent", "schedule-fixture"},
+                                    {0, false},
+                                    OnboardingProfile::Stage::GatewayConnected,
+                                    captureOnboardingIdentity(content)};
+    auto legacy = createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                SessionRandom(12345));
+    require(legacy.loanInterestNext.has_value(), "New world omitted its selected schedule");
+    legacy.loanInterestNext.reset();
+    for (const auto &[date, expected] :
+         std::array{std::pair{GameDateFields{2010, 3, 23, 23, 59, 59}, GameDateFields{2010, 3, 24, 0, 0, 0}},
+                    std::pair{GameDateFields{2010, 3, 24, 0, 0, 0}, GameDateFields{2010, 3, 24, 0, 0, 0}},
+                    std::pair{GameDateFields{2010, 3, 24, 0, 0, 1}, GameDateFields{2010, 4, 24, 0, 0, 0}},
+                    std::pair{GameDateFields{2010, 2, 30, 12, 0, 0}, GameDateFields{2010, 3, 24, 0, 0, 0}},
+                    std::pair{GameDateFields{2010, 12, 30, 23, 59, 59}, GameDateFields{2011, 1, 24, 0, 0, 0}}}) {
+        legacy.date = GameDate::fromFields(date)->seconds();
+        const auto prepared = prepareLoanInterestSchedule(content, legacy);
+        require(prepared.loanInterestNext == GameDate::fromFields(expected)->seconds() && !legacy.loanInterestNext &&
+                    prepared.randomSeed == legacy.randomSeed && prepared.account == legacy.account &&
+                    prepared.mail == legacy.mail && prepared.worldNextUpdate == legacy.worldNextUpdate &&
+                    prepared.messages.size() == legacy.messages.size(),
+                "Schedule phase or initialization-only ownership differs");
+    }
+    auto known = legacy;
+    known.loanInterestNext = 1;
+    const auto noSeed = ContentSet::load({base, root / "seed-module-error"}, &data);
+    require(prepareLoanInterestSchedule(noSeed, known).loanInterestNext == 1,
+            "Known overdue deadline executed a module or was reset");
+    rejects([&] { prepareLoanInterestSchedule(noSeed, legacy); });
+    for (const auto name :
+         {"seed-error", "seed-zero", "seed-past", "seed-overflow", "seed-type", "seed-host", "seed-budget"}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        rejects([&] { prepareLoanInterestSchedule(selected, legacy); });
+        require(!legacy.loanInterestNext, "Failed initialization changed caller state");
+    }
+    const auto shifted = ContentSet::load({base, root / "seed-custom"}, &data);
+    require(prepareLoanInterestSchedule(shifted, legacy).loanInterestNext == legacy.date + 60,
+            "Selected custom seed fell back to the default");
+    auto end = legacy;
+    end.date = UINT32_MAX;
+    rejects([&] { prepareLoanInterestSchedule(content, end); });
+    auto seedCancellation = std::make_shared<std::atomic_bool>(true);
+    rejects([&] { prepareLoanInterestSchedule(content, legacy, seedCancellation); });
+    known.loanInterestNext = 0;
+    rejects([&] { prepareLoanInterestSchedule(content, known); });
     nlohmann::json ledger;
     std::ifstream(evidence) >> ledger;
     BankLoanTerms terms(content);

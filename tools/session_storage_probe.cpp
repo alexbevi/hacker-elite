@@ -2,6 +2,7 @@
 #include "game/session_storage.h"
 #include "game/session_creation.h"
 #include "game/game_session.h"
+#include "game/bank_loan_interest.h"
 #include "content/content_set.h"
 #include "resources/detail.h"
 #include "session_output.h"
@@ -74,6 +75,7 @@ int main(int argc, char *argv[]) {
             if (!previous || (save && previous->state.generation != unsignedArgument(4))) throw SessionStorageError(SessionStorageCode::Stale);
             state = std::move(previous->state);
         }
+        if (save) state = prepareLoanInterestSchedule(content, state);
         auto output = Probe::sessionOutput(state, content, locale);
         std::optional<SessionPublication> published;
         if (!load) published = storage.save(state, content);

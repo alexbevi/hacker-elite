@@ -1,6 +1,6 @@
 {
-  "base_version": "0.122.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v121",
+  "base_version": "0.123.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v122",
   "behavior": "org.hackerelite.base:bank.loan-interest",
   "script": "scripts/bank_loan_interest.lua",
   "evidence": "docs/evidence/loan-interest.md",
@@ -31,6 +31,8 @@
   "deliberate_limits": [
     "One canonical account; no native save import.",
     "Nonnegative signed-32-bit loan/charge domain; reject overflow without publishing.",
-    "Candidate evaluation only; live schedule and publication pending."
-  ]
+    "Schedule initialization/persistence and candidate evaluation only; live charge publication pending."
+  ],
+  "initialization": "Selected host-free initialize(now) seeds the first midnight on the native monthly 24th at or after now. This is an explicit standalone new/legacy policy, not proof of native interactive first-paid timing. Known deadlines are preserved.",
+  "persistence": "Body 9 requires loan_interest_next as a nonzero uint32. Older bodies retain unknown until explicit selected preparation; inspection never executes Lua."
 }

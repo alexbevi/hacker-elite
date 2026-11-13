@@ -1,5 +1,11 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
+  initialize = function(now)
+    local month = (now // 86400) // 30
+    local next = (month * 30 + 23) * 86400
+    if next < now then next = next + 30 * 86400 end
+    return next
+  end,
   evaluate = function(loan, deadline)
     if loan > 0 then
       local rate = host.annual_rate()

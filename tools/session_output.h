@@ -47,6 +47,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"details",text(mission.details)},{"target",mission.target},{"data",mission.data},{"display_file",mission.displayFile},{"links",mission.links}});
     return {{"agent",state.profile.registration.name},{"gateway_index",state.profile.gateway.index},{"defcon",state.profile.gateway.defcon},
         {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},{"random_state",state.randomSeed},{"date",state.date},
+        {"loan_interest_next",state.loanInterestNext ? Json(*state.loanInterestNext) : Json(nullptr)},
         {"remote_files_initialized",state.remoteFilesInitialized},{"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
         {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
         {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},

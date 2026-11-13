@@ -1505,3 +1505,15 @@ provenance; pseudo/custom text is authored separately. Base 0.122.0/runtime v121
 version the new context, with eighteen providers and unchanged body 8. Examples
 and synthetic fixtures update their exact dependency pins. Source, retail inputs
 and personal saves remain read-only. Dispatch and save changes follow separately.
+
+### L3b2 canonical interest schedule, 2026-11-12
+
+The pending deadline, strict body-9 field, host-free selected initializer and
+read-only opening upgrade are authored against the existing standalone owners
+and [native event-date recovery](evidence/loan-interest.md). No ScummVM code is
+imported. Default seeding preserves the native monthly phase but makes its
+new/legacy no-back-charge policy explicit rather than claiming native interactive
+startup timing. Original record bytes now bind stale restored publication, with
+no codec-side Lua execution. Base 0.123.0/runtime v122 version v2 and retire v1;
+eighteen providers and numeric patches remain. Examples/fixtures advance exact
+pins. Original source, retail inputs and personal saves remain read-only.

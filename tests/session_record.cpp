@@ -40,6 +40,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     state.hosts[0].targetable = false;
     state.hosts[1].targetable = true;
     state.worldNextUpdate = state.date + 2;
+    state.loanInterestNext = state.date - 1;
     state.mail = SessionMailState{17, -32, 8, 10, {
         {5, state.date, "PLAYER", "internal@Uplink.net", state.draft},
         {7, state.date + 1, "PLAYER", "custom@recipient", state.draft}}};
@@ -51,6 +52,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     auto restored = decodeSessionRecord(bytes, agent, content);
     require(encodeSessionRecord(restored, content) == bytes, "Session round trip lost fields, text types or float precision");
     require(restored.mail == state.mail && restored.draft == state.draft &&
+        restored.loanInterestNext == state.loanInterestNext &&
         restored.worldNextUpdate == state.worldNextUpdate && restored.messages[0].sender == "internal@Uplink.net" &&
         restored.messages[1].body == state.messages[1].body && restored.missions[0].paymentStatus == 1 &&
         restored.hosts[0].targetable == false && restored.hosts[1].targetable == true &&
@@ -83,6 +85,10 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     auto invalid = state; invalid.profile = unsupported;
     rejects([&] { encodeSessionRecord(invalid, withState); }, SessionRecordCode::UnsupportedState);
     invalid = state; invalid.randomSeed = 0;
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state; invalid.loanInterestNext.reset();
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state; invalid.loanInterestNext = 0;
     rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
     invalid = state; invalid.mail->nextMessageId = 2;
     rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);

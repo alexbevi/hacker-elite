@@ -15,7 +15,7 @@
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.122.0"
+    "org.hackerelite.base": "0.123.0"
   },
   "translations": [
     {

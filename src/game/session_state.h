@@ -147,6 +147,8 @@ struct SessionState {
     // Missing scores require selected initialization, not a codec-side guess.
     std::optional<SessionMailState> mail;
     std::uint32_t worldNextUpdate = 0;
+    // Missing only when inspecting an older record, before selected preparation.
+    std::optional<std::uint32_t> loanInterestNext;
     // Absent in older records; selected preparation supplies only missing state.
     std::optional<SessionMissionBoard> missionBoard;
     // Borrowed until hosts change or this value is replaced.

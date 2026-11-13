@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.122.0/runtime v121 declares eighteen game rules/data providers. All mixed/UI
+Base 0.123.0/runtime v122 declares eighteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -2076,7 +2076,7 @@ requires positive finite versions up to 1000. T11b does not broaden that format
 or claim negative-version file support. Existing valid metadata is transported
 without rounding or filtering beyond the owning model's validation.
 
-Current replacements require v6 and the exact base 0.122.0 dependency.
+Current replacements require v6 and the exact base 0.123.0 dependency.
 T11b added no chapter-two event/hint/catalog or persisted field. Fifteen
 providers and body 7 remain. Saved gameplay fingerprints stay diagnostic; restore
 binds fresh current providers and drops transient tasks as before.
@@ -2190,8 +2190,10 @@ and C++ UI. This one-shot permission does not satisfy the L3 recurring-rule gate
 ## L3b1 loan-interest candidates
 
 Target org.hackerelite.base:bank.loan-interest requires behaviors-v1 and
-bank-loan-interest-v1, null state_schema and exactly
-`evaluate(loan: integer, deadline: integer) -> nil`. BankLoanInterest activates
+bank-loan-interest-v2, null state_schema,
+`initialize(now: integer) -> integer` and
+`evaluate(loan: integer, deadline: integer) -> nil`. L3b2 adds the host-free
+initializer described below. BankLoanInterest activates
 it through ContentSet::activate. Its borrowed ContentSet and BankLoanTerms must
 outlive it and come from the same prepared selection. The rule evaluates one
 already-admitted event. It does not inspect current time or publish game state.
@@ -2242,19 +2244,65 @@ uses this public API to cap each charge at five credits and select its own text.
 The independent annual-rate example also affects default charge calculation.
 These are deliberate custom differences, not native behavior.
 
-Base 0.122.0/runtime v121 add the eighteenth provider and this host surface.
-Existing examples/fixtures update their exact base pins. Numeric patches and
-body 8 remain unchanged. Saved fingerprints remain diagnostic; canonical state
+L3b1 introduced the eighteenth provider under base 0.122.0/runtime v121.
+L3b2 adds the initializer and body 9. Saved fingerprints remain diagnostic;
+canonical state
 and references must still validate against the active selection. No required
 provider-state schema is enabled. Lua locals are not durable state.
 Providers must derive outcomes from supplied canonical facts; a private counter
 cannot be used as a substitute for persisted game state.
 
-L3b2 must persist the canonical pending deadline and define new/older-body seeding
-and strict current-body validation. L3b3 must join the shared world candidate after
-people/mail, retain strict due checks/two-pass catch-up and atomically publish loan,
-inbox and deadline after C++ preflight. The application does not yet dispatch
-charges. L3c's recurring default/custom uninterrupted/restart/UI proof remains open.
+## L3b2 persisted loan-interest schedule
+
+Canonical SessionState.loanInterestNext is the pending type-9 deadline in native
+serial seconds. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
+integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
+reject. Any representable nonzero date is allowed, including overdue dates and
+custom phases. Current-format errors must not be treated as older unknown state.
+The normal encoder rejects an unprepared unknown deadline and writes body 9.
+
+Bodies 1..8 retain an unknown deadline on decode. Record decoding and
+SessionStorage::load perform validation/selection only: no Lua, seeding, date
+advance, charge or file write. The read-only probes show null for this unknown
+state. Selected preparation is a separate operation. The explicit storage-probe
+--save-current command prepares a missing deadline before writing; --load does not.
+
+prepareLoanInterestSchedule checks the selected v2 declaration, copies the
+candidate and activates initialize only if the deadline is missing. The initializer
+receives current game serial time and no host functions, UI, RNG or storage. It
+must return exactly one integer at or after that time, nonzero and within uint32.
+Host use, wrong output, budget/error/cancellation or an unrepresentable successor
+fail without replacing the caller or writing files. Known deadlines skip module
+execution and initialization, even when overdue or a newly selected provider
+would choose a different phase. Invalid known zero is rejected rather than seeded.
+
+The default seed is the first native monthly 24th at midnight at or after current
+world time. Exactly that instant remains pending until strict due admission;
+one second later seeds next month's 24th. Native thirty-day months and year carry
+are retained. This is an explicit standalone new/legacy policy: the simplified
+warm-up never saved an event queue, and native interactive first-paid-date timing
+remains unverified. No historical charges are guessed. Custom providers may choose
+a different valid seed; it is saved once, independently of future selections.
+
+createSession applies this after chosen start time and existing world preparation.
+prepareSession fills older missing state in its private opening candidate. It
+retains exact selected record bytes for the stale-publication comparison, so it
+never re-encodes an unprepared older record or writes it merely to inspect/open.
+A successful later ordinary save persists the chosen deadline in body 9; restart
+preserves it. Prepared openings are still checked against the current stored
+bytes before publication. Storage still requires a quiescent directory.
+
+Base 0.123.0/runtime v122 require bank-loan-interest-v2 and retire v1. The new
+initialize export changes the execution contract; existing evaluate hosts/numeric
+patches stay fixed. Eighteen providers remain, with no required provider-state
+schema or saved Lua locals. Default/custom examples and fixture dependency pins
+advance together. The one canonical deadline suffices; no generic event queue or
+provider counter is introduced for this rule.
+
+L3b3 must still retain a live selected rule, join the existing shared world
+candidate after people/mail, preserve strict due checks/two-pass catch-up, and
+atomically publish loan, inbox and deadline after C++ preflight. Charges remain
+disabled. L3c's recurring default/custom uninterrupted/restart/UI proof stays open.
 
 ## L2a bank loan terms and C++ account view
 
@@ -5961,8 +6009,10 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..7 and normal saves emit body 8. Selected session
-preparation may initialize explicitly missing domain facts, including the board,
+conversion accepts bodies 1..8 and normal saves emit body 9. Body 9 requires a
+nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Selected session preparation may initialize explicitly missing domain facts,
+including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
 referenced catalog entry still needs to resolve with the expected arguments and producer
 authority. A missing pack matters when it leaves a required reference unresolved.

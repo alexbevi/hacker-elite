@@ -20,6 +20,8 @@ private:
 };
 // Records require a nonzero saved generation. Neither operation executes rules,
 // mutates caller state nor writes files. Record bytes contain private credentials.
+// Encoding also requires a prepared interest deadline. Older decoding retains
+// an unknown deadline until explicit selected preparation.
 std::vector<std::uint8_t> encodeSessionRecord(const SessionState &state, const ContentSet &content);
 SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes,
                                 const OnboardingProfile &expected, const ContentSet &content);

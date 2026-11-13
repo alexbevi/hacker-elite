@@ -42,7 +42,7 @@ def fixtures(root, base):
         + schedule,
     }
     sources = {
-        name: "local saved; return {evaluate=function(loan,deadline) "
+        name: "local saved; return {initialize=function(now) return now end,evaluate=function(loan,deadline) "
         + body
         + ("" if name == "return-type" else "return nil;")
         + " end}"
@@ -55,12 +55,30 @@ def fixtures(root, base):
         }
     )
     sources["module-host"] = "host.annual_rate();" + original
+    for name, body in {
+        "seed-error": 'error("selected seed failed")',
+        "seed-zero": "return 0",
+        "seed-past": "return now-1",
+        "seed-overflow": "return 4294967296",
+        "seed-type": "return true",
+        "seed-host": "host.schedule(now+1); return now+1",
+        "seed-budget": "while true do end; return now",
+        "seed-custom": "return now+60",
+    }.items():
+        sources[name] = (
+            "return {initialize=function(now) "
+            + body
+            + " end,evaluate=function() return nil end}"
+        )
+    sources["seed-module-error"] = (
+        'error("known schedule must not activate");' + original
+    )
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.122.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.123.0"}
         if name != "feature":
-            manifest["requires"].append("bank-loan-interest-v1")
+            manifest["requires"].append("bank-loan-interest-v2")
         if name == "requires-behavior":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)
@@ -84,7 +102,7 @@ def fixtures(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.122.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.123.0"}
         manifest["requires"].append("bank-loan-terms-v1")
         behavior = copy.deepcopy(terms)
         behavior["script"] = "scripts/flow.lua"
@@ -110,7 +128,7 @@ def fixtures(root, base):
         ["loan-interest.body"],
     )
     manifest["requires"].append("messageformat-v1")
-    manifest["dependencies"]["org.hackerelite.base"] = "0.122.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.123.0"
     write_json(folder / "manifest.json", manifest)
 
 

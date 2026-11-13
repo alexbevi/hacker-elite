@@ -191,3 +191,36 @@ application. L3b2/L3b3 must persist the pending schedule and atomically publish
 world/inbox/UI candidates before any live charge is enabled. Multiple-boundary
 save/restart/UI proof remains L3c, along with the native interactive startup
 uncertainty and other acceptance limits recorded above.
+
+## L3b2 canonical schedule
+
+Body 9 now requires loan_interest_next as a nonzero uint32 native-calendar date.
+The codec accepts overdue/custom phases and preserves them exactly. Bodies 1..8
+retain an unknown optional value on decode; neither decoding nor storage selection
+executes Lua or writes files. Encoding requires selected preparation first.
+
+Host-free initialize(now) joins evaluate under bank-loan-interest-v2. Selected
+preparation calls it only for missing state, checks a nonzero representable date
+at or after now, and returns a copied candidate. Known deadlines skip activation,
+including overdue dates. The default chooses midnight on the next native monthly
+24th at or after current time. Exactly midnight stays pending; one second later
+selects the following month. This preserves the recovered phase while explicitly
+choosing no guessed retroactive charges for the simplified standalone warm-up and
+older records without an event cursor. It does not prove native interactive
+registration's first paid date. The public capped-charge pack uses the same seed.
+
+createSession prepares this after chosen start time. SessionOpening upgrades
+older missing state privately, retaining original selected bytes for its stale
+publication check. A restored opening never writes its upgrade; a later ordinary
+save emits body 9. The explicit --save-current probe also prepares missing state;
+--load remains read-only. Failed seeding/cancellation leaves input and files intact.
+There is no generic event queue, provider counter or native save import.
+
+Base 0.123.0/runtime v122 version the new export and retire v1. Eighteen providers
+and extended numeric patches stay fixed. Native-phase boundary tests include
+before/at/after midnight, February 30, year carry and end-of-range rejection.
+Codec checks reject missing/null/zero/mistyped/out-of-range current values and
+preserve overdue/max/custom values. Selected/error/host/budget/cancellation and
+read-only older-opening checks distinguish initialization from inspection.
+See [progress](../../PROGRESS.md) for exact build/install results. Live charging
+and multiple-boundary default/custom restart/UI acceptance remain L3b3/L3c.

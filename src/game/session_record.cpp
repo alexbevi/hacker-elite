@@ -340,6 +340,7 @@ Json stateJson(const SessionState &state) {
         {"remote_files_initialized", state.remoteFilesInitialized},
         {"world_next_update", state.worldNextUpdate}, {"mail", state.mail ? mailJson(*state.mail) : Json(nullptr)},
         {"mission_board", state.missionBoard ? boardJson(*state.missionBoard) : Json(nullptr)},
+        {"loan_interest_next", *state.loanInterestNext},
         {"boot_complete", state.bootComplete}, {"connected", state.connected}, {"speed", state.speed}, {"age", state.age},
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
         {"gateway", {{"definition", state.gateway.definition}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
@@ -351,7 +352,11 @@ Json stateJson(const SessionState &state) {
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
     const bool legacy = version == 1;
-    if (version >= 7)
+    if (version >= 9)
+        fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
+            "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
+            "remote_files_initialized", "world_next_update", "mail", "mission_board", "loan_interest_next"});
+    else if (version >= 7)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
             "remote_files_initialized", "world_next_update", "mail"}, version >= 8 ? "mission_board" : nullptr);
@@ -360,6 +365,10 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
     result.profile = std::move(profile);
+    if (version >= 9) {
+        result.loanInterestNext = unsigned32(value.at("loan_interest_next"));
+        require(*result.loanInterestNext != 0);
+    }
     if (version >= 7) {
         result.worldNextUpdate = unsigned32(value.at("world_next_update"));
         if (!value.at("mail").is_null()) result.mail = mailValue(value.at("mail"));
@@ -443,10 +452,10 @@ const char *sessionRecordCode(SessionRecordCode code) {
 SessionRecordError::SessionRecordError(SessionRecordCode code) : std::runtime_error(sessionRecordCode(code)), _code(code) {}
 std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const ContentSet &content) {
     try {
-        supported(value.profile); value.validate(content); require(value.generation != 0);
+        supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 8}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 9}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -467,7 +476,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 8))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 9))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

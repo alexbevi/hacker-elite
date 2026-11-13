@@ -14866,3 +14866,69 @@ and strict current-body validation, then L3b3 shared-world/C++ publication. No
 recurring save/restart/UI, native runtime, physical/listening, other-OS or hosted-CI
 acceptance is claimed. L3c/L4/M14, T13c/T5b's missing-row/physical/audio report and
 both full plans remain open.
+
+## L3b2 canonical interest schedule, 2026-11-12
+
+SessionState.loanInterestNext now retains the pending deadline. Body 9 requires
+loan_interest_next as a nonzero uint32; malformed/missing current state rejects.
+Bodies 1..8 retain unknown on read-only decode/storage inspection. Selected
+host-free initialize(now) prepares only missing new/legacy state; known overdue
+or custom deadlines survive without module execution. The default chooses the
+first native monthly 24th at midnight at or after current world time, without
+guessed historical charges. This explicit standalone policy preserves the
+recovered phase; native interactive first-paid timing remains unverified.
+
+createSession seeds after its chosen start time. SessionOpening upgrades older
+state privately and compares the exact original record bytes at publication,
+without re-encoding unknown older state or writing the upgrade on open. A later
+ordinary save writes body 9. The explicit --save-current probe prepares missing
+state; --load remains read-only. Input date/RNG/loan/cash/mail stay unchanged by
+preparation. [The contract](docs/CONTENT_PACKS.md#l3b2-persisted-loan-interest-schedule)
+and [evidence](docs/evidence/loan-interest.md#l3b2-canonical-schedule) record the
+native mapping, selected seed policy, ranges and ownership.
+
+Base 0.123.0/runtime v122 require bank-loan-interest-v2 with initialize/evaluate,
+retiring v1. Eighteen providers and numeric patches stay fixed. No provider-owned
+state or generic event queue is added. Current examples/fixtures update exact
+pins; the capped-charge example uses the same host-free seed. Installed gameplay
+SHA-256 is b650fa47246a0ea1b6721fcef8b89fc0a1660de9af6c25201a194e5a9f8122fd.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 full Dev build passes. Targeted Release and ASAN builds cover
+  interest, record and opening owners/probes as needed. Release interest/record
+  contracts pass 2/2 in 2.57 s. ASAN/UBSAN interest and record contracts pass;
+  opening initially used a stale ASAN pack-probe that rejected the new feature.
+  Rebuilding that probe resolves the fixture failure; opening then passes in
+  10.60 s. Its CMake target now depends on pack-probe so focused builds keep the
+  fixture dependency current; the generated Ninja graph confirms that edge.
+  Sanitizers use ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1; leak detection is excluded.
+- `ctest --test-dir build/dev --parallel 2 --output-on-failure -R '^(bank-loan-interest-contract|session-(record|opening)-(contract|probe)|session-storage-probe)$'`
+  passes 6/6 in 154.41 s. This covers native calendar boundaries, known/overdue
+  preservation, custom/failing initialization, host/budget/cancellation/range
+  errors, body-9 round trips and independent malformed-wire cases, older-body
+  inspection and read-only selected opening upgrades, including file mtimes.
+- After adding the custom-seed ordinary-save case,
+  `ctest --test-dir build/dev --parallel 2 --output-on-failure -R '^(session-(creation|storage|startup|autosave)-(contract|probe)|tutorial-(hack|replay)-contract|bank-account-contract|behavior-selection|base-catalog-contract)$'`
+  passes 11/11 in 188.03 s. Storage verifies an unknown older deadline, explicit
+  custom seeding/save and retained body-9 value after loading the default
+  selection. The combined three-chapter hack/tour, replay, creation, opening,
+  autosave/account and selection/catalog contracts pass. These are selected
+  batches, not a full CTest run; storage-probe is intentionally rerun for its new case.
+- `cmake --install build/dev` through the pinned wrapper updates out/dev.
+  From /tmp, the interest driver passes against installed base/ICU/examples;
+  installed --smoke-test exits zero with dummy video/software renderer/audio.
+  Base/example bytes match source; pack-probe confirms v122, eighteen providers
+  and the digest above. No personal profile is opened.
+- Changed Python/JSON parse, focused C++/Python formatting, document-path and
+  complete staged-diff/whitespace checks pass. Source HEAD/status and 153 guarded
+  inputs plus sixteen retail archives remain unchanged. No ScummVM code or retail
+  assets are imported. Existing CI covers the extended contracts; remote jobs,
+  other-OS execution, physical input/listening and native runtime parity were not run.
+
+L3b2 is complete locally. Next: **L3b3 shared-world charge publication**, retaining
+the selected live rule, strict due/two-pass order, canonical sender/inbox facts
+and atomic loan/notice/deadline publication through C++ preflight. Charges remain
+disabled. Multiple-boundary default/custom save/restart/UI acceptance remains
+L3c. L4/M14, T13c/T5b's missing-row/physical/audio report and both full plans stay open.

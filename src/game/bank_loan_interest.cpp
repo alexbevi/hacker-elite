@@ -14,15 +14,41 @@ void text(std::string_view value, std::size_t maximum) {
     require(!value.empty() && value.size() <= maximum && value.find('\0') == value.npos);
     (void)nlohmann::json(value).dump();
 }
-} // namespace
-BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &terms, ScriptCancellation cancellation)
-    : _content(&content), _terms(&terms), _cancellation(std::move(cancellation)) {
+void contract(const ContentSet &content) {
     const auto selected = content.behavior(loanInterestTarget);
     const auto evaluate = selected.declaration.exports.find("evaluate");
-    require(selected.requirements.contains("bank-loan-interest-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 1 && evaluate != selected.declaration.exports.end() &&
+    const auto initialize = selected.declaration.exports.find("initialize");
+    require(selected.requirements.contains("bank-loan-interest-v2") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 2 && initialize != selected.declaration.exports.end() &&
+            initialize->second.arguments == std::vector{ScriptKind::Integer} &&
+            initialize->second.result == ScriptKind::Integer && evaluate != selected.declaration.exports.end() &&
             evaluate->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
             evaluate->second.result == ScriptKind::Nil);
+}
+} // namespace
+SessionState prepareLoanInterestSchedule(const ContentSet &content, const SessionState &state,
+                                         ScriptCancellation cancellation) {
+    const auto stopped = [&] {
+        if (cancellation && cancellation->load())
+            throw std::runtime_error("Loan-interest preparation cancelled");
+    };
+    stopped();
+    state.validate(content);
+    contract(content);
+    if (state.loanInterestNext)
+        return state;
+    auto instance = content.activate(loanInterestTarget, {}, cancellation);
+    const std::array<ScriptValue, 1> args{std::int64_t(state.date)};
+    const auto next = std::get<std::int64_t>(instance->invoke("initialize", args, cancellation));
+    stopped();
+    require(next >= state.date && next > 0 && next <= std::numeric_limits<std::uint32_t>::max());
+    auto candidate = state;
+    candidate.loanInterestNext = static_cast<std::uint32_t>(next);
+    return candidate;
+}
+BankLoanInterest::BankLoanInterest(const ContentSet &content, BankLoanTerms &terms, ScriptCancellation cancellation)
+    : _content(&content), _terms(&terms), _cancellation(std::move(cancellation)) {
+    contract(content);
     auto hosts = _math.bindings();
     hosts.push_back({"annual_rate", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
                          active();

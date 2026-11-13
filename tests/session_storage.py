@@ -145,6 +145,24 @@ class SessionStorage(unittest.TestCase):
                     0o600,
                 )
 
+    def test_explicit_save_persists_custom_schedule_without_reseeding_on_load(self):
+        from bank_loan_interest import fixtures as interest_fixtures
+
+        interest_root = self.root / "interest"
+        interest_fixtures(interest_root, BASE)
+        self.write(0, 1)
+        inspected = self.invoke(readonly=True)
+        self.assertIsNone(inspected["loan_interest_next"])
+        saved = self.invoke("--save-current", 1, packs=[BASE, interest_root / "seed-custom"])
+        self.assertEqual(saved["loan_interest_next"], inspected["date"] + 60)
+        for key in ["date", "random_state", "account", "messages"]:
+            self.assertEqual(saved[key], inspected[key])
+        restored = self.invoke(readonly=True)
+        self.assertEqual(restored["loan_interest_next"], saved["loan_interest_next"])
+        body = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
+        self.assertEqual(body["version"], 9)
+        self.assertEqual(body["state"]["loan_interest_next"], saved["loan_interest_next"])
+
     def test_recognized_damage_recovers_but_load_never_repairs(self):
         self.write(0, 5)
         path = self.write(1, 6)
@@ -174,7 +192,7 @@ class SessionStorage(unittest.TestCase):
         self.write(0, 1)
         changes = []
         body = copy.deepcopy(self.body)
-        body["version"] = 9
+        body["version"] = 10
         changes.append((records.record(body), "version"))
         body = copy.deepcopy(self.body)
         body["profile"]["registration"]["password"] = "another code"

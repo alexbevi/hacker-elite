@@ -325,4 +325,9 @@ returned recipe values. The rule reuses selected bank.loan-terms rather than
 copying its thresholds. No presentation host or required provider schema is added.
 Candidates alone do not meet recurring acceptance: canonical schedule storage,
 shared-world publication and multiple-boundary default/custom save/restart/UI
-proof remain L3b2/L3b3/L3c. See [the API](CONTENT_PACKS.md#l3b1-loan-interest-candidates).
+proof remain required. L3b2 now persists a canonical deadline in body 9 and uses
+host-free selected initialize(now) only for missing new/legacy state. Lua owns
+the seed phase; C++ owns validation, read-only decoding and staged opening.
+Known overdue/custom deadlines survive without module execution. No provider
+counter or saved Lua heap is added. Shared-world publication and recurring
+restart/UI proof remain L3b3/L3c. See [the API](CONTENT_PACKS.md#l3b1-loan-interest-candidates).

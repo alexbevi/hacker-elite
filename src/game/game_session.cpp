@@ -24,6 +24,7 @@
 #include "game/session_files.h"
 #include "game/session_mail.h"
 #include "game/mission_board.h"
+#include "game/bank_loan_interest.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -89,7 +90,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     std::vector<std::uint8_t> original;
     if (stored) {
         *state = std::move(stored->state);
-        original = encodeSessionRecord(*state, content);
+        original = std::move(stored->record);
         *state = prepareRemoteFiles(content, *state, cancellation);
     } else {
         if (!makeNew) throw std::logic_error("New session preparation requires a factory");
@@ -102,6 +103,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     }
     *state = prepareMailState(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
+    *state = prepareLoanInterestSchedule(content, *state, cancellation);
     disconnect(*state);
     state->validate(content);
     auto clock = std::make_unique<SessionClock>(content, cancellation);
@@ -127,7 +129,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     SessionOpenResult result{opening._origin, false, {}};
     if (opening._origin == SessionOrigin::Restored) {
         const auto current = opening._storage.load(opening._state->profile, content);
-        if (!current || encodeSessionRecord(current->state, content) != opening._original)
+        if (!current || current->record != opening._original)
             throw SessionStorageError(SessionStorageCode::Stale);
         result.recovered = current->recovered;
         checkCancellation(cancellation);
