@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.114.0/runtime v114 declares fifteen game rules/data providers. All mixed/UI
+Base 0.121.0/runtime v120 declares seventeen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -24,7 +24,8 @@ C++ controller and catalogs. Split mixed responsibilities so UI code does not
 absorb game rules. Removing a UX behavior must preserve UI translation lookup,
 retire its public hosts/examples and version affected gameplay/save identity.
 
-Persistent provider state and recurring world dispatch remain unimplemented.
+Provider-owned persistent state remains unsupported. The required recurring-
+gameplay acceptance remains open.
 The [required gameplay acceptance](script-boundary.md#required-gameplay-acceptance)
 needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,

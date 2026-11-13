@@ -168,7 +168,9 @@ metadata. T12a3b supplies selected data/rules and T12a3c adds the authenticated
 C++ page. T12a and T12b are complete locally. Chapter three now uses the real
 authenticated pages and selected Lua progression. T13a now joins all three
 chapters on one live task. T13b verifies custom mission rewards through existing
-views and restart. T13c and the retained recurring/physical/platform gates follow.
+views and restart. T13c1 now compares closed/open Software at the CPU lesson and
+records remaining acceptance; T13c stays open. L3a native recurring-rule recovery
+is the next independent work.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14714,3 +14716,49 @@ original checkout and retail inputs remain unchanged. T13b is complete locally.
 Next is **T13c: remaining acceptance audit**. The missing-row report, T5b,
 recurring L3, L4/M14 and both full plans remain open. This one-shot mission result
 is not the required recurring-gameplay/save/restart proof.
+
+## T13c1 CPU-state comparison and acceptance audit, 2026-11-12
+
+[The acceptance audit](docs/tutorial-acceptance.md) maps each tutorial gate to its
+code/test/evidence and remaining proof. T13a/T13b establish the combined real
+hack/tour and distinct custom mission result; they do not close T13/T5b, L3,
+L4/M14 or either full plan. The audit corrects the current migration/pack summary
+to base 0.121.0/runtime v120, seventeen providers and installed gameplay SHA-256
+c7f1584c6483672573605f41c9647662f8785089bbd31cb32441a9b2b9d8079d.
+Historical milestone entries remain historical evidence.
+
+The supplied CPU/Finance frame has Software closed, while prior whole-tour
+cases all opened it. The default case now leaves it closed and asserts that
+state at the actual CPU lesson, including the final rendered Tutorial name,
+allocation bar and owned hint. Other cases retain the open menu. Chapter two
+opens a fresh menu when absent and checks/refreshes captured pre-purchase
+availability only for retained menus. Separate software-open/closed BMP names
+avoid overwriting that comparison. No production code, rule, catalog, runtime,
+provider, schema or gameplay identity changes.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 Dev/ASAN tutorial-hack targets build. Full four-case
+  tutorial-hack-contract passes with dummy video/software rendering/audio in
+  192.69 s. The focused default case passes ASAN/UBSAN with
+  ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Focused installed default checks pass with both macOS and Windows/Linux retail
+  layouts on macOS/Cocoa/Metal with dummy audio. The inspected closed-Software
+  frame shows Tutorial, allocation and priority arrows under CPU usage with
+  Finance open. This does not reproduce or explain the supplied missing row.
+- A disposable installed-app launch uses Cocoa/Metal, dummy audio and isolated
+  profiles/preferences. Desktop inventory confirms it running. Exact-path
+  attachment times out after 15 s; fresh inventory still shows the same app.
+  Bundle-ID attachment reports four build/install copies. No usable AX state,
+  desktop screenshot or game input occurs. The disposable process is stopped
+  with SIGTERM and exits zero; no personal profile is opened or changed.
+  Interactive/listening acceptance remains unverified.
+
+The independent L3a recovery has started against the exact hash-verified analyzed
+Linux program. BankComputer::Update only delegates Computer::Update; the real
+candidate is NotificationEvent::AddInterestOnLoans at 0x0816c590. Its initial
+schedule, numeric/store/order and saved event contract still require recovery
+before implementation. T13c1 is complete locally; parent T13c remains open.
+Next is **L3a: recover the recurring loan-interest contract**, while retaining
+T5b's missing-row/interactive/listening and current platform evidence gaps.

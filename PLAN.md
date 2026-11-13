@@ -94,7 +94,8 @@ C++ catalogue and completes the Internal Services page families locally.
 T12b supplies chapter-three observations and selected Lua progression. All
 three chapters pass local automated checks. T13a joins them on one live task.
 T13b verifies custom mission rewards through the unchanged views and save/restart;
-T13c and the retained recurring/physical/platform gates follow.
+T13c1 now compares closed/open Software at the CPU lesson and audits the remaining
+gates. T13c stays open; independent L3a native recurring-rule recovery is next.
 Native startup offer generation remains separate,
 and the full tutorial/migration acceptance gates stay open.
 [The market evidence](docs/evidence/software-market.md) records native multi-account

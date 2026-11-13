@@ -69,7 +69,9 @@ page and completes T12a locally. T12b now supplies chapter-three observations
 and Lua progression, with actual hack-to-tour default/pseudo/custom-market
 acceptance locally. T13a joins all three chapters on one live task; its local
 checks are recorded in PROGRESS.md. T13b now verifies selected custom mission
-rewards through existing views and save/restart. T13c remaining acceptance follows.
+rewards through existing views and save/restart. T13c1 checks the CPU lesson with
+Software closed and [audits remaining acceptance](tutorial-acceptance.md).
+T13c stays open; independent L3a native recurring-rule recovery continues.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
@@ -255,6 +257,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T13a: combined installed sequence, complete locally | T12b, T5a | The existing driver completes all three chapters on the same live task/session, including retained Software availability, actual hack consequences, rendered CPU lesson and fresh Tutorial after save/restart. Default/pseudo/custom-market checks and exact acceptance limits are in PROGRESS.md. |
 | T13b: custom game consequences, complete locally | T13a | The public training-mail replacement changes the real submission to pay 25 credits, add five score points, set Novice rank and send its own response. Existing Finance/Status/MailReader show the results before/after restart; saved default facts remain. Separate custom-tutorial checks pass. This one-shot result does not satisfy L3. |
 | T13c: remaining acceptance | T13a, T13b, T5b | Reconcile physical/default/custom walkthrough, listening, platform and failure/identity evidence with the explicit gates. Keep T13, T5b, L3/L4/M14 and both full plans open wherever proof is missing. |
+| T13c1: CPU-state comparison and audit, complete locally | T13b | Check the CPU lesson with Software closed and retained open, then preserve fresh/retained menu behavior through the actual hack. Software, focused sanitizer and both installed retail-layout checks pass locally. Record interactive attachment failure and all remaining gates in tutorial-acceptance.md; parent T13c remains open. |
 
 T2a can reuse the existing ownership-correction slice rather than maintaining a
 second migration. L1d15 bank-menu is complete locally; the unrelated L2 bank/link
@@ -309,8 +312,9 @@ its resource metadata. T12a3b2 supplies selected rules/text and checked quotes.
 T12a3c supplies the authenticated C++ page and completes the page families
 locally. T12b's observations and Lua progression also pass local policy and real
 hack-to-tour acceptance. T13a adds the combined sequence and T13b verifies a real
-custom mission result through existing views and restart. Next is T13c's
-remaining acceptance audit. An empty mission
+custom mission result through existing views and restart. T13c1 records the
+remaining acceptance gates and closed/open Software comparison. Next independent
+work is L3a native recurring-rule recovery; T13c remains open. An empty mission
 list must remain empty; do not invent work or add gateway purchasing
 just to satisfy narration. C++ owns page navigation, input, reveal and presentation;
 selected Lua owns mission/catalogue data and game permissions. Classify any new

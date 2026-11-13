@@ -251,8 +251,10 @@ then checks a fresh Tutorial after restore. A fourth case selects the training
 mail pack: the same file earns 25 credits and rank Novice, shown in Finance,
 Status and MailReader before and after restart. See
 [custom gameplay acceptance](docs/evidence/tutorial-custom-gameplay.md).
-The walkthrough preserves the open Software menu across chapters and checks the
-rendered CPU row with Finance open.
+The walkthrough checks the rendered CPU row with Finance open and Software both
+closed and retained open. It preserves the corresponding menu state across
+chapters. [Remaining acceptance](docs/tutorial-acceptance.md) includes the
+unexplained missing-row report and interactive/listening/platform gates.
 
 ```sh
 ctest --preset dev -R '^tutorial-hack-contract$' --output-on-failure

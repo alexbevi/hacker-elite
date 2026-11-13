@@ -154,7 +154,7 @@ struct Tour {
     }
 };
 
-void desktopTour(Tour &t) {
+void desktopTour(Tour &t, bool inspectSoftware) {
     t.expect("desktop.welcome");
     t.next("desktop.move");
     t.next("desktop.hardware.open");
@@ -174,11 +174,13 @@ void desktopTour(Tour &t) {
     t.expect("desktop.finance.balance");
     t.next("desktop.mail.compose");
     t.next("desktop.software.run");
-    t.click("hud_software");
+    if (inspectSoftware) t.click("hud_software");
     t.next("desktop.location");
     t.next("desktop.clock.speed");
     t.next("desktop.cpu.tasks");
     t.wait(30);
+    require(bool(t.desktop.buttons().get("hud_swmenu 1")) == inspectSoftware,
+            "CPU lesson lost the selected open/closed Software state");
     const auto row = t.button("svb_priority 0");
     require(row->caption == "Tutorial" && row->bounds.w == 100 && t.session.tasks()->snapshot().size() == 1 &&
                 t.session.tutorial(t.tutorial)->lesson->hints == std::vector{TutorialHint::FirstTaskPriority},
@@ -197,7 +199,8 @@ void desktopTour(Tour &t) {
         }
     require(name >= 8 && bar >= 8, "The CPU lesson's final frame hides its Tutorial name or allocation bar");
     if (const auto directory = std::getenv("HE_TUTORIAL_SEQUENCE_CAPTURE")) {
-        const auto path = fs::path(directory) / ("cpu-" + t.shared.locale + ".bmp");
+        const auto path = fs::path(directory) / ("cpu-" + t.shared.locale +
+                                                 (inspectSoftware ? "-software-open.bmp" : "-software-closed.bmp"));
         check(SDL_SaveBMP(pixels.get(), utf8(path).c_str()));
     }
     check(SDL_RenderPresent(&t.renderer));
@@ -408,7 +411,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         desktop.runTutorial(t.now);
         t.tutorial = session.tasks()->first("Tutorial");
         t.drop();
-        desktopTour(t);
+        desktopTour(t, scenario != "default");
         require(files(home) == original, "Chapter one wrote profile/session storage");
         t.click("tutorial_part2button 2 1");
         t.wait(1);
@@ -455,14 +458,17 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
         t.userId();
         t.expect("hack.software.run-menu");
         t.next("hack.software.open-menu");
-        if (!desktop.buttons().get("hud_swmenu 1")) t.click("hud_software");
+        const bool retainedSoftware = bool(desktop.buttons().get("hud_swmenu 1"));
+        if (!retainedSoftware) t.click("hud_software");
         t.expect("hack.software.launch-password");
-        t.click("hud_swmenu 4");
-        require(!desktop.buttons().get("hud_software 0"),
-                "Previously empty Crackers category refreshed without reopening");
-        t.click("hud_software");
-        require(!desktop.buttons().get("hud_swmenu 1"), "Software menu did not close before refresh");
-        t.click("hud_software");
+        if (retainedSoftware) {
+            t.click("hud_swmenu 4");
+            require(!desktop.buttons().get("hud_software 0"),
+                    "Previously empty Crackers category refreshed without reopening");
+            t.click("hud_software");
+            require(!desktop.buttons().get("hud_swmenu 1"), "Software menu did not close before refresh");
+            t.click("hud_software");
+        }
         auto breaker = t.launch("Password_Breaker", 4);
         t.expect("hack.software.password-running");
         t.drop();

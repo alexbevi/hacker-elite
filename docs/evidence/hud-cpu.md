@@ -131,3 +131,12 @@ resize. Failure diagnostics identify the checkpoint, name/bar pixel counts and
 registered bar width, and optional captures are saved before the assertion.
 This corrects a test clock assumption. It does not establish the cause of the
 user's missing row or change CPU rendering in production; T5b remains open.
+
+T13c1 also checks the reported CPU/Finance lesson with Software left closed.
+The full four-case software-renderer run and focused default sanitizer/installed
+retail checks pass; the inspected Metal frame shows Tutorial below the meter.
+Other cases preserve the open-menu comparison. No CPU production code changes.
+A fresh exact-path desktop attachment timed out, and bundle-ID selection was
+ambiguous across four build/install copies. The app remained running, but no
+interactive game state was observed. See [the acceptance audit](../tutorial-acceptance.md).
+The original missing-row report and physical/listening gate remain open.

@@ -20,16 +20,19 @@ mail and mission details, then returns to the real chapter picker. The CPU
 lesson checks the Tutorial title, full allocation bar and owned first-row hint.
 A final-frame readback checks the white name and blue bar below CPU usage while
 Finance is open. Optional HE_TUTORIAL_SEQUENCE_CAPTURE writes CPU-lesson BMPs
-outside the repository.
+outside the repository. T13c1 leaves Software closed in the default case and
+checks it open in the other cases. Captures include software-open/closed in
+the filename.
 
 Chapter two uses the same task and retained views. Software can already be open
 from chapter one; the native objective accepts that fact. Category availability
 was captured before the purchase, so Crackers remains unavailable until the
-player closes and reopens Software. The test checks that retained state and
-refreshes through the toolbar, then retains the actual direct-caught attempt,
-three-relay hack, copy-to-Memory and deferred mission-result checks. Chapter
-three then visits the empty board, exact Help root and catalogue. Chapter entry clears the previous
-Next latch; each welcome must survive an eligible Tick before another click.
+player closes and reopens Software. Retained-menu cases check that state and
+refresh through the toolbar; the closed-menu case opens it fresh. All retain
+the actual direct-caught attempt, three-relay hack, copy-to-Memory and deferred
+mission-result checks. Chapter three then visits the empty board, exact Help
+root and catalogue. Chapter entry clears the previous Next latch; each welcome
+must survive an eligible Tick before another click.
 The final chapter menu still belongs to the original Tutorial handle.
 
 No chapter implicitly saves. The explicit final save/restart preserves purchases,
