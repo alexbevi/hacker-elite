@@ -15802,3 +15802,20 @@ original source checkout remains clean. No engine/content/runtime/save changes.
 Next: usable local pointer input for the installed default/custom walkthrough;
 composition cancellation, listening and the reported missing CPU row remain
 separate local checks. Windows/Linux and hosted execution stay deferred.
+
+### Local composition event delivery, 2026-11-13
+
+Complete for diagnosis of the generated-keyboard cancellation attempt.
+[A temporary SDL probe](docs/evidence/cocoa-input-readiness.md#composition-event-delivery-2026-11-13)
+links the pinned library and records event kinds without text payloads. After
+Option+E, generated Escape produces empty editing and text input without an
+Escape key-down. The Backspace variant behaves the same at that event-kind
+boundary. This does not exercise LoginInput's Escape branch or establish a
+physical-keyboard defect. No production workaround is added.
+
+AppleClang 21/C++20 configuration/build succeeds without warnings; F12 exits the
+probe zero. Metadata retains source/log hashes outside the retail input path.
+Documentation targets/anchors, JSON parsing and the complete staged diff are
+checked. No game rebuild, repeated suite, Windows/Linux or hosted run. Next remains
+the installed local default/custom walkthrough with usable pointer input, plus
+physical composition/cancellation, listening and the reported CPU-row check.

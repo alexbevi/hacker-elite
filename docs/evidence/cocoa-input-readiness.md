@@ -90,3 +90,26 @@ both disposable profile directories remain empty. Launch/exit records are in
 No product code, dependency, pack, catalog or persisted contract changes. The
 [local-only policy](../../ARCHITECTURE.md#development-verification) applies;
 other-platform execution is deferred and does not block plan retirement.
+
+## Composition event delivery, 2026-11-13
+
+A temporary Cocoa probe links the existing pinned SDL static library, starts
+text input and records event kinds without text payloads. Standard computer-use
+keys generate nonempty editing for Option+E. Escape then generates empty editing
+and text input, with no Escape key-down. A separate Option+E/Backspace sequence
+also clears editing and emits text input without the requested key-down. The
+probe does not inspect whether either text payload is empty.
+
+SDL's Cocoa_HandleKeyEvent passes active text input through interpretKeyEvents.
+SDL3TranslatorResponder clears its pending raw key when marked text is cleared;
+insertText then sends a text-input event. This is consistent with the observed
+sequence. LoginInput::event can cancel on Escape only when a key-down reaches
+it. The generated sequence therefore does not establish a defect in that branch,
+or prove which physical-keyboard behavior AppKit would select. No input workaround
+or SDL patch is justified by this check. Physical composition/cancellation remains
+open.
+
+The probe builds without warnings using AppleClang 21/C++20 and exits zero through
+F12. Source, build and filtered log remain in /tmp/he-ime-events-_s7m7y4e;
+[metadata](cocoa-input-readiness.json) retains their hashes. No product or source
+checkout changes, retail inputs, account submissions or other-platform tests.

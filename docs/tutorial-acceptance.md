@@ -66,6 +66,10 @@ uses Tab to reach the login fields without pointer input. Option+E followed by E
 commits Café and Tab retains it while moving to Code. F12 exits zero with empty
 logs and profile directories. Cancellation remains unverified, as do physical
 input, CJK candidate selection and the complete Cocoa tutorial walkthrough.
+The [event-delivery check](evidence/cocoa-input-readiness.md#composition-event-delivery-2026-11-13)
+finds that generated Escape clears preedit and emits text input without an Escape
+key-down. It does not exercise the game's Escape cancellation branch or establish
+a physical-keyboard failure. No control or SDL patch is made.
 
 ## Remaining acceptance
 

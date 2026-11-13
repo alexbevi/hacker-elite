@@ -117,5 +117,31 @@
     "active_and_retired_empty": true,
     "event_log_sha256": "f3860ed023dcea57f6ab16e963c1c29e1e75b540b65019ed6cdb933d92c8aed8",
     "focus_retained_through_press": true
+  },
+  "composition_delivery_check": {
+    "date": "2026-11-13",
+    "scope": "Temporary Cocoa SDL probe; standard computer-use generated keys; not the game or physical input",
+    "sdl_library": "build/dev/_deps/sdl3-build/libSDL3.a",
+    "compiler": "AppleClang 21.0.0.21000101",
+    "language": "C++20",
+    "private_root": "/tmp/he-ime-events-_s7m7y4e",
+    "source_sha256": "5cfa6c745931bf9cde3cb82db0adc7d4dba81fbe731d6c4ae4b772b74790e061",
+    "cmake_sha256": "d49e1100a06f752bb404575aafc3f49e6a6bc56d8ebe4176e549929e4e45a9c9",
+    "filtered_log_sha256": "f97d336c8918b89ba26b88beb4ae6fa2258b9f54e71841f47b80479d6271e3a2",
+    "escape_after_preedit": [
+      "editing empty",
+      "text-commit"
+    ],
+    "backspace_after_preedit": [
+      "editing empty",
+      "text-commit"
+    ],
+    "requested_cancellation_keydown_observed": false,
+    "text_payload_logged": false,
+    "text_payload_emptiness_checked": false,
+    "build_exit": 0,
+    "F12_exit": 0,
+    "physical_cancellation_verified": false,
+    "production_changes": false
   }
 }
