@@ -15,8 +15,9 @@ local results, not hosted CI. The base remains 0.124.0, runtime contract v123,
 Both runs include the three-chapter tutorial mechanics, default/custom rules,
 recurring interest, session/process restarts, storage failures, localization and
 callback lifetime contracts. Passing those contracts does not establish every
-displayed frame or native executable parity. The installed X11 walkthrough has
-already exposed the additional rendering failure below.
+displayed frame or native executable parity. The installed X11 walkthrough
+remains incomplete. A suspected rendering failure was an inspection error,
+as established below.
 
 ## Linux inputs and setup
 
@@ -78,15 +79,36 @@ and registration are reached through the application event loop with default
 rules and disposable directories. Expanded labels and body paragraphs are
 inspected in private captures. The registration draft has written no profile.
 
-Focusing a password field reproduces missing static registration text. The blue
-button backgrounds and editable values remain; focusing the Name field restores
-the static text while its cursor animates. Repeated captures confirm the idle
-failure. Diagnostic copies remain separate from the committed application.
-The viewport, heading clip, visible glyph count and opacity remain valid in the
-first diagnostic. This establishes a standalone rendering defect, not its cause
-or a connection to the earlier missing Tutorial row.
+Initial visual inspection incorrectly reported disappearing static text at idle
+or password focus. A raw-pixel audit disproves that diagnosis. All seven static
+regions match the initial registration capture byte for byte in ten saved PNGs,
+including the alleged failures and independent diagnostic runs:
 
-L4b/M14b5 remains open for this fix and the full installed onboarding/Desktop/
+| Region | Pixels with every RGB channel greater than 230 |
+| --- | --- |
+| Title, 80,60,350,25 | 694 |
+| Subtitle, 80,80,350,20 | 359 |
+| Body, 80,270,360,100 | 2,731 |
+| Name label, 80,140,170,20 | 203 |
+| Password label, 80,170,170,20 | 250 |
+| Done, 270,400,100,20 | 90 |
+| Return, 864,10,150,20 | 185 |
+
+These counts accompany exact cropped RGB comparisons, rather than replacing
+them. Separate software-buffer and X11 presented-window reads both retain 694
+heading pixels. The unmodified installed executable also retains all 694 pixels
+in 24 consecutive captures on each of two Xvfb servers, alternating Name hover
+and an empty region with 120-ms delays. One server has MIT-SHM enabled; the other
+disables it. Both comparison runs explicitly disable framebuffer acceleration.
+Disabling it alone had appeared to fail under the same mistaken visual reading.
+
+No production renderer, text-input, script or catalog change results. The cause
+of the misleading tool-image appearance is not established. Diagnostic binaries
+and retail captures remain outside Git. The separately supplied missing Tutorial
+row remains unresolved; the registration inspection neither reproduces nor
+explains it.
+
+L4b/M14b5 remains open for the full installed onboarding/Desktop/
 restore/default/custom journey. T13c/T5b still require their missing-row,
 physical/input/listening evidence. Windows/MSVC, hosted CI and Apple Silicon
 execution remain unverified. Keep both plans and their progress records.

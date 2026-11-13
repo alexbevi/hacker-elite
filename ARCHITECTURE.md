@@ -7,7 +7,8 @@ The [current runtime inventory](docs/runtime-inventory.md) lists active game-rul
 exports/hosts, canonical versus transient state, examples and outstanding gates.
 The [current platform checks](docs/evidence/current-platforms.md) record complete
 local Linux/GCC and Intel macOS/AppleClang runs at 0101351. Installed UI acceptance
-remains open, including a reproduced idle registration-text defect.
+remains open. Its suspected registration-text defect was disproved by the saved
+pixels; no renderer change is justified by that inspection.
 
 ## Current save compatibility
 

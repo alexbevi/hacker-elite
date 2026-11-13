@@ -15298,7 +15298,7 @@ claim is made. Keep both plans and the existing acceptance gates.
 
 Complete for the full automated checks and Linux installation at 0101351.
 [The evidence](docs/evidence/current-platforms.md) records environments, inputs,
-commands, recovery and the installed journey's newly reproduced failure.
+commands, recovery and the installed journey's registration inspection.
 
 - Full Dev build and 177/177 CTest pass on local Ubuntu 24.04.5/GCC 12.4 in
   984.35 s and Intel macOS/AppleClang in 1333.65 s, with two jobs. These use
@@ -15314,10 +15314,8 @@ commands, recovery and the installed journey's newly reproduced failure.
   the pack probe retains 18 providers, runtime v123 and the current gameplay digest.
 - The real installed en-xa application reaches registration through X11/software,
   Xvfb and generated input, using default rules and explicit DejaVu Sans. Static
-  registration text disappears at idle/password focus while input values and blue
-  buttons remain. Name focus restores it during cursor animation. Separate
-  diagnostic builds narrow this to drawing, but do not establish a fix or a
-  connection to the missing Tutorial row. No draft profile is submitted.
+  registration text initially appears to disappear in tool images. The raw-pixel
+  audit below disproves that visual diagnosis. No draft profile is submitted.
 - A fresh focused tutorial-replay-contract passes in 33.62 s on Intel macOS.
   Read-only Ghidra SvbCreateColumn/UpdateInterface/column_draw again confirms the
   Tutorial row's native geometry and unconditional caption drawing. The screenshot's
@@ -15327,7 +15325,30 @@ commands, recovery and the installed journey's newly reproduced failure.
   No retail captures or disposable profiles enter the repository.
 
 This checkpoint records completed automated verification, not acceptance of the
-installed UI. Next: diagnose and fix idle registration text, then continue the
+installed UI. After correcting the registration inspection below, continue the
 full localized onboarding/Desktop/restore/default/custom journey. L4/M14 and
 T13c/T5b remain open for installed, physical/input/listening/missing-row and
 remaining platform gates. No runtime, pack API, save or catalog changes.
+
+### L4b3: correct registration rendering evidence, 2026-11-13
+
+The suspected idle registration-text defect was an inspection error. Raw PNG
+pixels contradict the tool-image appearance used to diagnose it. Correct the
+current platform record, architecture and plan; do not patch production code.
+
+- Seven static RGB regions match byte for byte across ten saved captures,
+  including the original draft/password/idle images described as blank. The
+  title retains 694 bright pixels, body 2,731 and Return 185 in every image.
+  The [platform record](docs/evidence/current-platforms.md) lists the full regions.
+- Separate diagnostic software-buffer and presented X11 reads agree. The actual
+  installed executable retains the heading in 24 consecutive hover/idle captures
+  on each of two Xvfb servers, with and without MIT-SHM. These use generated input,
+  en-xa, explicit DejaVu Sans and framebuffer acceleration disabled. They establish
+  no physical-display or audible result. Diagnostic builds remain isolated.
+- The original user's missing-row capture is a separate unresolved report. No
+  registration defect or causal relationship is established. No script, catalog,
+  profile, runtime identity or dependency change is needed.
+
+Next: continue the installed onboarding/Desktop/restore/default/custom journey.
+Both full plans remain open. The misleading tool-image appearance remains
+unexplained, so subsequent visual checks must also inspect the captured pixels.
