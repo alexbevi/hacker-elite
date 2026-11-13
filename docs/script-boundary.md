@@ -318,3 +318,11 @@ localization add no Lua UX surface. Five read/declaration hosts add no UX
 navigation, timer or presentation host. One-time board data and stateless price queries do not satisfy L3 recurring
 gameplay, which remains required and queued. See
 [the plan](../PLAN.md#lua-ownership-correction).
+
+L3b1 now adds bank.loan-interest as the eighteenth game provider. Lua owns charge
+eligibility/calculation, notice keys and the successor; C++ owns validation and
+returned recipe values. The rule reuses selected bank.loan-terms rather than
+copying its thresholds. No presentation host or required provider schema is added.
+Candidates alone do not meet recurring acceptance: canonical schedule storage,
+shared-world publication and multiple-boundary default/custom save/restart/UI
+proof remain L3b2/L3b3/L3c. See [the API](CONTENT_PACKS.md#l3b1-loan-interest-candidates).

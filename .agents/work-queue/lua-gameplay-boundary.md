@@ -5,7 +5,8 @@ tutorial execution and all outstanding migration work. The maintained
 [execution queue](../../docs/WORK_QUEUE.md) orders the remaining work. All three
 tutorial chapters and task/CPU controls pass local automated checks; physical,
 listening and platform acceptance remain open. L3a recovers native loan interest;
-L3b's selected rule, persisted schedule and shared-world publication are next.
+L3b1 supplies selected charge/notice/deadline candidates; persisted schedule and
+shared-world publication are next.
 The
 [audit](../../docs/script-boundary.md) and
 [plan](../../PLAN.md#lua-ownership-correction) retain their acceptance contracts.
@@ -83,8 +84,9 @@ the accepted gameplay condition above.
    gameplay identity. Record save compatibility explicitly; do not silently
    convert or discard state.
 5. L3a now recovers [native recurring loan interest](../../docs/evidence/loan-interest.md).
-   L3b1..3 must implement its selected rule, persisted deadline and shared-world
-   publication. Reuse selected loan terms; keep UI flow in C++. Then prove
+   L3b1 supplies its selected candidate rule and reuses selected loan terms.
+   L3b2/L3b3 must persist the deadline and publish through the shared world/C++
+   preflight. Keep UI flow in C++. Then prove
    the accepted condition with default and custom providers. Do not invent a
    gameplay rule just to demonstrate the scripting mechanism.
 

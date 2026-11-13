@@ -157,3 +157,37 @@ archives, are unchanged. No code is imported. There is no engine build/install
 change or new production test in this recovery slice. Native runtime/UI/audio,
 interactive startup timing, other executable variants and platform execution
 remain unverified. L3b/L3c and all unrelated acceptance gates remain open.
+
+## L3b1 selected candidate rule
+
+[BankLoanInterest](../../src/game/bank_loan_interest.h) now activates
+org.hackerelite.base:bank.loan-interest with the supplied selection's existing
+BankLoanTerms owner. Lua owns positive-loan eligibility, selected rate use,
+extended calculation, notice keys and the monthly successor. C++ validates
+captured input, nonnegative signed-32-bit charge/loan, forward uint32 deadline
+and producer-authorized text, returning an owned candidate without modifying
+the session. The shared dispatcher will own due admission; no processing-time
+input or second timer is introduced here.
+
+Base 0.122.0/runtime v121 add bank-loan-interest-v1, evaluate(integer, integer)
+returning nil, annual_rate/schedule/charge and the ten existing extended numeric
+operations. No numeric patch, provider schema or body-8 field changes. Both
+candidate text entries are now catalogs with
+[provenance](../../packs/org.hackerelite.base/provenance/loan-interest.json).
+The bank name remains an owned leaf reference resolved in the display locale;
+canonical address/account and raw sender facts remain separate.
+
+The focused contract consumes all fifteen recovered arithmetic vectors,
+including rejecting native wrapped loans. It checks default compounding and
+exact notice whitespace, zero/zero-truncated charges, calendar/range/input
+failures, selected 17% terms, the public five-credit cap, explicit waivers,
+catalog-only/pseudo/fallback text, stale numeric handles, provider errors,
+budget, cancellation and latched no-fallback lifetime. The temporary experiment
+above remains independent native-arithmetic evidence rather than a Lua test.
+Exact build/install/check results are in [progress](../../PROGRESS.md).
+
+This owner is not yet activated by session opening or dispatched by the
+application. L3b2/L3b3 must persist the pending schedule and atomically publish
+world/inbox/UI candidates before any live charge is enabled. Multiple-boundary
+save/restart/UI proof remains L3c, along with the native interactive startup
+uncertainty and other acceptance limits recorded above.

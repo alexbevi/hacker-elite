@@ -34,11 +34,11 @@ def fixtures(root, base):
         manifest, _ = translation_fixture(root / ("bank-" + name), "org.example.bank",
                                            "org.hackerelite.base", "en", messages, list(messages))
         manifest["requires"].append("messageformat-v1")
-        manifest["dependencies"]["org.hackerelite.base"] = "0.121.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.122.0"
         write_json(root / ("bank-" + name) / "manifest.json", manifest)
     for name in ["retired-feature", "retired-target"]:
         pack = gameplay_pack(root / ("bank-" + name))
-        pack["dependencies"] = {"org.hackerelite.base": "0.121.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.122.0"}
         if name == "retired-feature":
             pack["requires"].append("desktop-bank-menu-v1")
         else:

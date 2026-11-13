@@ -80,8 +80,9 @@ the goal remains active.
    views and restart. T13c1 now checks closed/open Software at the CPU lesson
    and records [remaining acceptance](tutorial-acceptance.md). Desktop attachment
    still fails; T13c/T5b stay open. L3a now recovers native recurring loan interest.
-   Continue L3b1's selected rule, L3b2's persisted schedule and L3b3's shared-world
-   publication, then L3c and L4/M14 acceptance.
+   L3b1 now supplies the selected candidate rule, owned notices and custom cap.
+   Continue L3b2's persisted schedule and L3b3's shared-world publication, then
+   L3c and L4/M14 acceptance.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -102,7 +103,7 @@ the goal remains active.
 | Click feedback, complete locally | PLAN.md L1d19; script-boundary.md | Fixed C++ sample/gain, press/preload/failure/lifetime checks; retired UI API under base 0.93.0/runtime v93. |
 | L2a bank terms/account, complete locally | PLAN.md L2a | Session-owned selected loan terms, C++ account view and default/custom numeric/translation/lifetime checks under base 0.94.0/runtime v94. No interest transactions. |
 | L2b link policy/view, complete locally | PLAN.md L2b | Session-owned selected permission, prepared/validated removal and C++ list/navigation under base 0.95.0/runtime v95. |
-| L3 recurring gameplay, recovery complete locally | PLAN.md L3a..c; [loan-interest evidence](evidence/loan-interest.md); script-boundary.md | L3a establishes monthly deadline, strict/two-pass dispatch, native arithmetic, loan/inbox effects and saved state. L3b1..3 implementation and L3c default/custom uninterrupted/restart/UI proof remain. |
+| L3 recurring gameplay, candidate rule complete locally | PLAN.md L3a..c; [loan-interest evidence](evidence/loan-interest.md); script-boundary.md | L3a recovers the contract; L3b1 checks selected charge/deadline/notice candidates and custom replacements. L3b2/L3b3 persistence/publication and L3c default/custom uninterrupted/restart/UI proof remain. |
 | L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
 | T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening. Final-frame software/Metal checks show the Tutorial name/bar with both retail layouts; the supplied missing-row failure is not reproduced. Earlier exact-path attachment attempts timed out. Automated T5a replay does not close this gate. |
 | Banking and mutable logs | T7b1 software-market evidence | T7b2 saves the ordinary purchase log with the debit/item. Multiple accounts/current-account charging, overdraft fine generation and mutable visible/original log banks need their own recovery/implementation slices before those operations are supported. They are not prerequisites for the tutorial's single-account ordinary purchase. |

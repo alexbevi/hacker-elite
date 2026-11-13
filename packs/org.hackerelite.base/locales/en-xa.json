@@ -4914,6 +4914,23 @@
       "format": "plain",
       "text": "⟦Thiis iis théé éénd óóf Tuutóóriiáál 3.\nYóóuu shóóuuld háávéé áá góóóód iidééáá óóf wháát tóó dóó nééxt.\nUpliink Cóórp. wiishéés yóóuu luuck fóór théé fuutuuréé.⟧",
       "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "loan-interest.subject": {
+      "format": "plain",
+      "text": "⟦Lóáán ííntéréést⟧",
+      "context": "Bank-authored recurring loan-interest notice subject."
+    },
+    "loan-interest.body": {
+      "format": "icu-mf1",
+      "text": "⟦Lóáán chárgé {interest, number, ::precision-integer group-off}c. Bánk {bank}, {address}, áccóúnt {account, number, ::precision-integer group-off}; néw lóán {loan, number, ::precision-integer group-off}c.⟧",
+      "arguments": {
+        "address": "string",
+        "bank": "string",
+        "account": "integer",
+        "interest": "integer",
+        "loan": "integer"
+      },
+      "context": "Interest notice; the bank argument resolves its original producer catalog in the display locale."
     }
   }
 }

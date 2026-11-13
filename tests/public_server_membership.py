@@ -34,7 +34,7 @@ def translation(root, body="A\u0301V", tooltip="Inscription"):
         "requires": ["catalogs-v1", "translations-v1"],
         "default_locale": None,
         "catalogs": {},
-        "dependencies": {"org.hackerelite.base": "0.121.0"},
+        "dependencies": {"org.hackerelite.base": "0.122.0"},
         "translations": [{"namespace": "org.hackerelite.base", "locale": "fr",
                           "path": "locales/fr.json", "replaces": []}],
     })
@@ -45,7 +45,7 @@ def translation(root, body="A\u0301V", tooltip="Inscription"):
 def retired_membership(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.membership"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.121.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.122.0"}
     if feature:
         manifest["requires"].append("public-server-membership-v1")
     manifest["behaviors"] = {"old.page": {

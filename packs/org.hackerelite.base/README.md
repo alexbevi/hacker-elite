@@ -1,9 +1,15 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.120.0`, runtime contract v119, contains seventeen
+`org.hackerelite.base` version `0.122.0`, runtime contract v121, contains eighteen
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
+
+bank.loan-interest computes a checked candidate using the selected bank.loan-terms
+rate, native extended arithmetic, producer-owned notices and a monthly successor.
+No charges are dispatched yet; schedule persistence/publication remain L3b2/L3b3.
+See [the API](../../docs/CONTENT_PACKS.md#l3b1-loan-interest-candidates) and
+[the capped-charge example](../../examples/packs/org.example.loan-interest/README.md).
 
 gateway.catalogue declares usable definitions in native cost/name order and
 computes trade-in quotes through gateway-catalogue-v1. C++ supplies a frozen

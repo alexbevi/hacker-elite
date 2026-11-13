@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.121.0/runtime v120 declares seventeen game rules/data providers. All mixed/UI
+Base 0.122.0/runtime v121 declares eighteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -2076,7 +2076,7 @@ requires positive finite versions up to 1000. T11b does not broaden that format
 or claim negative-version file support. Existing valid metadata is transported
 without rounding or filtering beyond the owning model's validation.
 
-Current replacements require v6 and the exact base 0.121.0 dependency.
+Current replacements require v6 and the exact base 0.122.0 dependency.
 T11b added no chapter-two event/hint/catalog or persisted field. Fifteen
 providers and body 7 remain. Saved gameplay fingerprints stay diagnostic; restore
 binds fresh current providers and drops transient tasks as before.
@@ -2187,36 +2187,74 @@ Its deletion persists through ordinary save/reload, using the same game operatio
 and C++ UI. This one-shot permission does not satisfy the L3 recurring-rule gate.
 [Evidence](evidence/world-link-policy.md) records native/source contracts and limits.
 
-## Planned L3 recurring loan interest
+## L3b1 loan-interest candidates
 
-[Native recovery](evidence/loan-interest.md) selects loan interest for recurring
-gameplay acceptance. Nothing in this section is an implemented authoring API.
-Base 0.121.0/runtime v120, seventeen providers and body 8 remain unchanged.
+Target org.hackerelite.base:bank.loan-interest requires behaviors-v1 and
+bank-loan-interest-v1, null state_schema and exactly
+`evaluate(loan: integer, deadline: integer) -> nil`. BankLoanInterest activates
+it through ContentSet::activate. Its borrowed ContentSet and BankLoanTerms must
+outlive it and come from the same prepared selection. The rule evaluates one
+already-admitted event. It does not inspect current time or publish game state.
 
-The proposed target is org.hackerelite.base:bank.loan-interest. Its selected Lua
-provider will decide positive-loan charges, use selected bank.loan-terms for the
-annual rate, perform native extended arithmetic through numeric mechanisms and
-advance the preceding deadline by one native month. Do not duplicate the rate
-table or introduce a binary64 product store. C++ will expose captured canonical
-inputs and validate an owned candidate without giving Lua UI or storage access.
-Finalize and version signatures/hosts/features in L3b1, including a separate
-replacement check; selection must use ContentSet::activate without fallback.
+C++ supplies a nonnegative signed-32-bit loan, nonzero uint32 prior deadline,
+canonical address/account number and producer-owned bank name. The account number
+is at most INT32_MAX, address is nonempty UTF-8 of at most 23 bytes, and the bank
+name must be a valid leaf SessionText. Caller rejection precedes execution and
+does not retire a healthy rule. Captured text must remain valid for the synchronous
+call; returned recipes own their values and bank reference.
 
-Proposed catalog IDs org.hackerelite.base:loan-interest.subject and
-org.hackerelite.base:loan-interest.body own the notice text. Named body arguments
-are address, bank, account, interest and loan. Resolve bank display text through
-its producer while retaining raw sender facts independently. Existing account
-and mail views present the accepted result.
+| Host operation | Contract |
+| --- | --- |
+| annual_rate() -> integer | Invoke the borrowed selected BankLoanTerms for this input loan. No duplicate tier table, implicit default activation or fallback. |
+| schedule(next: integer) -> nil | Exactly once; next must exceed the preceding deadline and fit uint32. It may still precede processing time during catch-up. |
+| charge(amount: integer, subject: string, body: string) -> nil | At most once; amount and resulting loan must be nonnegative signed-32-bit values. C++ checks the addition and stamps the producer target and canonical text arguments. No loan, cash, log or inbox write occurs here. |
 
-Loan, inbox and next deadline belong to canonical session state. No provider
-counter is required for this rule; non-null required provider schemas continue
-to reject. L3b2 must define new-session/older-body schedule initialization and
-strict validation for the new body. Do not back-charge guessed history or reset
-on login/restore. L3b3 must join the shared world candidate after people/mail,
-preserve strict due tests and two-pass catch-up, and publish all effects only
-after C++ preflight. L3c must compare default/custom uninterrupted and restarted
-execution across multiple boundaries, including UI consequences, catalog-only
-changes, failures and cancellation. L3a alone satisfies none of that acceptance.
+The ten existing [extended arithmetic operations](evidence/task-cpu-policy.md)
+are available only during evaluation, with the same finite values, signed-32-bit
+integer conversion and expiring handles. There is no binary32-store extension in
+this context. A successful call must return exactly one nil and schedule exactly
+one successor. No charge explicitly waives this event; it must not call a default
+provider. Module-scope host use, repeated/missing effects, stale numeric handles,
+range/text failures, rate dependency errors, budget errors and cancellation
+retire this owner and discard its candidate. There is no partial result or retry
+through the same failed owner. Invalid current caller input alone does not latch it.
+
+The default Lua provider skips zero loans, obtains the selected annual rate,
+converts percent to a binary64 fraction, multiplies/divides with extended handles
+and truncates to an integer. A 100% rate skips multiplication. It emits a notice
+even for a zero-truncated positive charge, then advances the previous deadline
+by 2,592,000 native seconds. [Native evidence](evidence/loan-interest.md) establishes
+these computations and effects. A 7200 loan incurs 419, preserving the missing
+binary64 product store. Native overflowing additions are deliberately unsupported.
+
+Default catalog IDs org.hackerelite.base:loan-interest.subject and
+org.hackerelite.base:loan-interest.body retain the native notice. Subject is plain;
+body uses named address:string, bank:string, account:integer, interest:integer and
+loan:integer arguments. Numeric patterns use integer formatting without grouping.
+The bank argument is a leaf producer reference resolved in the display locale.
+C++ validates English formatting and subject/body lengths of 127/32768 bytes before
+returning the candidate; the eventual UI owner must still preflight its locale.
+Custom keys must be authorized by the selected provider. Raw sender facts are
+not derived from translated text; final inbox metadata belongs to publication.
+
+[The capped-charge example](../examples/packs/org.example.loan-interest/README.md)
+uses this public API to cap each charge at five credits and select its own text.
+The independent annual-rate example also affects default charge calculation.
+These are deliberate custom differences, not native behavior.
+
+Base 0.122.0/runtime v121 add the eighteenth provider and this host surface.
+Existing examples/fixtures update their exact base pins. Numeric patches and
+body 8 remain unchanged. Saved fingerprints remain diagnostic; canonical state
+and references must still validate against the active selection. No required
+provider-state schema is enabled. Lua locals are not durable state.
+Providers must derive outcomes from supplied canonical facts; a private counter
+cannot be used as a substitute for persisted game state.
+
+L3b2 must persist the canonical pending deadline and define new/older-body seeding
+and strict current-body validation. L3b3 must join the shared world candidate after
+people/mail, retain strict due checks/two-pass catch-up and atomically publish loan,
+inbox and deadline after C++ preflight. The application does not yet dispatch
+charges. L3c's recurring default/custom uninterrupted/restart/UI proof remains open.
 
 ## L2a bank loan terms and C++ account view
 

@@ -327,6 +327,7 @@ jobs:
           assert not (base_pack / "scripts" / "click_sound.lua").exists()
           assert not (base_pack / "scripts" / "bank_account.lua").exists()
           assert (base_pack / "scripts" / "bank_loan_terms.lua").is_file()
+          assert (base_pack / "scripts" / "bank_loan_interest.lua").is_file()
           assert not (base_pack / "scripts" / "desktop_links.lua").exists()
           assert (base_pack / "scripts" / "world_link_policy.lua").is_file()
           assert (base_pack / "scripts" / "tutorial.lua").is_file()
@@ -380,6 +381,9 @@ jobs:
           market_contract = contract_dir / ("software-market-contract.exe" if os.name == "nt" else "software-market-contract")
           market_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "software_market.py"
           subprocess.run([sys.executable, str(market_checks), str(market_contract), str(icu_data), str(base_pack), "--example", str(examples / "org.example.software-market")], check=True, timeout=180)
+          interest_contract = contract_dir / ("bank-loan-interest-contract.exe" if os.name == "nt" else "bank-loan-interest-contract")
+          interest_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "bank_loan_interest.py"
+          subprocess.run([sys.executable, str(interest_checks), str(interest_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=120)
           gateway_contract = contract_dir / ("gateway-catalogue-contract.exe" if os.name == "nt" else "gateway-catalogue-contract")
           gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_catalogue.py"
           subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack), "--example", str(examples / "org.example.gateway-catalogue")], check=True, timeout=120)

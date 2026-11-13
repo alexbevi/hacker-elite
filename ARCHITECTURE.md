@@ -311,16 +311,18 @@ Page cancellation does not cancel the session's rule. No interest is charged and
 no durable provider state is added. [Evidence](docs/evidence/bank-loan-terms.md)
 records the native thresholds, supported stateless API and preparation/restore limits.
 
-L3a's [loan-interest recovery](docs/evidence/loan-interest.md) selects the recurring
-gameplay use case. Implementation is pending: Lua will own charge eligibility,
-arithmetic and successor selection, reusing selected bank.loan-terms and finite
-extended numeric mechanisms. C++ will validate and stage canonical loan, inbox
-and pending deadline in the existing shared world candidate after people/mail.
-The deadline must survive restart; never seed it from login time. Define explicit
-new/older-body initialization before enabling charges. Canonical state suffices
-for this rule; unsupported provider schemas remain rejected. Existing account
-and mail views will present the effects. No runtime or save contract changes in
-this recovery slice.
+L3b1's [BankLoanInterest](src/game/bank_loan_interest.h) activates a selected
+bank.loan-interest provider and borrows the same selection's BankLoanTerms.
+Lua owns eligibility, extended calculation, notice keys and successor selection;
+C++ checks ranges and returns an owned loan/notice/deadline candidate. No game
+state is published. Producer references retain localized bank names independently
+of raw sender facts. Errors/cancellation latch the rule without fallback. Base
+0.122.0/runtime v121 version this context and eighteenth provider; numeric patches
+and body 8 are unchanged. [The API](docs/CONTENT_PACKS.md#l3b1-loan-interest-candidates)
+and [native evidence](docs/evidence/loan-interest.md) distinguish default and custom
+contracts. L3b2/L3b3 must persist the canonical deadline and join the shared world
+candidate after people/mail with atomic C++ preflight before enabling charges.
+No provider counter is needed; required provider schemas remain unsupported.
 
 L1d19 removes the click configuration VM/export/host/feature. ClickSound preloads
 fixed sounds/mouseclick.wav at native quarter gain without ContentSet/VM inputs.

@@ -7540,6 +7540,23 @@ canonical state/publication in C++. No provider, host, catalog or saved field
 changes in this recovery. Native runtime/interactive timing and other variants
 remain unverified.
 
+## Standalone L3b1 loan-interest candidate mapping, 2026-11-12
+
+[BankLoanInterest](src/game/bank_loan_interest.h) maps the recovered charge and
+successor to selected bank.loan-interest. It borrows the same selection's
+BankLoanTerms; the Lua provider contains no duplicate threshold table. Existing
+extended numeric mechanisms preserve native multiplication/division without a
+binary64 product store. C++ validates amounts/deadline and returns owned subject/
+body recipes with a bank producer reference. No cash, log, loan or inbox is
+published here. Native wraparound is outside the supported nonnegative domain.
+Default English preserves the original missing body separator, with attributed
+catalog provenance; custom keys and a five-credit cap are deliberate extensions.
+Base 0.122.0/runtime v121 add the context and eighteenth provider; numeric patches
+and body 8 stay fixed. [The contract](docs/CONTENT_PACKS.md#l3b1-loan-interest-candidates)
+and [evidence](docs/evidence/loan-interest.md#l3b1-selected-candidate-rule) record
+the mappings and checks. Live persistence/publication and recurring acceptance
+remain L3b2/L3b3/L3c.
+
 ## Standalone L2a bank loan terms/account ownership, 2026-11-09
 
 [Current evidence](docs/evidence/bank-loan-terms.md) records fresh account

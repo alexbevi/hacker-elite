@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v120 runtime declares seventeen game rules/data providers and no mixed/UI providers.
+v121 runtime declares eighteen game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.121.0, runtime contract org.hackerelite.lua-5.5.1.v120.
+The current base is 0.122.0, runtime contract org.hackerelite.lua-5.5.1.v121.
 Its resolved gameplay SHA-256 is
-`c7f1584c6483672573605f41c9647662f8785089bbd31cb32441a9b2b9d8079d`.
+`2d3cb97f0dfb2eede6c73399baee149c7a65b778998baa3a97cbbfb4b8e8d0a4`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -133,10 +133,11 @@ The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
 controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving four game
 rules/data providers, 5 pending C++ controllers/services and two mixed cases.
-This registry describes what currently executes; it is not a target list of future Lua extension points.
+This registry lists implemented contexts; candidate-only rows identify owners
+not yet dispatched by the application. It is not a list of future extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are seventeen declared rules
-and seventeen Lua files. Each listed host calls ContentSet::activate for the target;
+All IDs here have prefix org.hackerelite.base:. There are eighteen declared rules
+and eighteen Lua files. Each listed host calls ContentSet::activate for the target;
 that method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM. The mission-board initializer
@@ -153,6 +154,7 @@ a successful synthetic run does not establish native executable parity.
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
+| [bank.loan-interest](../packs/org.hackerelite.base/scripts/bank_loan_interest.lua) | [bank_loan_interest.cpp](../src/game/bank_loan_interest.cpp), candidate only; live publication pending | [bank-loan-interest-contract](../tests/bank_loan_interest.py), [evidence](evidence/loan-interest.md) |
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
 | desktop.links, retired by L2b | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
 | [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |

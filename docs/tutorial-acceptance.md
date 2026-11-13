@@ -48,8 +48,9 @@ failure or a completed interactive walkthrough.
 
 L3a now [recovers recurring loan interest](evidence/loan-interest.md), including
 initial scheduling, strict admission, account order, binary80/truncation, notices
-and persisted deadlines. Continue L3b1's selected rule, then canonical schedule
-storage and shared-world publication before L3c acceptance. Standalone new/legacy
+and persisted deadlines. L3b1 supplies selected charge/deadline/notice candidates
+and custom replacement checks. Continue canonical schedule storage and shared-world
+publication before L3c acceptance. Standalone new/legacy
 seeding needs an explicit policy; native interactive first-paid-date timing is
 unverified. Keep L4/M14 queued, and retain T13c/T5b's missing-row,
 interactive/listening and platform gates until their own evidence passes.

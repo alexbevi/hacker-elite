@@ -5901,6 +5901,23 @@
       "format": "plain",
       "text": "This is the end of Tutorial 3.\nYou should have a good idea of what to do next.\nUplink Corp. wishes you luck for the future.",
       "context": "Original tutorial chapter-three instruction. Narrative does not apply the described gameplay effects."
+    },
+    "loan-interest.subject": {
+      "format": "plain",
+      "text": "Interest charged",
+      "context": "Bank-authored recurring loan-interest notice subject."
+    },
+    "loan-interest.body": {
+      "format": "icu-mf1",
+      "text": "You have been charged interest on the following account:\nIP : {address}\nBANK : {bank}\nACCNO : {account, number, ::precision-integer group-off}\n\nYou have been charged {interest, number, ::precision-integer group-off}c extra on your loan.Your new loan is {loan, number, ::precision-integer group-off}c.",
+      "arguments": {
+        "address": "string",
+        "bank": "string",
+        "account": "integer",
+        "interest": "integer",
+        "loan": "integer"
+      },
+      "context": "Interest notice; the bank argument resolves its original producer catalog in the display locale."
     }
   }
 }

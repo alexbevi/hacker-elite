@@ -14812,3 +14812,57 @@ L3a is complete locally. Next: **L3b1 selected loan-interest candidate rule**,
 then persisted schedule and shared-world publication before L3c's multiple-boundary
 default/custom save/restart/UI acceptance. T13c/T5b missing-row, physical/listening,
 L3b/L3c/L4, M14 and current platform gates remain open. Keep both plans.
+
+## L3b1 selected loan-interest candidates, 2026-11-12
+
+[BankLoanInterest](src/game/bank_loan_interest.h) activates the selected
+bank.loan-interest rule and borrows the same selection's BankLoanTerms owner.
+Lua owns eligibility, extended calculation, notice keys and monthly successor.
+C++ validates input/output ranges, owns text/producer references and returns one
+candidate without modifying loan, cash, logs, inbox or schedule. The selected
+annual-rate authority is shared with the account view; no second tier table is
+introduced. Failed/cancelled providers latch without fallback or partial results.
+[The API](docs/CONTENT_PACKS.md#l3b1-loan-interest-candidates) records hosts,
+lifetimes, custom semantics, supported numeric range and pending publication.
+
+Default English preserves native notice whitespace and integer formatting, with
+an owned bank reference for display-locale resolution. The new public example
+caps charges at five credits and owns its notice text. Existing 17% terms also
+change the default charge through the same authority. Base 0.122.0/runtime v121
+add the eighteenth provider; numeric patches and body 8 stay fixed. Current
+examples/fixtures update exact dependency pins. Installed gameplay SHA-256 is
+2d3cb97f0dfb2eede6c73399baee149c7a65b778998baa3a97cbbfb4b8e8d0a4.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 full Dev build passes; targeted Dev/Release/ASAN
+  bank-loan-interest-contract builds also pass. The final new contract passes in
+  Release in 1.92 s and ASAN/UBSAN in 21.32 s, with ASAN_OPTIONS=detect_leaks=0
+  and UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. Leak detection is excluded.
+- `ctest --test-dir build/dev --parallel 2 --output-on-failure -R '^(bank-loan-interest|bank-account|task-cpu-policy|extended-float|session-(record|storage|opening|creation)|gameplay-pack|behavior-selection|base-catalog|tutorial-replay|window-lifecycle)'`
+  passes 19/19 in 179.05 s through the pinned CMake wrapper. This is a selected
+  suite, not the full CTest suite. It covers all fifteen native arithmetic vectors,
+  exact notice text, compounding, zero/zero-truncated charges, selected rates,
+  custom cap/waiver, catalog-only fingerprint stability, pseudo/fallback and
+  provider/input/range/schema/feature/budget/cancellation/stale-handle failures.
+  Related account, numeric, selection, session/save and tutorial contracts pass.
+- An initial fixture omitted the VM's explicit single nil return. Correcting
+  that fixture and retaining the underlying provider diagnostic resolves the
+  failure; final checks above include the corrected fixture and catalog case.
+- `cmake --install build/dev` through CMake 3.28.4 updates out/dev. From /tmp,
+  tests/bank_loan_interest.py passes against installed base, ICU and examples.
+  Installed base/example bytes match source and pack-probe confirms runtime v121,
+  eighteen providers and the digest above. Installed --smoke-test exits zero
+  with dummy video/software renderer/audio. No personal profile is opened.
+- New C++ formatting and Python Ruff/format checks pass. Changed Python/JSON,
+  CI YAML/embedded Python, document paths and staged whitespace/diff checks pass.
+  Source HEAD/status and 153 guarded files plus sixteen retail archives remain
+  unchanged. No ScummVM code or retail asset is imported. Existing three-platform
+  CI now runs this contract against installed content; remote jobs were not run.
+
+L3b1 is complete locally. The application does not activate or dispatch this rule
+yet. Next: **L3b2 canonical schedule persistence**, with explicit new/legacy seeding
+and strict current-body validation, then L3b3 shared-world/C++ publication. No
+recurring save/restart/UI, native runtime, physical/listening, other-OS or hosted-CI
+acceptance is claimed. L3c/L4/M14, T13c/T5b's missing-row/physical/audio report and
+both full plans remain open.

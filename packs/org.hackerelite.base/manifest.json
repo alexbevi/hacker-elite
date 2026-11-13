@@ -20,10 +20,11 @@
     "file-mission-v1",
     "world-mail-v2",
     "mission-board-v1",
-    "gateway-catalogue-v1"
+    "gateway-catalogue-v1",
+    "bank-loan-interest-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.121.0",
+  "version": "0.122.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -500,6 +501,20 @@
         "host_calls": 4096,
         "instructions": 1000000,
         "heap_bytes": 8388608
+      }
+    },
+    "bank.loan-interest": {
+      "script": "scripts/bank_loan_interest.lua",
+      "state_schema": null,
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
       }
     }
   }

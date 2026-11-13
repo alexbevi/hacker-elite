@@ -1,0 +1,23 @@
+{
+  "format_version": 1,
+  "locale": "en",
+  "messages": {
+    "interest.subject": {
+      "format": "plain",
+      "text": "Capped interest charge",
+      "context": "Custom bank notice subject."
+    },
+    "interest.body": {
+      "format": "icu-mf1",
+      "text": "{bank}: {interest, number, ::precision-integer group-off}c interest on {address} account {account, number, ::precision-integer group-off}. Loan: {loan, number, ::precision-integer group-off}c.",
+      "arguments": {
+        "address": "string",
+        "bank": "string",
+        "account": "integer",
+        "interest": "integer",
+        "loan": "integer"
+      },
+      "context": "Custom charge notice using the same canonical arguments."
+    }
+  }
+}

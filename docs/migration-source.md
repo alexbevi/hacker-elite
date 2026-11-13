@@ -1494,3 +1494,14 @@ byte hashes and arithmetic vectors; it contains no retail binary or archive.
 Original source HEAD/status and 153 guarded inputs, plus sixteen retail archives,
 remain unchanged. L3b will implement a selected rule and canonical scheduling
 state separately; this slice changes no runtime, provider or saved format.
+
+### L3b1 selected loan-interest candidates, 2026-11-12
+
+BankLoanInterest and its Lua default/replacement are authored from
+[the native recovery](evidence/loan-interest.md). The owner reuses existing
+standalone activation, selected loan terms, extended arithmetic and SessionText
+mechanisms. No ScummVM code is imported. English notice text retains Introversion
+provenance; pseudo/custom text is authored separately. Base 0.122.0/runtime v121
+version the new context, with eighteen providers and unchanged body 8. Examples
+and synthetic fixtures update their exact dependency pins. Source, retail inputs
+and personal saves remain read-only. Dispatch and save changes follow separately.

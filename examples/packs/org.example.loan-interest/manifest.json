@@ -1,0 +1,45 @@
+{
+  "format_version": 1,
+  "id": "org.example.loan-interest",
+  "version": "1.0.0",
+  "title": "Five-credit monthly interest cap",
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original custom rule; contains no retail assets."
+  },
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "messageformat-v1",
+    "bank-loan-interest-v1"
+  ],
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json"
+  },
+  "dependencies": {
+    "org.hackerelite.base": "0.122.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "interest": {
+      "script": "scripts/interest.lua",
+      "state_schema": null,
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      }
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:bank.loan-interest": "interest"
+  }
+}

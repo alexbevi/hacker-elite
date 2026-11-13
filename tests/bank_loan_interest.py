@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check loan-interest candidates and replacement failures without retail assets."""
+
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from catalog_fixture import write_json
+from catalog_selection_fixture import translation_fixture
+from gameplay_pack_fixture import gameplay_pack
+
+
+def fixtures(root, base):
+    declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
+        "bank.loan-interest"
+    ]
+    original = (base / "scripts/bank_loan_interest.lua").read_text()
+    charge = 'host.charge(5,"org.hackerelite.base:loan-interest.subject","org.hackerelite.base:loan-interest.body");'
+    schedule = "host.schedule(deadline+2592000);"
+    bodies = {
+        "missing": charge,
+        "duplicate": schedule + schedule,
+        "repeat-charge": charge + charge + schedule,
+        "backward": "host.schedule(deadline);",
+        "overflow-date": "host.schedule(4294967296);",
+        "negative": charge.replace("(5,", "(-1,") + schedule,
+        "overflow-charge": charge.replace("(5,", "(2147483648,") + schedule,
+        "unowned": charge.replace(
+            "org.hackerelite.base:loan-interest.subject", "unowned:subject"
+        )
+        + schedule,
+        "wrong-arguments": charge.replace("loan-interest.body", "loan-interest.subject")
+        + schedule,
+        "error": charge + schedule + 'error("after candidate");',
+        "budget": charge + schedule + "while true do end;",
+        "return-type": schedule + "return true",
+        "empty": schedule,
+        "stale-math": "if saved then host.ext_truncate(saved) end; saved=host.ext_integer(1);"
+        + schedule,
+    }
+    sources = {
+        name: "local saved; return {evaluate=function(loan,deadline) "
+        + body
+        + ("" if name == "return-type" else "return nil;")
+        + " end}"
+        for name, body in bodies.items()
+    }
+    sources.update(
+        {
+            name: original
+            for name in ("schema", "feature", "signature", "requires-behavior")
+        }
+    )
+    sources["module-host"] = "host.annual_rate();" + original
+    for name, source in sources.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.122.0"}
+        if name != "feature":
+            manifest["requires"].append("bank-loan-interest-v1")
+        if name == "requires-behavior":
+            manifest["requires"].remove("behaviors-v1")
+        behavior = copy.deepcopy(declaration)
+        behavior["script"] = "scripts/flow.lua"
+        if name == "schema":
+            behavior["state_schema"] = 1
+        if name == "signature":
+            behavior["exports"]["evaluate"]["arguments"] = ["integer"]
+        manifest["behaviors"] = {"interest": behavior}
+        manifest["replacements"] = {
+            "org.hackerelite.base:bank.loan-interest": "interest"
+        }
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(source)
+    terms = json.loads((base / "manifest.json").read_text())["behaviors"][
+        "bank.loan-terms"
+    ]
+    for name, body in {
+        "terms-error": 'error("selected terms failed")',
+        "terms-overflow": "return 2147483647",
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.122.0"}
+        manifest["requires"].append("bank-loan-terms-v1")
+        behavior = copy.deepcopy(terms)
+        behavior["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"terms": behavior}
+        manifest["replacements"] = {"org.hackerelite.base:bank.loan-terms": "terms"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(
+            "return {annual_rate=function() " + body + " end}"
+        )
+    translated = copy.deepcopy(
+        json.loads((base / "locales/en.json").read_text())["messages"][
+            "loan-interest.body"
+        ]
+    )
+    translated["text"] = "Localized: " + translated["text"]
+    folder = root / "translation"
+    manifest, _ = translation_fixture(
+        folder,
+        "org.example.translation",
+        "org.hackerelite.base",
+        "en",
+        {"loan-interest.body": translated},
+        ["loan-interest.body"],
+    )
+    manifest["requires"].append("messageformat-v1")
+    manifest["dependencies"]["org.hackerelite.base"] = "0.122.0"
+    write_json(folder / "manifest.json", manifest)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    repository = Path(__file__).resolve().parent.parent
+    examples = (
+        Path(sys.argv[sys.argv.index("--examples") + 1]).resolve()
+        if "--examples" in sys.argv
+        else repository / "examples/packs"
+    )
+    with tempfile.TemporaryDirectory(prefix="hacker élite loan interest ") as directory:
+        fixtures(Path(directory), base)
+        result = subprocess.run(
+            [
+                str(binary),
+                directory,
+                str(data),
+                str(base),
+                str(repository / "docs/evidence/loan-interest.json"),
+                str(examples),
+            ],
+            cwd=directory,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=90,
+            check=False,
+        )
+        print(result.stdout, end="")
+        if result.returncode:
+            raise RuntimeError(result.stderr)
