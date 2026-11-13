@@ -4683,6 +4683,102 @@
       "format": "plain",
       "text": "⟦Théé béést ááll róóuund gáátééwááy móónééy cáán buuy⟧",
       "context": "Gateway catalogue description for trinity; independent of the legacy resource key."
+    },
+    "gateway.catalogue.ui.title": {
+      "format": "plain",
+      "text": "⟦Upliink⟧",
+      "context": "Gateway catalogue heading."
+    },
+    "gateway.catalogue.ui.subtitle": {
+      "format": "plain",
+      "text": "⟦Excháángéé gáátééwááy⟧",
+      "context": "Gateway catalogue subtitle."
+    },
+    "gateway.catalogue.ui.list.heading": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy Nááméé áánd Cóóst⟧",
+      "context": "Heading above gateway names and net trade-in prices."
+    },
+    "gateway.catalogue.ui.row.tooltip": {
+      "format": "plain",
+      "text": "⟦Viiééw thiis gáátééwááy⟧",
+      "context": "Tooltip on a selectable gateway offer."
+    },
+    "gateway.catalogue.ui.upgrade.label": {
+      "format": "plain",
+      "text": "⟦Upgráádéé⟧",
+      "context": "Gateway purchase action; currently opens an unsupported-operation notice."
+    },
+    "gateway.catalogue.ui.upgrade.tooltip": {
+      "format": "plain",
+      "text": "⟦Cliick tóó cháángéé yóóuur gáátééwááy fóór thiis óónéé⟧",
+      "context": "Original Upgrade tooltip. Purchasing remains unsupported."
+    },
+    "gateway.catalogue.ui.close.label": {
+      "format": "plain",
+      "text": "⟦Clóóséé⟧",
+      "context": "Return from the gateway catalogue to the Internal Services menu."
+    },
+    "gateway.catalogue.ui.close.tooltip": {
+      "format": "plain",
+      "text": "⟦Réétuurn tóó théé mááiin méénuu⟧",
+      "context": "Tooltip on the catalogue Close button."
+    },
+    "gateway.catalogue.ui.stats.left": {
+      "format": "icu-mf1",
+      "text": "⟦Mááx CPUs : {cpus,number,::precision-integer group-off}\nMááx Méémóóry : {memory,number,::precision-integer group-off}Gq⟧",
+      "context": "Maximum CPUs and memory in Gq. Each memory slot holds eight Gq.",
+      "arguments": {
+        "cpus": "integer",
+        "memory": "integer"
+      }
+    },
+    "gateway.catalogue.ui.stats.right": {
+      "format": "icu-mf1",
+      "text": "⟦Mááx Séécuuriity : {security,number,::precision-integer group-off}\nBáándwiidth : {bandwidth,number,::precision-integer group-off}Gqs⟧",
+      "context": "Maximum security devices and bandwidth in Gqs.",
+      "arguments": {
+        "security": "integer",
+        "bandwidth": "integer"
+      }
+    },
+    "gateway.catalogue.ui.price": {
+      "format": "icu-mf1",
+      "text": "⟦{cost,number,::precision-integer group-off}c⟧",
+      "context": "Net trade-in price in credits. Negative prices are valid; c is the original credit suffix.",
+      "arguments": {
+        "cost": "integer"
+      }
+    },
+    "gateway.catalogue.ui.accessing": {
+      "format": "plain",
+      "text": "⟦ááccééssiing...⟧",
+      "context": "Initial details caption before a gateway is selected."
+    },
+    "gateway.catalogue.ui.scroll.up": {
+      "format": "plain",
+      "text": "⟦Scróóll uup⟧",
+      "context": "Shared scrollbar up-arrow tooltip."
+    },
+    "gateway.catalogue.ui.scroll.track": {
+      "format": "plain",
+      "text": "⟦Scróóll báár⟧",
+      "context": "Shared scrollbar track tooltip."
+    },
+    "gateway.catalogue.ui.scroll.down": {
+      "format": "plain",
+      "text": "⟦Scróóll dóówn⟧",
+      "context": "Shared scrollbar down-arrow tooltip."
+    },
+    "gateway.catalogue.ui.unavailable.title": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy ééxcháángéé uunáávááiiláábléé⟧",
+      "context": "Authored feedback for the unimplemented gateway purchase action."
+    },
+    "gateway.catalogue.ui.unavailable.body": {
+      "format": "plain",
+      "text": "⟦Gáátééwááy puurchááséés ááréé nóót iimpléémééntééd yéét.⟧",
+      "context": "Explains the current catalogue-only limitation."
     }
   }
 }

@@ -173,7 +173,7 @@ a successful synthetic run does not establish native executable parity.
 | [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
 | [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and GameSession-owned visibility; [MissionBoardPage](../src/app/mission_board_page.cpp) | [mission-board-contract](../tests/mission_board.py), [mission-board-page-contract](../tests/mission_board_page.py), [evidence](evidence/mission-board.md#t12a1c-authenticated-cpp-page) |
 | [software.market](../packs/org.hackerelite.base/scripts/software_market.lua) | [software_market.cpp](../src/game/software_market.cpp), GameSession-owned catalogue/purchase rule and [SoftwareMarketPage](../src/app/software_market_page.cpp) | [software-market-contract](../tests/software_market.py), [software-market-page-contract](../tests/software_market_page.py), [evidence](evidence/software-market.md) |
-| [gateway.catalogue](../packs/org.hackerelite.base/scripts/gateway_catalogue.lua) | [gateway_catalogue.cpp](../src/game/gateway_catalogue.cpp), frozen resource snapshot, selected declarations/quotes and reference integrity; view pending T12a3c | [gateway-catalogue-contract](../tests/gateway_catalogue.py), [evidence](evidence/gateway-catalogue.md#t12a3b2-selected-catalogue-and-quotes) |
+| [gateway.catalogue](../packs/org.hackerelite.base/scripts/gateway_catalogue.lua) | [gateway_catalogue.cpp](../src/game/gateway_catalogue.cpp), frozen resource snapshot, selected declarations/quotes and reference integrity; [C++ view](../src/app/gateway_catalogue_page.cpp) consumes this read-only data | [gateway-catalogue-contract](../tests/gateway_catalogue.py), [page contract](../tests/gateway_catalogue_page.py), [evidence](evidence/gateway-catalogue.md#t12a3b2-selected-catalogue-and-quotes) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),
@@ -858,3 +858,13 @@ effects remain unchanged. Repeats, bounds, stale/cancelled candidates, late
 notification rollback/retry and rendered MailReader pass local checks. Base
 0.119.0 retains runtime v118, sixteen providers and body 8. Gateway catalogue,
 chapter three/T13, T5b, L3/L4/M14 and both full plans remain open.
+
+T12a3c binds the selected gateway catalogue to the authenticated C++ view.
+Default/custom data, native selection/thumbnail/reveal/input, measured localization,
+retained process offset, rollback/retry and stale access pass focused synthetic,
+sanitizer and installed-content checks. Both retail layouts pass on macOS/Metal;
+this is not Windows/Linux OS, physical or native-raster acceptance. Seventeen UI
+keys add no gameplay API/provider/schema/digest change. Upgrade remains explicitly
+unsupported. T12a's page families are complete locally; T12b chapter-three
+observations/progression and T13 follow. T5b's missing-row report, recurring L3,
+L4/M14 and both full plans remain open.

@@ -36,7 +36,7 @@ include(cmake/MikMod.cmake)
 include(cmake/SoftFloat.cmake)
 include(CTest)
 
-add_library(hacker-elite-frontend STATIC src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/software_market_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
+add_library(hacker-elite-frontend STATIC src/app/gateway_catalogue_page.cpp src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/software_market_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
@@ -225,6 +225,13 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_catalogue.py"
         "$<TARGET_FILE:gateway-catalogue-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(gateway-catalogue-contract PROPERTIES TIMEOUT 120)
+    add_executable(gateway-catalogue-page-contract tests/gateway_catalogue_page.cpp)
+    target_link_libraries(gateway-catalogue-page-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets gateway-catalogue-page-contract)
+    add_test(NAME gateway-catalogue-page-contract
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_catalogue_page.py"
+        "$<TARGET_FILE:gateway-catalogue-page-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(gateway-catalogue-page-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(audio-preferences-contract tests/audio_preferences.cpp)
     target_link_libraries(audio-preferences-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets audio-preferences-contract)

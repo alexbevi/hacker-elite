@@ -1,0 +1,180 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise the authenticated catalogue using disposable profiles and authored images."""
+
+from pathlib import Path
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+from tiff_probe import tiff
+
+
+def variants(root, base):
+    for name, entries in {
+        "translated": {"gateway.catalogue.ui.close.label": message("Retour é")},
+        "bad-entry": {"gateway.catalogue.ui.title": message("\U0010ffff")},
+        "bad-details": {
+            "gateway.catalogue.definition.trinity.description": message("\U0010ffff")
+        },
+    }.items():
+        manifest, _ = translation_fixture(
+            root / name,
+            namespace="org.hackerelite.base",
+            locale="en",
+            messages=entries,
+            replaces=list(entries),
+        )
+        manifest["dependencies"]["org.hackerelite.base"] = "0.120.0"
+        write_json(root / name / "manifest.json", manifest)
+    for name in ("single", "empty", "scroll", "rule-error"):
+        folder = root / name
+        from gameplay_pack_fixture import gameplay_pack
+
+        manifest = gameplay_pack(folder)
+        manifest["id"] = "org.example.gateway-page"
+        manifest["requires"].append("gateway-catalogue-v1")
+        manifest["dependencies"] = {"org.hackerelite.base": "0.120.0"}
+        declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
+            "gateway.catalogue"
+        ]
+        manifest["behaviors"] = {"gateway": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:gateway.catalogue": "gateway"}
+        write_json(folder / "manifest.json", manifest)
+        script = (base / "scripts/gateway_catalogue.lua").read_text()
+        if name == "rule-error":
+            start = script.index("  quote = function(")
+            script = (
+                script[:start]
+                + '  quote = function() error("catalogue quote failed") end,\n}\n'
+            )
+        elif name == "scroll":
+            script = script.replace(
+                'assert(text[name], "Gateway definition needs a content text mapping")',
+                '(text[name] or "alpha")',
+            )
+        else:
+            offer = (
+                'host.offer(1,"org.hackerelite.base:gateway.catalogue.definition.alpha.name",'
+                '"org.hackerelite.base:gateway.catalogue.definition.alpha.description")'
+                if name == "single"
+                else ""
+            )
+            script = (
+                "return {catalogue=function() "
+                + offer
+                + "; return nil end,quote=function() return 0 end}"
+            )
+        (folder / "scripts/gateway_catalogue.lua").write_text(script)
+
+
+def resources(root, ledger, extra=False):
+    definitions = list(ledger["definitions"])
+    if extra:
+        for i in (10, 11):
+            definitions.append(
+                dict(
+                    definitions[0],
+                    source_index=i,
+                    name=f"Authored extra {i}",
+                    cost=200000 + i,
+                )
+            )
+    lines = ["Authored coordinate fixture", f"numgateways {len(definitions)}"]
+    for d in definitions:
+        lines += [
+            d["name"],
+            f"{d['cost']} {d['max_cpus']} {d['memory_slots']} {d['max_upgrades']} "
+            f"{d['max_security']} {d['bandwidth']} {d['width']} {d['height']} Fixture description",
+        ]
+        for label, count in (
+            ("cpu", d["max_cpus"]),
+            ("mem", d["memory_slots"]),
+            ("upg", d["max_upgrades"]),
+            ("sec", d["max_security"]),
+            ("modem", 1),
+            ("power", 1),
+        ):
+            if count:
+                lines.append(label + " " + " ".join("1 2" for _ in range(count)))
+    (root / "data/gatewaydefs.txt").write_text("\n".join(lines) + "\n")
+    folder = root / "graphics/gateway"
+    folder.mkdir(exist_ok=True)
+    for i in range(len(definitions)):
+        if i == 9:
+            # Transparent excess pixels expose accidental scaling or alpha blending.
+            pixels = b"".join(
+                bytes([130, 80, 120, 0] if x < 200 and y < 140 else [0, 255, 0, 0])
+                for y in range(160)
+                for x in range(220)
+            )
+            image = tiff(220, 160, 4, pixels)
+        else:
+            image = tiff(200, 140, 3, bytes([40 + i * 10, 80, 120]) * 200 * 140)
+        (folder / f"gateway_t{i}.tif").write_bytes(image)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    repository = Path(__file__).resolve().parent.parent
+    examples = (
+        Path(sys.argv[sys.argv.index("--examples") + 1]).resolve()
+        if "--examples" in sys.argv
+        else repository / "examples/packs"
+    )
+    retail = []
+    if "--retail" in sys.argv:
+        i = sys.argv.index("--retail")
+        retail = [sys.argv[i + 1], str(Path(sys.argv[i + 2]).resolve(strict=True))]
+    with tempfile.TemporaryDirectory(prefix="hacker élite gateway page ") as directory:
+        root = Path(directory)
+        variants(root, base)
+        if not retail:
+            fixtures(root, base)
+            ledger = json.loads(
+                (repository / "docs/evidence/gateway-catalogue.json").read_text()
+            )
+            resources(root, ledger)
+            scroll_root = root / "scroll-resources"
+            scroll_root.mkdir()
+            fixtures(scroll_root, base)
+            resources(scroll_root, ledger, extra=True)
+            for name, width, height in (
+                ("userid", 220, 120),
+                ("proceed", 80, 15),
+                ("proceed_h", 80, 15),
+                ("proceed_c", 80, 15),
+            ):
+                for target in (root, scroll_root):
+                    (target / f"graphics/{name}.tif").write_bytes(
+                        tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
+                    )
+        result = subprocess.run(
+            [
+                str(binary),
+                directory,
+                str(data),
+                str(base),
+                str(repository / "tests/fixtures/calendar-fallback.ttf"),
+                str(examples),
+                *retail,
+            ],
+            cwd=root,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=240,
+            check=False,
+        )
+        assert "gateway-page-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if "--capture" in sys.argv and (root / "gateway-catalogue.bmp").exists():
+            shutil.copy2(
+                root / "gateway-catalogue.bmp",
+                sys.argv[sys.argv.index("--capture") + 1],
+            )
+        if result.returncode:
+            raise RuntimeError(result.stderr)

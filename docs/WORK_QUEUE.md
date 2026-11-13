@@ -71,8 +71,9 @@ the goal remains active.
    saved MailReader rendering. Help is complete locally. T12a3a now recovers the
    gateway catalogue and identifies discarded cost/description data. T12a3b1 now
    retains the raw metadata and reports it through the probe. T12a3b2 now supplies
-   selected catalogue/quote/text contracts and default/custom checks. Next is
-   T12a3c's authenticated C++ page, then chapter-three progression.
+   selected catalogue/quote/text contracts and default/custom checks. T12a3c adds
+   the authenticated C++ page and completes T12a locally. Next is T12b's
+   chapter-three observations and selected Lua progression.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -131,7 +132,9 @@ T12a1b's selected offer data/visibility and body-8 bank are complete locally.
 T12a1c's C++ page/session binding and T12a2a/b/c's Help recovery, C++ tree and checked
 receipts are complete locally. The gateway catalogue follows before chapter-three
 progression. T12a3a recovers missing catalogue metadata; T12a3b1 retains it.
-T12a3b2 adds selected catalogue/quote/text rules. The C++ page in T12a3c follows.
+T12a3b2 adds selected catalogue/quote/text rules. T12a3c supplies its authenticated
+C++ view with checked default/custom/localized, scrolling and rollback behavior.
+T12a is complete locally; chapter-three observations and progression follow.
 Narration still cannot
 award a mission.
 The computer-only API still rejects pending mail; it cannot consume

@@ -6,5 +6,7 @@ ALPHA has an authored description explaining the custom policy. Requires exact
 base 0.120.0 and gateway-catalogue-v1.
 
 Select it with `--pack /path/to/org.example.gateway-catalogue`. The selected rule
-changes catalogue ordering and quotes; it does not implement gateway purchasing.
+changes the authenticated Internal Services > Gateway upgrades catalogue order,
+quotes and ALPHA description. The C++ view uses those results without UI script
+changes. Gateway purchasing remains unsupported.
 See [the contract](../../../docs/CONTENT_PACKS.md#gateway-catalogue-contract).

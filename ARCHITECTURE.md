@@ -5748,9 +5748,15 @@ uses integer three-quarters arithmetic for the recovered x87 credit. Negative an
 current-model quotes remain valid. The public replacement changes order, credit
 and one description through that same API.
 
-T12a3c will implement the actual C++ page after that data foundation. Current
-gateway selection, process-transient scroll state, unaffordable selection,
-negative quotes and stale/failure behavior must remain explicit. Actual exchange
+T12a3c adds [GatewayCataloguePage](src/app/gateway_catalogue_page.h) to the real
+authenticated Internal Services route. C++ owns ten fixed rows, exact-name current
+selection, process-transient scroll offset, source-sized clipped thumbnails,
+three caption reveals, live affordability and same-host return. Input rechecks
+principal/route/access/session identity; prepared replacement retains the old
+menu or details on failure. Native English keeps recovered geometry. Localized
+views measure complete names/quotes and row heights, stack detail fields in a
+separate column and reject overflow/missing glyphs before publication. UI text
+uses seventeen catalog keys; no Lua presentation host is added. Actual exchange
 and dynamic definition discovery are still unsupported. Base 0.120.0/runtime v119
 version five new read/declaration hosts and the seventeenth game provider. Numeric
 patches, dependencies and body 8 are unchanged. No catalogue/VM cursor or quote is

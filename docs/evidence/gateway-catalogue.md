@@ -209,3 +209,62 @@ saved. No additional source implementation or retail files are imported. This
 headless contract does not implement interface type 32, prove native rendering
 or satisfy chapter three. T12a3c, exchange/dynamic discovery and both plans remain
 open. Exact local/installed/sanitizer checks are recorded in PROGRESS.md.
+
+## T12a3c authenticated page
+
+Fresh read-only Create/ShowGateway/row drawing, caption, image and scrollbar
+reads use the reference identity/revision above. Create always prepares source
+thumbnail 0 and accessing captions, then selects the offered definition matching
+the current raw name. It creates ten row controls even for fewer offers. A valid
+selection replaces the thumbnail and starts three independent caption changes;
+an invalid index retains the previous picture/captions after changing selection.
+ScrollChange changes only the global offset and dirties the rows.
+
+Additional drawing/lifetime anchors:
+
+| Function | Address | Observed contract |
+| --- | --- | --- |
+| imagebutton_draw | 0x08055b00 | Scissor to the control and draw the bitmap at its origin without stretching. |
+| Image::Draw | 0x08175530 | Disable blending and glDrawPixels with the image's original dimensions. |
+| textbutton_draw / text_draw | 0x080554b0 / 0x08054f10 | Clear the scissored control, wrap using its full width, then draw at x+10 and y+10+15*line. |
+| clear_draw | 0x08052ae0 | Fill Theme Background, not the panel gradient. |
+| ScrollBox::CreateScrollBox | 0x080b9ca0 | Set item/window/current indices before installing the callback. Initial widget clamping must not write the global offset. |
+
+The source thumbnail-0 probe reports 200x140 for the macOS resource layout.
+This confirms that the native control dimensions match that resource; the view
+still clips source-sized images rather than assuming every custom image matches.
+No native execution or raster comparison is claimed.
+
+GatewayCataloguePage is authored around existing standalone caption, remote-text,
+control ownership, scrollbar and checked Desktop replacement mechanisms. Default
+and replacement providers share GatewayCatalogue. C++ performs no quote arithmetic
+or game-content correction. Each page captures route/principal/access/session
+identity and rechecks current permission for selections, scrolling and Upgrade.
+A new model refreshes quotes; live balance changes refresh dimming. Failed
+preparation retains the old selection/frame; a failed provider retires the owner.
+No page or offset is serialized.
+
+Reference English uses the geometry above. Other providers/locales measure full
+names and quotes before choosing row/column sizes, stack stats in a separate
+column and preflight all glyphs/regions. UTF-8 reveals retain full-target baseline
+metrics. Overflow is an explicit preparation error. This layout is a standalone
+localization decision, not a recovered native localized mode.
+
+Seventeen UI entries and argument signatures are mapped in
+[pack provenance](../../packs/org.hackerelite.base/provenance/gateway-catalogue.json).
+Native wording retains Introversion attribution; scrollbar wording reuses the
+shared widget labels, and purchase-unavailable feedback is authored. The
+unsupported Upgrade notice deliberately does not reproduce BuyClick's affordable
+confirmation or any purchase policy. No funds, event or world state changes.
+T12b must add the tutorial's actual type-32 observation and chapter-three rule.
+
+The page contract checks the real authenticated route, selected default/custom
+content, reference/measured layout, caption boundaries, live funds, unsupported
+Upgrade, permission/lifetime, empty rows and retained offset. Authored oversized
+transparent thumbnails distinguish opaque clipping from blending/rescaling.
+Bad captions/images and quote failures check rollback and retry without fallback.
+Synthetic/ASAN checks and both installed retail resource layouts pass on Intel
+macOS; inspected final-frame readbacks show English and pseudo text/details.
+Exact checks and limits are recorded in [progress](../../PROGRESS.md#t12a3c-authenticated-gateway-catalogue-2026-11-12).
+These results do not establish physical input, listening, native raster parity or
+other-platform execution. Both full plans remain open.

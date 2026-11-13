@@ -35,6 +35,7 @@
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
 #include "app/mission_board_page.h"
+#include "app/gateway_catalogue_page.h"
 #include "app/help_page.h"
 
 namespace HackerElite {
@@ -87,6 +88,7 @@ private:
         Market,
         Board,
         Help,
+        Gateways,
         RemoteMenu,
         Files,
         Public,
@@ -136,6 +138,7 @@ private:
     void installFiles(std::uint32_t now);
     void installBoard(std::uint32_t now);
     void installHelp(std::uint32_t now);
+    void installGateways(std::uint32_t now);
     void installDial();
     void updateDialler(std::uint32_t now);
     void installDisconnection(SessionSecurityChange *security = nullptr);
@@ -189,6 +192,7 @@ private:
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<MissionBoardPage> _board;
     std::unique_ptr<HelpPage> _help;
+    std::unique_ptr<GatewayCataloguePage> _gateways;
     std::optional<AgentRegistration> _remoteCredentials;
     std::optional<RemoteOperation> _remoteOperation;
     std::optional<SessionAuthentication> _nextAuthentication;
@@ -214,7 +218,8 @@ private:
     SoundCommandQueue _sounds;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     bool _saveFailure = false, _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _marketFailure = false, _fileFailure = false, _boardFailure = false, _helpFailure = false, _mailFailure = false;
+         _marketFailure = false, _fileFailure = false, _boardFailure = false, _helpFailure = false, _mailFailure = false,
+         _gatewayCatalogueFailure = false;
     bool _securityFailureReported = false;
     ButtonManager _buttons;
     MessageBox _messages;

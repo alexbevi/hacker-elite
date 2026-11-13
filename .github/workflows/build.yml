@@ -383,6 +383,9 @@ jobs:
           gateway_contract = contract_dir / ("gateway-catalogue-contract.exe" if os.name == "nt" else "gateway-catalogue-contract")
           gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_catalogue.py"
           subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack), "--example", str(examples / "org.example.gateway-catalogue")], check=True, timeout=120)
+          gateway_page_contract = contract_dir / ("gateway-catalogue-page-contract.exe" if os.name == "nt" else "gateway-catalogue-page-contract")
+          gateway_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_catalogue_page.py"
+          subprocess.run([sys.executable, str(gateway_page_checks), str(gateway_page_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=300)
           market_page_contract = contract_dir / ("software-market-page-contract.exe" if os.name == "nt" else "software-market-page-contract")
           market_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "software_market_page.py"
           subprocess.run([sys.executable, str(market_page_checks), str(market_page_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=180)

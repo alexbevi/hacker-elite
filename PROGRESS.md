@@ -164,7 +164,9 @@ Internal Services tour pages. T12a1's selected offer bank and C++ board are comp
 locally. T12a2a recovers Help; T12a2b now implements its complete C++ navigation
 tree and catalogs. T12a2c now adds checked/localizable mail receipts and completes
 Help locally. T12a3a recovers the gateway catalogue and its missing resource
-metadata. T12a3b's data/rules and T12a3c's C++ page precede chapter-three progression.
+metadata. T12a3b supplies selected data/rules and T12a3c adds the authenticated
+C++ page. T12a is complete locally; T12b's chapter-three observations and Lua
+progression follow.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -14474,3 +14476,74 @@ C++ gateway catalogue**, then chapter-three progression/T13. Quotes do not
 implement purchasing or satisfy interface type 32. Exchange/dynamic discovery,
 T5b's unresolved row report/physical/listening, L3/L4/M14 and both full plans remain
 open. A stateless price query does not prove recurring gameplay acceptance L3.
+
+## T12a3c authenticated gateway catalogue, 2026-11-12
+
+Gateway upgrades now opens GatewayCataloguePage through the actual authenticated
+Internal Services menu. Selected Lua supplies offers, localized content mappings
+and quotes; C++ owns ten row controls, exact-name current selection, clipped
+opaque source-sized thumbnails, three independent reveals, live affordability,
+scrolling and input. The process offset survives page/session replacement and is
+not saved. Empty selections retain preceding details; same-host Close/Escape
+retire the page's controls. Upgrade reports unsupported without changing money,
+world state or storage.
+
+Page/selection preparation validates captions, images and the complete candidate
+frame before publication. Missing glyphs/images retain the preceding menu or
+details, with healthy retries. Principal, route, access epoch, registration and
+session revision reject stale actions. Selected quote errors preserve the menu
+and never retry a default rule. Native English keeps recovered geometry;
+localized views measure complete names/quotes/row heights and use a separate
+stats/description column. Seventeen UI keys distinguish twelve native patterns,
+three shared scrollbar labels and two authored unsupported-operation strings.
+The existing ICU ungrouped-integer skeleton preserves native numeric captions.
+
+[Fresh native drawing/scrollbar reads](docs/evidence/gateway-catalogue.md#t12a3c-authenticated-page)
+confirm opaque unscaled image clipping, Background clearing, wrap/baseline rules
+and callback installation after scrollbar initialization. No Lua host, provider,
+saved field or gameplay identity changes. Base 0.120.0/runtime v119, seventeen
+providers, body 8 and gameplay SHA-256
+e200b9735f49959c94d3d438fe3b3373828c9ba2814318a3c41b105db98e14fd remain.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 full Dev build/install passes. out/dev contains the updated app,
+  base and examples. The installed pack probe confirms the unchanged selection
+  digest and seventeen providers. Frozen v111 profile facts, bytes and mtimes
+  remain unchanged after installed read-only inspection. The installed app's
+  startup/close smoke passes with disposable profiles/preferences and dummy
+  video/software rendering/audio.
+- gateway-catalogue-page-contract passes in 73.70 s. It drives real login/menu
+  controls with synthetic assets, default/custom/pseudo/translated catalogs,
+  current/empty/invalid rows, exact description/stat timing, live balance,
+  oversized transparent-image clipping, missing glyph/image rollback and retry,
+  failed selected quotes, stale access, input gates and retained scroll offset.
+  No personal profile or retail asset is used in the public contract.
+- The same contract passes under ASAN/UBSAN in 125.09 s, with
+  ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- The installed base/example/ICU driver passes with both macOS and Windows/Linux
+  retail resource layouts on macOS/Cocoa/Metal with dummy audio. Inspected
+  English and pseudo final-frame readbacks show catalogue text, source thumbnails
+  and details. Missing-image injection and extended scrolling use synthetic
+  fixtures only; retail files are never renamed or changed.
+- Twelve existing regressions pass in the batched run: gateway-catalogue,
+  mission-board-page, software-market-page, help-page, internal-services,
+  tutorial-hack/progression, session-opening/storage/record, desktop and
+  base-catalog contracts. The batch exposed a scroll test clicking the menu
+  before its animation completed; the corrected page contract above passes.
+  Tutorial replay's fixed 600-ms sample also failed once during the batch and
+  passed in isolation. Its restored-Frontend check now includes actual preparation
+  time before settling the native 500-ms CPU bar resize; optional captures and
+  failure diagnostics identify the checkpoint/pixels/width. This is a test-clock
+  correction, not a production CPU-row fix or an explanation of the user's frame.
+  The corrected tutorial-replay-contract passes in 59.43 s, retaining the
+  final-frame name/bar and actual CPU-lesson checks.
+
+The original checkout, guarded source inputs, sixteen retail archives and native
+ELF remain unchanged. CI now includes the new installed-content contract; no
+hosted CI, Linux/Windows OS, physical input, listening or native raster comparison
+is claimed. T5b's missing-row report remains unresolved. T12a3c, parent catalogue
+and T12a page families are complete locally. Next is **T12b: chapter-three
+observations and selected Lua progression**, then T13. Exchange/dynamic discovery,
+mission generation/Accept/Contact, T5b, L3/L4/M14 and both full plans remain open.

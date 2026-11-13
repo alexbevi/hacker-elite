@@ -122,3 +122,12 @@ No production change was needed to obtain that frame. The supplied failure is
 not reproduced; its cause remains unknown. This check does not prove the user's
 exact launch/session, physical-window acceptance, listening, native raster
 parity, Windows/Linux execution or the rest of T5b. The plans remain open.
+
+T12a3c regression verification exposed a missing-name-or-bar assertion during a
+parallel run; its isolated replay passed. Frontend adds actual preparation time
+to its entry clock, but the restored replay check used a fixed update at 600 ms.
+The check now advances beyond that measured entry plus the native 500-ms bar
+resize. Failure diagnostics identify the checkpoint, name/bar pixel counts and
+registered bar width, and optional captures are saved before the assertion.
+This corrects a test clock assumption. It does not establish the cause of the
+user's missing row or change CPU rendering in production; T5b remains open.

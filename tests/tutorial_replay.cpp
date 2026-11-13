@@ -146,10 +146,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 if (r > 230 && g > 230 && b > 230) ++text;
                 if (x < 5 && b > 80 && b > r + 40) ++allocation;
             }
-        require(text >= 8 && allocation >= 8, "Tutorial task name or CPU allocation is absent from the final frame");
         if (const auto directory = std::getenv("HE_TUTORIAL_CAPTURE")) {
             const auto path = std::string(directory) + "/" + std::string(checkpoint) + ".bmp";
             check(SDL_SaveBMP(frame.get(), path.c_str()));
+        }
+        if (text < 8 || allocation < 8) {
+            const auto bar = desktop.buttons().get("svb_priority 0");
+            throw std::runtime_error("Tutorial task row absent at " + std::string(checkpoint) +
+                                     ": text=" + std::to_string(text) + ", allocation=" + std::to_string(allocation) +
+                                     ", bar width=" + (bar ? std::to_string(bar->bounds.w) : "missing"));
         }
         check(SDL_RenderPresent(renderer.get()));
     };
@@ -261,14 +266,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto saved = files(home);
         for (unsigned restart = 0; restart < 2; ++restart) {
             Frontend front(*window, *renderer, *shared, 0);
+            const auto started = SDL_GetTicks();
             login(front);
             auto &desktop = *front.desktop();
             require(desktop.buttons().get("tutorial_title 1") && desktop.buttons().get("tutorial_next 1"),
                     "Replay flag did not create a visible fresh daemon");
-            front.update(600);
+            // Frontend rebases entry by preparation time; settle the 500ms bar resize
+            // relative to that entry, including on a loaded test machine.
+            const auto settled = 600 + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+            front.update(settled);
             visibleTaskRow(desktop, "frontend-replay");
-            pointer(desktop, "tutorial_close 1", 601);
-            front.update(602);
+            pointer(desktop, "tutorial_close 1", settled + 1);
+            front.update(settled + 2);
             require(!desktop.buttons().get("tutorial_title 1"), "One-shot flag relaunched after Close");
             require(files(home) == saved, "Replay flag rewrote stored session/profile files");
         }

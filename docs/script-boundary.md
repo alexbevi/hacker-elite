@@ -312,8 +312,9 @@ selected missions.board data/visibility around canonical body-8 world state;
 its C++ page/session permission binding and Help are complete locally. T12a3b2 adds
 gateway.catalogue as the seventeenth game-data/policy provider. Lua owns source
 availability/order, localized content mappings and trade-in quotes; C++ owns
-resource snapshots, usable/reference/output integrity and the future catalogue
-view. Five read/declaration hosts add no UX navigation, timer or presentation
-host. One-time board data and stateless price queries do not satisfy L3 recurring
+resource snapshots, usable/reference/output integrity and the authenticated C++
+catalogue view. Its seventeen UI keys, input, reveal, scrolling and measured
+localization add no Lua UX surface. Five read/declaration hosts add no UX
+navigation, timer or presentation host. One-time board data and stateless price queries do not satisfy L3 recurring
 gameplay, which remains required and queued. See
 [the plan](../PLAN.md#lua-ownership-correction).

@@ -1,0 +1,353 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
+#include <map>
+
+using namespace HackerElite;
+namespace {
+void check(bool value) {
+    if (!value) throw std::runtime_error(SDL_GetError());
+}
+void require(bool value, const char *reason) {
+    if (!value) throw std::runtime_error(reason);
+}
+std::string utf8(const std::filesystem::path &path) {
+    const auto text = path.u8string();
+    return {text.begin(), text.end()};
+}
+using Files = std::map<std::filesystem::path, std::pair<std::vector<std::uint8_t>, std::filesystem::file_time_type>>;
+Files diskSnapshot(const std::filesystem::path &root) {
+    Files result;
+    for (const auto &entry : std::filesystem::recursive_directory_iterator(root))
+        if (entry.is_regular_file())
+            result[entry.path().lexically_relative(root)] = {Detail::readFile(entry.path(), 4 * 1024 * 1024),
+                                                             entry.last_write_time()};
+    return result;
+}
+void run(const std::filesystem::path &root, const std::filesystem::path &data, const std::filesystem::path &base,
+         const std::filesystem::path &font, const std::filesystem::path &examples, std::string variant,
+         const std::filesystem::path &retail) {
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit {
+        ~Quit() { SDL_Quit(); }
+    } quit;
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("Gateway catalogue", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+
+    const bool synthetic = retail.empty();
+    // Keep offset cases last: native baseOffset survives page and session replacement.
+    for (const auto scenario : {"default", "custom", "pseudo", "translated", "single", "empty", "bad-entry",
+                                "bad-details", "bad-image", "access", "rule-error", "scroll", "offset-retained"}) {
+        const std::string test = scenario;
+        if (!synthetic && (test == "bad-image" || test == "scroll" || test == "offset-retained")) continue;
+        std::cout << "Checking " << test << std::endl;
+        const auto home = root / (test + "-profiles");
+        std::filesystem::create_directory(home);
+        const auto assets = synthetic ? (test == "scroll" ? root / "scroll-resources" : root) : retail;
+        std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(assets),
+                                           utf8(data),   utf8(base), "--profiles", utf8(home),
+                                           "--fallback", utf8(font), "--locale",   test == "pseudo" ? "en-xa" : "en"};
+        const bool custom = test == "custom" || test == "pseudo";
+        if (custom) arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.gateway-catalogue")});
+        if (test == "translated" || test == "single" || test == "empty" || test == "bad-entry" ||
+            test == "bad-details" || test == "scroll" || test == "rule-error")
+            arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
+        std::vector<char *> argv;
+        for (auto &value : arguments)
+            argv.push_back(value.data());
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        OnboardingProfile profile{{"Agent", "gateway-page-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+                "Cannot create catalogue profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto state =
+            createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                          SessionRandom(12345));
+        state.bootComplete = true;
+        shared->sessions->save(state, *shared->content);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        const auto disk = diskSnapshot(home);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        std::uint32_t now = 1000;
+        const auto button = [&](std::string_view id) {
+            auto b = desktop.buttons().get(id);
+            if (!b)
+                throw std::runtime_error(test + ": missing " + std::string(id) + ": " +
+                                         desktop.takeError().value_or("no controller error"));
+            return b;
+        };
+        const auto click = [&](std::string_view id) {
+            const auto b = button(id);
+            float x, y;
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &x, &y));
+            SDL_Event e{};
+            e.type = SDL_EVENT_MOUSE_MOTION;
+            e.motion.windowID = SDL_GetWindowID(window.get());
+            e.motion.x = x;
+            e.motion.y = y;
+            desktop.event(e, ++now);
+            e = {};
+            e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+            e.button.windowID = SDL_GetWindowID(window.get());
+            e.button.button = SDL_BUTTON_LEFT;
+            e.button.x = x;
+            e.button.y = y;
+            desktop.event(e, ++now);
+            e.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            desktop.event(e, ++now);
+        };
+        const auto advance = [&](std::uint32_t elapsed) {
+            desktop.update(now += elapsed);
+            desktop.draw();
+            check(SDL_RenderPresent(renderer.get()));
+        };
+        const auto snapshot = [&] { return encodeSessionRecord(*session.state(), *shared->content); };
+        const auto key = [&](SDL_Keycode value, SDL_WindowID id) {
+            SDL_Event e{};
+            e.type = SDL_EVENT_KEY_DOWN;
+            e.key.windowID = id;
+            e.key.key = value;
+            desktop.event(e, ++now);
+        };
+        const auto frame = [&] {
+            desktop.draw();
+            auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+            check(bool(pixels));
+            return pixels;
+        };
+        const auto colorCount = [&](SDL_Rect bounds, Rgb color) {
+            const auto pixels = frame();
+            unsigned count = 0;
+            for (int y = bounds.y; y < bounds.y + bounds.h; ++y)
+                for (int x = bounds.x; x < bounds.x + bounds.w; ++x) {
+                    Uint8 r, g, b, a;
+                    check(SDL_ReadSurfacePixel(pixels.get(), x, y, &r, &g, &b, &a));
+                    if (std::abs(int(r) - color.r) <= 3 && std::abs(int(g) - color.g) <= 3 &&
+                        std::abs(int(b) - color.b) <= 3)
+                        ++count;
+                }
+            return count;
+        };
+        click("okbutton 0 0 127.0.0.1");
+        advance(1000);
+        const auto link = std::ranges::find(session.state()->links, "128.185.0.8");
+        require(link != session.state()->links.end(), "Missing Internal Services link");
+        click("linksscreen_link " + std::to_string(link - session.state()->links.begin()));
+        for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i)
+            advance(110);
+        click("useridscreen_code 0");
+        advance(5000);
+        click("useridscreen_proceed");
+        advance(1500);
+        require(session.remotePrincipal() && session.permitsRemote(RemoteOperation::ExchangeGateway),
+                "Login did not grant catalogue permission");
+        const auto menu = button("menuscreentext 4 8 128.185.0.8");
+        const auto before = snapshot();
+        click(menu->id());
+        if (test == "bad-entry" || test == "rule-error") {
+            require(desktop.messages().visible() && desktop.buttons().contains(menu) &&
+                        !desktop.buttons().get("changegateway_close"),
+                    "Failed entry replaced the menu or leaked controls");
+            require(snapshot() == before && diskSnapshot(home) == disk, "Failed entry changed world/storage");
+            click("msgbox_close");
+            if (test == "rule-error") {
+                click(menu->id());
+                require(desktop.messages().visible() && desktop.buttons().contains(menu),
+                        "Failed selected quote fell back on retry");
+            }
+            continue;
+        }
+        if (desktop.buttons().contains(menu))
+            throw std::runtime_error(test + ": entry failed: " + desktop.takeError().value_or("no controller error"));
+        const bool localized = custom || test == "translated" || test == "bad-details";
+        const auto picture = button("changegateway_picture")->bounds;
+        require(button("changegateway_title 0")->bounds.x == 20 && button("changegateway_title 9")->bounds.y > 300 &&
+                    picture.w == 200 && picture.h == 140,
+                "Catalogue row or thumbnail geometry changed");
+        if (!localized)
+            require(picture.x == 245 && button("changegateway_close")->bounds.y == 370 &&
+                        button("changegateway_stats1")->bounds.w == 110,
+                    "Reference layout differs from native");
+        else
+            require(picture.x == 45 + button("changegateway_title 0")->bounds.w &&
+                        button("changegateway_title 0")->bounds.w >= 330,
+                    "Translated text did not select the measured layout");
+        require(snapshot() == before && diskSnapshot(home) == disk, "Entry changed world/storage");
+        const auto initial = button("changegateway_text")->caption;
+        advance(2000);
+        if (test == "empty") {
+            require(button("changegateway_title 0")->caption.empty() &&
+                        button("changegateway_text")->caption == "accessing...",
+                    "Empty catalogue fabricated details");
+        } else {
+            const auto row = button("changegateway_title 0")->caption;
+            require(row.find(custom                      ? "TRINITY"
+                             : test == "offset-retained" ? "MEMORY"
+                                                         : "ALPHA") != std::string::npos,
+                    "Visible rows ignored selected catalogue order/text");
+            require(button("changegateway_text")->caption != initial, "Current gateway details did not reveal");
+            if (!custom)
+                require(button("changegateway_stats1")->caption == "Max CPUs : 1\nMax Memory : 32Gq",
+                        "Current gateway stats differ from source capacities");
+            if (custom) {
+                require(button("changegateway_text")->caption.find("80 percent") != std::string::npos,
+                        "Current selection lost the custom description");
+                const auto alpha = button("changegateway_title 9")->bounds;
+                require(colorCount({alpha.x + 5, alpha.y + 3, alpha.w - 15, alpha.h - 6},
+                                   shared->assets->theme.color("DefaultText").rgb()) > 8,
+                        "Custom 80-percent quote did not make the current gateway affordable");
+            }
+            if (synthetic)
+                require(colorCount({picture.x + 2, picture.y + 2, 195, 135}, {40, 80, 120}) == 195 * 135,
+                        "Current gateway image used sorted index, blending or rescaling");
+            if (test == "single" || test == "offset-retained") {
+                const auto previous = button("changegateway_text")->caption;
+                click("changegateway_title 9");
+                require(button("changegateway_text")->caption == previous &&
+                            button("changegateway_title 9")->caption.empty(),
+                        "Empty row destroyed selected details");
+            } else if (test != "access") {
+                const int selected = custom ? 0 : 9;
+                const auto old = button("changegateway_text")->caption;
+                std::filesystem::path image;
+                if (test == "bad-image") {
+                    image = root / "graphics/gateway/gateway_t9.tif";
+                    std::filesystem::rename(image, image.string() + ".hidden");
+                }
+                click("changegateway_title " + std::to_string(selected));
+                if (test == "bad-details" || test == "bad-image") {
+                    require(desktop.messages().visible() && button("changegateway_text")->caption == old,
+                            "Failed selection published details or destroyed page");
+                    require(snapshot() == before, "Failed selection changed world state");
+                    click("msgbox_close");
+                    if (synthetic)
+                        require(colorCount({picture.x + 2, picture.y + 2, 195, 135}, {40, 80, 120}) == 195 * 135,
+                                "Failed selection replaced thumbnail");
+                    if (test == "bad-image") {
+                        std::filesystem::rename(image.string() + ".hidden", image);
+                        click("changegateway_title 9");
+                        advance(2000);
+                        require(button("changegateway_text")->caption != old, "Healthy thumbnail retry failed");
+                    } else {
+                        click("changegateway_title 1");
+                        advance(2000);
+                        require(button("changegateway_text")->caption != old, "Healthy caption retry failed");
+                    }
+                } else {
+                    advance(1499);
+                    const auto partial = button("changegateway_text")->caption;
+                    advance(1);
+                    require(partial != button("changegateway_text")->caption, "Description did not finish at 1500ms");
+                    if (test == "default") {
+                        const std::string stats = "Max Security : 3\nBandwidth : 8Gqs";
+                        advance(static_cast<std::uint32_t>(stats.size() * 50 - 1500 - 1));
+                        require(button("changegateway_stats2")->caption != stats,
+                                "Stats finished before byte-length times 50ms");
+                        advance(1);
+                        require(button("changegateway_stats2")->caption == stats,
+                                "Stats missed their native reveal boundary");
+                    }
+                    advance(5000);
+                    if (synthetic && test != "scroll")
+                        require(colorCount({picture.x + 2, picture.y + 2, 195, 135}, {130, 80, 120}) == 195 * 135,
+                                "Selection did not use source thumbnail identity");
+                    if (test == "default") {
+                        const auto dim = shared->assets->theme.color("DimmedText").rgb();
+                        require(colorCount({25, 140, 210, 15}, dim) > 8, "Unaffordable offer was not dimmed");
+                        session.state()->account.balance = 200000;
+                        advance(1);
+                        require(colorCount({25, 140, 210, 15}, shared->assets->theme.color("DefaultText").rgb()) > 8,
+                                "Live funds did not refresh affordability");
+                        session.state()->account.balance = 3000;
+                        advance(1);
+                    }
+                }
+            }
+        }
+        if (test == "access") {
+            auto change = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
+            session.commitConnection(change);
+            const auto revoked = snapshot();
+            desktop.buttons().activate("changegateway_title 9");
+            desktop.buttons().activate("changegateway_buy");
+            desktop.buttons().activate("changegateway_close");
+            require(snapshot() == revoked && !desktop.messages().visible(), "Stale access retained catalogue actions");
+            continue;
+        }
+        if (test == "scroll") {
+            const auto details = button("changegateway_text")->caption;
+            click("scrolldown changegatewayscroll");
+            click("scrolldown changegatewayscroll");
+            require(button("changegateway_title 0")->caption.find("MEMORY") != std::string::npos &&
+                        button("changegateway_text")->caption == details,
+                    "Scroll changed details or ignored offset");
+            click("changegateway_close");
+            advance(1500);
+            click(menu->id());
+            require(button("changegateway_title 0")->caption.find("MEMORY") != std::string::npos,
+                    "Reopening reset native process scroll offset or auto-scrolled to current gateway");
+        }
+        const auto beforeUnsupported = snapshot();
+        click("changegateway_buy");
+        require(desktop.messages().visible() && snapshot() == beforeUnsupported && diskSnapshot(home) == disk,
+                "Unsupported Upgrade deducted funds or scheduled an exchange");
+        key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
+        require(bool(desktop.buttons().get("changegateway_close")), "Modal Escape leaked to page");
+        if (desktop.messages().visible()) click("msgbox_close");
+        key(SDLK_RETURN, SDL_GetWindowID(window.get()));
+        key(SDLK_ESCAPE, SDL_GetWindowID(window.get()) + 1);
+        require(bool(desktop.buttons().get("changegateway_close")), "Return or foreign Escape navigated");
+        session.state()->speed = 0;
+        key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
+        require(bool(desktop.buttons().get("changegateway_close")), "Paused Escape navigated");
+        if (test == "default" || test == "pseudo") {
+            auto pixels = frame();
+            check(SDL_SaveBMP(
+                pixels.get(),
+                utf8(root / (test == "default" ? "gateway-catalogue.bmp" : "gateway-catalogue-pseudo.bmp")).c_str()));
+        }
+        const auto retired = button("changegateway_title 0");
+        click("changegateway_close");
+        require(bool(desktop.buttons().get(menu->id())) && !desktop.buttons().contains(retired),
+                "Close did not restore same-host menu or retire controls while paused");
+        require(diskSnapshot(home) == disk, "Catalogue wrote profile data");
+        session.state()->speed = 1;
+        advance(1500);
+        click(menu->id());
+        require(bool(desktop.buttons().get("changegateway_close")), "Reopening did not reach the catalogue");
+        key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
+        require(bool(desktop.buttons().get(menu->id())), "Positive-speed Escape failed to return");
+    }
+    std::cout
+        << "Gateway catalogue route, selected data, reveals, rendering, localization, rollback and lifetime passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 6 && argc != 8)
+            throw std::invalid_argument("Expected root ICU base font examples [variant retail]");
+        run(argv[1], argv[2], argv[3], argv[4], argv[5], argc == 8 ? argv[6] : "macos", argc == 8 ? argv[7] : "");
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

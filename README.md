@@ -43,9 +43,12 @@ sender fact. Run `ctest --test-dir build/dev -R '^help-page-contract$'
 Selected Lua now supplies gateway catalogue order and trade-in quotes, with
 gateway names/descriptions in catalogs. The native defaults and a custom
 [80-percent trade-in example](examples/packs/org.example.gateway-catalogue/README.md)
-use the same API. The authenticated catalogue screen remains the next slice;
-gateway purchasing and dynamic definition discovery remain unsupported. Run
-`ctest --test-dir build/dev -R '^gateway-catalogue-contract$' --output-on-failure`.
+use the same API. Gateway upgrades opens the authenticated C++ catalogue with
+ten rows, selectable thumbnails/stats/descriptions and live affordability.
+Close or Escape returns to Internal Services. Translations use measured layouts;
+Upgrade reports unsupported. Purchasing and dynamic definition discovery remain
+unsupported. Run `ctest --test-dir build/dev -R '^gateway-catalogue(-page)?-contract$'
+--output-on-failure`.
 See [the catalogue contract](docs/CONTENT_PACKS.md#gateway-catalogue-contract).
 The selected Password Breaker rule and shared
 credential query now drive installed tasks with scoped targets and checked

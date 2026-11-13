@@ -8465,8 +8465,8 @@ entries. Dynamic data/gateways discovery remains unsupported.
 The feature requires behaviors-v1. Base 0.120.0/runtime v119 version this new
 five-host surface and seventeenth provider; body 8 and numeric patches remain
 unchanged. Saved gameplay fingerprints stay diagnostic. The frozen rule is
-transient and never mutates saved state. The authenticated C++ page remains
-T12a3c; this contract alone does not satisfy the tutorial's page observation.
+transient and never mutates saved state. T12a3c binds the authenticated C++
+page below; chapter-three semantic observation and progression remain T12b.
 
 Default availability/order/quote data belong in the base pack; the view, reveal,
 scrolling, input and localization layout belong in C++. Native description
@@ -8478,3 +8478,44 @@ silently calling defaults. Viewing/quotes do not authorize or complete an exchan
 Dynamic definition discovery and multiple-account economics remain separate gaps.
 The evidence ledger is not a runtime input. Full native exchange and multiple-
 account charging need separate contracts and checks.
+
+### Gateway catalogue presentation
+
+T12a3c binds the selected catalogue to the authenticated C++
+[GatewayCataloguePage](../src/app/gateway_catalogue_page.h). Gateway upgrades
+opens the real view on Internal Services. The current principal, connection
+route, access epoch, session revision and registration scope its controls.
+Preparing a page or selection validates captions and images before publishing;
+failure retains the previous menu or selected details. A failed rule owner has
+no default fallback. Closing the page retires its controls.
+
+Ten fixed row slots consume selected offers and quotes. Names/descriptions come
+from each offer's authorized catalog references, while source definition/image
+indices remain untranslated. Current-model selection uses the exact raw name,
+including padding. Selecting an empty slot retains the preceding details and
+thumbnail. Scrolling changes visible rows without changing details; its offset
+survives page/session replacement within the process and is never saved.
+
+C++ owns the three independent caption reveals, source-sized clipped thumbnails,
+affordability colors, input and return to the same host menu. Stats reveal over
+formatted UTF-8 byte length times 50 ms; descriptions use 1500 ms. Native English
+retains recovered geometry. Other catalog providers/locales use measured name,
+quote and row sizes, a separate detail column and full-text preflight. Text that
+cannot fit or lacks glyphs rejects preparation without publishing partial text.
+Reveals advance whole graphemes. Return is inert; positive-speed Escape returns
+when no modal is open. Pointer Close works while paused.
+
+Seventeen `gateway.catalogue.ui.*` keys own headings, tooltips, actions, numeric
+formats, initial accessing text, shared scrollbar wording and authored feedback.
+`price` takes integer cost; `stats.left` takes integer cpus/memory, and
+`stats.right` takes integer security/bandwidth. Their ICU ungrouped-integer
+formats preserve reference numbers and allow independent translation. Memory is
+presented as eight Gq per slot. Catalog-only changes do not change gameplay
+identity, base 0.120.0/runtime v119, seventeen providers or body 8.
+
+Upgrade explicitly reports that purchases are unimplemented. It does not debit,
+schedule or fabricate an exchange, including for negative/affordable quotes.
+Actual exchange and dynamic definition discovery remain separate work. The page
+alone does not implement chapter-three progression or its semantic observation;
+those remain T12b. This transient read-only view does not satisfy L3 recurring
+rule/save/reload acceptance.

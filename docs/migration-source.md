@@ -1454,3 +1454,17 @@ Base 0.120.0/runtime v119 version the selected gateway-catalogue-v1 contract;
 existing examples/fixtures advance their exact dependency pins. Seventeen game
 providers retain body 8 and existing numeric patches. The C++ page and actual
 exchange remain separate work. The original checkout remains read-only.
+
+### T12a3c C++ gateway catalogue, 2026-11-12
+
+GatewayCataloguePage and its Desktop route are authored around existing standalone
+remote-text, caption, scrollbar, ownership and prepared-replacement mechanisms.
+The ScummVM public-server implementation has no gateway-exchange page to import.
+Fresh exact-program drawing and scrollbar reads supplement
+[the native catalogue contract](evidence/gateway-catalogue.md#t12a3c-authenticated-page).
+Twelve native UI patterns retain Introversion provenance in the existing pack
+record; three shared scrollbar labels and two authored unsupported-action strings
+are distinguished there. Synthetic tests generate their own coordinates/images;
+retail checks are optional and read-only. No ScummVM implementation, retail asset
+or personal save is imported. Catalog/controller changes retain base 0.120.0,
+runtime v119, seventeen providers and body 8. Original source remains read-only.

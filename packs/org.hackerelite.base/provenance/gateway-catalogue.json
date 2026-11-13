@@ -24,7 +24,7 @@
     "bytes": 5087,
     "sha256": "360840be305207ad463cdc14cc31c03b856a7ef0c39bd64f9f73845e4ea9ed04"
   },
-  "mapping": "Lua declares usable catalogue entries, cost/name order and trade-in quotes. C++ owns bounded resource snapshots, reference/catalog authority and result integrity. The view is separate.",
+  "mapping": "Lua declares usable catalogue entries, cost/name order and trade-in quotes. C++ owns frozen resource/reference integrity and the authenticated view, input, reveal and localized layout.",
   "native_text": "Names retain exact resource padding. Descriptions use recovered native text, including the loader correction for VIRTUANET. Native text is not re-licensed; code and pseudo-locale are authored GPL-3.0-or-later.",
   "entries": [
     {
@@ -152,6 +152,141 @@
     "Base-table discovery only; dynamic gateway files remain unsupported.",
     "Unknown usable names require explicit selected text mappings. Raw descriptions do not override catalogs.",
     "Quotes do not purchase, debit or schedule a gateway exchange.",
-    "The C++ page and tutorial observation remain T12a3c/T12b."
+    "The C++ catalogue is read-only; tutorial observation/progression remain T12b."
+  ],
+  "controller": "src/app/gateway_catalogue_page.cpp",
+  "ui_entries": [
+    {
+      "id": "gateway.catalogue.ui.title",
+      "english_sha256": "e9413f86c25a1932f9ac27e4f0433293c87cb24e47668ce37c10600fc21d5290",
+      "source": "native",
+      "ledger_key": "title",
+      "native_sha256_utf8": "e9413f86c25a1932f9ac27e4f0433293c87cb24e47668ce37c10600fc21d5290",
+      "native_source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0 / ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.subtitle",
+      "english_sha256": "e5c06e26fc558237b18d56dc776ef72db5f42fdf02fb1490865654e425ab71e3",
+      "source": "native",
+      "ledger_key": "subtitle",
+      "native_sha256_utf8": "e5c06e26fc558237b18d56dc776ef72db5f42fdf02fb1490865654e425ab71e3",
+      "native_source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0 / ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.list.heading",
+      "english_sha256": "31b64bde5adab2ae7a1dda65c07c7c2ccdf961b188089118c0805454e25b6662",
+      "source": "native",
+      "ledger_key": "list.heading",
+      "native_sha256_utf8": "31b64bde5adab2ae7a1dda65c07c7c2ccdf961b188089118c0805454e25b6662",
+      "native_source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.row.tooltip",
+      "english_sha256": "6801047c6a2a8a4adfc5dd8d2095d48e3d2c60b2dcae0245a8a9651af0999091",
+      "source": "native",
+      "ledger_key": "row.tooltip",
+      "native_sha256_utf8": "6801047c6a2a8a4adfc5dd8d2095d48e3d2c60b2dcae0245a8a9651af0999091",
+      "native_source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.upgrade.label",
+      "english_sha256": "7ec0261b8e8aa3e0b1affde5f18ca1930ae73d81a5303d667aae9ffd2803cbc7",
+      "source": "native",
+      "ledger_key": "upgrade.label",
+      "native_sha256_utf8": "7ec0261b8e8aa3e0b1affde5f18ca1930ae73d81a5303d667aae9ffd2803cbc7",
+      "native_source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.upgrade.tooltip",
+      "english_sha256": "9020eb884ebbd6817ee21045f126e3a1dfc78199e2d7ad8af6a7e804fc6d0635",
+      "source": "native",
+      "ledger_key": "upgrade.tooltip",
+      "native_sha256_utf8": "9020eb884ebbd6817ee21045f126e3a1dfc78199e2d7ad8af6a7e804fc6d0635",
+      "native_source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.close.label",
+      "english_sha256": "7d9eb7acb13e24625c404401d8e88b2350e32162455885f18276cf802f7701ed",
+      "source": "native",
+      "ledger_key": "close.label",
+      "native_sha256_utf8": "7d9eb7acb13e24625c404401d8e88b2350e32162455885f18276cf802f7701ed",
+      "native_source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.close.tooltip",
+      "english_sha256": "6126fdddc1229d5e7262f295bf2293b5439b9c461e50ea226d86f50e3a3277e8",
+      "source": "native",
+      "ledger_key": "close.tooltip",
+      "native_sha256_utf8": "6126fdddc1229d5e7262f295bf2293b5439b9c461e50ea226d86f50e3a3277e8",
+      "native_source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.stats.left",
+      "english_sha256": "35295afcfd4de88a061202e416720e95b6cce596a711d319d7a177e31b30c9a1",
+      "source": "native",
+      "arguments": {
+        "cpus": "integer",
+        "memory": "integer"
+      },
+      "ledger_key": "stats.left",
+      "native_sha256_utf8": "3c3b1d915b4a0acbee5d46f065619c5f28cc477b9911abe98ccc5e8dd10cb0e6",
+      "native_source": "ChangeGatewayScreenInterface::ShowGateway 0x0808cd00"
+    },
+    {
+      "id": "gateway.catalogue.ui.stats.right",
+      "english_sha256": "0fb1b4cc47e4f69c86b4251065b5ed635d26d4d17b39c5f89b4a97bb0f115d91",
+      "source": "native",
+      "arguments": {
+        "security": "integer",
+        "bandwidth": "integer"
+      },
+      "ledger_key": "stats.right",
+      "native_sha256_utf8": "586907869a3f45aeafcb804c73ef4e30798e67b6503aca09034d1599d6d86b7c",
+      "native_source": "ChangeGatewayScreenInterface::ShowGateway 0x0808cd00"
+    },
+    {
+      "id": "gateway.catalogue.ui.price",
+      "english_sha256": "538936a5a624ad35eced31184ef1399ed08efbe9d034c80eb3781ab50f594610",
+      "source": "native",
+      "arguments": {
+        "cost": "integer"
+      },
+      "ledger_key": "price",
+      "native_sha256_utf8": "df1cb8e39b9900fe5320fd596d03c1c95c3669f9448756499fa4b491836f4522",
+      "native_source": "ChangeGatewayScreenInterface::GatewayButtonDraw 0x0808dc40"
+    },
+    {
+      "id": "gateway.catalogue.ui.accessing",
+      "english_sha256": "85a21c1277fbfe98abe6044725be5b9d6d577fa24c5034a42144fffa16f89c27",
+      "source": "native",
+      "ledger_key": "accessing",
+      "native_sha256_utf8": "85a21c1277fbfe98abe6044725be5b9d6d577fa24c5034a42144fffa16f89c27",
+      "native_source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
+    },
+    {
+      "id": "gateway.catalogue.ui.scroll.up",
+      "english_sha256": "b64921854852a9ba9b347cc757105095c30271465b62f4c7e76cfb8b1f95a652",
+      "source": "Shared standalone scrollbar wording; not a new native ChangeGateway caption."
+    },
+    {
+      "id": "gateway.catalogue.ui.scroll.track",
+      "english_sha256": "0cc789576de89508d95d82b7d6e504593036f9ad74d02b58c23e0c9cdbb9ab2a",
+      "source": "Shared standalone scrollbar wording; not a new native ChangeGateway caption."
+    },
+    {
+      "id": "gateway.catalogue.ui.scroll.down",
+      "english_sha256": "0fe90a93235113ff3960a318f71f56331dfdaa1fd1288b14663aec52201b4223",
+      "source": "Shared standalone scrollbar wording; not a new native ChangeGateway caption."
+    },
+    {
+      "id": "gateway.catalogue.ui.unavailable.title",
+      "english_sha256": "f0171a32da611a810bc5813f8166f9a2fffc7cbf7012e87d5e55c10548eef7c6",
+      "source": "Authored unsupported-operation feedback."
+    },
+    {
+      "id": "gateway.catalogue.ui.unavailable.body",
+      "english_sha256": "b779efa32a0fa3fadedb6cbfdd6db9090fd3be8d8e87bee741b9218bc0893de0",
+      "source": "Authored unsupported-operation feedback."
+    }
   ]
 }

@@ -8323,7 +8323,10 @@ without applying the native semantic rewrite or reordering source image indices.
 The same-line description allows up to 255 bytes after leading ASCII whitespace;
 larger input rejects atomically. Existing unsigned numeric/parser restrictions
 remain deliberate differences from native. T12a3b2 now defines selected
-catalogue/quote/text contracts; T12a3c adds the C++ view.
+catalogue/quote/text contracts; T12a3c binds the authenticated C++ view.
+It preserves native row/selection/scroll/reveal/input contracts and clips opaque
+source-sized thumbnails. Measured localization and atomic failed-preparation
+rollback are standalone mechanisms. See [the page mapping](docs/evidence/gateway-catalogue.md#t12a3c-authenticated-page).
 Native purchase/event completion and dynamic definition discovery remain separate
 unsupported work. Recovery/resource retention add no Lua API, provider, catalog
 or saved field; runtime v118, base 0.119.0, sixteen providers and body 8 remain.

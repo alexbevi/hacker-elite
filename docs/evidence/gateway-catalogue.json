@@ -214,6 +214,17 @@
         }
       ],
       "source": "GatewayDef::LoadGatewayDefinition 0x081174f0"
+    },
+    "accessing": {
+      "text": "accessing...",
+      "sha256_utf8": "85a21c1277fbfe98abe6044725be5b9d6d577fa24c5034a42144fffa16f89c27",
+      "matches": [
+        {
+          "file_offset": "0x00153373",
+          "virtual_address": "0x0819b373"
+        }
+      ],
+      "source": "ChangeGatewayScreenInterface::Create 0x0808cfc0"
     }
   },
   "price": {
