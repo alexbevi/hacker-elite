@@ -35,6 +35,9 @@ include(cmake/Lua.cmake)
 include(cmake/MikMod.cmake)
 include(cmake/SoftFloat.cmake)
 include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+endif()
 
 add_library(hacker-elite-frontend STATIC src/app/gateway_catalogue_page.cpp src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/software_market_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
@@ -790,7 +793,6 @@ if(APPLE)
 endif()
 
 if(BUILD_TESTING)
-    find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
     add_test(NAME audio-preferences-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_preferences.py"
         "$<TARGET_FILE:audio-preferences-contract>" "$<TARGET_FILE:hacker-elite-preferences-probe>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(audio-preferences-contract PROPERTIES TIMEOUT 210

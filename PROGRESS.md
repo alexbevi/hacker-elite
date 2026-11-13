@@ -15232,3 +15232,35 @@ unchanged. The Docker API initially reports a missing daemon socket. Starting
 the installed Docker Desktop restores API access; the existing owned
 he-m14b2-comparison container is restarted for the next Linux checks. No current
 Linux build/runtime result is claimed by this font-preparation checkpoint.
+
+### L4b2a: clean CMake test launchers, 2026-11-13
+
+Complete locally for interpreter discovery/registration. No runtime, content or
+save contract change. The current Linux/GCC full build succeeds from the archived
+04b189f source and eleven verified cached dependency archives. All 1,175 archived
+source file bytes match the initial container checkout. This is local x86_64
+Ubuntu 24.04.5/GCC 12.4, CMake 3.28.4 and Ninja 1.13.2, not hosted CI.
+
+A fresh configuration registered early Python-driven tests before finding
+Python3. Their generated command began with an empty executable. Move required
+Python 3.10+ interpreter discovery immediately after include(CTest), guarded by
+BUILD_TESTING, before any test registrations. Later registrations reuse it.
+The supported interpreter/toolchain versions and production build are unchanged.
+
+- Clearing `*Python3*` cache entries and configuring Linux again passes. CTest JSON
+  lists 177 executable launchers with existing files; all 153 Python drivers use
+  the discovered /opt/he-tools/bin/python3.12. No empty launcher remains.
+- Existing bank-loan-interest-contract and gateway-catalogue-contract now invoke
+  their Python drivers and pass, in 14.16 s and 8.24 s respectively. macOS Dev
+  reconfiguration also passes with Python 3.15.0. No dummy regression test is added.
+- The initial full Linux suite is intentionally interrupted after empty-command
+  failures and stale fixture failures appear. It is not a completed suite result;
+  install is not run. The stopped run's remaining owned test process is cleaned
+  up. A focused mission-board run additionally exposes an obsolete body-8 writer
+  assertion. Access-code legacy records and the mission/address-book fixtures
+  also need current deadline/ID-cursor preparation. Those separate test-fixture
+  changes remain pending and are excluded from this build commit.
+
+Staged-diff and whitespace review pass. Next: verify/commit those fixture repairs,
+then run the complete current Linux suite/install and M14b5 journey. L4/M14 and
+T13c/T5b remain open; the original source checkout is unchanged.
