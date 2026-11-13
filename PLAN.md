@@ -97,7 +97,8 @@ T13b verifies custom mission rewards through the unchanged views and save/restar
 T13c1 now compares closed/open Software at the CPU lesson and audits the remaining
 gates. T13c stays open. L3a recovers recurring loan interest and L3b1 supplies the
 selected candidate rule. L3b2 now persists its deadline and prepares missing new/
-legacy schedules through Lua without inspection writes. Shared-world publication is next.
+legacy schedules through Lua without inspection writes. L3b3a supplies canonical
+computer-name data independently of translated labels. Shared-world publication is next.
 Native startup offer generation remains separate,
 and the full tutorial/migration acceptance gates stay open.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
@@ -164,7 +165,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L3b | Implement only that rule's required game dispatch, validated operations and persisted scheduling/provider state. Define schemas, compatibility and error/publication behavior. Required provider state must survive restore rather than be discarded or kept in Lua locals. |
 | L3b1, complete locally | Selected bank.loan-interest prepares charges, owned notice recipes and the successor through bank-loan-interest-v1. Reuses selected bank.loan-terms and extended arithmetic. Default/native thresholds, custom cap/rates, localization and rejection/lifetime checks pass under base 0.122.0/runtime v121. No live dispatch. |
 | L3b2, complete locally | Body 9 requires a nonzero uint32 pending deadline; bodies 1..8 retain unknown on inspection. Host-free selected initialize(now) seeds only missing new/legacy state, at the first native monthly 24th at or after now by default, without retroactive charges. Known/overdue/custom deadlines persist. Round-trip, malformed current state, boundary/range, custom/failure and read-only opening checks pass under base 0.123.0/runtime v122. |
-| L3b3, next | Join the shared world candidate after people/mail, preserving strict admission and at most two scheduler passes. Atomically publish loan, inbox and deadline through existing C++ preflight; check stale/error/cancellation rollback before enabling live charges. |
+| L3b3a, complete locally | Host-free selected computer_name(key) returns validated raw names independently of catalog labels. session-initialize-v5 adds the fifth export under base 0.124.0/runtime v123; v4 retires. The existing message_sender ownership boundary remains unchanged. Default/custom, localization, capacity, authority, error/budget/cancellation checks cover the query; no live interest dispatch. |
+| L3b3b, next | Join the shared world candidate after people/mail, preserving strict admission and at most two scheduler passes. Atomically publish loan, inbox and deadline through existing C++ preflight; check stale/error/cancellation rollback before enabling live charges. |
 | L3c | Prove default native behavior and a distinct custom Lua replacement through the same API. Compare uninterrupted and save/restart runs across multiple due boundaries; state/RNG/order agree, effects occur once and the existing C++ UI displays the changed consequences without modification. Check missing/incompatible state, errors and catalog-only changes. |
 | L4 | Re-audit remaining Lua/hosts/identity, examples and string ownership; re-run affected contracts and installed default/custom/localization/platform acceptance on the corrected revision. Retire migration documents only after these and the existing gates pass. |
 

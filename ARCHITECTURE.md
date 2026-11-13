@@ -172,6 +172,16 @@ The [sender contract](docs/CONTENT_PACKS.md#raw-sender-facts) and
 record the default/custom and restore checks. Fifteen providers and body 7 remain;
 admission, bounce publication and actual Send are still T10b4c.
 
+L3b3a extends the same selected data provider with host-free computer_name under
+session-initialize-v5, base 0.124.0/runtime v123. queryComputerName accepts only an
+initializer-owned static name reference, authorizes its catalog key, and queries
+the selected provider with that key. Raw names are independent of display labels;
+C++ validates the native 63-byte name capacity, UTF-8 and NUL exclusion. Empty
+means unknown. No message is manufactured to reuse the narrower message_sender
+API. The default knows the bank and Internal Services names. No saved schema or
+provider is added. [The contract](docs/CONTENT_PACKS.md#canonical-computer-names)
+records the failure/selection boundary; interest publication remains L3b3b.
+
 T10b4c1 adds GameSession::prepareMailSend/commitMailSend around the existing
 selected world.mail route/bounce API. A candidate owns its draft, captured
 claims/Data and resulting world. Known recipients queue; player delivery and

@@ -50,7 +50,7 @@ def pack(root, source=None, custom_values=False):
         ]
     }
     manifest["requires"] += [
-        "session-initialize-v4",
+        "session-initialize-v5",
         "gateway-locations-v1",
         "session-start-date-v1",
     ]
@@ -105,6 +105,9 @@ def pack(root, source=None, custom_values=False):
     }
     manifest["behaviors"]["initialize"]["exports"]["message_sender"] = {
         "function": "message_sender", "arguments": ["integer", "string", "string"], "result": "string"
+    }
+    manifest["behaviors"]["initialize"]["exports"]["computer_name"] = {
+        "function": "computer_name", "arguments": ["string"], "result": "string"
     }
     manifest["replacements"] = {
         "org.hackerelite.base:session.initialize": "initialize",
@@ -438,10 +441,10 @@ class SessionCreation(unittest.TestCase):
                 checkpoint(self.profiles, [BASE, custom])
                 self.invoke(packs=[BASE, custom], error=error)
         (custom / "scripts/flow.lua").write_text(source)
-        manifest["requires"].remove("session-initialize-v4")
+        manifest["requires"].remove("session-initialize-v5")
         write_json(custom / "manifest.json", manifest)
         checkpoint(self.profiles, [BASE, custom])
-        self.invoke(packs=[BASE, custom], error="requires session-initialize-v4")
+        self.invoke(packs=[BASE, custom], error="requires session-initialize-v5")
 
     def test_automatic_seed_is_a_complete_candidate(self):
         state = self.invoke(seed="auto")
@@ -464,7 +467,7 @@ class SessionCreation(unittest.TestCase):
                 )
                 self.assertEqual(rejected.returncode, 1)
                 self.assertIn("incompatible public contract", rejected.stderr)
-        manifest["requires"].remove("session-initialize-v4")
+        manifest["requires"].remove("session-initialize-v5")
         manifest["requires"].append("session-initialize-v3")
         write_json(custom / "manifest.json", manifest)
         rejected = subprocess.run(
@@ -487,7 +490,7 @@ if __name__ == "__main__":
             pack(custom, custom_values=True)
             pack(
                 failing,
-                source='return {initialize=function() host.random(0,59);error("after draw") end,deliver=function()end,initialize_files=function()end,message_sender=function()return "" end}',
+                source='return {initialize=function() host.random(0,59);error("after draw") end,deliver=function()end,initialize_files=function()end,message_sender=function()return "" end,computer_name=function()return "" end}',
             )
             subprocess.run(
                 [str(binary), str(DATA), str(BASE), str(custom), str(failing)],

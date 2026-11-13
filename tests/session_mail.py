@@ -26,7 +26,7 @@ def sender_fixtures(root, base):
         messages=entries,
         replaces=list(entries),
     )
-    pack["dependencies"]["org.hackerelite.base"] = "0.123.0"
+    pack["dependencies"]["org.hackerelite.base"] = "0.124.0"
     write_json(root / "document-translation/manifest.json", pack)
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
         "session.initialize"
@@ -44,8 +44,8 @@ def sender_fixtures(root, base):
         directory = root / ("sender-" + name)
         pack = gameplay_pack(directory)
         pack["id"] = "org.example.sender"
-        pack["requires"].append("session-initialize-v4")
-        pack["dependencies"] = {"org.hackerelite.base": "0.123.0"}
+        pack["requires"].append("session-initialize-v5")
+        pack["dependencies"] = {"org.hackerelite.base": "0.124.0"}
         pack["behaviors"] = {"initialize": copy.deepcopy(declaration)}
         pack["behaviors"]["initialize"]["script"] = "scripts/sender.lua"
         pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}
@@ -53,6 +53,7 @@ def sender_fixtures(root, base):
         (directory / "scripts/sender.lua").write_text(
             'local function forbidden() error("must not regenerate world or files") end\n'
             "return {initialize=forbidden, deliver=forbidden, initialize_files=forbidden,\n"
+            'computer_name=function()return "" end,\n'
             "message_sender=function(id, from, subject) " + body + " end}\n"
         )
     directory = root / "document-route"

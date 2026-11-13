@@ -4,6 +4,10 @@ local internic = "458.615.48.651"
 local internal = "128.185.0.8"
 local test = "128.185.0.4"
 local bank
+local computerNames = {
+  [prefix .. "host.bank"] = "Uplink International Bank",
+  [prefix .. "host.internal"] = "Uplink Internal Services System"
+}
 return {
   initialize = function()
     host.stats(21, 1, 5, 10, 1)
@@ -53,12 +57,15 @@ return {
   end,
   message_sender = function(id, from, subject)
     if from == prefix .. "host.internal" then
-      return "Uplink Internal Services System"
+      return computerNames[from]
     end
     if from == prefix .. "mail.welcome.from" and subject == prefix .. "mail.welcome.subject" then
       return "Uplink public access system"
     end
     return ""
+  end,
+  computer_name = function(name)
+    return computerNames[name] or ""
   end,
   deliver = function()
     host.message(1, "PLAYER", prefix .. "mail.welcome.from", prefix .. "mail.welcome.subject", prefix .. "mail.welcome.body")

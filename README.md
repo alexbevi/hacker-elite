@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.123.0/v122 runtime runs login help, navigation, profile UI,
+The current base 0.124.0/v123 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -17,7 +17,8 @@ in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
 A selected loan-interest rule now prepares native-backed charges and localizable
 notices. The pending deadline now survives saves; live dispatch awaits atomic
-world publication.
+world publication. Canonical computer names now come from a host-free selected
+Lua data query, independently of localized labels.
 Links is C++, with selected Lua removal permission owned by the session. All eighteen
 providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules, remote authentication/permissions and the software

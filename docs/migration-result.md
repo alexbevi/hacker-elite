@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v122 runtime declares eighteen game rules/data providers and no mixed/UI providers.
+v123 runtime declares eighteen game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.123.0, runtime contract org.hackerelite.lua-5.5.1.v122.
+The current base is 0.124.0, runtime contract org.hackerelite.lua-5.5.1.v123.
 Its resolved gameplay SHA-256 is
-`b650fa47246a0ea1b6721fcef8b89fc0a1660de9af6c25201a194e5a9f8122fd`.
+`0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a

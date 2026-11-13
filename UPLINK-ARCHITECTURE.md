@@ -8433,3 +8433,19 @@ The test preserves the open menu from chapter one, checks its unavailable
 Crackers category, then closes/reopens it through the toolbar before launch.
 This preserves the existing C++ mechanism and native lesson predicate.
 No game rule, Lua host, catalog, runtime or save contract changes.
+
+## Standalone canonical computer names
+
+L3b3a maps the bank generator, Computer::SetName and interest notice sender to
+host-free selected computer_name data, independent of translated labels.
+GenerateCompanyUplink passes Uplink into GeneratePublicBankServer, which uses
+NameGenerator::GenerateInternationalBankName before storing the result.
+Computer names have a 64-byte native buffer; the supported maximum is 63 bytes.
+AddInterestOnLoans uses that stored name for BANK and Message::SetFrom.
+[The evidence](docs/evidence/loan-interest.md#l3b3a-canonical-computer-data)
+records qualified functions/addresses and ELF bytes. The same selected initializer
+owns both raw-name data and name catalog references; C++ authorizes static
+references and validates returned UTF-8. The message_sender query retains its
+existing producer boundary. session-initialize-v5/base 0.124.0/runtime v123 add
+the fifth export without a new provider or saved field. Live interest publication
+and recurring save/restart/UI acceptance remain separate.

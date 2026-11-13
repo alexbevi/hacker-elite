@@ -29,6 +29,7 @@
 #include "game/session_start_date.h"
 #include "resources/resources.h"
 #include "game/bank_loan_interest.h"
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -66,10 +67,10 @@ template<class T> T &byId(std::vector<T> &values, std::int64_t id) {
 
 void validateSessionInitializer(const ContentSet &content) {
     const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("session-initialize-v4") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 4)
-        throw std::runtime_error("Session initialization provider requires session-initialize-v4 and "
-                                 "initialize/deliver/initialize_files/message_sender exports");
+    if (!selected.requirements.contains("session-initialize-v5") || selected.declaration.stateSchema ||
+        selected.declaration.exports.size() != 5)
+        throw std::runtime_error("Session initialization provider requires session-initialize-v5 and "
+                                 "initialize/deliver/initialize_files/message_sender/computer_name exports");
     for (const auto name : {"initialize", "deliver", "initialize_files"}) {
         const auto found = selected.declaration.exports.find(name);
         if (found == selected.declaration.exports.end() || !found->second.arguments.empty() ||
@@ -81,6 +82,25 @@ void validateSessionInitializer(const ContentSet &content) {
     if (sender == selected.declaration.exports.end() || sender->second.result != ScriptKind::String ||
         sender->second.arguments != std::vector{ScriptKind::Integer, ScriptKind::String, ScriptKind::String})
         throw std::runtime_error("Message sender query must be message_sender(integer,string,string) -> string");
+    const auto computer = selected.declaration.exports.find("computer_name");
+    if (computer == selected.declaration.exports.end() || computer->second.result != ScriptKind::String ||
+        computer->second.arguments != std::vector{ScriptKind::String})
+        throw std::runtime_error("Computer name query must be computer_name(string) -> string");
+}
+std::string queryComputerName(const ContentSet &content, const SessionText &name, ScriptCancellation cancellation) {
+    if (cancellation && cancellation->load()) throw std::runtime_error("Computer name query cancelled");
+    if (name.behavior != behavior || !name.arguments.empty() || !name.references.empty())
+        throw std::runtime_error("Computer name query requires an initializer-owned static reference");
+    // Authorize the key without using a translated caption as computer data.
+    (void)content.lookup(behavior, "en", name.key);
+    validateSessionInitializer(content);
+    auto instance = content.activate(behavior, {}, cancellation);
+    const std::array<ScriptValue, 1> arguments{name.key};
+    auto result = std::get<std::string>(instance->invoke("computer_name", arguments, cancellation));
+    if (result.size() > 63 || result.find('\0') != result.npos)
+        throw std::runtime_error("Computer name must contain at most 63 UTF-8 bytes without NUL");
+    (void)nlohmann::json(result).dump();
+    return result;
 }
 std::string queryMessageSender(const ContentSet &content, const SessionMessage &message,
                                ScriptCancellation cancellation) {

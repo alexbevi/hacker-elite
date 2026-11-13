@@ -7,6 +7,10 @@
 namespace HackerElite {
 class Resources;
 void validateSessionInitializer(const ContentSet &content);
+// Query raw computer data by its initializer-owned, static name reference.
+// Empty means unknown. Catalog text never supplies the returned identity.
+std::string queryComputerName(const ContentSet &content, const SessionText &name,
+                              ScriptCancellation cancellation = {});
 // Read canonical sender data for an initializer-owned message without hosts.
 // Empty means unknown; callers validate the returned fact before publication.
 std::string queryMessageSender(const ContentSet &content, const SessionMessage &message,

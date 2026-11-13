@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.123.0/runtime v122 declares eighteen game rules/data providers. All mixed/UI
+Base 0.124.0/runtime v123 declares eighteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -388,6 +388,47 @@ this same export and use the v4 feature plus an exact base dependency. No new ho
 behavior/provider, schema or body version is introduced; fifteen providers remain.
 Saved gameplay fingerprints remain diagnostic, so supported older worlds reopen
 under the current selection. Admission and actual Send remain T10b4c.
+
+### Canonical computer names
+
+L3b3a adds session-initialize-v5 under base 0.124.0/runtime v123 and retires v4.
+The same selected org.hackerelite.base:session.initialize provider now declares
+five exports with null state_schema. Alongside initialize/deliver/initialize_files
+and message_sender, it supplies:
+
+```text
+computer_name(name_key: string) -> string
+```
+
+C++ queryComputerName accepts an initializer-owned SessionText with no arguments
+or nested references. Its qualified key must be an authorized plain catalog entry.
+C++ checks that reference through ContentSet::lookup, then passes only the key to
+a fresh host-free selected context. The catalog's value never supplies the raw
+identity. Other producer targets, missing/unauthorized keys and dynamic recipes
+reject. This explicit data API is a standalone decision, not a native Lua API.
+
+The result is a canonical computer name, at most 63 UTF-8 bytes without NUL,
+matching native Computer's supported name capacity. Empty means explicitly
+unknown; consumers decide whether the operation can proceed. The default knows
+session.host.bank and session.host.internal, returning Uplink International Bank
+and Uplink Internal Services System. Other authorized keys return empty. Custom
+initializers supply their own names through this same export. UI captions remain
+catalog-driven and may differ from these raw facts.
+
+No clock, RNG, world-generation, mail or UI host is available. Activation/query
+errors, wrong result types, invalid UTF-8, overlong/NUL results, budget exhaustion
+and cancellation reject without fallback. VM locals are not persistent state.
+The query does not mutate its input, change saved state or write files. No new
+behavior/provider, catalog ID, state schema or body version is added: eighteen
+providers and body 9 remain. Current replacements need all five exports and an
+exact base dependency; no v4 compatibility path is retained.
+
+The existing message_sender boundary stays limited to initializer-owned messages.
+It is not used with a fabricated message to look up a bank name. L3b3b will query
+computer_name while preparing interest notices and capture the accepted raw
+sender in the existing saved message field. Live interest dispatch is still
+pending. [Native evidence](evidence/loan-interest.md#l3b3a-canonical-computer-data)
+records the generator, name capacity and notice use sites.
 
 ### Send admission
 
@@ -1375,7 +1416,7 @@ maps these limits and the C++/Lua owners.
 
 T7a2 implements the gateway portion of the [native bank contract](evidence/file-banks.md).
 T7a3 introduced **session-initialize-v3** under base 0.103.0/runtime v103;
-[the current v4 contract](#raw-sender-facts) also requires message_sender.
+[the current v5 contract](#canonical-computer-names) also requires message_sender and computer_name.
 The old software host and v1/v2 feature declarations are rejected. There is one
 mutable inventory per bank. The existing initializer owns initialize, deliver and
 initialize_files() -> nil; the [file phase](#remote-banks-and-one-time-file-initialization)
@@ -1451,9 +1492,9 @@ later tutorial slices.
 ## Remote banks and one-time file initialization
 
 T7a3 extends the existing selected session.initialize provider, rather than
-introducing a second starting-content rule. The current session-initialize-v4
+introducing a second starting-content rule. The current session-initialize-v5
 requires null state_schema, initialize/deliver/initialize_files() -> nil and the
-[host-free message_sender query](#raw-sender-facts). Update earlier replacement
+host-free [message_sender](#raw-sender-facts) and [computer_name](#canonical-computer-names) queries. Update earlier replacement
 manifests and implement initialize_files when moving from v2. No compatibility host or default
 fallback is provided for failed custom content.
 
@@ -2076,7 +2117,7 @@ requires positive finite versions up to 1000. T11b does not broaden that format
 or claim negative-version file support. Existing valid metadata is transported
 without rounding or filtering beyond the owning model's validation.
 
-Current replacements require v6 and the exact base 0.123.0 dependency.
+Current replacements require v6 and the exact base 0.124.0 dependency.
 T11b added no chapter-two event/hint/catalog or persisted field. Fifteen
 providers and body 7 remain. Saved gameplay fingerprints stay diagnostic; restore
 binds fresh current providers and drops transient tasks as before.

@@ -33,7 +33,7 @@ def fixtures(root, base):
             body = body.removesuffix("end,\n") + "return nil end,\n"
         directory = root / name
         pack = gameplay_pack(directory)
-        pack["requires"].append("session-initialize-v4")
+        pack["requires"].append("session-initialize-v5")
         pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         pack["behaviors"] = {"initialize": copy.deepcopy(manifest["behaviors"]["session.initialize"])}
         pack["behaviors"]["initialize"]["script"] = "scripts/flow.lua"

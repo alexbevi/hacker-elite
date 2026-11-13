@@ -6,7 +6,7 @@
     "behaviors-v1",
     "session-start-date-v1",
     "gateway-locations-v1",
-    "session-initialize-v4",
+    "session-initialize-v5",
     "session-clock-v1",
     "bank-loan-terms-v1",
     "world-link-policy-v1",
@@ -24,7 +24,7 @@
     "bank-loan-interest-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.123.0",
+  "version": "0.124.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -90,6 +90,13 @@
           "arguments": [
             "integer",
             "string",
+            "string"
+          ],
+          "result": "string"
+        },
+        "computer_name": {
+          "function": "computer_name",
+          "arguments": [
             "string"
           ],
           "result": "string"

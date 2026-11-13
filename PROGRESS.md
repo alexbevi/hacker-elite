@@ -14932,3 +14932,61 @@ the selected live rule, strict due/two-pass order, canonical sender/inbox facts
 and atomic loan/notice/deadline publication through C++ preflight. Charges remain
 disabled. Multiple-boundary default/custom save/restart/UI acceptance remains
 L3c. L4/M14, T13c/T5b's missing-row/physical/audio report and both full plans stay open.
+
+## L3b3a canonical computer data, 2026-11-12
+
+The selected initializer now supplies host-free computer_name(name_key). C++
+queryComputerName authorizes an initializer-owned static catalog reference, passes
+only its qualified key to a fresh selected context, and validates at most 63
+UTF-8 bytes without NUL. Catalog labels never supply the raw identity. Empty
+means unknown. Other producers, dynamic recipes, unauthorized/missing keys,
+invalid results, module/query errors, host access, budget exhaustion and
+cancellation reject without fallback. No world/date/RNG/storage operation is
+available, and the existing message_sender ownership boundary remains intact.
+
+Fresh read-only Ghidra generation/name/interest reads prove the default bank name
+and native Computer capacity. The bank and Internal Services names live in Lua
+data. [The evidence](docs/evidence/loan-interest.md#l3b3a-canonical-computer-data)
+records exact identity/functions and matched ELF bytes;
+[the pack contract](docs/CONTENT_PACKS.md#canonical-computer-names) defines the
+standalone API. No ScummVM implementation or retail asset is imported.
+
+Base 0.124.0/runtime v123 require session-initialize-v5 with five exports and
+retire v4. Eighteen game providers, body 9 and numeric patches remain. Current
+examples/fixtures advance exact pins; historical provenance is retained. Installed
+gameplay SHA-256 is
+0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 full Dev build and final incremental build pass. The new
+  computer-name-contract passes in 6.30 s, covering default/custom data, selected
+  provider-owned keys, translated/pseudo labels, empty/63-byte results, UTF-8
+  byte limits, authority/signature/retired-feature rejection, errors, prohibited
+  hosts, instruction budget and cancellation. Fresh query VMs cannot retain
+  local counter state; unrelated initialization/delivery exports are not called.
+- `ctest --test-dir build/dev --parallel 2 --output-on-failure -R '^(session-(creation|opening|record)-(contract|probe)|session-(files|mail)-contract|bank-loan-interest-contract|behavior-selection|base-catalog-contract|tutorial-replay-contract|help-page-contract)$'`
+  passes 13/13 in 185.77 s. This checks world creation, file initialization,
+  sender preparation/Help receipts, selected restore, wire formats, existing
+  interest candidates and tutorial replay after the initializer/API change.
+  This is a focused batch, not the full CTest suite.
+- Targeted ASAN/UBSAN build and computer-name-contract pass, 1/1 in 17.97 s,
+  with ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. Leak detection is excluded.
+- `cmake --install build/dev` refreshes out/dev. From /tmp, the new driver passes
+  against installed base/ICU, and installed --smoke-test exits zero with dummy
+  video/software renderer/audio. All 155 installed base/example files match
+  source. Installed pack-probe confirms v123, eighteen providers and the digest
+  above. No personal profile is opened.
+- New C++/Python formatting, changed Python/JSON parsing, CI YAML/embedded Python,
+  new document targets and complete diff/whitespace checks pass. The other 87
+  example/fixture diffs are exact dependency/feature pin substitutions. Source
+  HEAD/status and 153 guarded files plus sixteen retail archives stay unchanged.
+  Three-platform CI is configured to run the new installed-content contract;
+  remote jobs and other-platform builds were not run.
+
+L3b3a is complete locally. Next: **L3b3b shared-world charge publication**, using
+this raw-name query when preparing the notice and publishing loan/inbox/deadline
+only after C++ preflight. Live charges remain disabled. L3c recurring default/
+custom save/restart/UI acceptance, L4/M14, T13c/T5b's missing-row/physical/listening
+report and both full plans remain open.

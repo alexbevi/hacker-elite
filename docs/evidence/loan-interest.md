@@ -224,3 +224,43 @@ preserve overdue/max/custom values. Selected/error/host/budget/cancellation and
 read-only older-opening checks distinguish initialization from inspection.
 See [progress](../../PROGRESS.md) for exact build/install results. Live charging
 and multiple-boundary default/custom restart/UI acceptance remain L3b3/L3c.
+
+## L3b3a canonical computer data
+
+Fresh exact-program reads at the reference identity/revision above confirm the
+bank notice's raw sender comes from Computer+0x14. AddInterestOnLoans resolves the
+account bank through World::GetVLocation/VLocation::GetComputer, inserts that name
+into the body and passes it directly to Message::SetFrom. It does not derive the
+sender from a localized UI label.
+
+| Native owner | Address | Contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateCompanyUplink | 0x081622c0 | GeneratePublicBankServer receives Uplink. |
+| WorldGenerator::GeneratePublicBankServer | 0x08157500 | GenerateInternationalBankName(company), then Computer::SetName. |
+| NameGenerator::GenerateInternationalBankName | 0x0813f7e0 | snprintf of %s International Bank into 128 bytes, with failure on overflow. |
+| Computer::SetName | 0x0810b400 | Assert input length below 64, copy into Computer+0x14 and terminate at +0x53. |
+| WorldGenerator::GenerateUplinkInternalServicesSystem | 0x0815f5e0 | Create the fixed-address computer with name Uplink Internal Services System. |
+| NotificationEvent::AddInterestOnLoans | 0x0816c590 | Read the resolved computer's name for BANK and raw From. |
+
+The format at 0x081b89f4 matches 21 original ELF bytes excluding its terminator;
+the text SHA-256 excluding NUL is
+1435fa82edb02a66505e6d21efb76bd2e416f3dcaa6a1228fd8d65c2b88882d9.
+The complete executable hash matches Program Information. Manager reports the
+same ready PID and known doctor basename mismatch; exact-path metadata/functions
+succeed. No project mutation or native execution occurs.
+
+The standalone initializer now exposes computer_name(key), with explicit Lua data
+for the bank and Internal Services. This is a new host-free data contract based
+on those recovered uses, not an assertion that the native game has a scripting
+extension. Its qualified static-name selector belongs to session.initialize;
+ContentSet authorizes the catalog reference without using its displayed value.
+C++ queryComputerName validates at most 63 UTF-8 bytes without NUL. Empty is
+unknown; other producers/dynamic recipes reject. This query adds no world, RNG,
+clock, mail or storage operation and does not widen message_sender ownership.
+
+Base 0.124.0/runtime v123 version session-initialize-v5 with five exports and
+retire v4. Eighteen providers, body 9 and numeric patches remain. Tests separate
+default native data from custom names, translated/pseudo labels, byte boundaries,
+reference authority, module/query failures, host access, budgets and cancellation.
+The existing raw message sender field will capture the fact when L3b3b implements
+atomic interest publication. No live charge or recurring acceptance is claimed.

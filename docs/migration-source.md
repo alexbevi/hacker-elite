@@ -1517,3 +1517,17 @@ startup timing. Original record bytes now bind stale restored publication, with
 no codec-side Lua execution. Base 0.123.0/runtime v122 version v2 and retire v1;
 eighteen providers and numeric patches remain. Examples/fixtures advance exact
 pins. Original source, retail inputs and personal saves remain read-only.
+
+### L3b3a canonical computer data, 2026-11-12
+
+The host-free computer_name query, Lua data and synthetic checks are authored
+against the existing standalone selection/initializer owners. Fresh read-only
+bank generation, Computer::SetName and interest notice reads establish the raw
+name independently of catalogs, including the native 63-byte supported capacity.
+[Name provenance](../packs/org.hackerelite.base/provenance/computer-names.json)
+records binary identity, qualified mappings and the matched ELF format bytes.
+No ScummVM code, retail assets or personal saves are imported. Base 0.124.0/runtime
+v123 version session-initialize-v5 and retire v4; eighteen providers, body 9 and
+numeric patches remain. Current examples/fixtures advance exact pins. Shared-world
+charge publication remains separate. Original source and retail inputs stay
+read-only.
