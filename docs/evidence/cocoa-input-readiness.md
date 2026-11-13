@@ -36,7 +36,15 @@ SDL logs the following client-coordinate pairs for New User input:
 | 0-ms click | 975,448 | 277.570,31.8253 |
 | Two-pixel drag | 975,448 | 388.288,312.773 |
 
-These mismatches already exist in the queued SDL events. The
+A fresh L4b5a2 run first sends Escape to activate the window. SDL logs focus
+gained and the key before the click, with no intervening focus loss; the titlebar
+is active in the observed frame. The same requested screenshot point intends
+client 975,448, but both queued pointer events instead report 640.8,154.091.
+Onboarding still does not advance. Initial window inactivity alone therefore
+does not explain the failed input. F12 exits zero, with empty active/retired
+directories. The private event-log hash and observations are in the metadata.
+
+These coordinate mismatches already exist in the queued SDL events. The
 [recovered pointer contract](login-pointer.md) and
 [ButtonManager](../../src/ui/button_manager.cpp) dispatch by release position,
 independently of the preceding press. A New User press therefore does not prove

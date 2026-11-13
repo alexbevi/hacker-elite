@@ -33,7 +33,8 @@ linked evidence; do not treat their old next-work statements as the current queu
    and input for the exact installed app, then check default/custom views, focus,
    daemon movement, cleanup and restoration with disposable profiles/preferences.
    [L4b5a1](evidence/cocoa-input-readiness.md) now attaches and observes the exact
-   bundle, but SDL press/release coordinates differ during generated clicks.
+   bundle, but generated clicks reach unexpected SDL positions. L4b5a2's verified
+   focus-before-click check also misses the intended control.
    F12 shutdown works; the walkthrough is incomplete. Resolve input delivery or
    use physical input without changing native release-position dispatch.
    Record generated versus physical input separately. A screenshot alone is

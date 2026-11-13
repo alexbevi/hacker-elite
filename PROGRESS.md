@@ -15731,3 +15731,32 @@ retains NOTICE's publication boundary; no build is published or release package
 certified. Both plans and the execution goal remain active. Continue the remaining
 acceptance when usable input/platform evidence is available; do not retire the
 plans from this audit.
+
+### L4b5a2: focused Cocoa recheck and remaining-gate audit, 2026-11-13
+
+The bounded recheck is complete; the Cocoa walkthrough remains incomplete.
+[Updated evidence](docs/evidence/cocoa-input-readiness.md) records a fresh
+disposable installed run with the same binary/content and dummy audio. Escape
+first activates the window. SDL logs focus/key before the click without an
+intervening focus loss, and the observed titlebar is active. Both pointer events
+then report 640.8,154.091 instead of intended client 975,448. Onboarding does not
+advance; F12 exits zero and active/retired directories stay empty. Initial
+inactivity alone does not explain the automation failure. No production change
+or physical mouse/IME diagnosis follows from it.
+
+The completion audit rechecks PLAN.md's migration requirements and the tutorial
+verification list against the current ledger. Local implementation, selected
+default/custom gameplay, recurring restart/UI proof, localized Linux journeys
+and current install/notices have recorded evidence. Required usable Cocoa
+interaction, physical/IME/listening, the original missing-row report and actual
+Windows/MSVC/hosted execution still lack acceptance. The local host is Intel
+macOS with Linux Docker. Both VM managers list only legacy XP guests; saved
+remote Windows connection candidates exist, but the intended project host is
+not identified. No guest is started and no remote connection is opened. Host
+selection and physical/audio questions are pending with the user.
+
+JSON, focused event order/coordinates/log hash, changed links, original source/
+retail guards and staged diff/whitespace checks pass. Source, retail inputs,
+out/dev and runtime contracts remain unchanged. Neither plan can be retired.
+The remaining work needs the designated Windows environment and usable input/
+listening evidence; repeating completed Linux or install checks cannot supply it.

@@ -81,7 +81,41 @@
     "active_and_retired_empty": true,
     "event_log_sha256": "71d2f4275b42eed2ce40f169a1846edb65b028a24d584c0889438a75a67e4cc7"
   },
-  "interpretation": "SDL receives the press and release at different client positions before ButtonManager dispatch; exact automation, AppKit or SDL cause remains unproven.",
+  "interpretation": "Generated pointer coordinates differ from the requested target before ButtonManager dispatch. Inactive clicks have mismatched press/release positions; after verified focus both positions miss the requested control. Exact automation, AppKit or SDL cause remains unproven.",
   "walkthrough_complete": false,
-  "production_changes": false
+  "production_changes": false,
+  "focused_check": {
+    "date": "2026-11-13",
+    "focus_gained_before_click": true,
+    "key": "Escape",
+    "requested_screenshot_point": [
+      1950,
+      960
+    ],
+    "intended_client_point": [
+      975,
+      448
+    ],
+    "received_event_pairs": [
+      [
+        "DOWN",
+        [
+          640.8,
+          154.091
+        ]
+      ],
+      [
+        "UP",
+        [
+          640.8,
+          154.091
+        ]
+      ]
+    ],
+    "new_user_transition_observed": false,
+    "exit": 0,
+    "active_and_retired_empty": true,
+    "event_log_sha256": "f3860ed023dcea57f6ab16e963c1c29e1e75b540b65019ed6cdb933d92c8aed8",
+    "focus_retained_through_press": true
+  }
 }
