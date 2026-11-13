@@ -67,3 +67,26 @@ Continue with a usable input path or physical input before claiming the Cocoa
 default/custom walkthrough, movement, cleanup or restoration. Listening/intro,
 IME, the original Tutorial-row report and Windows/MSVC/hosted results remain
 separate work. A successful screenshot and keyboard shutdown do not close them.
+
+## Local keyboard entry, 2026-11-13
+
+A fresh installed-app run uses the same executable hash, assets, en-xa locale,
+fallback fonts and Cocoa/Metal/dummy-audio setup above. Raw SDL event logging is
+disabled. The standard computer-use API attaches by exact bundle path and sends
+keyboard input without pointer actions or the separately prepared CGEvent helper.
+
+Tab focuses Name. Entering Caf and pressing Option+E shows an underlined acute
+preedit beside the entered text. The first Escape attempt does not establish
+clean cancellation: the following sequence leaves an extra accent visible.
+After Tab cycles back to Name and Escape clears the field, a fresh Caf,
+Option+E, E sequence visibly produces Café. Tab moves focus to Code and retains
+Café in Name. No account is submitted or created. This checks generated native
+keyboard entry, dead-key commit and field retention; it does not prove physical
+input, cancellation, CJK candidate selection or general IME support.
+
+F12 shuts down the app with exit code zero. The application log is empty and
+both disposable profile directories remain empty. Launch/exit records are in
+/tmp/he-local-tutorial-ntco_d0y outside Git. The source checkout is still clean.
+No product code, dependency, pack, catalog or persisted contract changes. The
+[local-only policy](../../ARCHITECTURE.md#development-verification) applies;
+other-platform execution is deferred and does not block plan retirement.

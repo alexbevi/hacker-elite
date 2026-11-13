@@ -15783,3 +15783,22 @@ No engine, content, build configuration or runtime contract changes. This slice
 uses documentation link/anchor, source-state and complete staged-diff/whitespace
 checks only; no Windows/Linux or gameplay tests are run. Continue remaining
 development work with relevant native macOS checks.
+
+### Local Cocoa keyboard entry, 2026-11-13
+
+Complete for a bounded generated-keyboard check of the installed application.
+[Evidence](docs/evidence/cocoa-input-readiness.md#local-keyboard-entry-2026-11-13)
+records Tab focus, visible dead-key preedit, a fresh Option+E/E commit producing
+Café and text retention after moving to Code. F12 exits zero; the application
+log and disposable active/retired profile directories remain empty. The first
+Escape attempt does not establish clean composition cancellation. No physical
+input, general IME or complete Cocoa tutorial result is claimed.
+
+Only Intel macOS/Cocoa/Metal is exercised, with dummy audio and the existing
+installed executable at ccefa4f867745edbda7cb03be9a1ecb196dab7c7f2761c8826e6eab7e710edac.
+No rebuild or repeated automated suite is needed for this evidence-only slice.
+Documentation links, the complete staged diff and whitespace are checked. The
+original source checkout remains clean. No engine/content/runtime/save changes.
+Next: usable local pointer input for the installed default/custom walkthrough;
+composition cancellation, listening and the reported missing CPU row remain
+separate local checks. Windows/Linux and hosted execution stay deferred.

@@ -61,6 +61,12 @@ L4b5a2 additionally verifies focus before clicking; both SDL coordinates still
 miss the intended control. Initial inactivity alone does not explain the input
 failure. No native mouse or IME defect is inferred from these generated events.
 
+The [local keyboard check](evidence/cocoa-input-readiness.md#local-keyboard-entry-2026-11-13)
+uses Tab to reach the login fields without pointer input. Option+E followed by E
+commits Café and Tab retains it while moving to Code. F12 exits zero with empty
+logs and profile directories. Cancellation remains unverified, as do physical
+input, CJK candidate selection and the complete Cocoa tutorial walkthrough.
+
 ## Remaining acceptance
 
 1. Continue locally with an installed Cocoa walkthrough using disposable state.
