@@ -15193,3 +15193,42 @@ missing Tutorial row, listening/intro stutter and platform/input gates. Current
 checks run on Intel macOS; no new Linux/Windows/Apple Silicon or hosted CI result
 is established. Keep PLAN/PROGRESS and both full plans until their own required
 acceptance passes. Next: L4b/M14b5 installed localization.
+
+### L4b1: installed localization font preparation, 2026-11-12
+
+Complete locally as a bounded prerequisite to L4b/M14b5. Runtime/content remain
+unchanged. [The evidence](docs/evidence/installed-localization.md) records exact
+font inputs, options, checks and limits; README and PLAN link that result.
+
+- The installed application initially exits with a missing glyph at byte 0 of
+  login.new-user.label under en-xa with Arial Unicode as its only fallback.
+  The entry starts with U+27E6. The installed shape probe reproduces this using
+  the three-character bracket/A sample. Adding explicit Apple Symbols makes
+  that sample and a string of all 101 distinct current English/pseudo-catalog
+  characters shape successfully. This checks coverage, not every contextual
+  sequence or field's measured fit. No fallback font is installed or bundled.
+- From /tmp, four installed --smoke-test --login runs pass with --localized and
+  explicit Arial Unicode/Apple Symbols: en/en-xa with macos/original and
+  windows-linux/defcon retail layouts. Cocoa/Metal and dummy audio are explicit;
+  each exits zero with empty stdout/stderr and no active profile file.
+- A normal two-font en-xa launch is confirmed live with an empty log. Exact-path
+  desktop attachment again times out after 20 seconds without usable game UI.
+  The owned disposable process exits zero after SIGTERM. An earlier attachment
+  during the failed single-font launch cannot prove a live-window limitation.
+  No screenshot, input, onboarding or Desktop acceptance is claimed.
+
+The single-font failure is a supplied-font coverage limit, not a new game
+behavior defect. All production/scripts/catalogs, runtime identity and save
+contracts stay unchanged; no rebuild or new test suite is needed. Current
+installed startup checks are on Intel macOS only. L4b/M14b5's full default/custom
+installed journey, measured expansion/fallback/fit and restore remain open.
+Physical/IME, missing Tutorial row, listening/intro stutter and platform gates
+remain separate and required. Keep both plans. Next: continue installed
+onboarding/Desktop acceptance; check whether the local Linux backend is available.
+
+Documentation links/headings, whitespace and staged-diff checks pass. Original
+source HEAD/status/153 guarded inputs and sixteen retail archive hashes remain
+unchanged. The Docker API initially reports a missing daemon socket. Starting
+the installed Docker Desktop restores API access; the existing owned
+he-m14b2-comparison container is restarted for the next Linux checks. No current
+Linux build/runtime result is claimed by this font-preparation checkpoint.

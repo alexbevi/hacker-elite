@@ -1375,6 +1375,12 @@ authored in an ordinary catalog; the engine does not transform strings or caller
 arguments automatically. [Evidence](docs/evidence/pseudo-locale.md) records checks
 and limits. Native base-string extraction and catalog-driven login follow below.
 
+For the current installed en-xa login on macOS, the checked explicit fallback
+list is Arial Unicode followed by Apple Symbols. Arial Unicode alone lacks the
+opening pseudo-locale bracket. See [the installed localization record](docs/evidence/installed-localization.md)
+for paths, options, hashes and the limited startup-frame result. Fonts remain
+local external inputs; this does not accept full onboarding/Desktop fit.
+
 ## Inspect the base login catalog
 
 The initial base pack installs under

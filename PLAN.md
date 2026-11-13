@@ -176,6 +176,7 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L4 | Re-audit remaining Lua/hosts/identity, examples and string ownership; re-run affected contracts and installed default/custom/localization/platform acceptance on the corrected revision. Retire migration documents only after these and the existing gates pass. |
 | L4a, complete locally | [Current runtime inventory](docs/runtime-inventory.md) records all 18 providers/38 exports, registered hosts, state lifetimes, examples and catalog/fallback counts at 8fb1244. Reconcile current mappings with historical L0/M14 claims; verify installed selection and copied-input provenance. Documentation only. |
 | L4b, next | Run current installed localized onboarding/Desktop and default/custom catalog checks for M14b5, including expansion/fallback and saved facts. Fix exposed defects in bounded slices. Physical input/listening/missing-row and platform gates remain separate and required. |
+| L4b1, complete locally | [Installed localization preparation](docs/evidence/installed-localization.md) checks explicit readable fallback coverage and current English/en-xa login-frame rendering with both retail layouts on Cocoa/Metal. The failed single-font launch is diagnosed; two-font launches succeed. No walkthrough/fit/restore/physical/audio acceptance is inferred. |
 
 L2 slices must precede removal of their mixed pane consumers and can interleave
 with L1. Each implementation slice removes its obsolete UX API and updates

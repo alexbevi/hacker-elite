@@ -157,6 +157,8 @@ L4a closes the current inventory/documentation audit only. Keep both plans.
 | Platform/input | Current Linux/GCC and Windows/MSVC builds/install/runtime, hosted jobs, Apple Silicon and physical input/IME as required by the original gates. Earlier Linux results predate this runtime; configured CI is not an execution result. |
 | Retirement | Audit every original and tutorial acceptance requirement after these checks. Move durable results, then remove PLAN/PROGRESS and their guidance dependencies in a separate final slice. |
 
-Only the inventory/install checks recorded in L4a's progress entry are new here.
+L4b1 subsequently records [installed font/startup preparation](evidence/installed-localization.md).
+It does not complete the remaining journey or visual/input/audio gates.
+Only the inventory/install checks recorded in L4a's progress entry belong to this audit.
 Earlier focused tests retain their exact revision/scope. A registry entry, a
 manifest count or a successful build cannot close any remaining acceptance gate.
