@@ -24,8 +24,11 @@ retains its result across login and fresh tutorial admission. This adds runtime
 acceptance evidence without changing ownership, APIs or saved-state contracts.
 The [installed third tutorial](docs/evidence/installed-third-tutorial.md) checks
 the real page gates and retains that completed world through the tour and
-fresh login. Installed custom-gameplay and the remaining platform/input/audio
-gates still prevent migration retirement.
+fresh login. The [installed custom mail check](docs/evidence/installed-custom-gameplay.md)
+now verifies selected payment/rank/text through the same C++ mission/UI and
+fresh-process restore path on Linux. This changes no API or saved-state contract.
+The [acceptance ledger](docs/tutorial-acceptance.md) retains Cocoa/input/IME,
+listening, missing-row and Windows/MSVC/hosted gates before migration retirement.
 
 ## Current save compatibility
 

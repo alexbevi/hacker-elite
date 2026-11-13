@@ -18,9 +18,10 @@ The complete-suite results below remain scoped to 0101351.
 Both runs include the three-chapter tutorial mechanics, default/custom rules,
 recurring interest, session/process restarts, storage failures, localization and
 callback lifetime contracts. Passing those contracts does not establish every
-displayed frame or native executable parity. The installed X11 walkthrough
-remains incomplete. A suspected rendering failure was an inspection error,
-as established below.
+displayed frame or native executable parity. Subsequent installed X11 journeys
+now cover localized onboarding/Desktop, all default chapters and custom mail;
+see [the current ledger](../tutorial-acceptance.md). The initial suspected
+rendering failure was an inspection error, as established below.
 
 ## Linux inputs and setup
 
@@ -74,7 +75,7 @@ v123 and gameplay SHA-256
 0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6.
 These checks do not substitute for the real installed journey.
 
-## Installed journey remains open
+## Initial installed journey and rendering inspection
 
 The current en-xa journey uses X11/software under Xvfb at 1024x768, generated
 xdotool input, dummy audio and explicit DejaVuSans.ttf. Login, About, membership
@@ -111,7 +112,10 @@ and retail captures remain outside Git. The separately supplied missing Tutorial
 row remains unresolved; the registration inspection neither reproduces nor
 explains it.
 
-L4b/M14b5 remains open for the full installed onboarding/Desktop/
-restore/default/custom journey. T13c/T5b still require their missing-row,
-physical/input/listening evidence. Windows/MSVC, hosted CI and Apple Silicon
-execution remain unverified. Keep both plans and their progress records.
+The initial journey subsequently completes through L4b4a..f: installed
+onboarding/Desktop and all three default chapters with both asset layouts,
+catalog changes/removal and a selected custom mail consequence with fresh
+restoration. These run on Linux/X11 with generated input and dummy audio.
+L4b/M14b5 and T13c/T5b retain their Cocoa/physical/IME/listening and missing-row
+gates in [the current ledger](../tutorial-acceptance.md). Windows/MSVC, hosted CI
+and Apple Silicon remain unverified. Keep both plans and progress records.

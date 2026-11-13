@@ -15609,3 +15609,55 @@ Next is L4b4f's installed selected custom-gameplay consequence. L4b/M14b5 and
 T13c/T5b retain their physical/IME, listening/intro continuity, original missing-row
 and remaining platform/native-parity gates. macos identifies assets on Linux;
 no Cocoa or Apple Silicon execution is inferred. Both plans remain active.
+
+### L4b4f: installed custom gameplay and acceptance reconciliation, 2026-11-13
+
+Complete locally. The [installed custom-mail record](docs/evidence/installed-custom-gameplay.md)
+and [metadata](docs/evidence/installed-custom-gameplay.json) check the existing
+org.example.mail pack through the Linux application window, actual submission
+and fresh-process login. No engine, pack, API, ownership or save-format changes.
+
+- Four installed example files match source hashes. Installed selection replaces
+  only world.mail among the eighteen base targets. Its nineteen target bindings
+  include the example's own alias and resolve to eighteen distinct providers.
+  The custom gameplay digest is
+  b373ed2c066745b8c1263495671e9a277247982c8fc1532d371404d4b44b8af2.
+  Saved default fingerprints remain diagnostic; the current selection supplies
+  live rules without rejecting the existing agent.
+- Disposable default-world facts survive selection, including score 1 and the
+  non-targetable test machine. Actual purchases, cracking, copy/Memory placement,
+  Reply/attachment/Send produce the custom 25-credit reward: balance 925, loan
+  3000, score 6, rank 3, three bank logs, no remaining mission/pending mail and
+  one training reply alongside Welcome. The test link/marker remains present.
+  Finance, Status and MailReader show the result before and after fresh login.
+  The custom response uses its English fallback within en-xa UI.
+- Restored inspection preserves active bytes/mtimes. Complete body-9 comparisons
+  retain twenty of twenty-three fields exactly; only date, generation and
+  world_next_update change after explicit exit. RNG, files, credentials, mail,
+  bank, rank and scheduling facts survive. Installed readers validate the saves.
+  Both processes exit zero via F12 with empty logs/retired directories, and no
+  game remains running.
+- A carried File Copier icon obscures the driver's file-text pixel check even
+  though Memory placement succeeded. Inspection while the game runs causes a
+  second caught event. That input/timing difference is recorded separately from
+  the custom mail outcome; no production defect or default security change is
+  inferred. The accepted default journeys independently retain one caught event.
+
+The current acceptance ledger, execution queue and both plan handoffs now mark
+the installed Linux default/localized/custom work complete while retaining the
+actual Cocoa/input/IME, listening/intro, missing-row and Windows/MSVC/hosted gates.
+The original migration criterion for replacing Help flow is corrected to the
+accepted game-rule/text replacement boundary; Help/navigation remain C++.
+Full native raster/audio parity and out-of-scope future mechanics stay explicit.
+No Git remote is configured; local commits do not authorize publication.
+
+Base 0.124.0/runtime v123/body 9, the default gameplay digest and application
+SHA-256 are unchanged. This evidence-only slice needs no rebuild or dummy suite.
+JSON, changed links/anchors, artifact hashes, complete staged diff and whitespace
+checks pass. Original source HEAD/status/153 hashes and sixteen original retail
+archive sizes/hashes remain unchanged. Private agents, captures and helpers stay
+outside Git. This custom case uses windows-linux assets on Linux, not another OS.
+
+Next: L4b5a's installed Cocoa observation/input and default/custom walkthrough,
+then the remaining acceptance gates in docs/WORK_QUEUE.md. Both plans stay active;
+neither is retired and the active execution goal is not complete.

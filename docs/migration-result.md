@@ -11,7 +11,12 @@ v123 runtime declares eighteen game rules/data providers and no mixed/UI provide
 L3c independently [proves recurring default/custom interest](evidence/recurring-interest.md)
 through session/process restarts and existing bank/mail UI. L4a now records the
 [current providers, hosts, state, examples and catalogs](runtime-inventory.md).
-L4's localization, physical/audio and platform acceptance stay open.
+L4b4a..f now check installed Linux localized onboarding/Desktop, both default
+tutorial asset layouts and selected custom mail through fresh login. The
+[custom result](evidence/installed-custom-gameplay.md) retains 925 credits,
+Novice rank and authored mail through the unchanged C++ UI and storage path.
+The [current ledger](tutorial-acceptance.md) retains Cocoa/input/IME, listening,
+the original missing-row report and Windows/MSVC/hosted acceptance. L4/M14 stay open.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
 remains separate development.
 

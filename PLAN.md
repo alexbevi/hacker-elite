@@ -101,8 +101,9 @@ legacy schedules through Lua without inspection writes. L3b3a supplies canonical
 computer-name data independently of translated labels. L3b3b now publishes loan,
 notice and deadline together after C++ preflight. L3c now compares recurring
 default/custom worlds across session and process restarts and existing bank/mail UI.
-L4a inventory is complete locally. L4b/M14b5 localization and the remaining
-acceptance gates are next.
+L4a inventory and L4b4a..f installed Linux localization/default/custom journeys
+are complete locally. Remaining Cocoa/input/IME, listening, missing-row and
+Windows/MSVC/hosted acceptance is ordered in [the queue](docs/WORK_QUEUE.md).
 Native startup offer generation remains separate,
 and the full tutorial/migration acceptance gates stay open.
 [The market evidence](docs/evidence/software-market.md) records native multi-account
@@ -183,7 +184,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L4b4c, complete locally | [Installed localized Desktop](docs/evidence/installed-localized-desktop.md) checks panes, bank/map navigation, mail/composer, custom catalogs and saved facts with both retail layouts on Linux. Exact UTF-8 drafts and attachments survive logoff, process restart and catalog removal. English fallback and generated-input limits are recorded. |
 | L4b4d, complete locally | [Installed chapter two](docs/evidence/installed-second-tutorial.md) completes the default training mission with both retail layouts on Linux, including purchases, caught/direct and relay attempts, actual copy/Send, saved result, fresh login and --run-tutorial. Input corrections and complete body-9 comparisons are recorded separately from native/physical/platform acceptance. |
 | L4b4e, complete locally | [Installed chapter three](docs/evidence/installed-third-tutorial.md) visits actual Internal Services, the empty board, Help and gateway catalogue with both layouts on Linux. A child Help category does not satisfy the exact-root objective. Tour and fresh-login body-9 comparisons retain all facts except advancing clock/generation/update deadline. |
-| L4b4f, next | Run an installed selected custom-gameplay consequence through the same mission/UI and save/reload path. Then reconcile L4b/M14b5 against the remaining physical/IME, listening, missing-row and platform gates. Retain both plans until their acceptance passes. |
+| L4b4f, complete locally | [Installed custom gameplay](docs/evidence/installed-custom-gameplay.md) checks selected training-mail payment/rank/text through actual copy/Send, unchanged C++ views and fresh login. Complete body-9 comparisons retain twenty of twenty-three fields; only clock/generation/update deadline change. The current acceptance ledger and execution queue reconcile remaining gates. |
+| L4b5a, next | Establish usable observation/input for the exact installed Cocoa application, then check default/custom walkthrough, focus, movement, cleanup and saved restoration. Generated input does not close physical/IME or listening gates. Windows/MSVC/hosted results and the original missing-row report remain separate. |
 
 L2 slices must precede removal of their mixed pane consumers and can interleave
 with L1. Each implementation slice removes its obsolete UX API and updates
@@ -208,11 +210,10 @@ T4 mission details supply the Mission observation and Close hint. T5a automated
 acceptance is complete; T5b physical/listening acceptance remains open. T6 entry
 and T7a file-bank state are complete locally. L3 recurring interest and its
 session/process restart/UI acceptance are complete locally. L4a's current
-inventory is complete; L4b/M14b5 localized installed acceptance is next.
-The next runtime-only check remains M14b5
-localized onboarding/Desktop after the ownership correction; v58 checks are
-historical evidence, not acceptance of the corrected architecture. Windows/MSVC,
-hosted CI, physical/IME and audible gates remain open.
+inventory and the installed Linux localized/default/custom journeys are complete.
+L4b/M14b5 remains open for the [remaining acceptance](docs/tutorial-acceptance.md#remaining-acceptance).
+The next local check is L4b5a's Cocoa walkthrough. v58 checks remain historical;
+Windows/MSVC, hosted CI, physical/IME and audible gates remain open.
 
 ## How to execute
 
@@ -701,8 +702,10 @@ source/native evidence before choosing exact timing or input contracts.
 - Every migrated game-policy function is script-owned or has a documented reason
   to remain in C++. There is one active implementation per policy. Platform,
   decoding, rendering and state-integrity mechanisms remain in C++.
-- Default rules dispatch through the same pack API as custom rules. A small
-  custom pack replaces the help flow and its text; checks cover conflicts,
+- Default rules dispatch through the same pack API as custom rules. A custom
+  pack changes gameplay outcomes and narrative text through the existing C++ UI;
+  recurring consequences survive save/reload under the ownership correction.
+  Help/navigation remain C++ UX. Checks cover conflicts,
   dependencies, bounded script failures and owner cancellation. Save checks cover
   supported record formats, schemas and saved references across content changes.
   Keep default-pack native comparisons separate from custom-pack extension checks.
@@ -931,10 +934,11 @@ and other-platform acceptance remain separate M14 gates.
 - **M14b4 complete locally:** reference-English installed Desktop navigation,
   inspection, connections, mail/pickers/draft, fresh restoration, logoff/login
   and deletion pass with both resource layouts on Linux/X11.
-- **Next bounded runtime check, M14b5:** run default installed onboarding and
-  Desktop with en-xa, localized layout and an explicit fallback font. Record
-  actual expansion/fallback/fit limits; keep Cocoa, Windows/MSVC/hosted jobs and
-  physical/audible acceptance separate.
+- **M14b5 / L4b, in progress:** installed Linux en-xa onboarding, Desktop, both
+  default tutorial layouts, custom catalogs and a custom mail reward now pass
+  with explicit fallback and retained saved facts. L4b5a's Cocoa walkthrough is
+  next. Keep Windows/MSVC/hosted, physical/IME, listening and the supplied
+  missing-row report open in [the acceptance ledger](docs/tutorial-acceptance.md).
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.
