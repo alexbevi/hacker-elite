@@ -171,7 +171,8 @@ chapters on one live task. T13b verifies custom mission rewards through existing
 views and restart. T13c1 now compares closed/open Software at the CPU lesson and
 records remaining acceptance; T13c stays open. L3a recovery and L3b's selected
 rule, schedule, raw names and atomic live publication are complete locally.
-L3c recurring default/custom uninterrupted/restart/UI acceptance is next.
+L3c recurring default/custom session/process restart and existing UI acceptance
+is complete locally. L4 inventory and the remaining M14 gates are next.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -15062,3 +15063,78 @@ and custom uninterrupted/save/restart runs over multiple boundaries, preserving
 canonical state/RNG/order and displaying retained consequences through existing
 C++ UI. Native interactive first-paid timing, L4/M14, T13c/T5b's missing-row,
 physical/listening and platform gates remain open. Keep both full plans.
+
+## L3c recurring-interest acceptance, 2026-11-12
+
+The new recurring-interest contract compares the native-backed default and public
+five-credit Lua cap through the same APIs. One shared ICU/resource owner serves
+independent content selections, sessions and storage. The selected native clock
+receives controlled 151-ms inputs at speed four. Four due boundaries compare
+complete encoded records after each clock/world step and matched saves, with
+fresh GameSession/ContentSet/VM restores before and after each charge. State,
+RNG, notice order/amounts and both pending dates agree; known state never repeats.
+No test writes dates or deadlines to advance the simulation.
+
+After event two, catalog-only contributors change the restarted branch's bank
+label and notice subject/body without changing gameplay digest or record bytes.
+After event four, two fresh OS processes resume a copied world one event each.
+Their event-five/six records match the uninterrupted owner, including generation.
+The original owner remains live throughout its baseline. The new-process checks
+exclude dependence on an old VM heap, retained session or process globals.
+
+The existing Desktop opens Finance, dials the bank and shows the retained loan/
+APR. Its live world update applies a fifth charge while the account is open; the
+existing native poll refreshes the loan. The HUD notification opens the existing
+reader with contributed text, captured amount and separate raw sender. Another
+normal save/restore and the same navigation retain that consequence. Missing
+custom content cannot invoke a new-world factory or replace the live world. A
+faulty copy of the same selected custom pack restores known state, then errors
+after preparing its charge/successor; it publishes nothing and never falls back.
+
+[The acceptance record](docs/evidence/recurring-interest.md) maps every requirement,
+its controlled-clock/one-account scope and companion failure/state checks.
+Canonical loan/deadline state is the actual owner; both providers are stateless
+and need no private counter, saved VM or required provider schema. Arbitrary
+stateful providers remain unsupported. No production C++/Lua, API, catalog or wire
+contract changes. Base 0.124.0/runtime v123, eighteen providers, body 9 and gameplay
+SHA-256 0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6
+remain unchanged. Existing native recovery supplies policy/numeric authority;
+no new Ghidra or native runtime execution was performed in this test slice.
+
+Checks on Intel macOS:
+
+- CMake 3.28.4 Dev target and full build pass. The expanded
+  recurring-interest-contract passes in 58.88 s, including default/custom
+  comparisons, translated-text restore, missing/custom failure, unchanged
+  bank/mail UI and four separate worker processes at events five/six.
+  The initial harness incorrectly created two ICU owners; it failed explicitly.
+  Sharing one runtime/resource owner while retaining separate world/content/
+  storage owners fixes the fixture. No production change was needed.
+- `ctest --test-dir build/dev --parallel 2 --output-on-failure -R '^(session-(record|opening)-(contract|probe)|session-interest-contract|bank-loan-interest-contract|desktop-world-contract|bank-account-contract)$'`
+  passes 8/8 in 141.89 s. These current checks cover malformed/missing current
+  schedule state, older selected seeding/read-only opening, typed records,
+  unsupported required state, schema/signature/provider/budget/cancellation
+  errors, candidate publication rollback, UI collision/glyph/cue failure and
+  native polling/lifetime. The new comparison plus this batch is not full CTest.
+- ASAN/UBSAN target build and the complete new contract pass, 1/1 in 144.04 s,
+  including its child processes. ASAN_OPTIONS=detect_leaks=0 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1; leak detection is excluded.
+- `cmake --install build/dev` refreshes out/dev. From /tmp, the new driver passes
+  against installed base/ICU/cap example and reports both session/UI comparisons
+  plus all four process-boundary matches. Installed --smoke-test exits zero with
+  dummy video/software renderer/audio. All 155 installed base/example files
+  match source; pack-probe confirms unchanged runtime/provider count/digest.
+  Public checks use authored resources/fonts and disposable profiles.
+- New C++/Python formatting, Python/CI YAML/embedded-Python parsing, new document
+  targets and staged-diff/whitespace checks pass. Original source HEAD/status and
+  153 guarded inputs plus sixteen retail archives remain unchanged. No personal
+  profile or retail asset is opened for gameplay; no ScummVM code is imported.
+  Three-platform CI now runs this contract against installed content; hosted jobs
+  and other-platform builds were not run.
+
+L3 is complete locally for the supported recurring account. Next: **L4 current
+inventory and remaining acceptance**, including M14 localization and the retained
+T13c/T5b missing-row/physical/listening and platform gates. The result does not
+establish real-time restart/frame behavior, native executable/raster parity or
+full multi-account/world simulation. Keep both full plans until their own
+requirements pass; no retirement is claimed.

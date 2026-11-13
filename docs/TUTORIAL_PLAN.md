@@ -71,13 +71,14 @@ acceptance locally. T13a joins all three chapters on one live task; its local
 checks are recorded in PROGRESS.md. T13b now verifies selected custom mission
 rewards through existing views and save/restart. T13c1 checks the CPU lesson with
 Software closed and [audits remaining acceptance](tutorial-acceptance.md).
-T13c stays open; independent L3a native recurring-rule recovery continues.
+T13c stays open. L3 now has independent recurring default/custom interest
+acceptance across session/process restarts and existing bank/mail UI.
 The reported missing CPU row is not reproduced by final-frame checks of the
 restored replay flag, Gateway Yes, direct and custom launches. Both retail
 resource layouts show the row on macOS/Metal with installed content. Its cause
 in the supplied screenshot remains unknown. Chapter-one hint rendering retains
 its semantics under v3; these readbacks do not close physical/listening acceptance.
-L3 recurring gameplay stays queued.
+L4 inventory and remaining M14 acceptance stay queued.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -314,7 +315,8 @@ locally. T12b's observations and Lua progression also pass local policy and real
 hack-to-tour acceptance. T13a adds the combined sequence and T13b verifies a real
 custom mission result through existing views and restart. T13c1 records the
 remaining acceptance gates and closed/open Software comparison. Next independent
-work is L3a native recurring-rule recovery; T13c remains open. An empty mission
+work is L4 inventory and remaining M14 acceptance; L3 recurring interest now has
+local session/process restart/UI proof. T13c remains open. An empty mission
 list must remain empty; do not invent work or add gateway purchasing
 just to satisfy narration. C++ owns page navigation, input, reveal and presentation;
 selected Lua owns mission/catalogue data and game permissions. Classify any new
@@ -322,6 +324,6 @@ rule/API from the recovered use case and version it in the same slice.
 
 Preserve the shared strict world-date gate, native numeric/RNG/order contracts,
 transient tasks and one tutorial transition per Tick. Do not add UI Lua hosts or
-a second scheduler. T13 and L3/L4/M14 retain their separate default/custom,
+a second scheduler. T13 and L4/M14 retain their separate default/custom,
 save/restart, physical/listening and platform gates. Continue through the queue,
 commit each verified slice and retain both plans until their actual gates pass.

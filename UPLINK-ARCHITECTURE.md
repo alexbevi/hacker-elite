@@ -8464,3 +8464,15 @@ share a lifetime and the account page uses the same terms instance.
 records candidate failure/stale/cancellation, C++ preflight and scoped tests.
 Base/runtime, numeric patches, eighteen providers and body 9 remain unchanged.
 L3c recurring restart/UI and native physical/platform acceptance remain open.
+
+## Standalone recurring-interest acceptance
+
+L3c compares native-backed default interest and the public five-credit Lua cap
+across four due dates with fresh session/VM restores, then two OS-process resumes
+against uninterrupted full-record snapshots. Existing Desktop bank/account/mail
+controls display retained and live charges through another restore. Catalog-only
+changes preserve canonical state and raw sender facts. The native policy authority
+remains the existing [loan-interest recovery](docs/evidence/loan-interest.md);
+no new native behavior, address or runtime execution is claimed. See
+[the acceptance record](docs/evidence/recurring-interest.md) for source mappings,
+controlled-clock limits, state/error checks and remaining physical/platform gates.

@@ -24,13 +24,12 @@ C++ controller and catalogs. Split mixed responsibilities so UI code does not
 absorb game rules. Removing a UX behavior must preserve UI translation lookup,
 retire its public hosts/examples and version affected gameplay/save identity.
 
-Provider-owned persistent state remains unsupported. The required recurring-
-gameplay acceptance remains open.
-The [required gameplay acceptance](script-boundary.md#required-gameplay-acceptance)
-needs a real recurring rule, deterministic saved consequences and unchanged C++
-UI, using the same public API for base and custom content. Earlier help checks,
-remaining navigation replacements and one-time initialization do not establish
-that result.
+Provider-owned persistent state remains unsupported. The required bounded
+[recurring gameplay acceptance](evidence/recurring-interest.md) now passes locally
+for native-backed loan interest and a custom cap through the same public API.
+Canonical loan/deadline state survives session/process restarts, and existing
+bank/mail UI displays the consequences. This does not support arbitrary stateful
+providers or replace L4/localization/physical/platform acceptance.
 
 ## Password Breaker preparation
 
@@ -424,10 +423,11 @@ providers and body 9 remain. Current replacements need all five exports and an
 exact base dependency; no v4 compatibility path is retained.
 
 The existing message_sender boundary stays limited to initializer-owned messages.
-It is not used with a fabricated message to look up a bank name. L3b3b will query
-computer_name while preparing interest notices and capture the accepted raw
-sender in the existing saved message field. Live interest dispatch is still
-pending. [Native evidence](evidence/loan-interest.md#l3b3a-canonical-computer-data)
+It is not used with a fabricated message to look up a bank name. L3b3b queries
+computer_name while preparing interest notices and captures the accepted raw
+sender in the existing saved message field. See
+[live publication](#l3b3b-live-loan-interest).
+[Native evidence](evidence/loan-interest.md#l3b3a-canonical-computer-data)
 records the generator, name capacity and notice use sites.
 
 ### Send admission
@@ -2389,10 +2389,19 @@ strict polling cadence; this slice does not force an early page refresh.
 
 No Lua export/host, feature, catalog ID, saved field or schema changes. Base
 0.124.0/runtime v123, eighteen providers, body 9 and numeric patches remain.
-The capped-interest and annual-rate examples use this same live path. L3c still
-requires multiple-boundary default/custom uninterrupted-versus-restart equivalence
-and consequences through existing C++ views. These scoped publication checks do
-not close native runtime, physical/listening or platform acceptance.
+The capped-interest and annual-rate examples use this same live path. L3c now
+compares complete default/capped records over four boundaries with matched saves
+and fresh session/VM restores before and after events. Separate OS processes
+resume events five and six against uninterrupted snapshots. Adding a catalog
+contributor changes display text without changing world bytes or gameplay digest.
+Existing Desktop bank/account/mail navigation displays retained loans, a live
+fifth charge and its localized notice, then displays them after another restore.
+Current record/opening/error/publication contracts cover failure and unsupported
+state independently. See [recurring acceptance](evidence/recurring-interest.md).
+The stateless default and cap need the canonical loan/deadline, not saved Lua
+locals. Stateful replacements still require an explicit supported schema contract;
+this result does not make arbitrary provider schemas supported. L4 inventory and
+native runtime, physical/listening, localization and platform gates remain.
 
 ## L2a bank loan terms and C++ account view
 

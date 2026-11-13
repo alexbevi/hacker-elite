@@ -298,10 +298,11 @@ separate native behavior, the supported account adapter and remaining work.
 
 Acceptance now also requires a native-backed recurring game rule whose custom
 Lua replacement changes persisted game consequences deterministically across
-save/reload, displayed by the existing C++ UI without modification. Current
-initialization/clock customization and transient UI replacements do not meet
-that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
-further acceptance and retirement; existing platform gates remain open.
+save/reload, displayed by the existing C++ UI without modification. L3c now
+[supplies that bounded proof](docs/evidence/recurring-interest.md) for loan interest
+and a capped Lua replacement. It is separate from initialization/clock-only or
+UI customization. [The plan](PLAN.md#lua-ownership-correction) retains L4 and the
+remaining localization, physical/audio and platform gates before retirement.
 
 L2b replaces the mixed Links VM with selected world.link-policy. A prepared
 session owns WorldLinkPolicy; GameSession prepares and commits validated saved-link
@@ -349,7 +350,15 @@ record, owner lifetime and active rules before no-throw loan/inbox/deadline swap
 Desktop's existing notification/Finance/Status/cue/disconnect preflight accepts or
 discards that whole candidate. Account pages retain their native cached poll
 cadence. [The live contract](docs/CONTENT_PACKS.md#l3b3b-live-loan-interest) records
-errors, order and UI boundaries. L3c recurring save/restart/UI acceptance remains.
+errors, order and UI boundaries. L3c now checks the default and capped rule through
+four-boundary full-record comparisons with fresh session/VM restores, then two
+separate-process resumes against uninterrupted snapshots. Catalog contributors
+change displayed text without changing saved facts or gameplay identity. Existing
+Desktop bank/account/mail controls show the retained loan and a live fifth charge,
+then display it again after restore. The selected stateless rules use the canonical
+loan and pending deadline. See
+[recurring acceptance](docs/evidence/recurring-interest.md) for checks and limits;
+L4 inventory and physical/platform/localization gates remain.
 No provider counter is needed; required provider schemas remain unsupported.
 
 L1d19 removes the click configuration VM/export/host/feature. ClickSound preloads

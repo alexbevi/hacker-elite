@@ -117,9 +117,11 @@ visible fields and closes only after notification/UI preflight and accepted
 publication. Failures retain the composer for editing/retry; custom provider
 errors never fall back to default rules. Incoming player attachments remain
 unsupported. See [the API](docs/CONTENT_PACKS.md#composer-send).
-Required gameplay acceptance is a custom recurring rule whose consequences
-survive save/reload deterministically and appear through the existing C++ UI
-without modification.
+The [recurring acceptance](docs/evidence/recurring-interest.md) now compares native
+and capped Lua interest across session/process restarts, including catalog-only
+changes. The existing bank page and mail reader display retained and live loan/
+notice changes. This closes the bounded L3 gameplay/save/reload/UI check locally;
+current inventory, localization, physical/audio and platform gates remain.
 
 The runtime supports login/roster operations, New User onboarding/boot,
 engine-created checkpoint/session restoration, Desktop navigation/inspection and

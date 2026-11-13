@@ -380,6 +380,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:desktop-world-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(desktop-world-contract PROPERTIES TIMEOUT 210
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_executable(recurring-interest-contract tests/recurring_interest.cpp)
+    target_link_libraries(recurring-interest-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets recurring-interest-contract)
+    add_test(NAME recurring-interest-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/recurring_interest.py"
+        "$<TARGET_FILE:recurring-interest-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(recurring-interest-contract PROPERTIES TIMEOUT 360
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(world-mail-contract tests/world_mail.cpp)
     target_link_libraries(world-mail-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets world-mail-contract)

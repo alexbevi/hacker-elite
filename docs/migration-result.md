@@ -8,8 +8,9 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
 v123 runtime declares eighteen game rules/data providers and no mixed/UI providers.
-Their replacement checks establish current behavior, not the intended
-architecture or the required recurring custom gameplay/save/reload result.
+L3c independently [proves recurring default/custom interest](evidence/recurring-interest.md)
+through session/process restarts and existing bank/mail UI. L4's current inventory
+and remaining localization, physical/audio and platform acceptance stay open.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
 remains separate development.
 
@@ -154,7 +155,7 @@ a successful synthetic run does not establish native executable parity.
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
-| [bank.loan-interest](../packs/org.hackerelite.base/scripts/bank_loan_interest.lua) | [bank_loan_interest.cpp](../src/game/bank_loan_interest.cpp), candidate/seed preparation and [shared world publication](../src/game/session_security.cpp) | [bank-loan-interest-contract](../tests/bank_loan_interest.py), [session-interest-contract](../tests/session_interest.py), [evidence](evidence/loan-interest.md) |
+| [bank.loan-interest](../packs/org.hackerelite.base/scripts/bank_loan_interest.lua) | [bank_loan_interest.cpp](../src/game/bank_loan_interest.cpp), candidate/seed preparation and [shared world publication](../src/game/session_security.cpp) | [bank-loan-interest-contract](../tests/bank_loan_interest.py), [session-interest-contract](../tests/session_interest.py), [recurring-interest-contract](../tests/recurring_interest.py), [evidence](evidence/loan-interest.md) |
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
 | desktop.links, retired by L2b | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
 | [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
@@ -281,7 +282,7 @@ IME behavior, every translated pane's fit or a complete non-English release.
 
 | Item | Evidence and required next action |
 | --- | --- |
-| Lua/gameplay ownership | L0 inventories current APIs and C++ destinations. Retire UI Lua providers, split game permissions/terms from views, implement one native-backed recurring rule with persisted state and prove a custom replacement across save/reload through unchanged C++ UI. Existing UI replacement and clock-step checks do not satisfy this gate. |
+| Lua/gameplay ownership | L1/L2 retire or split mixed/UI providers. L3 now supplies native-backed recurring interest with canonical scheduling, custom replacement and session/process restart/UI acceptance. [Recurring evidence](evidence/recurring-interest.md) records the bounded result; L4 must still audit the current inventory and remaining acceptance. |
 | Notification arrival cues, implemented locally | M10d6 recovers the missing-control branches and adds selected arrive requests, staged row/cue publication and shared playback. Boot-save failure retains prepared requests for retry; retained/rebound/reflowing controls stay silent. Fresh restored controls request cues again. [Evidence](evidence/notification-sounds.md) records cache/error adapters and checks. Physical/audible acceptance remains open. |
 | Native file identities and attachments | Native file-array order differs from source slot order. Source metadata clears a missing title, while native retains a copied attachment. [M13c2 evidence](evidence/mail-files.md) records both. File-index/holes/copy semantics are deferred native model work; sending and transfer remain excluded from the baseline migration. |
 | Native mail code order | L1d12 verifies that paired BTree key/value arrays use root/left/right traversal. The source/standalone byte sort remains an adapter. Recover message tree topology/insertion and persistence semantics before claiming native code display order. [Evidence](evidence/cpp-mail-reader.md) records the helper addresses. |
@@ -290,7 +291,7 @@ IME behavior, every translated pane's fit or a complete non-English release.
 | Native visual/audio comparison | [M14b2](evidence/retail-login.md) runs native Linux 1.55 and installed retail login/help/Exit. Settled English RGB matches outside the two fields, whose green level differs by one under the existing packing adapter. Both datasets also run in English/en-xa on X11/software and Cocoa/Metal. [M14b3](evidence/retail-onboarding.md) covers installed default onboarding/Links/restore for both datasets on Linux only. Native full-flow, native macOS/Windows and physical/audible output remain open. |
 | Platform matrix | x86_64 macOS 26.7.1/AppleClang 21 and local x86_64 Ubuntu 24.04.5/GCC 12.4 are tested. [Linux scope](evidence/linux-build.md) includes the full Debug suite, installed X11/software/dummy runs and macOS save exchange. Hosted jobs and Windows/MSVC remain unexecuted. Apple Silicon and minimum-version combinations remain unverified. No Git remote is configured. |
 | Distribution and notices | CMake installs scripts, catalogs, ICU data and project/dependency notices. Local file hashes match the built artifacts. Tracked binary assets are the eight authored test fonts; no retail executables, archives, saves, images or audio are tracked. Complete target-platform dependency/install checks and the existing content-publication/provenance review before distributing a build. Signing/notarization/release installers remain separate delivery work. |
-| Retirement | Complete the Lua ownership correction, recurring custom-gameplay acceptance and actual platform/runtime gates. Update the durable records and remove PLAN/PROGRESS with their instruction/skill dependencies in a separate final slice. Do not retire them while those requirements remain open. |
+| Retirement | L3 is verified locally. Complete L4 inventory and the actual remaining platform/runtime gates. Update durable records and remove PLAN/PROGRESS with their instruction/skill dependencies in a separate final slice only after all required acceptance passes. |
 
 ## M14a verification at v57
 

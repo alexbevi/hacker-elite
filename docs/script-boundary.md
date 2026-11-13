@@ -329,5 +329,25 @@ proof remain required. L3b2 now persists a canonical deadline in body 9 and uses
 host-free selected initialize(now) only for missing new/legacy state. Lua owns
 the seed phase; C++ owns validation, read-only decoding and staged opening.
 Known overdue/custom deadlines survive without module execution. No provider
-counter or saved Lua heap is added. Shared-world publication and recurring
-restart/UI proof remain L3b3/L3c. See [the API](CONTENT_PACKS.md#l3b1-loan-interest-candidates).
+counter or saved Lua heap is added. L3b3b now publishes loan, inbox and deadline
+through shared-world/C++ preflight, with retained terms/interest ownership.
+See [the API](CONTENT_PACKS.md#l3b1-loan-interest-candidates).
+
+## L3 recurring acceptance
+
+L3c supplies [the required bounded proof](evidence/recurring-interest.md) for the
+native-backed loan-interest rule and the public five-credit-cap replacement.
+The same clock, dispatch, activation, storage and UI APIs serve both. Four due
+boundaries compare complete encoded records with matched saves and fresh session/
+VM restores before and after each effect. Separate OS processes match uninterrupted
+snapshots at two further boundaries. Catalog-only contributions preserve gameplay
+identity and saved facts. Existing Desktop bank/account/mail controls display the
+retained loan, live next charge and localized notice through another restore.
+Missing content, unsupported/malformed state, selected errors and publication
+rollback are covered by the current acceptance/companion checks without fallback.
+
+The rule's actual persistent owners are canonical loan and pending deadline; no
+empty schema, private Lua counter or saved VM heap substitutes for state. This
+closes L3 locally for one supported account. It does not satisfy L4's current
+inventory or native runtime, physical/listening, localization and platform gates.
+Keep the original migration and tutorial plans until their own acceptance passes.

@@ -1543,3 +1543,15 @@ notices/provenance and GPL notices remain. Lua signatures, numeric semantics,
 base 0.124.0/runtime v123, eighteen providers and body 9 stay fixed. The account
 page retains its current C++ poll cadence; recurring view/restart acceptance
 remains L3c. Original source and retail inputs remain read-only.
+
+### L3c recurring-interest acceptance, 2026-11-12
+
+The comparison driver and harness are authored around existing standalone content,
+clock, world, storage and Desktop APIs. The public capped-interest example is
+selected unchanged; catalog contributors and the failing replacement are synthetic
+fixtures outside Git. Complete-record comparisons, fresh process resumes and
+existing bank/mail UI use no ScummVM code, retail assets or personal profiles.
+[Acceptance](evidence/recurring-interest.md) distinguishes the recovered default
+from custom differences and records the controlled-time/one-account scope.
+Production code, base/runtime, eighteen providers, body 9 and numeric patches
+remain unchanged. L4 and the existing acceptance gates still prevent retirement.

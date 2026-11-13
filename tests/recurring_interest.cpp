@@ -1,0 +1,395 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <array>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <source_location>
+
+using namespace HackerElite;
+namespace {
+namespace fs = std::filesystem;
+constexpr std::uint32_t period = 2592000;
+constexpr std::array nativeLoans{3050, 3151, 3256, 3364, 3476, 3591};
+constexpr std::array cappedLoans{3005, 3010, 3015, 3020, 3025, 3030};
+void require(bool value, std::string_view why) {
+    if (!value)
+        throw std::runtime_error(std::string(why));
+}
+void check(bool value) {
+    if (!value)
+        throw std::runtime_error(SDL_GetError());
+}
+template <class F> void rejects(F operation, const std::source_location caller = std::source_location::current()) {
+    try {
+        operation();
+    } catch (const std::exception &) {
+        return;
+    }
+    throw std::runtime_error("Expected recurring rejection at line " + std::to_string(caller.line()));
+}
+std::string utf8(const fs::path &path) {
+    const auto bytes = path.u8string();
+    return {bytes.begin(), bytes.end()};
+}
+auto disk(const fs::path &root) {
+    std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>> result;
+    for (const auto &entry : fs::directory_iterator(root))
+        if (entry.is_regular_file())
+            result.emplace(entry.path().filename(),
+                           std::pair{Detail::readFile(entry.path(), 4 * 1024 * 1024), entry.last_write_time()});
+    return result;
+}
+struct Fixture {
+    CatalogLoginData *shared;
+    std::unique_ptr<const ContentSet> content;
+    std::unique_ptr<GameSession> session = std::make_unique<GameSession>();
+    std::vector<fs::path> packs;
+    fs::path home;
+    SessionStorage storage;
+    std::uint32_t wall = 0;
+    Fixture(CatalogLoginData &services, std::vector<fs::path> selection, fs::path directory, bool create = true)
+        : shared(&services), content(std::make_unique<const ContentSet>(ContentSet::load(selection, &services.data))),
+          packs(std::move(selection)), home(std::move(directory)), storage(home) {
+        fs::create_directories(home);
+        if (!create) {
+            OnboardingProfile profile;
+            require(OnboardingProfiles(home).load("Agent", profile).succeeded(),
+                    "Saved recurring checkpoint is missing");
+            auto opening = prepareSession(storage, *content, profile, {});
+            session->publish(opening, *content);
+            return;
+        }
+        OnboardingProfile profile{{"Agent", "recurring-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*content)};
+        require(OnboardingProfiles(home).create(profile).succeeded() &&
+                    OnboardingProfiles(home).complete(profile).succeeded(),
+                "Cannot create recurring checkpoint");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(storage, *content, profile, [&](ScriptCancellation token) {
+            return createSession(*content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                 SessionRandom(12345), token);
+        });
+        session->publish(opening, *content);
+        session->state()->bootComplete = true;
+        session->state()->speed = 4;
+    }
+    auto encoded() const { return encodeSessionRecord(*session->state(), *content); }
+    void save() { session->save(storage, *content); }
+    void restart(std::vector<fs::path> selection = {}) {
+        const auto files = disk(home);
+        const auto before = encoded();
+        auto selected =
+            std::make_unique<const ContentSet>(ContentSet::load(selection.empty() ? packs : selection, &shared->data));
+        const auto profile = session->state()->profile;
+        auto opening = prepareSession(storage, *selected, profile, {});
+        auto replacement = std::make_unique<GameSession>();
+        replacement->publish(opening, *selected);
+        session.reset();
+        content = std::move(selected);
+        session = std::move(replacement);
+        if (!selection.empty())
+            packs = std::move(selection);
+        wall = 0;
+        require(encoded() == before && disk(home) == files, "Restart changed saved world state or wrote profiles");
+    }
+    void clock() {
+        wall += 151;
+        session->updateClock(wall);
+    }
+    void world() {
+        auto change = session->prepareWorldUpdate();
+        session->commitSecurity(change);
+    }
+};
+void same(const Fixture &continuous, const Fixture &restarted) {
+    require(continuous.encoded() == restarted.encoded(),
+            "Uninterrupted and restarted worlds differ in canonical state, RNG, schedule or order");
+}
+void checkCharge(const Fixture &f, bool custom, unsigned count, std::uint32_t first, std::uint32_t random) {
+    const auto &s = *f.session->state();
+    const auto &expected = custom ? cappedLoans : nativeLoans;
+    require(count && count <= expected.size() && s.account.loan == expected[count - 1] && s.account.balance == 3000 &&
+                s.account.logs.empty() && s.randomSeed == random && s.loanInterestNext == first + count * period &&
+                s.messages.size() == count + 1 && s.mail->nextMessageId == count + 2 && s.mail->pending.empty() &&
+                s.missions.size() == 1 && s.profile.identity->stateSchemas.empty(),
+            "Recurring result differs from native arithmetic or the explicit custom cap");
+    for (unsigned i = 1; i <= count; ++i) {
+        const auto &mail = s.messages[i];
+        require(mail.id == i + 1 && mail.to == "PLAYER" && mail.sender == "Uplink International Bank" &&
+                    mail.subject.behavior == loanInterestTarget && mail.body.behavior == loanInterestTarget &&
+                    std::get<std::int64_t>(mail.body.arguments.at("loan")) == expected[i - 1] &&
+                    (i == 1 || mail.date > s.messages[i - 1].date),
+                "Recurring notice order, captured result or raw sender changed");
+    }
+}
+void compareRuns(Fixture &continuous, Fixture &restarted, const fs::path &translation, bool custom) {
+    const auto first = *continuous.session->state()->loanInterestNext;
+    const auto random = continuous.session->state()->randomSeed;
+    unsigned charges = 0;
+    same(continuous, restarted);
+    for (unsigned frame = 0; frame < 160 && charges < 4; ++frame) {
+        continuous.clock();
+        restarted.clock();
+        same(continuous, restarted);
+        const auto old = continuous.session->state()->messages.size();
+        const bool due = continuous.session->state()->date > *continuous.session->state()->loanInterestNext;
+        if (due) {
+            continuous.save();
+            restarted.save();
+            restarted.restart();
+            same(continuous, restarted);
+        }
+        const auto files = disk(restarted.home);
+        continuous.world();
+        restarted.world();
+        require(disk(restarted.home) == files, "World evaluation wrote a profile");
+        same(continuous, restarted);
+        if (continuous.session->state()->messages.size() == old)
+            continue;
+        ++charges;
+        checkCharge(continuous, custom, charges, first, random);
+        checkCharge(restarted, custom, charges, first, random);
+        continuous.save();
+        restarted.save();
+        if (charges == 2) {
+            const auto gameplay = restarted.content->sha256();
+            auto packs = restarted.packs;
+            packs.push_back(translation);
+            restarted.restart(std::move(packs));
+            require(restarted.content->sha256() == gameplay, "Catalog-only change altered gameplay identity");
+        } else
+            restarted.restart();
+        same(continuous, restarted);
+        continuous.world();
+        restarted.world();
+        checkCharge(restarted, custom, charges, first, random);
+        same(continuous, restarted);
+    }
+    require(charges == 4, "Controlled native clock did not cross four interest boundaries");
+}
+void nextBoundary(Fixture &f, bool custom, unsigned count) {
+    require(f.session->state()->messages.size() == count, "Process checkpoint has the wrong number of notices");
+    const auto first = *f.session->state()->loanInterestNext - (count - 1) * period;
+    const auto random = f.session->state()->randomSeed;
+    for (unsigned frame = 0; frame < 40; ++frame) {
+        f.clock();
+        const bool due = f.session->state()->date > *f.session->state()->loanInterestNext;
+        if (due)
+            f.save();
+        f.world();
+        if (f.session->state()->messages.size() == count)
+            continue;
+        checkCharge(f, custom, count, first, random);
+        f.save();
+        return;
+    }
+    throw std::runtime_error("Controlled clock did not reach the next process boundary");
+}
+void processExpectations(Fixture &continuous, const Fixture &restarted, const fs::path &root, bool custom) {
+    fs::copy(restarted.home, root / "process-resumed", fs::copy_options::recursive);
+    for (unsigned count : {5u, 6u}) {
+        nextBoundary(continuous, custom, count);
+        const auto bytes = continuous.encoded();
+        std::ofstream output(root / ("expected-" + std::to_string(count) + ".bin"), std::ios::binary);
+        output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        output.close();
+        require(!output.fail(), "Could not write private process-comparison fixture");
+    }
+}
+void failedReplacement(Fixture &f, const fs::path &base, const fs::path &broken) {
+    const auto before = f.encoded();
+    const auto files = disk(f.home);
+    const auto profile = f.session->state()->profile;
+    const auto missing = ContentSet::load({base}, &f.shared->data);
+    bool factory = false;
+    rejects([&] {
+        prepareSession(f.storage, missing, profile, [&](ScriptCancellation) -> SessionState {
+            factory = true;
+            throw std::runtime_error("Must not create a replacement world");
+        });
+    });
+    require(!factory && f.encoded() == before && disk(f.home) == files,
+            "Missing custom content silently replaced or rewrote its saved world");
+    const auto selected = ContentSet::load({base, broken}, &f.shared->data);
+    auto opening = prepareSession(f.storage, selected, profile, {});
+    GameSession failed;
+    failed.publish(opening, selected);
+    std::uint32_t wall = 0;
+    while (failed.state()->date <= *failed.state()->loanInterestNext)
+        failed.updateClock(wall += 151);
+    const auto pending = encodeSessionRecord(*failed.state(), selected);
+    rejects([&] { failed.prepareWorldUpdate(); });
+    rejects([&] { failed.prepareWorldUpdate(); });
+    require(encodeSessionRecord(*failed.state(), selected) == pending && disk(f.home) == files && f.encoded() == before,
+            "Restored custom error published its candidate, fell back or damaged another session");
+}
+void click(Desktop &desktop, SDL_Renderer &renderer, std::string_view id, std::uint32_t now) {
+    const auto button = desktop.buttons().get(id);
+    require(bool(button), "Required Desktop control is missing: " + std::string(id));
+    SDL_Event event{};
+    event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    event.button.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+    event.button.button = SDL_BUTTON_LEFT;
+    check(SDL_RenderCoordinatesToWindow(&renderer, button->bounds.x + 1.f, button->bounds.y + 1.f, &event.button.x,
+                                        &event.button.y));
+    desktop.event(event, now);
+}
+std::string caption(Desktop &desktop, std::string_view id) {
+    const auto button = desktop.buttons().get(id);
+    require(bool(button), "Expected caption is missing: " + std::string(id));
+    return button->caption;
+}
+void view(SDL_Renderer &renderer, Fixture &f, bool custom, bool live) {
+    const auto files = disk(f.home);
+    auto &s = *f.session->state();
+    const auto &loans = custom ? cappedLoans : nativeLoans;
+    const auto count = live ? 4u : 5u;
+    require(s.account.loan == loans[count - 1], "UI fixture lost the accepted recurring loan");
+    f.shared->content = std::make_unique<const ContentSet>(ContentSet::load(f.packs, &f.shared->data));
+    f.shared->sessions.emplace(f.home);
+    Desktop desktop(renderer, *f.shared, *f.session, s, 0, Desktop::Entry::Restored);
+    desktop.start(0);
+    click(desktop, renderer, "okbutton 0 0 127.0.0.1", 1);
+    desktop.update(1000);
+    click(desktop, renderer, "hud_finance", 1001);
+    click(desktop, renderer, "finance_account 0", 1002);
+    std::uint32_t now = 1100;
+    for (unsigned i = 0; i < 64 && desktop.buttons().get("dialler.number"); ++i) {
+        now = 1100 + i * 110;
+        desktop.update(now);
+    }
+    desktop.update(now += 1000);
+    require(bool(desktop.buttons().get("bank_maintitle")), "Recurring UI did not reach the bank menu");
+    click(desktop, renderer, "bank_option0", ++now);
+    require(caption(desktop, "accountscreen_loan") == std::to_string(loans[count - 1]) &&
+                caption(desktop, "accountscreen_loanrate") == "(40% apr)" &&
+                caption(desktop, "accountscreen_balance") == "3000" && !desktop.takeError(),
+            "Existing account view did not display the retained custom/default loan and rate");
+    if (live) {
+        desktop.takeSoundCommands();
+        for (unsigned i = 0; i < 40 && s.messages.size() == 5; ++i) {
+            f.session->updateClock(now += 151);
+            desktop.update(now);
+        }
+        require(s.messages.size() == 6 && s.account.loan == loans[4],
+                "Live Desktop did not apply the fifth selected charge");
+        desktop.update(now += 7000);
+        require(caption(desktop, "accountscreen_loan") == std::to_string(loans[4]) && !desktop.takeError(),
+                "Existing account poll did not refresh after a recurring charge");
+    }
+    click(desktop, renderer, "hud_message " + std::to_string(s.messages.size() - 1), ++now);
+    desktop.update(now += 7000);
+    const auto &mail = s.messages.back();
+    const auto from = formatSessionText(*f.content, "en", mail.from);
+    const auto subject = formatSessionText(*f.content, "en", mail.subject);
+    const auto body = formatSessionText(*f.content, "en", mail.body);
+    require(from.starts_with("Localized ") && subject.starts_with("Localized ") &&
+                caption(desktop, "email_from").find(from) != std::string::npos &&
+                caption(desktop, "email_subject").find(subject) != std::string::npos &&
+                caption(desktop, "email_body box").find(body) != std::string::npos &&
+                body.find(std::to_string(loans[4])) != std::string::npos &&
+                mail.sender == "Uplink International Bank" && !desktop.takeError() && !desktop.messages().visible() &&
+                disk(f.home) == files,
+            "Existing reader lost localized recurring text, captured amount or canonical sender");
+    desktop.draw();
+    check(SDL_RenderPresent(&renderer));
+    desktop.storeState();
+}
+std::unique_ptr<CatalogLoginData> services(const fs::path &root, const fs::path &icu, const fs::path &base,
+                                           const fs::path &font) {
+    std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
+                                  utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
+                                  "--fallback", utf8(font)};
+    std::vector<char *> argv;
+    for (auto &value : args)
+        argv.push_back(value.data());
+    return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+}
+void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font,
+         const fs::path &example) {
+    auto shared = services(root, icu, base, font);
+    for (const bool custom : {false, true}) {
+        const std::string name = custom ? "custom" : "default";
+        std::vector<fs::path> packs{base};
+        if (custom)
+            packs.push_back(example);
+        Fixture continuous(*shared, packs, root / name / "continuous");
+        Fixture restarted(*shared, packs, root / name / "restarted");
+        compareRuns(continuous, restarted, root / ("translation-" + name), custom);
+        processExpectations(continuous, restarted, root / name, custom);
+        if (custom)
+            failedReplacement(restarted, base, root / "failing-custom");
+        view(renderer, restarted, custom, true);
+        restarted.save();
+        // Live navigation is intentionally transient at restore; retain all game
+        // facts while allowing the recovered disconnected-route policy.
+        const auto loan = restarted.session->state()->account.loan;
+        const auto deadline = restarted.session->state()->loanInterestNext;
+        const auto random = restarted.session->state()->randomSeed;
+        auto profile = restarted.session->state()->profile;
+        auto opening = prepareSession(restarted.storage, *restarted.content, profile, {});
+        auto fresh = std::make_unique<GameSession>();
+        fresh->publish(opening, *restarted.content);
+        restarted.session = std::move(fresh);
+        require(restarted.session->state()->account.loan == loan &&
+                    restarted.session->state()->loanInterestNext == deadline &&
+                    restarted.session->state()->randomSeed == random &&
+                    restarted.session->state()->messages.size() == 6,
+                "Restart after live UI lost or repeated a recurring consequence");
+        view(renderer, restarted, custom, false);
+        std::cout << name << ": four-boundary state/RNG/order equivalence, fifth live charge and restarted UI passed\n";
+    }
+}
+void processResume(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font,
+                   const fs::path &example, std::string_view name, unsigned count) {
+    require((name == "default" || name == "custom") && (count == 5 || count == 6), "Invalid process case");
+    auto shared = services(root, icu, base, font);
+    std::vector<fs::path> packs{base};
+    if (name == "custom")
+        packs.push_back(example);
+    packs.push_back(root / ("translation-" + std::string(name)));
+    Fixture resumed(*shared, std::move(packs), root / name / "process-resumed", false);
+    nextBoundary(resumed, name == "custom", count);
+    const auto expected =
+        Detail::readFile(root / name / ("expected-" + std::to_string(count) + ".bin"), maxSessionRecordBytes);
+    require(resumed.encoded() == expected, "Separate process differs from uninterrupted state/RNG/schedule/order");
+    std::cout << name << ": separate process boundary " << count << " matches uninterrupted execution\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        require(argc == 6 || argc == 9, "Expected resources, ICU, base, font, example and optional process case");
+        check(SDL_Init(SDL_INIT_VIDEO));
+        struct Quit {
+            ~Quit() { SDL_Quit(); }
+        } quit;
+        std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Recurring", 1024, 768, 0),
+                                                                         SDL_DestroyWindow);
+        check(bool(window));
+        std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
+            SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
+        check(bool(renderer));
+        check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+        const auto path = [](const char *value) {
+            const std::string_view s(value);
+            return fs::path(std::u8string(s.begin(), s.end()));
+        };
+        if (argc == 9) {
+            require(std::string_view(argv[6]) == "--process-resume", "Unknown process mode");
+            processResume(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), path(argv[5]), argv[7],
+                          static_cast<unsigned>(std::stoul(argv[8])));
+        } else
+            run(*renderer, path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), path(argv[5]));
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

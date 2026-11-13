@@ -83,8 +83,9 @@ the goal remains active.
    L3b1 now supplies the selected candidate rule, owned notices and custom cap.
    L3b2 now persists the deadline and supplies selected missing-state preparation
    without inspection writes. L3b3a supplies host-free canonical computer-name data.
-   L3b3b now supplies shared-world charge/notice/deadline publication. Continue
-   L3c recurring default/custom restart/UI proof and L4/M14 acceptance.
+   L3b3b supplies shared-world charge/notice/deadline publication. L3c now proves
+   recurring default/custom session/process restart equivalence and existing UI
+   consequences locally. Continue L4 inventory and M14 acceptance.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -105,7 +106,7 @@ the goal remains active.
 | Click feedback, complete locally | PLAN.md L1d19; script-boundary.md | Fixed C++ sample/gain, press/preload/failure/lifetime checks; retired UI API under base 0.93.0/runtime v93. |
 | L2a bank terms/account, complete locally | PLAN.md L2a | Session-owned selected loan terms, C++ account view and default/custom numeric/translation/lifetime checks under base 0.94.0/runtime v94. No interest transactions. |
 | L2b link policy/view, complete locally | PLAN.md L2b | Session-owned selected permission, prepared/validated removal and C++ list/navigation under base 0.95.0/runtime v95. |
-| L3 recurring gameplay, rule/schedule complete locally | PLAN.md L3a..c; [loan-interest evidence](evidence/loan-interest.md); script-boundary.md | L3a recovers the contract; L3b1 supplies candidates; L3b2 persists the deadline with explicit selected new/legacy seeding and read-only inspection. L3b3a supplies independent raw computer names; L3b3b publishes charges/notices/deadlines through C++ preflight; L3c default/custom uninterrupted/restart/UI proof remains. |
+| L3 recurring gameplay, complete locally | PLAN.md L3a..c; [loan-interest evidence](evidence/loan-interest.md); script-boundary.md | L3a recovers the contract; L3b1 supplies candidates; L3b2 persists the deadline with explicit selected new/legacy seeding and read-only inspection. L3b3a supplies independent raw computer names; L3b3b publishes charges/notices/deadlines through C++ preflight; L3c compares full records across session/process restarts and existing bank/mail UI. See [acceptance](evidence/recurring-interest.md); physical/platform gates remain. |
 | L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
 | T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening. Final-frame software/Metal checks show the Tutorial name/bar with both retail layouts; the supplied missing-row failure is not reproduced. Earlier exact-path attachment attempts timed out. Automated T5a replay does not close this gate. |
 | Banking and mutable logs | T7b1 software-market evidence | T7b2 saves the ordinary purchase log with the debit/item. Multiple accounts/current-account charging, overdraft fine generation and mutable visible/original log banks need their own recovery/implementation slices before those operations are supported. They are not prerequisites for the tutorial's single-account ordinary purchase. |
@@ -149,7 +150,7 @@ T12a/T12b are complete locally. All three chapters now have local automated
 acceptance, including the actual hack followed by the empty board/Help/gateway
 tour. T13a adds the combined sequence; T13b verifies custom mission rewards
 through the existing views and restart. T13c retains the remaining physical/
-platform proof. L3 recurring gameplay remains independently required.
+platform proof. L3 recurring gameplay now has independent local acceptance; L4/M14 remain.
 Narration still cannot
 award a mission.
 The computer-only API still rejects pending mail; it cannot consume
@@ -166,5 +167,5 @@ The tracker is an observer; it must not supply the trace timer. File/mission
 mechanics follow tracing.
 Retain the missing CPU-row report with T5b; current rendered checks pass without
 a production change. T5b physical chapter-one acceptance remains open.
-L3 recurring gameplay remains queued. PROGRESS.md records finished
+L3 recurring gameplay is complete locally. L4/M14 remain queued. PROGRESS.md records finished
 slices and the next action.
