@@ -15567,3 +15567,45 @@ gameplay consequence. L4b/M14b5, T13c/T5b physical/IME input, listening/intro
 continuity, the original missing-row report and remaining platform/native-parity
 gates remain open. macos is a resource layout here, not a Cocoa or Apple Silicon
 result. Both plans stay active; neither is retired.
+
+### L4b4e: installed third tutorial, 2026-11-13
+
+Complete locally. The [installed chapter-three record](docs/evidence/installed-third-tutorial.md)
+and [metadata](docs/evidence/installed-third-tutorial.json) check both retail
+asset layouts on the current Linux application. Disposable copies of the
+completed chapter-two worlds enter Tutorial Three through the real chapter menu.
+SDL uses X11/software/dummy audio, en-xa, localized layout and explicit
+DejaVuSans.ttf. No code, content, ownership, API or storage changes.
+
+- Actual controls connect/login to Internal Services, open the empty mission
+  board, visit Help root/Security category and open the gateway catalogue.
+  All 28 narrated entries are observed in each case. A child Help category
+  remains at the select-Help objective across two observations; returning to
+  Help/ satisfies the exact-root gate. The final menu leaves the catalogue open
+  until its own Close control is used, followed by explicit Disconnect.
+- Each complete body-9 comparison retains twenty of twenty-three fields exactly
+  across the tour, then again across a fresh process/login. Only date, generation
+  and world_next_update change. The completed training result remains balance
+  900, loan 3000, three bank logs, score/rating 2, three inbox messages and the
+  copied test file. RNG, credentials, gateway and saved route are preserved.
+  No offers, payments or exchange outcomes are invented by the narration.
+- Fresh processes inspect Finance, Memory, Status and both result messages.
+  Opening/inspection preserves active record bytes/mtimes before explicit exit.
+  Both restored task regions contain zero white/blue pixels. The completed
+  tutorial/menu remains transient. Installed readers validate the compared saves.
+- Enlarged raw final captures show complete text. Final narrative white text
+  masks match between layouts; RGB differences are confined to the Next button
+  background. The chapter-menu RGB crops match. Four application processes exit
+  zero through F12 with empty logs/retired directories; no game remains running.
+
+Base 0.124.0/runtime v123/body 9, eighteen default providers, the gameplay digest
+and installed executable remain unchanged. No rebuild or dummy suite is needed
+for this evidence-only checkpoint. JSON, changed local links/anchors, private
+artifact hashes, complete staged diff and whitespace checks pass. Original source
+HEAD/status/153 input hashes and sixteen retail archive sizes/hashes remain
+unchanged. Private profiles, captures and input/OCR helpers remain outside Git.
+
+Next is L4b4f's installed selected custom-gameplay consequence. L4b/M14b5 and
+T13c/T5b retain their physical/IME, listening/intro continuity, original missing-row
+and remaining platform/native-parity gates. macos identifies assets on Linux;
+no Cocoa or Apple Silicon execution is inferred. Both plans remain active.

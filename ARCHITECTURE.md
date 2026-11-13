@@ -22,6 +22,10 @@ The [installed second tutorial](docs/evidence/installed-second-tutorial.md)
 completes the default training mission with both asset layouts on Linux and
 retains its result across login and fresh tutorial admission. This adds runtime
 acceptance evidence without changing ownership, APIs or saved-state contracts.
+The [installed third tutorial](docs/evidence/installed-third-tutorial.md) checks
+the real page gates and retains that completed world through the tour and
+fresh login. Installed custom-gameplay and the remaining platform/input/audio
+gates still prevent migration retirement.
 
 ## Current save compatibility
 

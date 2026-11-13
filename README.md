@@ -15,6 +15,8 @@ audible output and wider acceptance remain open.
 The [installed second tutorial](docs/evidence/installed-second-tutorial.md)
 also completes the default training mission on Linux with both asset layouts,
 retaining its file, rank and mail after reopening.
+The [installed third tutorial](docs/evidence/installed-third-tutorial.md) visits
+the board, Help and gateway catalogue while preserving that world.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.

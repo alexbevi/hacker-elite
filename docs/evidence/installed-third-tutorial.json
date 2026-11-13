@@ -1,0 +1,278 @@
+{
+  "date": "2026-11-13",
+  "runtime_source_revision": "0559bccd16f5cacc7dd00a385ac6cdc5c1fda1d9",
+  "application_sha256": "f169bd732eed7cb3435f0c2dbebae255feaa4638653259447269834ace7c9b94",
+  "base": "0.124.0",
+  "runtime": "v123",
+  "body": 9,
+  "provider_count": 18,
+  "gameplay_sha256": "0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6",
+  "environment": {
+    "os": "Ubuntu 24.04.5 x86_64",
+    "display": "Xvfb :105 1024x768x24",
+    "video": "x11",
+    "renderer": "software",
+    "audio": "dummy",
+    "locale": "en-xa",
+    "localized": true,
+    "fallback": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+  },
+  "cases": [
+    {
+      "case": "linux-future",
+      "agent": "L4Linux",
+      "variant": "windows-linux",
+      "world_map": "defcon",
+      "narrated_entries_observed": 28,
+      "help_root_gate_child_observations": 2,
+      "probe_tour_changed_fields": [
+        "date",
+        "generation"
+      ],
+      "probe_restore_changed_fields": [
+        "date",
+        "generation",
+        "storage"
+      ],
+      "raw_tour": {
+        "state_fields": 23,
+        "changed_fields": [
+          "date",
+          "generation",
+          "world_next_update"
+        ],
+        "mail": {
+          "neuromancer_score": 0,
+          "next_message_id": 4,
+          "next_queue_id": 2,
+          "pending": [],
+          "uplink_score": 2
+        },
+        "board": {
+          "next_mission_id": 2,
+          "offers": []
+        }
+      },
+      "raw_restore": {
+        "before_generation": 19,
+        "after_generation": 20,
+        "state_fields": 23,
+        "changed_fields": [
+          "date",
+          "generation",
+          "world_next_update"
+        ],
+        "mail": {
+          "neuromancer_score": 0,
+          "next_message_id": 4,
+          "next_queue_id": 2,
+          "pending": [],
+          "uplink_score": 2
+        }
+      },
+      "restore_inspection_readonly": true,
+      "retained_balance": 900,
+      "retained_loan": 3000,
+      "retained_log_count": 3,
+      "retained_rating": 2,
+      "retained_message_subjects": [
+        "org.hackerelite.base:session.mail.welcome.subject",
+        "org.hackerelite.base:mail.completed.subject",
+        "org.hackerelite.base:mail.uplink.subject"
+      ],
+      "retained_file_titles": [
+        "File_Copier",
+        "File_Deleter",
+        "Tutorial",
+        "Password_Breaker",
+        "Trace_Tracker",
+        "Uplink test data"
+      ],
+      "saved_route": [],
+      "live_route": [
+        "127.0.0.1"
+      ],
+      "generations": {
+        "baseline": 17,
+        "after-chapter-three": 19,
+        "after-restored": 20
+      },
+      "exits": {
+        "chapter-three": 0,
+        "restored": 0
+      },
+      "logs_empty": true,
+      "capture_sha256": {
+        "welcome.png": "fc26369726222155c72b4f63efc35edbfd233a05d70bc6bab647b0fa94307b50",
+        "internal-login.png": "3bd6e4d9ff834f38a97849f91b37ef88950b4944c6b29fc094e5b7963a685f89",
+        "empty-board.png": "d363251cd2fa754927b620ee36e5f585787954123dafc1cd828018dc453a46d2",
+        "speed-hints.png": "23f43df05eaee54678b8f2ad24b9f4b5618c80e08e27cf5c0e9843ecd5b01061",
+        "help-category.png": "24d2b835004a9584ae8195b02f9579d1a60f7eec9dedad44c216ca25ee8e2793",
+        "help-root-gate-blocked.png": "a553d117b3f0aba5bfc3509b2ea6e2327b275798a2e678e10ac3c00575d5b55a",
+        "help-root.png": "3f9f4c5f5f490c8b4750ba9a3193e38bec40b261776a5d0bff8debc33145e0f6",
+        "catalogue.png": "54e202b7522bba06acffd8bdd2574f5d938c10aa5bf4fcb9e03ba56b9aef365b",
+        "complete-narrative.png": "4908c08caf79edcf58a86bb2c4138b91b7e00b38451224df2a92801f433f1c20",
+        "chapter-menu.png": "35a3100149f4a1f6aabbf09087c3817c86965f529a9d79224cea3b4a6319d220",
+        "catalogue-closed.png": "b61c1c8106a946600e5810befb10d358da7bbc67bc6e0c040fa5b40c64cd8b3b",
+        "restored-finance.png": "8ec120927eee5d657945d46310ae0becefbc79a0067a7e215b9be2f2bc243bac",
+        "restored-memory.png": "374937d4ba1a66e955e3f002580fe8e90decb9154d6cc8709355cb56acc75061",
+        "restored-status.png": "5744fe960358476b74aee189765a2159cf5f53f7b52a7ce8d81518915f9d7f11",
+        "restored-completion-mail.png": "eb29ce85cc63f11b650668e5e06edaf5f7dd127f2dca9270b4dd0e30ce8badc2",
+        "restored-promotion-mail.png": "e68f18765319353d7d35844385678fe479d6a525fd2e293284b2d09421a16b87"
+      },
+      "probe_sha256": {
+        "baseline.json": "d6f506a50e358084678d724d24b5d16cdaa8f66a94bafd1ce842a8ee492ea56e",
+        "after-chapter-three.json": "95c6f28532f8b7342e90015d0c57582c94e1aaf284d992544ad46de779a86992",
+        "after-restored.json": "f9bbaa0f14f78ed9329cd860b11b1493b84d55381dc7f44e1d7de3180e78562d"
+      },
+      "narration_sha256": "c7a137f6b10bc24aa3c3ca1258b0d55a89431d97381e6ec6aa577e40483586f9",
+      "restored_task_row_pixels": {
+        "white": 0,
+        "blue": 0
+      }
+    },
+    {
+      "case": "macos-future",
+      "agent": "L4Macos",
+      "variant": "macos",
+      "world_map": "original",
+      "narrated_entries_observed": 28,
+      "help_root_gate_child_observations": 2,
+      "probe_tour_changed_fields": [
+        "date",
+        "generation",
+        "storage"
+      ],
+      "probe_restore_changed_fields": [
+        "date",
+        "generation",
+        "storage"
+      ],
+      "raw_tour": {
+        "state_fields": 23,
+        "changed_fields": [
+          "date",
+          "generation",
+          "world_next_update"
+        ],
+        "mail": {
+          "neuromancer_score": 0,
+          "next_message_id": 4,
+          "next_queue_id": 2,
+          "pending": [],
+          "uplink_score": 2
+        },
+        "board": {
+          "next_mission_id": 2,
+          "offers": []
+        }
+      },
+      "raw_restore": {
+        "before_generation": 21,
+        "after_generation": 22,
+        "state_fields": 23,
+        "changed_fields": [
+          "date",
+          "generation",
+          "world_next_update"
+        ],
+        "mail": {
+          "neuromancer_score": 0,
+          "next_message_id": 4,
+          "next_queue_id": 2,
+          "pending": [],
+          "uplink_score": 2
+        }
+      },
+      "restore_inspection_readonly": true,
+      "retained_balance": 900,
+      "retained_loan": 3000,
+      "retained_log_count": 3,
+      "retained_rating": 2,
+      "retained_message_subjects": [
+        "org.hackerelite.base:session.mail.welcome.subject",
+        "org.hackerelite.base:mail.completed.subject",
+        "org.hackerelite.base:mail.uplink.subject"
+      ],
+      "retained_file_titles": [
+        "File_Copier",
+        "File_Deleter",
+        "Tutorial",
+        "Password_Breaker",
+        "Trace_Tracker",
+        "Uplink test data"
+      ],
+      "saved_route": [
+        "127.0.0.1",
+        "458.615.48.651",
+        "234.773.0.666",
+        "128.185.0.8",
+        "128.185.0.4"
+      ],
+      "live_route": [
+        "127.0.0.1"
+      ],
+      "generations": {
+        "baseline": 18,
+        "after-chapter-three": 21,
+        "after-restored": 22
+      },
+      "exits": {
+        "chapter-three": 0,
+        "restored": 0
+      },
+      "logs_empty": true,
+      "capture_sha256": {
+        "welcome.png": "7d9cbe8dca0d429db403dca21ee84d89a3a0c719cc0e7433e17b88ce475e1dc2",
+        "internal-login.png": "3d95aa350ffa6980a75d0169550e2291d0a02288d69f4a8b6287cde9c50a6c9b",
+        "empty-board.png": "99a086829f3c1c48b83113f0e812da87e834ad5b68495eacca5ef88f3fc76a5c",
+        "speed-hints.png": "751508b6b4f775d49ba858ff9aa67547a98c3f0215867e88055040cae99805fc",
+        "help-category.png": "de4c9a1bb181eafbe3f128d04369d8df048f96eaf4768593060586651ed60fdf",
+        "help-root-gate-blocked.png": "6f064d5b74dca2a45ab43de60625c8853441ec85afec0bdffb97654c75daab51",
+        "help-root.png": "b637886bfe48365857d55bd99dc99f88a88f8b19f39c7da7ec8f205f412a70d2",
+        "catalogue.png": "01b63fc17f9d05211733ad479f045a7eec4d32fbdd57731943022372d1e8fe42",
+        "complete-narrative.png": "258c0e7c5a510a599886a4ab3ec108550c3598c3b26c2b9e9bdd98e524d730b4",
+        "chapter-menu.png": "c9cc55034a525a9f38f778a52cfb77ad67e5debf8e91f817b4a6ee971a701480",
+        "catalogue-closed.png": "80ed4384c014e4375dc02876b71d0429e1cfd6e4d3fbf9f39395e4a640b83464",
+        "restored-finance.png": "9a6ecfd7c8bb5da02a4ddabffd279cc438eb257340455a0fe6335cbc5fda9b9f",
+        "restored-memory.png": "d8c9da9c5399f033d73c1f086c3c6f163a84082ceb008a99ef2e9db5a27e6d39",
+        "restored-status.png": "56f8318dc39a7da3b17750eb7bafd6c406bed5e847a88e6b60fd008232303ed2",
+        "restored-completion-mail.png": "c924443c91714208abdff994772146af93794b69bcc2744d44e7bab4ba402b6f",
+        "restored-promotion-mail.png": "4281e742da2619792b5d0fd509726496041077b85d9769286a8f2d9e102798f0"
+      },
+      "probe_sha256": {
+        "baseline.json": "a34d3255f23351f63ca382bc22bb597aa61318af68cb247bb891f87c30c8adc6",
+        "after-chapter-three.json": "2ef4af604a636f76c4c9864aa6c0dda2c9e7a70461c9c438f656ce59ce870256",
+        "after-restored.json": "201c8dcfb54fe5fa51dcf139dc8cc97fe55f26a5055c3b23dfeedf475a99c817"
+      },
+      "narration_sha256": "98f5245d838662a31d71f13f6ae38fd20a557eafd47cc3f39c1e6fef4e9b11ef",
+      "restored_task_row_pixels": {
+        "white": 0,
+        "blue": 0
+      }
+    }
+  ],
+  "final_narrative_comparison": {
+    "bounds": [
+      200,
+      400,
+      288,
+      120
+    ],
+    "white_text_equal": true,
+    "rgb_difference_bounds_relative": [
+      247,
+      58,
+      287,
+      73
+    ],
+    "difference_region": "Next button"
+  },
+  "chapter_menu_rgb_equal": true,
+  "checks": {
+    "source_head_status_and_153_hashes_unchanged": true,
+    "original_16_retail_archive_sizes_hashes_unchanged": true,
+    "acceptance_applications_exited_zero": 4,
+    "live_game_processes_after_checks": 0
+  }
+}

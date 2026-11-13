@@ -68,10 +68,13 @@ chapter two now [completes the actual training mission](evidence/installed-secon
 with both layouts on Linux. Fresh login and --run-tutorial retain its file,
 payment/log, code, rank and mail facts. Complete body-9 comparisons leave only
 date, generation and the world-update deadline changed after reopening.
-Installed chapter three, custom-rule consequence, physical/IME input, listening
-and remaining platform gates still follow. The current platform record supplies
-Linux/GCC and Intel macOS
-full-suite results at 0101351, with L4b4b's focused caption checks on both OSes;
+The [installed third chapter](evidence/installed-third-tutorial.md) now visits the
+actual board, Help and gateway catalogue on both layouts, including the blocked
+child-category/exact-root gate. Complete body-9 comparisons retain world facts
+through the tour and fresh login. Installed custom-rule consequence, physical/IME
+input, listening and remaining platform gates still follow. The current platform
+record supplies Linux/GCC and Intel macOS full-suite results at 0101351, with
+L4b4b's focused caption checks on both OSes;
 these newer results supersede the historical Linux gap in the checkpoint table.
 Native interactive first-paid-date timing remains unverified. Keep L4/M14 open,
 and retain T13c/T5b's missing-row,
