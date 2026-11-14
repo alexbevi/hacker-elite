@@ -13,10 +13,6 @@ from tiff_probe import tiff
 
 def prepare(root, base):
     fixtures(root, base)
-    (root / 'data').mkdir(exist_ok=True)
-    (root / 'data/companya.txt').write_text(''.join(f'Prefix{i}\n' for i in range(64)) + 'DiscardedFinalToken\n')
-    (root / 'data/companyb.txt').write_text('Research\nSystems\nDiscardedFinalToken\n')
-    (root / 'data/wordlist.txt').write_text('alpha\nbravo\ncharlie\n')
     for name, width, height in [('userid', 220, 120), ('proceed', 80, 15), ('proceed_h', 80, 15), ('proceed_c', 80, 15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
     folder = root / 'custom'
@@ -28,6 +24,7 @@ def prepare(root, base):
         original = (base / declaration['script']).read_text()
         declaration['script'] = 'scripts/' + file
         if target == 'missions.generate':
+            original = original.replace('initial and date or date + 720 * 60', 'initial and date or date + 1800')
             original = original.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
                                         '    payment = 777\n    local acceptance = 2; host.random(0, 1)')
             original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
@@ -45,7 +42,7 @@ def prepare(root, base):
         (folder / declaration['script']).write_text(original)
     custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
               'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
-              'behaviors-v1', 'mission-generation-v1', 'world-mail-v3'], 'default_locale': None, 'catalogs': {},
+              'behaviors-v1', 'mission-generation-v2', 'world-mail-v3'], 'default_locale': None, 'catalogs': {},
               'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',

@@ -59,7 +59,8 @@ Json summary(const SessionState &state, const ContentSet &content) {
         Json files = Json::array();
         for (std::size_t i = 0; i < bank.entries().size(); ++i) {
             const auto *file = bank.at(static_cast<std::int32_t>(i));
-            require(file && file->data.type == 1 && file->data.encrypted == 0 &&
+            if (!file) { files.push_back(nullptr); continue; }
+            require(file->data.type == 1 && file->data.encrypted == 0 &&
                         file->data.compressed == 0 && file->data.version == 1 && file->data.softwareType == 0,
                     "Generated Data is missing or not executable by delivered copier/mail");
             files.push_back({{"id", file->id}, {"title", file->data.title}, {"size", file->data.size},
@@ -69,6 +70,142 @@ Json summary(const SessionState &state, const ContentSet &content) {
     }
     return {{"seed", state.randomSeed}, {"next", state.missionBoard->nextMissionId},
         {"offers", offers}, {"banks", banks}};
+}
+void clockSchedule(const ContentSet &content, const SessionState &initial) {
+    const auto seeded = prepareWorldSchedule(content, initial, true);
+    require(seeded.worldSchedule->events.front().kind == WorldEventKind::MissionGeneration &&
+                seeded.worldSchedule->events.front().date == initial.date && seeded.randomSeed == initial.randomSeed,
+            "New-world generation did not use selected opening phase");
+    auto older = initial;
+    older.worldSchedule.emplace();
+    older.worldSchedule->insert(WorldEventKind::LoanInterest, *older.loanInterestNext);
+    const auto upgraded = prepareWorldSchedule(content, older, false);
+    const auto generation = std::ranges::find(upgraded.worldSchedule->events, WorldEventKind::MissionGeneration, &WorldEvent::kind);
+    require(generation != upgraded.worldSchedule->events.end() && generation->date == initial.date + 43200 &&
+                upgraded.loanInterestNext == older.loanInterestNext && upgraded.missionBoard == older.missionBoard &&
+                upgraded.randomSeed == older.randomSeed,
+            "Adding missing generation changed a known interest phase, board or RNG");
+    struct Case { int offset; unsigned speed, seconds; bool shifted, forced; };
+    for (const auto test : {Case{100, 2, 102, true, true}, Case{303, 2, 303, false, false},
+                            Case{-5, 2, 1, false, true}, Case{0, 1, 1, false, false}}) {
+        auto state = initial;
+        const auto start = state.date;
+        const auto deadline = static_cast<std::uint32_t>(start + test.offset);
+        state.worldSchedule.emplace();
+        state.worldSchedule->insert(WorldEventKind::LoanInterest, deadline);
+        state.worldSchedule->insert(WorldEventKind::MissionGeneration, deadline + 1000);
+        state.loanInterestNext = deadline;
+        state.worldNextUpdate = start + 500;
+        state.speed = test.speed;
+        SessionClock clock(content);
+        clock.update(state, test.speed == 1 ? 1001 : 151);
+        require(state.date == start + test.seconds && state.loanInterestNext == deadline + test.shifted &&
+                    state.worldSchedule->events.front().date == deadline + test.shifted &&
+                    state.worldNextUpdate == (test.forced ? state.date - 1 : start + 500),
+                "Native next-event clamp/head mutation/force differs");
+        state.validate(content);
+    }
+    auto state = initial;
+    const auto start = state.date;
+    state.worldSchedule.emplace();
+    state.worldSchedule->insert(WorldEventKind::MissionGeneration, start + 10);
+    state.worldSchedule->insert(WorldEventKind::LoanInterest, start + 10);
+    state.loanInterestNext = start + 10;
+    state.speed = 4;
+    SessionClock clock(content);
+    clock.update(state, 150);
+    require(state.date == start, "Fast equality stepped an event-aware clock");
+    clock.update(state, 151);
+    require(state.date == start + 12 && state.worldSchedule->events[0].date == start + 11 &&
+                state.worldSchedule->events[1].date == start + 10,
+            "Clock copied or resorted the mutated native head");
+    const auto bytes = encodeSessionRecord(state, content);
+    require(encodeSessionRecord(decodeSessionRecord(bytes, state.profile, content), content) == bytes,
+            "Shifted equal-date event order did not roundtrip");
+    auto queue = *state.worldSchedule;
+    require(queue.detachDue(start + 11).empty(), "Dispatcher skipped a non-due prefix head");
+    const auto due = queue.detachDue(start + 12);
+    require(due.size() == 2 && due[0].kind == WorldEventKind::MissionGeneration &&
+                due[1].kind == WorldEventKind::LoanInterest, "Equal-date insertion order changed");
+    state.speed = 0;
+    const auto paused = encodeSessionRecord(state, content);
+    clock.update(state, 1000000);
+    require(encodeSessionRecord(state, content) == paused, "Pause changed an event deadline or cursor");
+}
+void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) {
+    for (const auto name : {"recurring", "live-error", "cadence-error"}) {
+        const auto content = ContentSet::load({base, root / name}, &data);
+        const auto home = root / (std::string(name) + "-profiles");
+        fs::create_directory(home);
+        OnboardingProfile profile{{"Agent", "generation-private-key"}, {3, true},
+            OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
+        OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create scheduled profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        SessionStorage storage(home);
+        auto opening = prepareSession(storage, content, profile, [&](ScriptCancellation) {
+            auto state = world(content, profile); state.generation = 0; return state;
+        });
+        GameSession session;
+        session.publish(opening, content);
+        auto &state = *session.state();
+        state.bootComplete = true;
+        const auto first = state.date;
+        state.worldSchedule.emplace();
+        state.worldSchedule->insert(WorldEventKind::MissionGeneration, first);
+        state.worldSchedule->insert(WorldEventKind::LoanInterest, first);
+        state.loanInterestNext = first;
+        state.date += 100;
+        state.worldNextUpdate = state.date - 1;
+        const auto &mission = state.missions.front();
+        const auto claim = formatSessionText(content, "en", mission.description);
+        state.mail->pending.push_back({state.mail->nextQueueId++, first, "PLAYER", mission.contact,
+            {mission.contact, "Reply", claim, FileData{"Uplink test data", 1, 6}, {{mission.id, claim}}}});
+        const auto before = encodeSessionRecord(state, content);
+        if (std::string_view(name) != "recurring") {
+            rejects([&] { (void)session.prepareWorldUpdate(); });
+            require(encodeSessionRecord(state, content) == before, "Failed live generation published earlier mail/interest/files");
+            rejects([&] { (void)session.prepareWorldUpdate(); });
+            require(encodeSessionRecord(state, content) == before, "Failed live provider retried or fell back");
+            continue;
+        }
+        const auto *borrowed = &*state.findHost("10.20.30.43")->files;
+        auto pending = session.prepareWorldUpdate();
+        require(encodeSessionRecord(state, content) == before && pending.state().missionBoard->offers.size() == 2 &&
+                    pending.state().account.loan == 3050 && pending.state().missions.empty() &&
+                    pending.state().messages.size() == 4 && pending.completedMissions() == 1,
+                "Shared dispatch lost mail-first order, interest, two-pass bound or candidate isolation");
+        for (const auto &offer : pending.state().missionBoard->offers)
+            require(offer.date == state.date && offer.mission.payment == 779,
+                    "Live offer ignored current creation date or mail-updated rank");
+        const auto &events = pending.state().worldSchedule->events;
+        require(events.size() == 2 && events[0] == WorldEvent{WorldEventKind::MissionGeneration, first + 20, 5} &&
+                    events[1] == WorldEvent{WorldEventKind::LoanInterest, first + 2592000, 4},
+                "Separate rule catch-up loops changed interleaved event insertion order");
+        session.commitSecurity(pending);
+        require(&*state.findHost("10.20.30.43")->files == borrowed && borrowed->entries().size() == 2,
+                "World publication replaced a borrowed target bank");
+        auto stale = session.prepareWorldUpdate();
+        ++state.worldSchedule->nextSequence;
+        const auto changed = encodeSessionRecord(state, content);
+        rejects([&] { session.commitSecurity(stale); });
+        require(encodeSessionRecord(state, content) == changed, "Stale queue candidate overwrote live changes");
+        storage.save(state, content);
+        const auto saved = encodeSessionRecord(state, content);
+        const auto changedProvider = ContentSet::load({base, root / "cadence-error"}, &data);
+        auto retained = prepareSession(storage, changedProvider, profile, {});
+        require(encodeSessionRecord(*retained.state(), changedProvider) == saved,
+                "Provider change reseeded known deadlines or reran initial jobs");
+        auto reopened = prepareSession(storage, content, profile, {});
+        session.publish(reopened, content);
+        require(encodeSessionRecord(*session.state(), content) == saved, "Reload reseeded or replayed the queue/board");
+        session.state()->date = session.state()->worldNextUpdate + 1;
+        auto next = session.prepareWorldUpdate();
+        require(next.state().missionBoard->offers.size() == 4 && next.state().account.loan == 3050 &&
+                    next.state().messages.size() == 4 && next.state().worldSchedule->events[0].date == first + 40,
+                "Saved recurring rule stopped, duplicated mail or caught up without a bound");
+        session.commitSecurity(next);
+    }
 }
 void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     IcuData data(dataFile);
@@ -81,6 +218,16 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create profile");
     profile.stage = OnboardingProfile::Stage::GatewayConnected;
     const auto initial = world(content, profile);
+    {
+        auto token = std::make_shared<std::atomic_bool>(false);
+        MissionGeneration stopped(content, token);
+        token->store(true);
+        rejects([&] { (void)stopped.generate(initial); });
+        token->store(false);
+        rejects([&] { (void)stopped.nextDeadline(initial.date); });
+    }
+    clockSchedule(content, initial);
+    scheduled(data, base, root);
     for (const auto seed : {1u, 12345u, UINT32_MAX, 0xabcdef01u, 314159u}) {
         auto input = initial; input.randomSeed = seed;
         const auto before = encodeSessionRecord(input, content);
@@ -91,6 +238,35 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
         require(encodeSessionRecord(decodeSessionRecord(bytes, profile, content), content) == bytes,
                 "Generated file/offer facts changed on record reload");
         std::cout << Json{{"input", seed}, {"date", input.date}, {"result", summary(generated, content)}} << '\n';
+    }
+    for (const bool connected : {false, true})
+        for (const auto seed : {10u, 12u, 35u, 37u, 50u}) {
+            auto input = initial; input.randomSeed = seed;
+            input.connected = connected;
+            if (connected) input.route.push_back("10.20.30.43");
+            const auto before = encodeSessionRecord(input, content);
+            MissionGeneration generation(content);
+            const auto generated = generation.generate(input);
+            require(generation.nextDeadline(input.date) == input.date + 43200 &&
+                        encodeSessionRecord(input, content) == before, "Default live cadence or candidate isolation differs");
+            std::cout << Json{{"input", seed}, {"date", input.date}, {"live", true},
+                {"connected", connected ? Json("10.20.30.43") : Json(nullptr)},
+                {"result", summary(generated, content)}} << '\n';
+        }
+    for (const bool connected : {false, true}) {
+        auto input = initial; input.randomSeed = 12;
+        input.connected = connected;
+        if (connected) input.route.push_back("10.20.30.43");
+        auto &bank = *std::ranges::find(input.hosts, std::string("10.20.30.43"), &SessionHost::address)->files;
+        bank = FileBank(16);
+        const auto removed = bank.insert({"removed", 1, 3}, 0);
+        require(removed && bank.insert({"background", 1, 2}, 8) && bank.erase(*removed), "Cannot create sparse bank");
+        const auto before = encodeSessionRecord(input, content);
+        const auto generated = MissionGeneration(content).generate(input);
+        require(encodeSessionRecord(input, content) == before, "Sparse generation changed its source");
+        std::cout << Json{{"input", 12}, {"date", input.date}, {"live", true}, {"sparse", true},
+            {"connected", connected ? Json("10.20.30.43") : Json(nullptr)},
+            {"result", summary(generated, content)}} << '\n';
     }
     auto unknown = initial; unknown.companyWorld.reset();
     // Hosts may remain known independently of canonical company facts.

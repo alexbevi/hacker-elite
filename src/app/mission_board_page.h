@@ -25,6 +25,7 @@ class MissionBoardPage {
     std::optional<std::uint32_t> takeAcceptRequest();
     // Invokes publication only after preparing the board's replacement view.
     void accept(std::uint32_t id, const std::function<void(SessionMissionAdmission &)> &publish);
+    void publishWorld(const SessionState &preview, const std::function<void()> &publish);
     std::optional<std::string> takeError();
     std::vector<std::shared_ptr<Button>> registrations() const;
 

@@ -177,7 +177,7 @@ struct MissionBoardPage::State {
         next->detailsCaption = next->details.caption.message.text;
         for (int i = 0; i < rowCount && next->offset + i < int(bank.offers.size()); ++i) {
             const auto &offer = bank.offers[next->offset + i];
-            const bool visible = session->missionOfferVisible(offer.mission.id);
+            const bool visible = session->missionOfferVisible(offer.mission.id, preview);
             auto date = catalog("unknown"), subject = catalog("encrypted");
             if (visible) {
                 const auto fields = GameDate(offer.date).fields();
@@ -495,6 +495,14 @@ void MissionBoardPage::update(std::uint32_t now) {
     } catch (const std::exception &why) {
         s.failure(why);
     }
+}
+void MissionBoardPage::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
+    auto &s = *_state;
+    if (!s.current() || s.failed || !preview.missionBoard)
+        throw std::logic_error("World update has a stale mission-board page");
+    if (*preview.missionBoard != s.page->bank || preview.uplinkRating != s.page->rank)
+        s.rebuild(s.page->offset, &preview, publish);
+    else publish();
 }
 void MissionBoardPage::draw() {
     auto &s = *_state;

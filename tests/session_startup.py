@@ -14,13 +14,14 @@ from tiff_probe import tiff
 def fixtures(root, base):
     connection_fixtures(root, base)
     desktop_assets(root)
+    (root / "data").mkdir(exist_ok=True)
+    (root / "data/companya.txt").write_text(''.join(f'Prefix{i}\n' for i in range(64)) + 'DiscardedFinalToken\n')
+    (root / "data/companyb.txt").write_text('Research\nSystems\nDiscardedFinalToken\n')
+    (root / "data/wordlist.txt").write_text('alpha\nbravo\ncharlie\n')
     boot_fixtures(root / "boot-fixtures")
-    pixels = bytearray(594 * 315 * 3)
-    for x, y in [(20, 20), (100, 100), (250, 200), (400, 250)]:
-        pixels[(y * 594 + x) * 3] = 255
-    (root / "graphics/worldmaplarge_mask_defcon.tif").write_bytes(
-        tiff(594, 315, 3, pixels)
-    )
+    pixels = bytes([255, 255, 255]) * (594 * 315)
+    for name in ["worldmaplarge_mask_new", "worldmaplarge_mask_defcon"]:
+        (root / f"graphics/{name}.tif").write_bytes(tiff(594, 315, 3, pixels))
 
 
 if __name__ == "__main__":

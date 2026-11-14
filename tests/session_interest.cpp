@@ -61,6 +61,7 @@ struct Fixture {
     void due(unsigned periods = 0) {
         auto &s = *session.state();
         s.loanInterestNext = s.date - periods * period - 1;
+        s.worldSchedule->events.front().date = *s.loanInterestNext;
         s.worldNextUpdate = s.date - 1;
     }
 };
@@ -83,6 +84,7 @@ void defaults(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "default-session");
     auto &state = *f.session.state();
     state.loanInterestNext = state.date;
+    state.worldSchedule->events.front().date = *state.loanInterestNext;
     state.worldNextUpdate = state.date - 1;
     auto equal = f.session.prepareWorldUpdate();
     require(equal.state().account.loan == 3000 && equal.state().messages.size() == 1 &&
@@ -249,8 +251,10 @@ void failures(const IcuData &data, const ContentSet &content, const fs::path &ba
         auto &s = *stale.session.state();
         if (field == std::string_view("loan"))
             ++s.account.loan;
-        else if (field == std::string_view("deadline"))
+        else if (field == std::string_view("deadline")) {
             ++*s.loanInterestNext;
+            s.worldSchedule->events.front().date = *s.loanInterestNext;
+        }
         else if (field == std::string_view("sender"))
             s.messages[0].sender = "changed";
         else

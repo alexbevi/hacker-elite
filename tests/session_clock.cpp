@@ -78,7 +78,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     rejects([&] { clock.update(date, 5, 0); });
 
     for (const auto variant :
-         {"custom", "silent", "negative", "large", "fraction", "wrong", "budget", "failure", "host"}) {
+         {"custom", "silent", "negative", "large", "fraction", "wrong", "budget", "failure", "host", "late-head", "duplicate"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
         SessionClock custom(selected);
         date = 100;
@@ -101,6 +101,19 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             custom.update(date, 4, 1000000);
             require(date == before, "Failed clock retried or fell back");
         }
+    }
+    {
+        const auto selected = ContentSet::load({base, root / "late-head"}, &data);
+        SessionClock clock(selected);
+        SessionState state;
+        state.date = 100; state.speed = 4; state.worldNextUpdate = 900;
+        state.worldSchedule.emplace();
+        state.worldSchedule->insert(WorldEventKind::LoanInterest, 110);
+        state.loanInterestNext = 110;
+        const auto before = state.worldSchedule;
+        rejects([&] { clock.update(state, 151); });
+        require(state.date == 100 && state.worldSchedule == before && state.loanInterestNext == 110 &&
+                    state.worldNextUpdate == 900, "Late clock error published a head, mirror or force candidate");
     }
     for (const auto variant : {"feature", "signature", "module"}) {
         rejects([&] {

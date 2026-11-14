@@ -49,7 +49,7 @@ local function mission_type(rank)
     return 0
 end
 
-local function single_file(date, employer, target)
+local function single_file(date, employer, target, initial, connected)
     local owner = host.computer_text(target, "company")
     if host.company_name(employer) == owner or not host.computer_flag(target, "bank") then return end
     local difficulty = math.max(2, truncate(normal(2.0, 2.0)))
@@ -71,18 +71,24 @@ local function single_file(date, employer, target)
     local count = host.bank_count(target)
     local insertion = count == 0 and 0 or host.random(0, count - 1)
     local swaps = {}
-    for _ = 1, count + 1 do
-        swaps[#swaps + 1] = {host.random(0, count), host.random(0, count)}
+    local shuffle = connected ~= host.computer_text(target, "address")
+    if shuffle then
+        local live = host.bank_live_count(target) + 1
+        for _ = 1, live do
+            swaps[#swaps + 1] = {host.random(0, live - 1), host.random(0, live - 1)}
+        end
     end
     local descriptions = {"rival", "remote", "research"}
     local description = descriptions[host.random(0, 2) + 1]
     local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    if not initial then created = date end
     local id = host.file_offer(employer, target, title, size, insertion, difficulty, payment,
         math.min(10, difficulty), acceptance, created,
         "org.hackerelite.base:world.company.name", prefix .. "description." .. description,
         prefix .. "public", prefix .. "details")
+    if shuffle then host.bank_pack(target) end
     for _, swap in ipairs(swaps) do host.bank_swap(target, swap[1], swap[2]) end
-    host.bank_pack(target)
+    if shuffle then host.bank_pack(target) end
     host.offer_text(id, "employer", "company", host.company_name(employer))
     host.offer_integer(id, "public-details", "payment", payment)
     host.offer_integer(id, "public-details", "storage", size)
@@ -98,7 +104,7 @@ local function single_file(date, employer, target)
     end
 end
 
-local function initialize(date, rank)
+local function attempts(date, rank, count, initial, connected)
     if rank < 0 or rank > 16 then error("Unsupported generation rank") end
     local companies, targets, eligible = {}, {}, {}
     local any_company, any_target = false, false
@@ -116,16 +122,20 @@ local function initialize(date, rank)
         end
     end
     if not any_company then return nil end
-    for _ = 1, 20 do
+    for _ = 1, count do
         local kind = mission_type(rank)
         local employer
         repeat employer = host.random(1, #companies) until companies[employer]
         if kind == 1 and host.random(0, 1) == 0 and any_target then
             local target
             repeat target = targets[host.random(1, #targets)] until eligible[target]
-            single_file(date, employer, target)
+            single_file(date, employer, target, initial, connected)
         end
     end
     return nil
 end
-return {initialize=initialize}
+return {
+    initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,
+    generate=function(date, rank, connected) return attempts(date, rank, 1, false, connected) end,
+    next_deadline=function(date, initial) return initial and date or date + 720 * 60 end
+}

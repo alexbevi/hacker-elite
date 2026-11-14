@@ -5,6 +5,8 @@
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
+#include "game/company_world.h"
+#include "game/mission_generation.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
@@ -287,8 +289,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto profile = *frontend.onboardingProfile();
         require(shared->onboarding->complete(profile).succeeded(), "Could not prepare saved checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto saved =
-            createSession(*shared->content, profile, loadSessionMask(*shared->resources, true), SessionRandom(12345));
+        const auto map = loadSessionMask(*shared->resources, true);
+        auto saved = createSession(*shared->content, profile, map, SessionRandom(12345));
+        const CompanyWorldSource source{[&] { return map; },
+            [&](std::string_view key) { return shared->resources->read(key); }};
+        saved = prepareCompanyWorld(*shared->content, saved, source);
+        saved = prepareInitialMissionOffers(*shared->content, saved);
+        saved = prepareWorldSchedule(*shared->content, saved, false);
         saved.bootComplete = completed;
         saved.age = 123;
         saved.account.balance = 3456;

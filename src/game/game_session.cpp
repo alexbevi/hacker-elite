@@ -111,6 +111,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     if (origin == SessionOrigin::Created && state->companyWorld)
         *state = prepareInitialMissionOffers(content, *state, cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
+    *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
     disconnect(*state);
     state->validate(content);
     auto clock = std::make_unique<SessionClock>(content, cancellation);
@@ -169,7 +170,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     return result;
 }
 void GameSession::updateClock(std::uint32_t now) {
-    if (_state && _state->bootComplete && _clock) _clock->update(_state->date, _state->speed, now);
+    if (_state && _state->bootComplete && _clock) _clock->update(*_state, now);
 }
 SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> route, bool connected,
                                                        const ContentSet &content) {
@@ -384,15 +385,18 @@ SessionCompletion GameSession::prepareCompletion(const ContentSet &content) cons
     candidate->validate(content);
     return SessionCompletion(std::move(candidate), encodeSessionRecord(*_state, content), _revision);
 }
-bool GameSession::missionOfferVisible(std::uint32_t id) {
+bool GameSession::missionOfferVisible(std::uint32_t id, const SessionState *preview) {
     if (!_state || !_state->bootComplete || !_state->missionBoard || !_board ||
         !_state->connected || _state->route.size() < 2 || _state->route.back() != "128.185.0.8" ||
         !permitsRemote(RemoteOperation::ListMissions))
         throw std::logic_error("Mission visibility requires current Internal Services access");
-    const auto &offers = _state->missionBoard->offers;
+    const auto &source = preview ? *preview : *_state;
+    if (!source.missionBoard || source.route != _state->route || source.profile.registration != _state->profile.registration)
+        throw std::logic_error("Mission visibility preview has a different connection or agent");
+    const auto &offers = source.missionBoard->offers;
     const auto offer = std::ranges::find_if(offers, [id](const auto &value) { return value.mission.id == id; });
     if (offer == offers.end()) throw std::invalid_argument("Mission offer is no longer available");
-    return _board->visible(_state->uplinkRating, offer->minimumRating);
+    return _board->visible(source.uplinkRating, offer->minimumRating);
 }
 const std::vector<SoftwareProduct> &GameSession::softwareCatalogue() const {
     if (!_state || !_market) throw std::logic_error("Software catalogue requires a prepared session");

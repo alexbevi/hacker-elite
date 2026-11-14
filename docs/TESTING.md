@@ -104,6 +104,13 @@ validating encoder would refuse to produce. The CLI suite retains independent
 wire construction, legacy conversions, catalog/provider changes, framing errors,
 credential-mismatch reporting, secret exclusion and unchanged-file checks.
 
+The shared Frontend fixture supplies synthetic company/password token resources
+and dense land masks. Native company generation draws grid points until they are
+land; the four-point masks used by isolated creation vectors exhaust its host-call
+budget. Keep those vector masks separate. Restore-only Frontend fixtures prepare
+known company/offer/schedule facts before checking that an absent mask is never
+read. Missing-fact migration has separate owner checks.
+
 ## Controller assertion ownership
 
 Separate text selection from a controller's full workflow when reviewing repeated

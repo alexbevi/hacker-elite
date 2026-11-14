@@ -12,35 +12,37 @@ from gameplay_pack_fixture import gameplay_pack
 
 def fixtures(root):
     sources = {
-        "custom": "return {advance=function(speed,elapsed) if elapsed<=10 then return 0 end; return 7 end}",
-        "silent": "return {advance=function() return 0 end}",
-        "negative": "return {advance=function() return -1 end}",
-        "large": "return {advance=function() return 4294967296 end}",
-        "fraction": "return {advance=function() return 1.5 end}",
+        "custom": "return {advance=function(speed,elapsed) if elapsed<=10 then return nil end; host.step(7,false,false); return nil end}",
+        "silent": "return {advance=function() return nil end}",
+        "negative": "return {advance=function() host.step(-1,false,false) end}",
+        "large": "return {advance=function() host.step(4294967296,false,false) end}",
+        "fraction": "return {advance=function() host.step(1.5,false,false) end}",
         "wrong": "return {advance=function() return true end}",
         "budget": "return {advance=function() while true do end end}",
-        "failure": 'local n=0; return {advance=function() n=n+1; if n==1 then return 7 end; error("clock fault") end}',
+        "failure": 'local n=0; return {advance=function() n=n+1; if n==1 then host.step(7,false,false); return nil end; error("clock fault") end}',
         "module": 'error("clock module")',
-        "host": "return {advance=function() host.save(); return 1 end}",
+        "host": "return {advance=function() host.save(); host.step(1,false,false); return nil end}",
         "boot-gate": 'return {advance=function() error("boot gate") end}',
-        "feature": "return {advance=function() return 7 end}",
-        "signature": "return {advance=function() return 7 end}",
+        "late-head": 'return {advance=function() host.step(7,true,true); error("late clock error") end}',
+        "duplicate": 'return {advance=function() host.step(1,false,false); host.step(1,false,false) end}',
+        "feature": "return {advance=function() host.step(7,false,false); return nil end}",
+        "signature": "return {advance=function() host.step(7,false,false); return nil end}",
     }
     for name, source in sources.items():
         pack = root / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.clock"
         if name != "feature":
-            manifest["requires"].append("session-clock-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.132.0"}
+            manifest["requires"].append("session-clock-v2")
+        manifest["dependencies"] = {"org.hackerelite.base": "0.133.0"}
         manifest["behaviors"] = {
             "clock": {
                 "script": "scripts/flow.lua",
                 "exports": {
                     "advance": {
                         "function": "advance",
-                        "arguments": ["integer", "integer"],
-                        "result": "boolean" if name == "signature" else "integer",
+                        "arguments": ["integer"] * 4,
+                        "result": "boolean" if name == "signature" else "nil",
                     }
                 },
                 "state_schema": None,

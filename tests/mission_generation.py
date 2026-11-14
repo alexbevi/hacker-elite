@@ -13,7 +13,7 @@ def binary32(value):
     return F(struct.unpack('<f', struct.pack('<f', float(value)))[0])
 
 
-def expected(seed, date):
+def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
     # Rational arithmetic plus explicit binary32 stores independently model the
     # recovered x87 expressions. These vectors do not compare native libc seeds.
     state = seed
@@ -34,11 +34,13 @@ def expected(seed, date):
 
     banks = [{'address': address, 'capacity': 0, 'files': []}
              for address in ['10.20.30.41', '10.20.30.43']]
+    if sparse:
+        banks[1].update(capacity=16, files=[None, {"id":2,"title":"background","size":2,"start":8}])
     offers, next_id = [], 2
     descriptions = ["Steal important data from a rival company's file server",
                     'Access a remote system and copy important data files',
                     'Gain access to a rival system and steal research files']
-    for _ in range(20):
+    for _ in range(attempts):
         kind = draw(0, 0x7fffffff) * 100 // (1 << 31)
         employer = draw(1, 2)
         # Rank 1's native weights are 40/40/5/15 for types 1/2/3/4.
@@ -58,24 +60,30 @@ def expected(seed, date):
             continue
         bank = banks[target - 1]
         files = bank['files']
-        if bank['capacity'] - sum(file['size'] for file in files) < size:
+        if bank['capacity'] - sum(file['size'] for file in files if file) < size:
             bank['capacity'] += size + 2
         index = 0 if not files else draw(0, len(files) - 1)
-        new_file = {'id': len(files) + 1, 'title': title, 'size': size}
+        new_file = {'id': max([file['id'] for file in files if file] + [0]) + 1, 'title': title, 'size': size, 'start': 0}
         if files:
-            files.append(files[index])
+            if files[index]:
+                files.append(files[index])
             files[index] = new_file
         else:
             files.append(new_file)
-        for _ in range(len(files)):
-            left, right = draw(0, len(files) - 1), draw(0, len(files) - 1)
-            files[left], files[right] = files[right], files[left]
-        start = 0
-        for file in files:
-            file['start'] = start
-            start += file['size']
+        if bank["address"] != connected:
+            files[:] = [file for file in files if file]
+            for _ in range(len(files)):
+                left, right = draw(0, len(files) - 1), draw(0, len(files) - 1)
+                files[left], files[right] = files[right], files[left]
+        if bank['address'] != connected:
+            start = 0
+            for file in files:
+                file['start'] = start
+                start += file['size']
         description = descriptions[draw(0, 2)]
         created = date - draw(0, 95) * 3600 - draw(0, 59) * 60
+        if live:
+            created = date
         offers.append({'id': next_id, 'target': bank['address'], 'title': title,
                        'contact': ['internal@Fixture Company.net', 'jobs@Another'][employer - 1],
                        'payment': payment, 'difficulty': difficulty, 'minimum': min(10, difficulty),
@@ -98,7 +106,23 @@ if __name__ == '__main__':
   host.offer_text(id, "employer", "company", host.company_name(1))
   return nil
 end}'''
+        live = """local function generate(date, rank, connected)
+  host.random(0, 99)
+  host.bank_resize(4, 128)
+  local title = "Live-" .. host.offer_count()
+  local id = host.file_offer(1, 4, title, 1, 0, 2, 777 + rank, 0, 0, date,
+    "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
+    "org.example.generation:public", "org.example.generation:details")
+  host.offer_text(id, "employer", "company", host.company_name(1))
+  return nil
+end
+return {initialize=function() return nil end, generate=generate,
+  next_deadline=function(date,initial) return initial and date or date+10 end}
+"""
         variants = {
+            'recurring': live,
+            'live-error': live.replace('  return nil\nend', '  error("live failure after file/offer")\nend'),
+            'cadence-error': live.replace('or date+10', 'or date'),
             'custom': source,
             'late-error': source.replace('return nil', 'error("failed after file and offer")'),
             'budget': source.replace('return nil', 'while true do end'),
@@ -112,15 +136,18 @@ end}'''
             'no-feature': source,
             'bad-move': source.replace('return nil', 'host.offer_move(1, 1); return nil'),
         }
+        source_exports = json.loads((base / 'manifest.json').read_text())['behaviors']['missions.generate']['exports']
         for name, script in variants.items():
+            if 'generate=generate' not in script:
+                script = script.replace('end}', 'end, generate=function() return nil end, next_deadline=function(date,initial) return initial and date or date+43200 end}')
             folder = root / name
             (folder / 'scripts').mkdir(parents=True)
             (folder / 'locales').mkdir()
             (folder / 'scripts/generation.lua').write_text(script)
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
-                        'behaviors-v1', 'mission-generation-v1'], 'default_locale': 'en',
-                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.132.0'},
+                        'behaviors-v1', 'mission-generation-v2'], 'default_locale': 'en',
+                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.133.0'},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
                         'arguments': ['integer', 'integer'], 'result': 'nil'}},
@@ -128,10 +155,11 @@ end}'''
                         'replacements': {'org.hackerelite.base:missions.generate': 'generate'},
                         'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                                        'source': 'Synthetic replacement for atomic generation checks.'}}
+            manifest['behaviors']['generate']['exports'].update({k:v for k,v in source_exports.items() if k != 'initialize'})
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':
-                manifest['requires'].remove('mission-generation-v1')
+                manifest['requires'].remove('mission-generation-v2')
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
                 'public': 'Custom terms', 'details': {'format': 'icu-mf1',
@@ -141,7 +169,8 @@ end}'''
         assert 'generation-private-key' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
         vectors = [json.loads(line) for line in result.stdout.splitlines()]
-        assert [v['input'] for v in vectors] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
+        assert len(vectors) == 17
+        assert [v['input'] for v in vectors[:5]] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
         for vector in vectors:
-            assert vector['result'] == expected(vector['input'], vector['date']), vector
-        print('Five independent generation vectors, custom terms/files, rollback, opening and saved-board preservation passed')
+            assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False)), vector
+        print('17 initial/live/sparse-bank vectors, custom cadence/terms, event order, rollback, opening and saved continuation passed')

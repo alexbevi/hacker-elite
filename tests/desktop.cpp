@@ -245,7 +245,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Map expansion did not publish the prepared overlay");
         require(frontend.audioOutput().hasEffect("sounds/close.wav") && frontend.desktop()->takeSoundCommands().empty(),
                 "Frontend did not consume the published map cue");
-        // The four-point mask overlaps hosts; the last registered link wins the pointer hit.
         const auto address = frontend.session()->links.back();
         desktopClick(frontend, "worldmap " + address, 1131);
         require(frontend.session()->route == std::vector<std::string>{"127.0.0.1", address},

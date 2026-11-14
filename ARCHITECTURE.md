@@ -148,6 +148,16 @@ and exposes only executable unencrypted named-file theft; omitted families,
 population and warm-up remain explicit differences in the
 [evidence](docs/evidence/ordinary-missions.md#ms3-initial-supported-offers).
 
+Scheduled generation and interest now share a canonical ordered world-event queue.
+Lua chooses attempt contents, cadence and event-aware clock steps; C++ validates
+and persists dates/insertion IDs, detaches due prefixes and publishes the complete
+world candidate. Target FileBank objects keep stable addresses, while open board
+and file pages prepare their replacements before commit. Body 11 derives the
+legacy interest view from its queue instead of saving two authorities. The
+[pack contract](docs/CONTENT_PACKS.md#scheduled-world-events) and
+[native evidence](docs/evidence/ordinary-missions.md#ms5a-scheduled-generation)
+record the mutable-head fast-clock behavior, migration phase and omitted events.
+
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).
 Pending-work statements below apply at the named checkpoints.

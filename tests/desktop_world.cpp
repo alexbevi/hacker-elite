@@ -482,6 +482,7 @@ void interestFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         open(desktop, renderer);
         state.date = state.worldNextUpdate + 1;
         state.loanInterestNext = state.date - 1;
+        state.worldSchedule->events.front().date = *state.loanInterestNext;
         const auto original = f.encoded();
         const auto random = state.randomSeed;
         const auto files = disk(root / "active");

@@ -1,7 +1,9 @@
 # Selected session clock
 
-M9d supplies owned clock advancement before the minimum desktop entry slice. Current
-boot remains incomplete, so normal login/onboarding does not advance time yet.
+M9d supplied clock advancement before the minimum Desktop entry slice. Boot was
+incomplete at that checkpoint. [MS5a](ordinary-missions.md#ms5a-scheduled-generation)
+now extends the clock with the native mutable event head and shared scheduler;
+the no-event API and checks below describe the earlier implementation.
 
 ## Native identity and observations
 

@@ -71,6 +71,20 @@ void SessionState::validate(const ContentSet &content) const {
     require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
         && neuromancerRating <= 65535 && creditRating <= 65535);
     require(!loanInterestNext || *loanInterestNext != 0);
+    if (worldSchedule) {
+        worldSchedule->validate();
+        unsigned interest = 0, generation = 0;
+        for (const auto &event : worldSchedule->events) {
+            if (event.kind == WorldEventKind::LoanInterest) {
+                require(loanInterestNext == event.date);
+                ++interest;
+            } else {
+                require(companyWorld.has_value() && missionBoard.has_value());
+                ++generation;
+            }
+        }
+        require(interest == 1 && generation <= 1);
+    }
     const auto display = [&](const SessionText &value) {
         require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
         (void)formatSessionText(content, "en", value);

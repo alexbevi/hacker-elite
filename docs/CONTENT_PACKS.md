@@ -635,11 +635,14 @@ plot recipients and other mission families remain explicitly unsupported.
 
 ## Initial ordinary mission generation
 
-Base 0.132.0/runtime v130 add selected `org.hackerelite.base:missions.generate`
-under mission-generation-v1 and behaviors-v1, API 1/Lua 5.5. Its sole export is
-`initialize(world_date: integer, uplink_rank: integer) -> nil`, with null
-state_schema. There are twenty providers and 42 exports. Numeric patches and
-record body 10 are unchanged.
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v2,
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.133.0/runtime v131.
+Its exports are `initialize(date, rank: integer) -> nil`,
+`generate(date, rank: integer, connected_address: string) -> nil` and
+`next_deadline(date: integer, initial: boolean) -> integer`. Initial population
+and live attempts use the same validated hosts below. The cadence query has no
+domain hosts. These are stateless command activations; VM locals are not a saved
+cursor. The twenty providers now declare 44 exports.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -649,9 +652,9 @@ existing board initializer declares the bank; this provider owns world-aware
 initial offers. Restoring any record never replays initial generation, including
 when its saved board is empty or its company facts need preparation. Tools
 without a company source may still create an unknown world and empty board.
-This adds no recurring schedule or missing-fact migration. MS5 owns that work.
+The saved schedule below supplies subsequent attempts without replaying startup.
 
-All domain hosts require the active initialize invocation. Inputs are copied
+All domain hosts require an active initialize or generate invocation. Inputs are copied
 facts; no credentials, filesystem, UI or live containers are exposed:
 
 ```text
@@ -665,6 +668,7 @@ computer_flag(index: integer, field: string) -> boolean
 system_enabled(index, system_type: integer) -> boolean
 bank_capacity(target: integer) -> integer
 bank_count(target: integer) -> integer
+bank_live_count(target: integer) -> integer
 bank_fits(target, size: integer) -> boolean
 bank_resize(target, capacity: integer) -> nil
 file_offer(employer, target: integer, title: string,
@@ -704,12 +708,17 @@ The bank and board remain bounded to 256 entries/offers; exhausted identities
 reject. There is no implicit growth, payment or upfront award in this host.
 Lua decides terms, eligibility and whether to request generation at all.
 
+bank_count returns the sparse entry-array extent; bank_live_count counts its live
+files. Default shuffle compacts after insertion before applying its chosen swaps,
+so holes consume neither file swaps nor extra RNG draws. Connected targets retain
+their physical layout and skip that compaction/shuffle.
+
 bank_resize only grows, up to 65536 slots, preserving files/IDs and existing
 placement. bank_swap swaps entries and their memory references; bank_pack
 compacts live entries and places their Data contiguously from slot zero,
 preserving IDs/metadata/capacity/counter. Lua chooses all random indices, growth
 and relayout policy. C++ validates each resulting bank before replacing it in
-the opening candidate. These hosts do not mutate canonical computer security.
+the world candidate. These hosts do not mutate canonical computer security.
 
 Generated offers retain the canonical employer mailbox, target address/file and
 target link independently of captions. Payment is int32; difficulty/minimum are
@@ -746,7 +755,67 @@ The [paid UI/restart check](evidence/ordinary-missions.md#ms4-paid-mission-ui-an
 combines default generation with actual admission, target access, copying and
 deferred company mail. A separate replacement changes generated Data/terms and
 the award through the same UI; both saved outcomes reopen in a fresh process.
-This covers initial jobs. Recurring mission generation remains a separate contract.
+This covers initial jobs. The following contract adds recurring attempts.
+
+## Scheduled world events
+
+Body 11 adds optional `world_schedule`, containing `next_sequence` and ordered
+`events` with `kind`, `date` and `sequence`. Supported kinds are `mission-generation`
+and `loan-interest`; arbitrary callback/module names are invalid. Dates are
+nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
+below next_sequence. The queue holds at most 256 events, with exactly one interest
+event and at most one generation event. Generation requires known company/board
+facts. There are no placeholder events for unsupported native simulation.
+
+C++ inserts before the first later date and retains equal-date insertion order.
+The native fast clock can shift only the head one second without resorting, so
+validation permits that head exception. Other dates/order must remain sorted.
+Known queues restore exactly, including overdue events and insertion identities.
+Their wire `loan_interest_next` is null: the decoder derives the existing C++
+loanInterestNext compatibility view from the interest event and validates equality.
+It is not a second authority. With world_schedule null, loan_interest_next retains
+its body-9/10 nonzero form for unprepared/tool worlds. Bodies 1..10 decode without
+creating a queue, running Lua, advancing time or writing storage.
+
+Opening preparation preserves the selected interest deadline. Missing generation
+uses next_deadline(current_date, new_world). Default new worlds start at the
+current date, matching the native type-2 opening event. Restored worlds missing a
+generation schedule start 12 hours later, an explicit standalone migration policy
+because native warm-up is omitted. Adding company facts to an already known
+interest-only queue adds only the missing generation event. Existing generation
+dates never reseed when providers change. Equal deadlines in a new queue put generation
+before interest, matching the native supported opening order. Adding an event to
+a known queue preserves its existing insertion order.
+
+Under the shared strict world gate, C++ prepares computer/security updates, then
+recipient mail, then the event queue. Each pass detaches the complete strictly due
+prefix before invoking its callbacks. A second pass runs only if callbacks changed
+the remaining list count. There are at most two passes, including during large
+jumps; no rule has an independent catch-up loop. Newly generated jobs observe ranks
+changed by earlier mail. `generate` makes one attempt, not the 20 startup attempts.
+Its default still consumes backdating draws but publishes the current world date.
+It skips shuffle/pack and their RNG draws when connected_address names the target.
+An unsupported/no-job attempt still schedules its successor.
+
+After generation, next_deadline(prior_event_date, false) must return a nonzero
+uint32 strictly later than that event date. Default cadence is 720 minutes.
+Custom providers choose different cadence and job consequences through these same
+exports. There is no C++ default period, extra reroll or fallback after failure.
+Interest retains its selected evaluate/schedule operations and uses its captured
+prior event date. Its compatibility view updates mechanically with that event.
+
+Queue, offers, target bank changes, RNG, earlier mail, loan and scores share one
+candidate/publication. Host and FileBank object addresses remain stable; file-page
+and copier references continue to resolve the current memory slot as native does.
+Open board/file pages prepare replacement rows before the world commit. Failures,
+stale records, cancellation, capacity/identity exhaustion and unrepresentable
+successors discard the complete world candidate. A failed generation/interest owner
+stays inactive for that session; no custom error calls the default provider.
+Clock stepping and its head mutation are a preceding atomic operation, described
+below. Normal save/autosave owns storage. No VM closure or UI timer is persisted.
+
+See [native recovery and checks](evidence/ordinary-missions.md#ms5a-scheduled-generation).
+Offer expiry, NPC uptake and other scheduled native events remain unsupported.
 
 ## Mission board data and visibility
 
@@ -2690,12 +2759,12 @@ cannot be used as a substitute for persisted game state.
 
 ## L3b2 persisted loan-interest schedule
 
-Canonical SessionState.loanInterestNext is the pending type-9 deadline in native
-serial seconds. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
+Bodies 9 and 10 store the pending type-9 deadline in loanInterestNext. Current
+body 11 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 10.
+The normal encoder rejects an unprepared unknown deadline and writes body 11.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -2750,8 +2819,9 @@ modules fail preparation before replacing the old session.
 
 GameSession::prepareWorldUpdate first prepares the existing computer and recipient
 mail work. Only an admitted shared world update dispatches events. The C++ event
-mechanism compares current serial time strictly after the saved pending date and
-allows at most two passes, preserving the recovered native scheduler. Lua owns
+mechanism compares current serial time strictly after the saved pending date.
+Interest joins generation in the [shared queue](#scheduled-world-events); the
+conditional second pass applies to that queue, not separately to each rule. Lua owns
 eligibility, charge calculation/text and successor selection; C++ does not impose
 a monthly period on custom output. Each pass uses the updated candidate loan.
 Zero-loan events still advance the deadline. Positive zero-truncation charges
@@ -6439,8 +6509,11 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..9 and normal saves emit body 10. Bodies 9/10 require a
-nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+conversion accepts bodies 1..10 and normal saves emit body 11. Bodies 9/10 require
+a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
+nonzero field only when the queue is unknown. Known queues encode the compatibility
+field as null and derive it from the canonical interest event on decode.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -6460,7 +6533,7 @@ Body 10 requires `company_world`, either null for unknown/not generated or an
 object with ordered `companies` and `computers` arrays. A known-empty object is
 distinct from null. Bodies 1..9 retain unknown state without generation, RNG
 draws, Lua calls or writes. The selected generation API below prepares missing
-facts separately from decoding. Body 10 and its existing fields are unchanged.
+facts separately from decoding. The same company fields remain in body 11.
 
 Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
 `size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer
@@ -6567,47 +6640,47 @@ records these differences and the independent arithmetic/name-order vectors.
 
 ## Implemented M9d session clock
 
-Base 0.23.0/runtime org.hackerelite.lua-5.5.1.v23 add the replaceable target
-`org.hackerelite.base:session.clock`. A provider declares catalogs-v1, behaviors-v1,
-session-clock-v1, API 1/Lua 5.5, an exact base 0.23.0 dependency and exactly
-`advance(speed: integer, elapsed: integer) -> integer`. State schema is null and
-there are no host operations. The added execution contract changes gameplay
-identity; v22 records require a matching installation or explicit migration.
-No wire format, Lua numeric patch or dependency pin changes.
+Selected `org.hackerelite.base:session.clock` uses session-clock-v2, API 1/Lua 5.5
+and null state_schema. Its sole export is
+`advance(speed, elapsed, date, head_date: integer) -> nil`. The head is zero when
+no event queue is available. Host `step(seconds: integer, shift_head: boolean,
+force_world: boolean) -> nil` declares at most one candidate. No declaration or a
+zero step suppresses advancement without consuming elapsed time. A zero step
+cannot shift the head or force the world. Seconds are 0..UINT32_MAX. A positive
+step consumes now even at the date limit; date addition saturates at UINT32_MAX.
 
-C++ creates one instance during session preparation, before publication. Once the
-session is boot-complete, each frontend update invokes it before interface updates.
-Speed is validated in 0..4; elapsed is wrapping uint32 milliseconds since the last
-positive step, initially measured from zero. Saved date/speed persist; elapsed and
-VM locals reset on open and are not persistent provider state.
+C++ creates one clock instance before session publication and invokes it only
+after boot completion. Speed is 0..4; elapsed wraps as uint32 milliseconds from
+the last positive step, initially zero. Date/speed persist; elapsed and VM locals
+reset on open. A candidate head shift requires a real, incrementable head and
+changes that exact event by one second without sorting. force_world requires a
+world cursor and a nonzero resulting date, and sets the cursor to date-1.
+Date, head, interest view and cursor publish together after validation. Errors,
+wrong types/ranges, budgets or cancellation preserve all these facts and retire
+the clock. There is no fallback after custom failure or suppression.
 
-Return an integer from 0 through UINT32_MAX. Zero suppresses advancement without
-consuming the boundary. A positive result advances serial seconds with saturation
-at UINT32_MAX and consumes this invocation's now even if already saturated. C++
-applies no catch-up loop and changes no RNG, delivery, route, generation or files.
-Wrong types/ranges, errors, budget exhaustion or cancellation leave date unchanged,
-cancel the VM and stop future calls until a fresh session is published. The error
-surfaces once; no default provider runs after custom failure or suppression.
+The default preserves strict elapsed >1000 at speed 1 and >150 at speeds 2..4,
+with steps 1/303/3903/86583. Pause declares no step. Normal speed ignores events.
+Fast speed takes its full step unless the head is strictly before the proposed
+saturated date. An already overdue head gives a one-second step and forces the
+world. Otherwise it shifts the pending head by one and advances to its original
+date+2, then forces the world. At equality it takes the full step without a
+shift/force; strict dispatch leaves that event pending. This reproduces the
+native mutable-head pointer, including recurrence phase changes.
 
-Default policy returns zero at speed 0. Speed 1 returns one second only after
-more than 1000 ms. Speeds 2/3/4 return 303/3903/86583 seconds only after more than
-150 ms. Pausing or changing speed preserves elapsed time. A custom slower clock
-can use the same interface:
+A custom slower clock uses the same interface:
 
 ```lua
-return { advance = function(speed, elapsed)
-  if speed == 0 or elapsed <= 2000 then return 0 end
-  return 1
-end }
+return {advance=function(speed, elapsed, date, head)
+  if speed > 0 and elapsed > 2000 then host.step(1, false, false) end
+  return nil
+end}
 ```
 
-These recovered steps cover the native no-next-event branch. Native accelerated
-time also clamps around scheduled events; this API has no scheduler and must be
-extended when that model arrives. It is not a general tick/event callback or a way
-to mutate arbitrary session state. Date formatting remains the selected catalog
-contract; no display strings are introduced. Boot completion, desktop speed/pause
-controls, player-facing clock failure feedback, autosave and logoff remain separate.
-See [evidence](evidence/session-clock.md) for default/custom and ownership checks.
+This is a game-clock command, not a general tick callback or UI presentation
+host. No clock step itself delivers mail, creates jobs or writes storage. The
+[scheduled-event evidence](evidence/ordinary-missions.md#ms5a-scheduled-generation)
+extends the earlier [no-event clock checks](evidence/session-clock.md).
 
 ## Implemented M11a1 HUD header
 

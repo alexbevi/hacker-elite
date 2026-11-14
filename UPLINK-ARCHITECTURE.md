@@ -8404,6 +8404,16 @@ also present those saved synthetic worlds on macOS. This changes no game rule,
 host API or save field; recurring generation and broader native world behavior
 remain pending.
 
+MS5a [recovers scheduled generation and the native event-aware clock](docs/evidence/ordinary-missions.md#ms5a-scheduled-generation).
+Type-2 generation makes one attempt, then schedules from its captured date +720
+minutes. The supported type-2/type-9 queue preserves insertion order, detached due
+prefixes and the conditional second dispatch pass. Date::Update mutates the head
+by one second and reaches its original date+2 when fast time crosses a future
+head; overdue/equality branches differ. Selected Lua owns those timing decisions
+and generation policy. C++ owns the bounded ordered queue, body-11 persistence,
+borrowed bank lifetime and combined checked world/UI publication. Other native
+events, warm-up, NPC uptake and expiry remain separate work.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

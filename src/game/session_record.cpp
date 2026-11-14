@@ -360,6 +360,27 @@ SessionCompanyWorld companyWorldValue(const Json &value) {
                 })};
         })};
 }
+Json scheduleJson(const WorldSchedule &schedule) {
+    auto events = Json::array();
+    for (const auto &event : schedule.events)
+        events.push_back({{"kind", event.kind == WorldEventKind::LoanInterest ? "loan-interest" : "mission-generation"},
+                          {"date", event.date}, {"sequence", event.sequence}});
+    return {{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
+}
+WorldSchedule scheduleValue(const Json &value) {
+    fields(value, {"next_sequence", "events"});
+    require(value.at("next_sequence").is_number_unsigned());
+    WorldSchedule result{value.at("next_sequence").get<std::uint64_t>(),
+        array(value.at("events"), [](const Json &item) {
+            fields(item, {"kind", "date", "sequence"});
+            const auto kind = string(item.at("kind"));
+            require((kind == "loan-interest" || kind == "mission-generation") && item.at("sequence").is_number_unsigned());
+            return WorldEvent{kind == "loan-interest" ? WorldEventKind::LoanInterest : WorldEventKind::MissionGeneration,
+                              unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
+        })};
+    result.validate();
+    return result;
+}
 Json stateJson(const SessionState &state) {
     auto hosts = Json::array(), messages = Json::array(), missions = Json::array(), logs = Json::array();
     for (const auto &log : state.account.logs)
@@ -389,7 +410,8 @@ Json stateJson(const SessionState &state) {
         {"world_next_update", state.worldNextUpdate}, {"mail", state.mail ? mailJson(*state.mail) : Json(nullptr)},
         {"mission_board", state.missionBoard ? boardJson(*state.missionBoard) : Json(nullptr)},
         {"company_world", state.companyWorld ? companyWorldJson(*state.companyWorld) : Json(nullptr)},
-        {"loan_interest_next", *state.loanInterestNext},
+        {"loan_interest_next", state.worldSchedule ? Json(nullptr) : Json(*state.loanInterestNext)},
+        {"world_schedule", state.worldSchedule ? scheduleJson(*state.worldSchedule) : Json(nullptr)},
         {"boot_complete", state.bootComplete}, {"connected", state.connected}, {"speed", state.speed}, {"age", state.age},
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
         {"gateway", {{"definition", state.gateway.definition}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
@@ -401,7 +423,12 @@ Json stateJson(const SessionState &state) {
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
     const bool legacy = version == 1;
-    if (version >= 9)
+    if (version >= 11)
+        fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
+            "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
+            "remote_files_initialized", "world_next_update", "mail", "mission_board", "loan_interest_next",
+            "company_world", "world_schedule"});
+    else if (version >= 9)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
             "remote_files_initialized", "world_next_update", "mail", "mission_board", "loan_interest_next"},
@@ -417,7 +444,13 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     result.profile = std::move(profile);
     if (version >= 10 && !value.at("company_world").is_null())
         result.companyWorld = companyWorldValue(value.at("company_world"));
-    if (version >= 9) {
+    if (version >= 11 && !value.at("world_schedule").is_null()) {
+        require(value.at("loan_interest_next").is_null());
+        result.worldSchedule = scheduleValue(value.at("world_schedule"));
+        for (const auto &event : result.worldSchedule->events)
+            if (event.kind == WorldEventKind::LoanInterest) result.loanInterestNext = event.date;
+        require(result.loanInterestNext.has_value());
+    } else if (version >= 9) {
         result.loanInterestNext = unsigned32(value.at("loan_interest_next"));
         require(*result.loanInterestNext != 0);
     }
@@ -507,7 +540,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 10}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 11}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -528,7 +561,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 10))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 11))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

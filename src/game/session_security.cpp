@@ -31,7 +31,7 @@ struct SessionSecurityChange::Data {
 SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
-      _bank(state.account.bank) {
+      _generation(content, _cancellation), _bank(state.account.bank) {
     for (const auto &host : state.hosts) {
         const auto *facts = state.findComputer(host.address);
         _computers.emplace(host.address, _rule.describe(host.address, _bank, facts ? &facts->security : nullptr));
@@ -42,6 +42,7 @@ void SessionSecurity::cancel() noexcept {
     _rule.cancel();
     _mail.cancel();
     _interest.cancel();
+    _generation.cancel();
     _loanTerms.cancel();
     _connection.reset();
 }
@@ -49,31 +50,51 @@ void SessionSecurity::prepareInterest(SessionState &after) {
     if (!after.loanInterestNext || !after.mail || !_interest.checkActive())
         throw std::runtime_error("Interest dispatch requires initialized active rules");
     try {
-        // Native event dispatch detaches due events before callbacks and admits
-        // at most one additional pass. Each successor uses the updated loan.
-        for (unsigned pass = 0; pass < 2 && after.date > *after.loanInterestNext; ++pass) {
-            const auto *bank = after.findHost(after.account.bank);
-            if (!bank) throw std::runtime_error("Interest account bank is missing");
-            auto result = _interest.evaluate({after.account.loan, *after.loanInterestNext, after.account.bank,
-                                             after.account.number, bank->name});
-            if (result.charge) {
-                if (after.messages.size() >= 256 || after.mail->nextMessageId == UINT32_MAX)
-                    throw std::runtime_error("Interest notice exceeds inbox capacity or identity range");
-                auto sender = queryComputerName(*_content, bank->name, _cancellation);
-                if (sender.empty()) throw std::runtime_error("Interest bank has no canonical computer name");
-                after.account.loan = result.charge->loan;
-                after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", bank->name,
-                                          std::move(result.charge->subject), std::move(result.charge->body), {}, {},
-                                          std::move(sender)});
-            }
-            after.loanInterestNext = result.nextDeadline;
+        const auto *bank = after.findHost(after.account.bank);
+        if (!bank) throw std::runtime_error("Interest account bank is missing");
+        auto result = _interest.evaluate({after.account.loan, *after.loanInterestNext, after.account.bank,
+                                         after.account.number, bank->name});
+        if (result.charge) {
+            if (after.messages.size() >= 256 || after.mail->nextMessageId == UINT32_MAX)
+                throw std::runtime_error("Interest notice exceeds inbox capacity or identity range");
+            auto sender = queryComputerName(*_content, bank->name, _cancellation);
+            if (sender.empty()) throw std::runtime_error("Interest bank has no canonical computer name");
+            after.account.loan = result.charge->loan;
+            after.messages.push_back({after.mail->nextMessageId++, after.date, "PLAYER", bank->name,
+                                      std::move(result.charge->subject), std::move(result.charge->body), {}, {},
+                                      std::move(sender)});
         }
+        after.loanInterestNext = result.nextDeadline;
         after.validate(*_content);
         if (!_interest.checkActive()) throw std::runtime_error("Interest dispatch is inactive");
     } catch (...) {
         _interest.cancel();
         throw;
     }
+}
+void SessionSecurity::prepareEvents(SessionState &after) {
+    if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
+    // Pending callbacks see a valid candidate without a half-detached queue.
+    // The complete queue is validated and published with all of their effects.
+    auto schedule = std::move(*after.worldSchedule);
+    after.worldSchedule.reset();
+    for (unsigned pass = 0; pass < 2; ++pass) {
+        const auto oldCount = schedule.events.size();
+        const auto due = schedule.detachDue(after.date);
+        for (const auto &event : due) {
+            if (event.kind == WorldEventKind::LoanInterest) {
+                after.loanInterestNext = event.date;
+                prepareInterest(after);
+                schedule.insert(event.kind, *after.loanInterestNext);
+            } else {
+                after = _generation.generate(after);
+                schedule.insert(event.kind, _generation.nextDeadline(event.date));
+            }
+        }
+        if (oldCount - due.size() == schedule.events.size()) break;
+    }
+    after.worldSchedule = std::move(schedule);
+    after.validate(*_content);
 }
 SessionSecurityChange::SessionSecurityChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 void SessionSecurity::connectionChanged() noexcept {
@@ -118,7 +139,8 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     }
     if (!d.world && d.event == SecurityEvent::Update &&
         ((_state->mail && !_state->mail->pending.empty()) ||
-         (_state->loanInterestNext && _state->date > *_state->loanInterestNext))) return false;
+         (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
+          _state->date > _state->worldSchedule->events.front().date))) return false;
     for (const auto &address : d.before->route)
         if (!_state->findHost(address)) return false;
     return !d.target || (*d.target < _state->hosts.size() &&
@@ -160,8 +182,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         throw std::invalid_argument("Disconnect security teardown follows connection publication");
     if (!world && event == SecurityEvent::Update &&
         ((source.mail && !source.mail->pending.empty()) ||
-         (source.loanInterestNext && source.date > *source.loanInterestNext)))
-        throw std::logic_error("Queued mail or due interest requires a prepared world update");
+         (source.worldSchedule && !source.worldSchedule->events.empty() &&
+          source.date > source.worldSchedule->events.front().date)))
+        throw std::logic_error("Queued mail or due events require a prepared world update");
     const auto owner = _security;
     if (event != SecurityEvent::Connect && source.connected && !security())
         throw std::logic_error("Security event does not match the connection lifetime");
@@ -178,10 +201,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (world) data->original = encodeSessionRecord(*_state, *owner->_content);
     const auto recipients = [&] {
         if (!world || data->after->worldNextUpdate == source.worldNextUpdate) return;
+        if (!owner->_generation.checkActive() || !owner->_interest.checkActive())
+            throw std::runtime_error("World event rules are inactive");
         auto delivered = owner->_mail.prepare(*data->after);
         data->completed = delivered.completed;
         *data->after = std::move(delivered.state);
-        owner->prepareInterest(*data->after);
+        owner->prepareEvents(*data->after);
     };
     const auto &before = source;
     if (!source.connected) {
@@ -250,21 +275,33 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
 void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() ||
-        (change._data->world && (!_security->_mail.active() || !_security->_interest.checkActive())))
+        (change._data->world && (!_security->_mail.active() || !_security->_interest.checkActive() ||
+                                !_security->_generation.checkActive())))
         throw std::logic_error("Security preparation is stale, consumed or inactive");
     auto &d = *change._data;
     if (d.world) {
         using std::swap;
         static_assert(std::is_nothrow_swappable_v<SessionAccount> && std::is_nothrow_swappable_v<SessionMailState>);
+        static_assert(std::is_nothrow_swappable_v<SessionMissionBoard> &&
+                      std::is_nothrow_swappable_v<WorldSchedule> && std::is_nothrow_swappable_v<FileBank>);
         swap(_state->account, d.after->account);
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);
         _state->mail.swap(d.after->mail);
+        _state->missionBoard.swap(d.after->missionBoard);
+        _state->worldSchedule.swap(d.after->worldSchedule);
         _state->loanInterestNext = d.after->loanInterestNext;
         _state->uplinkRating = d.after->uplinkRating;
         _state->neuromancerRating = d.after->neuromancerRating;
         _state->creditRating = d.after->creditRating;
-        for (std::size_t i = 0; i < _state->hosts.size(); ++i) _state->hosts[i].display = d.after->hosts[i].display;
+        for (std::size_t i = 0; i < _state->hosts.size(); ++i) {
+            _state->hosts[i].display = d.after->hosts[i].display;
+            // Preserve the host and optional FileBank addresses borrowed by UI
+            // pages and running copiers. FileIds survive generation/repacking.
+            if (_state->hosts[i].files && d.after->hosts[i].files &&
+                *_state->hosts[i].files != *d.after->hosts[i].files)
+                std::swap(*_state->hosts[i].files, *d.after->hosts[i].files);
+        }
     }
     if (d.world && _state->loanInterestNext != d.before->loanInterestNext)
         HE_DEBUG(2, Debug::Component::World, "Loan interest published previous-loan=%d loan=%d next-deadline=%u",

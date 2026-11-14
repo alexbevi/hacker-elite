@@ -277,7 +277,7 @@ public:
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
     const std::vector<SoftwareProduct> &softwareCatalogue() const;
-    bool missionOfferVisible(std::uint32_t id);
+    bool missionOfferVisible(std::uint32_t id, const SessionState *preview = nullptr);
     SessionMissionAdmission prepareMissionAdmission(std::uint32_t id, const ContentSet &content);
     void commitMissionAdmission(SessionMissionAdmission &admission);
     SessionSoftwarePurchase prepareSoftwarePurchase(std::string_view offer, std::int32_t version,

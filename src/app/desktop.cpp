@@ -2102,7 +2102,12 @@ void Desktop::serviceSecurity() {
         if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
             prepareDisconnect(&after);
             installDisconnection(&change);
-        } else _session->commitSecurity(change);
+        } else {
+            const auto publish = [&] { _session->commitSecurity(change); };
+            if (_board) _board->publishWorld(after, publish);
+            else if (_files) _files->publishWorld(after, publish);
+            else publish();
+        }
         if (notifications) _notifications->publishChange(*notifications);
         _sounds.publish();
         _securityFailureReported = false;

@@ -238,6 +238,36 @@ struct Tour {
         capture(std::string(prefix) + "reply");
         click("email_close");
     }
+    SessionMissionOffer recurring(bool custom, std::string_view prefix) {
+        internal(); click("menuscreentext 1 4 128.185.0.8"); wait(12);
+        const auto before = session.state()->missionBoard->offers;
+        const auto previousNext = session.state()->missionBoard->nextMissionId;
+        session.state()->speed = 4;
+        until([&] { return session.state()->missionBoard->nextMissionId > previousNext; },
+              "Selected recurring generator produced no supported job", 2000);
+        session.state()->speed = 1;
+        const auto &offers = session.state()->missionBoard->offers;
+        for (const auto &old : before)
+            require(std::ranges::find(offers, old.mission.id, [](const auto &o) { return o.mission.id; }) != offers.end(),
+                    "Recurring generation removed an earlier available offer");
+        const auto found = std::ranges::find_if(offers, [&](const auto &o) { return o.mission.id >= previousNext; });
+        require(found != offers.end() && (!custom || found->mission.payment == 777),
+                "Recurring offer lost its selected Lua terms");
+        const auto job = *found;
+        const auto event = std::ranges::find(session.state()->worldSchedule->events, WorldEventKind::MissionGeneration,
+                                             &WorldEvent::kind);
+        require(event != session.state()->worldSchedule->events.end() &&
+                    event->date == job.date - 1 + (custom ? 1800 : 43200),
+                "Default/custom cadence did not use the clock-mutated prior event date");
+        const auto row = found - offers.begin();
+        require(row < 12, "New live offer is outside the first board page");
+        click("BBmessage " + std::to_string(row));
+        until([&] { return button("bbs_details")->caption == formatSessionText(*shared.content, "en", job.publicDetails); },
+              "Open board did not publish/reveal the live offer's terms");
+        capture(std::string(prefix) + "recurring-board");
+        disconnect();
+        return job;
+    }
 };
 void verify(const SessionState &state, const Json &expected) {
     require(state.account.balance == expected.at("balance") && state.account.logs.size() == 3 &&
@@ -253,6 +283,13 @@ void verify(const SessionState &state, const Json &expected) {
                 state.companyWorld->computers.size() == 60 &&
                 std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == expected.at("id"); }),
             "Offer identity returned or generated world facts disappeared");
+    if (expected.contains("scheduled_id")) {
+        const auto found = std::ranges::find(state.missionBoard->offers, expected.at("scheduled_id").get<std::uint32_t>(),
+                                             [](const auto &o) { return o.mission.id; });
+        require(found != state.missionBoard->offers.end() && found->mission.data == expected.at("scheduled_title").get<std::string>() &&
+                    found->mission.payment == expected.at("scheduled_payment") && found->date == expected.at("scheduled_date") &&
+                    state.account.loan == expected.at("loan"), "Reload lost scheduled offer consequences");
+    }
     for (std::size_t i = 1; i < state.account.logs.size(); ++i) {
         const auto &log = state.account.logs[i];
         require(log.source == "unknown" && log.owner == "Agent" && log.type == 1 && log.suspicious == 0,
@@ -313,6 +350,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!session.state()->connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),
                 "Fresh process retained transient access/task state");
         t.views(expected, retail.empty() ? "restart-" : "retail-");
+        if (retail.empty()) t.recurring(custom, "restart-");
         std::cout << scenario << " fresh-process paid state and UI passed\n";
         return;
     }
@@ -320,8 +358,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto chosen = std::ranges::find_if(offers, [](const auto &o) { return o.acceptRating == 2; });
     require(chosen != offers.end(), "Seed has no ordinary offer accepting the earned Beginner rank");
     const auto job = *chosen;
-    auto remaining = offers;
-    std::erase_if(remaining, [&](const auto &offer) { return offer.mission.id == job.mission.id; });
     std::cout << scenario << " generated offers=" << offers.size() << " payment=" << job.mission.payment << std::endl;
     t.internal();
     t.click("menuscreentext 2 6 128.185.0.8"); t.wait(10);
@@ -336,6 +372,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(session.state()->uplinkRating == 2 && session.state()->mail->uplinkScore == 2 &&
                 session.state()->account.balance == 1500 && session.state()->account.logs.size() == 2,
             "Real starter assignment did not earn ordinary board access");
+    auto remaining = offers;
+    std::erase_if(remaining, [&](const auto &offer) { return offer.mission.id == job.mission.id; });
     t.internal(); t.click("menuscreentext 1 4 128.185.0.8"); t.wait(12);
     const auto row = std::ranges::find(offers, job.mission.id, [](const auto &o) { return o.mission.id; }) - offers.begin();
     t.click("BBmessage " + std::to_string(row));
@@ -359,6 +397,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     verify(*session.state(), expected);
     require(session.state()->missionBoard->offers == remaining, "Completing one job changed unrelated available offers");
     t.views(expected, "");
+    const auto live = t.recurring(custom, "");
+    expected["scheduled_id"] = live.mission.id;
+    expected["scheduled_title"] = live.mission.data;
+    expected["scheduled_payment"] = live.mission.payment;
+    expected["scheduled_date"] = live.date;
+    expected["messages"] = session.state()->messages.size();
+    expected["loan"] = session.state()->account.loan;
+    verify(*session.state(), expected);
     t.desktop.storeState(); session.save(*shared->sessions, *shared->content);
     expected["record_sha256"] = recordHash(*session.state(), *shared->content);
     std::ofstream output(home / "expected.json"); output << expected.dump(2); output.close();

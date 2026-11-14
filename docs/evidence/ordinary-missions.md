@@ -1,11 +1,10 @@
 # Ordinary mission generation and lifecycle
 
-Read-only planning recovery, 2026-11-14. This extends the existing
+Read-only native recovery begun 2026-11-14. This extends the existing
 [board](mission-board.md), [mission detail](mission-details.md) and
 [mail completion](mission-mail.md) evidence. The
 [implementation plan](../MISSIONS_PLAN.md) separates recovered behavior from
-proposed standalone APIs. The storage mapping below records MS2a1 separately
-from the pending generation/runtime work.
+proposed standalone APIs. The mappings below separate storage, generation and runtime scope.
 
 ## Reference and scope
 
@@ -630,3 +629,88 @@ is justified and documented.
 
 These are static native findings, not a native execution, seed comparison,
 complete retail-world simulation or gameplay parity result.
+
+## MS5a scheduled generation
+
+Fresh exact-program metadata and Program Information reads retain the reference
+identity above, including the imported SHA-256 and analyzed=true. Manager status
+and instances respond; doctor still reports the qualified-path/basename mismatch.
+Read-only function recovery uses the same project/program and unchanged imported
+binary. No native process was executed and no annotations were written.
+
+| Qualified function | Address | Verified behavior |
+| --- | --- | --- |
+| NotificationEvent::GenerateNewMission | 0x0816cf80 | One GenerateMission call, then type-2 successor at this event's date +720 minutes, even if no job resulted. |
+| NotificationEvent::ScheduleStartingEvents | 0x0816b5a0 | Initial type 2 precedes type 9 at equal current dates. Types 5/7 have separate monthly 01:01:01 starts and are not loan interest. |
+| EventScheduler::ScheduleEvent | 0x08169de0 | Insert before first later date; retain equal-date insertion order. |
+| EventScheduler::UpdateProcessEvents | 0x08169b70 | Detach entire strictly due prefix before any callback. Stop at first non-due head. Compare original size minus detached count with remaining size after callbacks. |
+| EventScheduler::Update | 0x08169ce0 | Repeat only when that size comparison changed, at most twice total. |
+| World::Update | 0x081702f0 | Date update, strict world gate, computer/people updates, scheduler, plot; then gate=current+2 seconds. |
+| EventScheduler::GetDateOfNextEvent | 0x08169ad0 | Return the first event's date field by pointer, not a temporary copy. |
+| Date::Update | 0x08121e00 | Normal speed ignores event head. Fast branches compare the actual head with proposed time/current time. |
+| World::ForceNextUpdate | 0x081703a0 | Set next world gate to current date minus one second. |
+
+Decompiler control flow and Date::Update disassembly at 0x0812203c..0x081220b9
+prove a consequential alias: the fast non-overdue branch first AdvanceSecond(head,
+1), then reads that same date and passes GetSecond(head)+1 to SetDate(current).
+Thus the pending event advances one second and world time reaches its original
+date+2. It is not simply current=head+1. The actual queue is not resorted after
+this mutation. An already overdue head instead advances current by one. Both
+branches force the world gate; an exactly equal proposed/head date takes the full
+step without forcing or shifting. Successors use the possibly mutated event date,
+so fast stepping can move recurrence phase. The strict comparisons and native
+1/303/3903/86583 steps are retained.
+
+The supported implementation queues type-2 generation and type-9 interest only.
+C++ owns ordered canonical events, monotonic insertion IDs, bounded detach/dispatch,
+checked date/head/cursor application and atomic world publication. Lua owns the
+clock decision, missing generation phase, successor cadence and attempt contents.
+Default live generation makes one attempt through the recovered weighted selector,
+retains discarded backdate draws while publishing current time, and skips
+shuffle/pack and those draws for a currently connected target. Sparse banks compact
+after insertion and before swaps; the native loop uses live-file count, not the
+pre-insertion sparse extent. Connected targets keep their memory layout. Unsupported family
+and encrypted branches still schedule a successor without inventing success.
+
+The [pack contract](../CONTENT_PACKS.md#scheduled-world-events) defines body 11,
+mission-generation-v2/session-clock-v2 and host semantics. Old records decode
+without scheduling or Lua. Their known interest date is preserved; a missing
+restored-world generation phase starts 12 hours later under explicit Lua policy.
+New worlds seed generation at current time. Native warm-up and other event kinds
+remain omitted, so this is not full native population/RNG/event parity.
+
+World candidates include computer/security effects, recipient mail, interleaved
+callbacks, generated target Data, board, RNG, loan and queue. Host and FileBank
+objects retain their addresses. Copiers continue to resolve the current memory
+slot, including replacement metadata, as established in [their own recovery](file-copier.md).
+Changing that binding to FileId would change native behavior and is not part of
+this slice. Open board/file pages prepare their replacement rows before commit. Visibility
+queries use the proposed board and rank rather than looking up a newly generated
+ID in the still-live board.
+
+Local macOS checks pass. mission-generation-contract compares 17 independent
+initial/live/sparse-bank numeric/placement vectors and checks custom cadence/terms,
+mail-before-generation rank changes, equal-date order/head mutation, strict prefix,
+two-pass catch-up, late failures, permanent cancellation, stale commands, queue
+migration and saved continuation. session-clock-contract checks default/custom
+steps and late-declaration rollback. Record/storage/opening checks retain pure
+legacy decoding and reject malformed or competing queue authorities.
+
+The extended mission-journey-contract passes in 574.36 seconds. After actual paid
+missions, default 12-hour and custom 30-minute rules add new jobs while the board
+is already open. The existing row/details controls present their selected terms.
+The saved full-record hash, new job and queue survive a fresh process without
+storage writes, then each selected rule generates another job. The first saved
+live default offer is ID 4, Pre-data-36179, 1500 credits; the custom offer is ID 4,
+Lua-owned-brief-38435, 777 credits. These are deterministic synthetic-world checks,
+not a native population/RNG comparison. Captures and disposable profiles remain
+outside tracked files.
+
+The existing recurring-interest-contract passes with the native one-second phase
+shift per fast crossing. Board/file-page, copier, Desktop world and Frontend
+restore/startup checks also pass. The Frontend fixtures now supply company token
+resources and dense masks; known-world fixtures prepare their domain facts before
+resource-free restoration checks. The normal macOS application target builds and
+its dummy-driver launch/close smoke check writes no profiles/preferences.
+Other OS execution, physical input, audible output and native full-world/visual
+parity are outside this check.

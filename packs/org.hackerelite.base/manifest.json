@@ -7,7 +7,7 @@
     "session-start-date-v1",
     "gateway-locations-v1",
     "session-initialize-v5",
-    "session-clock-v1",
+    "session-clock-v2",
     "bank-loan-terms-v1",
     "world-link-policy-v1",
     "tutorial-progression-v6",
@@ -24,10 +24,10 @@
     "bank-loan-interest-v2",
     "debug-log-v1",
     "company-world-v1",
-    "mission-generation-v1"
+    "mission-generation-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.132.0",
+  "version": "0.133.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -118,9 +118,11 @@
           "function": "advance",
           "arguments": [
             "integer",
+            "integer",
+            "integer",
             "integer"
           ],
-          "result": "integer"
+          "result": "nil"
         }
       },
       "state_schema": null
@@ -584,6 +586,23 @@
             "integer"
           ],
           "result": "nil"
+        },
+        "generate": {
+          "function": "generate",
+          "arguments": [
+            "integer",
+            "integer",
+            "string"
+          ],
+          "result": "nil"
+        },
+        "next_deadline": {
+          "function": "next_deadline",
+          "arguments": [
+            "integer",
+            "boolean"
+          ],
+          "result": "integer"
         }
       },
       "limits": {

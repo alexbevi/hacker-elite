@@ -112,10 +112,11 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 10, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 11, "Ordinary world fields were written under an old record version");
     auto legacy = value;
     legacy["version"] = 9;
     legacy["state"].erase("company_world");
+    legacy["state"].erase("world_schedule");
     const auto old = wireFrame(legacy);
     const auto converted = decodeSessionRecord(old, state.profile, content);
     require(!converted.companyWorld && converted.randomSeed == state.randomSeed && converted.date == state.date &&
@@ -178,9 +179,47 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(bypassed, content); }, SessionRecordCode::InvalidFields);
     std::cout << "Company/computer facts roundtrip and malformed-reference/credential checks passed\n";
 }
+void scheduleRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    state.worldSchedule.emplace();
+    state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    const auto bytes = encodeSessionRecord(state, content);
+    auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    require(body["version"] == 11 && body["state"]["loan_interest_next"].is_null() &&
+                decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
+            "Canonical schedule was duplicated or changed on reload");
+    const auto reject = [&](const Json &changed) {
+        rejects([&] { decodeSessionRecord(wireFrame(changed), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    for (const auto &[pointer, value] : std::vector<std::pair<std::string, Json>>{
+        {"/state/loan_interest_next", *state.loanInterestNext},
+        {"/state/world_schedule/next_sequence", 1},
+        {"/state/world_schedule/next_sequence", 2.0},
+        {"/state/world_schedule/events/0/date", 0},
+        {"/state/world_schedule/events/0/date", std::uint64_t(UINT32_MAX) + 1},
+        {"/state/world_schedule/events/0/sequence", 0},
+        {"/state/world_schedule/events/0/sequence", 2},
+        {"/state/world_schedule/events/0/kind", "arbitrary-callback"},
+        {"/state/world_schedule/events", Json::array()},
+        {"/state/world_schedule", nullptr}}) {
+        auto invalid = body; invalid[Json::json_pointer(pointer)] = value; reject(invalid);
+    }
+    auto duplicate = body;
+    duplicate["state"]["world_schedule"]["events"].push_back(duplicate["state"]["world_schedule"]["events"][0]);
+    reject(duplicate);
+    auto missing = body; missing["state"].erase("world_schedule"); reject(missing);
+    auto legacy = body; legacy["version"] = 10; legacy["state"].erase("world_schedule");
+    legacy["state"]["loan_interest_next"] = *state.loanInterestNext;
+    const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
+    require(!old.worldSchedule && old.loanInterestNext == state.loanInterestNext && old.randomSeed == state.randomSeed &&
+                old.date == state.date, "Legacy schedule decoding ran selected initialization");
+    ++*state.loanInterestNext;
+    rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
+}
 void run(const ContentSet &content, const ContentSet &withState, const std::filesystem::path &destination) {
     OnboardingProfile agent{{"Agent", "M9-private-secret"}, {3, true}, OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     auto state = createSession(content, agent, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
+    scheduleRecords(state, content);
     wireRejections(state, content);
     companyWorldRecords(state, content);
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);

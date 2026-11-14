@@ -4,6 +4,8 @@
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
+#include "game/company_world.h"
+#include "game/mission_generation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -108,8 +110,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             profile.stage = OnboardingProfile::Stage::GatewayConnected;
         }
         if (session) {
-            auto state =
-                createSession(*shared.content, profile, loadSessionMask(*shared.resources, true), SessionRandom(12345));
+            const auto map = loadSessionMask(*shared.resources, true);
+            auto state = createSession(*shared.content, profile, map, SessionRandom(12345));
+            const CompanyWorldSource source{[&] { return map; },
+                [&](std::string_view key) { return shared.resources->read(key); }};
+            state = prepareCompanyWorld(*shared.content, state, source);
+            state = prepareInitialMissionOffers(*shared.content, state);
+            // These are known restored worlds; missing-fact upgrade has separate coverage.
+            state = prepareWorldSchedule(*shared.content, state, false);
             state.age = 123;
             state.account.balance = 4567;
             state.bootComplete = booted;

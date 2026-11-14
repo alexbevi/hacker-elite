@@ -20,6 +20,7 @@
  */
 
 #pragma once
+#include "game/world_schedule.h"
 #include "game/world_point.h"
 #include "game/file_bank.h"
 #include "game/recent_hacks.h"
@@ -176,6 +177,9 @@ struct SessionState {
     std::uint32_t worldNextUpdate = 0;
     // Missing only when inspecting an older record, before selected preparation.
     std::optional<std::uint32_t> loanInterestNext;
+    // Canonical ordered deadlines. loanInterestNext is a checked compatibility
+    // view of its interest event, never a second scheduling authority.
+    std::optional<WorldSchedule> worldSchedule;
     // Absent in older records; selected preparation supplies only missing state.
     std::optional<SessionMissionBoard> missionBoard;
     // Unknown in older or not-yet-generated worlds, distinct from known empty.

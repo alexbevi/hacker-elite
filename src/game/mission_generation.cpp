@@ -26,22 +26,22 @@ FileBank bankWith(const FileBank &bank, std::vector<std::optional<FileInstance>>
     return FileBank::restore(std::move(files), std::move(memory), bank.formatted(), next);
 }
 } // namespace
-SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
-                                        ScriptCancellation cancellation) {
+static SessionState prepareOffers(const ContentSet &content, const SessionState &state, bool initial,
+                           ScriptCancellation cancellation) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) throw std::runtime_error("Mission generation cancelled");
     };
     stopped();
     state.validate(content);
-    require(!state.connected, "Initial mission generation requires a disconnected world");
+    require(!initial || !state.connected, "Initial mission generation requires a disconnected world");
     require(state.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("mission-generation-v1") && !selected.declaration.stateSchema &&
-                selected.declaration.exports.size() == 1 && operation != selected.declaration.exports.end() &&
+    require(selected.requirements.contains("mission-generation-v2") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 3 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v1 and stateless initialize(date, rank) -> nil");
+            "Mission generation requires mission-generation-v2 and stateless commands");
     auto candidate = state;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -50,7 +50,7 @@ SessionState prepareInitialMissionOffers(const ContentSet &content, const Sessio
     bool invoking = false;
     const auto active = [&] {
         stopped();
-        require(invoking, "Mission generation hosts require initialize");
+        require(invoking, "Mission generation hosts require an active attempt");
     };
     const auto company = [&](const ScriptValue &index) -> const SessionCompany & {
         active();
@@ -167,6 +167,10 @@ SessionState prepareInitialMissionOffers(const ContentSet &content, const Sessio
             [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(bank(a[0]).memory().size()); }},
         {"bank_count", {ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(bank(a[0]).entries().size()); }},
+        {"bank_live_count", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                return std::int64_t(std::ranges::count_if(bank(a[0]).entries(), [](const auto &file) { return bool(file); }));
+            }},
         {"bank_fits", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Boolean,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 return bank(a[0]).findPlacement(FileData{"placement", 1, integer(a[1], 1, FileBank::maxCapacity)}).has_value();
@@ -271,15 +275,76 @@ SessionState prepareInitialMissionOffers(const ContentSet &content, const Sessio
     math.begin();
     invoking = true;
     const std::array<ScriptValue, 2> arguments{std::int64_t(state.date), std::int64_t(state.uplinkRating)};
-    instance->invoke("initialize", arguments, cancellation);
+    if (initial) instance->invoke("initialize", arguments, cancellation);
+    else {
+        const std::array<ScriptValue, 3> live{arguments[0], arguments[1],
+            state.connected ? state.route.back() : std::string{}};
+        instance->invoke("generate", live, cancellation);
+    }
     invoking = false;
     math.end();
     stopped();
     candidate.randomSeed = random.state();
     candidate.validate(content);
     stopped();
-    HE_DEBUG(2, Debug::Component::Mission, "Initial mission candidate offers=%zu provider=%s",
+    HE_DEBUG(2, Debug::Component::Mission, "Mission generation candidate offers=%zu provider=%s",
              board.offers.size(), instance->provider().c_str());
     return candidate;
+}
+MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellation cancellation)
+    : _content(&content), _cancellation(std::move(cancellation)) {
+    const auto selected = content.behavior(missionGenerationTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto matches = [&](const char *key, std::vector<ScriptKind> args, ScriptKind result) {
+        const auto found = exports.find(key);
+        return found != exports.end() && found->second.arguments == args && found->second.result == result;
+    };
+    require(selected.requirements.contains("mission-generation-v2") && !selected.declaration.stateSchema &&
+            exports.size() == 3 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
+            matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
+            matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
+            "Invalid mission-generation-v2 provider");
+}
+bool MissionGeneration::checkActive() {
+    if (_cancellation && _cancellation->load()) cancel();
+    return !_failed;
+}
+SessionState MissionGeneration::generate(const SessionState &state, bool initial) {
+    require(checkActive(), "Mission generation is inactive");
+    try { return prepareOffers(*_content, state, initial, _cancellation); }
+    catch (...) { cancel(); throw; }
+}
+std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) {
+    require(checkActive(), "Mission generation is inactive");
+    try {
+        auto instance = _content->activate(missionGenerationTarget, {}, _cancellation);
+        const std::array<ScriptValue, 2> args{std::int64_t(date), initial};
+        const auto result = std::get<std::int64_t>(instance->invoke("next_deadline", args, _cancellation));
+        require(checkActive() && result > 0 && result <= UINT32_MAX && (initial ? result >= date : result > date),
+                "Invalid mission generation deadline");
+        return static_cast<std::uint32_t>(result);
+    } catch (...) { cancel(); throw; }
+}
+SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
+                                        ScriptCancellation cancellation) {
+    return MissionGeneration(content, std::move(cancellation)).generate(state, true);
+}
+SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
+                                 ScriptCancellation cancellation) {
+    if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
+    state.validate(content);
+    if (state.worldSchedule && (!state.companyWorld || std::ranges::any_of(state.worldSchedule->events,
+            [](const auto &event) { return event.kind == WorldEventKind::MissionGeneration; }))) return state;
+    require(state.loanInterestNext.has_value(), "World schedule requires initialized loan interest");
+    auto result = state;
+    const bool newSchedule = !result.worldSchedule;
+    if (newSchedule) result.worldSchedule.emplace();
+    if (state.companyWorld) {
+        MissionGeneration generation(content, std::move(cancellation));
+        result.worldSchedule->insert(WorldEventKind::MissionGeneration, generation.nextDeadline(state.date, newWorld));
+    }
+    if (newSchedule) result.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    result.validate(content);
+    return result;
 }
 } // namespace HackerElite

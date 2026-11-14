@@ -262,10 +262,10 @@ struct FileServerPage::State {
             scrollImages = std::move(images);
         }
     }
-    void rebuild(int offset) {
+    void rebuild(int offset, const FileBank *preview = nullptr, const std::function<void()> &beforePublish = {}) {
         if (generation == UINT64_MAX) throw std::runtime_error("File-server row generation exhausted");
         const auto token = generation + 1;
-        auto next = prepare(bank(), offset);
+        auto next = prepare(preview ? *preview : bank(), offset);
         auto removed = rows;
         if (scroll) removed.insert(removed.end(), scroll->registrations().begin(), scroll->registrations().end());
         ButtonManager::Replacement replacement(*buttons, removed);
@@ -310,6 +310,7 @@ struct FileServerPage::State {
             nextView = std::make_unique<ScrollBarView>(*renderer, shared->assets->theme, *nextScroll);
         }
         preflight(*next, added, nextScroll.get(), nextView.get());
+        if (beforePublish) beforePublish();
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
         rows = std::move(added);
         scrollView = std::move(nextView);
@@ -405,6 +406,14 @@ bool FileServerPage::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (s.scroll) s.scroll->event(*s.renderer, event);
     return false;
+}
+void FileServerPage::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
+    auto &s = *_state;
+    const auto *host = preview.connected && !preview.route.empty() ? preview.findHost(preview.route.back()) : nullptr;
+    if (!s.current() || s.failed || !host || !host->files)
+        throw std::logic_error("World update has a stale file-server page");
+    if (*host->files != s.page->bank) s.rebuild(s.page->offset, &*host->files, publish);
+    else publish();
 }
 void FileServerPage::update(std::uint32_t now) {
     auto &s = *_state;

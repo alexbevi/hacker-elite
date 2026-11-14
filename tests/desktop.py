@@ -20,7 +20,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.132.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.133.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -77,22 +77,22 @@ def fixtures(root, base):
     manifest = behavior_pack(
         root / "desktop-clock-failure",
         "org.hackerelite.base:session.clock",
-        "session-clock-v1",
-        {"advance": ["integer", "integer"]},
+        "session-clock-v2",
+        {"advance": ["integer"] * 4},
         'return {advance=function() error("clock stopped") end}',
     )
-    manifest["behaviors"]["flow"]["exports"]["advance"]["result"] = "integer"
+    manifest["behaviors"]["flow"]["exports"]["advance"]["result"] = "nil"
     manifest["id"] = "org.example.clock"
     write_json(root / "desktop-clock-failure/manifest.json", manifest)
     manifest = behavior_pack(
         root / "desktop-clock-count",
         "org.hackerelite.base:session.clock",
-        "session-clock-v1",
-        {"advance": ["integer", "integer"]},
-        "return {advance=function() return 1 end}",
+        "session-clock-v2",
+        {"advance": ["integer"] * 4},
+        "return {advance=function() host.step(1,false,false); return nil end}",
     )
     manifest["id"] = "org.example.clock"
-    manifest["behaviors"]["flow"]["exports"]["advance"]["result"] = "integer"
+    manifest["behaviors"]["flow"]["exports"]["advance"]["result"] = "nil"
     write_json(root / "desktop-clock-count/manifest.json", manifest)
 
 

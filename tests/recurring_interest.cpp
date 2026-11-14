@@ -116,7 +116,8 @@ void checkCharge(const Fixture &f, bool custom, unsigned count, std::uint32_t fi
     const auto &s = *f.session->state();
     const auto &expected = custom ? cappedLoans : nativeLoans;
     require(count && count <= expected.size() && s.account.loan == expected[count - 1] && s.account.balance == 3000 &&
-                s.account.logs.empty() && s.randomSeed == random && s.loanInterestNext == first + count * period &&
+                // Each fast crossing mutates the actual head by one second.
+                s.account.logs.empty() && s.randomSeed == random && s.loanInterestNext == first + count * (period + 1) &&
                 s.messages.size() == count + 1 && s.mail->nextMessageId == count + 2 && s.mail->pending.empty() &&
                 s.missions.size() == 1 && s.profile.identity->stateSchemas.empty(),
             "Recurring result differs from native arithmetic or the explicit custom cap");
@@ -176,7 +177,7 @@ void compareRuns(Fixture &continuous, Fixture &restarted, const fs::path &transl
 }
 void nextBoundary(Fixture &f, bool custom, unsigned count) {
     require(f.session->state()->messages.size() == count, "Process checkpoint has the wrong number of notices");
-    const auto first = *f.session->state()->loanInterestNext - (count - 1) * period;
+    const auto first = *f.session->state()->loanInterestNext - (count - 1) * (period + 1);
     const auto random = f.session->state()->randomSeed;
     for (unsigned frame = 0; frame < 40; ++frame) {
         f.clock();
