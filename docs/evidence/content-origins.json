@@ -4157,9 +4157,38 @@
         "Mission::GetDetails": "0x081042a0"
       },
       "catalogs": {
-        "missions.contact.*": "Eighteen reply keys preserve AskQuestion narrative and named negotiated-payment formatting. Intro, choice labels and presentation remain the C++ controller slice."
+        "missions.contact.*": "Eighteen reply keys preserve AskQuestion narrative and named negotiated-payment formatting. Intro, choice labels and presentation are mapped separately by mission-contact-ui."
       },
       "mapping": "Selected Lua owns eligibility, replies, conditional RNG and negotiation/assignment payment outcomes. C++ owns captured IDs, attempt state, validated publication, persistence and interruption."
+    },
+    "mission-contact-ui": {
+      "evidence": "docs/evidence/ordinary-missions.md#ms7b-contact-controller",
+      "native": {
+        "ContactScreenInterface::Create": "0x08094b70",
+        "ContactScreenInterface::AddUser": "0x08094a40",
+        "ContactScreenInterface::PutMessage": "0x08094260",
+        "ContactScreenInterface::Update": "0x08093bd0",
+        "ContactScreenInterface::WaitingCallback": "0x08094020",
+        "ContactScreenInterface::AddQuestion": "0x08094040",
+        "ContactScreenInterface::QuestionClick": "0x08094e10",
+        "ContactScreenInterface::QuestionDraw": "0x08094e60",
+        "ContactScreenInterface::MessageDraw": "0x08094ea0",
+        "ContactScreenInterface::BorderDraw": "0x08094f20",
+        "ContactScreenInterface::ReturnKeyPressed": "0x08094df0",
+        "ContactScreenInterface::PostClick": "0x08094d90",
+        "RemoteInterfaceScreen::EscapeKeyPressed": "0x080af290",
+        "BBSScreenInterface::ContactClick": "0x0808b580"
+      },
+      "catalogs": {
+        "remote.contact.title/system.*/entered/anonymous/empty/space/speaker": "Create, AddUser and PutMessage header, system lines, entry formatting, empty rows, separators and speaker prefix. ICU escaping preserves literal entry apostrophes.",
+        "remote.contact.greeting/greeting.help/criminal.first/criminal.second/choice.*": "SetMission captions and refusal/greeting lines; AddQuestion tooltip.",
+        "remote.contact.unavailable": "AskQuestion missing-offer reply.",
+        "mission.board.ui.contact.insufficient-rating/denied": "ContactClick rating and type-6 PLAYER-specific denial text. Displaying denial does not enable that unsupported family.",
+        "remote.contact.unsupported/denied": "Authored standalone feedback for selected semantic outcomes without replies.",
+        "mission.board.ui.unsupported.body": "Authored standalone unsupported-mission notice replacing the obsolete Accept/Contact-not-implemented text."
+      },
+      "mapping": "C++ MissionContactPage owns transcript, reveal, choices and context-bound callbacks. Desktop preflights text, controls, board and notifications before publishing selected game outcomes. No Lua UI API or saved transcript is added.",
+      "adaptations": "UTF-8 grapheme-safe reveal retains byte-count duration. Fixed native row bounds use existing clipped remote text. Theme Background overrides the grey set before native clear_draw; white border and hover/press TextBorder follow their reachable draw helpers."
     }
   }
 }

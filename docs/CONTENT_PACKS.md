@@ -146,7 +146,7 @@ narration alone cannot prove success or satisfy recurring-rule acceptance.
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current base 0.137.0/runtime v135 requires world-mail-v4, behaviors-v1 and
+The current base 0.138.0/runtime v135 requires world-mail-v4, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
@@ -723,13 +723,13 @@ only its published world consequences persist.
 
 The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
 retired. The controller adds no VM, behavior, export, schema or saved field.
-Base 0.137.0/runtime v135 remain current. See
+Base 0.138.0/runtime v135 remain current. See
 [controller evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Contact eligibility and negotiation
 
 Selected `org.hackerelite.base:missions.contact` uses mission-contact-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.137.0/runtime v135 adds
+behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.138.0/runtime v135 includes
 its bindings; 23 behaviors declare 50 exports. Its stateless commands are:
 
 ```text
@@ -836,13 +836,54 @@ interruptMissionContact, authentication revocation, disconnect, reset and sessio
 publication retire the context without restoring terms. Save/reload preserves
 payment/status/RNG in body 13; it restores no active chat, original-term snapshot,
 attempt flags or VM. Known partial terms remain authoritative under changed
-providers. This runtime has no Contact UI yet; MS7b owns the controller. See
+providers. The [C++ Contact controller](#contact-presentation) presents this runtime. See
 [native evidence and checks](evidence/ordinary-missions.md#ms7a3-contact-eligibility-and-negotiation).
+
+### Contact presentation
+
+MS7b connects the mission board's Contact action to C++ MissionContactPage and
+Desktop. Selected missions.contact still owns eligibility, information replies,
+terms, attempts, RNG and agreement/refusal outcomes. The controller adds no Lua
+behavior, host, export or persistent field. Base 0.138.0 versions its English
+catalogs; runtime v135, 23 behaviors/50 exports, null schemas and body 13 remain.
+
+C++ owns the native header, fourteen transcript rows, eight two-column choices
+and criminal-refusal-only choice. It drains a FIFO one line at a time, retaining
+the old bottom caption while revealing the next at UTF-8 byte count times five
+milliseconds. CaptionReveal advances complete graphemes. Choice input remains
+available during reveals. Return has no text-input target and Escape has no
+navigation effect. Explicit Refuse returns to a fresh board through selected
+policy; disconnect/page retirement interrupts without restoring terms.
+
+Entry prepares all text, fonts, art and controls before committing the runtime
+start. Each nonterminal answer prepares its complete queued text before game
+publication. Agreement/refusal preflight the replacement board and affected HUD
+notifications before commit. Text/control/capacity failures preserve the live
+context for explicit retry; a failed Lua provider retires to the board without
+fallback. Session revision, route/access identity, owned controls and conversation
+epoch reject stale callbacks, including a reopened conversation for the same ID.
+
+Insufficient-rating/denied starts reveal the native response in board details;
+unsupported starts show the existing unavailable notice. No rejected start
+publishes a conversation or game changes. A removed offer produces the native
+unavailable reply; refusal can safely close that conversation. Nonterminal
+unsupported/denied outcomes without authored replies use explicit standalone
+feedback. No UI action implicitly saves. Negotiated state survives normal
+save/reload, while transcript, queue and conversation remain transient.
+
+UI catalogs under org.hackerelite.base are remote.contact.* and
+mission.board.ui.contact.*. They own introductions, choices, speaker/entry
+formatting and rejected-start feedback. Game replies retain the selected rule's
+SessionText authority and existing missions.contact.* references. Catalog-only
+overrides do not change gameplay identity. Fixed native row bounds clip longer
+text using the existing remote text painter; this slice adds no alternate layout
+or bundled language. [Native mapping and checks](evidence/ordinary-missions.md#ms7b-contact-controller)
+separate default behavior, custom outcomes and rendering limits.
 
 ## Contact fact preparation
 
 `org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
-behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.137.0/runtime v135
+behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.138.0/runtime v135
 includes this provider and its bindings; the 23 behaviors declare 50 exports.
 It supplies durable game facts, separately from Contact eligibility, negotiation
 and C++ chat/navigation. Its stateless exports are:
@@ -918,7 +959,7 @@ or writes. Body 13's shape is unchanged by this provider. See
 ## Initial ordinary mission generation
 
 Selected `org.hackerelite.base:missions.generate` uses mission-generation-v2,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.137.0/runtime v135.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.138.0/runtime v135.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
@@ -1106,7 +1147,7 @@ NPC uptake and other scheduled native events remain unsupported.
 ## Offer ageing and expiry
 
 Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.137.0/runtime v135.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.138.0/runtime v135.
 It exports exactly `expire(now: integer) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
 fresh VM. The cadence query has no domain hosts; its result must be a nonzero
@@ -6898,9 +6939,9 @@ compact text/argument/rendered inspection form; that output is not a wire schema
 
 MS7a1 adds storage/validation; [selected preparation](#contact-fact-preparation)
 now supplies new/missing Lua facts. [Selected negotiation](#contact-eligibility-and-negotiation)
-prepares game outcomes around checked C++ operations; the Contact controller
-remains pending. Storage adds no competing rule or
-provider-state schema. Base 0.137.0/runtime v135 and the 23 behaviors/50 exports
+prepares game outcomes around checked C++ operations; the
+[C++ controller](#contact-presentation) presents them. Storage adds no competing rule or
+provider-state schema. Base 0.138.0/runtime v135 and the 23 behaviors/50 exports
 remain current. See
 [native facts and scope](evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
 

@@ -290,6 +290,8 @@ public:
     // Interruption preserves terms; explicit refusal runs the selected rule.
     void interruptMissionContact() noexcept;
     std::optional<std::uint32_t> missionContactId() const noexcept;
+    std::uint64_t missionContactEpoch() const noexcept { return _contactEpoch; }
+    bool missionContactActive() { return _missionContact && _missionContact->rule->checkActive(); }
     SessionSoftwarePurchase prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
         const ContentSet &content, ScriptCancellation cancellation = {});
     void commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,

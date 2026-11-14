@@ -72,7 +72,7 @@ development or retirement of migration paperwork. See
 
 These are future features, not unfinished ports of the original ScummVM engine:
 
-- Contact, later mission families and campaign
+- Later mission families and campaign
   simulation. Automatic Accept for supported named-file offers is implemented
   through selected Lua policy and checked C++ publication. MS3 now generates
   initial unencrypted single-file theft offers and real target Data through
@@ -82,7 +82,7 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS7b, the Contact controller. MS5a adds live
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS8, further mission families. MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
   deferred evaluator, including post-removal delivery and changed-display reload.
@@ -102,8 +102,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
   preserving known facts across provider changes and fresh processes. MS7a3 adds
   selected eligibility/negotiation and checked C++ conversation state, including
   conditional RNG, assignment, explicit refusal and interruption. Terms survive
-  reload without resuming a chat. The Contact controller remains pending; its
-  button is still unsupported.
+  reload without resuming a chat. MS7b connects Contact to the C++ transcript,
+  reveal and choice controller, with checked agreement/refusal return to the
+  board. Default/custom upfront outcomes survive fresh-process reload and appear
+  in Finance/Mission UI. Local synthetic and retail-asset controller checks pass;
+  physical input, audible output and native full-flow parity remain unverified.
 - General-purpose tool coverage and mutable remote log banks.
 - Gateway purchasing/exchange and dynamic definition discovery.
 - Full multi-account simulation, charging, overdraft and legal consequences.

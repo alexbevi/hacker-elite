@@ -8473,6 +8473,19 @@ survive body-13 reload without resuming chat. Base 0.137.0/runtime v135 adds
 missions.contact with 23 behaviors/50 exports and null state schemas. MS7b still
 owns the controller, input/navigation and native reveal/timing mapping.
 
+MS7b [implements the C++ Contact controller](docs/evidence/ordinary-missions.md#ms7b-contact-controller).
+Create/AddUser/PutMessage/Update/AddQuestion and their draw/callback paths establish
+fourteen FIFO transcript rows, one strlen-times-five-ms reveal at a time, choice
+input during reveals, native columns and inert mission-mode Return/Escape.
+MessageDraw's grey is overwritten by clear_draw's theme Background; the border
+is white and choice labels use TextBorder on hover/press. Desktop prepares text,
+controls, board and notifications before publishing selected game outcomes.
+Explicit refusal restores terms through Lua; page interruption does not. Rejected
+starts retain the board. Base 0.138.0 versions 28 UI catalogs without changing
+runtime v135, the 23 behaviors/50 exports, null schemas or body 13. Local synthetic
+and retail-asset checks cover controller publication and default/custom paid
+reloads, without establishing native execution or physical-input/audio parity.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

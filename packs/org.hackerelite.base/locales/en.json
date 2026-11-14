@@ -1386,7 +1386,7 @@
     "mission.board.ui.scroll.track": "Scroll mission offers",
     "mission.board.ui.scroll.down": "Scroll down",
     "mission.board.ui.unsupported.title": "Unavailable",
-    "mission.board.ui.unsupported.body": "Accept/Contact are not implemented.",
+    "mission.board.ui.unsupported.body": "This mission is not supported yet.",
     "remote.help.root.title": "Uplink",
     "remote.help.root.subtitle": "Help/",
     "remote.help.root.option.getting-started.label": "Getting Started",
@@ -1776,6 +1776,47 @@
     "missions.contact.half.refused": "I'm afraid I can't agree to that.",
     "missions.contact.half.agreed": "OK, agreed.",
     "missions.contact.all.refused": "No way - do you think i'm stupid?",
-    "missions.contact.all.agreed": "OK, since you have such an excellent record."
+    "missions.contact.all.agreed": "OK, since you have such an excellent record.",
+    "remote.contact.title": "Secure Communication Channel open",
+    "remote.contact.empty": "",
+    "remote.contact.space": " ",
+    "remote.contact.anonymous": "Anonymous",
+    "remote.contact.system.channel": "Secure online communication channel established, Port 80",
+    "remote.contact.system.version": "Running SCi V2.6, copyright Frontier Communications Ltd",
+    "remote.contact.system.online": "Conference online",
+    "remote.contact.entered": {
+      "format": "icu-mf1",
+      "text": "User ''{user}'' has entered the conference",
+      "arguments": {
+        "user": "string"
+      }
+    },
+    "remote.contact.speaker": {
+      "format": "icu-mf1",
+      "text": "{user} : {message}",
+      "arguments": {
+        "user": "string",
+        "message": "string"
+      }
+    },
+    "remote.contact.greeting": "Thank you for your time, agent.",
+    "remote.contact.greeting.help": "How can we help?",
+    "remote.contact.criminal.first": "I'm sorry, but we were looking for someone",
+    "remote.contact.criminal.second": "with a cleaner criminal history.",
+    "remote.contact.unavailable": "The mission is not available anymore.",
+    "remote.contact.choice.tooltip": "Click to ask this question",
+    "remote.contact.choice.money-reason": "Why so much money?",
+    "remote.contact.choice.target": "Who is the target?",
+    "remote.contact.choice.security": "How secure is the target?",
+    "remote.contact.choice.more-money": "I want more money",
+    "remote.contact.choice.half-upfront": "I want half the money now",
+    "remote.contact.choice.all-upfront": "I want all the money now",
+    "remote.contact.choice.agree": "OK, agreed.",
+    "remote.contact.choice.refuse": "No thanks.",
+    "remote.contact.choice.criminal-refusal": "OK, Fine",
+    "mission.board.ui.contact.insufficient-rating": "You do not have a sufficient Uplink Rating to contact this employer.",
+    "mission.board.ui.contact.denied": "We cannot allow you to contact this employer, on their specific instructions.",
+    "remote.contact.unsupported": "This request is not supported.",
+    "remote.contact.denied": "The employer declined this request."
   }
 }

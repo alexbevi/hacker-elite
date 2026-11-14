@@ -16,15 +16,15 @@ Scheduled attempts add supported jobs and expiry removes aged available offers
 through the shared world-event queue.
 Automatic Accept supports named-file offers; assigned jobs can be abandoned
 through the native confirmation. Contact eligibility/negotiation has a selected
-Lua rule and checked C++ runtime; its button/controller remains unsupported. The tutorial instead
+Lua rule and checked C++ runtime, presented by the C++ Contact controller. The tutorial instead
 delivers an already-assigned mission, so completing it proves neither ordinary
 offer generation nor acceptance.
 
 | Existing owner | Reusable capability | Remaining boundary |
 | --- | --- | --- |
-| [MissionBoardPage](../src/app/mission_board_page.cpp) | Authenticated listing, stable selection, details, scrolling, Accept publication and Exit. | Contact controller. |
+| [MissionBoardPage](../src/app/mission_board_page.cpp) / [MissionContactPage](../src/app/mission_contact_page.cpp) | Authenticated listing, stable selection, details, scrolling, Accept/Contact publication, transcript, negotiation choices and Exit. | Broader mission-family presentation. |
 | [SessionState](../src/game/session_state.h) | Separate offers/assignments, terms, owned text/raw target data, monotonic IDs and selected canonical company/computer facts. | Additional required objective/term fields. |
-| [MissionBoardRule](../src/game/mission_board.cpp) | Selected initialization, visibility and admission/upfront-payment policy. | Contact terms. |
+| [MissionBoardRule](../src/game/mission_board.cpp) / [MissionContactRule](../src/game/mission_contact.cpp) | Selected initialization, visibility, admission/upfront-payment and Contact policy. | Further mission families' policy. |
 | [Mission generation](../src/game/mission_generation.cpp) | Selected Lua initial/live attempts, real file/offer staging and atomic publication. | Further mission families. |
 | [FileMissionRule](../src/game/file_mission.cpp) | Selected named-file attachment acceptance. | ALL-files, deletion and other objective mechanisms. |
 | [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Broader people and plot hooks. Default routing recognizes player/Uplink and canonical company recipients. |
@@ -128,7 +128,7 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 through MS7a3 are implemented; MS7b is next.
+planning recovery. MS1 through MS7b are implemented; MS8 is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ planning recovery. MS1 through MS7a3 are implemented; MS7b is next.
 | MS7a1 Contact fact storage, complete | MS1, MS2a plus Contact/criminal-record recovery | Body 13 preserves optional signed ceiling/producer-authorized information answers on offers and assignments, plus raw player convictions. Unknown and known-empty differ. Pure old-record decode does not infer terms or clean history. Selected producers/policy and Contact remain pending. [Evidence](evidence/ordinary-missions.md#ms7a1-contact-fact-storage). |
 | MS7a2 selected Contact facts, complete | MS7a1 | Selected Lua supplies new/missing mission ceilings and information, and explicit registered-player criminal facts. Known values survive provider changes/fresh processes. Default single-file facts follow native numeric/text contracts; custom answers and raw data use the same API without fallback. Fact failures roll back initial/live generation with Data, IDs and RNG. [Evidence](evidence/ordinary-missions.md#ms7a2-selected-contact-facts). |
 | MS7a3 Contact eligibility/negotiation, complete | MS7a2 | Selected Lua owns eligibility, information fallback, conditional RNG and money/upfront/attempt outcomes. C++ retains canonical flags/original terms, captures offer/access identity and publishes checked candidates. Refusal restores opening terms; interruption preserves current terms. Native/custom, 600 probability/RNG vectors, stale/cancelled/failed publication, assignment/payment/completion and fresh-process checks pass. Missing facts remain unsupported by default. [Evidence](evidence/ordinary-missions.md#ms7a3-contact-eligibility-and-negotiation). |
-| MS7b Contact controller | MS7a3 | C++ owns chat/reveal/choices/cancel/navigation; Lua supplies semantic answers and negotiated outcomes. Agreement transfers once. Explicit refusal and interruption have separately recovered effects. Check removal while chatting, disconnect, retries and save semantics. |
+| MS7b Contact controller, complete | MS7a3 | C++ owns FIFO transcript, fourteen-row reveal, choices and checked board/navigation replacement. Lua supplies semantic replies and outcomes. Default/custom agreement, refusal, criminal/rejected starts, removed offers, disconnect, failed text/provider/notification preflight and explicit retry pass locally. Negotiated payment and upfront balance appear in Finance/Mission UI after a fresh process. [Evidence](evidence/ordinary-missions.md#ms7b-contact-controller). |
 | MS8 further mission families | First paid lifecycle plus each family's mechanisms/recovery | Add single-file deletion, then broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
 | MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |
 

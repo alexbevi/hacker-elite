@@ -156,6 +156,7 @@ Desktop::~Desktop() {
     _gateways.reset();
     _help.reset();
     _board.reset();
+    _contact.reset();
     _market.reset();
     _computer.reset();
     _public.reset();
@@ -884,6 +885,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _market->registrations();
     if (_files) return _files->registrations();
     if (_board) return _board->registrations();
+    if (_contact) return _contact->registrations();
     if (_help) return _help->registrations();
     if (_gateways) return _gateways->registrations();
     if (_bank)
@@ -893,6 +895,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
+    _contact.reset();
     _gateways.reset();
     _files.reset();
     _help.reset();
@@ -911,7 +914,7 @@ void Desktop::clearRemote() {
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    if (!live() || (!connection && !fromWelcome && !_market && !_files && !_board && !_help && !_gateways &&
+    if (!live() || (!connection && !fromWelcome && !_market && !_files && !_board && !_contact && !_help && !_gateways &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -996,6 +999,41 @@ void Desktop::installBoard(std::uint32_t now) {
     _board = std::move(next);
     _board->start();
     replacement.commit();
+}
+void Desktop::installContact(std::uint32_t id,std::uint32_t now) {
+    if (!_board || !live() || _messages.visible()) return;
+    auto start=_session->prepareMissionContact(id,*_shared->content);
+    const auto outcome=start.outcome();
+    if (outcome!=MissionContactOutcome::Eligible && outcome!=MissionContactOutcome::CriminalRefusal) {
+        _board->showContactOutcome(outcome);return;
+    }
+    ButtonManager::Replacement replacement(_buttons,remoteRegistrations());
+    auto next=std::make_unique<MissionContactPage>(*_renderer,*_shared,_buttons,_messages,*_session,id,outcome,now);
+    next->draw();
+    _session->commitMissionContact(start);
+    clearRemote();_contact=std::move(next);_contact->start();replacement.commit();
+}
+void Desktop::answerContact(MissionContactQuestion question,std::uint32_t now) {
+    if (!_contact || !live() || _messages.visible()) return;
+    try {
+        auto change=_session->prepareMissionContactQuestion(question);
+        const auto outcome=change.outcome();
+        if (outcome==MissionContactOutcome::Agreed || outcome==MissionContactOutcome::Refused) {
+            auto notifications=prepareWorldPresentation(change.state());
+            ButtonManager::Replacement replacement(_buttons,remoteRegistrations());
+            auto next=std::make_unique<MissionBoardPage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
+            next->publishWorld(change.state(),[&] {_session->commitMissionContact(change);});
+            clearRemote();_board=std::move(next);_board->start();replacement.commit();
+            if (notifications) _notifications->publishChange(*notifications);
+        } else {
+            _contact->answer(question,change,[&] {_session->commitMissionContact(change);});
+        }
+    } catch (const std::exception &error) {
+        record("desktop.contact.question",error.what());_boardFailure=true;
+        if (!_session->missionContactActive() && live() && _session->state()->connected) {
+            try {installBoard(now);} catch (const std::exception &why) {record("desktop.contact.retire",why.what());}
+        }
+    }
 }
 void Desktop::installHelp(std::uint32_t now) {
     auto removed = remoteRegistrations();
@@ -1744,8 +1782,18 @@ void Desktop::consume(std::uint32_t now) {
                 if (notifications) _notifications->publishChange(*notifications);
             });
         }
-        if (auto error = _board->takeError()) { record("desktop.mission-board", *error); _boardFailure = true; }
-        if (_board->takeMenuRequest()) request("mission-board", "menu", now);
+        if (auto id=_board->takeContactRequest()) {
+            try { installContact(*id,now); }
+            catch (const std::exception &error) { record("desktop.contact.start",error.what());_boardFailure=true; }
+        }
+        if (_board) {
+            if (auto error = _board->takeError()) { record("desktop.mission-board", *error); _boardFailure = true; }
+            if (_board->takeMenuRequest()) request("mission-board", "menu", now);
+        }
+    }
+    if (_contact) {
+        if (auto question=_contact->takeQuestionRequest()) answerContact(*question,now);
+        if (_contact) if (auto error=_contact->takeError()) {record("desktop.contact",*error);_boardFailure=true;}
     }
     if (_files) {
         if (auto error = _files->takeError()) {
@@ -1940,6 +1988,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _bank->setEventTime(now);
     if (_account)
         _account->setEventTime(now);
+    if (_contact) _contact->setEventTime(now);
     if (_files && _files->event(event, now)) {
         consume(now);
         serviceErrors(now);
@@ -2036,6 +2085,7 @@ void Desktop::update(std::uint32_t now) {
         _market->update(now);
     if (_files) _files->update(now);
     if (_board) _board->update(now);
+    if (_contact) _contact->update(now);
     if (_help) _help->update(now);
     if (_gateways) _gateways->update(now);
     if (_account && _session->state()->speed)
@@ -2227,7 +2277,7 @@ bool Desktop::animating() const {
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_market && _market->animating()) ||
-            (_board && _board->animating()) || (_help && _help->animating()) || (_gateways && _gateways->animating()) ||
+            (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
 }
@@ -2280,6 +2330,8 @@ void Desktop::draw() {
         _gateways->draw();
     else if (_board)
         _board->draw();
+    else if (_contact)
+        _contact->draw();
     else if (_market)
         _market->draw();
     else if (_files) _files->draw();

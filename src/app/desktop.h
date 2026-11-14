@@ -35,6 +35,7 @@
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
 #include "app/mission_board_page.h"
+#include "app/mission_contact_page.h"
 #include "app/gateway_catalogue_page.h"
 #include "app/help_page.h"
 
@@ -138,6 +139,8 @@ private:
     void installMarket(std::uint32_t now);
     void installFiles(std::uint32_t now);
     void installBoard(std::uint32_t now);
+    void installContact(std::uint32_t id, std::uint32_t now);
+    void answerContact(MissionContactQuestion question, std::uint32_t now);
     void installHelp(std::uint32_t now);
     void installGateways(std::uint32_t now);
     void installDial();
@@ -193,6 +196,7 @@ private:
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<MissionBoardPage> _board;
+    std::unique_ptr<MissionContactPage> _contact;
     std::unique_ptr<HelpPage> _help;
     std::unique_ptr<GatewayCataloguePage> _gateways;
     std::optional<AgentRegistration> _remoteCredentials;

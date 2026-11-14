@@ -2,15 +2,15 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.137.0 with runtime contract
+The base manifest is 0.138.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v135`, 23 Lua modules/behaviors and 50 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 13
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction data. Selected preparation supplies
-missing facts, preserving known values and RNG. The Contact runtime is implemented;
-its controller remains pending.
+missing facts, preserving known values and RNG. Desktop's C++ MissionContactPage
+presents the selected Contact runtime without Lua UI exports.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
@@ -124,6 +124,7 @@ and numeric patches are part of gameplay identity.
 | Rule instances | All 23 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 13. |
 | Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 13. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |
+| Contact presentation | [MissionContactPage](../src/app/mission_contact_page.cpp) owns transient FIFO/reveal, fourteen rows, choices and context-bound callbacks. [Desktop](../src/app/desktop.cpp) preflights text, board and notifications before publishing selected outcomes. No UI Lua behavior/host or implicit save exists. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
 | Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. Changed canonical data invalidates cached authority, prepared login/security operations and password targets; a fresh opening rebuilds the owners. No live account/security editing API exists. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and interleaved due generation/expiry/interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |
@@ -142,7 +143,7 @@ Only English ships with the base pack. Custom-provider regression fixtures are
 kept under `tests/fixtures/rule-packs`; they are not installed or maintained as
 public authoring samples. They declare no durable provider state.
 
-The English catalog has 1,182 messages: 1,089 plain and 93 ICU MessageFormat 1.
+The English catalog has 1,210 messages: 1,115 plain and 95 ICU MessageFormat 1.
 C++ owns UI lookup; game-authored SessionText retains producer authority and named arguments. Raw
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).

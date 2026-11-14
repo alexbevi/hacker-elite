@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+from tiff_probe import tiff
+
+
+def packs(root, base):
+    model=json.loads((base/'manifest.json').read_text())
+    native=(base/'scripts/mission_contact.lua').read_text()
+    for name in ['custom','reply-error','provider-error','insufficient-rating','denied','unsupported']:
+        folder=root/name;(folder/'scripts').mkdir(parents=True);(folder/'locales').mkdir()
+        declaration=copy.deepcopy(model['behaviors']['missions.contact']);declaration['script']='scripts/contact.lua'
+        source=native
+        if name=='custom':
+            source=source.replace('payment = maximum','payment = payment + 7')
+            source=source.replace('reply("money.agreed")','host.reply("org.example.contact-ui:changed")')
+            source=source.replace('host.pay(payment < 0 and -((-payment) // 2) or payment // 2,','host.pay(17,')
+        elif name=='reply-error':source=source.replace('reply("money.agreed")','host.reply("org.example.contact-ui:bad")')
+        elif name=='provider-error':source=source.replace('host.terms(payment, status, true, upfront)','host.terms(payment, status, true, upfront); error("late Contact failure")')
+        else:source=source.replace('if rank < minimum then return "insufficient-rating" end',f'if rank >= 0 then return "{name}" end')
+        manifest={'format_version':1,'id':'org.example.contact-ui','version':'1.0.0','title':'Synthetic Contact UI checks',
+            'requires':['catalogs-v1','messageformat-v1','behaviors-v1','mission-contact-v1'],
+            'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'org.hackerelite.base':model['version']},
+            'script_api':1,'lua':'5.5','behaviors':{'contact':declaration},'replacements':{'org.hackerelite.base:missions.contact':'contact'},
+            'provenance':{'author':'Hacker Elite contributors','license':'GPL-3.0-or-later','source':'Synthetic controller and selected outcome checks'}}
+        write_json(folder/'manifest.json',manifest);(folder/'scripts/contact.lua').write_text(source)
+        write_json(folder/'locales/en.json',{'format_version':1,'locale':'en','messages':{
+            'changed':{'format':'icu-mf1','text':'Renégocié {payment,number,::precision-integer group-off}','arguments':{'payment':'integer'}},
+            'bad':{'format':'icu-mf1','text':'Bad \U0010ffff {payment}','arguments':{'payment':'integer'}}}})
+    messages=json.loads((base/'locales/en.json').read_text())['messages']
+    bad=copy.deepcopy(messages['remote.contact.speaker']);bad['text']+='\U0010ffff'
+    manifest,_=translation_fixture(root/'entry-error',namespace='org.hackerelite.base',locale='en',
+        messages={'remote.contact.speaker':bad},replaces=['remote.contact.speaker'])
+    manifest['requires'].append('messageformat-v1');manifest['dependencies']['org.hackerelite.base']=model['version']
+    write_json(root/'entry-error/manifest.json',manifest)
+
+
+if __name__=='__main__':
+    binary,data,base=(Path(value).resolve() for value in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix='hacker élite Contact UI ') as directory:
+        root=Path(directory);fixtures(root,base);packs(root,base)
+        for name,width,height in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
+            (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
+        for resume in [[],['default'],['custom']]:
+            result=subprocess.run([str(binary),directory,str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf'),*resume],
+                cwd=root,capture_output=True,text=True,timeout=180)
+            assert 'contact-ui-private-key' not in result.stdout+result.stderr
+            print(result.stdout,end='')
+            assert result.returncode==0,result.stderr

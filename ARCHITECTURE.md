@@ -95,8 +95,11 @@ now supplies missing terms and the registered-player record through Lua, preserv
 known values and RNG. [Selected Contact rules](docs/CONTENT_PACKS.md#contact-eligibility-and-negotiation)
 now prepare eligibility, replies and negotiated outcomes. C++ binds one transient
 conversation to offer/access identity, publishes terms/RNG/assignment atomically
-and distinguishes refusal from interruption. The Contact controller remains
-pending; no Lua navigation or presentation host is added.
+and distinguishes refusal from interruption. Desktop's
+[MissionContactPage](src/app/mission_contact_page.h) owns the transcript, choices,
+reveal and checked return to the board. Text/control/notification preflight
+precedes game publication; retiring a page interrupts only its captured context.
+No Lua navigation or presentation host is added.
 Session preparation separately initializes missing remote files, mail facts, raw
 senders, mission-board state, interest deadlines, company and Contact facts through
 selected rules, without rewriting the inspected record. Known facts, including

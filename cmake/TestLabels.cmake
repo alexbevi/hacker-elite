@@ -19,6 +19,7 @@ label_test_domain(missions
     mission-board-contract
     file-mission-contract
     mission-board-page-contract
+    mission-contact-page-contract
     mission-pane-contract)
 
 label_test_domain(bank

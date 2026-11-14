@@ -23,6 +23,8 @@ class MissionBoardPage {
     bool animating() const;
     bool takeMenuRequest();
     std::optional<std::uint32_t> takeAcceptRequest();
+    std::optional<std::uint32_t> takeContactRequest();
+    void showContactOutcome(MissionContactOutcome outcome);
     // Invokes publication only after preparing the board's replacement view.
     void accept(std::uint32_t id, const std::function<void(SessionMissionAdmission &)> &publish);
     void publishWorld(const SessionState &preview, const std::function<void()> &publish);

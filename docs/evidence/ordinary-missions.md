@@ -1182,3 +1182,109 @@ profile/preferences directories and no writes. Python/JSON syntax, local links/
 anchors and complete diff checks pass. These tests do not establish native seeded
 execution, Contact UI/input/timing, physical input, audible output or full mission
 gameplay parity.
+
+## MS7b Contact controller
+
+Standalone baseline `00c765f`. Fresh read-only MCP checks confirm project Uplink,
+exact program `/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base 0x08048000,
+6,710 functions, analyzed true and imported SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Final function reads report revision `1792877132011:770c9b27:4`, unsaved false.
+The manager's known basename/qualified-path doctor mismatch persists; exact-path
+MCP reads work. No native execution or annotation changes are part of this slice.
+
+| Qualified function | Address | Recovered presentation contract |
+| --- | --- | --- |
+| ContactScreenInterface::Create | 0x08094b70 | Header at 20,30,405,15; transcript border at 20,45,405,220; fourteen text controls at 22,50+15*i,400,15. Adds System, then the player. Mission mode creates no text-input/post control. |
+| ContactScreenInterface::AddUser | 0x08094a40 | System queues channel/version/online/space. Other users queue User '%s' has entered the conference. |
+| ContactScreenInterface::PutMessage | 0x08094260 | Actor zero appends plain text; other actors prepend their name and ' : '. The queue owns its copy. LList<char*>::PutData at 0x08055eb0 forwards to PutDataAtEnd. |
+| ContactScreenInterface::SetMission | 0x080950d0 | Adds Anonymous, space, the prefixed greeting or criminal-refusal first line, then an unprefixed continuation. Normal choices are indices 0..7; criminal refusal exposes only index 7, OK, Fine. |
+| ContactScreenInterface::Update / WaitingCallback | 0x08093bd0 / 0x08094020 | When not waiting, copies rows 1..13 into 0..12, retains the old bottom caption, starts one bottom-row caption change for strlen*5 ms and removes the first queued message. Completion clears waiting. |
+| ContactScreenInterface::AddQuestion | 0x08094040 | First five icons at x20, y300+20*i, labels x35. Other icons x230, y200+20*i, labels x245. Icons 16x16, labels 185x15. Uses the three menuscreenoption textures and Click to ask this question tooltip. |
+| ContactScreenInterface::QuestionClick / QuestionDraw | 0x08094e10 / 0x08094e60 | Queues the clicked caption as the player, then invokes AskQuestion. No waiting gate blocks input during reveal. Label draw forwards to textbutton_draw. |
+| ContactScreenInterface::MessageDraw / BorderDraw | 0x08094ea0 / 0x08094f20 | MessageDraw sets grey but calls clear_draw, which resets color to theme Background. BorderDraw sets white before border_draw. |
+| clear_draw / border_draw / textbutton_draw / text_draw | 0x08052ae0 / 0x080529a0 / 0x080554b0 / 0x08054f10 | Background fill, width/height-minus-one border, TextBorder outline for hover/press, DefaultText at x+10/baseline y+10 with wrapping and bounds clipping. |
+| ContactScreenInterface::ReturnKeyPressed / PostClick | 0x08094df0 / 0x08094d90 | Return calls PostClick, which has no effect without contact_typehere. Mission mode supplies no such control. |
+| RemoteInterfaceScreen::EscapeKeyPressed | 0x080af290 | Inherited no-op. Contact has no Escape refusal/navigation override. |
+| BBSScreenInterface::ContactClick / Create | 0x0808b580 / 0x0808b000 | Rejected contact reveals the existing native rating/specific-instructions response in bbs_details. Returning to a newly created board resets offset to zero and selection to -1. |
+| ContactScreenInterface::Remove / destructor | 0x08093e70 / 0x08094f50 | Retires controls, queued strings and presentation state without restoring mission terms. Explicit refusal remains the separate AskQuestion branch recovered above. |
+
+MissionContactPage owns native geometry, introduction/speaker formatting, the
+FIFO, grapheme-safe CaptionReveal and weak control callbacks. It uses the existing
+ClippedText remote painter, including x+10 text placement. It keeps one pending
+line active and starts another on a later update. Choice input during a reveal
+queues more lines. Enter and Escape neither submit text nor leave the page.
+The original-term snapshot, attempts, eligible ID and negotiation RNG remain in
+GameSession's existing Contact runtime; no duplicate game policy moves into UI.
+
+Desktop captures the board's selected stable ID, prepares eligibility and
+constructs/preflights the complete page before publishing the start. Nonterminal
+answer text is fully prepared before commit. Agreement/refusal prepare both the
+replacement board and affected notifications before publishing the candidate.
+The page binds session revision, access epoch, route, conversation epoch and
+control ownership. Reopening the same ID cannot validate an old owner. Failed
+construction never interrupts an uncommitted start; retiring a started page
+interrupts only its captured live context, including while its controls are
+temporarily detached by replacement.
+
+Render/control/notification failure preserves the world and live context for an
+explicit retry. Provider failure retires the failed conversation to the board,
+preserving accepted terms without a default retry. Failure to prepare that board
+still reports the error and leaves the failed owner inert. Explicit refusal runs
+selected restoration, while disconnect and page interruption preserve negotiated
+terms. Removed offers receive the native unavailable response and can close
+safely. Starts rejected by selected eligibility retain the board; insufficient
+rating/denied reveal the native details caption, unsupported uses the existing
+standalone unavailable notice. Unsupported/denied answers with no authored reply
+receive explicit standalone feedback. The supported family remains type-1
+named-file missions; the native type-6 PLAYER restriction is recovered, not
+enabled by displaying its denial text.
+
+Twenty-eight UI keys under remote.contact.* and mission.board.ui.contact.* own
+the header, entry/speaker formatting, choices, introductions, unavailable and
+rejected-start feedback. The two empty/space keys retain distinct queue entries.
+ICU entry formatting escapes literal apostrophes. C++ resolves these catalogs;
+game replies retain their producer-authorized SessionText and missions.contact.*
+recipes. The obsolete Accept/Contact-not-implemented notice now describes an
+unsupported mission. Base 0.138.0 changes text only; runtime v135, 23 behaviors/
+50 exports, null state schemas and record body 13 remain. No implicit save, Lua
+UI host, transcript serialization or changed gameplay extension point is added.
+
+The local macOS application and affected contract targets build. Selected checks:
+
+```sh
+cmake --build --preset dev --target hacker-elite mission-contact-page-contract mission-board-page-contract mission-contact-contract
+ctest --preset dev -R '^(mission-contact-page-contract|mission-board-page-contract|mission-contact-contract)$' --output-on-failure
+```
+
+The new controller driver covers default/custom agreement, choices during the
+greeting, five-ms byte cadence with complete UTF-8 prefixes, fourteen-row FIFO
+eviction, security continuation prefixes, criminal-refusal-only choice, inert
+keys, selected rejected starts, removed offers, explicit refusal, disconnect,
+failed entry/reply/provider/notification preparation and repair/retry without
+consuming a failed request. Returning to the board has no stale selected offer.
+Default half-upfront payment and a custom 17-credit payment update HUD/balance
+once. Fresh subprocesses restore the entire expected world without an active
+chat or writes, then display negotiated payment/balance in Mission/Finance UI.
+
+The initial generated-offer fixture reused a multiline tutorial description;
+the board correctly rejected it. It now uses the generated one-line recipe.
+The initial Finance restart observation remained paused; Finance correctly polls
+only at positive speed. The driver briefly resumes that presentation poll,
+restores speed and compares the complete record. These fixture fixes required
+no board/Finance behavior changes. Exact base-version pins advance in the
+existing fixtures, without other policy changes.
+
+The same controller matrix also passes on macOS with retail resources selected
+by HE_CONTACT_UI_RETAIL_ROOT and HE_CONTACT_UI_RETAIL_LAYOUT=windows-linux. This
+loads the local GOG archives/fonts into the standalone SDL application; it never
+executes the Linux retail program. Default/custom framebuffer captures were
+inspected with real retail text/bitmaps for header, transcript, border and choice
+placement. Synthetic glyph fixtures separately exercise failure and Unicode
+paths. Retail inputs/captures remain outside tracked files.
+
+Fixed native row/choice bounds clip longer translations through the existing
+painter; this does not establish a general localized reflow layout. Automated
+SDL events do not prove physical input, audible output, native seeded execution,
+pixel equality or a complete native mission lifecycle. No other-OS or hosted
+checks were run.

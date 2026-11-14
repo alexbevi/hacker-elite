@@ -362,11 +362,6 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 require(diskSnapshot(home) == disk, "Accept saved without an explicit save");
                 continue;
             }
-            const auto beforeUnsupported = snapshot();
-            click("bbs_contact");
-            require(desktop.messages().visible() && snapshot() == beforeUnsupported,
-                    "Unsupported Contact changed the world or fabricated success");
-            click("msgbox_close");
             if (locked) { session.state()->uplinkRating = 1; advance(1); }
             const auto speed = session.state()->speed;
             session.state()->speed = 0;

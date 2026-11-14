@@ -69,6 +69,7 @@ struct MissionBoardPage::State {
     std::uint32_t now;
     std::optional<std::string> error;
     std::optional<std::uint32_t> acceptRequest;
+    std::optional<std::uint32_t> contactRequest;
     bool started = false, failed = false, returning = false, preparing = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time)
@@ -427,7 +428,7 @@ MissionBoardPage::MissionBoardPage(SDL_Renderer &renderer, const CatalogLoginDat
                             return;
                         }
                         if (i == 2) s->acceptRequest = s->page->selected;
-                        else s->controls.show(s->catalog("unsupported.title"), s->catalog("unsupported.body"), s->now);
+                        else s->contactRequest = s->page->selected;
                     } catch (const std::exception &why) {
                         s->failure(why);
                     }
@@ -458,6 +459,26 @@ MissionBoardPage::~MissionBoardPage() = default;
 std::optional<std::uint32_t> MissionBoardPage::takeAcceptRequest() {
     auto request = std::exchange(_state->acceptRequest, {});
     return _state->interactive() ? request : std::nullopt;
+}
+std::optional<std::uint32_t> MissionBoardPage::takeContactRequest() {
+    auto request=std::exchange(_state->contactRequest,{});
+    return _state->interactive() ? request : std::nullopt;
+}
+void MissionBoardPage::showContactOutcome(MissionContactOutcome outcome) {
+    auto &s=*_state;if (!s.interactive() || !s.page->selected) return;
+    try {
+        if (outcome==MissionContactOutcome::Unsupported) {
+            s.controls.show(s.catalog("unsupported.title"),s.catalog("unsupported.body"),s.now);return;
+        }
+        auto target=s.catalog(outcome==MissionContactOutcome::InsufficientRating ? "contact.insufficient-rating" : "contact.denied");
+        auto full=s.prepare(s.page->offset,s.page->selected,s.text(target,detailsBounds,true));
+        s.preflight(*full,s.scroll.get(),s.scrollView.get());
+        auto caption=std::make_unique<CaptionReveal>(s.shared->data,s.page->details.caption.message.text);
+        caption->start(target.message.text,s.now,static_cast<std::uint32_t>(target.message.text.size()*50));
+        target.message.text=s.page->details.caption.message.text;
+        s.publish(s.prepare(s.page->offset,s.page->selected,s.text(target,detailsBounds,true)));
+        s.reveal=std::move(caption);
+    } catch (const std::exception &why) { s.failure(why); }
 }
 void MissionBoardPage::accept(std::uint32_t id, const std::function<void(SessionMissionAdmission &)> &publish) {
     _state->admit(id, publish);
