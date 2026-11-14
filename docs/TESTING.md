@@ -28,6 +28,43 @@ CTest suite needs a reason tied to the changed contract or an explicit acceptanc
 checkpoint. Test labels and names help locate checks; they do not establish
 that every check in that group is necessary.
 
+## Build and run a focused selection
+
+Matching build/test presets provide a few common starting selections:
+
+| Preset | Checks |
+| --- | --- |
+| `check-catalog` | Base English inventory and catalog provider selection. |
+| `check-record` | C++ session-record ownership, encoding and round trip. |
+| `check-startup` | Asset-free window lifecycle and default-launch behavior. |
+
+For example:
+
+```sh
+cmake --preset dev
+cmake --build --preset check-record
+ctest --preset check-record
+```
+
+The record preset does not run the separate CLI validation matrix. Select that
+matrix when the executable's parsing/output or the wire validation changes.
+Existing `dev`, `release` and platform test presets retain their full selections;
+an unfiltered `ctest --preset dev` runs the complete registered suite.
+
+[Test labels](../cmake/TestLabels.cmake) assign one `domain:NAME` to every check.
+The `extended` label identifies broad matrices and journeys; other checks have
+no promised runtime. Inspect a domain before choosing its relevant checks:
+
+```sh
+ctest --preset dev -N -L '^domain:bank$'
+cmake --build --preset dev --target bank-loan-interest-contract
+ctest --preset dev -R '^bank-loan-interest-contract$'
+```
+
+Some checks use a Python fixture driver plus several executables. Read its
+registered command with `ctest --preset dev -N -V -R '^TEST_NAME$'` and build those
+targets. New registered tests need an owning domain in TestLabels.cmake.
+
 ## Finish verification
 
 Stop after the selected checks pass. Run another check only for a new change,

@@ -1,0 +1,243 @@
+# Test domains aid discovery. Extended checks contain broad matrices or journeys.
+# They are selected explicitly when the changed contract needs that coverage.
+function(label_test_domain domain)
+    set_property(TEST ${ARGN} APPEND PROPERTY LABELS "domain:${domain}")
+endfunction()
+
+label_test_domain(debug
+    debug-log-contract
+    script-debug-contract
+    debug-cli-contract)
+
+label_test_domain(missions
+    mission-board-contract
+    file-mission-contract
+    mission-board-page-contract
+    mission-pane-contract)
+
+label_test_domain(bank
+    bank-loan-interest-contract
+    recurring-interest-contract
+    session-interest-contract
+    bank-account-contract
+    bank-contract
+    finance-contract)
+
+label_test_domain(gateway
+    gateway-catalogue-contract
+    gateway-catalogue-page-contract
+    gateway-layout-contract
+    gateway-connection-contract
+    gateway-boot-contract
+    gateway-explanation-contract
+    gateway-selection-contract
+    gateway-definitions-contract
+    gateway-definitions-probe)
+
+label_test_domain(security
+    access-code-contract
+    password-task-contract
+    trace-tracker-contract
+    session-security-contract
+    world-security-contract
+    password-breaker-contract
+    world-authentication-contract
+    internal-services-contract
+    test-machine-contract)
+
+label_test_domain(files
+    file-server-rows-contract
+    file-copier-contract
+    file-copier-task-contract
+    file-server-page-contract
+    session-files-contract
+    file-bank-contract
+    memory-contract)
+
+label_test_domain(mail
+    session-mail-contract
+    world-mail-contract
+    mail-files-contract
+    mail-address-book-contract
+    mail-composer-contract
+    mail-reader-contract)
+
+label_test_domain(market
+    software-market-page-contract
+    software-market-contract
+    software-launcher-contract)
+
+label_test_domain(tutorial
+    tutorial-hack-contract
+    tutorial-replay-contract
+    tutorial-progression-contract)
+
+label_test_domain(audio
+    audio-preferences-contract
+    gateway-sounds-contract
+    loading-sounds-contract
+    click-sound-contract
+    frontend-music-contract
+    menu-music-contract
+    audio-output-contract
+    effect-voices-contract
+    un05-contract
+    notification-sounds-contract)
+
+label_test_domain(startup
+    startup-routing-contract
+    login-restore-contract
+    session-startup-contract
+    registration-contract
+    public-server-membership-contract
+    public-server-membership-window
+    public-server-menu-contract
+    public-server-menu-window
+    public-server-about-contract
+    public-server-about-window
+    initial-loading-contract
+    initial-loading-window
+    login-screen-contract
+    login-loading-contract
+    login-loading-window
+    login-help-contract
+    login-help-window
+    login-roster-contract
+    login-roster-window
+    login-actions-contract
+    login-exit-contract
+    login-exit-window
+    window-lifecycle
+    default-launch-contract)
+
+label_test_domain(profiles
+    onboarding-profile-contract
+    onboarding-profile-probe
+    login-retirement-contract
+    login-retirement-window
+    profile-retirement-contract
+    profile-directory-contract
+    profile-directory-probe)
+
+label_test_domain(session
+    session-exit-contract
+    session-autosave-contract
+    session-opening-contract
+    session-opening-probe
+    session-storage-contract
+    session-storage-probe
+    session-record-contract
+    session-record-probe
+    session-creation-contract
+    session-creation-probe
+    computer-name-contract
+    session-clock-contract
+    session-start-date-contract
+    session-start-date-probe
+    game-date-contract
+    game-date-probe)
+
+label_test_domain(scripts
+    behavior-selection
+    behavior-lifecycle
+    gameplay-pack-probe
+    gameplay-pack-contract
+    script-probe
+    script-program-contract
+    extended-float-contract
+    task-cpu-policy-contract
+    task-registry-contract)
+
+label_test_domain(resources
+    archive-probe
+    resources-probe
+    tiff-probe
+    resources-lifecycle
+    image-rendering
+    image-transforms)
+
+label_test_domain(ui
+    help-page-contract
+    desktop-world-contract
+    desktop-contract
+    links-contract
+    links-filter-contract
+    compact-map-contract
+    map-handoff-contract
+    scroll-bar-contract
+    preferences-contract
+    hardware-contract
+    status-contract
+    desktop-quick-link-contract
+    desktop-connection-contract
+    desktop-dialler-contract
+    desktop-disconnect-contract
+    expanded-map-contract
+    route-edit-contract
+    hud-cpu-contract
+    hud-notifications-contract
+    hud-toolbar-contract
+    hud-header-contract
+    world-map-viewport-contract
+    world-map-layout-contract
+    theme-contract
+    login-rendering
+    preview-lifecycle
+    field-captions-contract
+    tooltip-contract
+    configured-input-contract
+    login-input-contract
+    login-pointer-contract
+    message-box-contract)
+
+label_test_domain(catalog
+    catalog-probe
+    catalog-selection
+    catalog-format
+    catalog-login-rendering
+    catalog-login-preview
+    base-catalog-contract
+    base-catalog-probe)
+
+label_test_domain(text
+    font-contract
+    text-rendering
+    message-contract
+    message-probe
+    text-buffer-contract
+    caption-reveal-contract
+    text-probe
+    shaping-contract
+    shape-probe
+    paragraph-contract
+    paragraph-probe
+    wrapping-contract
+    wrap-probe
+    font-fallback-contract
+    fallback-probe
+    unicode-rendering
+    unicode-preview)
+
+set_property(TEST
+    session-record-probe
+    session-creation-probe
+    session-opening-probe
+    session-storage-probe
+    recurring-interest-contract
+    tutorial-hack-contract
+    tutorial-replay-contract
+    test-machine-contract
+    help-page-contract
+    desktop-world-contract
+    catalog-format
+    paragraph-contract
+    APPEND PROPERTY LABELS extended)
+
+# New tests need an owning domain before they enter the default registry.
+get_property(registered_tests DIRECTORY PROPERTY TESTS)
+foreach(check IN LISTS registered_tests)
+    get_property(labels TEST "${check}" PROPERTY LABELS)
+    if(NOT "${labels}" MATCHES "(^|;)domain:")
+        message(FATAL_ERROR "Test ${check} needs a domain in cmake/TestLabels.cmake")
+    endif()
+endforeach()

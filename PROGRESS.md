@@ -16150,3 +16150,22 @@ to out/dev passes; its general-only smoke run emits the new prefix and exits
 cleanly. Diff/whitespace checks pass. Verification is local macOS only; no visual,
 audio or gameplay parity claim. Preserve concurrent CMake/test-label changes.
 Next: no further logging work requested.
+
+### Focused build/test selections, 2026-11-14
+
+Complete. All 178 registered checks have an explicit owning domain in
+cmake/TestLabels.cmake. Broad matrices/journeys also carry extended; unmarked
+checks have no runtime guarantee. Configuration rejects a new test without a
+domain. Existing commands, timeouts, environments and test membership remain
+unchanged. Matching check-catalog, check-record and check-startup build/test
+presets select their required executables and named checks. docs/TESTING.md
+documents discovery, selection and the unchanged full dev preset.
+
+cmake --preset dev passes. CTest JSON comparison confirms all prior commands and
+non-label properties are unchanged and every test has exactly one domain. Dry
+inspection verifies all three preset selections. cmake --build --preset
+check-catalog and ctest --preset check-catalog pass two checks in 6.05 s on the
+local macOS host. Preset JSON, documentation links and complete staged diff/
+whitespace pass. No full suite, install, other-OS or hosted run is needed for
+selection metadata. Next: remove repeated setup/process overhead in record and
+creation validation while preserving their assertions.

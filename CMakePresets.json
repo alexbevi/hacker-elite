@@ -50,12 +50,18 @@
     { "name": "dev", "configurePreset": "dev" },
     { "name": "release", "configurePreset": "release" },
     { "name": "asan", "configurePreset": "asan" },
-    { "name": "windows", "configurePreset": "windows", "configuration": "Debug" }
+    { "name": "windows", "configurePreset": "windows", "configuration": "Debug" },
+    {"name": "check-catalog", "configurePreset": "dev", "targets": ["base-catalog-contract", "hacker-elite-catalog-probe", "catalog-selection-lifecycle"]},
+    {"name": "check-record", "configurePreset": "dev", "targets": ["session-record-contract", "hacker-elite-session-probe", "hacker-elite-pack-probe"]},
+    {"name": "check-startup", "configurePreset": "dev", "targets": ["hacker-elite", "default-launch-contract"]}
   ],
   "testPresets": [
     { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
     { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
     { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
-    { "name": "windows", "configurePreset": "windows", "configuration": "Debug", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } }
+    { "name": "windows", "configurePreset": "windows", "configuration": "Debug", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
+    {"name": "check-catalog", "inherits": "dev", "filter": {"include": {"name": "^(base-catalog-contract|catalog-selection)$"}}},
+    {"name": "check-record", "inherits": "dev", "filter": {"include": {"name": "^session-record-contract$"}}},
+    {"name": "check-startup", "inherits": "dev", "filter": {"include": {"name": "^(window-lifecycle|default-launch-contract)$"}}}
   ]
 }
