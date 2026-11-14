@@ -20,6 +20,7 @@
  */
 
 #include "ui/message_box.h"
+#include "debug/log.h"
 #include "ui/legacy_text.h"
 
 #include <algorithm>
@@ -148,10 +149,15 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     }
     state->caption.start(body.message.text, now, static_cast<std::uint32_t>(count * 50));
     _state = std::move(state);
+    HE_DEBUG(2, Debug::Component::Ui, "Message box opened yes-no=%u bounds=%d,%d,%d,%d",
+             static_cast<unsigned>(yesNo), left, top, width, 140);
     return true;
 }
 
-void MessageBox::close() { _state.reset(); }
+void MessageBox::close() {
+    if (_state) HE_DEBUG(2, Debug::Component::Ui, "Message box closed");
+    _state.reset();
+}
 void MessageBox::raise() {
     if (!visible()) return;
     for (const auto &control : _state->registrations)

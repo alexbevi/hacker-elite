@@ -21,6 +21,7 @@
 
 #include "ui/button_manager.h"
 #include "ui/tooltip.h"
+#include "debug/log.h"
 
 #include <algorithm>
 #include <cmath>
@@ -103,6 +104,8 @@ void ButtonManager::Replacement::commit(Interaction interaction) noexcept {
         if (!_manager->contains(_manager->_pressed.lock())) _manager->_pressed.reset();
     }
     _committed = true;
+    HE_DEBUG(3, Debug::Component::Ui, "Controls replaced previous=%zu current=%zu interaction=%u",
+             _previous.size(), _manager->_buttons.size(), static_cast<unsigned>(interaction));
 }
 void ButtonManager::resetInteraction() noexcept {
     _pointer.reset();

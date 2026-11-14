@@ -41,7 +41,7 @@ endif()
 
 add_library(hacker-elite-frontend STATIC src/app/gateway_catalogue_page.cpp src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/software_market_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
-target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences PUBLIC hacker-elite-audio-content)
+target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences hacker-elite-debug PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
 add_library(hacker-elite-debug STATIC src/debug/log.cpp)
 target_include_directories(hacker-elite-debug PUBLIC src)

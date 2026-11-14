@@ -15957,3 +15957,7 @@ Complete. sound records output readiness, actual resume/pause/music transitions,
 ### D8 script diagnostics, 2026-11-13
 
 Complete. scripts records VM preparation and configured budgets, failed loads/exports/contracts and cancellation with selected provider/behavior identity. It omits successful invocations, host argument values, source and raw errors. Runtime semantics remain v124. Native builds and script-program/script-debug contracts pass in 2.26 s. Reviewed diff/whitespace. Next: D9 UI ownership.
+
+### D9 UI diagnostics, 2026-11-13
+
+Complete. ui reports published frontend views, modal open/close and control-set replacement counts, without captions or animation-frame records. Existing callback ownership and release routing remain unchanged. Native application and modal/pointer builds pass; message-box and login-pointer contracts pass. Reviewed diff/whitespace. No physical UI parity is claimed. Next: D10 input.
