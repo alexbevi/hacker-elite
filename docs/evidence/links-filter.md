@@ -87,7 +87,7 @@ without a predicate scan. Lua find/gsub/pattern functions remain unavailable.
 C++ owns identity, ordered iteration, viewport state, text preparation and shared
 input/view lifetime. [The actual pack API](../CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-and-scrolling)
 defines phases, custom outcomes, catalog IDs and compatibility under base
-0.47.0/runtime v47. [Provenance](../../packs/org.hackerelite.base/provenance/links-filter.json)
+0.47.0/runtime v47. [Provenance](world-link-policy.md)
 maps the new strings. The [live source comparison](../source-revisions/2026-11-05-links-filter-live.json)
 retains the same read-only reference.
 

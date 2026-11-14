@@ -173,7 +173,7 @@ Base 0.122.0/runtime v121 add bank-loan-interest-v1, evaluate(integer, integer)
 returning nil, annual_rate/schedule/charge and the ten existing extended numeric
 operations. No numeric patch, provider schema or body-8 field changes. Both
 candidate text entries are now catalogs with
-[provenance](../../packs/org.hackerelite.base/provenance/loan-interest.json).
+[provenance](content-origins.json).
 The bank name remains an owned leaf reference resolved in the display locale;
 canonical address/account and raw sender facts remain separate.
 

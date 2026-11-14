@@ -1,0 +1,4140 @@
+{
+  "purpose": "Native observations and text origins retained from recovery. Current APIs and implementation status belong to CONTENT_PACKS.md and runtime-inventory.md; Git retains migration history.",
+  "reference": {
+    "project": "Uplink.gpr",
+    "program": "/Linux/uplink.bin.x86",
+    "language": "x86:LE:32:default",
+    "compiler": "gcc",
+    "image_base": "0x08048000",
+    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d"
+  },
+  "records": {
+    "bank-loan-terms": {
+      "evidence": "docs/evidence/bank-loan-terms.md",
+      "native": {
+        "AccountScreenInterface::Create": "0x0808a4a0",
+        "AccountScreenInterface::Update": "0x0808a0a0",
+        "AccountScreenInterface::CloseClick": "0x0808ab00",
+        "AccountScreenInterface::EscapeKeyPressed": "0x0808ab70"
+      }
+    },
+    "bank-menu": {
+      "evidence": "docs/evidence/cpp-bank-menu.md",
+      "native": {
+        "click": "FinanceInterface::ClickAccountButton 0x08068aa0",
+        "callback": "FinanceInterface::AfterPhoneDialler 0x080687c0",
+        "owned_dial_data": "PhoneDialler::DialNumber 0x0807d460",
+        "bank_pages": "WorldGenerator::GeneratePublicBankServer 0x08157500",
+        "menu": "MenuScreenInterface::Create 0x080a4830 / ClickMenuScreenOption 0x080a5060 / DrawMenuOption 0x080a5170",
+        "account_security": "Person::CreateNewAccount 0x08164460 / BankComputer::CreateBankAccount 0x08109500",
+        "new_location": "RemoteInterface::RunNewLocation 0x080aed20"
+      }
+    },
+    "calendar": {
+      "evidence": "docs/evidence/game-calendar.md",
+      "native": {
+        "calendar": "Date::AdvanceDay 0x08121130, AdvanceMonth 0x08121070; 30-day months, 12-month years",
+        "short": "Date::GetShortString 0x08121b40",
+        "long": "Date::GetLongString 0x08121a00",
+        "month": "Date::GetMonthName 0x081215b0; 12 x 12-byte name table at 0x08205ca0"
+      },
+      "catalogs": {
+        "calendar.short": "Typed hour/minute/day/month/year; native English order and padding.",
+        "calendar.long": "Typed hour/minute/second/day/year and selected month_name; native English order and padding.",
+        "calendar.month.*": "Twelve native English month names; form used by calendar.long."
+      },
+      "differences": [
+        "Serial epoch/range are source-engine conventions, not the native Date field representation or original save format.",
+        "ICU number skeletons preserve calendar fields while catalogs choose number presentation. No ICU date/time formatter.",
+        "en-xa is authored Unicode probe content, not native wording or whole-language support."
+      ]
+    },
+    "click-sound": {
+      "evidence": "docs/evidence/cpp-click-sound.md",
+      "native": {
+        "button_click": "0x08053840",
+        "EclClickButton": "0x08178030",
+        "mouse": "0x08051640",
+        "SgPlaySound": "0x08173680",
+        "SgInitialise": "0x081737a0",
+        "EclRegisterDefaultButtonCallbacks": "0x081776f0"
+      }
+    },
+    "compact-map": {
+      "evidence": "docs/evidence/cpp-compact-map.md",
+      "native": {
+        "create": "WorldMapInterface::CreateWorldMapInterface_Small 0x08085060",
+        "draw": "WorldMapInterface::DrawWorldMapSmall 0x08085ae0",
+        "project": "GetScaledX 0x08082700 / GetScaledY 0x08082860",
+        "update": "Update 0x08084b30 / CycleStipplePattern 0x08081a00",
+        "patterns": "static initialization 0x08081a70 / STIPPLE 0x0819a140",
+        "expand": "FullScreenClick 0x08087170",
+        "connect": "ConnectDraw 0x08086d00 / ConnectMouseDown 0x08082340 / ConnectMouseMove 0x08086de0 / ConnectClick 0x08086ed0",
+        "caption": "button_draw 0x08054490"
+      },
+      "text_origin": "Native map tooltips and Disconnect caption belong to Introversion Software. en-xa is authored."
+    },
+    "computer-names": {
+      "evidence": "docs/evidence/loan-interest.md#l3b3a-canonical-computer-data",
+      "mapping": "Lua supplies canonical computer data selected by stable name references. C++ authorizes static references and validates UTF-8, NUL exclusion and the native 63-byte name limit. Display catalogs remain independent.",
+      "native_text": "Canonical names and format retain Introversion Software text; not re-licensed. Query code and synthetic fixtures are authored GPL-3.0-or-later.",
+      "names": {
+        "org.hackerelite.base:session.host.bank": {
+          "value": "Uplink International Bank",
+          "generator": "WorldGenerator::GenerateCompanyUplink 0x081622c0 -> GeneratePublicBankServer 0x08157500 -> NameGenerator::GenerateInternationalBankName 0x0813f7e0",
+          "format_address": "0x081b89f4"
+        },
+        "org.hackerelite.base:session.host.internal": {
+          "value": "Uplink Internal Services System",
+          "generator": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0"
+        }
+      }
+    },
+    "desktop-connection": {
+      "evidence": "docs/evidence/desktop-connection.md",
+      "native": {
+        "map": "WorldMapInterface::ConnectClick 0x08086ed0 / AfterPhoneDialler 0x08086e80",
+        "connection": "Connection::Connect 0x08120520 / Connected 0x0811ffa0",
+        "remote": "RemoteInterface::RunNewLocation 0x080aed20 / RunScreen 0x080ae120",
+        "public": "WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640",
+        "ui_clock": "idle 0x08050d10 / EclUpdateAllAnimations 0x08178a20",
+        "dialler": "App::Update 0x0804dad0 / PhoneDialler::UpdateSpecial 0x0807cfa0"
+      },
+      "catalog_origin": "Authored standalone/source capability boundaries; existing public-page catalogs retain their native provenance."
+    },
+    "desktop-dialler": {
+      "evidence": "docs/evidence/cpp-desktop-dialler.md",
+      "native": {
+        "start": "PhoneDialler::DialNumber 0x0807d460 / Create 0x0807d0a0",
+        "progress": "UpdateSpecial 0x0807cfa0 / UpdateDisplay 0x0807cc60",
+        "lifetime": "Remove 0x0807cff0 / App::RegisterPhoneDialler 0x0804cea0 / UnRegisterPhoneDialler 0x0804cda0",
+        "pause": "App::Update 0x0804dad0 / Game::IsRunning 0x0805a590",
+        "gain": "SgPlaySound 0x08173680; 32 of 128"
+      },
+      "retail_resources_referenced": [
+        "graphics/dialler/{one..nine}{,_h}.tif",
+        "sounds/{1..9}.wav"
+      ]
+    },
+    "desktop-disconnect": {
+      "evidence": "docs/evidence/desktop-disconnect.md",
+      "native": {
+        "map": "WorldMapInterface::ConnectClick 0x08086ed0",
+        "disconnect": "Connection::Disconnect 0x0811fff0 / Reset 0x08120a40",
+        "remote": "RemoteInterface::RunNewLocation 0x080aed20 / RunScreen 0x080ae120",
+        "notice": "DisconnectedScreenInterface::Create 0x08098e60 / ReturnKeyPressed 0x08099370 / Click 0x080993e0",
+        "content": "WorldGenerator::GenerateLocalMachine 0x081557a0"
+      }
+    },
+    "desktop": {
+      "evidence": "docs/evidence/cpp-desktop-navigation.md",
+      "native": {
+        "entry": "Script42 0x0805fd80; HUDInterface::Create 0x0806b010",
+        "updates": "HUDInterface::Update 0x0806a710; Interface::Update 0x08062ef0; Game::Update 0x0805ab80",
+        "pages": "WorldGenerator::GenerateLocalMachine 0x081557a0",
+        "routing": "NextPageClick 0x08098940; ScriptButtonClick 0x08098820; Script43 0x0805f430",
+        "logoff": "HUDInterface::CloseGame 0x0806c7a0"
+      }
+    },
+    "expanded-map": {
+      "evidence": "docs/evidence/cpp-expanded-map.md",
+      "native": {
+        "create": "WorldMapInterface::CreateWorldMapInterface_Large 0x08083520",
+        "layout": "ProgramLayoutEngine 0x08084220 / ProgramLayoutEnginePartial 0x08083dc0",
+        "objects": "DrawAllObjects 0x08086270 / WorldMapInterfaceObject::Draw 0x08088110 / CheckIP 0x08088270",
+        "draw_update": "DrawWorldMapLarge 0x08086400 / Update 0x08084b30",
+        "hover": "DrawLocation 0x08085390",
+        "zoom": "ZoomButtonDraw 0x08084e90 / ZoomButtonClick 0x08082e80 / ZoomInClick 0x08082e00 / ZoomOutClick 0x08082d80",
+        "actions": "LocationClick 0x08087060 / SaveCurrentConnection 0x08082500 / LoadConnection 0x08082390 / CancelClick 0x08086be0 / CloseClick 0x08086ba0 / ConnectClick 0x08086ed0",
+        "caption": "EclRegisterCaptionChange 0x08178780 / textbutton_draw 0x080554b0"
+      },
+      "text_origin": "Native map captions/tooltips and templates belong to Introversion Software and are not re-licensed. en-xa is authored."
+    },
+    "file-banks": {
+      "evidence": "docs/evidence/file-banks.md",
+      "native": {
+        "starting_files": "Gateway::GiveStartingSoftware 0x08113b20",
+        "data": "Data::SetDetails 0x08111960; Copy 0x08112060; Save/Load 0x08111c10/0x08111d10",
+        "bank": "DataBank::PutData 0x081124a0/0x08112540; IsValidPlacement 0x08111ac0; RemoveDataFile 0x08112940; Format 0x08112ca0",
+        "consumers": "MemoryBlockDraw 0x0807b2a0; SWInterface::ToggleSubMenu 0x08080000; SendMailInterface::AttachFileClick 0x0807e990"
+      },
+      "mapping": "Full initial file metadata is selected Lua data; sparse storage, checked placement, copied attachments and UI are C++ mechanisms.",
+      "differences": [
+        "Bank-local durable IDs and checked pre-mutation insertion are standalone integrity mechanisms.",
+        "Standalone version-1 conversion assigns indices by memory order; unknown legacy metadata uses explicit defaults.",
+        "Persisted composed attachment values extend native Message serialization, which omits attached Data.",
+        "Remote banks, randomized insertion and runnable file tools remain unimplemented."
+      ]
+    },
+    "file-copier": {
+      "evidence": "docs/evidence/file-copier.md",
+      "native": {
+        "view": "FileCopier::CreateInterface 0x080c0d30",
+        "work": "FileCopier::Tick 0x080c1350",
+        "task": "TaskManager::RunSoftware 0x080dbd50"
+      },
+      "catalogs": {
+        "file-copier.ui.title": {
+          "function": "FileCopier::CreateInterface 0x080c0d30",
+          "native_text": "File Copier"
+        },
+        "file-copier.ui.task.title": {
+          "function": "TaskManager::RunSoftware 0x080dbd50",
+          "native_text": "File_Copier"
+        },
+        "file-copier.ui.status.source": {
+          "function": "FileCopier::CreateInterface 0x080c0d30",
+          "native_text": "Select source"
+        },
+        "file-copier.ui.status.downloading": {
+          "function": "FileCopier::Tick 0x080c1350",
+          "native_text": "Downloading..."
+        },
+        "file-copier.ui.status.destination": {
+          "function": "FileCopier::Tick 0x080c1350",
+          "native_text": "Select memory slot"
+        },
+        "file-copier.ui.progress.tooltip": {
+          "function": "FileCopier::CreateInterface 0x080c0d30",
+          "native_text": "Shows the fraction of the download already completed"
+        },
+        "file-copier.ui.close.tooltip": {
+          "function": "FileCopier::CreateInterface 0x080c0d30",
+          "native_text": "Close the FileCopier (and stop downloading)"
+        }
+      }
+    },
+    "file-server": {
+      "evidence": "docs/evidence/file-server.md",
+      "native": {
+        "create": "FileServerScreenInterface::Create 0x0809aa30",
+        "draw": "FileServerScreenInterface::FileDraw 0x0809a2a0",
+        "click": "FileServerScreenInterface::FileClick 0x0809af70"
+      },
+      "catalogs": {
+        "remote.files.title": {
+          "native_text": "Uplink Test Machine"
+        },
+        "remote.files.subtitle": {
+          "native_text": "File Server"
+        },
+        "remote.files.header.filename": {
+          "native_text": "Filename"
+        },
+        "remote.files.header.size": {
+          "native_text": "Size"
+        },
+        "remote.files.header.encryption": {
+          "native_text": "Encryption"
+        },
+        "remote.files.header.compression": {
+          "native_text": "Compression"
+        },
+        "remote.files.free-space": {
+          "native_text": "Free space"
+        },
+        "remote.files.row.tooltip": {
+          "native_text": "Select this file"
+        },
+        "remote.files.close.tooltip": {
+          "native_text": "Close the File Server Screen"
+        },
+        "remote.files.denied.title": {
+          "native_text": "Error"
+        },
+        "remote.files.denied.body": {
+          "native_text": "Denied access by Firewall"
+        },
+        "remote.files.name.test-data": {
+          "native_text": "Uplink test data"
+        },
+        "remote.files.name.random-file": {
+          "native_text": "Random file"
+        },
+        "remote.files.name.sample-program": {
+          "native_text": "Sample program"
+        },
+        "remote.files.size": {
+          "native_text": "%d GigaQuads"
+        },
+        "remote.files.level": {
+          "native_text": "Level %d"
+        }
+      }
+    },
+    "finance": {
+      "evidence": "docs/evidence/cpp-finance-pane.md",
+      "native": {
+        "create": "FinanceInterface::Create 0x08068430",
+        "poll": "FinanceInterface::Update 0x08067af0",
+        "draw": "DrawAccountButton 0x08068e10 / DrawAccountsTitle 0x08068fe0 / FinanceInterfaceTextDrawSplit 0x08068cf0",
+        "close": "FinanceInterface::TitleClick 0x08069050 / LocalInterface::RunScreen 0x08079ad0",
+        "panel": "LocalInterfaceScreen::CreateHeight 0x0807a350",
+        "account_dial": "ClickAccountButton 0x08068aa0 / AfterPhoneDialler 0x080687c0"
+      }
+    },
+    "gateway-boot": {
+      "evidence": "docs/evidence/cpp-gateway-boot.md",
+      "native": {
+        "functions": {
+          "ScriptLibrary::Script36": "0x08060500",
+          "ScriptLibrary::Script40": "0x0805ff50",
+          "ScriptLibrary::Script41": "0x0805f470",
+          "ScriptLibrary::Script42": "0x0805fd80"
+        }
+      }
+    },
+    "gateway-catalogue": {
+      "evidence": "docs/evidence/gateway-catalogue.md",
+      "resource": {
+        "member": "data/gatewaydefs.txt",
+        "archive": "data.dat",
+        "variants": [
+          "macos",
+          "windows-linux"
+        ],
+        "bytes": 5087,
+        "sha256": "360840be305207ad463cdc14cc31c03b856a7ef0c39bd64f9f73845e4ea9ed04"
+      },
+      "mapping": "Lua declares usable catalogue entries, cost/name order and trade-in quotes. C++ owns frozen resource/reference integrity and the authenticated view, input, reveal and localized layout.",
+      "native_text": "Names retain exact resource padding. Descriptions use recovered native text, including the loader correction for VIRTUANET. Native text is not re-licensed; code and pseudo-locale are authored GPL-3.0-or-later.",
+      "entries": [
+        {
+          "id": "gateway.catalogue.definition.alpha.name",
+          "source_index": 0,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.alpha.description",
+          "source_index": 0,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.alpha-cpu.name",
+          "source_index": 1,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.alpha-cpu.description",
+          "source_index": 1,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.alpha-memory.name",
+          "source_index": 2,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.alpha-memory.description",
+          "source_index": 2,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.virtuanet.name",
+          "source_index": 3,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.virtuanet.description",
+          "source_index": 3,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.kronos.name",
+          "source_index": 4,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.kronos.description",
+          "source_index": 4,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.zion.name",
+          "source_index": 5,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.zion.description",
+          "source_index": 5,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.unity.name",
+          "source_index": 6,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.unity.description",
+          "source_index": 6,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.am-core.name",
+          "source_index": 7,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.am-core.description",
+          "source_index": 7,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.omega.name",
+          "source_index": 8,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.omega.description",
+          "source_index": 8,
+          "field": "description"
+        },
+        {
+          "id": "gateway.catalogue.definition.trinity.name",
+          "source_index": 9,
+          "field": "name"
+        },
+        {
+          "id": "gateway.catalogue.definition.trinity.description",
+          "source_index": 9,
+          "field": "description"
+        }
+      ]
+    },
+    "gateway-connection": {
+      "evidence": "docs/evidence/cpp-gateway-connection.md",
+      "native": {
+        "disconnect": "ScriptLibrary::Script34 0x0805f940",
+        "movement": "ScriptLibrary::Script35 0x08060610",
+        "entry_order": "DialogScreenInterface::ScriptButtonClick 0x08098820",
+        "missing_caption": "EclRegisterCaptionChange 0x08178710",
+        "dialler": "PhoneDialler::DialNumber 0x0807d460, UpdateDisplay 0x0807cc60, UpdateSpecial 0x0807cfa0",
+        "acknowledgement": "ScriptLibrary::Script93 0x0805cac0",
+        "next_native": "ScriptLibrary::Script36 0x08060500; connection/world/startup work remains deferred"
+      },
+      "catalogs": {
+        "gateway.connection.establishing": "Native Script35 establishing caption, revealed over 600 ms on each departure.",
+        "gateway.connection.failed": "Authored candidate-start error. Keep explanation/checkpoint; Close then retry Done.",
+        "gateway.connection.acknowledging": "Native Script93 acknowledgement, revealed over 700 ms before strict 3500-ms continuation.",
+        "gateway.completion.retry": "Source engine recovery control; retries completion storage without replaying connection phases.",
+        "gateway.completion.retry-tooltip": "Source engine completion retry tooltip, separate from the native connection script.",
+        "gateway.completion.failed": "Authored completion write/read failure. Keep selected live state and connection artwork; retry explicitly.",
+        "gateway.completion.mismatch": "Authored registration, gateway or gameplay-identity mismatch. Existing files must not be changed.",
+        "gateway.completion.saved-title": "Authored confirmation after checked completion publication.",
+        "gateway.completion.startup-unavailable": "Authored pending startup boundary after connected checkpoint publication; no session or world exists yet."
+      },
+      "differences": [
+        "Repeated departure retains native dynamic lock x+width+200 rather than source fixed 682.",
+        "Future gateway/keypad art prepares at this consumer rather than the earlier explanation.",
+        "Initial missing-status disconnect caption stays invisible.",
+        "Return and checked standalone completion/session/save formats remain source-engine extensions. No native Script36 world mutation is added.",
+        "Catalog-only contributions translate fixed captions without replacing choreography."
+      ]
+    },
+    "gateway-explanation": {
+      "evidence": "docs/evidence/gateway-explanation.md",
+      "native": {
+        "generator": "WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640, page 5",
+        "dialog": "DialogScreenInterface::Create 0x08097a80, widget types 2 and 8",
+        "done": "DialogScreenInterface::ScriptButtonClick 0x08098820",
+        "return": "DialogScreenInterface::ReturnKeyPressed 0x080985d0",
+        "escape": "DialogScreenInterface::EscapeKeyPressed 0x08098380",
+        "retained_server": "ScriptLibrary::Script32 0x0805fce0; MainMenu::Remove 0x080ec2b0; FirstTimeLoadingInterface::Remove 0x080e90c0",
+        "connection_consumer": "ScriptLibrary::Script34 0x0805f940, before native page 6"
+      },
+      "catalogs": {
+        "gateway.explanation.title": "Native generated public-server page 5 main heading.",
+        "gateway.explanation.subtitle": "Native generated page 5 subtitle.",
+        "gateway.explanation.body": "Native page 5 gateway allocation/risk/rental description; 300 is descriptive text, with no charge operation here.",
+        "gateway.explanation.done": "Native page 5 button; Return/keypad Enter activates the same callback.",
+        "gateway.explanation.done-tooltip": "Native page 5 Done tooltip.",
+        "gateway.explanation.failed": "Authored destination failure: Yes retries the saved choice, No returns to login without removing it."
+      },
+      "differences": [
+        "Direct source-engine page-5 route after checked standalone publication; no native code-card or world creation is added.",
+        "Server art is restored at this consumer with existing opaque drawing and 0.85 alpha; earlier public pages still omit it.",
+        "Only the required server image loads here; connection assets/timers/audio remain with the connection consumer.",
+        "Frontend keeps the published choice/map on explanation failure and the accepted explanation on connection failure. Return keeps the saved record.",
+        "Catalog contributions retain Unicode layout and stable identity; they cannot omit art, suppress the page or replace Done."
+      ]
+    },
+    "gateway-layout": {
+      "evidence": "docs/evidence/cpp-gateway-layout.md",
+      "native": {
+        "create": "GatewayInterface::Create 0x080695a0",
+        "remove": "GatewayInterface::Remove 0x08069240",
+        "close": "GatewayInterface::CloseClick 0x08069570",
+        "title": "GatewayInterface::DrawMainTitle 0x0806a0c0",
+        "background": "GatewayInterface::DrawGatewayBackground 0x0806a140",
+        "filled": "GatewayInterface::DrawPopulatedItem 0x0806a190",
+        "empty": "GatewayInterface::DrawUnPopulatedItem 0x08069180",
+        "image": "imagebutton_draw 0x08055b00",
+        "scaling": "GetScaledX 0x080520b0 / GetScaledY 0x080520e0",
+        "bandwidth": "Gateway::GetBandwidth 0x08113700",
+        "selection": "HUDInterface::MoveSelecter 0x0806b990"
+      }
+    },
+    "gateway-selection": {
+      "evidence": "docs/evidence/gateway-map.md",
+      "native": {
+        "create": "NearestGatewayScreenInterface::Create 0x080a5cf0",
+        "click": "NearestGatewayScreenInterface::ClickLocation 0x080a61c0",
+        "location_draw": "NearestGatewayScreenInterface::DrawLocation 0x080a6440",
+        "map_draw": "NearestGatewayScreenInterface::DrawMainMap 0x080a63a0",
+        "clear": "NearestGatewayScreenInterface::DrawBlack 0x080a65e0",
+        "original_table": "0x0818fc00",
+        "defcon_table": "0x0818fc80",
+        "projection_constants": "0x0819a0a0",
+        "textured_draw": "imagebutton_drawtextured 0x08055690",
+        "texture_sampling": "opengl_initialise 0x08051970"
+      },
+      "catalogs": {
+        "gateway.title": "Native generated public-server gateway selection title.",
+        "gateway.help": "Native passive help, revealed over 2000 ms.",
+        "gateway.map.failed": "Authored recoverable destination failure; Return discards the registration draft.",
+        "gateway.city.london": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+        "gateway.city.tokyo": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+        "gateway.city.los-angeles": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+        "gateway.city.new-york": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+        "gateway.city.chicago": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+        "gateway.city.moscow": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+        "gateway.city.hong-kong": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+        "gateway.city.sydney": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+        "gateway.location-tooltip": "Native Select %s as your local Gateway; city is the selected localized location label.",
+        "gateway.save.unavailable": "Authored missing explicit storage configuration.",
+        "gateway.save.duplicate": "Authored fresh reservation failure; no existing profile was replaced.",
+        "gateway.save.failed": "Authored recoverable storage failure; registration and map remain available.",
+        "gateway.save.cleanup": "Authored write failure whose staging cleanup also failed."
+      },
+      "checked_resources": [
+        {
+          "dataset": "Linux GOG / DEFCON",
+          "member": "graphics/worldmaplarge_defcon.tif",
+          "encoded_bytes": 259288,
+          "encoded_crc32": "e023534b",
+          "decoded_size": [
+            512,
+            512
+          ],
+          "rgba_crc32": "25edcf0e"
+        },
+        {
+          "dataset": "macOS GOG / original",
+          "member": "graphics/worldmaplarge.tif",
+          "encoded_bytes": 197068,
+          "encoded_crc32": "9be3d644",
+          "decoded_size": [
+            256,
+            256
+          ],
+          "rgba_crc32": "dad36599"
+        }
+      ],
+      "differences": [
+        "Fixed 1024 canvas and exact integer rational projection retain all 16 recovered native points. Other viewports and native GL_REPEAT/projection raster parity remain unverified.",
+        "Unicode labels/tooltips/help use measured layout and whole-grapheme reveal.",
+        "Return, owned registration draft and write-before-commit checkpoint are standalone/source extensions. No native VLocation mutation occurs in this UI owner.",
+        "world.gateway-locations remains a selected game-data provider shared with initialization. Its errors reject the entire map without fallback."
+      ]
+    },
+    "gateway-sounds": {
+      "evidence": "docs/evidence/cpp-gateway-boot.md",
+      "native": {
+        "ScriptLibrary::Script34": "0x0805f940",
+        "ScriptLibrary::Script35": "0x08060610",
+        "PhoneDialler::UpdateDisplay": "0x0807cc60",
+        "ScriptLibrary::Script93": "0x0805cac0",
+        "ScriptLibrary::Script36": "0x08060500",
+        "ScriptLibrary::Script40": "0x0805ff50",
+        "ScriptLibrary::Script41": "0x0805f470",
+        "ScriptLibrary::Script42": "0x0805fd80",
+        "SgPlaySound": "0x08173680"
+      }
+    },
+    "hardware-pane": {
+      "evidence": "docs/evidence/cpp-hardware-pane.md",
+      "native": {
+        "create": "HWInterface::CreateHWInterface 0x0806cea0",
+        "mini_title": "HWInterface::MiniTitleDraw 0x0806d7a0",
+        "values": "Gateway::GetCPUSpeed 0x08113ee0 / GetBandwidth 0x08113700",
+        "animation": "EclRegisterCaptionChange 0x08178780 / 0x08178710",
+        "text": "text_draw 0x08054f10",
+        "close": "HWInterface::TitleClick 0x0806d820 / LocalInterface::RunScreen 0x08079ad0",
+        "toolbar": "HUDInterface::HardwareClick 0x0806c490",
+        "layout": "HWInterface::ShowGatewayClick 0x0806d7f0"
+      }
+    },
+    "help-receipts": {
+      "evidence": "docs/evidence/internal-services-help.md",
+      "native_functions": {
+        "MessageScreenInterface::MailMeClick": "0x080a5900",
+        "Message::Send": "0x08163620",
+        "Agent::GiveMessage": "0x081019e0"
+      },
+      "raw_sender": {
+        "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0 / MessageScreenInterface::MailMeClick 0x080a5900",
+        "purpose": "raw protocol identity; independent of translated From caption",
+        "sha256": "810f367abd81582f228a16f0509ac5d5de083728a5eb9a32e014dbb1370bceba",
+        "matches": [
+          {
+            "file_offset": "0x0014d724",
+            "virtual_address": "0x08195724"
+          }
+        ]
+      }
+    },
+    "hud-cpu": {
+      "evidence": "docs/evidence/hud-cpu.md",
+      "native": {
+        "create": "SvbCreateInterface 0x0817b9f0",
+        "title": "Svb_textbutton_draw 0x0817ccd0",
+        "scale": "Svb_button_draw 0x0817c9b0",
+        "update": "SvbUpdateInterface 0x0817b6d0"
+      },
+      "text_origin": "Native CPU usage title and dotted 0/50/100 scale belong to Introversion Software; en-xa is authored. Control IDs are not localized."
+    },
+    "hud-header": {
+      "evidence": "docs/evidence/cpp-hud-header.md",
+      "native": {
+        "create": "HUDInterface::Create 0x0806b010",
+        "update": "HUDInterface::Update 0x0806a710",
+        "pause": "HUDInterface::PauseButtonClick 0x0806bb50",
+        "resume": "HUDInterface::UnPauseClick 0x0806bbe0",
+        "speed": "HUDInterface::SpeedButtonClick 0x0806bc40",
+        "selected": "HUDInterface::SpeedButtonDraw 0x0806bcb0",
+        "bitmaps": "button_assignbitmaps 0x08053400",
+        "images": "imagebutton_draw 0x08055b00",
+        "opaque": "Image::Draw 0x08175530"
+      }
+    },
+    "hud-notifications": {
+      "evidence": "docs/evidence/cpp-hud-notifications.md",
+      "native": {
+        "update": "HUDInterface::Update 0x0806a710",
+        "email_click": "HUDInterface::EmailClick 0x0806bf90",
+        "email_hover": "HUDInterface::EmailHighlight 0x0806c530",
+        "mission_click": "HUDInterface::MissionClick 0x0806be50",
+        "mission_hover": "HUDInterface::MissionHighlight 0x0806bd30",
+        "selected": "HUDInterface::HighlightToolbarButton 0x0806b8e0",
+        "movement": "EclRegisterMovement 0x081788e0 / 0x08178870",
+        "images": "imagebutton_draw 0x08055b00 / Image::Draw 0x08175530",
+        "sound": "SgPlaySound 0x08173680"
+      },
+      "text_origin": "Native HUD tooltips and quoted subject/sender pattern belong to Introversion Software. en-xa is authored. Actual subject/sender/mission text resolves saved producer-scoped SessionText."
+    },
+    "hud-toolbar": {
+      "evidence": "docs/evidence/cpp-hud-toolbar.md",
+      "native": {
+        "create": "HUDInterface::Create 0x0806b010",
+        "draw": "HUDInterface::ToolbarButtonDraw 0x0806c660",
+        "highlight": "HUDInterface::HighlightToolbarButton 0x0806b8e0",
+        "unhighlight": "HUDInterface::UnHighlightToolbarButton 0x0806b840",
+        "hardware": "HUDInterface::HardwareClick 0x0806c490",
+        "memory": "HUDInterface::MemoryClick 0x0806c3f0",
+        "status": "HUDInterface::StatusClick 0x0806c350",
+        "finance": "HUDInterface::FinanceClick 0x0806c2b0",
+        "send_mail": "HUDInterface::SendMailClick 0x0806c210",
+        "software": "HUDInterface::SoftwareClick 0x0806c780 / SWInterface::ToggleSoftwareMenu 0x08080760",
+        "movement": "EclRegisterMovement 0x08178870 / EclRegisterAnimation 0x08178450 / EclUpdateAllAnimations 0x08178a20",
+        "image": "imagebutton_draw 0x08055b00 / Image::Draw 0x08175530"
+      },
+      "text_origin": "Native toolbar captions/tooltips belong to Introversion Software; en-xa is authored. Resource names and action IDs are untranslated."
+    },
+    "initial-loading": {
+      "evidence": "docs/evidence/cpp-initial-loading.md",
+      "native": {
+        "entry": "LoginInterface::NewGameClick 0x080ec110",
+        "create": "FirstTimeLoadingInterface::Create 0x080e90f0",
+        "caption": "ScriptLibrary::Script30 0x0805cc30",
+        "timer": "GciTimerFunc 0x08176570 / GciMainLoop 0x08176200",
+        "text": "textbutton_draw 0x080554b0 / text_draw(Button*, bool, bool) 0x08054f10",
+        "scene": "ScriptLibrary::Script31 0x080609d0 / DrawConnection 0x08061560",
+        "movement": "EclRegisterAnimation 0x08178450 / EclRegisterMovement 0x081788e0 (type-1 wrapper), 0x08178870 / EclUpdateAllAnimations 0x08178a20",
+        "dialler": "PhoneDialler::Create 0x0807d0a0 / DialNumber 0x0807d460 / UpdateDisplay 0x0807cc60 / UpdateSpecial 0x0807cfa0 / Remove 0x0807cff0",
+        "acknowledgement": "ScriptLibrary::Script92 0x0805cc80 / Script32 0x0805fce0 (deferred destination/world)"
+      },
+      "catalogs": {
+        "onboarding.loading.connecting": "Native Script30 caption; native wording is not re-licensed.",
+        "onboarding.return.label": "Source engine-owned return extension at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; not native wording.",
+        "onboarding.return.tooltip": "Source engine-owned return extension at the same revision; not native wording.",
+        "onboarding.loading.acknowledging": "Native Script92 caption; native wording is not re-licensed."
+      }
+    },
+    "internal-help": {
+      "evidence": "docs/evidence/internal-services-help.md",
+      "catalogs": {
+        "remote.help.root.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0014c278",
+              "virtual_address": "0x08194278"
+            },
+            {
+              "file_offset": "0x0014fb48",
+              "virtual_address": "0x08197b48"
+            },
+            {
+              "file_offset": "0x001615a1",
+              "virtual_address": "0x081a95a1"
+            },
+            {
+              "file_offset": "0x00165065",
+              "virtual_address": "0x081ad065"
+            },
+            {
+              "file_offset": "0x00165f31",
+              "virtual_address": "0x081adf31"
+            },
+            {
+              "file_offset": "0x001eec4e",
+              "virtual_address": "0x0000fcbe"
+            },
+            {
+              "file_offset": "0x001fd4a2",
+              "virtual_address": "0x0001e512"
+            },
+            {
+              "file_offset": "0x0020ad45",
+              "virtual_address": "0x0002bdb5"
+            }
+          ]
+        },
+        "remote.help.root.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0015cb6c",
+              "virtual_address": "0x081a4b6c"
+            }
+          ]
+        },
+        "remote.help.root.option.getting-started.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183170",
+              "virtual_address": "0x081cb170"
+            }
+          ]
+        },
+        "remote.help.root.option.getting-started.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185acc",
+              "virtual_address": "0x081cdacc"
+            }
+          ]
+        },
+        "remote.help.root.option.connections.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182fc2",
+              "virtual_address": "0x081cafc2"
+            }
+          ]
+        },
+        "remote.help.root.option.connections.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185b00",
+              "virtual_address": "0x081cdb00"
+            }
+          ]
+        },
+        "remote.help.root.option.gateways.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183067",
+              "virtual_address": "0x081cb067"
+            }
+          ]
+        },
+        "remote.help.root.option.gateways.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185b38",
+              "virtual_address": "0x081cdb38"
+            }
+          ]
+        },
+        "remote.help.root.option.security.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830f3",
+              "virtual_address": "0x081cb0f3"
+            }
+          ]
+        },
+        "remote.help.root.option.security.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185b64",
+              "virtual_address": "0x081cdb64"
+            }
+          ]
+        },
+        "remote.help.root.option.main-menu.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0015cb84",
+              "virtual_address": "0x081a4b84"
+            },
+            {
+              "file_offset": "0x00160b3c",
+              "virtual_address": "0x081a8b3c"
+            },
+            {
+              "file_offset": "0x00163a10",
+              "virtual_address": "0x081aba10"
+            },
+            {
+              "file_offset": "0x00182958",
+              "virtual_address": "0x081ca958"
+            },
+            {
+              "file_offset": "0x00182e41",
+              "virtual_address": "0x081cae41"
+            },
+            {
+              "file_offset": "0x00182f49",
+              "virtual_address": "0x081caf49"
+            },
+            {
+              "file_offset": "0x00183206",
+              "virtual_address": "0x081cb206"
+            }
+          ]
+        },
+        "remote.help.root.option.main-menu.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182f9d",
+              "virtual_address": "0x081caf9d"
+            }
+          ]
+        },
+        "remote.help.connections.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182fb1",
+              "virtual_address": "0x081cafb1"
+            }
+          ]
+        },
+        "remote.help.connections.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182fbd",
+              "virtual_address": "0x081cafbd"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.introduction.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182a3b",
+              "virtual_address": "0x081caa3b"
+            },
+            {
+              "file_offset": "0x00185ce4",
+              "virtual_address": "0x081cdce4"
+            },
+            {
+              "file_offset": "0x00186db3",
+              "virtual_address": "0x081cedb3"
+            },
+            {
+              "file_offset": "0x00187b5a",
+              "virtual_address": "0x081cfb5a"
+            },
+            {
+              "file_offset": "0x001884cd",
+              "virtual_address": "0x081d04cd"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.introduction.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182a3b",
+              "virtual_address": "0x081caa3b"
+            },
+            {
+              "file_offset": "0x00185ce4",
+              "virtual_address": "0x081cdce4"
+            },
+            {
+              "file_offset": "0x00186db3",
+              "virtual_address": "0x081cedb3"
+            },
+            {
+              "file_offset": "0x00187b5a",
+              "virtual_address": "0x081cfb5a"
+            },
+            {
+              "file_offset": "0x001884cd",
+              "virtual_address": "0x081d04cd"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.bouncing.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182fd5",
+              "virtual_address": "0x081cafd5"
+            },
+            {
+              "file_offset": "0x00185eb4",
+              "virtual_address": "0x081cdeb4"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.bouncing.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185b90",
+              "virtual_address": "0x081cdb90"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.active-traces.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182fe3",
+              "virtual_address": "0x081cafe3"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.active-traces.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185bc4",
+              "virtual_address": "0x081cdbc4"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.passive-traces.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182ff1",
+              "virtual_address": "0x081caff1"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.passive-traces.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185c00",
+              "virtual_address": "0x081cdc00"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.trace-tracking.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183000",
+              "virtual_address": "0x081cb000"
+            },
+            {
+              "file_offset": "0x00186740",
+              "virtual_address": "0x081ce740"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.trace-tracking.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185c40",
+              "virtual_address": "0x081cdc40"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.active-tips.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018300f",
+              "virtual_address": "0x081cb00f"
+            },
+            {
+              "file_offset": "0x0018984c",
+              "virtual_address": "0x081d184c"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.active-tips.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185c74",
+              "virtual_address": "0x081cdc74"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.passive-tips.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018301b",
+              "virtual_address": "0x081cb01b"
+            },
+            {
+              "file_offset": "0x001869c8",
+              "virtual_address": "0x081ce9c8"
+            }
+          ]
+        },
+        "remote.help.connections.option.connections.passive-tips.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185ca0",
+              "virtual_address": "0x081cdca0"
+            }
+          ]
+        },
+        "remote.help.connections.option.root.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830d2",
+              "virtual_address": "0x081cb0d2"
+            }
+          ]
+        },
+        "remote.help.connections.option.root.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183028",
+              "virtual_address": "0x081cb028"
+            }
+          ]
+        },
+        "remote.help.connections.introduction.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018303c",
+              "virtual_address": "0x081cb03c"
+            }
+          ]
+        },
+        "remote.help.connections.introduction.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185ccc",
+              "virtual_address": "0x081cdccc"
+            }
+          ]
+        },
+        "remote.help.connections.introduction.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185cf4",
+              "virtual_address": "0x081cdcf4"
+            }
+          ]
+        },
+        "remote.help.connections.introduction.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.connections.bouncing.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018303c",
+              "virtual_address": "0x081cb03c"
+            }
+          ]
+        },
+        "remote.help.connections.bouncing.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185e9c",
+              "virtual_address": "0x081cde9c"
+            }
+          ]
+        },
+        "remote.help.connections.bouncing.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00185ec4",
+              "virtual_address": "0x081cdec4"
+            }
+          ]
+        },
+        "remote.help.connections.bouncing.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.connections.active-traces.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018303c",
+              "virtual_address": "0x081cb03c"
+            }
+          ]
+        },
+        "remote.help.connections.active-traces.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186134",
+              "virtual_address": "0x081ce134"
+            }
+          ]
+        },
+        "remote.help.connections.active-traces.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018615c",
+              "virtual_address": "0x081ce15c"
+            }
+          ]
+        },
+        "remote.help.connections.active-traces.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.connections.passive-traces.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018303c",
+              "virtual_address": "0x081cb03c"
+            }
+          ]
+        },
+        "remote.help.connections.passive-traces.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186434",
+              "virtual_address": "0x081ce434"
+            }
+          ]
+        },
+        "remote.help.connections.passive-traces.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018645c",
+              "virtual_address": "0x081ce45c"
+            }
+          ]
+        },
+        "remote.help.connections.passive-traces.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.connections.trace-tracking.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018303c",
+              "virtual_address": "0x081cb03c"
+            }
+          ]
+        },
+        "remote.help.connections.trace-tracking.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186728",
+              "virtual_address": "0x081ce728"
+            }
+          ]
+        },
+        "remote.help.connections.trace-tracking.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186750",
+              "virtual_address": "0x081ce750"
+            }
+          ]
+        },
+        "remote.help.connections.trace-tracking.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.connections.passive-tips.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018303c",
+              "virtual_address": "0x081cb03c"
+            }
+          ]
+        },
+        "remote.help.connections.passive-tips.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001869b0",
+              "virtual_address": "0x081ce9b0"
+            }
+          ]
+        },
+        "remote.help.connections.passive-tips.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001869d8",
+              "virtual_address": "0x081ce9d8"
+            }
+          ]
+        },
+        "remote.help.connections.passive-tips.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.gateways.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183056",
+              "virtual_address": "0x081cb056"
+            }
+          ]
+        },
+        "remote.help.gateways.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183062",
+              "virtual_address": "0x081cb062"
+            }
+          ]
+        },
+        "remote.help.gateways.option.gateways.introduction.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182a3b",
+              "virtual_address": "0x081caa3b"
+            },
+            {
+              "file_offset": "0x00185ce4",
+              "virtual_address": "0x081cdce4"
+            },
+            {
+              "file_offset": "0x00186db3",
+              "virtual_address": "0x081cedb3"
+            },
+            {
+              "file_offset": "0x00187b5a",
+              "virtual_address": "0x081cfb5a"
+            },
+            {
+              "file_offset": "0x001884cd",
+              "virtual_address": "0x081d04cd"
+            }
+          ]
+        },
+        "remote.help.gateways.option.gateways.introduction.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186cdc",
+              "virtual_address": "0x081cecdc"
+            }
+          ]
+        },
+        "remote.help.gateways.option.gateways.purpose.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183079",
+              "virtual_address": "0x081cb079"
+            },
+            {
+              "file_offset": "0x0018706b",
+              "virtual_address": "0x081cf06b"
+            }
+          ]
+        },
+        "remote.help.gateways.option.gateways.purpose.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186d0c",
+              "virtual_address": "0x081ced0c"
+            }
+          ]
+        },
+        "remote.help.gateways.option.gateways.specifications.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018308a",
+              "virtual_address": "0x081cb08a"
+            }
+          ]
+        },
+        "remote.help.gateways.option.gateways.specifications.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186d30",
+              "virtual_address": "0x081ced30"
+            }
+          ]
+        },
+        "remote.help.gateways.option.gateways.upgrading.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183099",
+              "virtual_address": "0x081cb099"
+            }
+          ]
+        },
+        "remote.help.gateways.option.gateways.upgrading.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186d6c",
+              "virtual_address": "0x081ced6c"
+            }
+          ]
+        },
+        "remote.help.gateways.option.root.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830c8",
+              "virtual_address": "0x081cb0c8"
+            }
+          ]
+        },
+        "remote.help.gateways.option.root.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830b0",
+              "virtual_address": "0x081cb0b0"
+            }
+          ]
+        },
+        "remote.help.gateways.introduction.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830dc",
+              "virtual_address": "0x081cb0dc"
+            },
+            {
+              "file_offset": "0x00186cf7",
+              "virtual_address": "0x081cecf7"
+            }
+          ]
+        },
+        "remote.help.gateways.introduction.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186d9c",
+              "virtual_address": "0x081ced9c"
+            }
+          ]
+        },
+        "remote.help.gateways.introduction.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00186dc0",
+              "virtual_address": "0x081cedc0"
+            }
+          ]
+        },
+        "remote.help.gateways.introduction.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.gateways.purpose.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830dc",
+              "virtual_address": "0x081cb0dc"
+            },
+            {
+              "file_offset": "0x00186cf7",
+              "virtual_address": "0x081cecf7"
+            }
+          ]
+        },
+        "remote.help.gateways.purpose.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187054",
+              "virtual_address": "0x081cf054"
+            }
+          ]
+        },
+        "remote.help.gateways.purpose.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018707c",
+              "virtual_address": "0x081cf07c"
+            }
+          ]
+        },
+        "remote.help.gateways.purpose.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.gateways.specifications.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830dc",
+              "virtual_address": "0x081cb0dc"
+            },
+            {
+              "file_offset": "0x00186cf7",
+              "virtual_address": "0x081cecf7"
+            }
+          ]
+        },
+        "remote.help.gateways.specifications.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001873e0",
+              "virtual_address": "0x081cf3e0"
+            }
+          ]
+        },
+        "remote.help.gateways.specifications.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187410",
+              "virtual_address": "0x081cf410"
+            }
+          ]
+        },
+        "remote.help.gateways.specifications.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.gateways.upgrading.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183067",
+              "virtual_address": "0x081cb067"
+            }
+          ]
+        },
+        "remote.help.gateways.upgrading.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187700",
+              "virtual_address": "0x081cf700"
+            }
+          ]
+        },
+        "remote.help.gateways.upgrading.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187730",
+              "virtual_address": "0x081cf730"
+            }
+          ]
+        },
+        "remote.help.gateways.upgrading.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.security.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182fb1",
+              "virtual_address": "0x081cafb1"
+            }
+          ]
+        },
+        "remote.help.security.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830ee",
+              "virtual_address": "0x081cb0ee"
+            }
+          ]
+        },
+        "remote.help.security.option.security.introduction.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182a3b",
+              "virtual_address": "0x081caa3b"
+            },
+            {
+              "file_offset": "0x00185ce4",
+              "virtual_address": "0x081cdce4"
+            },
+            {
+              "file_offset": "0x00186db3",
+              "virtual_address": "0x081cedb3"
+            },
+            {
+              "file_offset": "0x00187b5a",
+              "virtual_address": "0x081cfb5a"
+            },
+            {
+              "file_offset": "0x001884cd",
+              "virtual_address": "0x081d04cd"
+            }
+          ]
+        },
+        "remote.help.security.option.security.introduction.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187a4c",
+              "virtual_address": "0x081cfa4c"
+            }
+          ]
+        },
+        "remote.help.security.option.security.proxy.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183104",
+              "virtual_address": "0x081cb104"
+            },
+            {
+              "file_offset": "0x00187dc6",
+              "virtual_address": "0x081cfdc6"
+            }
+          ]
+        },
+        "remote.help.security.option.security.proxy.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187a70",
+              "virtual_address": "0x081cfa70"
+            }
+          ]
+        },
+        "remote.help.security.option.security.firewall.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018310e",
+              "virtual_address": "0x081cb10e"
+            },
+            {
+              "file_offset": "0x00188122",
+              "virtual_address": "0x081d0122"
+            }
+          ]
+        },
+        "remote.help.security.option.security.firewall.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187a9c",
+              "virtual_address": "0x081cfa9c"
+            }
+          ]
+        },
+        "remote.help.security.option.security.monitor.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018311b",
+              "virtual_address": "0x081cb11b"
+            },
+            {
+              "file_offset": "0x00189baa",
+              "virtual_address": "0x081d1baa"
+            }
+          ]
+        },
+        "remote.help.security.option.security.monitor.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187ac8",
+              "virtual_address": "0x081cfac8"
+            }
+          ]
+        },
+        "remote.help.security.option.security.voice.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183127",
+              "virtual_address": "0x081cb127"
+            }
+          ]
+        },
+        "remote.help.security.option.security.voice.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187af4",
+              "virtual_address": "0x081cfaf4"
+            }
+          ]
+        },
+        "remote.help.security.option.security.elliptic-curve.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018313e",
+              "virtual_address": "0x081cb13e"
+            }
+          ]
+        },
+        "remote.help.security.option.security.elliptic-curve.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187b18",
+              "virtual_address": "0x081cfb18"
+            }
+          ]
+        },
+        "remote.help.security.option.root.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830d2",
+              "virtual_address": "0x081cb0d2"
+            }
+          ]
+        },
+        "remote.help.security.option.root.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830b0",
+              "virtual_address": "0x081cb0b0"
+            }
+          ]
+        },
+        "remote.help.security.introduction.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183155",
+              "virtual_address": "0x081cb155"
+            }
+          ]
+        },
+        "remote.help.security.introduction.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187b44",
+              "virtual_address": "0x081cfb44"
+            }
+          ]
+        },
+        "remote.help.security.introduction.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187b68",
+              "virtual_address": "0x081cfb68"
+            }
+          ]
+        },
+        "remote.help.security.introduction.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.security.proxy.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183155",
+              "virtual_address": "0x081cb155"
+            }
+          ]
+        },
+        "remote.help.security.proxy.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187db0",
+              "virtual_address": "0x081cfdb0"
+            }
+          ]
+        },
+        "remote.help.security.proxy.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00187dd0",
+              "virtual_address": "0x081cfdd0"
+            }
+          ]
+        },
+        "remote.help.security.proxy.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.security.firewall.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183155",
+              "virtual_address": "0x081cb155"
+            }
+          ]
+        },
+        "remote.help.security.firewall.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018810c",
+              "virtual_address": "0x081d010c"
+            }
+          ]
+        },
+        "remote.help.security.firewall.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188130",
+              "virtual_address": "0x081d0130"
+            }
+          ]
+        },
+        "remote.help.security.firewall.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.getting-started.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182fb1",
+              "virtual_address": "0x081cafb1"
+            }
+          ]
+        },
+        "remote.help.getting-started.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018316b",
+              "virtual_address": "0x081cb16b"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.introduction.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00182a3b",
+              "virtual_address": "0x081caa3b"
+            },
+            {
+              "file_offset": "0x00185ce4",
+              "virtual_address": "0x081cdce4"
+            },
+            {
+              "file_offset": "0x00186db3",
+              "virtual_address": "0x081cedb3"
+            },
+            {
+              "file_offset": "0x00187b5a",
+              "virtual_address": "0x081cfb5a"
+            },
+            {
+              "file_offset": "0x001884cd",
+              "virtual_address": "0x081d04cd"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.introduction.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183180",
+              "virtual_address": "0x081cb180"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.tools.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018319b",
+              "virtual_address": "0x081cb19b"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.tools.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001883a8",
+              "virtual_address": "0x081d03a8"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.connection.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001831a7",
+              "virtual_address": "0x081cb1a7"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.connection.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001883d8",
+              "virtual_address": "0x081d03d8"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.passwords.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001831b6",
+              "virtual_address": "0x081cb1b6"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.passwords.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188408",
+              "virtual_address": "0x081d0408"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.files.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001831c8",
+              "virtual_address": "0x081cb1c8"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.files.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188438",
+              "virtual_address": "0x081d0438"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.tracks.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001831d1",
+              "virtual_address": "0x081cb1d1"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.tracks.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188464",
+              "virtual_address": "0x081d0464"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.missions.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001831d6",
+              "virtual_address": "0x081cb1d6"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.getting-started.missions.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188488",
+              "virtual_address": "0x081d0488"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.root.label": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830d2",
+              "virtual_address": "0x081cb0d2"
+            }
+          ]
+        },
+        "remote.help.getting-started.option.root.tooltip": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001830b0",
+              "virtual_address": "0x081cb0b0"
+            }
+          ]
+        },
+        "remote.help.getting-started.introduction.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183170",
+              "virtual_address": "0x081cb170"
+            }
+          ]
+        },
+        "remote.help.getting-started.introduction.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001884b8",
+              "virtual_address": "0x081d04b8"
+            }
+          ]
+        },
+        "remote.help.getting-started.introduction.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001884dc",
+              "virtual_address": "0x081d04dc"
+            }
+          ]
+        },
+        "remote.help.getting-started.introduction.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.getting-started.tools.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183170",
+              "virtual_address": "0x081cb170"
+            }
+          ]
+        },
+        "remote.help.getting-started.tools.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188710",
+              "virtual_address": "0x081d0710"
+            }
+          ]
+        },
+        "remote.help.getting-started.tools.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188734",
+              "virtual_address": "0x081d0734"
+            }
+          ]
+        },
+        "remote.help.getting-started.tools.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.getting-started.connection.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183170",
+              "virtual_address": "0x081cb170"
+            }
+          ]
+        },
+        "remote.help.getting-started.connection.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188a34",
+              "virtual_address": "0x081d0a34"
+            }
+          ]
+        },
+        "remote.help.getting-started.connection.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188a58",
+              "virtual_address": "0x081d0a58"
+            }
+          ]
+        },
+        "remote.help.getting-started.connection.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.getting-started.passwords.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183170",
+              "virtual_address": "0x081cb170"
+            }
+          ]
+        },
+        "remote.help.getting-started.passwords.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188d68",
+              "virtual_address": "0x081d0d68"
+            }
+          ]
+        },
+        "remote.help.getting-started.passwords.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188d90",
+              "virtual_address": "0x081d0d90"
+            }
+          ]
+        },
+        "remote.help.getting-started.passwords.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.getting-started.files.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183170",
+              "virtual_address": "0x081cb170"
+            }
+          ]
+        },
+        "remote.help.getting-started.files.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00188fd8",
+              "virtual_address": "0x081d0fd8"
+            }
+          ]
+        },
+        "remote.help.getting-started.files.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189000",
+              "virtual_address": "0x081d1000"
+            }
+          ]
+        },
+        "remote.help.getting-started.files.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.getting-started.tracks.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183170",
+              "virtual_address": "0x081cb170"
+            }
+          ]
+        },
+        "remote.help.getting-started.tracks.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189288",
+              "virtual_address": "0x081d1288"
+            }
+          ]
+        },
+        "remote.help.getting-started.tracks.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001892b4",
+              "virtual_address": "0x081d12b4"
+            }
+          ]
+        },
+        "remote.help.getting-started.tracks.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.getting-started.missions.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183170",
+              "virtual_address": "0x081cb170"
+            }
+          ]
+        },
+        "remote.help.getting-started.missions.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x001895f8",
+              "virtual_address": "0x081d15f8"
+            }
+          ]
+        },
+        "remote.help.getting-started.missions.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189620",
+              "virtual_address": "0x081d1620"
+            }
+          ]
+        },
+        "remote.help.getting-started.missions.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.connections.active-tips.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018303c",
+              "virtual_address": "0x081cb03c"
+            }
+          ]
+        },
+        "remote.help.connections.active-tips.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189834",
+              "virtual_address": "0x081d1834"
+            }
+          ]
+        },
+        "remote.help.connections.active-tips.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189858",
+              "virtual_address": "0x081d1858"
+            }
+          ]
+        },
+        "remote.help.connections.active-tips.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.security.monitor.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183155",
+              "virtual_address": "0x081cb155"
+            }
+          ]
+        },
+        "remote.help.security.monitor.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189b94",
+              "virtual_address": "0x081d1b94"
+            }
+          ]
+        },
+        "remote.help.security.monitor.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189bb8",
+              "virtual_address": "0x081d1bb8"
+            }
+          ]
+        },
+        "remote.help.security.monitor.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.security.voice.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183155",
+              "virtual_address": "0x081cb155"
+            }
+          ]
+        },
+        "remote.help.security.voice.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189e24",
+              "virtual_address": "0x081d1e24"
+            }
+          ]
+        },
+        "remote.help.security.voice.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00189e4c",
+              "virtual_address": "0x081d1e4c"
+            }
+          ]
+        },
+        "remote.help.security.voice.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.security.elliptic-curve.title": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x00183155",
+              "virtual_address": "0x081cb155"
+            }
+          ]
+        },
+        "remote.help.security.elliptic-curve.subtitle": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018a0fc",
+              "virtual_address": "0x081d20fc"
+            }
+          ]
+        },
+        "remote.help.security.elliptic-curve.body": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018a12c",
+              "virtual_address": "0x081d212c"
+            }
+          ]
+        },
+        "remote.help.security.elliptic-curve.return": {
+          "source": "WorldGenerator::GenerateUplinkInternalServicesSystem 0x0815f5e0",
+          "native_matches": [
+            {
+              "file_offset": "0x0018304f",
+              "virtual_address": "0x081cb04f"
+            }
+          ]
+        },
+        "remote.help.mail.label": {
+          "source": "MessageScreenInterface::Create 0x080a5400",
+          "native_matches": [
+            {
+              "file_offset": "0x00156d3d",
+              "virtual_address": "0x0819ed3d"
+            }
+          ]
+        },
+        "remote.help.mail.tooltip": {
+          "source": "MessageScreenInterface::Create 0x080a5400",
+          "native_matches": [
+            {
+              "file_offset": "0x00156c48",
+              "virtual_address": "0x0819ec48"
+            }
+          ]
+        }
+      }
+    },
+    "internal-services": {
+      "evidence": "docs/evidence/internal-services-entry.md#userid-and-main-menu-route",
+      "native": {
+        "UserIDScreenInterface::Create": "0x080b69b0",
+        "UserIDScreenInterface::AccessCodeClick": "0x080b79b0",
+        "UserIDScreenInterface::ProceedClick": "0x080b75b0",
+        "UserIDScreenInterface::ReturnKeyPressed": "0x080b7990",
+        "UserIDScreenInterface::CodeButtonClick": "0x080b7020",
+        "UserIDScreenInterface::CodeButtonDraw": "0x080b7100",
+        "UserIDScreenInterface::UserIDButtonDraw": "0x080b72c0",
+        "WorldGenerator::GenerateUplinkInternalServicesSystem": "0x0815f5e0",
+        "MenuScreenInterface::Create": "0x080a4830",
+        "MenuScreenInterface::DrawMenuOptionDimmed": "0x080a5130",
+        "MenuScreenInterface::DrawMenuOption": "0x080a5170",
+        "keyboard": "0x08050e80",
+        "textbutton_draw": "0x080554b0",
+        "text_draw": "0x08054f10",
+        "EclRegisterCaptionChange": "0x08178780",
+        "SgPlaySound": "0x08173680",
+        "Image::Draw": "0x08175530"
+      },
+      "resources": [
+        "graphics/userid.tif",
+        "graphics/proceed.tif",
+        "graphics/proceed_h.tif",
+        "graphics/proceed_c.tif",
+        "graphics/menuscreenoption.tif",
+        "graphics/menuscreenoption_h.tif",
+        "graphics/menuscreenoption_c.tif",
+        "sounds/login.wav"
+      ],
+      "adaptations": "Grapheme-safe editing, masking, field bounds and 50-ms reveal; localized catalog panel replaces baked English and widens to 340 pixels while keeping field positions. C++ permission preview never authorizes a live operation. No persisted grant or page state."
+    },
+    "loading-sounds": {
+      "evidence": "docs/evidence/cpp-initial-loading.md",
+      "native": {
+        "ScriptLibrary::Script31": "0x080609d0",
+        "ScriptLibrary::Script92": "0x0805cc80",
+        "ScriptLibrary::Script32": "0x0805fce0",
+        "PhoneDialler::DialNumber": "0x0807d460",
+        "PhoneDialler::UpdateSpecial": "0x0807cfa0",
+        "PhoneDialler::UpdateDisplay": "0x0807cc60",
+        "SgPlaySound": "0x08173680"
+      }
+    },
+    "loan-interest": {
+      "evidence": "docs/evidence/loan-interest.md",
+      "mapping": "Lua owns eligibility, selected annual-rate use, binary80 calculation, notice keys and next deadline; C++ validates and returns an owned candidate without publication.",
+      "native_text": "English retains Introversion text including native missing separator; not re-licensed. Code and pseudo-locale are authored GPL-3.0-or-later.",
+      "strings": {
+        "loan-interest.subject": {
+          "address": "0x081d4ba6"
+        },
+        "loan-interest.body": {
+          "fragments": "docs/evidence/loan-interest.json",
+          "arguments": [
+            "address",
+            "bank",
+            "account",
+            "interest",
+            "loan"
+          ]
+        }
+      },
+      "deliberate_limits": [
+        "One canonical account; no native save import.",
+        "Nonnegative signed-32-bit loan/charge domain; reject overflow without publishing."
+      ]
+    },
+    "login-exit": {
+      "evidence": "docs/evidence/login-exit.md",
+      "native": {
+        "registration": "LoginInterface::Create 0x080eb6f0 binds both exitgame controls",
+        "callback": "LoginInterface::ExitGameClick 0x080eaee0",
+        "destination": "App::Close 0x0804d5b0; marks closed before teardown",
+        "confirmation": null
+      },
+      "adaptation": "C++ binds both existing controls to one immediate close request with a repeated-close guard. Frontend consumes it after dispatch; the application stops before the next queued event and unwinds through RAII. Weak callbacks remain inert after cancellation or destruction. There is no Lua Exit host, reminder or script failure path."
+    },
+    "login-help": {
+      "evidence": "docs/evidence/login-help.md",
+      "native": {
+        "trigger": "LoginInterface::Create at 0x080eb6f0, help registration/call at 0x080ebdd0..0x080ebe18",
+        "body_address": "0x081a9704",
+        "body_bytes": 122,
+        "default_caption_overload": "0x08178780",
+        "milliseconds_per_byte": 50,
+        "duration_milliseconds": 6100,
+        "completion_callback": null,
+        "teardown": "LoginInterface::Remove at 0x080eb1d0 removes texthelp; EclRemoveButton at 0x081790e0 cancels its animation"
+      },
+      "adaptation": "C++ owns the login-help trigger, qualified UI catalog lookup and fixed 50-ms-per-grapheme cadence. CaptionReveal retains the recovered float/truncation arithmetic and Unicode/integer-clock adaptations. Empty translations create no pending reveal. No Lua UI host or behavior remains."
+    },
+    "login-loading": {
+      "evidence": "docs/evidence/login-loading.md",
+      "native": {
+        "proceed": "LoginInterface::ProceedClick 0x080eaf30",
+        "delayed_load": "ScriptLibrary::Script91 0x0805ce10",
+        "consume_name": "App::LoadGame() 0x0804e450",
+        "world_load": "App::LoadGame(char*) 0x0804de90"
+      }
+    },
+    "login-navigation": {
+      "evidence": "docs/evidence/login-navigation.md",
+      "native": {
+        "registration": "LoginInterface::Create 0x080eb6f0",
+        "return": "LoginInterface::ReturnKeyPressed 0x080eb0a0",
+        "proceed": "LoginInterface::ProceedClick 0x080eaf30",
+        "new_user": "LoginInterface::NewGameClick 0x080ec110",
+        "options": "LoginInterface::OptionsClick 0x080eaf00"
+      },
+      "adaptation": "C++ owns Name-only Proceed, New User tooltip clear and Options requests through one pending slot. Full validated UTF-8 Name replaces the native 255-byte assertion; Code is ignored. Catalog-only error/unavailable feedback remains independent of Lua providers."
+    },
+    "login-restore": {
+      "evidence": "docs/evidence/login-restore.md",
+      "native": {
+        "proceed": "LoginInterface::ProceedClick 0x080eaf30",
+        "delayed_load": "ScriptLibrary::Script91 0x0805ce10",
+        "consume_name": "App::LoadGame() 0x0804e450",
+        "world_load": "App::LoadGame(char*) 0x0804de90"
+      },
+      "text_origin": "Authored standalone feedback, not recovered native captions. session.open.failed is shared with connection startup."
+    },
+    "login-retirement": {
+      "evidence": "docs/evidence/login-retirement.md",
+      "native": {
+        "prompt": "LoginInterface::RetireAgentClick 0x080eb300",
+        "response": "LoginInterface::RetireAgentMsgboxClick 0x080ec090",
+        "storage": "App::RetireGame 0x0804d2f0",
+        "yes_no": "create_yesnomsgbox 0x08052280",
+        "close": "remove_msgbox 0x080521d0"
+      },
+      "adaptations": "C++ owns the whole-grapheme 255-byte prompt, fresh exact membership, translated confirmation and close-before-current-Name retirement/refresh. Explicit configuration and the existing checked opaque storage remain separate mechanisms. Storage errors add no dialog."
+    },
+    "login-roster": {
+      "evidence": "docs/evidence/login-roster.md",
+      "native": {
+        "rows": "LoginInterface::CreateExistingGames 0x080eb560",
+        "selection": "LoginInterface::UserNameClick 0x080ea9a0",
+        "drawing": "textbutton_draw 0x080554b0"
+      },
+      "adaptations": "C++ owns live row-caption selection, fixed masked PASSWORD filler and the existing 50-ms-per-grapheme adapter. Ordered owned snapshots, row validation/rendering and guarded two-field publication remain unchanged. No profile contents are read."
+    },
+    "mail-address-book": {
+      "evidence": "docs/evidence/cpp-mail-composer.md",
+      "native": {
+        "open": "SendMailInterface::ToClick 0x0807e3b0 / ToggleAddressBook 0x0807e090",
+        "visibility": "IsVisibleAddressBook 0x0807d840",
+        "select": "AddressClick 0x0807e370",
+        "move": "EclRegisterMovement 0x081788e0 / 0x08178870",
+        "retire": "SendMailInterface::Remove 0x0807e7d0"
+      }
+    },
+    "mail-composer": {
+      "evidence": "docs/evidence/cpp-mail-composer.md",
+      "native": {
+        "create": "SendMailInterface::Create 0x0807da30",
+        "refresh": "SendMailInterface::Update 0x0807d880",
+        "capture": "SendMailInterface::Remove 0x0807e7d0",
+        "clear": "ClearClick 0x0807d7b0 / Message::Message 0x08163530",
+        "close": "TitleClick 0x0807e050",
+        "input": "keyboard 0x08050e80 / textbutton_keypress 0x08054280",
+        "send": "SendClick 0x0807dee0; dispatch deferred"
+      },
+      "additional_findings": [
+        {
+          "native": "SendMailInterface::SendClick 0x0807dee0 captures visible captions, sends, replaces the draft and returns local screen zero.",
+          "evidence": "docs/evidence/mission-mail.md#t10b4c2-composer-send"
+        }
+      ]
+    },
+    "mail-files": {
+      "evidence": "docs/evidence/cpp-mail-composer.md",
+      "native": {
+        "open": "SendMailInterface::FileClick 0x0807e960 / ToggleFileList 0x0807e3e0",
+        "visibility": "IsVisibleFileList 0x0807d860",
+        "select": "AttachFileClick 0x0807e990",
+        "file_array": "GetDataFile 0x081128f0 / GetDataSize 0x081119e0",
+        "placement": "PutData 0x081124a0 / 0x08112540; GetMemoryIndex 0x081126c0"
+      }
+    },
+    "mail-reader": {
+      "evidence": "docs/evidence/cpp-mail-reader.md",
+      "native": {
+        "selection": "HUDInterface::EmailClick 0x0806bf90",
+        "snapshot": "EmailInterface::SetMessage 0x08065a60",
+        "presentation": "EmailInterface::Create 0x08065af0",
+        "poll": "EmailInterface::Update 0x080658a0",
+        "close": "EmailClose 0x08065950 / TitleClick 0x08065990",
+        "delete": "EmailDelete 0x08066670",
+        "reply": "EmailReply 0x080667c0; C++ reader fields hand off to Desktop/selected composer",
+        "scroll": "create_stextbox 0x08054d30 / draw_stextbox 0x08054920 / stextbox_scroll 0x08052b70 / remove_stextbox 0x08052c00",
+        "headers": "textbox_draw 0x080551e0",
+        "local_owner": "LocalInterface::RunScreen 0x08079ad0",
+        "btree_order": "ConvertIndexToDArray 0x08059a60 / RecursiveConvertIndexToDArray 0x080599e0; ConvertToDArray 0x08059b30 / RecursiveConvertToDArray 0x08059ab0"
+      }
+    },
+    "mail-reply": {
+      "evidence": "docs/evidence/cpp-mail-composer.md",
+      "native": {
+        "reply": "EmailInterface::EmailReply 0x080667c0",
+        "default_duration": "EclRegisterCaptionChange 0x08178780",
+        "explicit_duration": "EclRegisterCaptionChange 0x08178710",
+        "schedule": "EclRegisterAnimation 0x08178450",
+        "reveal": "EclUpdateAllAnimations 0x08178a20",
+        "retained_draft": "SendMailInterface::Update 0x0807d880"
+      },
+      "additional_findings": [
+        {
+          "native": "ScriptLibrary::Script33 0x08060ea0 sets raw welcome sender Uplink public access system; EmailInterface::EmailReply 0x080667c0 copies raw sender offset 0x90.",
+          "evidence": "docs/evidence/mission-mail.md#t10b4b-raw-sender-facts-and-reply-routing"
+        }
+      ]
+    },
+    "map-handoff": {
+      "evidence": "docs/evidence/map-handoff.md",
+      "native": {
+        "expand": "WorldMapInterface::FullScreenClick 0x08087170 / LocalInterface::RunScreen 0x08079ad0",
+        "replace": "CreateWorldMapInterface 0x08085290 / RemoveWorldMapInterface 0x08082130",
+        "close": "CloseClick 0x08086ba0",
+        "remote": "RemoteInterface::RunScreen 0x080ae120 / CloseWorldMapInterface_Large 0x08085360",
+        "phase": "Update 0x08084b30",
+        "gain": "SgPlaySound 0x08173680 / Mix_VolumeChunk 32 of 128"
+      },
+      "retail_resources_referenced": [
+        "sounds/close.wav"
+      ]
+    },
+    "memory-pane": {
+      "evidence": "docs/evidence/cpp-memory-pane.md",
+      "native": {
+        "toolbar": "HUDInterface::MemoryClick 0x0806c3f0",
+        "local": "LocalInterface::RunScreen 0x08079ad0",
+        "create": "MemoryInterface::Create 0x0807ac30",
+        "update": "MemoryInterface::Update 0x0807a720",
+        "scroll": "MemoryInterface::ScrollChange 0x0807a990",
+        "remove": "MemoryInterface::Remove 0x0807aad0",
+        "draw": "MemoryInterface::MemoryBlockDraw 0x0807b2a0",
+        "hover": "MemoryInterface::MemoryBlockHighlight 0x0807afa0",
+        "click": "MemoryInterface::MemoryBlockClick 0x0807af10",
+        "close": "MemoryInterface::TitleClick 0x0807b8b0",
+        "lookup": "DataBank::GetDataIndex 0x081125c0 / GetData 0x08112640",
+        "task": "TaskManager::SetProgramTarget 0x080dbce0"
+      }
+    },
+    "menu-music": {
+      "evidence": "docs/evidence/cpp-menu-music.md",
+      "native": {
+        "Init_Music": "0x080fdff0",
+        "SgPlaylist_AddSong": "0x08173100",
+        "SgPlaylist::AddSong": "0x08173fa0",
+        "LList<char*>::PutData": "0x08055eb0",
+        "SgPlaylist_Play": "0x08173040",
+        "SgPlaylist_NextSong": "0x08172ea0",
+        "SgUpdate": "0x08172f40",
+        "SgPlaylist_Stop": "0x08172d80",
+        "musicVol": "0x081734b0",
+        "SgModFinished": "0x08173590",
+        "GenericOptionsInterface::ChangeOptionValue": "0x080e9ca0",
+        "SgPlayMod": "0x08173630"
+      }
+    },
+    "mission-board": {
+      "evidence": "docs/evidence/mission-board.md#t12a1b-selected-data-and-saved-bank",
+      "native": {
+        "CompanyUplink::GetMission": "0x08103340",
+        "CompanyUplink::CreateMission": "0x08103920",
+        "CompanyUplink::Save / Load": "0x08103540 / 0x081035c0",
+        "BBSScreenInterface::DrawBBSButton / ClickBBSButton": "0x0808bbc0 / 0x0808c060",
+        "Mission::SetMinRating / SetAcceptRating": "0x08104130 / 0x08104150"
+      },
+      "additional_findings": [
+        {
+          "catalogs": {
+            "mission.board.ui.date.label": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.date.tooltip": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.subject.label": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.subject.tooltip": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.accept.label": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.accept.tooltip": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.contact.label": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.contact.tooltip": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.exit.label": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.exit.tooltip": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.row.tooltip": {
+              "source": "BBSScreenInterface::Create 0x0808b000"
+            },
+            "mission.board.ui.encrypted": {
+              "source": "BBSScreenInterface::DrawBBSButton 0x0808bbc0"
+            },
+            "mission.board.ui.unknown": {
+              "source": "BBSScreenInterface::DrawBBSButton 0x0808bbc0"
+            },
+            "mission.board.ui.denied": {
+              "source": "BBSScreenInterface::ClickBBSButton 0x0808c060"
+            },
+            "mission.board.ui.blank": {
+              "source": "Authored empty initial details recipe"
+            },
+            "mission.board.ui.scroll.up": {
+              "source": "Authored scrollbar tooltip"
+            },
+            "mission.board.ui.scroll.track": {
+              "source": "Authored scrollbar tooltip"
+            },
+            "mission.board.ui.scroll.down": {
+              "source": "Authored scrollbar tooltip"
+            },
+            "mission.board.ui.unsupported.title": {
+              "source": "Authored unsupported operation feedback"
+            },
+            "mission.board.ui.unsupported.body": {
+              "source": "Authored unsupported operation feedback"
+            }
+          }
+        }
+      ]
+    },
+    "mission-pane": {
+      "evidence": "docs/evidence/mission-details.md",
+      "native": {
+        "create": "MissionInterface::Create 0x0807bbf0",
+        "close": "MissionInterface::TitleClick 0x0807ba90",
+        "identity": "MissionInterface::SetMission 0x0807bb60 / Update 0x0807b9e0",
+        "reply": "MissionInterface::ReplyClick 0x0807c5e0",
+        "abandon": "MissionInterface::AbandonClick 0x0807c890",
+        "details": "Mission::GetFullDetails 0x08104240"
+      }
+    },
+    "notification-sounds": {
+      "evidence": "docs/evidence/cpp-hud-notifications.md",
+      "native": {
+        "arrival": "HUDInterface::Update 0x0806a710; missing mail/mission control branches after movement registration",
+        "play": "SgPlaySound 0x08173680; quarter chunk gain, automatic channel, zero loops"
+      }
+    },
+    "onboarding-startup": {
+      "evidence": "docs/evidence/startup-routing.md",
+      "native": {
+        "Options::CreateDefaultOptions": "0x080fb980: absent-option roster seed",
+        "Run_MainMenu": "0x080fda70: current-version saved-flag selection",
+        "LoginInterface::NewGameClick": "0x080ec110: true before loading",
+        "ScriptLibrary::Script42": "0x0805fd80: clear after local HUD creation"
+      },
+      "text_origin": "Authored feedback and en-xa, not native strings"
+    },
+    "public-server-about": {
+      "evidence": "docs/evidence/public-server-about.md",
+      "native": {
+        "generator": "WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640",
+        "create": "MessageScreenInterface::Create 0x080a5400",
+        "return": "MessageScreenInterface::ReturnKeyPressed 0x080a5890",
+        "click": "MessageScreenInterface::Click 0x080a59e0",
+        "headings": "RemoteInterfaceScreen::DrawMainTitle 0x080af550 / DrawSubTitle 0x080af4a0"
+      },
+      "catalogs": {
+        "public-server.title": "Native generated message-page text; native wording is not re-licensed.",
+        "public-server.about.subtitle": "Native generated message-page text; native wording is not re-licensed.",
+        "public-server.about.body": "Native generated message-page text; native wording is not re-licensed.",
+        "public-server.about.ok": "Native generated message-page text; native wording is not re-licensed.",
+        "public-server.about.ok-tooltip": "Native generated message-page text; native wording is not re-licensed."
+      },
+      "differences": [
+        "Source UI handoff without native Script32 world generation.",
+        "About uses no new images; menu art stays with its consumer.",
+        "Standalone Return is a source extension; embedded About preserves Desktop-owned siblings and overlays.",
+        "Localized text retains measured Unicode layout and whole-grapheme reveal.",
+        "Synthetic checks do not prove native interactive or other-platform parity."
+      ]
+    },
+    "public-server-membership": {
+      "evidence": "docs/evidence/public-server-membership.md",
+      "native": {
+        "generator": "WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640",
+        "dialog": "DialogScreen 0x0810e0b0 / SetReturnKeyButton 0x0810d830",
+        "create": "DialogScreenInterface::Create 0x08097a80",
+        "return": "DialogScreenInterface::ReturnKeyPressed 0x080985d0",
+        "escape": "DialogScreenInterface::EscapeKeyPressed 0x08098380",
+        "click": "DialogScreenInterface::NextPageClick 0x08098940"
+      },
+      "catalogs": {
+        "public-server.membership.subtitle": "Native generated membership text; wording is not re-licensed.",
+        "public-server.membership.body": "Native generated membership text; wording is not re-licensed.",
+        "public-server.membership.cancel": "Native generated membership text; wording is not re-licensed.",
+        "public-server.membership.cancel-tooltip": "Native generated membership text; wording is not re-licensed.",
+        "public-server.membership.continue": "Native generated membership text; wording is not re-licensed.",
+        "public-server.membership.continue-tooltip": "Native generated membership text; wording is not re-licensed."
+      },
+      "differences": [
+        "Source-owned UI navigation without native world generation or financial effects.",
+        "Accepted menu images survive page changes and release on Return to login.",
+        "Standalone Return button is a source extension; embedded pages preserve Desktop controls/overlays.",
+        "Localized text retains measured Unicode layout.",
+        "Synthetic checks do not prove native interactive, other-platform or full-retail parity."
+      ]
+    },
+    "public-server-menu": {
+      "evidence": "docs/evidence/public-server-menu.md",
+      "native": {
+        "generator": "WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640",
+        "create": "MenuScreenInterface::Create 0x080a4830",
+        "draw": "MenuScreenInterface::DrawMenuOption 0x080a5170",
+        "click": "MenuScreenInterface::ClickMenuScreenOption 0x080a5060",
+        "movement": "EclRegisterMovement 0x081788e0 / EclUpdateAllAnimations 0x08178a20"
+      },
+      "catalogs": {
+        "public-server.menu.subtitle": "Native generated menu text; wording is not re-licensed.",
+        "public-server.menu.about": "Native generated menu text; wording is not re-licensed.",
+        "public-server.menu.about-tooltip": "Native generated menu text; wording is not re-licensed.",
+        "public-server.menu.register": "Native generated menu text; wording is not re-licensed.",
+        "public-server.menu.register-tooltip": "Native generated menu text; wording is not re-licensed."
+      },
+      "differences": [
+        "Source-owned UI navigation without native world creation/security filtering.",
+        "Retains negative-origin draw suppression, opaque RGB image states and measured localized text.",
+        "Standalone Return button is a source extension; embedded pages preserve Desktop controls/overlays.",
+        "Synthetic contracts do not prove native interactive, other-platform or full-retail parity."
+      ]
+    },
+    "quick-link": {
+      "evidence": "docs/evidence/quick-link.md",
+      "native": {
+        "click": "LinksScreenInterface::LinkClick 0x080a1300",
+        "completion": "LinksScreenInterface::AfterPhoneDialler 0x080a1200",
+        "route": "Connection::Reset 0x08120a40 / AddVLocation 0x08120950",
+        "owned_number": "PhoneDialler::DialNumber 0x0807d460",
+        "singleton": "App::RegisterPhoneDialler 0x0804cea0"
+      }
+    },
+    "registration": {
+      "evidence": "docs/evidence/registration.md",
+      "native": {
+        "generator": "WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640",
+        "create": "DialogScreenInterface::Create 0x08097a80",
+        "return": "DialogScreenInterface::ReturnKeyPressed 0x080985d0",
+        "click": "DialogScreenInterface::ScriptButtonClick 0x08098820",
+        "validation": "ScriptLibrary::Script33 0x08060ea0"
+      },
+      "catalogs": {
+        "registration.title": "Native registration main heading.",
+        "registration.subtitle": "Native registration subtitle.",
+        "registration.name.label": "Native name field label.",
+        "registration.name.tooltip": "Native name label tooltip.",
+        "registration.name.input-tooltip": "Native name input tooltip.",
+        "registration.name.placeholder": "Native initial name value; C++ compares its selected translation after the same grapheme-safe byte bound.",
+        "registration.password.label": "Native password label.",
+        "registration.password.tooltip": "Native password label tooltip.",
+        "registration.password.input-tooltip": "Native password input tooltip.",
+        "registration.confirmation.label": "Native password confirmation label.",
+        "registration.confirmation.tooltip": "Native confirmation label tooltip.",
+        "registration.confirmation.input-tooltip": "Native confirmation input tooltip.",
+        "registration.body": "Native immediate passive explanatory text.",
+        "registration.done": "Native submission action.",
+        "registration.done-tooltip": "Native Done tooltip.",
+        "registration.error.title": "Native validation message title.",
+        "registration.error.registered": "Native first validation branch.",
+        "registration.error.username": "Native placeholder validation branch.",
+        "registration.error.characters": "Native forbidden-name character message.",
+        "registration.error.reserved": "Native exact-case reserved-name validation.",
+        "registration.error.password": "Native empty password validation.",
+        "registration.error.mismatch": "Native bounded password comparison error.",
+        "registration.error.invalid-name": "Source-engine storage extension; portable flat-name validation also rejects device aliases and trailing spaces.",
+        "registration.error.io": "Source-engine storage extension; also used without an explicit profiles directory.",
+        "registration.error.duplicate": "Source-engine read-only name preflight extension.",
+        "registration.gateway.unavailable": "Historical authored pending feedback; current gateway failure feedback belongs to its consumer."
+      },
+      "differences": [
+        "Unicode whole-grapheme prefixes and selected localized placeholder comparison.",
+        "Owned draft instead of native Script33 world mutations/access-code generation; one acceptance also guards literal NEWAGENT.",
+        "Source-derived read-only profile preflight with portable device/trailing-space guards; explicit directory without target prefix.",
+        "Return/shutdown discard pending drafts. Later onboarding/game-rule owners retain storage and world initialization.",
+        "Synthetic checks do not prove native interactive, other-platform or full-retail parity."
+      ]
+    },
+    "remote-file-banks": {
+      "evidence": "docs/evidence/file-banks.md#t7a3-remote-bank-mapping",
+      "native": {
+        "generation": "WorldGenerator::GenerateUplinkTestMachine 0x0815efb0; capacity 20, three ordered PutData calls.",
+        "persistence": "Computer::Save/Load 0x0810a340/0x0810a570 serialize DataBank at +0xf0."
+      },
+      "mapping": "Selected Lua owns initial remote file metadata; C++ owns host-bank integrity, copied preparation and one-time publication.",
+      "differences": [
+        "Version-3 remote_files_initialized and initialize_files are standalone upgrade contracts, not native migration functions.",
+        "Versions 1/2 decode without rules; session preparation runs only the selected file phase for missing state.",
+        "Existing, deleted, empty and deliberately absent bank state is preserved; unrelated RNG/world initialization/delivery never reruns.",
+        "No remote file server or runnable file operation is introduced."
+      ]
+    },
+    "route-edits": {
+      "evidence": "docs/evidence/cpp-expanded-map.md",
+      "native": {
+        "location": "LocationClick 0x08087060 / AddOrRemoveVLocation 0x08120a90",
+        "membership": "AddVLocation 0x08120950 / LocationIncluded 0x0811fc90",
+        "load": "LoadConnectionClick 0x08082490 / LoadConnection 0x08082390",
+        "reset": "CancelClick 0x08086be0 / Reset 0x08120a40 / GetTarget 0x0811fac0",
+        "gain": "SgPlaySound 0x08173680; Mix_VolumeChunk 32 of 128"
+      },
+      "retail_resources_referenced": [
+        "sounds/addlink.wav"
+      ]
+    },
+    "route-snapshot": {
+      "evidence": "docs/evidence/cpp-expanded-map.md",
+      "native": {
+        "save_click": "WorldMapInterface::SaveConnectionClick 0x08082630",
+        "copy": "WorldMapInterface::SaveCurrentConnection 0x08082500",
+        "caption": "EclRegisterCaptionChange 0x08178780; strlen * 50 ms"
+      },
+      "text_origin": "English Connection saved is native Introversion Software wording and is not re-licensed. en-xa is authored."
+    },
+    "security-disconnect": {
+      "evidence": "docs/evidence/connection-tracing.md#t8b2c-live-dispatch-and-disconnect-presentation",
+      "native": {
+        "caught": "ConsequenceGenerator::CaughtHacking 0x08122ff0",
+        "content": "WorldGenerator::GenerateLocalMachine 0x081557a0",
+        "view": "DisconnectedScreenInterface::Create 0x08098e60 / Click 0x080993e0",
+        "screen": "Gateway page 2; page 0 on acknowledgement"
+      },
+      "catalogs": {
+        "desktop.gateway.disconnected.remote.body": {
+          "address": "0x081cb3fc",
+          "native_text": "Connection terminated by remote host"
+        }
+      }
+    },
+    "session-autosave": {
+      "evidence": "docs/evidence/cpp-autosave.md",
+      "native": {
+        "timing": "Game::Update 0x0805ab80: time() > last+60 outside speed gate, boundary refreshed after attempt",
+        "storage": "App::SaveGame 0x0804d880: NEWAGENT skip, open/copy failure returns; native world format excluded"
+      }
+    },
+    "session-clock": {
+      "evidence": "docs/evidence/session-clock.md",
+      "native": {
+        "date_update": "Date::Update 0x08121e00",
+        "constructor": "Date::Date 0x08121da0",
+        "load": "Date::Load 0x08121850",
+        "speed": "Game::SetGameSpeed 0x0805a570",
+        "game_update": "Game::Update 0x0805ab80",
+        "world_update": "World::Update 0x081702f0"
+      }
+    },
+    "session-creation": {
+      "evidence": "docs/evidence/session-creation.md",
+      "native": {
+        "player": "WorldGenerator::GeneratePlayer 0x08155e70; age 21, localhost and initial ratings. Script33 sets Uplink rating to 1 after registration.",
+        "hardware": "Gateway::GiveStartingHardware 0x08114c00, SetGatewayStart 0x08114af0, GiveStartingSoftware 0x08113b20.",
+        "locations": "Raw original/DEFCON tables at 0x0818fc00/0x0818fc80. GenerateValidMapPos 0x08155fd0 and GenerateLocation 0x081564c0.",
+        "mask": "WorldGenerator::Initialise 0x08162680; selected mask, 594x315, native bottom-up image flip.",
+        "account": "Script33 call at 0x08061244..0x08061268 passes cash 0, loan 3000; Person::CreateNewAccount 0x08164460 gives resulting balance 3000 and loan 3000.",
+        "account_number": "BankComputer constructor 0x081096f0 and GenerateUniqueAccountNumber 0x081091b0 draw below 999999.",
+        "credentials": "Computer::GenerateAccessCode 0x08109bd0; opaque NAME/CODE syntax.",
+        "delivery": "ScriptLibrary::Script33 0x08060ea0; welcome text, links/codes and test mission. Agent::GiveLink 0x08100cf0 prepends and marks displayed."
+      },
+      "catalogs": {
+        "session.host.*": "Six source/native host display labels, distinct from addresses.",
+        "session.owner.*": "Player, Uplink and Government display labels.",
+        "session.mail.welcome.*": "Native welcome sender/subject/body; recipient PLAYER is a mailbox identity.",
+        "session.mission.test.description": "Native two-line test description.",
+        "session.mission.test.details": "Native instructions with typed target_file/contact string arguments; protocol values are not translated."
+      },
+      "exceptions": [
+        "Game addresses, account number, opaque access codes and mailbox PLAYER are identities/protocol values.",
+        "Padded Gateway ALPHA definition, File_Copier/File_Deleter/Tutorial and Uplink test data remain resource/data identifiers.",
+        "Uplink Test Data display spelling and internal@Uplink.net are inserted protocol values in the mission details."
+      ],
+      "differences": [
+        "Supported source subset has six hosts/one bank account, precomputed land sampling and portable RNG; no full native world or RNG sequence parity.",
+        "Host placement retry/order, defaults and deliveries are Lua-owned. C++ validates references, inventory, checkpoint identity and text authority.",
+        "Initial display text remains catalog references and typed arguments, not saved English.",
+        "Engine lifecycle starts generation 0, boot incomplete and disconnected at localhost. Persistence/live publication remain later work."
+      ],
+      "additional_findings": [
+        {
+          "native": "ScriptLibrary::Script33 0x08060ea0 sets raw welcome sender Uplink public access system; EmailInterface::EmailReply 0x080667c0 copies raw sender offset 0x90.",
+          "evidence": "docs/evidence/mission-mail.md#t10b4b-raw-sender-facts-and-reply-routing"
+        }
+      ]
+    },
+    "session-exit": {
+      "evidence": "docs/evidence/session-exit.md",
+      "native": {
+        "shortcut": "specialkeyboard 0x08050d70: special key 12 saves when running then closes",
+        "close": "App::Close 0x0804d5b0: closed before teardown",
+        "save": "App::SaveGame 0x0804d880: unchecked open/copy failures, NEWAGENT skip",
+        "excluded": "App::Update 0x0804dad0 and Script51 0x0805e770 special end-game/return branches"
+      },
+      "mapping": "F12 and OS quit/window close are C++ platform requests; selected login.exit still supplies its staged close intent. Required checked save precedes accepting shutdown.",
+      "text_origin": "Authored engine feedback and en-xa; no new native wording."
+    },
+    "session-start-date": {
+      "evidence": "docs/evidence/session-start-date.md",
+      "native": {
+        "world_start": "World::World 0x08171c30 initializes 24 February 2010 at midnight.",
+        "warmup": "Game::NewGame 0x0805b6f0 advances day, random hour, random minute, then tests a 24 March target.",
+        "rng": "NumberGenerator::RandomNumber 0x08143e80 uses libc rand and float scaling/clamping; standalone uses the portable source-engine sequence."
+      },
+      "differences": [
+        "Supported source subset omits native world updates, generated missions and their extra RNG draws.",
+        "Source Common RNG is a portable engineering choice; native RNG sequence/distribution and exact startup timestamp are not reproduced.",
+        "Standalone makes hours-before-minutes order explicit in Lua and returns date/RNG candidates without publishing session or files.",
+        "Seed is an explicit input. Zero normalizes to one for construction; future persistence must reject invalid zero saved state rather than silently reseed."
+      ]
+    },
+    "session-startup": {
+      "evidence": "docs/evidence/session-startup.md",
+      "strings": {
+        "session.open.failed": "Authored session preparation/publication failure; retain the candidate and accepted connection for explicit retry.",
+        "session.open.changed": "Authored fresh checkpoint, slot or gameplay compatibility failure; never silently create default state.",
+        "session.open.unavailable": "Authored missing explicit session store; no default profile directory is inferred.",
+        "session.open.desktop-unavailable": "Authored unsupported restored desktop destination; do not reset bootComplete or replace live state.",
+        "session.open.retry-tooltip": "Authored explicit startup retry; distinct from saving the connection checkpoint.",
+        "session.boot.pending-title": "Authored boundary title; does not claim persisted boot completion.",
+        "session.boot.desktop-unavailable": "Authored pending desktop destination; retain rows and keep bootComplete false until real handoff can be prepared.",
+        "session.open.state-unavailable": "Authored unsupported provider-state transport; no session or checkpoint is replaced.",
+        "session.open.resources": "Authored lazy new-session resource failure; restore does not read this mask.",
+        "session.open.content": "Authored failed selected initialization/date/delivery or candidate validation; no live publication.",
+        "session.open.boot-failed": "Authored selected boot activation/layout/first-frame failure before session publication."
+      },
+      "native_boundary": "Script36 0x08060500 enters boot; Script42 0x0805fd80 enters the local interface/page 6."
+    },
+    "software-launcher": {
+      "evidence": "docs/evidence/cpp-software-launcher.md",
+      "native": {
+        "toggle": "HUDInterface::SoftwareClick 0x0806c780 / SWInterface::ToggleSoftwareMenu 0x08080760",
+        "programs": "SWInterface::ToggleSubMenu 0x08080000",
+        "versions": "SWInterface::ToggleVersionMenu 0x0807f8a0",
+        "grouping": "HasSoftwareType 0x0807f810 / HasVersionMenu 0x0807f770",
+        "hover": "SoftwareHighlight 0x0807fef0 / Update 0x0807fda0",
+        "selection": "SoftwareClick 0x080812f0",
+        "drawing": "StartMenuItemDraw 0x08080f30 / SoftwareDraw 0x08080fb0",
+        "starting_metadata": "Gateway::GiveStartingSoftware 0x08113b20 / Data::SetDetails 0x08111960",
+        "visibility": "SWInterface::IsVisibleSubMenu 0x0807f6d0 / IsVisibleVersionMenu 0x0807f700"
+      }
+    },
+    "software-market": {
+      "evidence": "docs/evidence/software-market.md",
+      "mapping": "Selected Lua catalogue, prices, prerequisites and purchase outcome; C++ placement, supported HUD/account/log ownership, authorization and atomic publication.",
+      "native_text": "Product titles and all 73 descriptions are transcribed from the pinned ELF table pointers. Native text is not re-licensed. English charge description follows AcceptClick. Pseudo-locale and code are authored GPL-3.0-or-later. Market headers, tooltips, actions and fixed feedback follow the same reference handlers. feedback.denied is authored for the extension API."
+    },
+    "status-pane": {
+      "evidence": "docs/evidence/cpp-status-pane.md",
+      "native": {
+        "create": "StatusInterface::Create 0x0807ed80",
+        "update": "StatusInterface::Update 0x0807ebe0",
+        "heading": "StatusInterface::MiniTitleDraw 0x0807f550",
+        "close": "StatusInterface::TitleClick 0x0807f5a0",
+        "toolbar": "HUDInterface::StatusClick 0x0806c350",
+        "uplink_table": "UPLINKRATING 0x0818fac0",
+        "neuromancer_table": "NEUROMANCERRATING 0x0818fb60",
+        "rating_getters": "Rating::GetUplinkRatingString 0x08166800 / GetNeuromancerRatingString 0x08166790",
+        "legal": "RecordGenerator::GetCriminal 0x08152800 / Record::GetField 0x0811c6c0",
+        "caption": "EclRegisterCaptionChange 0x08178780 / 0x08178710; EclRegisterAnimation 0x08178450; EclUpdateAllAnimations 0x08178a20"
+      },
+      "native_labels": [
+        {
+          "kind": "uplink",
+          "index": 0,
+          "string_address": "0x0818f660",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.unregistered"
+        },
+        {
+          "kind": "uplink",
+          "index": 1,
+          "string_address": "0x0818f66d",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.registered"
+        },
+        {
+          "kind": "uplink",
+          "index": 2,
+          "string_address": "0x0818f678",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.beginner"
+        },
+        {
+          "kind": "uplink",
+          "index": 3,
+          "string_address": "0x0818f681",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.novice"
+        },
+        {
+          "kind": "uplink",
+          "index": 4,
+          "string_address": "0x0818f688",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.confident"
+        },
+        {
+          "kind": "uplink",
+          "index": 5,
+          "string_address": "0x0818f692",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.intermediate"
+        },
+        {
+          "kind": "uplink",
+          "index": 6,
+          "string_address": "0x0818f6be",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.skilled"
+        },
+        {
+          "kind": "uplink",
+          "index": 7,
+          "string_address": "0x0818f69f",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.experienced"
+        },
+        {
+          "kind": "uplink",
+          "index": 8,
+          "string_address": "0x0818f6ab",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.knowledgeable"
+        },
+        {
+          "kind": "uplink",
+          "index": 9,
+          "string_address": "0x0818f6b9",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.uber_skilled"
+        },
+        {
+          "kind": "uplink",
+          "index": 10,
+          "string_address": "0x0818f6c6",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.professional"
+        },
+        {
+          "kind": "uplink",
+          "index": 11,
+          "string_address": "0x0818f6d3",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.elite"
+        },
+        {
+          "kind": "uplink",
+          "index": 12,
+          "string_address": "0x0818f6d9",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.mage"
+        },
+        {
+          "kind": "uplink",
+          "index": 13,
+          "string_address": "0x0818f6de",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.expert"
+        },
+        {
+          "kind": "uplink",
+          "index": 14,
+          "string_address": "0x0818f6e5",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.veteran"
+        },
+        {
+          "kind": "uplink",
+          "index": 15,
+          "string_address": "0x0818f6ed",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.techno_mage"
+        },
+        {
+          "kind": "uplink",
+          "index": 16,
+          "string_address": "0x081caa32",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.uplink.terminal"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 0,
+          "string_address": "0x0818f6f9",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.morally_bankrupt"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 1,
+          "string_address": "0x0818f70a",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.sociopathic"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 2,
+          "string_address": "0x0818f716",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.indiscriminate"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 3,
+          "string_address": "0x0818f725",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.notorious"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 4,
+          "string_address": "0x0818f72f",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.untrustworthy"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 5,
+          "string_address": "0x0818f73d",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.neutral"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 6,
+          "string_address": "0x0818f745",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.aggressive"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 7,
+          "string_address": "0x0818f750",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.single_minded"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 8,
+          "string_address": "0x0818f75e",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.activist"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 9,
+          "string_address": "0x0818f767",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.anarchic"
+        },
+        {
+          "kind": "neuromancer",
+          "index": 10,
+          "string_address": "0x0818f770",
+          "catalog_id": "org.hackerelite.base:desktop.status.rating.neuromancer.revolutionary"
+        }
+      ]
+    },
+    "task-cpu-policy": {
+      "evidence": "docs/evidence/task-cpu-policy.md",
+      "native": {
+        "SvbCycle": "0x0817b060",
+        "SvbChangePriority": "0x0817b150",
+        "SvbCompensatePriorities": "0x0817b380",
+        "SvbCalculatePriorities_Remove": "0x0817b4b0",
+        "SvbCalculatePriorities_Add": "0x0817b590",
+        "Svb_increase_click": "0x0817c5e0",
+        "Svb_decrease_click": "0x0817c670",
+        "TaskManager::Update": "0x080dbbf0",
+        "Game::Update": "0x0805ab80"
+      }
+    },
+    "test-machine": {
+      "evidence": "docs/evidence/test-machine-entry.md",
+      "native": {
+        "WorldGenerator::GenerateUplinkTestMachine": "0x0815efb0",
+        "MessageScreenInterface::Create": "0x080a5400",
+        "MessageScreenInterface::Click": "0x080a59e0",
+        "MessageScreenInterface::ReturnKeyPressed": "0x080a5890",
+        "UserIDScreenInterface::Create": "0x080b69b0",
+        "UserIDScreenInterface::ProceedClick": "0x080b75b0",
+        "MenuScreenInterface::Create": "0x080a4830",
+        "RemoteInterface::RunScreen": "0x080ae120"
+      },
+      "adaptations": "Immutable initialized account lives in the selected Lua provider until mutable record banks exist. Shared C++ UTF-8 input, reveal, field bounds and localization mechanisms."
+    },
+    "trace-tracker": {
+      "evidence": "docs/evidence/trace-tracker.md",
+      "native": {
+        "observer": "TraceTracker::Tick 0x080dcd30",
+        "view": "TraceTracker::CreateInterface 0x080dca00 / TraceDraw 0x080dd950",
+        "audio": "TraceTracker::AudioClick 0x080dd760 / AudioDraw 0x080dd8a0"
+      },
+      "catalogs": {
+        "trace-tracker.ui.title": {
+          "address": "0x081a4968",
+          "native_text": "Trace Tracker"
+        },
+        "trace-tracker.ui.task.title": {
+          "address": "0x0818f935",
+          "native_text": "Trace_Tracker"
+        },
+        "trace-tracker.ui.close.tooltip": {
+          "address": "0x081a4976",
+          "native_text": "Close the TraceTracker"
+        },
+        "trace-tracker.ui.audio.tooltip": {
+          "address": "0x081a498d",
+          "native_text": "Toggle audio beeps"
+        },
+        "trace-tracker.ui.status.traced": {
+          "address": "0x081a49f9",
+          "native_text": "Traced"
+        },
+        "trace-tracker.ui.status.imminent": {
+          "address": "0x081a4a00",
+          "native_text": "Trace Imminent"
+        },
+        "trace-tracker.ui.status.progress": {
+          "address": "0x081a4a0f",
+          "native_text": "In progress"
+        },
+        "trace-tracker.ui.status.percentage": {
+          "address": "0x081a4a1b",
+          "native_text": "Trace: %d%%"
+        },
+        "trace-tracker.ui.status.seconds": {
+          "address": "0x081a4a27",
+          "native_text": "Trace: %d secs"
+        },
+        "trace-tracker.ui.status.estimate": {
+          "address": "0x081a4a36",
+          "native_text": "Trace: %ds (%d)"
+        },
+        "trace-tracker.ui.status.begun": {
+          "address": "0x081a4a46",
+          "native_text": "Trace begun"
+        },
+        "trace-tracker.ui.status.none": {
+          "address": "0x081a4a52",
+          "native_text": "No Traces"
+        }
+      }
+    },
+    "tutorial-chapter-three": {
+      "evidence": "docs/evidence/tutorial-chapter-three.md",
+      "native": {
+        "entries": "0x080dfd10",
+        "completion": "0x080ddd40",
+        "menu_object_id": "0x0810fad0"
+      },
+      "entries": {
+        "tutorial.future.welcome.prompt": {
+          "addresses": [
+            "0x081a4e70"
+          ]
+        },
+        "tutorial.future.internal.connect.prompt": {
+          "addresses": [
+            "0x081a4ee8"
+          ]
+        },
+        "tutorial.future.internal.login.prompt": {
+          "addresses": [
+            "0x081a4f5c"
+          ]
+        },
+        "tutorial.future.missions.open.prompt": {
+          "addresses": [
+            "0x081a4f88"
+          ]
+        },
+        "tutorial.future.missions.available.prompt": {
+          "addresses": [
+            "0x081a4ffc"
+          ]
+        },
+        "tutorial.future.clock.accelerate.prompt": {
+          "addresses": [
+            "0x081a5088"
+          ]
+        },
+        "tutorial.future.missions.payment.prompt": {
+          "addresses": [
+            "0x081a50f4"
+          ]
+        },
+        "tutorial.future.missions.rating.prompt": {
+          "addresses": [
+            "0x081a5158"
+          ]
+        },
+        "tutorial.future.missions.neuromancer.prompt": {
+          "addresses": [
+            "0x081a51f0"
+          ]
+        },
+        "tutorial.future.missions.eligibility.prompt": {
+          "addresses": [
+            "0x081a527c"
+          ]
+        },
+        "tutorial.future.missions.close.prompt": {
+          "addresses": [
+            "0x081a52e8"
+          ]
+        },
+        "tutorial.future.help.intro.prompt": {
+          "addresses": [
+            "0x081a530c"
+          ]
+        },
+        "tutorial.future.help.open.prompt": {
+          "addresses": [
+            "0x081a4d35"
+          ]
+        },
+        "tutorial.future.help.security.prompt": {
+          "addresses": [
+            "0x081a5384"
+          ]
+        },
+        "tutorial.future.help.reference.prompt": {
+          "addresses": [
+            "0x081a53e8"
+          ]
+        },
+        "tutorial.future.help.tools.prompt": {
+          "addresses": [
+            "0x081a546c"
+          ]
+        },
+        "tutorial.future.help.close.prompt": {
+          "addresses": [
+            "0x081a54b4"
+          ]
+        },
+        "tutorial.future.gateway.intro.prompt": {
+          "addresses": [
+            "0x081a54d4"
+          ]
+        },
+        "tutorial.future.gateway.capacity.prompt": {
+          "addresses": [
+            "0x081a5538"
+          ]
+        },
+        "tutorial.future.gateway.open.prompt": {
+          "addresses": [
+            "0x081a559c"
+          ]
+        },
+        "tutorial.future.gateway.options.prompt": {
+          "addresses": [
+            "0x081a55c8"
+          ]
+        },
+        "tutorial.future.gateway.exchange.prompt": {
+          "addresses": [
+            "0x081a5648"
+          ]
+        },
+        "tutorial.future.gateway.privacy.prompt": {
+          "addresses": [
+            "0x081a56cc"
+          ]
+        },
+        "tutorial.future.gateway.seizure.prompt": {
+          "addresses": [
+            "0x081a5758"
+          ]
+        },
+        "tutorial.future.gateway.restart.prompt": {
+          "addresses": [
+            "0x081a57b0"
+          ]
+        },
+        "tutorial.future.gateway.security.prompt": {
+          "addresses": [
+            "0x081a580c"
+          ]
+        },
+        "tutorial.future.gateway.destroy.prompt": {
+          "addresses": [
+            "0x081a5898"
+          ]
+        },
+        "tutorial.future.complete.prompt": {
+          "addresses": [
+            "0x081a5928"
+          ]
+        }
+      },
+      "origin": "Original Introversion Software text; not re-licensed. Pseudo-localization authored by Hacker Elite."
+    },
+    "tutorial-daemon": {
+      "evidence": "docs/evidence/tutorial-replay.md",
+      "native": {
+        "Tutorial::CreateInterface": "0x080e2850",
+        "Tutorial::MoveTo": "0x080e2490",
+        "Tutorial::MainTextDraw": "0x080e2cb0",
+        "Tutorial::NextClick": "0x080e2e80",
+        "Tutorial::NextDraw": "0x080e3080",
+        "Tutorial::NextMouseDown": "0x080e2f00",
+        "Tutorial::NextMouseMove": "0x080e2f80",
+        "Tutorial::CloseClick": "0x080e31d0",
+        "Tutorial::TitleClick": "0x080e3130",
+        "Tutorial::RunMenu": "0x080dfc50",
+        "Tutorial::CreateMenuInterface": "0x080df670",
+        "Tutorial::MoveMenuTo": "0x080e2040",
+        "Tutorial::RemoveInterface": "0x080df3a0",
+        "Tutorial::ShowInterface": "0x080deda0",
+        "Tutorial::RunTutorial1": "0x080e14f0",
+        "Game::IsRunning": "0x0805a590",
+        "mouse": "0x08051640",
+        "text_draw": "0x08054f10"
+      },
+      "strings": {
+        "tutorial.ui.title": {
+          "addresses": [
+            "0x081a4e0f"
+          ]
+        },
+        "tutorial.ui.title.tooltip": {
+          "addresses": [
+            "0x081a4df9"
+          ]
+        },
+        "tutorial.ui.skip": {
+          "addresses": [
+            "0x081a4e1f"
+          ]
+        },
+        "tutorial.ui.skip.tooltip": {
+          "addresses": [
+            "0x081a82d0"
+          ]
+        },
+        "tutorial.ui.close": {
+          "addresses": [
+            "0x08049d11",
+            "0x0818e8f5",
+            "0x081d7099"
+          ]
+        },
+        "tutorial.ui.close.tooltip": {
+          "addresses": [
+            "0x081a4e24"
+          ]
+        },
+        "tutorial.ui.starting": {
+          "addresses": [
+            "0x081a4e40"
+          ]
+        },
+        "tutorial.ui.next": {
+          "addresses": [
+            "0x081a027b"
+          ]
+        },
+        "tutorial.ui.next.tooltip": {
+          "addresses": [
+            "0x081a82f4"
+          ]
+        },
+        "tutorial.ui.menu.one": {
+          "addresses": [
+            "0x081a4c92"
+          ]
+        },
+        "tutorial.ui.menu.one.tooltip": {
+          "addresses": [
+            "0x081a4c7b"
+          ]
+        },
+        "tutorial.ui.menu.one.description": {
+          "addresses": [
+            "0x081a4cea"
+          ]
+        },
+        "tutorial.ui.menu.two": {
+          "addresses": [
+            "0x081a4cb7"
+          ]
+        },
+        "tutorial.ui.menu.two.tooltip": {
+          "addresses": [
+            "0x081a4c9f"
+          ]
+        },
+        "tutorial.ui.menu.two.description": {
+          "addresses": [
+            "0x081a4d04"
+          ]
+        },
+        "tutorial.ui.menu.three": {
+          "addresses": [
+            "0x081a4cdb"
+          ]
+        },
+        "tutorial.ui.menu.three.tooltip": {
+          "addresses": [
+            "0x081a4cc4"
+          ]
+        },
+        "tutorial.ui.menu.three.description": {
+          "addresses": [
+            "0x081a4d21"
+          ]
+        }
+      },
+      "additional_findings": [
+        {
+          "mapping": "Both chapter-three labels dispatch select-future. Five 1000-ms captions extend the existing timing table; speed hints reuse current controls. Unsupported-chapter intent, request and authored catalog feedback are removed.",
+          "evidence": "docs/evidence/tutorial-chapter-three.md"
+        }
+      ]
+    },
+    "tutorial-progression": {
+      "evidence": "docs/evidence/tutorial-progression.md",
+      "native": {
+        "Tutorial::RunTutorial1": "0x080e14f0",
+        "Tutorial::HasCompletedCurrentSection": "0x080ddd40",
+        "Tutorial::Tick": "0x080e2000",
+        "Tutorial::NextClick": "0x080e2e80",
+        "Tutorial::RunMenu": "0x080dfc50",
+        "Tutorial::CreateInterface": "0x080e2850",
+        "Message::SetFrom": "0x081630f0",
+        "Message::SetSubject": "0x08162f70"
+      },
+      "narrative_source": "docs/evidence/tutorial-steps.json chapter 1; original native wording is not re-licensed",
+      "additional_findings": [
+        {
+          "default_reference": "org.hackerelite.base:session.mail.welcome.from",
+          "native_field": "RunTutorial1 reads offset 0x90, written by SetFrom; SetSubject writes offset 4.",
+          "evidence": "docs/evidence/tutorial-chapter-one.md#sender-mapping-correction"
+        },
+        {
+          "native": "Tutorial::RunTutorial2 0x080e03d0, MenuButtonClick 0x080e2de0, Tick 0x080e2000; EclRemoveButton 0x081790e0 clears owned super-highlights.",
+          "catalogs": {
+            "tutorial.hack.authentication.hack.prompt": {
+              "addresses": [
+                "0x081a5d08"
+              ]
+            },
+            "tutorial.hack.authentication.success.prompt": {
+              "addresses": [
+                "0x081a6e80"
+              ]
+            },
+            "tutorial.hack.authentication.user-id.prompt": {
+              "addresses": [
+                "0x081a5ca4"
+              ]
+            },
+            "tutorial.hack.complete.prompt": {
+              "addresses": [
+                "0x081a7614"
+              ]
+            },
+            "tutorial.hack.connection.bypass.prompt": {
+              "addresses": [
+                "0x081a4d76"
+              ]
+            },
+            "tutorial.hack.connection.disconnect.prompt": {
+              "addresses": [
+                "0x081a5aec"
+              ]
+            },
+            "tutorial.hack.connection.leave.prompt": {
+              "addresses": [
+                "0x081a71d8"
+              ]
+            },
+            "tutorial.hack.connection.opening.prompt": {
+              "addresses": [
+                "0x081a5c64"
+              ]
+            },
+            "tutorial.hack.connection.return.prompt": {
+              "addresses": [
+                "0x081a62d4"
+              ]
+            },
+            "tutorial.hack.connection.test.prompt": {
+              "addresses": [
+                "0x081a5b10"
+              ]
+            },
+            "tutorial.hack.connection.verify.prompt": {
+              "addresses": [
+                "0x081a5b8c"
+              ]
+            },
+            "tutorial.hack.connection.wrong-site.prompt": {
+              "addresses": [
+                "0x081a5bf8"
+              ]
+            },
+            "tutorial.hack.files.copier-start.prompt": {
+              "addresses": [
+                "0x081a6fe8"
+              ]
+            },
+            "tutorial.hack.files.copying.prompt": {
+              "addresses": [
+                "0x081a707c"
+              ]
+            },
+            "tutorial.hack.files.memory.prompt": {
+              "addresses": [
+                "0x081a70fc"
+              ]
+            },
+            "tutorial.hack.files.objective.prompt": {
+              "addresses": [
+                "0x081a6f78"
+              ]
+            },
+            "tutorial.hack.files.open.prompt": {
+              "addresses": [
+                "0x081a6f08"
+              ]
+            },
+            "tutorial.hack.files.pickup.prompt": {
+              "addresses": [
+                "0x081a7170"
+              ]
+            },
+            "tutorial.hack.files.store.prompt": {
+              "addresses": [
+                "0x081a719c"
+              ]
+            },
+            "tutorial.hack.files.target.prompt": {
+              "addresses": [
+                "0x081a7038"
+              ]
+            },
+            "tutorial.hack.hack.prepare.prompt": {
+              "addresses": [
+                "0x081a6624"
+              ]
+            },
+            "tutorial.hack.internal.accepted.prompt": {
+              "addresses": [
+                "0x081a5f20"
+              ]
+            },
+            "tutorial.hack.internal.credentials.prompt": {
+              "addresses": [
+                "0x081a5e3c"
+              ]
+            },
+            "tutorial.hack.internal.login.prompt": {
+              "addresses": [
+                "0x081a5ea4"
+              ]
+            },
+            "tutorial.hack.internal.services.prompt": {
+              "addresses": [
+                "0x081a5f9c"
+              ]
+            },
+            "tutorial.hack.internal.work.prompt": {
+              "addresses": [
+                "0x081a601c"
+              ]
+            },
+            "tutorial.hack.logs.cleanup.prompt": {
+              "addresses": [
+                "0x081a7218"
+              ]
+            },
+            "tutorial.hack.logs.records.prompt": {
+              "addresses": [
+                "0x081a7288"
+              ]
+            },
+            "tutorial.hack.logs.traces.prompt": {
+              "addresses": [
+                "0x081a72ec"
+              ]
+            },
+            "tutorial.hack.mission.aim.prompt": {
+              "addresses": [
+                "0x081a5a70"
+              ]
+            },
+            "tutorial.hack.mission.attach.prompt": {
+              "addresses": [
+                "0x081a73e0"
+              ]
+            },
+            "tutorial.hack.mission.complete.prompt": {
+              "addresses": [
+                "0x081a745c"
+              ]
+            },
+            "tutorial.hack.mission.future.prompt": {
+              "addresses": [
+                "0x081a75ac"
+              ]
+            },
+            "tutorial.hack.mission.open.prompt": {
+              "addresses": [
+                "0x081a5a08"
+              ]
+            },
+            "tutorial.hack.mission.payment.prompt": {
+              "addresses": [
+                "0x081a74b0"
+              ]
+            },
+            "tutorial.hack.mission.rating.prompt": {
+              "addresses": [
+                "0x081a7530"
+              ]
+            },
+            "tutorial.hack.mission.reopen.prompt": {
+              "addresses": [
+                "0x081a7368"
+              ]
+            },
+            "tutorial.hack.mission.reply.prompt": {
+              "addresses": [
+                "0x081a4da0"
+              ]
+            },
+            "tutorial.hack.mission.send.prompt": {
+              "addresses": [
+                "0x081a4db2"
+              ]
+            },
+            "tutorial.hack.password.start.prompt": {
+              "addresses": [
+                "0x081a6de8"
+              ]
+            },
+            "tutorial.hack.password.target-again.prompt": {
+              "addresses": [
+                "0x081a6e08"
+              ]
+            },
+            "tutorial.hack.password.target.prompt": {
+              "addresses": [
+                "0x081a6480"
+              ]
+            },
+            "tutorial.hack.route.bounce.prompt": {
+              "addresses": [
+                "0x081a6a30"
+              ]
+            },
+            "tutorial.hack.route.connect.prompt": {
+              "addresses": [
+                "0x081a6d70"
+              ]
+            },
+            "tutorial.hack.route.disconnect.prompt": {
+              "addresses": [
+                "0x081a6aa4"
+              ]
+            },
+            "tutorial.hack.route.explain.prompt": {
+              "addresses": [
+                "0x081a6af0"
+              ]
+            },
+            "tutorial.hack.route.internal.prompt": {
+              "addresses": [
+                "0x081a6c4c"
+              ]
+            },
+            "tutorial.hack.route.internic.prompt": {
+              "addresses": [
+                "0x081a6b78"
+              ]
+            },
+            "tutorial.hack.route.map.prompt": {
+              "addresses": [
+                "0x081a6ac8"
+              ]
+            },
+            "tutorial.hack.route.prepare.prompt": {
+              "addresses": [
+                "0x081a69b0"
+              ]
+            },
+            "tutorial.hack.route.public.prompt": {
+              "addresses": [
+                "0x081a6bf0"
+              ]
+            },
+            "tutorial.hack.route.ready.prompt": {
+              "addresses": [
+                "0x081a6d08"
+              ]
+            },
+            "tutorial.hack.route.target.prompt": {
+              "addresses": [
+                "0x081a6cac"
+              ]
+            },
+            "tutorial.hack.software.buy-password.prompt": {
+              "addresses": [
+                "0x081a61d0"
+              ]
+            },
+            "tutorial.hack.software.disconnect.prompt": {
+              "addresses": [
+                "0x081a5d74"
+              ]
+            },
+            "tutorial.hack.software.internal.prompt": {
+              "addresses": [
+                "0x081a5dd0"
+              ]
+            },
+            "tutorial.hack.software.launch-password.prompt": {
+              "addresses": [
+                "0x081a63cc"
+              ]
+            },
+            "tutorial.hack.software.open-menu.prompt": {
+              "addresses": [
+                "0x081a63a8"
+              ]
+            },
+            "tutorial.hack.software.password-installed.prompt": {
+              "addresses": [
+                "0x081a624c"
+              ]
+            },
+            "tutorial.hack.software.password-running.prompt": {
+              "addresses": [
+                "0x081a6438"
+              ]
+            },
+            "tutorial.hack.software.password.prompt": {
+              "addresses": [
+                "0x081a6170"
+              ]
+            },
+            "tutorial.hack.software.run-menu.prompt": {
+              "addresses": [
+                "0x081a6334"
+              ]
+            },
+            "tutorial.hack.software.sales.prompt": {
+              "addresses": [
+                "0x081a60f4"
+              ]
+            },
+            "tutorial.hack.software.upgrades.prompt": {
+              "addresses": [
+                "0x081a6088"
+              ]
+            },
+            "tutorial.hack.trace.buy.prompt": {
+              "addresses": [
+                "0x081a6848"
+              ]
+            },
+            "tutorial.hack.trace.detected.prompt": {
+              "addresses": [
+                "0x081a6534"
+              ]
+            },
+            "tutorial.hack.trace.disconnected.prompt": {
+              "addresses": [
+                "0x081a64e0"
+              ]
+            },
+            "tutorial.hack.trace.launch.prompt": {
+              "addresses": [
+                "0x081a68c0"
+              ]
+            },
+            "tutorial.hack.trace.running.prompt": {
+              "addresses": [
+                "0x081a6934"
+              ]
+            },
+            "tutorial.hack.trace.select.prompt": {
+              "addresses": [
+                "0x081a6768"
+              ]
+            },
+            "tutorial.hack.trace.shop.prompt": {
+              "addresses": [
+                "0x081a6708"
+              ]
+            },
+            "tutorial.hack.trace.test-exception.prompt": {
+              "addresses": [
+                "0x081a65a0"
+              ]
+            },
+            "tutorial.hack.trace.versions.prompt": {
+              "addresses": [
+                "0x081a67e4"
+              ]
+            },
+            "tutorial.hack.trace.warning.prompt": {
+              "addresses": [
+                "0x081a6684"
+              ]
+            },
+            "tutorial.hack.welcome.prompt": {
+              "addresses": [
+                "0x081a59a4"
+              ]
+            }
+          },
+          "origin": "Original Introversion Software text; not re-licensed. Pseudo-localization authored by Hacker Elite.",
+          "evidence": "docs/evidence/tutorial-chapter-two.md#t11c-progression-and-daemon"
+        }
+      ]
+    },
+    "tutorial-task-caption": {
+      "evidence": "docs/evidence/hud-cpu.md#tutorial-task-caption-localization-2026-11-13",
+      "native": {
+        "TaskManager::RunSoftware": "0x080dbd50",
+        "SvbRegisterTask": "0x0817bd00",
+        "SvbCreateColumn": "0x0817c3e0"
+      },
+      "text_origin": "English Tutorial retains the native launch/wrapper/CPU caption spelling from Introversion Software; en-xa is authored. Native text is not re-licensed."
+    },
+    "world-authentication": {
+      "evidence": "docs/evidence/internal-services-entry.md#session-owned-authentication",
+      "native": {
+        "UserIDScreenInterface::ProceedClick": "0x080b75b0",
+        "RecordBank::MakeSafeField": "0x0811ca20",
+        "RecordBank::GetRecordFromNamePassword": "0x0811d7c0",
+        "RecordBank::GetRecords": "0x0811cfe0",
+        "RecordBank::GetRecord": "0x0811d590",
+        "ScriptLibrary::Script33": "0x08060ea0",
+        "WorldGenerator::GenerateUplinkInternalServicesSystem": "0x0815f5e0",
+        "RemoteInterface::SetSecurity": "0x080aec60",
+        "RemoteInterface::RunNewLocation": "0x080aed20",
+        "MenuScreenInterface::Create": "0x080a4830"
+      }
+    },
+    "world-link-policy": {
+      "evidence": "docs/evidence/world-link-policy.md",
+      "native": {
+        "LinksScreenInterface::DeleteLinkClick": "0x080a0c10",
+        "Agent::RemoveLink": "0x080ff9c0",
+        "LinksScreenInterface::ApplyFilter": "0x0809f080",
+        "LowerCaseString": "0x0804fee0",
+        "LinksScreenInterface::ShowLinkClick": "0x080a05e0",
+        "LinksScreenInterface::LinkClick": "0x080a1300"
+      }
+    },
+    "world-mail": {
+      "evidence": "docs/evidence/mission-mail.md",
+      "catalogs": {
+        "mail.sender": {
+          "source": "Authored formatter for raw protocol sender"
+        },
+        "mail.returned.subject": {
+          "source": "Message::Send 0x08163620"
+        },
+        "mail.returned.body": {
+          "source": "Message::Send 0x08163620"
+        },
+        "mail.completed.subject": {
+          "source": "MissionGenerator::MissionCompleted 0x0812f480"
+        },
+        "mail.completed.full": {
+          "source": "MissionGenerator::MissionCompleted 0x0812f480"
+        },
+        "mail.completed.half": {
+          "source": "MissionGenerator::MissionCompleted 0x0812f480"
+        },
+        "mail.completed.paid": {
+          "source": "MissionGenerator::MissionCompleted 0x0812f480"
+        },
+        "mail.payment.description": {
+          "source": "MissionGenerator::MissionCompleted 0x0812f480"
+        },
+        "mail.incomplete.subject": {
+          "source": "MissionGenerator::MissionNotCompleted 0x0812f380 / IsMissionComplete_StealFile 0x081323e0"
+        },
+        "mail.incomplete.missing": {
+          "source": "MissionGenerator::MissionNotCompleted 0x0812f380 / IsMissionComplete_StealFile 0x081323e0"
+        },
+        "mail.incomplete.encrypted": {
+          "source": "MissionGenerator::MissionNotCompleted 0x0812f380 / IsMissionComplete_StealFile 0x081323e0"
+        },
+        "mail.incomplete.rejected": {
+          "source": "Authored response for custom file rejection"
+        },
+        "mail.uplink.subject": {
+          "source": "Rating::ChangeUplinkScore 0x08166e00"
+        },
+        "mail.uplink.warning": {
+          "source": "Rating::ChangeUplinkScore 0x08166e00"
+        },
+        "mail.uplink.up": {
+          "source": "Rating::ChangeUplinkScore 0x08166e00"
+        },
+        "mail.uplink.down": {
+          "source": "Rating::ChangeUplinkScore 0x08166e00"
+        },
+        "mail.neuromancer.subject": {
+          "source": "Rating::ChangeNeuromancerScore 0x08166b60"
+        },
+        "mail.neuromancer.up": {
+          "source": "Rating::ChangeNeuromancerScore 0x08166b60"
+        },
+        "mail.neuromancer.down": {
+          "source": "Rating::ChangeNeuromancerScore 0x08166b60"
+        },
+        "mail.skilled.from": {
+          "source": "Rating::ChangeUplinkScore 0x08166e00"
+        },
+        "mail.skilled.subject": {
+          "source": "Rating::ChangeUplinkScore 0x08166e00"
+        },
+        "mail.skilled.body": {
+          "source": "Rating::ChangeUplinkScore 0x08166e00"
+        },
+        "mail.authored": {
+          "source": "Authored literal field formatter for direct player delivery; not recovered narrative."
+        }
+      },
+      "additional_findings": [
+        {
+          "native": "SendMailInterface::SendClick 0x0807dee0; Message::Send 0x08163620; Person::GiveMessage 0x081645f0; Agent::GiveMessage 0x081019e0; Message::Save 0x08162cb0.",
+          "evidence": "docs/evidence/mission-mail.md#t10b4c1-checked-mail-admission"
+        },
+        {
+          "native": "SendMailInterface::SendClick 0x0807dee0 captures visible captions, sends, replaces the draft and returns local screen zero.",
+          "ordering_guard": "Held computer-only Update commands recheck pending recipients at commit; newly admitted mail requires the combined world path. Native World::Update 0x081702f0 retains computer-before-person order.",
+          "evidence": "docs/evidence/mission-mail.md#t10b4c2-composer-send"
+        }
+      ]
+    }
+  }
+}

@@ -54,7 +54,7 @@ Its former Lua rule owned
 the 2000-ms wait, native caption ID and 1500-ms reveal. Runtime v8 records the new
 host/invocation contract; Lua/numeric patches, API 1 and dependency pins stay fixed.
 Current examples/fixtures depend on base `0.8.0`. Provenance installs in
-[initial-loading.json](../../packs/org.hackerelite.base/provenance/initial-loading.json).
+[initial-loading evidence](cpp-initial-loading.md).
 
 `wait` and `reveal_status` stage at most one of each per exported call. A successful
 explicit nil return commits them; failed calls discard them and cancel that VM's

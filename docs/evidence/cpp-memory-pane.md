@@ -69,7 +69,7 @@ remain inert and do not mutate or save gameplay.
 
 The retired surface is desktop.memory, scripts/desktop_memory.lua,
 desktop-memory-v1, exports start/refresh/activate and all twelve query/presentation/
-action hosts. [Provenance](../../packs/org.hackerelite.base/provenance/memory-pane.json)
+action hosts. [Provenance](content-origins.json)
 lists those hosts and retained IDs. Base 0.83.0/runtime v83 version the removal;
 v82 records require their previous installation and reject unchanged here. Save
 schemas/wire versions and number-format styles remain fixed. Catalog-only changes

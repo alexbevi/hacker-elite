@@ -88,7 +88,7 @@ Runtime v45/base 0.45.0 capture the four account hosts, bank menu behavior and
 mode/binding changes. API 1, Lua/numeric patches, save fields, schemas and wire
 formats stay fixed. Older gameplay identities reject read-only; catalog-only edits
 remain compatible. [Pack API](../CONTENT_PACKS.md#implemented-m11b3d2-account-dial-and-bank-menu)
-and [provenance](../../packs/org.hackerelite.base/provenance/bank-menu.json) define
+and [provenance](cpp-bank-menu.md) define
 the new extension contract independently of Ghidra's native evidence.
 
 ## Verification boundaries

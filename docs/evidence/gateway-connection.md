@@ -72,7 +72,7 @@ reordering preserves accepted controls. The view draws the gateway behind the li
 state. Lua owns phase geometry, delays, position branches and terminal intent.
 The one visible native caption is `org.hackerelite.base:gateway.connection.establishing`.
 Failure/pending messages are authored and kept in both English and the authored
-LTR pseudo-locale. [Pack provenance](../../packs/org.hackerelite.base/provenance/gateway-connection.json)
+LTR pseudo-locale. [Native evidence](cpp-gateway-connection.md)
 and the [public API](../CONTENT_PACKS.md#implemented-m8b7a-gateway-connection-movement)
 record text ownership and bounded operations. Custom providers use the same selected
 activation path and may suppress the scene without resources. No default fallback.

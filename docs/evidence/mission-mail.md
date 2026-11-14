@@ -212,7 +212,7 @@ signed truncation. Lua owns score/rank/credit results and response order. Employ
 and rank arguments remain producer-authorized text references, resolved at display
 time; raw sender identity is separate from the From caption. All 22 catalog IDs,
 their native use sites and authored exceptions are in
-[the provenance record](../../packs/org.hackerelite.base/provenance/world-mail.json).
+[the provenance record](content-origins.json).
 Overdraft-generating negative payments, ALL and other mission families are
 explicitly unsupported; no fine/plot/news/trace success is invented.
 

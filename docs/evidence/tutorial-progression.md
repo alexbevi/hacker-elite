@@ -66,7 +66,7 @@ for the rule. Custom initializers can retain those references or replace the rul
 The 29 chapter-1 narrative catalog entries are exact ledger English bytes,
 including original spelling and newlines, plus authored en-xa entries. Semantic
 lesson IDs use the ledger's desktop IDs; narrative IDs append `.prompt`, with
-the extra generic-mail variant. [Pack provenance](../../packs/org.hackerelite.base/provenance/tutorial-progression.json)
+the extra generic-mail variant. [Native evidence](content-origins.json)
 records this mapping. Original Introversion text is not re-licensed. The ledger's
 reveal durations and widget hints remain evidence for C++ T3b, not Lua hosts.
 

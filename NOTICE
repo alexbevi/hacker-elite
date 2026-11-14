@@ -56,7 +56,7 @@ ownership decisions. docs/evidence/session-opening.md records source/native scop
 GameDate's value/conversion code adapts engines/uplink/game_date.cpp/.h from
 ScummVM Uplink revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
 Their notices remain in src/game/game_date.cpp/.h. Date patterns and month names
-are mapped separately in packs/org.hackerelite.base/provenance/calendar.json;
+are mapped separately in docs/evidence/game-calendar.md;
 docs/evidence/game-calendar.md distinguishes native calendar behavior from the
 source engine's serial epoch and standalone catalog presentation.
 
@@ -112,7 +112,7 @@ redistribution rights.
 
 The initial org.hackerelite.base catalog adapts login/dialog wording from the
 GPL ScummVM Uplink source and verifies it against the Linux native reference.
-Its manifest and installed provenance/login-strings.json record the source,
+Its manifest and repository docs/evidence/login-strings.json record the source,
 native identity and use sites. Three authorization labels are transcribed from
 the hashed retail panel image; that image is not included. The catalog mapping
 is authored project content; native wording is not re-licensed by that adaptation.
@@ -149,7 +149,7 @@ Unicode layout and the scoped tooltip service are standalone adaptations.
 
 Ordered roster controls and selection policy follow the independently recovered
 native contract and the ScummVM login/text-button source at that revision.
-docs/evidence/login-roster.md and the installed provenance/login-roster.json
+docs/evidence/login-roster.md
 record the source comparison, native anchors and authored Lua/UI adaptations.
 The roster example and scan/text error messages are original project content.
 
@@ -160,7 +160,7 @@ source comparison and standalone identity/error handling. No profile codec or
 ScummVM save-backend implementation is copied.
 
 Selected retirement policy is authored in base Lua from the reverified native
-login/dialog contract; provenance/login-retirement.json records that mapping.
+login/dialog contract; docs/evidence/login-retirement.md records that mapping.
 The retirement dry-run example and missing-configuration messages are original
 project content. Scoped formatting and checked storage remain engine mechanisms.
 
@@ -173,11 +173,11 @@ fixtures are independently generated with Python struct/zlib.
 
 Selected load feedback and its catalogs are authored project content, informed
 by the source Profiles/MenuController boundary and reverified native Proceed/
-LoadGame control flow. provenance/login-loading.json records the mapping and
+LoadGame control flow. docs/evidence/login-loading.md records the mapping and
 explicitly deferred native loading screen, timer and world restoration.
 
 Initial New User loading timing and caption follow independently reverified
-Linux retail control flow. provenance/initial-loading.json records the native
+Linux retail control flow. docs/evidence/cpp-initial-loading.md records the native
 caption and source engine-owned Return text. The caption is not re-licensed.
 Source-derived gradient sampling now lives in src/ui/button_background.cpp,
 with its ScummVM notice retained; both message boxes and Return use that cache.
@@ -195,28 +195,28 @@ control flow. The acknowledgement wording is native text and is not re-licensed.
 The public-server About catalog follows reverified native generated message-page
 text and use sites; its wording is not re-licensed. The standalone UI handoff
 follows the source engine's direct page navigation, separately from native world
-generation. provenance/public-server-about.json records this boundary.
+generation. docs/evidence/public-server-about.md records this boundary.
 
 The public-server menu catalogs follow reverified native generator captions and
 tooltips; their wording is not re-licensed. The standalone menu follows the
 source renderer's bitmap states and negative-origin drawing boundary.
-provenance/public-server-menu.json records the native/source mapping.
+docs/evidence/public-server-menu.md records the native/source mapping.
 
 The public-server membership catalogs follow reverified native generated dialog
 text, including its fixed loan description; their wording is not re-licensed.
-provenance/public-server-membership.json records the native/source mapping.
+docs/evidence/public-server-membership.md records the native/source mapping.
 
 Registration form composition, validation and read-only name preflight adapt
 ScummVM Uplink interfaces/registration.cpp, profiles.cpp and main_menu.cpp at
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. Native display
 wording remains attributed to Introversion Software, not re-licensed. See
-docs/evidence/registration.md and base-pack provenance/registration.json.
+docs/evidence/registration.md.
 
 Gateway map geometry, city tables and UI contracts adapt ScummVM Uplink
 interfaces/nearest_gateway.cpp, profiles.cpp and button.cpp at
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. Native wording
 is attributed to Introversion Software and is not re-licensed. See
-docs/evidence/gateway-map.md and base provenance/gateway-selection.json.
+docs/evidence/gateway-map.md.
 
 Checked gateway publication follows the source engine's save-before-choice,
 retry and one-choice ownership contract at the same revision. The standalone
@@ -228,8 +228,7 @@ Gateway explanation composition and handoff follow ScummVM Uplink
 interfaces/gateway_connection.cpp and menu_controller.cpp at the same revision.
 The page wording is native Introversion Software text and is not re-licensed.
 Standalone Lua policy, scoped host bindings, retry ownership and tests use the
-existing migrated UI/resource services. See docs/evidence/gateway-explanation.md
-and base provenance/gateway-explanation.json.
+existing migrated UI/resource services. See docs/evidence/gateway-explanation.md.
 
 Gateway disconnect/departure/arrival follow the same ScummVM Uplink
 interfaces/gateway_connection.cpp, first_time_loading.cpp and button animation
@@ -237,7 +236,7 @@ contracts, checked independently against native Script34/35. Existing migrated
 LoadingScene notices are retained; FirstLoading is now the shared LoadingSequence.
 The default Lua rule preserves the native current-lock offset on repeated departure
 where the source uses a fixed position. See docs/evidence/gateway-connection.md
-and base provenance/gateway-connection.json. The caption is native Introversion
+and docs/evidence/cpp-gateway-connection.md. The caption is native Introversion
 Software text and is not re-licensed. No audio, dialler completion or storage backend
 is copied in this slice.
 
@@ -246,7 +245,7 @@ presentation from ScummVM Uplink phone_dialler.cpp at the same source revision.
 Its notice remains in the implementation. Prefetch/texture preparation extends
 that owner; selected Lua reconstructs native digit/timing and Script93 policy.
 No new audio, global dialler registry or completion writer is imported. See
-docs/evidence/gateway-dialling.md and base provenance/gateway-connection.json.
+docs/evidence/gateway-dialling.md and docs/evidence/cpp-gateway-connection.md.
 
 Checked gateway completion follows the same source Profiles::completeOnboarding
 and GatewayConnectionInterface retry/teardown order. The existing standalone
@@ -266,22 +265,20 @@ Frontend session startup follows the source MenuController/GameSession/boot
 ownership and handoff contracts at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
 It reuses the previously migrated standalone owners without copying another
 ScummVM backend. New session.open.* and session.boot.* feedback is authored;
-see packs/org.hackerelite.base/provenance/session-startup.json and
-docs/evidence/session-startup.md. Desktop completion, clock and audio remain
+see docs/evidence/session-startup.md. Desktop completion, clock and audio remain
 separate work.
 
 Compatible login restoration references the same source LoginInterface and
 MenuController Name-only request and destination preparation contracts. It reuses
 existing standalone owners without copying another backend. New ui.load.* error
-text is authored; native strings are not added. See docs/evidence/login-restore.md
-and packs/org.hackerelite.base/provenance/login-restore.json. Native world-save
+text is authored; native strings are not added. See docs/evidence/login-restore.md. Native world-save
 import, desktop, clock and audio remain separate work.
 
 Selected session clock timing and lifetime reference the same source
 GameSession::updateClock/open/reset and its regression tests. Existing standalone
 GameSession ownership is extended; default timing policy is reconstructed in Lua
 from native Date/Game/World reads. No new ScummVM backend or display strings are
-copied. See docs/evidence/session-clock.md and base provenance/session-clock.json.
+copied. See docs/evidence/session-clock.md.
 Native event-scheduler behavior, desktop and autosave remain separate work.
 
 Prepared HUD header geometry, image/text rendering and pause/logoff boundaries
@@ -289,7 +286,7 @@ reference ScummVM Uplink interfaces/hud.*, interfaces/interface.*, button.* and
 desktop.* at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The new adapter reuses
 standalone controls/dialogs/calendar/clock; native action policy is reconstructed
 in selected Lua. Native HUD tooltip/pause text remains Introversion Software text,
-not re-licensed. See docs/evidence/hud-header.md and base provenance/hud-header.json.
+not re-licensed. See docs/evidence/hud-header.md and docs/evidence/cpp-hud-header.md.
 No full Desktop, map, save backend or audio implementation is copied.
 
 Prepared HUD toolbar geometry, assets, selection and movement reference ScummVM
@@ -298,7 +295,7 @@ Uplink interfaces/hud.* and button_animation.cpp at
 HUD/Ecl functions. Existing standalone controls/images are reused; default action
 policy is reconstructed in selected Lua. Native toolbar captions/tooltips remain
 Introversion Software text, not re-licensed. See docs/evidence/hud-toolbar.md and
-base provenance/hud-toolbar.json. No full Desktop, pane, software launcher, Common,
+docs/evidence/cpp-hud-toolbar.md. No full Desktop, pane, software launcher, Common,
 save backend or audio implementation is copied.
 
 Prepared HUD notification geometry, row ordering, hover and movement reference
@@ -307,7 +304,7 @@ ScummVM Uplink interfaces/hud.*, desktop.cpp and button_animation.cpp at
 HUD/Ecl/Image functions. Existing standalone services are reused; duration/toggle
 policy is reconstructed in selected Lua. Native tooltips and quoted subject/sender
 pattern remain Introversion Software text, not re-licensed. See
-docs/evidence/hud-notifications.md and base provenance/hud-notifications.json.
+docs/evidence/hud-notifications.md and docs/evidence/cpp-hud-notifications.md.
 No full Desktop, reader, mission detail, Common, audio or save backend is copied.
 
 Passive CPU geometry and rendering reference ScummVM Uplink interfaces/hud.cpp
@@ -315,7 +312,7 @@ and button.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e, independently checke
 against native Svb functions. Existing migrated font/background services retain
 their notices; the background generator is shared without changing interpolation.
 Native CPU title/legend remain Introversion Software text, not re-licensed. See
-docs/evidence/hud-cpu.md and base provenance/hud-cpu.json. No task scheduler,
+docs/evidence/hud-cpu.md. No task scheduler,
 full Desktop, Common, audio or save backend is copied.
 
 Prepared compact-map geometry, route projection, controls and caption centering
@@ -325,7 +322,7 @@ WorldMap functions/disassembly. Existing standalone resource/image/font/UI servi
 retain their notices. The integer line walker and publication lifetime revision
 are new standalone mechanisms. Default timing/action policy is reconstructed in
 selected Lua. Native map tooltip/Disconnect text remains Introversion Software
-text, not re-licensed. See docs/evidence/compact-map.md and base provenance/compact-map.json.
+text, not re-licensed. See docs/evidence/compact-map.md and docs/evidence/cpp-compact-map.md.
 No expanded map, Desktop, Common, audio or save backend is copied.
 
 Prepared initial Links references ScummVM Uplink interfaces/links.* and
@@ -334,7 +331,7 @@ checked against native LinksScreen/WorldGenerator functions and scale disassembl
 Existing standalone rendering/session services retain their notices. Default
 protected deletion, display cycling and action dispatch are reconstructed in
 selected Lua. Native headings/tooltips remain Introversion Software text, not
-re-licensed. See docs/evidence/links.md and base provenance/links.json. No full
+re-licensed. See docs/evidence/links.md and docs/evidence/world-link-policy.md. No full
 RemoteInterface/Desktop, scrollbar, Common, audio or save backend is copied.
 
 Composed Desktop and gateway prompts reference ScummVM Uplink desktop.*,
@@ -344,7 +341,7 @@ Game and generated-page/dialog functions were checked independently. Existing
 standalone services retain their notices; selected Lua reconstructs transitions.
 Gateway prompts/tooltips remain Introversion Software text, not re-licensed.
 Unavailable-action, tutorial, retry and save/clock feedback are authored strings.
-See docs/evidence/desktop.md and base provenance/desktop.json. No Common, save
+See docs/evidence/desktop.md and docs/evidence/cpp-desktop-navigation.md. No Common, save
 backend, tutorial, audio or autosave implementation is copied.
 
 Booted restoration reuses the preceding Desktop, selected Lua and source ownership
@@ -356,14 +353,14 @@ Autosave references ScummVM Uplink game_session.cpp, menu_controller.cpp and
 uplink.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e, independently checked
 against native Game::Update/App::SaveGame. Selected Lua owns timing; existing
 standalone storage retains its notices. Error strings are authored. See
-docs/evidence/session-autosave.md and base provenance/session-autosave.json.
+docs/evidence/session-autosave.md and docs/evidence/cpp-autosave.md.
 No Common or native/source save backend is copied.
 
 Checked shutdown references ScummVM Uplink metaengine.cpp, uplink.cpp,
 menu_controller.cpp and game_session.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
 Fresh native specialkeyboard/App::Close/App::SaveGame reads confirm save-and-quit.
-The failed-quit caption is authored. See docs/evidence/session-exit.md and base
-provenance/session-exit.json. No Common keymapper, save backend or native teardown
+The failed-quit caption is authored. See docs/evidence/session-exit.md and
+docs/evidence/session-exit.md. No Common keymapper, save backend or native teardown
 implementation is copied.
 
 First-time preference transport is authored standalone code. Source
@@ -376,7 +373,7 @@ Standalone startup routing references menu_controller.cpp/menu_controller.h at
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e and native Options/Run_MainMenu/
 NewGameClick/Script42. Startup choice and transition policy are authored Lua;
 new failure feedback is authored English. No options backend is copied.
-See docs/evidence/startup-routing.md and base provenance/onboarding-startup.json.
+See docs/evidence/startup-routing.md.
 
 libmikmod 3.3.16 is statically linked into the device-free music probe under its
 GNU Library GPL version 2-or-later source notices. Local fixes reset normal-mixer
@@ -402,7 +399,7 @@ Existing SDL and MikMod notices apply to the installed playback probe.
 Menu music policy references ScummVM AudioManager and menu_music.h contracts at
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e and fresh Linux native playlist/gain reads.
 The selected Lua rule, staged command bridge and C++ execution adapter are authored
-here. No ScummVM playlist manager or mixer is copied. Base provenance/menu-music.json
+here. No ScummVM playlist manager or mixer is copied. docs/evidence/cpp-menu-music.md
 and docs/evidence/menu-music.md record the native/source mapping and limits.
 
 Shared-control click configuration references native button_click/SgPlaySound and
@@ -454,14 +451,14 @@ migrated viewport/layout/UI services. Selected Lua policy, request validation an
 synthetic checks are authored here. The existing standalone compact line walker
 is shared between modes. Native map wording remains Introversion Software text,
 not re-licensed. See docs/evidence/expanded-map.md, the dated six-path source record
-and base provenance/expanded-map.json. No Common or save backend is imported.
+and docs/evidence/cpp-expanded-map.md. No Common or save backend is imported.
 
 Desktop map mode handoff references the same ScummVM Uplink world_map.*,
 desktop.* and hud.cpp contracts at revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
 Registration transactions, retained selected owners, Lua navigation/cue policy and
 integration checks are authored here. Existing copied map/control notices remain.
 No additional native text, sample, interface framework or backend is imported.
-See docs/evidence/map-handoff.md and base provenance/map-handoff.json.
+See docs/evidence/map-handoff.md.
 
 The prepared gameplay dialler reuses src/ui/phone_dialler.cpp and its existing
 ScummVM notice. src/ui/desktop_dialler.cpp and scripts/desktop_dialler.lua are
@@ -474,18 +471,18 @@ Shared-service lifetimes, selected navigation bindings, publication transactions
 and integration fixtures are authored here. Existing notices and native catalog
 provenance remain. Destination/desktop-registration unavailable text describes
 standalone implementation boundaries, not newly recovered retail messages.
-See docs/evidence/desktop-connection.md and base provenance/desktop-connection.json.
+See docs/evidence/desktop-connection.md.
 
 Quick-link routing reuses those presentations and notices. Released-row/target
 scopes, staged route/header publication and synthetic fixtures are authored here.
-See docs/evidence/quick-link.md and base provenance/quick-link.json.
+See docs/evidence/quick-link.md.
 
 The financial local pane adapts geometry/column presentation from ScummVM Uplink
 interfaces/finance.cpp/.h and local.cpp/.h at revision
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. The source notice
 remains in src/ui/finance_pane.cpp. Typed snapshots, selected Lua/hosts and tests
 are authored here. Native financial wording remains Introversion Software text,
-not re-licensed. See docs/evidence/finance.md and base provenance/finance.json.
+not re-licensed. See docs/evidence/finance.md and docs/evidence/cpp-finance-pane.md.
 
 BankMenu adapts bank management presentation and shared remote menu geometry from
 ScummVM Uplink interfaces/finance.* and interfaces/remote.* at revision
@@ -494,7 +491,7 @@ remains in src/ui/bank_menu.cpp. It reuses existing standalone controls, text an
 images. Selected Lua/hosts, the bounded one-account grant and tests are authored
 here. Native bank captions remain Introversion Software text, not re-licensed;
 unsupported-page feedback is authored here. See docs/evidence/bank-menu.md and
-base provenance/bank-menu.json.
+docs/evidence/cpp-bank-menu.md.
 
 M11b3d3 BankAccountPage layout/presentation adapts engines/uplink/interfaces/finance.cpp
 from the ScummVM Uplink source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
@@ -514,28 +511,28 @@ M12a1b HardwarePane adapts interfaces/hardware.cpp and the local-panel geometry
 from the ScummVM Uplink source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
 The original notice remains in hardware_pane.cpp. New Lua policy is authored here;
 recovered game strings remain Introversion Software text. Pending-layout feedback
-is authored here. See docs/evidence/hardware-pane.md and base provenance/hardware-pane.json.
+is authored here. See docs/evidence/hardware-pane.md and docs/evidence/cpp-hardware-pane.md.
 
 M12a2 GatewayLayout adapts interfaces/gateway_layout.cpp/.h geometry, image and
 control behavior, with Desktop ownership informed by desktop.cpp and button.cpp.
 The original notice remains in gateway_layout.cpp. Lua occupancy/intent policy
 and catalog structure are authored here; recovered game strings remain
 Introversion Software text.
-See docs/evidence/gateway-layout.md and base provenance/gateway-layout.json.
+See docs/evidence/gateway-layout.md and docs/evidence/cpp-gateway-layout.md.
 
 M12a3 MemoryPane adapts interfaces/memory.cpp/.h and local/Desktop ownership at
 the source revision in docs/source-revisions/2026-11-06-memory-pane.json. Its
 original notice remains in memory_pane.cpp. Lua grouping/presentation policy and
 catalog structure are authored here; recovered strings remain Introversion
 Software text. Shared texture/font mechanisms provide opacity and rendering.
-See docs/evidence/memory-pane.md and base provenance/memory-pane.json.
+See docs/evidence/memory-pane.md and docs/evidence/cpp-memory-pane.md.
 
 M12b StatusPane adapts interfaces/status.cpp/.h geometry and status snapshots,
 using the existing caption/text mechanisms and scoped local-pane ownership.
 The original notice remains in status_pane.cpp. Lua mapping/presentation policy
 and catalog structure are authored here; recovered strings remain Introversion
 Software text. See docs/source-revisions/2026-11-06-status-pane.json,
-docs/evidence/status-pane.md and base provenance/status-pane.json.
+docs/evidence/status-pane.md and docs/evidence/cpp-status-pane.md.
 
 M12c1 extends the adapted ButtonManager hover/name and inclusive hit-query
 mechanisms, retaining its original notice. Existing map, link and notification
@@ -547,15 +544,15 @@ motion and selection boundaries, using existing input/gradient/text mechanisms.
 Its original notice remains in software_launcher.cpp. Lua grouping/presentation
 and catalog structure are authored here; recovered category/program strings
 remain Introversion Software text. See docs/evidence/software-launcher.md,
-docs/source-revisions/2026-11-06-software-launcher.json and base
-provenance/software-launcher.json.
+docs/source-revisions/2026-11-06-software-launcher.json and
+docs/evidence/cpp-software-launcher.md.
 
 M13a MailReader and read-only ScrollText adapt interfaces/email.cpp/.h,
 scroll_text.cpp/.h and local panel/body contracts, retaining the original source
 notices. Lua/catalog framing is authored here from the recovered behavior;
 native control labels/body headings remain Introversion Software text. See
 docs/evidence/mail-reader.md, docs/source-revisions/2026-11-06-mail-reader.json
-and base provenance/mail-reader.json.
+and docs/evidence/cpp-mail-reader.md.
 
 M13b1 MailComposer adapts SendMailInterface in interfaces/email.cpp/.h,
 with shared ScrollText, Desktop and save-before-exit references from the same
@@ -563,43 +560,42 @@ read-only ScummVM Uplink source revision. Original notices remain in adapted
 implementation files, including WrappedText extracted from adapted ScrollText.
 TextInputOwner, Lua policy, catalogs and new contract fixtures are authored here. See
 docs/evidence/mail-composer.md, docs/source-revisions/2026-11-06-mail-composer.json
-and base provenance/mail-composer.json.
+and docs/evidence/cpp-mail-composer.md.
 
 M13b2 reply prefill extends the existing adapted MailReader/MailComposer and
 Desktop owners, retaining their notices. No additional ScummVM implementation
 is copied. Selected Lua framing/timing, catalogs and new synthetic checks are
 authored here; the shared caption mechanism retains its earlier provenance.
 See docs/evidence/mail-reply.md, docs/source-revisions/2026-11-06-mail-reply.json
-and base provenance/mail-reply.json.
+and docs/evidence/cpp-mail-composer.md.
 
 M13c1 MailAddressBook adapts address-picker geometry, movement and ownership from
 interfaces/email.cpp/.h and the button animation implementation in the same
 read-only ScummVM Uplink source revision. Its implementation retains the original
 notice. Lua/catalog policy, selected host contracts and new authored fixtures use
 standalone services. See docs/evidence/mail-address-book.md,
-docs/source-revisions/2026-11-06-mail-address-book.json and base
-provenance/mail-address-book.json.
+docs/source-revisions/2026-11-06-mail-address-book.json and
+docs/evidence/cpp-mail-composer.md.
 
 M13c2 MailPicker generalizes the adapted MailAddressBook for file rows, retaining
 the original implementation notice. MailComposer's file metadata selection
 adapts the same interfaces/email.cpp/.h and game_session references; no native
 Data copying is added. Lua/catalog policy and synthetic checks are authored here.
 See docs/evidence/mail-files.md, docs/source-revisions/2026-11-06-mail-files.json
-and base provenance/mail-files.json.
+and docs/evidence/cpp-mail-composer.md.
 
 M10d6 extends the authored HudNotifications owner with selected arrival cue
 requests grounded in the same read-only ScummVM HUD/audio source and native
 recovery. No additional ScummVM implementation or retail audio is copied.
 See docs/evidence/notification-sounds.md,
-docs/source-revisions/2026-11-06-notification-sounds.json and base
-provenance/notification-sounds.json. New synthetic checks use authored PCM.
+docs/source-revisions/2026-11-06-notification-sounds.json and
+docs/evidence/cpp-hud-notifications.md. New synthetic checks use authored PCM.
 
 T3b1 TutorialDaemon is authored from independent native recovery and reuses
 existing standalone UI mechanisms. The 18 tutorial.ui control/menu strings are
 original Introversion Software wording, not re-licensed. The later-chapter
 unavailable notice and synthetic checks are authored here. No source Tutorial
 implementation, retail images or audio is copied. See
-packs/org.hackerelite.base/provenance/tutorial-daemon.json and
 docs/evidence/tutorial-replay.md.
 
 The Internal Services UserID/menu controller and synthetic checks are authored
@@ -607,12 +603,11 @@ from native recovery. Recovered headings, labels, tooltips and login failure
 text remain original Introversion Software wording; the panel labels reuse the
 existing retail-image transcription. The unavailable/denied feedback and
 catalog text are authored project content. No retail image or sound is included.
-See packs/org.hackerelite.base/provenance/internal-services.json and
+See docs/evidence/internal-services-entry.md#userid-and-main-menu-route and
 docs/evidence/internal-services-entry.md.
 
 The test-machine entry controller, Lua account/permission extension and synthetic
 checks are authored from native recovery. Recovered welcome text, headings,
 button and menu captions remain Introversion Software wording. Unavailable/
 denied feedback and catalog text are authored project content. No retail
-art or audio is included. See docs/evidence/test-machine-entry.md and
-packs/org.hackerelite.base/provenance/test-machine.json.
+art or audio is included. See docs/evidence/test-machine-entry.md.

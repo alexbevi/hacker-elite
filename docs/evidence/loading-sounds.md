@@ -92,7 +92,7 @@ Base 0.34.0/runtime org.hackerelite.lua-5.5.1.v34 add these grants. API 1, save 
 versions and catalog compatibility remain fixed. Resolved base gameplay SHA-256
 is `04969d175a565a93e3358c92a934b69624575a8c71018c5b0cbf097efc4d6c7e`.
 Older gameplay identities reject read-only. No display strings, persisted command
-queue or provider-state transport are added. [Base provenance](../../packs/org.hackerelite.base/provenance/loading-sounds.json)
+queue or provider-state transport are added. [Base provenance](cpp-initial-loading.md)
 records the mapping.
 
 ## Checks and limits

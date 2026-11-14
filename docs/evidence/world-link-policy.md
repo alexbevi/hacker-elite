@@ -76,7 +76,7 @@ and can_remove. All six providers are game rules/data. Catalogs, API 1 and saved
 fields/schema/wire formats stay fixed; v94 sessions reject unchanged without
 conversion. Translations preserve gameplay identity. [The pack guide](../CONTENT_PACKS.md#l2b-link-permission-and-c-links-view)
 defines the current API. Old Links/filter provenance is retained under explicit
-retired records; [new provenance](../../packs/org.hackerelite.base/provenance/world-link-policy.json)
+retired records; [new provenance](content-origins.json)
 maps permission to native evidence.
 
 ## Checks and limits

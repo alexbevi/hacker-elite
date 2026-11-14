@@ -116,7 +116,7 @@ stay fixed. Gameplay identity changes; earlier checkpoints need explicit migrati
 Base provider state schemas are null; VM locals are transient, while schema metadata
 is retained in the frozen checkpoint identity. Arbitrary persisted Lua state remains
 unimplemented. [The pack guide](../CONTENT_PACKS.md#implemented-m9a3-session-creation)
-defines signatures/phases and [provenance](../../packs/org.hackerelite.base/provenance/session-creation.json)
+defines signatures/phases and [provenance](content-origins.json)
 maps text, protocol exceptions and native/source differences.
 
 ## Checks and remaining work

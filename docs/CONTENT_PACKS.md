@@ -6,6 +6,13 @@ The project ships only the English catalog. Custom-provider packs used by tests
 live under `tests/fixtures/rule-packs` and are not installed. Historical evidence
 records retain the content and locales used at their recorded revisions.
 
+Pack metadata keeps author, license and source attribution. Native findings and
+text origins belong to [repository evidence](evidence/README.md), not to a
+pack-side ledger. Keep one focused native contract per behavior; public APIs
+belong here, current ownership belongs in runtime-inventory.md, and Git retains
+retired APIs and release bookkeeping. Preserve independent test inventories
+without shipping them as content.
+
 ## Script debug logging
 
 Runtime org.hackerelite.lua-5.5.1.v124 adds the common host function
@@ -230,7 +237,7 @@ the same unchanged input is possible; it is not a publication or reward.
 
 The base owns 22 mail.* catalog IDs. The custom-rejected response and raw-sender
 formatter are authored additions; other text is mapped in
-[provenance](../packs/org.hackerelite.base/provenance/world-mail.json).
+[provenance](evidence/mission-mail.md).
 [The training test fixture](../tests/fixtures/rule-packs/org.example.mail/manifest.json) changes
 mailboxes, payments, scores and narrative through the same API. These changes
 are deliberately different from native defaults and require no C++ UI changes.
@@ -683,7 +690,7 @@ Exit/Escape navigation. Public details use formatSessionTextSelection, preservin
 producer authority, typed arguments/references and the actual resolved language
 for shaping. Stable BBmessage/bbs_* identities remain untranslated. UI labels,
 tooltips, encrypted/unknown captions, denial and unsupported feedback use the
-mission.board.ui.* catalog IDs recorded in pack provenance. New English text and
+mission.board.ui.* catalog IDs recorded in the native evidence. New English text and
 pseudo translations do not change gameplay identity.
 
 The 1024x768 view retains native W=620, 26 slots, a separate scrollbar window
@@ -874,7 +881,7 @@ locals. The transient source reference, counters and VM are not saved.
 C++ presents phase changes and clear/retire outcomes, including valid custom
 transitions. Scripts cannot move a window, select a task or choose captions.
 Seven file-copier.ui keys own the icon/task labels, source/downloading/destination
-captions and tooltips, with [native provenance](../packs/org.hackerelite.base/provenance/file-copier.json).
+captions and tooltips, with [native provenance](evidence/file-copier.md).
 English keeps native unclipped text; localized text clips horizontally to the
 fixed 120-pixel field while retaining vertical glyph ink. Caption reveal uses
 whole graphemes at the native 50 ms cadence; Downloading uses the native 1 ms
@@ -1060,7 +1067,7 @@ future work. English retains native unclipped row glyphs. Translated single
 lines are shaped whole and clipped to their columns; long headings can clip,
 without truncating UTF-8 or changing target identity.
 
-[Caption provenance](../packs/org.hackerelite.base/provenance/file-server.json)
+[Caption provenance](evidence/file-server.md)
 and [native evidence](evidence/file-server.md#t9a2b-authorized-page-and-targeting)
 record the mapping. This adds no Lua UI host, export, feature, provider or saved
 field. Base 0.110.0/runtime v110, twelve providers and body 6 remain unchanged.
@@ -1166,9 +1173,8 @@ estimate takes integer seconds and estimate. Templates suppress digit grouping.
 English retains native wording; translated single lines are shaped whole and
 clipped to the native 100x13 display, which can clip long translations. Canonical
 file/task/control/resource identities remain independent of text.
-[Evidence](evidence/trace-tracker.md) and
-[caption provenance](../packs/org.hackerelite.base/provenance/trace-tracker.json)
-record the native mapping. This adds no Lua UX behavior, public host, feature,
+[Evidence](evidence/trace-tracker.md)
+records the native mapping. This adds no Lua UX behavior, public host, feature,
 runtime/base version or saved field. Base 0.109.0/runtime v109 and body 6 remain
 unchanged; catalog changes do not change gameplay identity.
 
@@ -4517,7 +4523,7 @@ The selected gameplay provider still owns future login decisions.
 
 The base pack now supplies `ui.input.rejected.title` and `ui.input.rejected.body`,
 with English and authored `en-xa` text. These are new standalone feedback, not
-recovered native strings. [Provenance](../packs/org.hackerelite.base/provenance/login-input.json)
+recovered native strings. [Provenance](evidence/login-composition.md)
 records that distinction. Existing catalog selection/translation contributions
 apply, including explicit layout/coverage failures. No input/diagnostic is passed
 as an argument. Rejection requests the shared Close box and preserves an already
@@ -5423,7 +5429,7 @@ tooltips, placeholder, explanatory text, Done, six native errors and three sourc
 storage errors. M8b5a replaces temporary registration destination feedback with
 the live map.
 Native wording is not re-licensed; provenance is recorded in
-[registration.json](../packs/org.hackerelite.base/provenance/registration.json).
+[registration evidence](evidence/registration.md).
 
 Frontend owns the accepted draft until successful Return or shutdown. M8b5a
 opens the selected map after acceptance; M8b5b publishes its chosen checkpoint.
@@ -5470,7 +5476,7 @@ has not been defined here. Enter/keypad Enter/Escape have no map action.
 The `gateway.*` catalogs contain native title/help/cities and a formatted
 location-tooltip. gateway.map.failed is authored destination-error feedback;
 M8b5b below replaces temporary persistence feedback. The
-[provenance](../packs/org.hackerelite.base/provenance/gateway-selection.json)
+[provenance](evidence/gateway-map.md)
 records native sources and intentional differences; wording is not re-licensed.
 
 Registration hands its owned draft to the map only after model/view preparation.
@@ -5780,8 +5786,7 @@ or live-clock guarantee.
 Its epoch/range are source-engine conventions, not the native field layout or a
 new save schema. Catalog edits/translation contributions do not change those
 values or resolved gameplay identity. No Lua rule, C++ gameplay fallback or mission
-API is introduced. See [evidence](evidence/game-calendar.md) and
-[catalog provenance](../packs/org.hackerelite.base/provenance/calendar.json).
+API is introduced. See [evidence](evidence/game-calendar.md).
 
 ## Implemented M9a2 session starting date
 
@@ -5834,8 +5839,7 @@ Runtime `org.hackerelite.lua-5.5.1.v19` records these game-visible semantics. AP
 Lua/numeric patches and HEONBD01 stay fixed. New behavior/runtime changes gameplay
 identity, so v18 checkpoints need explicit compatibility/migration handling in M9b.
 Catalog-only contributions remain compatible. See
-[evidence](evidence/session-start-date.md) and
-[provenance](../packs/org.hackerelite.base/provenance/session-start-date.json).
+[evidence](evidence/session-start-date.md).
 
 ## Implemented M9a3 session creation
 
@@ -6088,7 +6092,7 @@ gameplay identity. Earlier v20 checkpoints require an explicit migration or are
 rejected; they are never reset or silently initialized. Catalog-only changes remain
 compatible. Current examples and fixtures pin base 0.21.0. See the
 [evidence](evidence/gateway-boot.md) and
-[provenance](../packs/org.hackerelite.base/provenance/gateway-boot.json).
+[provenance](evidence/cpp-gateway-boot.md).
 
 ## Implemented M9c2b frontend session startup
 
@@ -6125,8 +6129,7 @@ matching en-xa entries. The earlier gateway-completion pending popup is no longe
 used by the frontend. Boot's recovered strings and selected API remain unchanged.
 Base 0.21.0/runtime v21, API 1, both wire versions, Lua/numeric patches and pinned
 dependencies stay fixed; catalog-only additions keep the M9c2a gameplay digest.
-See [evidence](evidence/session-startup.md) and
-[feedback provenance](../packs/org.hackerelite.base/provenance/session-startup.json).
+See [evidence](evidence/session-startup.md).
 
 ## Saves and compatibility
 
@@ -6426,7 +6429,7 @@ editing, trace/revelation, upgrades, audio, session save or frontend desktop ent
 The future desktop must consume intents and define phase/VM handoff across map
 modes. Preceding v26 gameplay records reject unchanged; API 1 and wire versions
 remain fixed. See [evidence](evidence/compact-map.md) and
-[provenance](../packs/org.hackerelite.base/provenance/compact-map.json).
+[provenance](evidence/cpp-compact-map.md).
 
 ## Implemented M11a3b initial Links
 
@@ -6481,7 +6484,7 @@ carry them when the owner explicitly saves. Quick-connect consumption, real desk
 entry, dialling, audio and unavailable-destination feedback belong to later owners.
 API 1 and wire versions stay fixed; preceding v27 gameplay records reject unchanged.
 See [evidence](evidence/links.md) and
-[provenance](../packs/org.hackerelite.base/provenance/links.json).
+[provenance](evidence/world-link-policy.md).
 
 ## Downloaded code and failure handling
 
@@ -6589,7 +6592,7 @@ unknown/duplicate flags and names longer than 32 bytes still reject. This is a
 bounded loader capacity change, not an unknown-feature opt-in. Runtime v29 changes
 gameplay identity and rejects v28 records unchanged. Catalog-only contributions
 stay compatible; API 1, wire versions and dependency pins remain fixed. See
-[desktop evidence](evidence/desktop.md) and [provenance](../packs/org.hackerelite.base/provenance/desktop.json).
+[desktop evidence](evidence/desktop.md) and [provenance](evidence/cpp-desktop-navigation.md).
 
 ## Implemented M9e1 session autosave
 
@@ -6640,7 +6643,7 @@ Runtime v30 changes gameplay identity; preceding v29 records reject unchanged.
 Catalog-only contributions remain compatible. API 1, wire formats, Lua/numeric
 patches and dependency/toolchain pins stay fixed. Manual/exit saving remains M9e2.
 See [evidence](evidence/session-autosave.md) and
-[provenance](../packs/org.hackerelite.base/provenance/session-autosave.json).
+[provenance](evidence/cpp-autosave.md).
 
 ## Implemented M9e2 checked shutdown
 
@@ -6715,8 +6718,7 @@ consistency boundary, not a rollback of a committed session or boot completion.
 Engine-owned preferences.startup.failed and preferences.update.failed captions
 have English and en-xa entries; they queue behind unrelated dialogs. Global
 F12/quit still uses checked session saving and does not silently retry preferences.
-See [evidence](evidence/startup-routing.md) and
-[provenance](../packs/org.hackerelite.base/provenance/onboarding-startup.json).
+See [evidence](evidence/startup-routing.md).
 Runtime v31 changes gameplay identity: v30 session/checkpoint records reject
 unchanged. API 1, preference/record wire schemas, Lua/numeric patches and pins stay
 fixed; catalog-only changes still preserve gameplay identity.
@@ -7146,7 +7148,7 @@ and define selected VM suspension/lifetime and prepared control replacement; the
 current compact/expanded owners cannot share their colliding live IDs. Route
 mutation/snapshots, dialling and map audio remain later slices. See
 [evidence](evidence/expanded-map.md) and
-[provenance](../packs/org.hackerelite.base/provenance/expanded-map.json).
+[provenance](evidence/cpp-expanded-map.md).
 
 ## Implemented M11b1c Desktop map handoff
 
@@ -7204,8 +7206,7 @@ phase/layout and VM locals remain transient. The Desktop renderer separates queu
 preflight work from frame clears for the pinned Metal backend; this changes no
 provider API or rule outcome. Older identities reject read-only;
 translation-only changes remain outside gameplay identity. At this checkpoint,
-replacement examples/fixtures pinned 0.37.0. See [evidence](evidence/map-handoff.md) and
-[provenance](../packs/org.hackerelite.base/provenance/map-handoff.json).
+replacement examples/fixtures pinned 0.37.0. See [evidence](evidence/map-handoff.md).
 
 ## Implemented M11b2a route snapshot
 
@@ -7256,7 +7257,7 @@ Base 0.38.0/runtime org.hackerelite.lua-5.5.1.v38 record the new host operations
 API 1, Lua/numeric patches and save wire versions stay fixed. Older gameplay
 identities reject read-only; catalog-only changes do not change gameplay identity.
 At this checkpoint examples/fixtures pinned 0.38.0. See [evidence](evidence/route-snapshot.md)
-and [provenance](../packs/org.hackerelite.base/provenance/route-snapshot.json).
+and [provenance](evidence/cpp-expanded-map.md).
 
 ## Implemented M11b2b route edits and loading
 
@@ -7313,7 +7314,7 @@ Base 0.39.0/runtime org.hackerelite.lua-5.5.1.v39 record the added hosts. API 1,
 Lua/numeric patches, wire formats and session/provider schemas stay fixed. No new
 catalog key is added. Older gameplay identities reject read-only, while catalog-
 only changes remain compatible. See [evidence](evidence/route-edits.md) and
-[provenance](../packs/org.hackerelite.base/provenance/route-edits.json).
+[provenance](evidence/cpp-expanded-map.md).
 
 ## Implemented M11b3a map disconnection
 
@@ -7359,8 +7360,7 @@ records reject read-only. API 1, Lua/numeric patches, save wire formats and prov
 state declarations remain unchanged. Catalog-only changes remain compatible.
 M11b3b2 below adds normal map connection. Native log/security/trace/LAN/account-
 revocation work remains unsupported. Tests seed a valid authored connected state
-and check custom replacement separately. See [evidence](evidence/desktop-disconnect.md) and
-[provenance](../packs/org.hackerelite.base/provenance/desktop-disconnect.json).
+and check custom replacement separately. See [evidence](evidence/desktop-disconnect.md).
 
 ## Implemented M11b3b1 gameplay dialler
 
@@ -7422,7 +7422,7 @@ provider-state schema is added. Base 0.41.0/runtime org.hackerelite.lua-5.5.1.v4
 record the new surface; API 1, Lua/numeric patches and wire versions remain.
 Older gameplay identities reject read-only; translation-only edits stay compatible.
 See [evidence](evidence/desktop-dialler.md) and
-[provenance](../packs/org.hackerelite.base/provenance/desktop-dialler.json).
+[provenance](evidence/cpp-desktop-dialler.md).
 
 ## Implemented M11b3b2 live map connection
 
@@ -7491,8 +7491,7 @@ Quick-link routing is implemented below; account routing and native world/remote
 effects remain unsupported.
 Default native-backed checks and deliberate custom root/suppression/redial cases
 are separate in the [authoring fixtures](../tests/desktop_connection.py). See
-[evidence](evidence/desktop-connection.md) and
-[provenance](../packs/org.hackerelite.base/provenance/desktop-connection.json).
+[evidence](evidence/desktop-connection.md).
 
 ## Implemented M11b3c quick-link connection
 
@@ -7529,7 +7528,7 @@ Base 0.43.0/runtime org.hackerelite.lua-5.5.1.v43 record the new hosts and scope
 API 1, Lua/numeric patches and dependencies remain. Older gameplay identities reject
 read-only; catalog-only changes remain compatible. Account routing and native world
 side effects remain unsupported. See [evidence](evidence/quick-link.md),
-[provenance](../packs/org.hackerelite.base/provenance/quick-link.json) and the
+[provenance](evidence/quick-link.md) and the
 [custom fixtures](../tests/desktop_quick_link.py).
 
 ## Implementation checkpoints
@@ -7591,7 +7590,7 @@ The formatter argument contracts are `balance: integer` for total/amount,
 under `org.hackerelite.base:desktop.finance.` are title, close.tooltip,
 heading.number/bank/balance, loading, account.tooltip, total,
 account.number/bank/balance and delta.positive/negative. Native strings/context
-are recorded in [provenance](../packs/org.hackerelite.base/provenance/finance.json).
+are recorded in [provenance](evidence/cpp-finance-pane.md).
 Custom providers can own all keys or explicitly request accessible base IDs;
 missing custom text never selects an unrelated default.
 
@@ -7680,7 +7679,7 @@ New keys under org.hackerelite.base:desktop.bank.menu. are title, subtitle and
 account/statement/transfer/loans/done.label/.tooltip. Title has typed bank:string;
 all others are plain. desktop.bank.unavailable.title/.body are authored engine
 boundary text. Company, control IDs, page/action IDs and resource names remain
-independent of translations. [Provenance](../packs/org.hackerelite.base/provenance/bank-menu.json)
+independent of translations. [Provenance](evidence/cpp-bank-menu.md)
 maps native use sites and contextualized keys.
 
 Base 0.45.0/runtime org.hackerelite.lua-5.5.1.v45 record these bindings and the
@@ -7748,7 +7747,7 @@ this does not establish whole-language or RTL coverage.
 Base 0.46.0/runtime org.hackerelite.lua-5.5.1.v46 record the new hosts/behavior.
 API 1, Lua/numeric patches, dependencies, persisted fields, schemas and wire
 formats remain fixed. Earlier gameplay identities reject unchanged; catalog-only
-compatibility remains. See [provenance](../packs/org.hackerelite.base/provenance/bank-account.json)
+compatibility remains. See [provenance](evidence/bank-loan-terms.md)
 and [custom fixtures](../tests/bank_account.py).
 
 ## M11b4a scrollbar prerequisite
@@ -7826,7 +7825,7 @@ migration and must not be stamped with the new selection. Persisted fields,
 schema/wire versions and API 1 are unchanged. Filters/offsets/VM locals are not
 serialized. Other list types, expired hosts and adding saved links remain separate.
 See [evidence](evidence/links-filter.md) and
-[provenance](../packs/org.hackerelite.base/provenance/links-filter.json).
+[provenance](evidence/world-link-policy.md).
 
 ## Implemented M12a1b hardware inspection
 
@@ -7900,7 +7899,7 @@ base version and runtime contract change gameplay identity; v47 records require
 their old execution/content contract and are not converted here. Translation-only
 changes retain the new gameplay digest. [Evidence](evidence/hardware-pane.md),
 [source comparison](source-revisions/2026-11-06-hardware-pane.json) and
-[provenance](../packs/org.hackerelite.base/provenance/hardware-pane.json) record
+[provenance](evidence/cpp-hardware-pane.md) record
 native/source/extension boundaries and the default-versus-custom checks.
 
 ## Implemented M12a2 gateway layout
@@ -7968,7 +7967,7 @@ change gameplay identity, so v48 records need their previous content/runtime.
 Translation-only changes retain gameplay identity. Historical hardware layout
 unavailable IDs remain unused. [Evidence](evidence/gateway-layout.md),
 [source comparison](source-revisions/2026-11-06-gateway-layout.json) and
-[provenance](../packs/org.hackerelite.base/provenance/gateway-layout.json) separate
+[provenance](evidence/cpp-gateway-layout.md) separate
 native behavior, source adapters and extension contracts. Memory, purchases,
 dynamic definitions, slot actions and native pixel/audio parity remain separate.
 
@@ -8046,7 +8045,7 @@ contract and selected behavior change gameplay identity; v49 sessions need their
 previous content/runtime. Translation-only changes retain identity. See
 [evidence](evidence/memory-pane.md),
 [source comparison](source-revisions/2026-11-06-memory-pane.json) and
-[provenance](../packs/org.hackerelite.base/provenance/memory-pane.json).
+[provenance](evidence/cpp-memory-pane.md).
 
 ## Implemented M12b status inspection
 
@@ -8097,7 +8096,7 @@ invocation; replacements use their declared budgets. Thirty-five IDs under
 org.hackerelite.base:desktop.status. cover title, close.tooltip,
 heading.ratings/criminal, none, uplink/neuromancer patterns and 28 labels under
 rating.uplink.* / rating.neuromancer.*. Semantic veteran preserves native English
-Veteren. [Provenance](../packs/org.hackerelite.base/provenance/status-pane.json)
+Veteren. [Provenance](evidence/cpp-status-pane.md)
 maps every label index/native string address to its ID. Translation-only label
 or template changes do not alter gameplay identity.
 
@@ -8209,7 +8208,7 @@ remain above HUD overlays; cancellation removes only owned controls/dialogs.
 Default budgets are 8 MiB, 1000000 instructions and 4096 host calls per invocation.
 Twenty-three catalog IDs under desktop.software. cover seven category labels and
 tooltips, three starting display labels, run.tooltip, version and two pairs of
-boundary notices. [Provenance](../packs/org.hackerelite.base/provenance/software-launcher.json)
+boundary notices. [Provenance](evidence/cpp-software-launcher.md)
 maps their source/native uses. New hosts/behavior/base/runtime change gameplay
 identity without saved fields/schema/wire changes. v51 sessions require their
 previous runtime/content; translations retain gameplay identity. See
@@ -8286,7 +8285,7 @@ suppressing deletion or closing instead. They cannot delete another entry. Defau
 budgets are 8 MiB, 1000000 instructions and 16384 host calls per invocation,
 covering bounded code sorting plus link/code formatting. Twenty-three new IDs
 under desktop.mail. hold controls, headers/body framing and the temporary reply
-notice; calendar.short is reused. [Provenance](../packs/org.hackerelite.base/provenance/mail-reader.json)
+notice; calendar.short is reused. [Provenance](evidence/cpp-mail-reader.md)
 and [evidence](evidence/mail-reader.md) separate native contracts from adapters.
 Reply reports the pending composer without changing the retained draft. Composer,
 pickers, incoming attached data and sending remain later work.
@@ -8345,7 +8344,7 @@ unsolicited save, new saved field/schema or wire version is added. Translation-o
 packs retain gameplay identity; v53 records require their previous runtime/content.
 
 [Evidence](evidence/mail-composer.md), [source comparison](source-revisions/2026-11-06-mail-composer.json)
-and [provenance](../packs/org.hackerelite.base/provenance/mail-composer.json)
+and [provenance](evidence/cpp-mail-composer.md)
 record native triggers and adapters. Reply prefill remains M13b2; pickers remain
 M13c. Sending and attached-data transfer are unsupported.
 
@@ -8400,7 +8399,7 @@ or recipient routing identities. No saved fields/schema/wire version changes.
 Translation-only packs retain gameplay identity; v54 records require their prior
 runtime/content. Pickers, recipient routing, sending and data transfer remain
 unsupported. [Evidence](evidence/mail-reply.md), [source comparison](source-revisions/2026-11-06-mail-reply.json)
-and [provenance](../packs/org.hackerelite.base/provenance/mail-reply.json) record
+and [provenance](evidence/cpp-mail-composer.md) record
 native behavior and adapters.
 
 ## Implemented M13c1 address picker
@@ -8458,7 +8457,7 @@ The file-unavailable notice now describes only pending file selection.
 Translation-only contributions retain gameplay identity; v55 records require
 prior runtime/content. [Evidence](evidence/mail-address-book.md),
 [source comparison](source-revisions/2026-11-06-mail-address-book.json) and
-[provenance](../packs/org.hackerelite.base/provenance/mail-address-book.json)
+[provenance](evidence/cpp-mail-composer.md)
 record native/source adapters. File selection, sending and transfer remain
 unsupported.
 
@@ -8524,7 +8523,7 @@ picker-unavailable IDs remain available for custom policy but default File no
 longer uses them. No saved fields/schema or wire version change. Translation-only
 contributions retain gameplay identity; v56 records require prior content/runtime.
 [Evidence](evidence/mail-files.md), [source comparison](source-revisions/2026-11-06-mail-files.json)
-and [provenance](../packs/org.hackerelite.base/provenance/mail-files.json) record
+and [provenance](evidence/cpp-mail-composer.md) record
 native/source distinctions. Sending and attached-data transfer stay unsupported.
 
 ## Implemented M10d6 notification arrival sounds
@@ -8568,7 +8567,7 @@ new sound capability requires desktop-notifications-v1. No dependency, Lua patch
 saved field/schema/wire or catalog changes. v57 records need prior content/runtime;
 translation-only contributions remain compatible. See
 [evidence](evidence/notification-sounds.md) and
-[provenance](../packs/org.hackerelite.base/provenance/notification-sounds.json).
+[provenance](evidence/cpp-hud-notifications.md).
 
 ## Internal Services Help
 
@@ -8586,7 +8585,7 @@ page's semantic ID owns `.title` and `.subtitle`; documents add `.body` and
 `main-menu` for the external return. Shared `mail.label`/`mail.tooltip` retain
 native wording. T12a2c retires the earlier unsupported-receipt feedback. English
 and en-xa now contain 174 Help entries. Native text hashes and attribution are in
-[the provenance](../packs/org.hackerelite.base/provenance/internal-help.json).
+[the provenance](evidence/internal-services-help.md).
 
 Translation packs can replace these catalog entries through the existing catalog
 selection API. Reference base English uses native geometry. A translated entry,
@@ -8639,7 +8638,7 @@ Base 0.119.0 versions the default canonical-data addition; examples and fixture
 dependencies advance together. All Lua exports/hosts, numeric/VM contracts, sixteen
 providers and body 8 are unchanged, so scriptRuntimeContract remains v118. No new
 state field or compatibility conversion is needed. See
-[receipt provenance](../packs/org.hackerelite.base/provenance/help-receipts.json).
+[receipt provenance](evidence/internal-services-help.md).
 
 ## Gateway catalogue recovery
 
@@ -8805,7 +8804,7 @@ and narrative through that same API. Temporary unsupported-chapter intent,
 request and catalog feedback are removed.
 
 Twenty-eight tutorial.future.* English/pseudo entries retain native text and
-[provenance](../packs/org.hackerelite.base/provenance/tutorial-chapter-three.json).
+[provenance](evidence/tutorial-chapter-three.md).
 Descriptions of pay, ratings, gateway exchange and security remain narration.
 The tutorial cannot grant software, generate/accept a mission, debit a gateway,
 change ratings or alter RNG. Restore/recreation starts fresh chapter one.

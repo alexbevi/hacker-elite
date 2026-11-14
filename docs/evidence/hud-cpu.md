@@ -80,7 +80,7 @@ not translated or shown as tooltips. There is no game rule, Lua target/host, ses
 reference or save schema. Base 0.26.0/runtime v26, gameplay fingerprint, API 1,
 wire formats and pins remain unchanged. Catalog-only replacements use normal
 contributions. See the [catalog guide](../CONTENT_PACKS.md#implemented-m11a2c-cpu-labels)
-and [provenance](../../packs/org.hackerelite.base/provenance/hud-cpu.json).
+and [provenance](content-origins.json).
 
 ## Checks and limits
 
@@ -163,7 +163,7 @@ record, handle, Lua observations, priority actions or saved state. C++ owns this
 mapping; no Lua behavior, host or schema is added. Native unclipped row drawing
 is retained, so long translations can overlap adjacent controls.
 
-The [provenance](../../packs/org.hackerelite.base/provenance/tutorial-task-caption.json)
+The [provenance](content-origins.json)
 separates native wording from the localization extension. Base 0.124.0/runtime
 v123, gameplay digest, eighteen providers, numeric patches and body 9 stay fixed.
 Focused default/custom, invalid-caption rollback and real pseudo-locale replay

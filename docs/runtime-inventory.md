@@ -141,10 +141,11 @@ filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).
 
 The [native evidence index](../UPLINK-ARCHITECTURE.md), behavior registry and
-[pack provenance records](../packs/org.hackerelite.base/provenance) link recovered
-rules and text to the pinned Linux reference. Separate records cover computer
-names and each later tutorial/mail/banking addition. They retain landed versions
-and deliberate adapters; they do not prove native runtime/raster/audio parity.
+[consolidated content origins](evidence/content-origins.json) link recovered
+rules and text to the pinned Linux reference. The recovery notes cover computer
+names and tutorial/mail/banking additions, including deliberate adaptations.
+Current APIs and release identity are recorded above; origins do not prove
+native runtime/raster/audio parity.
 The [source manifest and dated comparisons](migration-source.md) remain the
 authority for copied ScummVM inputs. That checkout is read-only. Sparse files
 and copied Data now exist beyond the original source model; native code-bank

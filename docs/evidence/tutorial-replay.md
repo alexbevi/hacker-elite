@@ -41,7 +41,7 @@ compares four relevant source files at clean HEAD
 `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. No implementation is imported. The
 original checkout's Git state and all 153 captured file hashes remain unchanged.
 The native UI strings and hashes are in
-[pack provenance](../../packs/org.hackerelite.base/provenance/tutorial-daemon.json).
+[native evidence](content-origins.json).
 
 ## Standalone mapping
 

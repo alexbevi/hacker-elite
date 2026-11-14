@@ -41,7 +41,7 @@ stages. No Common or generic future request layer is imported.
 Base `0.3.0` adds `org.hackerelite.base:login.exit`, with one public export
 `activate() -> nil`, state schema null, script API 1 and required feature
 `login-exit-v1`. The default Lua rule in the former `scripts/login_exit.lua`
-requests close and explicitly returns nil. [Pack provenance](../../packs/org.hackerelite.base/provenance/login-exit.json)
+requests close and explicitly returns nil. [Native evidence](content-origins.json)
 records that mapping; no native Lua file is copied.
 
 This feature binds only:

@@ -56,7 +56,7 @@ retain their existing source adapters.
 
 The retired surface is desktop.status, scripts/desktop_status.lua,
 desktop-status-v1, exports start/activate and hosts present/value/text/caption/
-request_close. [Provenance](../../packs/org.hackerelite.base/provenance/status-pane.json)
+request_close. [Provenance](content-origins.json)
 retains every native string-address mapping. Base 0.84.0/runtime v84 version the
 removal; v83 sessions require their previous installation and reject unchanged
 here. Save schemas/wire versions and formatter styles stay fixed. Catalog-only

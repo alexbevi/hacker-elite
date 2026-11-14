@@ -70,7 +70,7 @@ write failure from a stopped rule. They wait for unrelated modals rather than
 replacing confirmation/pause/retry boxes. A later successful save clears an obsolete
 queued write error. Neither error dumps arbitrary script text
 or credentials. See the [pack contract](../CONTENT_PACKS.md#implemented-m9e1-session-autosave)
-and [provenance](../../packs/org.hackerelite.base/provenance/session-autosave.json).
+and [provenance](cpp-autosave.md).
 Base 0.30.0/runtime v30 reject preceding v29 gameplay records unchanged; catalog-only
 changes remain compatible. API 1, wire versions and all pins stay fixed.
 

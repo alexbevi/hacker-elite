@@ -78,7 +78,7 @@ Boot remains `org.hackerelite.base:session.boot` through gateway-boot-v1, using 
 same selected hosts for base/custom providers. Existing creation providers remain
 unchanged. Lifecycle/persistence guards stay in C++; no second boot rule or new Lua
 capability is introduced. Authored feedback uses session.open.* and session.boot.*
-base/en-xa catalogs with [provenance](../../packs/org.hackerelite.base/provenance/session-startup.json).
+base/en-xa catalogs with [provenance](content-origins.json).
 Base 0.21.0/runtime v21, API 1, Lua/numeric patches, both wire versions and pinned
 toolchains/dependencies remain fixed. Catalog-only additions keep gameplay identity.
 

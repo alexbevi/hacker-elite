@@ -247,7 +247,7 @@ throwing callbacks. Prepared render services/session outlive the command.
 caption timing, movement, progress, close, CPU-row recreation and conditional
 selection. Creation always shows Select source and width 120; later work follows
 the native independent view/game states. Seven file-copier.ui catalog keys have
-[native use-site provenance](../../packs/org.hackerelite.base/provenance/file-copier.json).
+[native use-site provenance](content-origins.json).
 Reference English is unclipped. Localized captions use whole graphemes and a
 115-pixel horizontal clip after the native x+5 text inset, with full vertical
 glyph ink. A transition retains the old caption's rendering until new text

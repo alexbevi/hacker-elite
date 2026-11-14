@@ -43,6 +43,13 @@ def fixtures(root):
         (target/"scripts/flow.lua").write_text("return {start=function() return nil end,advance=function() return nil end}",encoding="utf-8")
 
 
+def verify_native_strings(base):
+    messages = json.loads((Path(base) / "locales/en.json").read_text())["messages"]
+    inventory = json.loads((Path(__file__).parent / "fixtures/gateway-boot-strings.json").read_text())
+    for key, native in inventory["strings"].items():
+        assert messages[key]["text"] == native, key
+
+
 def app_checks(app, root, data, base):
     from login_fixture import login_dataset
     login_dataset(root,(Path(__file__).parent/"fixtures/pseudo-primary.ttf").read_bytes())
@@ -64,11 +71,7 @@ def app_checks(app, root, data, base):
 
 if __name__ == "__main__":
     contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
-    # Every recovered line is catalog-owned; provenance keeps the native inventory.
-    messages = json.loads((Path(base) / "locales/en.json").read_text())["messages"]
-    provenance = json.loads((Path(base) / "provenance/gateway-boot.json").read_text())
-    for key, native in provenance["strings"].items():
-        assert messages[key]["text"] == native
+    verify_native_strings(base)
     with tempfile.TemporaryDirectory(prefix="hacker élite boot ") as temp:
         root = Path(temp)
         fixtures(root)

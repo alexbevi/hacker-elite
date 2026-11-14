@@ -86,7 +86,7 @@ unchanged. API 1, wire formats, Lua/numeric patches and dependency/toolchain pin
 stay fixed. Base catalogs include native text and authored en-xa strings. Custom
 providers use the same selected API. See the
 [pack guide](../CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar) and
-[provenance](../../packs/org.hackerelite.base/provenance/hud-toolbar.json).
+[provenance](cpp-hud-toolbar.md).
 
 ## Checks and limits
 

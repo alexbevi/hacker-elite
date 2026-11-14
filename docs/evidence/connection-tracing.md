@@ -383,7 +383,7 @@ screen change collapses expanded mode; manual map disconnection explicitly
 restores that mode, while CaughtHacking does not. The C++ owner now distinguishes
 those causes and keeps the shared acknowledgement controls. English/pseudo text
 uses desktop.gateway.disconnected.remote.body; no Lua UI contract is added.
-[Catalog provenance](../../packs/org.hackerelite.base/provenance/security-disconnect.json)
+[Catalog provenance](content-origins.json)
 records the literal hash and qualified anchors. Automated checks cover reveal,
 expanded-mode collapse/failed-preflight retention and acknowledgement without
 repeating consequences.

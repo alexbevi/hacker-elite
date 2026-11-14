@@ -6038,7 +6038,7 @@ reports unavailable until that callback and bank pages migrate.
 - Base **0.44.0**/runtime **org.hackerelite.lua-5.5.1.v44** capture these bindings.
   API 1, Lua/numeric patches, dependencies, session fields and save formats stay
   fixed. [Pack contract](docs/CONTENT_PACKS.md#implemented-m11b3d1-financial-local-pane),
-  [provenance](packs/org.hackerelite.base/provenance/finance.json), source record,
+  [provenance](docs/evidence/cpp-finance-pane.md), source record,
   README and architecture map policy, text, mechanism and compatibility.
 
 Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest below use
@@ -6134,7 +6134,7 @@ all five menu destinations currently report an explicit unavailable boundary.
   ContentSet's public activation path. Fourteen contextualized catalog keys keep
   company text, actions and protocol identities separate. API 1, Lua/numeric
   patches and dependencies stay fixed. [Pack contract](docs/CONTENT_PACKS.md#implemented-m11b3d2-account-dial-and-bank-menu),
-  [provenance](packs/org.hackerelite.base/provenance/bank-menu.json), architecture
+  [provenance](docs/evidence/cpp-bank-menu.md), architecture
   and README describe the implemented boundary and current authoring pins.
 
 Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest commands use
@@ -6218,7 +6218,7 @@ to Manage Existing Account while preserving local finance and the accepted grant
   fields. Its initial check caught missing glyphs/overflow before those authored
   strings were corrected. API 1, Lua/numeric patches, dependencies, persisted
   fields/schemas and wire formats stay fixed. [Pack contract](docs/CONTENT_PACKS.md#implemented-m11b3d3-account-overview)
-  and [provenance](packs/org.hackerelite.base/provenance/bank-account.json) describe
+  and [provenance](docs/evidence/bank-loan-terms.md) describe
   default and custom ownership independently of native evidence.
 
 Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
@@ -6433,7 +6433,7 @@ filter behavior. The prior threshold rejection is removed.
 - [Native/source evidence](docs/evidence/links-filter.md),
   [source comparison](docs/source-revisions/2026-11-05-links-filter-live.json),
   [pack API](docs/CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-and-scrolling)
-  and [provenance](packs/org.hackerelite.base/provenance/links-filter.json) map the
+  and [provenance](docs/evidence/world-link-policy.md) map the
   implementation. Fresh exact-path Ghidra reads retain the prior saved revision.
   Original source HEAD/status and all 153 captured hashes remain unchanged.
 - Base **0.47.0**/runtime **org.hackerelite.lua-5.5.1.v47** version the new binding
@@ -6563,7 +6563,7 @@ old pane and reports failure through the existing navigation boundary.
   preserve accepted captions and discard pending intents.
 - [Evidence](docs/evidence/hardware-pane.md), [source comparison](docs/source-revisions/2026-11-06-hardware-pane.json),
   [pack API](docs/CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection) and
-  [provenance](packs/org.hackerelite.base/provenance/hardware-pane.json) record the
+  [provenance](docs/evidence/cpp-hardware-pane.md) record the
   native/source/extension boundaries. Consulted later mail/mission/autosave/exit
   source changes are excluded. Original source HEAD/status and 153 captured
   hashes stay fixed.
@@ -6647,7 +6647,7 @@ independent newer local/remote pages and pending diallers.
   or suppress close. Teardown restores no map and emits no user-close cue.
 - [Evidence](docs/evidence/gateway-layout.md), [source comparison](docs/source-revisions/2026-11-06-gateway-layout.json),
   [pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout) and
-  [provenance](packs/org.hackerelite.base/provenance/gateway-layout.json) record
+  [provenance](docs/evidence/cpp-gateway-layout.md) record
   fresh native Create/Remove/draw/scaling recovery. Numeric CPU/saved security
   labels retain the source-model adapter. Selected/occupied image loading is
   lazy rather than the source eager all-definition cache.
@@ -6723,7 +6723,7 @@ offset/hover group between local views; no transient state enters saves.
   three-digit and half-even one-decimal number styles without truncating slots.
 - [Evidence](docs/evidence/memory-pane.md), [nine-path source comparison](docs/source-revisions/2026-11-06-memory-pane.json),
   [pack API](docs/CONTENT_PACKS.md#implemented-m12a3-memory-inspection) and
-  [provenance](packs/org.hackerelite.base/provenance/memory-pane.json) record fresh
+  [provenance](docs/evidence/cpp-memory-pane.md) record fresh
   native Create/Update/Draw/Highlight/Click/Remove, DataBank and task-target reads.
   Native file types/catalog identities, five-byte version-buffer limits and
   NumDataFiles-only dirty tracking are separated from the source-model adapters.
@@ -6801,7 +6801,7 @@ Reopening reads changed ratings; UI reveals continue during game pause.
   only owned controls and emits no cue. No view/reveal state is saved.
 - [Evidence](docs/evidence/status-pane.md), [source comparison](docs/source-revisions/2026-11-06-status-pane.json),
   [pack API](docs/CONTENT_PACKS.md#implemented-m12b-status-inspection) and
-  [provenance](packs/org.hackerelite.base/provenance/status-pane.json) record
+  [provenance](docs/evidence/cpp-status-pane.md) record
   fresh status/rating/record/caption reads. Individual native label addresses
   map to catalog IDs. Caption instructions retain the native float-rate detail:
   a nominal 50 ms step first reveals at 51 ms. Unicode uses complete graphemes.
@@ -6936,7 +6936,7 @@ menus independently of local, remote, map, layout and pending-dialler owners.
   silently. No task, inventory mutation, save or runsoftware.wav is invented.
 - [Evidence](docs/evidence/software-launcher.md), [twelve source inputs](docs/source-revisions/2026-11-06-software-launcher.json),
   [pack API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher) and
-  [provenance](packs/org.hackerelite.base/provenance/software-launcher.json)
+  [provenance](docs/evidence/cpp-software-launcher.md)
   record native facts, adapter choices and custom-provider differences.
   Base 0.52.0/runtime v52 version the hosts/rule; dependencies, toolchains, Lua
   numeric patches, saved fields/schemas and wire versions stay fixed.
@@ -11623,7 +11623,7 @@ retires it. No grant, VM or new field is serialized.
 
 [Entry evidence](docs/evidence/internal-services-entry.md#session-owned-authentication),
 [the pack API](docs/CONTENT_PACKS.md#remote-authentication-and-permissions) and
-[provenance](packs/org.hackerelite.base/provenance/world-authentication.json)
+[provenance](docs/evidence/internal-services-entry.md#session-owned-authentication)
 record native anchors, the account adapter and unsupported operations. Base
 0.100.0/runtime v100 add the binding; nine selected game providers remain.
 Saved gameplay metadata stays diagnostic. A real v99 save reopens with identical
@@ -12732,8 +12732,7 @@ mute, entrance movement and CPU-row recreation. The task retains timing/mute
 when hidden; hidden or zero-CPU observers stop updating while shared Lua tracing
 continues. Close removes only the tracker. Captions use twelve new English/pseudo
 catalog entries with named numeric arguments. No Lua UX API, dependency,
-runtime/base version or saved field changes. [Evidence](docs/evidence/trace-tracker.md)
-and [provenance](packs/org.hackerelite.base/provenance/trace-tracker.json) record
+runtime/base version or saved field changes. [Evidence](docs/evidence/trace-tracker.md) records
 the native functions, assembly, strings and transport bounds.
 
 Checks:
@@ -14568,7 +14567,7 @@ Both chapter-three labels dispatch select-future. Existing speed hints are
 reused; five captions reveal over 1000 ms and the rest over 3000 ms. Temporary
 unsupported-chapter intent/request/catalog feedback is removed. Twenty-eight
 English/pseudo entries have matched native addresses/hashes in
-[provenance](packs/org.hackerelite.base/provenance/tutorial-chapter-three.json).
+[provenance](docs/evidence/tutorial-chapter-three.md).
 [Fresh Ghidra entry/completion/menu/object reads](docs/evidence/tutorial-chapter-three.md)
 confirm selection without prerequisites, inherited flags, exact gates and menu
 cleanup. No original-source implementation is imported.
@@ -16203,3 +16202,27 @@ Synthetic software-renderer checks do not establish native GL raster parity,
 physical input, retail gameplay or audio. No install, full suite, other-OS or
 hosted run was needed for this controller-only rendering change. Unrelated
 test-policy/record/creation edits are preserved. Next: no further slice requested.
+
+### Repository-only content origins, 2026-11-14
+
+Complete. Consolidate 84 pack-side JSON files into repository recovery notes.
+content-origins.json retains 80 native/text records and one binary identity,
+without repeated APIs, release versions, retired-API blocks or per-string hashes.
+Records that contained only duplicated API/status data are covered by their
+existing evidence documents. Native addresses remain in the consolidated ledger
+or maintained contracts. Current APIs and ownership retain their existing homes.
+
+Move the independent gateway-boot wording inventory to tests/fixtures and keep
+its catalog comparison. Redirect documentation/notices to maintained native
+contracts; replace the pack README's migration narrative with current usage.
+AGENTS and the Ghidra skill require one focused repository contract, without
+recreating pack-side ledgers. Existing source attribution and notices remain.
+
+Python/JSON syntax, redirected links and all retained native addresses pass.
+verify_native_strings accepts the real catalog and rejects deliberately changed
+wording; its fixture equals the former recovered inventory. The manifest, Lua
+and catalog hashes and the pack probe's complete resolved selection are unchanged
+from the pre-change baseline. No build or gameplay suite is needed for these
+documentation/fixture changes. Whitespace/diff checks pass on local macOS.
+Preserve concurrent mail-reader and test-performance work. Next: exclude all
+development files from packaging and check a fresh install plus out/dev.

@@ -40,6 +40,16 @@ The [current install audit](docs/evidence/installed-content-audit.md) verifies
 Linux/Intel macOS content, notices, example selection and loader dependencies,
 including a fresh macOS install. It changes no build or runtime contract.
 
+## Pack attribution and development evidence
+
+The manifest retains author, license and source attribution. Native contracts,
+text use sites, deliberate adaptations and unresolved questions live under
+[docs/evidence](docs/evidence/README.md). Consolidated origin notes supplement
+those contracts; they are not a runtime API or a per-slice status ledger.
+Current APIs and owners have one home in CONTENT_PACKS.md/runtime-inventory.md.
+Independent inventories remain test inputs; source imports retain their notices
+and dated comparisons. Git carries retired APIs and release history.
+
 ## Debug diagnostics
 
 The approved [debug logging design](docs/DEBUG_LOGGING.md) uses a small

@@ -32,7 +32,7 @@ no further source code was copied.
 | Text identity and persistence | `org.hackerelite.base:login.help`, `start() -> nil`, `login.help.body`, stateless schema. M9 still owns persistence. |
 
 The base pack is now `0.2.0`, with `behaviors-v1`, `login-help-v1`, script API 1
-and Lua language 5.5. Its portable [provenance record](../../packs/org.hackerelite.base/provenance/login-help.json)
+and Lua language 5.5. Its portable [provenance record](login-help.md)
 ships beside the script/catalogs. Exact-version dependencies must use 0.2.0.
 The runtime-contract tag advances to `org.hackerelite.lua-5.5.1.v2` for the first
 UI host surface. Lua/patch bytes are unchanged. This intentionally changes gameplay

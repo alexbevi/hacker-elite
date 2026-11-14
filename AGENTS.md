@@ -42,6 +42,11 @@ Update architecture decisions when dependencies, ownership, build contracts or
 the C++/script boundary change. Update the Uplink document when native findings,
 runtime order or source mappings change. Keep investigation transcripts out of
 both documents; link a focused evidence record when needed.
+Keep recovery notes under `docs/evidence`, with native findings, deliberate
+adaptations and unresolved questions. Maintain one canonical contract and link
+it from code/pack documentation. Do not add pack-side provenance files, duplicate
+API descriptions or per-string hashes for each slice. Preserve independent test
+inventories and copied-code/license attribution; Git retains migration history.
 
 ## Map Ghidra findings to content packs
 

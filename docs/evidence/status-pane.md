@@ -55,7 +55,7 @@ the shared CaptionReveal/RemoteText mechanisms. Lua owns the label tables,
 supported default ranges, grade rule, initial legal caption and reveal rates.
 Thirty-five catalog IDs contain all new static text, templates and rating labels.
 The [pack guide](../CONTENT_PACKS.md#implemented-m12b-status-inspection) defines
-the authoring API; [provenance](../../packs/org.hackerelite.base/provenance/status-pane.json)
+the authoring API; [provenance](cpp-status-pane.md)
 maps individual native string addresses to catalog IDs.
 
 The default provider rejects unsupported rating indices before publication,

@@ -56,7 +56,7 @@ and arguments, the modem cap and close intent. C++ provides checked snapshot
 reads, definition geometry, textures, formatting and scoped controls. Nine
 catalog IDs and the exact public API are recorded in the
 [pack guide](../CONTENT_PACKS.md#implemented-m12a2-gateway-layout) and
-[provenance](../../packs/org.hackerelite.base/provenance/gateway-layout.json).
+[provenance](cpp-gateway-layout.md).
 
 Default selected navigation checks layout_open before opening, so repeated View
 Gateway neither retires a newer local pane nor plays another cue. Entry prepares

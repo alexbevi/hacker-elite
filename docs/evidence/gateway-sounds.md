@@ -86,7 +86,7 @@ The resolved base gameplay SHA-256 is
 `24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
 API 1, save wire versions and catalog compatibility stay fixed. Previous gameplay
 records reject read-only. No persistent sound queue or provider state is added.
-[Base provenance](../../packs/org.hackerelite.base/provenance/gateway-sounds.json)
+[Base provenance](cpp-gateway-boot.md)
 records the policy/mechanism mapping.
 
 ## Checks and limits

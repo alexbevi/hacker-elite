@@ -65,7 +65,7 @@ saves and runsoftware.wav remain unsupported. Menu openings request the existing
 full-gain softwaremenu.wav cue through shared playback, with no new decoder.
 
 Retired: desktop.software, scripts/desktop_software.lua, five
-exports and twelve query/presentation/action/audio hosts. [Provenance](../../packs/org.hackerelite.base/provenance/software-launcher.json)
+exports and twelve query/presentation/action/audio hosts. [Provenance](content-origins.json)
 lists the retained IDs and removed API. Base 0.85.0/runtime v85 mark the removal;
 v84 sessions require the previous installation and reject unchanged here. No save
 schema/wire change, formatter style, game rule or provider state is added.

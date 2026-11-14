@@ -265,7 +265,7 @@ counts, not translated-language or visual-fit claims.
 | tutorial | 48 |
 | ui | 26 |
 
-[Pack provenance](../packs/org.hackerelite.base/provenance),
+[Native evidence](evidence/README.md),
 [login literal inventory](evidence/login-strings.json) and the registry's evidence
 records distinguish recovered wording, source adapters and authored failure text.
 The native login inventory covers its bounded subset; it does not independently
@@ -339,7 +339,7 @@ At runtime commit 40f7a03, this audit ran on x86_64 macOS 26.7.1 with AppleClang
 ## M10d6 verification at v58
 
 The new cue contract and seven source inputs are recorded in
-[evidence](evidence/notification-sounds.md) and [provenance](../packs/org.hackerelite.base/provenance/notification-sounds.json).
+[evidence](evidence/notification-sounds.md) and [provenance](evidence/cpp-hud-notifications.md).
 English/pseudo catalogs and all 43 transient rule identities remain unchanged.
 The new arrive export, sound host/capability and base source change the gameplay
 digest above; v57 records need their prior runtime/content.

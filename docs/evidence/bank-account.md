@@ -69,7 +69,7 @@ that new API independently of Ghidra findings.
 Base 0.46.0/runtime org.hackerelite.lua-5.5.1.v46 capture bindings and behavior.
 API 1, Lua/numeric patches, dependencies, save fields/schemas/wire formats remain
 fixed. Earlier gameplay identities reject read-only; translation-only changes
-retain gameplay compatibility. [Provenance](../../packs/org.hackerelite.base/provenance/bank-account.json)
+retain gameplay compatibility. [Provenance](bank-loan-terms.md)
 records script/text ownership.
 
 ## Verification boundaries

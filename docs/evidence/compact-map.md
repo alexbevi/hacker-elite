@@ -83,7 +83,7 @@ mode must explicitly define transient phase/VM handoff.
 Base 0.27.0/runtime v27 add desktop-compact-map-v1 and three catalog IDs. Preceding
 v26 gameplay records reject unchanged. API 1, wire formats and pins remain fixed.
 See [pack contract](../CONTENT_PACKS.md#implemented-m11a3a-compact-map) and
-[provenance](../../packs/org.hackerelite.base/provenance/compact-map.json).
+[provenance](cpp-compact-map.md).
 
 ## Checks and limits
 

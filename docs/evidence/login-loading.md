@@ -56,7 +56,7 @@ stage 1/2 means decoded setup/session state whose resume destination remains
 unavailable. Failures distinguish configuration, name, I/O, unsupported format,
 version and corruption/inconsistency. No password, Code, Name, path or gateway
 location enters the feedback VM. Provenance installs with the base pack in
-[login-loading.json](../../packs/org.hackerelite.base/provenance/login-loading.json).
+[login-loading evidence](login-loading.md).
 
 The [pack guide](../CONTENT_PACKS.md#implemented-m7c2-selected-load-feedback)
 defines exact statuses and scoped `show_message`. The host stages at most one

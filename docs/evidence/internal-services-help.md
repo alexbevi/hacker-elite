@@ -192,7 +192,7 @@ identity independently of the displayed From name.
 Base 0.119.0 versions this canonical-data addition and updates exact public
 example/fixture dependencies. Existing Lua signatures/hosts, numeric/VM surface,
 runtime v118, sixteen providers and body 8 are unchanged. Receipt provenance is
-recorded in [help-receipts.json](../../packs/org.hackerelite.base/provenance/help-receipts.json).
+recorded in [help-receipts evidence](internal-services-help.md).
 
 Final Dev Help/mail checks pass in 46.03 s; ASAN/UBSAN pass 2/2 in 175.29 s.
 Backend cases cover default/custom sender data, routing rejection without fallback,

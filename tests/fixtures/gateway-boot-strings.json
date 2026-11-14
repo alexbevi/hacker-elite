@@ -1,20 +1,5 @@
 {
-  "owner": "C++ GatewayBoot",
-  "source": "src/ui/gateway_boot.cpp",
-  "date": "2026-11-07",
-  "base_version": "0.74.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v74",
-  "native": {
-    "project": "/Users/alex/Uplink.gpr",
-    "program": "/Linux/uplink.bin.x86",
-    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
-    "functions": {
-      "ScriptLibrary::Script36": "0x08060500",
-      "ScriptLibrary::Script40": "0x0805ff50",
-      "ScriptLibrary::Script41": "0x0805f470",
-      "ScriptLibrary::Script42": "0x0805fd80"
-    }
-  },
+  "source": "docs/evidence/gateway-boot.md",
   "strings": {
     "boot.download": "Downloading UPLINK Operating System...",
     "boot.download-tooltip": "Shows the progress of the download",
@@ -51,19 +36,5 @@
     "boot.check.deleter": "Installing File-Deleter...",
     "boot.check.tasks": "Installing Task-Manager you can read fast...",
     "boot.check.gui": "Running Graphical User Interface..."
-  },
-  "evidence": "docs/evidence/cpp-gateway-boot.md",
-  "current_contract": "Fixed download, package and check/cue phases, first-frame preflight and completion intent. Frontend owns checked session/Desktop publication and retry.",
-  "retired_through_base_0_73_0": {
-    "date": "2026-11-03",
-    "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
-    "behavior": "org.hackerelite.base:session.boot",
-    "evidence": "docs/evidence/gateway-boot.md",
-    "percent": {
-      "native": "%d %%",
-      "catalog": "boot.percent",
-      "argument": "percent: integer"
-    },
-    "limits": "Native-derived presentation and completion intent only. Session persistence/frontend/desktop handoff and done.wav playback remain separate slices."
   }
 }

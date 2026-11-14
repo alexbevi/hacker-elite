@@ -185,7 +185,7 @@ refusal and native filename display aliases to the C++ owner. Named integers
 replace printf formats without digit grouping. Localized text is shaped as a
 complete line and clipped to each column. File IDs, canonical names, memory
 positions and control/resource identities remain independent of translations.
-[Provenance](../../packs/org.hackerelite.base/provenance/file-server.json) records
+[Provenance](content-origins.json) records
 native wording. No Lua export/host/provider, base/runtime version or save field
 changes from v110/body 6. Remote access logs, File Copier/storage and mission
 submission remain separate unsupported operations.

@@ -70,7 +70,7 @@ not a claim of arbitrary-language fit. The source's RGBA8 alpha 217 adapts nativ
 float 0.85; SDL pixel/blending behavior does not establish exact native OpenGL raster parity.
 
 The [pack contract](../CONTENT_PACKS.md#implemented-m11b3d1-financial-local-pane)
-and [provenance](../../packs/org.hackerelite.base/provenance/finance.json) map the
+and [provenance](cpp-finance-pane.md) map the
 new hosts, semantic IDs and compatibility boundary. All 13 IDs have translator
 context. Plain title/headings/tooltips/loading map to Create. Typed total and
 account number/bank/balance/delta patterns map to Update, retaining visible

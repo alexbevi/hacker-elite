@@ -93,7 +93,7 @@ explicit unavailable feedback. No frontend desktop success is claimed here.
 Base 0.28.0/runtime v28 add desktop-links-v1. Preceding v27 gameplay records reject
 unchanged; API 1, wire formats and dependency/toolchain pins remain fixed.
 See [pack contract](../CONTENT_PACKS.md#implemented-m11a3b-initial-links) and
-[provenance](../../packs/org.hackerelite.base/provenance/links.json).
+[provenance](world-link-policy.md).
 
 ## Verification boundary
 

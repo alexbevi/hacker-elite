@@ -50,7 +50,9 @@ order are ambiguous. Check ownership across screen replacement and cancellation.
 Separate observations from implementation choices and unresolved questions.
 
 Record a compact evidence entry in the Uplink architecture, or under
-`docs/evidence/` when it needs more space:
+`docs/evidence/` when it needs more space. Update the existing contract when
+possible; keep origin notes repository-only. Do not mirror the API, release
+history or catalog hashes in pack-side provenance files. Useful entries cover:
 
 - Behavior/trigger and source revision.
 - Exact project/program identity and qualified native functions/addresses.

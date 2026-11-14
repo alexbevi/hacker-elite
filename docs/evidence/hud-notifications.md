@@ -91,7 +91,7 @@ content or creates a fake reader.
 Base 0.26.0/runtime v26 add desktop-notifications-v1; preceding v25 gameplay records
 reject unchanged. API 1, wire versions, Lua/numeric patches and pins remain fixed.
 See the [pack contract](../CONTENT_PACKS.md#implemented-m11a2b-hud-notifications) and
-[provenance](../../packs/org.hackerelite.base/provenance/hud-notifications.json).
+[provenance](cpp-hud-notifications.md).
 
 ## Checks and limits
 

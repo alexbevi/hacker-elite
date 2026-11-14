@@ -191,7 +191,7 @@ known names to twenty semantic name/description IDs. English retains native
 padding and the recovered corrected descriptions; pseudo-localization is
 authored separately. Raw descriptions remain available to rules without
 overriding catalogs. Unknown usable names require explicit selected text mappings.
-The [provenance](../../packs/org.hackerelite.base/provenance/gateway-catalogue.json)
+The [provenance](content-origins.json)
 records all twenty English hashes against the resource ledger/native correction.
 
 The public replacement changes ordering, the credit to 80 percent and ALPHA's
@@ -251,7 +251,7 @@ metrics. Overflow is an explicit preparation error. This layout is a standalone
 localization decision, not a recovered native localized mode.
 
 Seventeen UI entries and argument signatures are mapped in
-[pack provenance](../../packs/org.hackerelite.base/provenance/gateway-catalogue.json).
+[native evidence](content-origins.json).
 Native wording retains Introversion attribution; scrollbar wording reuses the
 shared widget labels, and purchase-unavailable feedback is authored. The
 unsupported Upgrade notice deliberately does not reproduce BuyClick's affordable

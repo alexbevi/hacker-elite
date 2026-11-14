@@ -6432,7 +6432,7 @@ replay discarded or consumed requests.
 PhoneDialler::UpdateDisplay and SgPlaySound reads. It links the unchanged strict
 >109-ms dialler evidence and separates new publication/API decisions from native
 behavior. [Source comparison](docs/source-revisions/2026-11-04-gateway-sounds.json)
-retains the read-only original checkout. [Pack provenance](packs/org.hackerelite.base/provenance/gateway-sounds.json)
+retains the read-only original checkout. [Native evidence](docs/evidence/cpp-gateway-boot.md)
 maps keys, triggers, grants and unsupported boundaries. Base 0.35.0/runtime v35
 rejects older gameplay records read-only; API/wire versions remain fixed.
 
@@ -6514,7 +6514,7 @@ Update/draw/local-close reads, x87 geometry truncation and the native signed
 wrap. UI ticks replace epoch seconds, typed fields replace caption parsing, and
 localized loading stays a whole message. Alpha 217 follows the source RGBA8 adapter,
 without claiming native GL raster parity. [Source comparison](docs/source-revisions/2026-11-05-finance.json)
-and [pack provenance](packs/org.hackerelite.base/provenance/finance.json) identify
+and [native evidence](docs/evidence/cpp-finance-pane.md) identify
 what was adapted and extracted. Base 0.44.0/runtime v44 adds local/finance grants
 without session-field or wire changes; old gameplay identities reject read-only.
 Multiple accounts, bank pages/transactions and physical/native parity remain open.
@@ -6540,7 +6540,7 @@ remote replacement, while local finance may close independently. Every remote
 replacement path now retires the bank owner/grant.
 
 [Source comparison](docs/source-revisions/2026-11-05-bank-menu.json) and
-[provenance](packs/org.hackerelite.base/provenance/bank-menu.json) retain the read-only
+[provenance](docs/evidence/cpp-bank-menu.md) retain the read-only
 original and map fourteen new contextualized keys. Base 0.45.0/runtime v45 change
 gameplay identity without new persisted fields/schema/wire versions. All five
 menu destinations currently report unavailable; account overview follows next.

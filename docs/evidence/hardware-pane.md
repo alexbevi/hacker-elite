@@ -60,7 +60,7 @@ purchases. Default initial lists are empty. Nonempty saved labels remain verbati
 API for base and replacement providers. Lua sums CPUs, caps modem bandwidth,
 chooses empty/list presentation, line endings and caption rates. All new static
 text and numeric/list patterns have qualified catalog IDs and translator context.
-[Provenance](../../packs/org.hackerelite.base/provenance/hardware-pane.json) lists
+[Provenance](cpp-hardware-pane.md) lists
 the fourteen IDs; pending-layout feedback is authored. The [pack contract](../CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection)
 records hosts, phases, limits and replacement behavior.
 

@@ -80,7 +80,7 @@ delivers while composition is active.
 Invalid/unsupported edits preserve the committed value and prepared field. The
 controller retains a technical diagnostic and requests the existing Close box
 using `org.hackerelite.base:ui.input.rejected.title` and `.body`. Both are authored
-standalone strings, recorded in [pack provenance](../../packs/org.hackerelite.base/provenance/login-input.json),
+standalone strings, recorded in [native evidence](content-origins.json),
 with English and pseudo-locale entries. They interpolate no input or diagnostic.
 A visible message box keeps its current message instead of being overwritten.
 Its existing timing, response and mouse-only blocking contracts still apply.

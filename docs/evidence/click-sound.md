@@ -85,7 +85,7 @@ Resolved base gameplay SHA-256 is
 `d3c421e0134a18d09b23db49f3c0b691391145ccabf9681a24df4d98a625dd22`.
 Translation-only changes remain independent. There are no new display strings,
 retail-resource contribution fields or save-state schemas. Resource precedence
-is separate from pack selection. [Base provenance](../../packs/org.hackerelite.base/provenance/click-sound.json)
+is separate from pack selection. [Base provenance](cpp-click-sound.md)
 records the rule/host/native mapping.
 
 ## Checks and limits

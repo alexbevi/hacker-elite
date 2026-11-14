@@ -75,7 +75,7 @@ Base 0.21.0/runtime v21 identify the added behavior/host contract. Script API 1,
 Lua 5.5.1 and its numeric patches, toolchains/dependencies and both wire formats
 are unchanged. Gameplay fingerprints change, so v20 checkpoints fail compatibility
 until an explicit migration exists. Catalog-only changes remain compatible.
-The [pack inventory](../../packs/org.hackerelite.base/provenance/gateway-boot.json)
+The [pack inventory](cpp-gateway-boot.md)
 records native strings and the integer percent-pattern adaptation.
 
 ## Verification boundary

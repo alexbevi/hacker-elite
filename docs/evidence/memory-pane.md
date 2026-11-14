@@ -89,7 +89,7 @@ minimum three digits and fixed one-decimal, half-even numbers. The
 [official ICU skeleton reference](https://unicode-org.github.io/icu/userguide/format_parse/numbers/skeletons.html)
 defines their syntax. Base 0.50.0/runtime v50 version the new hosts/formatter
 contract without saved fields or wire changes. Translation-only changes preserve
-gameplay identity. [Provenance](../../packs/org.hackerelite.base/provenance/memory-pane.json)
+gameplay identity. [Provenance](cpp-memory-pane.md)
 lists the ten catalog IDs and source/native adapters.
 
 ## Checks and limits

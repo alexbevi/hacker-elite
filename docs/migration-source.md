@@ -1396,7 +1396,7 @@ runtime contract. The source checkout and guarded input inventory remain unchang
 checked Desktop replacement mechanisms to the recovered native tree. No ScummVM
 Help implementation exists to import. The five-menu/24-document graph is C++ UX;
 all native headings, bodies, edge labels/tooltips and mail controls are catalog
-entries with [source attribution](../packs/org.hackerelite.base/provenance/internal-help.json).
+entries with [source attribution](evidence/internal-services-help.md).
 Unsupported mail feedback is authored separately. The reference ledger supplies
 test expectations, not runtime content loading. Selected ReadHelp remains the
 only gameplay permission; there is no new Lua provider or host. Source, retail
@@ -1411,7 +1411,7 @@ reuses existing SessionText authorization, selected canonical-sender/mailbox dat
 SessionMailSend candidates and Desktop notification preflight. HelpPage remains
 the C++ owner of the six mail-enabled document choices. No Lua UX behavior or
 ScummVM implementation is imported. Native canonical text and new source mappings
-are recorded in [receipt provenance](../packs/org.hackerelite.base/provenance/help-receipts.json).
+are recorded in [receipt provenance](evidence/internal-services-help.md).
 Base data advances to 0.119.0 with runtime v118, sixteen providers and body 8
 unchanged; existing recipe/sender fields support persistence. Original source,
 retail inputs and personal saves remain read-only.
@@ -1448,7 +1448,7 @@ GatewayCatalogue, its Lua default/replacement and checks are authored around the
 existing standalone resource/content owners from fresh read-only definition
 admission, comparator and price assembly recovery. Twenty name/description
 catalog entries retain native resource wording and the VIRTUANET loader
-correction with [text provenance](../packs/org.hackerelite.base/provenance/gateway-catalogue.json).
+correction with [text provenance](evidence/gateway-catalogue.md).
 No ScummVM implementation, retail archives/images or personal saves are imported.
 Base 0.120.0/runtime v119 version the selected gateway-catalogue-v1 contract;
 existing examples/fixtures advance their exact dependency pins. Seventeen game
@@ -1478,7 +1478,7 @@ Help root/category/document kind comes from its committed C++ frame. No ScummVM
 implementation is imported; its tutorial remains a read-only reference gap.
 Twenty-eight English captions retain Introversion text and matched ELF
 addresses/hashes, with separately authored pseudo-localization in
-[tutorial provenance](../packs/org.hackerelite.base/provenance/tutorial-chapter-three.json).
+[tutorial provenance](evidence/tutorial-chapter-three.md).
 Base 0.121.0/runtime v120 version tutorial-progression-v6, select-future and five
 new semantic page tags, retiring v5 requirements and temporary unavailable UI.
 Enabled examples/test fixtures update exact pins; the Finance replacement handles
@@ -1524,7 +1524,7 @@ The host-free computer_name query, Lua data and synthetic checks are authored
 against the existing standalone selection/initializer owners. Fresh read-only
 bank generation, Computer::SetName and interest notice reads establish the raw
 name independently of catalogs, including the native 63-byte supported capacity.
-[Name provenance](../packs/org.hackerelite.base/provenance/computer-names.json)
+[Name provenance](evidence/loan-interest.md#l3b3a-canonical-computer-data)
 records binary identity, qualified mappings and the matched ELF format bytes.
 No ScummVM code, retail assets or personal saves are imported. Base 0.124.0/runtime
 v123 version session-initialize-v5 and retire v4; eighteen providers, body 9 and
