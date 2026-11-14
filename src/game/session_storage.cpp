@@ -21,6 +21,7 @@
 
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_storage.h"
+#include "debug/log.h"
 #include "content/content_set.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
@@ -194,15 +195,24 @@ const char *sessionStorageCode(SessionStorageCode code) {
     return "io";
 }
 SessionStorageError::SessionStorageError(SessionStorageCode code, std::error_code error, std::optional<SessionRecordCode> recordCode)
-    : std::runtime_error(sessionStorageCode(code)), system(error), record(recordCode), _code(code) {}
+    : std::runtime_error(sessionStorageCode(code)), system(error), record(recordCode), _code(code) {
+    HE_DEBUG(1, Debug::Component::SaveLoad, "Session storage rejected code=%s system=%d record=%d",
+             sessionStorageCode(code), error.value(), recordCode ? static_cast<int>(*recordCode) : -1);
+}
 SessionStorage::SessionStorage(fs::path directory) : _directory(fs::absolute(std::move(directory))) {}
 std::optional<StoredSession> SessionStorage::load(const OnboardingProfile &expected, const ContentSet &content) const {
+    HE_DEBUG(2, Debug::Component::SaveLoad, "Session load started");
     try {
         const auto root = fs::canonical(_directory);
         checkCheckpoint(root, expected, content);
         auto snapshot = readSlots(root, expected, content);
-        if (!snapshot.selected) return {};
+        if (!snapshot.selected) {
+            HE_DEBUG(2, Debug::Component::SaveLoad, "Session load found no record");
+            return {};
+        }
         auto &slot = snapshot.slots[*snapshot.selected];
+        HE_DEBUG(1, Debug::Component::SaveLoad, "Session loaded slot=%u generation=%u recovered=%u",
+                 *snapshot.selected, slot.state->generation, static_cast<unsigned>(snapshot.recovered()));
         return StoredSession{std::move(*slot.state), *snapshot.selected, snapshot.recovered(), std::move(slot.bytes)};
     } catch (const SessionStorageError &) { throw; }
     catch (const SessionRecordError &error) { throw SessionStorageError(SessionStorageCode::Record, {}, error.code()); }
@@ -210,6 +220,7 @@ std::optional<StoredSession> SessionStorage::load(const OnboardingProfile &expec
 }
 SessionPublication SessionStorage::save(SessionState &state, const ContentSet &content) const {
     Staging staging;
+    HE_DEBUG(2, Debug::Component::SaveLoad, "Session save started generation=%u", state.generation);
     try {
         const auto root = fs::canonical(_directory);
         checkCheckpoint(root, state.profile, content);
@@ -220,6 +231,7 @@ SessionPublication SessionStorage::save(SessionState &state, const ContentSet &c
         auto saved = state; ++saved.generation;
         const auto bytes = encodeSessionRecord(saved, content);
         const auto temporary = staging.write(root, bytes);
+        HE_DEBUG(2, Debug::Component::SaveLoad, "Session record staged bytes=%zu", bytes.size());
         checkCheckpoint(root, state.profile, content);
         if (!previous.sameFiles(readSlots(root, state.profile, content))) fail(SessionStorageCode::Stale);
         const unsigned slot = previous.selected ? 1 - *previous.selected : 0;
@@ -230,6 +242,8 @@ SessionPublication SessionStorage::save(SessionState &state, const ContentSet &c
         if (error) fail(SessionStorageCode::Io, error);
         const auto cleanup = staging.clear();
         state.generation = saved.generation;
+        HE_DEBUG(1, Debug::Component::SaveLoad, "Session saved slot=%u generation=%u cleanup-error=%d",
+                 slot, state.generation, cleanup.value());
         return {slot, cleanup};
     } catch (SessionStorageError &error) { error.cleanup = staging.clear(); throw; }
     catch (const SessionRecordError &error) {

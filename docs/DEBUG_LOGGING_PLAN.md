@@ -19,7 +19,7 @@ native local macOS checks only; do not start Windows/Linux or hosted tests.
 | D8 | scripts logs explain VM/export failures, cancellation and budgets. | Complete |
 | D9 | ui logs explain screen/control ownership and transitions. | Complete |
 | D10 | input logs explain focus/composition and targeted dispatch, without entered text. | Complete |
-| D11 | saveload logs explain profile/record/autosave stages and conflicts. | Pending |
+| D11 | saveload logs explain profile/record/autosave stages and conflicts. | Complete |
 | D12 | connections logs explain actual in-game route/authentication/trace transitions. | Pending |
 | D13 | tasks logs explain lifetime, CPU changes and phase transitions. | Pending |
 | D14 | tutorial logs explain lesson/objective/replay transitions, including Lua output. | Pending |

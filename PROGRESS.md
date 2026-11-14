@@ -15965,3 +15965,7 @@ Complete. ui reports published frontend views, modal open/close and control-set 
 ### D10 input diagnostics, 2026-11-13
 
 Complete. input records click coordinate conversion/routing and selected control IDs at level 3, with editable-focus and IME start/commit/cancel boundaries at 2. Mouse movement, key values and entered/preedit contents stay absent. Logs precede callbacks that can destroy their owner. Native builds and login-input/login-pointer contracts pass in 4.23 s. Reviewed diff/whitespace. Next: D11 storage.
+
+### D11 storage diagnostics, 2026-11-13
+
+Complete. saveload records discovery counts, load/save stages, selected slot/generation/recovery, storage failure codes and actual autosave attempts/results. It omits names, credentials and record payloads; discovery/polling contents remain private. Native builds and storage/autosave contracts pass in 13.76 s, including stale generations, recovery and failed publication. Reviewed diff/whitespace. Next: D12 connections.

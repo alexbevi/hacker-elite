@@ -78,7 +78,7 @@ target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz nl
 add_library(hacker-elite-profiles STATIC src/profiles/profile_directory.cpp src/profiles/profile_name.cpp
     src/profiles/profile_retirement.cpp src/profiles/onboarding_profile.cpp src/profiles/standalone_onboarding.cpp src/profiles/onboarding_identity.cpp)
 target_include_directories(hacker-elite-profiles PUBLIC src)
-target_link_libraries(hacker-elite-profiles PRIVATE miniz hacker-elite-content-runtime nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-profiles PRIVATE miniz hacker-elite-content-runtime nlohmann_json::nlohmann_json hacker-elite-debug)
 add_executable(hacker-elite-profile-probe tools/profile_probe.cpp)
 target_link_libraries(hacker-elite-profile-probe PRIVATE hacker-elite-profiles nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-font-probe tools/font_probe.cpp)
@@ -134,7 +134,7 @@ target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nloh
 add_library(hacker-elite-session STATIC src/game/bank_loan_interest.cpp src/game/gateway_catalogue.cpp src/game/mission_board.cpp src/game/session_mail.cpp src/game/mail_rule.cpp src/game/file_mission.cpp src/game/file_copier_task.cpp src/game/file_copier.cpp src/game/session_file_target.cpp src/game/trace_tracker.cpp src/game/session_security.cpp src/game/world_security.cpp src/game/password_task.cpp src/game/access_codes.cpp src/game/password_breaker.cpp src/game/software_market.cpp src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
     src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
-target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles hacker-elite-math miniz nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles hacker-elite-math miniz nlohmann_json::nlohmann_json hacker-elite-debug)
 add_executable(hacker-elite-session-probe tools/session_probe.cpp)
 target_link_libraries(hacker-elite-session-probe PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-session-storage-probe tools/session_storage_probe.cpp)

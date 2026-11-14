@@ -669,6 +669,7 @@ void Frontend::serviceAutosave(std::uint32_t now) {
         std::fputs("Hacker Elite: Autosave scheduler stopped; automatic saving disabled\n", stderr);
     }
     if (due) {
+        HE_DEBUG(2, Debug::Component::SaveLoad, "Autosave attempt started");
         const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
         try {
             if (!_shared->sessions)
@@ -676,11 +677,13 @@ void Frontend::serviceAutosave(std::uint32_t now) {
             if (_desktop) _desktop->storeState();
             const auto result = _session.save(*_shared->sessions, *_shared->content);
             _autosaveNotice.reset();
+            HE_DEBUG(1, Debug::Component::SaveLoad, "Autosave published cleanup-error=%d", result.cleanup.value());
             if (result.cleanup)
                 std::fputs("Hacker Elite: Autosave published; staging cleanup needs attention\n", stderr);
         } catch (const std::exception &) {
             _failed = true;
             _autosaveNotice = "org.hackerelite.base:session.autosave.failed";
+            HE_DEBUG(1, Debug::Component::SaveLoad, "Autosave failed; live state retained");
             std::fputs("Hacker Elite: Autosave failed; live state retained\n", stderr);
         }
         _session.autosaveAttempted(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
