@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_generation.h"
+#include "game/mission_contact_facts.h"
 #include "game/session_random.h"
 #include "scripts/extended_math.h"
 #include "debug/log.h"
@@ -289,7 +290,7 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
     stopped();
     HE_DEBUG(2, Debug::Component::Mission, "Mission generation candidate offers=%zu provider=%s",
              board.offers.size(), instance->provider().c_str());
-    return candidate;
+    return prepareMissionContactFacts(content, candidate, cancellation);
 }
 MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {

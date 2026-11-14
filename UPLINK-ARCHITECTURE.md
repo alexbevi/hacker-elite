@@ -8452,6 +8452,16 @@ legacy values, running Lua or changing RNG. Selected producers, eligibility,
 negotiation and the Contact controller remain subsequent slices. Base/runtime,
 21 behaviors/46 exports and provider-state schemas are unchanged.
 
+MS7a2 [supplies selected Contact facts](docs/evidence/ordinary-missions.md#ms7a2-selected-contact-facts).
+The native theft ceiling uses an x87 product with binary64 1.1, then signed
+truncation; the starter's -1 sentinel copies payment. Selected Lua
+missions.contact-facts supplies those terms, optional owned answers and the
+explicit registered-player Convictions value. C++ prepares only unknown fields
+in copied creation/opening/generation candidates, preserving known values and
+RNG. Base 0.136.0/runtime v134 adds the provider and bindings, with 22 behaviors,
+48 exports, null state schemas and unchanged body 13. Contact eligibility,
+negotiation and presentation remain pending.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

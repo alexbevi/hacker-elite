@@ -86,7 +86,7 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
             created = date
         offers.append({'id': next_id, 'target': bank['address'], 'title': title,
                        'contact': ['internal@Fixture Company.net', 'jobs@Another'][employer - 1],
-                       'payment': payment, 'difficulty': difficulty, 'minimum': min(10, difficulty),
+                       'payment': payment, 'maximum': int(F(payment) * F(1.1)), 'difficulty': difficulty, 'minimum': min(10, difficulty),
                        'accept': acceptance, 'date': created, 'description': description})
         next_id += 1
     offers.sort(key=lambda offer: -offer['date'])
@@ -121,9 +121,11 @@ return {initialize=function() return nil end, generate=generate,
 """
         variants = {
             'recurring': live,
+            'live-facts-error': live,
             'live-error': live.replace('  return nil\nend', '  error("live failure after file/offer")\nend'),
             'cadence-error': live.replace('or date+10', 'or date'),
             'custom': source,
+            'facts-error': source,
             'late-error': source.replace('return nil', 'error("failed after file and offer")'),
             'budget': source.replace('return nil', 'while true do end'),
             'module-host': 'host.company_count()\n' + source,
@@ -147,7 +149,7 @@ return {initialize=function() return nil end, generate=generate,
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
                         'behaviors-v1', 'mission-generation-v2'], 'default_locale': 'en',
-                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.135.0'},
+                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.136.0'},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
                         'arguments': ['integer', 'integer'], 'result': 'nil'}},
@@ -156,6 +158,20 @@ return {initialize=function() return nil end, generate=generate,
                         'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                                        'source': 'Synthetic replacement for atomic generation checks.'}}
             manifest['behaviors']['generate']['exports'].update({k:v for k,v in source_exports.items() if k != 'initialize'})
+            if name in ['facts-error', 'live-facts-error']:
+                manifest['requires'].append('mission-contact-facts-v1')
+                manifest['behaviors']['facts'] = {'script':'scripts/facts.lua', 'state_schema':None, 'exports':{
+                    'mission':{'function':'mission','arguments':[],'result':'boolean'},
+                    'convictions':{'function':'convictions','arguments':[],'result':'string'}}}
+                manifest['replacements']['org.hackerelite.base:missions.contact-facts'] = 'facts'
+                (folder / 'scripts/facts.lua').write_text('''return {convictions=function() return "None" end,
+mission=function()
+    host.terms(host.mission_integer("payment"),"","","")
+    if host.mission_text("producer") == "org.hackerelite.base:missions.generate" then
+        error("fact failure after generated file and offer")
+    end
+    return true
+end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':

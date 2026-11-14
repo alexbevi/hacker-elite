@@ -22,6 +22,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
 #include "game/mission_generation.h"
+#include "game/mission_contact_facts.h"
 #include "debug/log.h"
 #include "game/session_files.h"
 #include "game/session_mail.h"
@@ -110,6 +111,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = prepareMissionBoard(content, *state, cancellation);
     if (origin == SessionOrigin::Created && state->companyWorld)
         *state = prepareInitialMissionOffers(content, *state, cancellation);
+    *state = prepareMissionContactFacts(content, *state, cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);
     disconnect(*state);

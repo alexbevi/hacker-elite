@@ -90,10 +90,12 @@ raw ownership, mailbox, credentials and security independently of display text.
 Older records leave that world unknown; the codec never generates companies.
 Optional Contact terms and the raw player-conviction field distinguish unknown
 from known facts. [Their record contract](docs/CONTENT_PACKS.md#contact-and-criminal-record-storage)
-adds no Contact rule or inferred clean history; selected fact preparation remains
-the next prerequisite.
+adds no codec-side inference. [Selected fact preparation](docs/CONTENT_PACKS.md#contact-fact-preparation)
+now supplies missing terms and the registered-player record through Lua, preserving
+known values and RNG. Contact eligibility, negotiation and presentation remain
+pending.
 Session preparation separately initializes missing remote files, mail facts, raw
-senders, mission-board state, interest deadlines and company facts through
+senders, mission-board state, interest deadlines, company and Contact facts through
 selected rules, without rewriting the inspected record. Known facts, including
 the pending deadline, are preserved. A saved board,
 including an empty one, is preserved. Its domain state is not a serialized Lua VM.

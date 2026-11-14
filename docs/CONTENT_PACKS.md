@@ -146,7 +146,7 @@ narration alone cannot prove success or satisfy recurring-rule acceptance.
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current base 0.135.0/runtime v133 requires world-mail-v4, behaviors-v1 and
+The current base 0.136.0/runtime v134 requires world-mail-v4, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
@@ -688,9 +688,9 @@ retires the shared mail owner without fallback; presentation preflight failure
 can retry before commit. Preparing/publishing does not itself save.
 
 world-mail-v3 is retired; v4 adds failure, employer_name and mission_description
-hosts but retains four exports. Runtime v133 records the changed VM bindings.
-The 21 behaviors/46 exports and null state schemas are unchanged. These mail
-operations use the current [record layout](#saves-and-compatibility).
+hosts but retains four exports. The current runtime v134 includes those bindings
+and Contact fact preparation. The 22 behaviors declare 48 exports with null state
+schemas. These mail operations use the current [record layout](#saves-and-compatibility).
 Current selected rules own failure effects after reload; saved gameplay identity
 remains diagnostic. See [native mapping](evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
 
@@ -723,19 +723,95 @@ only its published world consequences persist.
 
 The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
 retired. The controller adds no VM, behavior, export, schema or saved field.
-Base 0.135.0/runtime v133 remain current. See
+Base 0.136.0/runtime v134 remain current. See
 [controller evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller).
+
+## Contact fact preparation
+
+`org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
+behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.136.0/runtime v134
+adds this provider and its bindings; the 22 behaviors declare 48 exports.
+It supplies durable game facts, separately from Contact eligibility, negotiation
+and C++ chat/navigation. Its stateless exports are:
+
+```text
+convictions() -> string
+mission() -> boolean
+```
+
+[prepareMissionContactFacts](../src/game/mission_contact_facts.cpp) validates and
+copies the input. When convictions are unknown it invokes convictions once.
+It then invokes mission for each unknown assigned mission in stored order,
+followed by each unknown offer in board order. A known object, including a zero
+ceiling with absent answers, is never regenerated. Known convictions, including
+an empty string, are never regenerated. If everything is known, it does not
+activate or validate a provider's script/command declaration.
+
+The mission export returns true with exactly one terms declaration, or false
+without one to leave explicitly unsupported facts unknown. Mismatched outcomes,
+duplicate emission, invalid text/record data, cancellation, budget exhaustion,
+script/host errors or unsupported declarations discard the whole candidate.
+There is no default-provider retry. Domain hosts operate only during mission, after
+module initialization; convictions has no domain hosts. There are no RNG, clock,
+storage, world-mutation or presentation hosts. The ten extended-math hosts are
+available during mission with fresh invocation-local handles.
+
+```text
+mission_integer(field: string) -> integer
+mission_text(field: string) -> string
+terms(maximum: integer, money_id, target_id, security_id: string) -> nil
+answer_text(field, name, value: string) -> nil
+answer_integer(field, name: string, value: integer) -> nil
+answer_reference(field, name, string_id: string) -> nil
+```
+
+mission_integer fields are id/type/difficulty/payment/payment-status.
+mission_text fields are producer/description/contact/target/file. Producer and
+description are the stored description's behavior target and catalog ID, not
+translated text; other fields are raw canonical data. Read hosts observe only
+the captured mission. terms declares a signed-32 ceiling and three optional
+producer-authorized SessionText answers. An empty ID means absent; a nonempty
+reference that formats to empty remains present. Answer fields are money/target/
+security and must already be present. Argument names are unique across scalar
+and reference arguments, nonempty, at most 64 bytes, with at most 64 combined
+entries. References use the existing one-level owned-text contract. C++ validates
+authority/formatting and the stored raw-record bounds described below.
+
+The default convictions export explicitly returns the native registered-player
+value None. This also prepares missing facts in older standalone worlds, whose
+supported mechanics have not produced criminal history. It is selected migration
+policy, not evidence that an arbitrary missing retail record is clean. Retail
+save import is unsupported. A replacement may supply different raw data.
+
+For supported type-1 missions the default uses the starter mission's producer/key
+to retain SetPayment(payment,-1)'s ceiling, otherwise truncates the extended
+product of payment and the binary64 constant 1.1. It supplies
+`org.hackerelite.base:missions.theft.money_reason` above difficulty 3 and leaves
+the other answers absent. Other types return false. This derivation also fills
+missing older standalone terms. Known negotiated/saved terms remain authoritative.
+Extended arithmetic outside signed-32 representability rejects; enabling native
+out-of-range generated terms is outside this supported subset.
+
+New-session creation prepares registered-player/starter facts. Live opening fills
+remaining missing facts after initial generation. Initial/live generation adds
+facts to its complete staged file/offer candidate, so a fact-provider failure
+discards generation's Data, IDs, RNG and offers together. Preparation does not
+itself save; ordinary checked opening/world publication and saving remain C++.
+Pure codec/storage inspection still leaves unknown fields unknown without Lua
+or writes. Body 13's shape is unchanged by this provider. See
+[storage](#contact-and-criminal-record-storage) and
+[native recovery/checks](evidence/ordinary-missions.md#ms7a2-selected-contact-facts).
 
 ## Initial ordinary mission generation
 
 Selected `org.hackerelite.base:missions.generate` uses mission-generation-v2,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.135.0/runtime v133.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.136.0/runtime v134.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
-cursor. The twenty-one providers now declare 46 exports.
+cursor. The twenty-two providers now declare 48 exports.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -917,7 +993,7 @@ NPC uptake and other scheduled native events remain unsupported.
 ## Offer ageing and expiry
 
 Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.135.0/runtime v133.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.136.0/runtime v134.
 It exports exactly `expire(now: integer) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
 fresh VM. The cadence query has no domain hosts; its result must be a nonzero
@@ -6707,13 +6783,12 @@ terms/record, consumes no RNG and writes nothing. The read-only probes report
 player_convictions and each assigned mission's contact_terms using their existing
 compact text/argument/rendered inspection form; that output is not a wire schema.
 
-MS7a1 adds storage/validation only. Current initializers/generators leave these
-facts unknown; Contact remains unsupported. MS7a2 must publish selected Lua facts,
-including the native single-file ceiling/answers and registered player's record.
-MS7a3 must implement selected eligibility and negotiation outcomes around checked
-C++ operations. No new behavior/host, default rule, UI controller, VM revision or
-provider-state schema is added by storage. Base 0.135.0/runtime v133 and the 21
-behaviors/46 exports remain current. See
+MS7a1 adds storage/validation; [selected preparation](#contact-fact-preparation)
+now supplies new/missing Lua facts. Contact remains unsupported. MS7a3 must
+implement selected eligibility and negotiation outcomes around checked C++
+operations, followed by the C++ controller. Storage adds no competing rule or
+provider-state schema. Base 0.136.0/runtime v134 and the 22 behaviors/48 exports
+remain current. See
 [native facts and scope](evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
 
 ### Company and computer facts

@@ -200,6 +200,9 @@ class SessionRecord(unittest.TestCase):
     def test_independent_record_restores_values_and_localizes_later(self):
         expected = copy.deepcopy(self.output)
         expected.pop("initial_random_state")
+        expected["player_convictions"] = None
+        for mission in expected["missions"]:
+            mission["contact_terms"] = None
         expected["generation"] = 1
         expected["loan_interest_next"] = None
         english = self.restore()
@@ -292,6 +295,9 @@ class SessionRecord(unittest.TestCase):
             self.restore(body=bad, error="invalid-fields")
 
     def test_legacy_files_convert_without_reinitializing_world(self):
+        expected = copy.deepcopy(self.output)
+        for mission in expected["missions"]:
+            mission["contact_terms"] = None
         body = copy.deepcopy(self.body)
         body["version"] = 1
         for host in body["state"]["hosts"]:
@@ -316,7 +322,7 @@ class SessionRecord(unittest.TestCase):
             attachment = restored["draft"]["attachment"]
             self.assertEqual(attachment["title"] if attachment else None, title)
             for field in ["random_state", "date", "messages", "missions", "links", "account"]:
-                self.assertEqual(restored[field], self.output[field])
+                self.assertEqual(restored[field], expected[field])
         for slot in [-2, 24, 2**32]:
             body["state"]["draft"]["attachment"] = slot
             self.restore(body=body, error="invalid-fields")

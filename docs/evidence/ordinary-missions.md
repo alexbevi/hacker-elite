@@ -429,8 +429,9 @@ StealSingleFile `0813cfb0` and its disassembly establish this order:
 6. Draw one of three descriptions, then backdate by RandomNumber(96) hours and
    RandomNumber(60) minutes. Backdating draws occur even when a running game's
    publication uses the current date. This slice only publishes startup dates.
-   Native maximum negotiated payment truncates double payment*1.1; Contact
-   terms and their persistence remain MS7, outside this API's initial unpaid job.
+   Native maximum negotiated payment truncates the x87 product of payment and
+   binary64 1.1. MS7a2 now supplies the durable terms through selected fact
+   preparation; Contact negotiation remains pending.
 
 Default `missions.generate` is game policy, including naming, 17-rank weights,
 20 attempts, eligibility, numeric choices, file growth/insertion/shuffle choices,
@@ -967,3 +968,86 @@ omitted those directories and correctly failed settings/roster reads; correcting
 the harness required no product change. Changed Python syntax, local documentation
 links/new anchors and diff checks pass. No native execution, physical input,
 audible output or full Contact/gameplay parity is established.
+
+## MS7a2 selected Contact facts
+
+At standalone baseline `c3c9063`, manager status/instances/doctor and fresh
+exact-program MCP reads reconfirm project Uplink, /Linux/uplink.bin.x86,
+x86/gcc/base, imported SHA-256, analyzed flag, 6,710 functions and saved revision
+`1792877132011:770c9b27:3`. Doctor still reports the basename/qualified-path
+mismatch; exact-path reads work. No native execution or annotation was performed.
+
+GenerateRecords_Player `0x08153720` explicitly stores Convictions=None. Its
+registered-player trigger and Script33 starter construction were recovered in
+MS7a1. Fresh call-site inspection at `0x080614a2` confirms SetPayment(0,-1).
+SetPayment `0x081040e0` copies current payment for that sentinel. Mission's
+constructor leaves the three optional information strings absent.
+
+Fresh Generate_StealSingleFile `0x0813cfb0` and the call at `0x0813d701` establish
+FILD of the signed payment, FMUL of the binary64 constant at `0x081b29c8`, then
+FISTP under round-toward-zero. There is no intermediate binary64 result store.
+The constant's eight bytes are `9a9999999999f13f`, or binary64 1.1. The recovered
+extended-math mechanism preserves that evaluation. Difficulty greater than 3
+sets WhySoMuchMoney to "The files contain sensitive data."; target/security
+information retain the constructor's absent values. No additional RNG draw is
+involved in these facts.
+
+The [fact-preparation API](../CONTENT_PACKS.md#contact-fact-preparation) maps this
+game policy to selected `org.hackerelite.base:missions.contact-facts`, exports
+mission/convictions and mission-contact-facts-v1. The default Lua module selects
+the starter by its producer/key and otherwise derives supported type-1 terms.
+The information caption is catalog ID `missions.theft.money_reason`. C++ owns
+copied reads, typed candidate fields, owned-answer validation, invocation scopes
+and atomic return/publication. It does not choose prices, information, record
+data or native fallback answers.
+
+The provider fills only unknown domains, assigned missions then offers in stored
+order. Known empty records, known zero ceilings and present empty answers remain
+known. A false mission result with no declaration explicitly leaves unsupported
+facts unknown; malformed/partial/failed output does not fall back. The default
+None value for missing older standalone records is selected migration policy for
+the delivered mechanics, not native evidence about arbitrary missing criminal
+records. Retail saves and criminal-record mutation remain unsupported.
+
+New-world creation prepares starter/registration facts. Opening prepares missing
+restored facts in memory; inspection/decoding still runs no Lua and writes
+nothing. Initial/live generation prepares facts inside its complete file/offer
+candidate, with no partial Data/ID/RNG publication after a fact failure. Known
+saved values survive changed providers and ordinary save/reload. Base 0.136.0,
+runtime v134, 22 behaviors/48 exports record the new provider/bindings; all
+provider-state schemas remain null and body 13 is unchanged. Eligibility,
+negotiation and the Contact controller remain MS7a3/MS7b.
+
+Local macOS builds and all eight selected CTests pass:
+
+```sh
+cmake --build --preset dev --target mission-contact-facts-contract mission-generation-contract session-creation-contract session-record-contract session-opening-contract hacker-elite-session-probe hacker-elite-session-storage-probe gameplay-pack-contract base-catalog-contract
+ctest --preset dev -R '^(mission-contact-facts-contract|mission-generation-contract|session-creation-contract|session-record-contract|session-record-probe|session-opening-contract|gameplay-pack-contract|base-catalog-contract)$' --output-on-failure
+```
+
+The new owner checks 52 independent signed-payment/difficulty vectors, native
+starter/record/answer facts, custom negative ceiling/raw record/owned formatted
+answers and present-empty answers. It checks unsupported outcomes, invalid
+declarations, duplicate/partial output, invalid references, overlong records,
+wrong return types, module/late/budget failures, stale numeric handles,
+cancellation, unchanged input and known-empty preservation. A known custom world
+survives a fresh process and broken replacement script without activation or
+storage writes. Initial/live generation failures after file/offer creation roll
+back Data, IDs, RNG and earlier staged mail/interest; a failed live owner cannot
+retry implicitly. Existing generation vectors now include independently derived
+ceilings and unchanged RNG. Pure legacy record inspection still leaves facts
+unknown; the 11-case record CLI matrix passes.
+
+Initial test failures exposed missing onboarding fixture setup and legacy
+expectations that compared unknown facts with new initialized values. Corrected
+fixtures retain those distinctions; the failed checks pass after correction.
+Later checks reran only the changed Contact/generation owners. Exact dependency
+pins in 84 other test files advance with base 0.136.0; their contents otherwise
+match the prior revision. No unrelated subsystem suites were run.
+
+The normal app also builds. Its staged manifest is 0.136.0 and the new module
+matches source bytes. A synthetic-resource dummy-driver login/close smoke passes
+with disposable empty profile/preferences directories and no writes. Changed
+Python/JSON syntax, documentation links/new anchors and diff checks pass. These
+checks do not establish native execution, physical input, audible output, Contact
+UI or complete mission gameplay parity.

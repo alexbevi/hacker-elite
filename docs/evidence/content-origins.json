@@ -4135,6 +4135,16 @@
           "evidence": "docs/evidence/mission-mail.md#t10b4c2-composer-send"
         }
       ]
+    },
+    "mission-contact-facts": {
+      "evidence": "docs/evidence/ordinary-missions.md#ms7a2-selected-contact-facts",
+      "native": "RecordGenerator::GenerateRecords_Player 0x08153720; MissionGenerator::Generate_StealSingleFile 0x0813cfb0; ScriptLibrary::Script33 0x08060ea0; Mission::SetPayment 0x081040e0.",
+      "policy": "Selected Lua produces missing terms and raw registered-player convictions. C++ validates and stages durable fields without inference during decode.",
+      "strings": {
+        "missions.theft.money_reason": {
+          "source": "MissionGenerator::Generate_StealSingleFile sets WhySoMuchMoney above difficulty 3."
+        }
+      }
     }
   }
 }

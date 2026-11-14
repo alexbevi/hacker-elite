@@ -89,6 +89,8 @@ void wireRejections(SessionState state, const ContentSet &content) {
 }
 void companyWorldRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
+    state.playerConvictions.reset();
+    for (auto &mission : state.missions) mission.contactTerms.reset();
     const auto unknown = encodeSessionRecord(state, content);
     require(!decodeSessionRecord(unknown, state.profile, content).companyWorld,
             "Unknown ordinary world became known empty");
@@ -231,6 +233,8 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
 }
 void contactRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
+    state.playerConvictions.reset();
+    state.missions.front().contactTerms.reset();
     const auto unknown = encodeSessionRecord(state, content);
     const auto inspected = decodeSessionRecord(unknown, state.profile, content);
     require(!inspected.playerConvictions && !inspected.missions.front().contactTerms,

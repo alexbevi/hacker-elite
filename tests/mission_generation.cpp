@@ -45,8 +45,10 @@ Json summary(const SessionState &state, const ContentSet &content) {
     Json offers = Json::array(), banks = Json::array();
     for (const auto &offer : state.missionBoard->offers) {
         const auto &m = offer.mission;
+        require(m.contactTerms && !m.contactTerms->targetInformation && !m.contactTerms->securityInformation,
+                "Generated offer omitted its selected Contact facts");
         offers.push_back({{"id", m.id}, {"target", m.target}, {"title", m.data}, {"contact", m.contact},
-            {"payment", m.payment}, {"difficulty", m.difficulty}, {"minimum", offer.minimumRating},
+            {"payment", m.payment}, {"maximum", m.contactTerms->maximumPayment}, {"difficulty", m.difficulty}, {"minimum", offer.minimumRating},
             {"accept", offer.acceptRating}, {"date", offer.date},
             {"description", formatSessionText(content, "en", m.description)}});
         require(formatSessionText(content, "en", m.details).find(m.data) != std::string::npos,
@@ -133,7 +135,7 @@ void clockSchedule(const ContentSet &content, const SessionState &initial) {
     require(encodeSessionRecord(state, content) == paused, "Pause changed an event deadline or cursor");
 }
 void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) {
-    for (const auto name : {"recurring", "live-error", "cadence-error"}) {
+    for (const auto name : {"recurring", "live-error", "cadence-error", "live-facts-error"}) {
         const auto content = ContentSet::load({base, root / name}, &data);
         const auto home = root / (std::string(name) + "-profiles");
         fs::create_directory(home);
@@ -312,7 +314,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     rejects([&] { (void)prepareInitialMissionOffers(custom, full); });
     require(encodeSessionRecord(full, custom) == fullBefore, "Full target left an orphan offer or consumed RNG");
     for (const auto name : {"late-error", "budget", "module-host", "bad-title", "bad-bank", "bad-target",
-                           "bad-date", "bad-catalog", "bad-signature", "no-feature", "bad-move"}) {
+                           "bad-date", "bad-catalog", "bad-signature", "no-feature", "bad-move", "facts-error"}) {
         if (std::string_view(name) == "bad-signature") {
             rejects([&] { (void)ContentSet::load({base, root / name}, &data); });
             continue;

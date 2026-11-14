@@ -1749,6 +1749,9 @@
       "arguments": {
         "employer": "string"
       }
+    },
+    "missions.theft.money_reason": {
+      "text": "The files contain sensitive data."
     }
   }
 }

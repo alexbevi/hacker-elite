@@ -21,6 +21,7 @@
 
 #include "game/session_creation.h"
 #include "game/mission_board.h"
+#include "game/mission_contact_facts.h"
 #include "content/content_set.h"
 #include "game/access_codes.h"
 #include "game/session_files.h"
@@ -282,6 +283,6 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     invoke("deliver",Phase::Deliver);
     stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
     auto candidate = prepareMissionBoard(content, prepareMailState(content, prepareRemoteFiles(content, state, cancellation), cancellation), cancellation);
-    return prepareLoanInterestSchedule(content, candidate, cancellation);
+    return prepareMissionContactFacts(content, prepareLoanInterestSchedule(content, candidate, cancellation), cancellation);
 }
 }
