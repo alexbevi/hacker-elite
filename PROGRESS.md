@@ -16123,3 +16123,15 @@ No Windows/Linux/hosted run, physical gameplay tour, native raster parity or
 listening result is claimed. Sound starvation counters and future mission
 assignment/progress mechanics remain unimplemented. The debug plan is complete;
 the existing migration/tutorial acceptance queue is unchanged.
+
+### Focused verification policy, 2026-11-14
+
+Complete. docs/TESTING.md defines checks by changed contract, affected consumers
+and explicit escalation triggers. AGENTS.md and the slice skill require a stated
+selection, targeted builds and stopping after selected checks pass. Fixture moves
+and documentation changes no longer imply whole subsystem suites. Architecture
+and README link the policy. No test assertions or runtime behavior change.
+
+Changed-document links, the complete staged diff and whitespace pass. No build
+or gameplay tests are needed for this documentation-only slice. The reference
+checkout remains clean. Next: domain/cost labels and focused build/test commands.

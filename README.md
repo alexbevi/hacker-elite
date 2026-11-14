@@ -3,6 +3,8 @@
 The bundled content is English-only. Regression packs under
 `tests/fixtures/rule-packs` are test inputs and are not installed.
 
+Use the [focused test-selection policy](docs/TESTING.md) for development slices.
+
 Debug logging is off by default. Use `-v` through `-vvvvv` for cumulative numeric
 verbosity. `--debug` enables all components at level 1; combine a component list
 with a verbosity, for example `./hacker-elite -vv --debug graphics,sound`.

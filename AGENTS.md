@@ -124,7 +124,14 @@ architecture or hosted-CI results do not block
 development or plan retirement. This supersedes older platform gates in plans
 and evidence records. See [the decision](ARCHITECTURE.md#development-verification).
 
-Run the smallest checks that establish the changed contract. Useful tests cover
+Follow [the test-selection policy](docs/TESTING.md). Before running checks, name
+the changed contract, its owner and the selected commands. Build only the needed
+targets. Broaden for changed shared contracts or an explicit acceptance
+checkpoint, and state why. Stop when the selected checks pass; repeat only for
+new changes, failures or unresolved questions. Fixture moves and documentation
+edits do not require unrelated subsystem suites.
+
+Useful tests cover
 parsing, archive precedence, state transitions, callback lifetime, script
 outcomes, save/load failure handling and catalog formatting. Do not test
 trivial accessors or add tests that only repeat the implementation or prose.

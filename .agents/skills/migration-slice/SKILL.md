@@ -37,7 +37,13 @@ schema/API, provider and compatibility contracts delivered. Map recovered policy
 to `org.hackerelite.base`; check default native behavior separately from custom
 replacement. Keep gameplay save identity independent of catalog-only changes.
 
-Run the relevant checks and inspect the complete diff, including untracked
+Select checks using [TESTING.md](../../../docs/TESTING.md). State the changed
+contract, its owner, the selected commands and any reason for a broader run.
+Build only their required targets. Stop after those checks pass; preserve passing
+results when their inputs are unchanged. Documentation-only work uses syntax,
+links and diff checks without a build or gameplay suite.
+
+Run the selected checks and inspect the complete diff, including untracked
 files. Resolve failures relevant to the slice and report remaining limitations.
 Follow AGENTS.md's local-only development policy. Use native macOS checks.
 Windows/Linux testing, host provisioning and CI require a new explicit user

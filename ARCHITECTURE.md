@@ -56,6 +56,11 @@ Candidate evaluations and committed world outcomes are recorded separately.
 
 ## Development verification
 
+The [test-selection policy](docs/TESTING.md) chooses checks by changed contract
+and affected consumers. Routine slices build only required targets and stop
+after their selected checks pass. Wider local acceptance remains available for
+shared-contract changes and explicit checkpoints.
+
 User decision, 2026-11-13: native local macOS testing is sufficient during
 development, including migration/tutorial checkpoints. Run the focused build,
 install, tests or interaction checks relevant to the change. Do not run Linux or
