@@ -12,6 +12,7 @@ label_test_domain(debug
 label_test_domain(missions
     company-world-contract
     mission-generation-contract
+    mission-journey-contract
     mission-board-contract
     file-mission-contract
     mission-board-page-contract
@@ -228,6 +229,7 @@ set_property(TEST
     session-storage-probe
     recurring-interest-contract
     tutorial-hack-contract
+    mission-journey-contract
     tutorial-replay-contract
     test-machine-contract
     help-page-contract

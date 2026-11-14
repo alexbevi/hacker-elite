@@ -455,6 +455,12 @@ if(BUILD_TESTING)
     add_test(NAME help-page-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/help_page.py"
         "$<TARGET_FILE:help-page-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(help-page-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_executable(mission-journey-contract tests/mission_journey.cpp)
+    target_link_libraries(mission-journey-contract PRIVATE hacker-elite-frontend nlohmann_json::nlohmann_json)
+    list(APPEND project_targets mission-journey-contract)
+    add_test(NAME mission-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_journey.py"
+        "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(mission-journey-contract PROPERTIES TIMEOUT 1000 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(mission-board-page-contract tests/mission_board_page.cpp)
     target_link_libraries(mission-board-page-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets mission-board-page-contract)

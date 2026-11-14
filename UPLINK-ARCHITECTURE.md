@@ -8393,6 +8393,17 @@ rerolling unsupported branches. Omitted population/tree order, other family
 draws, warm-up and starter A/B generation remain explicit differences. Body 10
 and numeric patches are unchanged; the generated paid UI/restart milestone is MS4.
 
+MS4 [checks the generated paid UI/restart journey](docs/evidence/ordinary-missions.md#ms4-paid-mission-ui-and-restart).
+Default company/mission rules supply real targets and Data. The shop, earned
+starter rank, board Accept, remembered-code reconnect, copier/Memory and deferred
+company Send produce the paid result through C++ controls. Default/custom cash,
+logs, score/rank, reply, hiding, stable identity and unrelated offers are checked
+independently of captions. A fresh process compares the whole saved record before
+frames advance and presents Finance/Status/MailReader again. Retail graphics/fonts
+also present those saved synthetic worlds on macOS. This changes no game rule,
+host API or save field; recurring generation and broader native world behavior
+remain pending.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

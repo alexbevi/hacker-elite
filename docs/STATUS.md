@@ -24,6 +24,11 @@ per-change results in Git rather than adding another progress diary.
   boundaries and session/process restarts, displayed by the existing bank/mail
   UI. This completes the bounded gameplay/save/reload/UI acceptance, separately
   from a one-shot tutorial reward. See [the proof](evidence/recurring-interest.md).
+- Default and custom generated ordinary single-file missions complete through
+  the board, password/copier tools and deferred mail UI. Paid state, the complete
+  record and Finance/Status/employer replies survive a fresh process. Retail
+  assets also present those saved synthetic worlds on macOS. See
+  [the scope and checks](evidence/ordinary-missions.md#ms4-paid-mission-ui-and-restart).
 - Historical installed Linux journeys cover both retail layouts: localized
   [onboarding/chapter one](evidence/installed-localized-journey.md),
   [Desktop and draft restoration](evidence/installed-localized-desktop.md),
@@ -63,7 +68,7 @@ development or retirement of migration paperwork. See
 
 These are future features, not unfinished ports of the original ScummVM engine:
 
-- General mission generation, Contact, later mission families and campaign
+- Recurring mission generation, Contact, later mission families and campaign
   simulation. Automatic Accept for supported named-file offers is implemented
   through selected Lua policy and checked C++ publication. MS3 now generates
   initial unencrypted single-file theft offers and real target Data through
@@ -73,15 +78,15 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS4, the generated paid UI/restart journey.
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS5a, scheduled generation.
   MS2c connects saved company mailbox IDs to selected routing and the existing
   deferred evaluator, including post-removal delivery and changed-display reload.
   MS2b2b connects canonical type-2 targets to company UserID/menu/file screens,
   with HUD password discovery and file copying checked through Memory and reopen.
   MS2b2a adds selected connection admission and native offline/private gateway
   screens; same-company trust uses the immediate preceding canonical computer.
-  Paid ordinary generated jobs remain
-  a later acceptance checkpoint.
+  Paid ordinary default/custom jobs now have the MS4 UI/restart check; recurring
+  generation, offer ageing, abandonment and Contact remain later work.
 - General-purpose tool coverage and mutable remote log banks.
 - Gateway purchasing/exchange and dynamic definition discovery.
 - Full multi-account simulation, charging, overdraft and legal consequences.

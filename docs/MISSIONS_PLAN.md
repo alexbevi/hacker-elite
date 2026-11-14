@@ -29,8 +29,8 @@ offer generation nor acceptance.
 Session validation currently admits only type 1, and its ALL marker remains
 unsupported. Selected company generation supplies canonical ordinary facts and
 type-2 target access and canonical employer delivery are implemented. Initial
-unencrypted single-file offers are implemented in MS3. The generated
-paid UI/restart acceptance remains MS4.
+unencrypted single-file offers are implemented in MS3. MS4 checks the generated
+paid UI/restart journey with default and custom rules.
 
 Canonical type-2 computers now have ordinary-host UI routing in
 [Desktop](../src/app/desktop.cpp), with company UserID/menu capabilities in
@@ -124,7 +124,7 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 through MS3 are implemented; MS4 is next.
+planning recovery. MS1 through MS4 are implemented; MS5a is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ planning recovery. MS1 through MS3 are implemented; MS4 is next.
 | MS2b2b playable ordinary target, complete | MS2b2a | Canonical type-2 targets use C++ destination/remote-page routing, UserID, the native four-entry menu, selected permissions and the actual FileBank. The focused generated-target journey covers HUD password discovery, login, copied-file/Memory placement, return/disconnect and session reopen. Denial, trusted/private/offline routes and page-preflight failures retain checked publication. Public type-1 destination screens and record/link/admin execution remain unsupported. |
 | MS2c employer delivery, complete | MS2a | world-mail-v3 reads canonical company mailbox IDs independently of assignments and captions. Default/custom, exact-case/UTF-8, stale/error/scope, payment-status, duplicate/post-removal and changed-display reload checks pass. Desktop Reply/attachment/Send reaches the existing deferred evaluator for a synthetic ordinary assignment. Per-recipient scan order is retained; cross-recipient raw-key order remains an explicit standalone adaptation. |
 | MS3 initial named-file offers, complete | MS2a/b/c plus numeric/name recovery | Selected missions.generate stages real target Data, capacity/index/placement and offers/RNG in one new-session candidate. Default 20 attempts retain rank weights, supported unencrypted single-file terms/name/backdating/order without rerolling unsupported families. Five independent numeric/placement vectors, custom terms/files, late rollback, record/opening/reopen and saved-empty preservation are checked. Omitted family draws, native population/tree order, warm-up and starter A/B remain explicit subset differences. Actual paid UI/restart acceptance follows in MS4. |
-| MS4 first paid ordinary mission | MS1, MS3 | List, accept, hack, copy, reply/attach/Send, deferred completion, cash/log/rating/reply/removal and fresh-process save/reload through actual C++ UI. Separately run a custom Lua replacement changing generation/terms/outcome through that same runtime. Compare expected effects independently of UI captions. |
+| MS4 first paid ordinary mission, complete | MS1, MS3 | The actual shop/password/copier/mail path earns Beginner through the starter, then lists/accepts/hacks/copies/submits a generated paid offer. Default 2200-credit and custom generation/794-credit outcomes reach Finance/Status/employer replies. Full-record hash and domain facts survive fresh-process reload without storage writes. Other offers/source Data remain intact. Retail-asset saved-state presentation is checked on macOS; synthetic world/initial-generator limits remain explicit. [Evidence](evidence/ordinary-missions.md#ms4-paid-mission-ui-and-restart). |
 | MS5a scheduled generation | MS4 plus scheduler/clock recovery | New supported jobs arrive on selected game-time deadlines, including pause/fast-time/large jumps/reload. Persist ordering/deadline facts. Extend the prepared-world candidate and commit for board plus generated world objects. Preserve C++ borrowers or invalidate them explicitly. No independent UI timer or unlimited catch-up loop. |
 | MS5b offer ageing | MS5a | Lua selects expiry outcomes on scheduled events; C++ removes only the captured live offers. Check exact age boundary and saved/reloaded phase. Explicitly decide whether to retain the native index-0 exception before changing it. |
 | MS6 abandonment/failure | MS4 | C++ confirmation and captured-ID checks request selected failure consequences. Publish score/mail/removal once, preserve retry/rollback, and check saved claims cannot become a newly allocated job. Ordinary file jobs have no invented due date. |

@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Complete generated paid jobs through Desktop and verify a fresh process."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from desktop import fixtures
+from tiff_probe import tiff
+
+
+def prepare(root, base):
+    fixtures(root, base)
+    (root / 'data').mkdir(exist_ok=True)
+    (root / 'data/companya.txt').write_text(''.join(f'Prefix{i}\n' for i in range(64)) + 'DiscardedFinalToken\n')
+    (root / 'data/companyb.txt').write_text('Research\nSystems\nDiscardedFinalToken\n')
+    (root / 'data/wordlist.txt').write_text('alpha\nbravo\ncharlie\n')
+    for name, width, height in [('userid', 220, 120), ('proceed', 80, 15), ('proceed_h', 80, 15), ('proceed_c', 80, 15)]:
+        (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
+    folder = root / 'custom'
+    (folder / 'scripts').mkdir(parents=True)
+    manifest = json.loads((base / 'manifest.json').read_text())
+    behaviors = {}
+    for target, file in [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua')]:
+        declaration = copy.deepcopy(manifest['behaviors'][target])
+        original = (base / declaration['script']).read_text()
+        declaration['script'] = 'scripts/' + file
+        if target == 'missions.generate':
+            original = original.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
+                                        '    payment = 777\n    local acceptance = 2; host.random(0, 1)')
+            original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
+                                        '    size = 4\n    local title = "Lua-owned-brief-" .. host.random(0, 99998)')
+            assert 'payment = 777' in original and 'size = 4' in original
+        else:
+            original = original.replace('  local amount, body = payment, "completed.full"',
+                                        '  local amount, body = payment, "completed.full"\n'
+                                        '  if host.contact(index) ~= internal then amount = amount + 17 end')
+            original = original.replace('  local difficulty = host.mission(index, "difficulty")',
+                                        '  local difficulty = host.mission(index, "difficulty")\n'
+                                        '  if host.contact(index) ~= internal then difficulty = difficulty + 4 end')
+            assert 'amount = amount + 17' in original and 'difficulty = difficulty + 4' in original
+        behaviors[target] = declaration
+        (folder / declaration['script']).write_text(original)
+    custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
+              'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
+              'behaviors-v1', 'mission-generation-v1', 'world-mail-v3'], 'default_locale': None, 'catalogs': {},
+              'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
+              'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
+              'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
+                             'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
+    (folder / 'manifest.json').write_text(json.dumps(custom))
+
+
+def snapshots(home):
+    return {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in home.iterdir() if p.is_file()}
+
+
+if __name__ == '__main__':
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
+    retail = []
+    if '--retail' in sys.argv:
+        index = sys.argv.index('--retail')
+        retail = [sys.argv[index + 1], str(Path(sys.argv[index + 2]).resolve(strict=True))]
+    with tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
+        root = Path(directory)
+        prepare(root, base)
+        for scenario in ['default', 'custom']:
+            command = [str(binary), str(root), str(data), str(base), str(font), scenario]
+            result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True, timeout=360)
+            print(result.stdout, end='', flush=True)
+            assert 'mission-journey-private-key' not in result.stdout + result.stderr
+            assert result.returncode == 0, result.stderr
+            before = snapshots(root / (scenario + '-profiles'))
+            result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True, timeout=90)
+            print(result.stdout, end='', flush=True)
+            assert result.returncode == 0, result.stderr
+            assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
+        print('Default/custom generated paid UI journeys and fresh-process persistence passed')

@@ -464,8 +464,89 @@ placement, ordering and final standalone RNG. Separate custom generation changes
 title, terms and capacity, with late error/budget/cancellation/invalid output
 rollback. New opening and record/reopen checks retain generated file/offer facts
 and preserve saved empty boards even under a newly failing generator. These are
-kernel/API checks; the generated paid mission's actual UI and fresh-process
-journey remain MS4.
+kernel/API checks. The paid UI/restart check is recorded below.
+
+### MS4 paid mission UI and restart
+
+[mission-journey-contract](../../tests/mission_journey.py) exercises the existing
+C++ Desktop with selected default company/mission generation, authentication,
+software purchase, password/copier tasks, admission and mail dispatch. It creates
+30 companies and 60 computers through the actual new-session preparation path.
+Public fixtures supply an all-land mask, 64 synthetic prefix tokens, two suffix
+tokens and three password tokens through mounted data resources. They do not
+replace the default company rule or manufacture an offer, assignment, objective
+file, earned rank or reward. The fixture enters an already booted Desktop;
+onboarding and the tutorial daemon's chapters are separate checks.
+
+The journey buys Password Breaker v1 for 1500 credits in the shop, uses it on the
+Test Machine, downloads/stores the real starter Data, and uses mission Reply,
+attachment selection and Send. Deferred completion earns score/rank 2 and adds
+the zero-payment bank log. This supplies actual Beginner access to the board;
+the check never assigns that rank directly. The starter's stored completion
+target is Internal Services, independently of its file's Test Machine location.
+
+It then selects a generated offer in the board, waits for public terms, accepts
+the captured ID, and follows its actual target link. The named objective comes
+from the target FileBank. Password discovery records the canonical admin code;
+the player disconnects and reconnects with that code before copying. Routes use
+existing InterNIC/public Uplink/Internal Services/bank bookmarks and, after the
+starter, the Test Machine bookmark. There are no invented public-host links.
+The copier's HUD-selected instance downloads the file, Memory stores it, and
+its visible Close control retires the task. A second real Reply/attachment/Send
+queues owned Data and the claim before the world gate publishes the payment.
+
+Fresh reads of IsMissionComplete_StealFile `081323e0` and MissionCompleted
+`0812f480` retain the reference identity/revision above and confirm exact title,
+zero encryption, payment/status, score changes and target hiding. The independent
+expectations use raw terms and canonical state, not rendered captions:
+
+| Result | Default rules | Custom generation/mail replacements |
+| --- | --- | --- |
+| Generated file | Default name, three GQ | Lua-owned-brief suffix, four GQ |
+| Advertised payment / actual award | 2200 / 2200 | 777 / 794 |
+| Final cash after the 1500 purchase | 3700 | 2294 |
+| Uplink score / rank | 4 / Beginner | 8 / Novice |
+| Inbox / bank logs | 4 / 3 | 5 / 3 |
+
+Both retain Neuromancer score 0/rank 5 and credit rating 10. The custom rule adds
+17 to company payment and four to its score award while preserving starter
+policy. Its file/title/terms and outcomes travel through the same C++ controls,
+tasks and publication path. There is no custom UI host or direct balance update.
+
+Assertions cover same-ID transfer, unchanged other offers, no upfront payment,
+deferred queue admission, actual copied metadata/source preservation, payment
+log metadata, response sender, queue/assignment removal, target hiding with its
+saved link retained, and Finance/Status/MailReader presentation. The game clock
+and tracing remain active. Updates run at 101-ms test intervals; painting occurs
+every fifth update and before every input, with additional captured frames.
+The check waits for Status and mail-header reveals rather than changing them.
+
+After saving, a fresh process loads without a factory or company source. Before
+any frame advances, its complete encoded canonical record must match the saved
+SHA-256. Domain assertions and Finance/Status/employer-reply controls run again;
+transient tasks, security and grants must be absent. Python compares profile and
+session bytes/timestamps before and after the restarted UI inspection.
+
+The focused macOS build and named CTest passed for default and custom journeys.
+The final mail-header and unchanged-rating assertions were also checked in both
+saved-state scenarios
+with GOG Linux retail graphics/fonts on macOS. Those captures were inspected for
+the cash, rank, sender, subject and payment body. Retail replay uses the saved
+synthetic world; it does not regenerate it from retail token pools or establish
+native world, raster, physical-input or audible parity. Retail files, captures
+and generated profiles remain outside tracked fixtures. Base 0.132.0/runtime
+v130, twenty providers/42 exports and record body 10 are unchanged.
+
+Build `mission-journey-contract` and run its named CTest. The Python driver also
+accepts `--retail linux DATASET` to use retail resources for the fresh-process
+presentation check. Direct driver invocations can set SDL_VIDEO_DRIVER=dummy,
+SDL_RENDER_DRIVER=software and SDL_AUDIO_DRIVER=dummy as the registered CTest does.
+Caught-hack actions beyond 0/1, passive tracing, other objective families and
+recurring mission generation remain outside this checkpoint. The initialized
+bank has no world-authentication account table, so that relay is currently an
+unregistered hop; stored Internal Services and discovered Test Machine accounts
+are recognized. MS5 adds scheduling rather than treating this one-shot custom
+result as recurring gameplay acceptance.
 
 ## Admission and negotiation
 

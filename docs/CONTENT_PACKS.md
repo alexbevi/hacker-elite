@@ -742,6 +742,12 @@ No default is invoked after custom failure. Saved file/offer facts and text
 recipes use the existing codec; no generator closure or VM local is persisted.
 Catalog-only edits keep canonical terms and raw references intact.
 
+The [paid UI/restart check](evidence/ordinary-missions.md#ms4-paid-mission-ui-and-restart)
+combines default generation with actual admission, target access, copying and
+deferred company mail. A separate replacement changes generated Data/terms and
+the award through the same UI; both saved outcomes reopen in a fresh process.
+This covers initial jobs. Recurring mission generation remains a separate contract.
+
 ## Mission board data and visibility
 
 `org.hackerelite.base:missions.board` uses mission-board-v2, behaviors-v1,
