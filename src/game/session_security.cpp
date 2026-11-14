@@ -282,6 +282,14 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (d.event != SecurityEvent::Update || d.caught)
         HE_DEBUG(2, Debug::Component::Connections, "Security event committed event=%u caught=%u outcome=%u",
                  static_cast<unsigned>(d.event), static_cast<unsigned>(d.caught), static_cast<unsigned>(d.outcome));
+    if (d.completed) {
+        for (const auto &mission : d.before->missions)
+            if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end())
+                HE_DEBUG(1, Debug::Component::Mission, "Mission completed id=%u", mission.id);
+        HE_DEBUG(1, Debug::Component::Mission, "Mission outcomes committed completed=%u remaining=%zu uplink-score=%d neuromancer-score=%d rank=%u credit=%u",
+                 d.completed, _state->missions.size(), _state->mail ? _state->mail->uplinkScore : 0,
+                 _state->mail ? _state->mail->neuromancerScore : 0, _state->uplinkRating, _state->creditRating);
+    }
     change._data.reset();
 }
 } // namespace HackerElite

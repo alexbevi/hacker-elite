@@ -24,7 +24,7 @@ native local macOS checks only; do not start Windows/Linux or hosted tests.
 | D13 | tasks logs explain lifetime, CPU changes and phase transitions. | Complete |
 | D14 | tutorial logs explain lesson/objective/replay transitions, including Lua output. | Complete |
 | D15 | world logs explain committed clock/economic/mail events without tick spam. | Complete |
-| D16 | mission logs explain supported offer/claim outcomes and stats. | Pending |
+| D16 | mission logs explain supported offer/claim outcomes and stats. | Complete |
 
 Foundation checks cover option parsing, default silence, cumulative levels,
 component filtering, concurrent complete records and disabled formatting. Lua

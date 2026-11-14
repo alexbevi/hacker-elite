@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/file_mission.h"
+#include "debug/log.h"
 #include <iostream>
 #include <limits>
 #include <source_location>
@@ -186,7 +187,11 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
 #endif
     try {
-        if (argc != 5) return 2;
+        if (argc != 5 && argc != 6) return 2;
+        if (argc == 6) {
+            if (std::filesystem::path(argv[5]) != "--debug") return 2;
+            HackerElite::Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(HackerElite::Debug::Component::Mission)});
+        }
         run(std::filesystem::path(argv[1]), std::filesystem::path(argv[2]), std::filesystem::path(argv[3]),
             std::filesystem::path(argv[4]));
         return 0;

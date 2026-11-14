@@ -155,6 +155,8 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _accessEpoch = 0;
     _taskObservation = {};
     ++_revision;
+    HE_DEBUG(1, Debug::Component::Mission, "Mission state published assigned=%zu offers=%zu",
+             _state->missions.size(), _state->missionBoard ? _state->missionBoard->offers.size() : std::size_t{0});
     HE_DEBUG(1, Debug::Component::World, "Session published origin=%u hosts=%zu missions=%zu messages=%zu speed=%u",
              static_cast<unsigned>(result.origin), _state->hosts.size(), _state->missions.size(), _state->messages.size(), _state->speed);
     return result;

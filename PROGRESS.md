@@ -15985,3 +15985,7 @@ Complete. tutorial reports accepted lesson/suspend outcomes, hints/continue elig
 ### D15 world diagnostics, 2026-11-13
 
 Complete. world records published session summaries, software purchases, user speed changes, mail admission/dispatch and recurring interest schedule/loan changes. Logs follow accepted state publication and exclude tick/RNG chatter or message contents. Native builds and recurring-interest, world-mail and HUD-header contracts pass in 79.41 s; world-mail passes again after the optional-state diagnostic guard. Default/custom recurring saves and process restarts remain covered. Reviewed diff/whitespace. Next: D16 mission.
+
+### D16 mission diagnostics, 2026-11-13
+
+Complete. mission records candidate board offers and file-claim outcomes, published assigned/offered counts and committed completion IDs/scores/ranks. Base Lua reports bounded reasons; C++ supplies validated mission IDs and publication context. No assignment/generation/progress mechanics were invented. Native builds and board/world-mail/file-mission checks pass in 26.57 s. The file-mission contract runs off/on with identical results and verifies registered-only mixed C++/Lua output, base/custom attribution and no private marker leaks. Reviewed diff/whitespace. Next: integration and installed acceptance.

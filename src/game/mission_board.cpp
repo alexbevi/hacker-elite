@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_board.h"
+#include "debug/log.h"
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -175,6 +176,8 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
     require(declared, "Mission-board initializer omitted bank declaration");
     candidate.validate(content);
     stopped();
+    HE_DEBUG(2, Debug::Component::Mission, "Mission board prepared candidate offers=%zu provider=%s",
+             board.offers.size(), instance->provider().c_str());
     return candidate;
 }
 MissionBoardRule::MissionBoardRule(const ContentSet &content, ScriptCancellation cancellation)

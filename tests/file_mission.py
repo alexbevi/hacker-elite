@@ -3,6 +3,7 @@
 
 import copy
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -86,6 +87,20 @@ if __name__ == "__main__":
             timeout=90,
             check=False,
         )
+        verbose = subprocess.run(
+            [str(binary), str(data), str(base), str(root), str(example), "--debug"],
+            cwd=root, capture_output=True, text=True, timeout=90, check=False,
+        )
+        assert verbose.returncode == result.returncode == 0, verbose.stderr + result.stderr
+        assert verbose.stdout == result.stdout
+        assert not result.stderr
+        assert "candidate file claim outcome=" in verbose.stderr
+        assert "candidate mission=7" in verbose.stderr
+        assert "provider=org.hackerelite.base:" in verbose.stderr
+        assert "provider=org.example.file-mission:" in verbose.stderr
+        assert all(re.match(r"^\[\+\d+ms\]\[mission\]\[v[123]\] ", line) for line in verbose.stderr.splitlines())
+        assert "mission-private-marker" not in verbose.stdout + verbose.stderr
+        assert "module-private" not in verbose.stdout + verbose.stderr
         assert "mission-private-marker" not in result.stdout + result.stderr
         assert "module-private" not in result.stdout + result.stderr
         print(result.stdout, end="")

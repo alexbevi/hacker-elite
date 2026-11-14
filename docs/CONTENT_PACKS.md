@@ -8829,3 +8829,9 @@ Base tutorial diagnostics report candidate lesson/suspend outcomes through
 `host.debug("tutorial", 2, ...)`. The C++ progression owner logs accepted publication
 separately. Diagnostic messages contain semantic IDs, not localized narrative.
 They do not change lesson IDs, exports or persistent state.
+
+Base file-mission diagnostics use the `mission` component for bounded candidate
+reasons. C++ adds the mission ID to validated evaluation records and reports
+completion IDs, remaining missions and scores only after world publication.
+Offers prepared during initialization are labeled candidates. Registration does
+not add mission acceptance, generation or campaign progression.
