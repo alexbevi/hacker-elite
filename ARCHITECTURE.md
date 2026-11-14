@@ -86,10 +86,10 @@ decode structurally in memory without Lua or writes. Current records use body 10
 and require a nonzero interest deadline. Optional company/computer facts retain
 raw ownership, mailbox, credentials and security independently of display text.
 Older records leave that world unknown; the codec never generates companies.
-Session preparation separately
-initializes missing remote files, mail facts, raw senders, mission-board state
-and interest deadlines through selected rules, without rewriting the inspected
-record. Known facts, including the pending deadline, are preserved. A saved board,
+Session preparation separately initializes missing remote files, mail facts, raw
+senders, mission-board state, interest deadlines and company facts through
+selected rules, without rewriting the inspected record. Known facts, including
+the pending deadline, are preserved. A saved board,
 including an empty one, is preserved. Its domain state is not a serialized Lua VM.
 Original retail records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
@@ -100,8 +100,17 @@ The [current admission contract](docs/CONTENT_PACKS.md#automatic-admission)
 extends the existing mission board with selected Lua eligibility/upfront payment.
 C++ owns stable offer-to-assignment transfer, link grants and checked publication
 after board/notification preflight. It retains the SessionState allocation and
-publishes no partial payment or assignment. Contact, ordinary company generation
-and broader objectives remain in the [mission plan](docs/MISSIONS_PLAN.md).
+publishes no partial payment or assignment. Contact and broader objectives
+follow the [mission plan](docs/MISSIONS_PLAN.md).
+
+Selected `world.companies` now owns the supported ordinary company population,
+including name resource paths/pools, reuse, numeric choices and credentials.
+C++ stages/validates it in the opening candidate and persists raw facts in body
+10. The application supplies lazy mounted-resource/mask access; known worlds
+reopen without it. Tools without a dataset can leave company state unknown.
+This adds no Lua UI host or ordinary target navigation. The
+[generation contract](docs/CONTENT_PACKS.md#selected-company-generation) defines
+the API and the deliberately incomplete native population.
 
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).

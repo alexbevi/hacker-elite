@@ -1,0 +1,90 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Supported population and native differences: docs/evidence/ordinary-missions.md.
+local prefix = "org.hackerelite.base:world."
+local number, integer = host.ext_number, host.ext_integer
+local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
+local truncate, compare = host.ext_truncate, host.ext_compare
+
+local function tokens(path, remove_last)
+    local bytes, result, start = host.resource(path), {}, nil
+    for i = 1, #bytes + 1 do
+        local b = string.byte(bytes, i)
+        local space = b == nil or b == 32 or (b >= 9 and b <= 13)
+        if space then
+            if start then result[#result + 1] = string.sub(bytes, start, i - 1); start = nil end
+        elseif not start then start = i end
+    end
+    if remove_last then table.remove(result) end
+    if #result == 0 then error("Empty company-world token pool") end
+    return result
+end
+
+local function normal(mean, variation)
+    local sum, last = 0.0
+    local scale = number(0x1p-31)
+    for _ = 1, 12 do
+        last = add(mul(integer(host.random31()), scale), number(sum))
+        sum = host.ext_store_float(last)
+    end
+    mean, variation = number(mean), number(variation)
+    local value = add(mul(div(variation, integer(3)), sub(last, integer(6))), mean)
+    local low, high = sub(mean, variation), add(mean, variation)
+    if compare(value, low) < 0 then value = low end
+    if compare(value, high) > 0 then value = high end
+    return value
+end
+
+local function location()
+    local x, y
+    for _ = 1, 33 do
+        repeat x, y = host.random(0, 592), host.random(0, 313) until host.land(x, y)
+        if not host.occupied(x, y, 1) then break end
+    end
+    local d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
+    return string.format("%d.%d.%d.%d", a, b, c, d), x, y
+end
+
+local function initialize()
+    host.world()
+    local a, b = tokens("data/companya.txt", true), tokens("data/companyb.txt", true)
+    local passwords = tokens("data/wordlist.txt", false)
+    local function name()
+        if #a == 0 then a = tokens("data/companya.txt", true) end
+        local ai = host.random(1, #a)
+        local bi = host.random(1, #b)
+        local value = a[ai] .. " " .. b[bi]
+        if #value > 63 then error("Company name exceeds native capacity") end
+        table.remove(a, ai)
+        return value
+    end
+    for _ = 1, 30 do
+        name()
+        local company = name()
+        local size = truncate(number(host.ext_store_float(normal(20.0, 20.0))))
+        local growth = truncate(number(host.ext_store_float(normal(10.0, 20.0))))
+        local alignment = truncate(normal(0.0, 50.0))
+        local public, px, py = location()
+        local public_speed = truncate(normal(-1.0, -0x1.99999ap-4))
+        host.computer(public, company .. " Public Access Server", company,
+            prefix .. "computer.public", prefix .. "company.name", px, py, true, 1, true,
+            1, public_speed, 0, 0, true, true)
+        local internal, ix, iy = location()
+        local speed = truncate(normal(15.0, 1.5))
+        local action = size < 5 and 3 or size < 12 and 5 or 9
+        local difficulty = truncate(normal(45.0, 6.75))
+        host.computer(internal, company .. " Internal Services Machine", company,
+            prefix .. "computer.internal", prefix .. "company.name", ix, iy, true, 1, true,
+            2, speed, action, difficulty, true, true)
+        for _, system in ipairs({{1, 4}, {8, 1}, {10, 2}}) do
+            if size > system[1] then
+                host.system(internal, system[2], math.max(1, math.min(5, (size - system[1]) // 3)), true)
+            end
+        end
+        local capacity = truncate(normal(100.0, 40.0))
+        host.bank(internal, capacity)
+        host.account(internal, "admin", passwords[host.random(1, #passwords)], 1)
+        host.company(company, "internal@" .. company .. ".net", public, 2, size, growth, alignment, false)
+    end
+    return nil
+end
+return {initialize=initialize}

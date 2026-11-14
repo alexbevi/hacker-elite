@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "messageformat-v1", "behaviors-v1", "company-world-v1"],
+  "id": "org.example.companies",
+  "version": "1.0.0",
+  "title": "Company generation regression",
+  "default_locale": "en",
+  "catalogs": {"en": "locales/en.json"},
+  "dependencies": {"org.hackerelite.base": "0.127.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "companies": {
+      "script": "scripts/companies.lua",
+      "exports": {"initialize": {"function": "initialize", "arguments": [], "result": "nil"}},
+      "state_schema": null,
+      "limits": {"heap_bytes": 8388608, "instructions": 3000000, "host_calls": 65536}
+    }
+  },
+  "replacements": {"org.hackerelite.base:world.companies": "companies"},
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original synthetic regression fixture"
+  }
+}

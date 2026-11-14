@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/company_world.h"
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/resources.h"
+#include <algorithm>
+#include <array>
+#include <fstream>
+#include <iostream>
+#include <set>
+#include <nlohmann/json.hpp>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
+template<class F> void rejects(F operation) {
+    try { operation(); } catch (const std::exception &) { return; }
+    throw std::runtime_error("Expected company-world rejection");
+}
+Image mask() { return {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; }
+std::vector<std::uint8_t> bytes(const std::string &value) { return {value.begin(), value.end()}; }
+void checkpoint(const fs::path &root, OnboardingProfile profile) {
+    fs::create_directory(root);
+    profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    const OnboardingProfiles profiles(root);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Could not create connected world checkpoint");
+}
+std::string prefixes(std::string_view prefix) {
+    std::string result;
+    for (int i = 0; i < 64; ++i) result += std::string(prefix) + std::to_string(i) + "\n";
+    return result + "DiscardedFinalToken\n";
+}
+void retail(const fs::path &dataPath, const fs::path &base, const fs::path &dataset, ResourceVariant variant) {
+    IcuData data(dataPath);
+    const auto content = ContentSet::load({base}, &data);
+    Resources resources;
+    resources.load(dataset, variant);
+    const auto map = loadSessionMask(resources, false);
+    const CompanyWorldSource source{[&] { return map; }, [&](std::string_view key) { return resources.read(key); }};
+    const OnboardingProfile profile{{"Agent", "retail-fixture-key"}, {0, false},
+        OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
+    const auto state = createSession(content, profile, map, SessionRandom(12345));
+    const auto generated = prepareCompanyWorld(content, state, source);
+    require(generated.companyWorld->companies.size() == 30 && generated.companyWorld->computers.size() == 60,
+            "Mounted retail resources did not produce the supported population");
+    std::cout << "Mounted retail resources produced 30 companies and 60 validated public/internal computers\n";
+}
+void run(const fs::path &dataPath, const fs::path &base, const fs::path &example, const fs::path &root, bool restart) {
+    IcuData data(dataPath);
+    const auto content = ContentSet::load({base}, &data), custom = ContentSet::load({base, example}, &data);
+    OnboardingProfile profile{{"Agent", "company-private-key"}, {3, true},
+        OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
+    SessionStorage storage(root / "state");
+    if (restart) {
+        const auto saved = storage.load(profile, custom);
+        require(saved && saved->state.companyWorld && saved->state.companyWorld->companies.size() == 30,
+                "Saved generated companies disappeared in a fresh process");
+        const CompanyWorldSource unavailable{
+            []() -> Image { throw std::runtime_error("Known world read the map"); },
+            [](std::string_view) -> std::vector<std::uint8_t> { throw std::runtime_error("Known world read a name pool"); }};
+        auto opening = prepareSession(storage, custom, profile, {}, {}, &unavailable);
+        require(opening.state()->companyWorld == saved->state.companyWorld &&
+                    opening.state()->randomSeed == saved->state.randomSeed,
+                "A new provider regenerated known company facts or RNG");
+        GameSession game;
+        game.publish(opening, custom);
+        std::cout << "Fresh process retained company identities/RNG without resource access or writes\n";
+        return;
+    }
+    auto legacy = createSession(content, profile, mask(), SessionRandom(12345));
+    legacy.generation = 1;
+    legacy.randomSeed = 12345;
+    const auto original = encodeSessionRecord(legacy, content);
+    std::vector<std::string> reads;
+    int masks = 0;
+    const CompanyWorldSource source{
+        [&] { ++masks; return mask(); },
+        [&](std::string_view key) {
+            reads.emplace_back(key);
+            if (key == "data/companya.txt") return bytes(prefixes("Prefix"));
+            if (key == "data/companyb.txt") return bytes("Research\tSystems\r\nFinalToken\n");
+            if (key == "data/custom-a.txt") return bytes(prefixes("Custom"));
+            if (key == "data/custom-b.txt") return bytes("Laboratories\nFinalToken\n");
+            if (key == "data/wordlist.txt") return bytes("private-one\nprivate-two\n");
+            if (key == "data/large.txt") return std::vector<std::uint8_t>(65537, 'X');
+            throw std::runtime_error("Unexpected resource key");
+        }};
+    const auto generated = prepareCompanyWorld(content, legacy, source);
+    require(generated.companyWorld && generated.companyWorld->companies.size() == 30 &&
+                generated.companyWorld->computers.size() == 60 && generated.hosts.size() == legacy.hosts.size() + 60 &&
+                generated.randomSeed != legacy.randomSeed && masks == 1 && reads.size() == 3 &&
+                encodeSessionRecord(legacy, content) == original,
+            "Default generation omitted population/RNG, repeated resource reads or mutated its caller");
+    const auto saved = encodeSessionRecord(generated, content);
+    require(decodeSessionRecord(saved, profile, content).companyWorld == generated.companyWorld &&
+                generated.date == legacy.date && generated.missions == legacy.missions && generated.links == legacy.links &&
+                generated.mail == legacy.mail && generated.loanInterestNext == legacy.loanInterestNext &&
+                generated.missionBoard == legacy.missionBoard,
+            "Company generation changed unrelated state or did not persist");
+    std::set<std::string> used;
+    for (const auto &company : generated.companyWorld->companies) {
+        require(company.name.starts_with("Prefix") && company.name.find("FinalToken") == company.name.npos &&
+                    used.emplace(company.name.substr(0, company.name.find(' '))).second &&
+                    company.size >= 0 && company.size <= 40 && company.growth >= -10 && company.growth <= 30 &&
+                    company.alignment >= -50 && company.alignment <= 50 && company.type == 2 && !company.mailboxTargetable,
+                "Default name consumption, bounds or company facts differ");
+    }
+    for (const auto &computer : generated.companyWorld->computers) {
+        const auto *host = generated.findHost(computer.address);
+        require(host && host->targetable == true && host->listed && host->display == 1 &&
+                    computer.running && computer.externallyOpen &&
+                    formatSessionText(content, "en", host->name) == computer.name &&
+                    formatSessionText(content, "en", host->owner) == computer.company,
+                "Generated names depend on captions or failed catalog presentation");
+        if (computer.security.type == 2) {
+            const auto &owner = *std::ranges::find(generated.companyWorld->companies, computer.company, &SessionCompany::name);
+            require(computer.accounts.size() == 1 && computer.accounts[0].name == "admin" && computer.accounts[0].security == 1 &&
+                        host->files && host->files->entries().empty() && host->files->memory().size() >= 60 &&
+                        host->files->memory().size() <= 140 && computer.loginDifficulty >= 38 && computer.loginDifficulty <= 51 &&
+                        computer.security.action == (owner.size < 5 ? 3 : owner.size < 12 ? 5 : 9),
+                    "Native internal-host credentials, difficulty, capacity or action differ");
+            std::vector<SecuritySystemState> systems;
+            for (const auto &[threshold, type] : std::array{std::pair{1,4}, std::pair{8,1}, std::pair{10,2}})
+                if (owner.size > threshold) systems.push_back({type, std::clamp((owner.size - threshold) / 3, 1, 5), true, false});
+            require(computer.security.systems == systems, "Native security thresholds/order differ");
+        }
+    }
+    const auto variant = [&](const char *name) { return ContentSet::load({base, root / name}, &data); };
+    nlohmann::json vectors;
+    std::ifstream(root / "vectors.json") >> vectors;
+    const auto numeric = prepareCompanyWorld(variant("numeric"), legacy, source);
+    require(numeric.randomSeed == vectors.at("after_two"), "Generated RNG draw count/order differs");
+    for (std::size_t i = 0; i < vectors.at("companies").size(); ++i) {
+        const auto &expected = vectors.at("companies")[i];
+        const auto &company = numeric.companyWorld->companies[i];
+        require(company.name == expected.at("name").get<std::string>() && company.size == expected.at("size") &&
+                    company.growth == expected.at("growth") && company.alignment == expected.at("alignment"),
+                "Native name/normal-number/store/truncation vector differs");
+        for (std::size_t kind = 0; kind < 2; ++kind) {
+            const auto &e = expected.at(kind ? "internal" : "public");
+            const auto &value = numeric.companyWorld->computers[i * 2 + kind];
+            const auto *host = numeric.findHost(value.address);
+            require(value.address == e.at("address").get<std::string>() && value.security.speed == e.at("speed") &&
+                        host->location.x == e.at("x") && host->location.y == e.at("y"),
+                    "Native location/draw-order/trace-speed vector differs");
+            if (kind) require(value.loginDifficulty == e.at("difficulty") &&
+                        host->files->memory().size() == e.at("capacity") && value.accounts[0].password ==
+                            (e.at("password_index") == 1 ? "private-one" : "private-two"),
+                    "Native login/capacity/password-choice vector differs");
+        }
+    }
+    const CompanyWorldSource smallPool{source.mask, [&](std::string_view key) {
+        if (key == "data/companya.txt") return bytes("Only\nDiscarded\n");
+        if (key == "data/companyb.txt") return bytes(prefixes("Suffix"));
+        return source.read(key);
+    }};
+    const auto reloaded = prepareCompanyWorld(variant("reload-pool"), legacy, smallPool);
+    require(reloaded.companyWorld->companies.size() == 3 &&
+                std::ranges::all_of(reloaded.companyWorld->companies, [](const auto &c) { return c.name.starts_with("Only Suffix"); }),
+            "Default A-name pool did not reload after exhaustion");
+    SessionRandom firstName(legacy.randomSeed);
+    const auto discardedIndex = firstName.draw(0, 63);
+    std::string discardedLongName;
+    for (int i = 0; i < 64; ++i)
+        discardedLongName += (i == discardedIndex ? std::string(64, 'X') : "Prefix" + std::to_string(i)) + "\n";
+    discardedLongName += "FinalToken\n";
+    const CompanyWorldSource invalidDiscard{source.mask, [&](std::string_view key) {
+        return key == "data/companya.txt" ? bytes(discardedLongName) : source.read(key);
+    }};
+    rejects([&] { prepareCompanyWorld(content, legacy, invalidDiscard); });
+    reads.clear();
+    const auto changedPaths = prepareCompanyWorld(variant("paths"), legacy, source);
+    require(changedPaths.companyWorld->companies[0].name.starts_with("Custom") &&
+                changedPaths.companyWorld->companies[0].name.ends_with(" Laboratories") &&
+                reads == std::vector<std::string>{"data/custom-a.txt", "data/custom-b.txt", "data/wordlist.txt"},
+            "Custom Lua source paths fell back to retail name pools");
+    reads.clear();
+    const auto owned = prepareCompanyWorld(custom, legacy, source);
+    require(owned.companyWorld->companies.size() == 2 && owned.companyWorld->companies[0].name == "Scripted Research" &&
+                owned.companyWorld->companies[1].name == "Lua Systems" && owned.randomSeed == legacy.randomSeed && reads.empty(),
+            "Lua-owned name/data lists used a C++ pool or consumed hidden RNG");
+    auto knownEmpty = legacy;
+    knownEmpty.companyWorld.emplace();
+    const CompanyWorldSource unavailable{};
+    require(prepareCompanyWorld(variant("module-error"), knownEmpty, unavailable).companyWorld == knownEmpty.companyWorld &&
+                prepareCompanyWorld(variant("module-error"), generated, unavailable).companyWorld == generated.companyWorld,
+            "Known or known-empty state reactivated generation");
+    const auto cancelled = std::make_shared<std::atomic_bool>(true);
+    rejects([&] { prepareCompanyWorld(content, legacy, source, cancelled); });
+    for (const auto name : {"missing-world", "double-world", "module-host", "bad-owner", "bad-public", "bad-password",
+        "bad-text", "bad-system", "bad-key", "outside-key", "big-resource", "late-error", "budget", "bad-signature",
+        "no-feature", "module-error"}) {
+        const auto readCount = reads.size();
+        rejects([&] { prepareCompanyWorld(variant(name), legacy, source); });
+        require(encodeSessionRecord(legacy, content) == original, "Failed generation published partial state or RNG");
+        if (std::string_view(name) == "bad-key" || std::string_view(name) == "outside-key")
+            require(reads.size() == readCount, "Invalid resource key reached the dataset reader");
+    }
+    checkpoint(root / "legacy", profile);
+    SessionStorage oldStorage(root / "legacy");
+    auto older = legacy;
+    older.generation = 0;
+    oldStorage.save(older, content);
+    const auto oldRecord = oldStorage.load(profile, content)->record;
+    auto oldOpening = prepareSession(oldStorage, content, profile, {}, {}, &source);
+    require(oldOpening.state()->companyWorld == generated.companyWorld &&
+                oldOpening.state()->missions == legacy.missions && oldOpening.state()->links == legacy.links &&
+                oldOpening.state()->mail == legacy.mail && oldStorage.load(profile, content)->record == oldRecord,
+            "Missing-world opening changed known facts or rewrote the inspected record");
+    GameSession oldGame;
+    oldGame.publish(oldOpening, content);
+    require(oldGame.state()->companyWorld == generated.companyWorld && oldStorage.load(profile, content)->record == oldRecord,
+            "Restored-world publication saved missing facts without an explicit save");
+    oldGame.save(oldStorage, content);
+    require(oldStorage.load(profile, content)->state.companyWorld == generated.companyWorld,
+            "Explicit legacy-world save lost newly prepared facts");
+    checkpoint(root / "state", profile);
+    const auto makeNew = [&](ScriptCancellation) { auto state = legacy; state.generation = 0; return state; };
+    auto opening = prepareSession(storage, content, profile, makeNew, {}, &source);
+    require(opening.state()->companyWorld == generated.companyWorld, "New-session opening did not prepare the selected world");
+    GameSession game;
+    game.publish(opening, content);
+    const auto written = storage.load(profile, content);
+    require(written && written->state.companyWorld == generated.companyWorld, "Session publication did not save generated facts");
+    std::cout << "Default/custom company generation, resource selection, rollback and save checks passed\n";
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc == 6 && fs::path(argv[1]) == "--retail") {
+            require(fs::path(argv[5]) == "windows-linux" || fs::path(argv[5]) == "macos", "Invalid retail variant");
+            retail(argv[2], argv[3], argv[4], fs::path(argv[5]) == "macos" ? ResourceVariant::MacOS : ResourceVariant::WindowsLinux);
+            return 0;
+        }
+        if (argc != 5 && argc != 6) return 2;
+        run(argv[1], argv[2], argv[3], argv[4], argc == 6 && fs::path(argv[5]) == "--restart");
+        return 0;
+    } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

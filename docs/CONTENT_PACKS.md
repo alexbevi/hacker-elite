@@ -68,7 +68,7 @@ Development verification follows the [local macOS policy](../ARCHITECTURE.md#dev
 Windows/Linux and hosted execution are deferred unless explicitly requested;
 they are not required to complete a pack-contract or migration slice.
 
-Base 0.125.0/runtime v124 declares eighteen game rules/data providers. All mixed/UI
+Base 0.127.0/runtime v126 declares nineteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -6179,8 +6179,8 @@ session uses a fixed gameplay selection. Pack edits take effect on the next open
 Body 10 requires `company_world`, either null for unknown/not generated or an
 object with ordered `companies` and `computers` arrays. A known-empty object is
 distinct from null. Bodies 1..9 retain unknown state without generation, RNG
-draws, Lua calls or writes. This storage contract does not yet populate a world
-or expose a generation API. Base 0.126.0/runtime v125 remain unchanged.
+draws, Lua calls or writes. The selected generation API below prepares missing
+facts separately from decoding. Body 10 and its existing fields are unchanged.
 
 Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
 `size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer
@@ -6204,12 +6204,84 @@ company size/type and account security are nonnegative. These are standalone
 integrity limits, not recovered population or generation policy. Credentials
 belong in the private record and must not appear in diagnostics.
 
-The [mission plan](MISSIONS_PLAN.md#ownership-and-authoring-contract) places
-company-name source paths, Lua-owned pools, composition, token selection and
-reuse in the selected Lua provider. C++ will supply bounded resource reads and
-validated persistence, without choosing retail pools or falling back after a
-custom-provider error. That authoring API and missing-world generation remain
-MS2a2; saving these facts alone does not implement them.
+### Selected company generation
+
+`org.hackerelite.base:world.companies` uses company-world-v1, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Base 0.127.0/runtime v126 add this nineteenth
+provider and its sole export `initialize() -> nil`. Numeric patches are unchanged.
+Every default/replacement uses ContentSet::activate; there is no fallback after
+an invalid result, script error, budget exhaustion or cancellation.
+
+[prepareCompanyWorld](../src/game/company_world.cpp) validates and copies the
+world, then activates generation only when company_world is unknown. The
+application supplies a synchronous CompanyWorldSource for the mounted dataset
+and selected 594x315 mask during session opening. Tools without a dataset can
+leave this domain unknown. Known facts, including a known-empty world, skip
+provider activation and resource access. Missing facts generate once in the
+opening candidate; restoring/publishing that candidate writes nothing until an
+explicit save. New-world publication uses the existing checked first save.
+
+The hosts below exist only during initialize. Call world once before declarations,
+emit an ordered candidate and return explicit nil. C++ validates every resulting
+identity, text recipe, file bank and reference before returning it together with
+the final RNG. The original state is untouched on success or failure. A declaration
+can reference a company/public computer emitted later in the same candidate.
+
+```text
+world() -> nil
+resource(key: string) -> string
+random(minimum, maximum: integer) -> integer
+random31() -> integer
+land(x, y: integer) -> boolean
+occupied(x, y, margin: integer) -> boolean
+company(name, mailbox, public_host: string, type, size, growth, alignment: integer,
+        mailbox_targetable: boolean) -> nil
+computer(address, raw_name, company, name_id, owner_id: string, x, y: integer,
+         listed: boolean, display: integer, targetable: boolean,
+         type, trace_speed, trace_action, login_difficulty: integer,
+         running, externally_open: boolean) -> nil
+system(address: string, type, level: integer, enabled: boolean) -> nil
+account(address, name, password: string, security: integer) -> nil
+bank(address: string, capacity: integer) -> nil
+```
+
+resource reads only relative mounted `data/` keys, normalized by the resource
+owner. Absolute/traversal/dot/empty components reject before reading. Each of at
+most eight distinct keys returns at most 65,536 raw bytes, cached for the one
+invocation. It grants no filesystem access or pack-directory override. Retail
+precedence remains the Resources contract. Lua chooses every path, parses the
+bytes, composes identities and decides token reuse. A provider can instead use
+Lua tables without calling resource; the C++ owner has no retail name/password
+path or fallback pool. Final raw identities/credentials still require valid UTF-8.
+
+random uses inclusive signed-32 bounds and the staged session RNG, including a
+draw for a fixed range. random31 draws 0..INT32_MAX. Both publish RNG only with a
+valid complete candidate. The eleven existing extended-math/binary32 hosts are
+also available, with invocation-local handles and their existing limits. land
+reads the mask's red channel; occupied checks the inclusive square margin around
+the candidate's host coordinates. Coordinates are x 0..593/y 0..314, margin
+0..594. These observations do not choose placement attempts or consume RNG.
+
+computer adds a distinct new host plus canonical computer facts. name_id and
+owner_id are qualified, selected-provider-authorized catalog IDs with exactly
+the string argument `company`. Raw names/owners remain independent of these
+recipes. The default uses `world.computer.public`, `world.computer.internal` and
+`world.company.name` in org.hackerelite.base. display is 0..2. system/account/bank
+can change only computers created by this invocation; bank creates one empty
+FileBank with capacity 0..65536. All body-10 limits above apply, and the whole
+session remains limited to 256 hosts. No file-placement or navigation host exists.
+
+The default Lua provider creates 30 ordinary type-2 companies and each company's
+public/type-1 and internal/type-2 hosts. It chooses `data/companya.txt`,
+`data/companyb.txt` and `data/wordlist.txt`, consumes the first composed name and
+keeps the second, retains the recovered token-pool/normal-number/security rules,
+and emits one admin record per internal host. Other computer families, background
+files/logs, stock history, other people/agents and native warm-up are not generated.
+Internal banks begin empty for later mission placement. Omitted native draws mean
+this supported population has its own deterministic sequence, not full native
+startup RNG parity. Ordinary host routing/authentication and employer-mail
+dispatch remain MS2b/MS2c. The [evidence](evidence/ordinary-missions.md#selected-company-population)
+records these differences and the independent arithmetic/name-order vectors.
 
 ## Implemented M9d session clock
 

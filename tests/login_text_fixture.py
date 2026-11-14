@@ -13,7 +13,7 @@ def help_translation(root, text="A\u0301V", identity="org.example.help"):
         messages={"login.help.body": message(text)},
         replaces=["login.help.body"],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.126.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.127.0"
     write_json(root / "manifest.json", manifest)
     return manifest
 

@@ -1,0 +1,17 @@
+{
+  "method": "Independent rational arithmetic with binary32 stores, the recovered 12-draw normal/round-to-zero contract, synthetic pools Prefix0..63 and Research/Systems, all-land mask and no coordinate collisions. The standalone RNG is used; this is not a native libc seed comparison.",
+  "seed": 12345,
+  "after_two": 3589732395,
+  "companies": [
+    {
+      "name": "Prefix3 Research", "size": 32, "growth": -4, "alignment": -20,
+      "public": {"address": "608.628.385.647", "x": 410, "y": 113, "speed": -1},
+      "internal": {"address": "338.64.545.502", "x": 104, "y": 139, "speed": 14, "difficulty": 46, "capacity": 60, "password_index": 1}
+    },
+    {
+      "name": "Prefix29 Research", "size": 21, "growth": 15, "alignment": 10,
+      "public": {"address": "612.640.477.593", "x": 421, "y": 33, "speed": -1},
+      "internal": {"address": "144.686.591.109", "x": 461, "y": 292, "speed": 14, "difficulty": 47, "capacity": 120, "password_index": 2}
+    }
+  ]
+}

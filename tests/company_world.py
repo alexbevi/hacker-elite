@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Company generation, selected name sources and process-restart integrity."""
+from pathlib import Path
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    example = Path(__file__).resolve().parent / "fixtures/rule-packs/org.example.companies"
+    with tempfile.TemporaryDirectory(prefix="hacker élite companies ") as temporary:
+        root = Path(temporary)
+        shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-world-vectors.json", root / "vectors.json")
+        original = (example / "scripts/companies.lua").read_text()
+        default = (base / "scripts/company_world.lua").read_text()
+        variants = {
+            "numeric": default.replace("for _ = 1, 30 do", "for _ = 1, 2 do"),
+            "paths": default.replace("data/companya.txt", "data/custom-a.txt").replace("data/companyb.txt", "data/custom-b.txt"),
+            "reload-pool": default.replace("for _ = 1, 30 do", "for _ = 1, 3 do"),
+            "missing-world": original.replace("host.world()", ""),
+            "double-world": original.replace("host.world()", "host.world(); host.world()"),
+            "module-host": "host.world()\n" + original,
+            "bad-owner": original.replace("host.company(name,", 'host.company("Missing",'),
+            "bad-public": original.replace('local public, internal = "192.1.1." .. i, "192.2.1." .. i', 'local public, internal = "192.1.1." .. i, "192.1.1." .. i'),
+            "bad-password": original.replace('"fixture-password"', '""'),
+            "bad-text": original.replace('prefix .. "computer.public"', 'prefix .. "missing"'),
+            "bad-system": original.replace("host.system(internal, 4, 1, true)", "host.system(internal, 4, -1, true)"),
+            "bad-key": original.replace("host.world()", 'host.world(); host.resource("data/../companya.txt")'),
+            "outside-key": original.replace("host.world()", 'host.world(); host.resource("graphics/names.txt")'),
+            "big-resource": original.replace("host.world()", 'host.world(); host.resource("data/large.txt")'),
+            "late-error": original.replace("return nil", 'error("failed after declarations")'),
+            "budget": "return {initialize=function() while true do end end}",
+            "bad-signature": original,
+            "no-feature": original,
+            "module-error": 'error("generation module failed")',
+        }
+        for name, script in variants.items():
+            folder = root / name
+            shutil.copytree(example, folder)
+            (folder / "scripts/companies.lua").write_text(script)
+            manifest = json.loads((folder / "manifest.json").read_text())
+            if name == "bad-signature":
+                manifest["behaviors"]["companies"]["exports"]["initialize"]["arguments"] = ["integer"]
+            if name == "no-feature":
+                manifest["requires"].remove("company-world-v1")
+            (folder / "manifest.json").write_text(json.dumps(manifest))
+        command = [str(binary), str(data), str(base), str(example), str(root)]
+        subprocess.run(command, check=True, timeout=120)
+        before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "state").iterdir()}
+        subprocess.run([*command, "--restart"], check=True, timeout=60)
+        after = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "state").iterdir()}
+        assert before == after, "Reopening generated facts rewrote saved records"

@@ -51,8 +51,8 @@ binary hash and saved Ghidra revision above, follows constructors and setters:
 | WorldGenerator::GenerateCompany() | 0x0815aab0 | Calls GenerateCompanyName for a length check, then calls it again for the copied name. The first normal-path name is consumed/discarded. Draws size with RandomNormalNumber(20,20), growth with (10,20), alignment with (0,50), and supplies company type 2. |
 | WorldGenerator::GenerateCompany(char*,int,int,int,int) | 0x0815a770 | Sets raw company fields, registers it, generates public/internal/mainframe/LAN hosts plus size-dependent access terminals, creates internal@<company>.net at its public host, marks that person untargetable and calls Grow(0). |
 | Company::Company / SetSize / SetTYPE | 0x081030d0 / 0x08102660 / 0x08102680 | Constructor clears fields/history. Size is +0x178; company type is +0x17c. |
-| NameGenerator::LoadNames / GenerateCompanyName | 0x0813ff40 / 0x08140830 | Loads company tokens from data/companya.txt and data/companyb.txt. Company naming draws one index from each pool, composes `%s %s`, then removes the selected A token while B remains reusable. Exact exhaustion/reload and token-read semantics remain generator recovery work. |
-| NameGenerator::GeneratePassword | 0x0813fd80 | Draws a valid random index into the world's password array. Password resource loading is not established by this read. |
+| NameGenerator::LoadNames / GenerateCompanyName | 0x0813ff40 / 0x08140830 | Loads company tokens from data/companya.txt and data/companyb.txt. Company naming draws one index from each pool, composes `%s %s`, checks its 63-byte capacity, then removes the selected A token while B remains reusable. Empty A reloads from its resource before the next name. |
+| NameGenerator::GeneratePassword | 0x0813fd80 | Draws a valid random index into the world's password array. The World constructors below establish its resource. |
 | WorldGenerator::GenerateInternalServicesMachine | 0x08159230 | Creates a type-2 computer owned by the company, with raw `<company> Internal Services Machine` name. Trace speed uses (15,1.5). Trace action is 3 below size 5, 5 below 12, otherwise 9. Adds an admin record with generated password/security 1 and UserID difficulty from (45,6.75). |
 | WorldGenerator::GeneratePublicAccessServer | 0x08159e60 | Creates the owner's type-1 `<company> Public Access Server`, trace speed from (-1,-0.1), with public message/company-data pages. |
 | Computer::Computer | 0x0810b920 | Starts targetable, externally open and running as true. |
@@ -64,8 +64,8 @@ For the internal host, size >1 adds monitor type 4 with level
 clamp((size-1)/3,1,5); size >8 adds proxy type 1 with
 clamp((size-8)/3,1,5); size >10 adds firewall type 2 with
 clamp((size-10)/3,1,5). The same generator creates page permissions and real
-DataBank contents. Exact arithmetic/conversion vectors, random placement and
-password source loading still need recovery before population is enabled.
+DataBank contents. Background file construction/placement remains separate
+from the company-facts subset below.
 
 MS2a1 maps these facts to optional `SessionState.companyWorld`, ordered
 SessionCompany/SessionComputer values, the existing SessionHost targetable flag
@@ -78,8 +78,73 @@ No name resource path or generation fallback is added to C++ by this mapping.
 Focused macOS record/storage checks exercise round trips, legacy unknown versus
 known-empty data, malformed references/credentials and rejection without
 fallback. They do not populate companies, authenticate an ordinary host or
-establish native name/RNG parity. Lua generation and missing-state preparation
-remain MS2a2.
+establish native name/RNG parity. MS2a2 extends this storage mapping below.
+
+### Selected company population
+
+Read-only MS2a2 recovery at standalone baseline `1dca0df` retains the exact
+project/program/hash and saved revision above. Fresh manager/MCP identity and
+disk-hash checks agree. No Ghidra mutation or native execution was performed.
+
+World constructors `0x08171c30` and `0x081715f0` load `data/wordlist.txt` with
+`fscanf("%s\\n")` into World::CreatePassword `0x08170990`. Unlike LoadNames,
+they do not remove the final array entry. LoadNames uses the same token scan and
+unconditionally removes its last entry after EOF. Under the C scanf/feof
+contract, this drops the final successfully read token from well-formed company
+lists. The default Lua parser preserves that rule for A/B, keeps all password
+tokens, and recognizes ASCII space/tab/CR/LF/form-feed/vertical-tab. Empty pools
+fail explicitly; native asserts or makes invalid accesses. The first discarded
+company name still undergoes the native capacity check.
+
+GenerateCompany disassembly confirms binary32 stores of size and growth before
+later conversion, with alignment converted directly from the extended result.
+The temporary x87 control word selects truncation toward zero, not rounding to
+nearest. RandomNormalNumber `0x08143d90` stores the running sum to binary32 after
+each draw but retains the final pre-store extended sum for the formula. Bounds
+are applied as max(mean-variation), then min(mean+variation), including the
+public host's negative variation. No standard Gaussian is substituted.
+
+GenerateValidMapPos `0x08155fd0` draws x from RandomNumber(593), then y from
+RandomNumber(314), retrying non-land samples. It accepts at most the 33rd land
+candidate when repeatedly occupied within one coordinate unit. GenerateLocation
+`0x081564c0` draws four RandomNumber(1000) values after placement; argument order
+puts the first draw in the rightmost IP component. Duplicate generated
+addresses fail standalone integrity rather than replacing a live host.
+VLocation constructors `0x08170000`/`0x081700e0`, paired with SetListed
+`0x0816f670` and SetDisplayed `0x0816f680`, start new locations listed and
+displayed. The public/internal generators do not override those defaults.
+
+[company_world.lua](../../packs/org.hackerelite.base/scripts/company_world.lua)
+owns the supported population, resource paths, token pools/reload/composition,
+numeric choices, security thresholds, credentials and empty-bank capacity.
+[prepareCompanyWorld](../../src/game/company_world.cpp) owns isolated candidate
+operations, bounded mounted-resource access, reference validation and combined
+RNG publication. GameSession applies it only to unknown company facts before
+publishing an opening; Frontend supplies lazy mask/resource callbacks. The
+[public contract](../CONTENT_PACKS.md#selected-company-generation) defines
+authoring semantics independently of native object layout. The three world
+catalog IDs own company/public/internal display recipes; raw identifiers remain
+separate from their formatted captions.
+
+The default creates 30 ordinary companies with one public and one internal host
+each. It omits mainframes, LANs/access terminals, background files/logs, stock
+history, other people/agents and native warm-up. Their omitted random draws mean
+this is not the complete native startup sequence or population. Internal banks
+start empty; MS3 owns mission Data placement. MS2b/MS2c still connect ordinary
+access and employer delivery. There is no ongoing company-generation callback
+or persisted name-pool VM state in this slice.
+
+The [independent vectors](../../tests/fixtures/company-world-vectors.json) use
+synthetic name pools, rational arithmetic/binary32 stores and the standalone
+integer RNG. They check the first two names/attributes, public/internal IP and
+coordinate order, trace speed, login difficulty, capacity/password choice and
+final draw state. These are operation/order checks, not native libc seed parity.
+Focused macOS checks separately cover selected custom paths, Lua-owned lists,
+pool reload, invalid discarded names, malformed declarations and late failure,
+missing-state opening without implicit writes, new-world publication and fresh
+process reopening under a replacement provider without resource access. A local
+mounted-retail check produced 30 companies and 60 validated computers. It proves
+resource compatibility, not ordinary target access or paid gameplay.
 
 ### Single-file theft
 

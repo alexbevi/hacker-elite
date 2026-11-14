@@ -4,6 +4,7 @@
 #include "debug/log.h"
 #include "profiles/onboarding_identity.h"
 #include "game/session_creation.h"
+#include "game/company_world.h"
 #include <cstdio>
 #include <utility>
 
@@ -458,16 +459,28 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             throw std::runtime_error("Session storage is not selected");
         }
         if (!_opening) {
+            std::optional<Image> mask;
+            const CompanyWorldSource worldSource{
+                [&] {
+                    failure = "org.hackerelite.base:session.open.resources";
+                    if (!mask) mask = loadSessionMask(frontendResources(*_shared), profile.gateway.defcon);
+                    failure = "org.hackerelite.base:session.open.content";
+                    return *mask;
+                },
+                [&](std::string_view key) {
+                    failure = "org.hackerelite.base:session.open.resources";
+                    auto bytes = frontendResources(*_shared).read(key);
+                    failure = "org.hackerelite.base:session.open.content";
+                    return bytes;
+                }};
             const auto makeNew = [&](ScriptCancellation cancellation) {
                 failure = "org.hackerelite.base:session.open.resources";
-                if (!_shared->resources)
-                    throw std::runtime_error("New session needs selected resources");
-                auto mask = loadSessionMask(*_shared->resources, profile.gateway.defcon);
+                const auto map = worldSource.mask();
                 failure = "org.hackerelite.base:session.open.content";
-                return createSession(*_shared->content, profile, mask, acquireSessionRandom(),
+                return createSession(*_shared->content, profile, map, acquireSessionRandom(),
                                      std::move(cancellation));
             };
-            _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, profile, makeNew));
+            _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, profile, makeNew, {}, &worldSource));
         }
         std::unique_ptr<Desktop> desktop;
         std::unique_ptr<GatewayBoot> boot;

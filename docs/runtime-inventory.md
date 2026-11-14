@@ -2,12 +2,12 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.126.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v125`, 18 Lua modules/behaviors and 39 exports.
+The base manifest is 0.127.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v126`, 19 Lua modules/behaviors and 40 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 10
-adds optional canonical company/computer facts without a new Lua API.
+stores canonical company/computer facts populated by the selected company rule.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
@@ -15,7 +15,7 @@ features and budgets. [Ownership](script-boundary.md) governs new work; versione
 sections of [the pack guide](CONTENT_PACKS.md) describing retired UI providers
 are historical, not additional active APIs. The inventory originated in the L4a
 audit at `8fb1244`; this checkpoint includes debug-host instrumentation and
-automatic mission admission.
+automatic mission admission and company population.
 Use [STATUS](STATUS.md) for verified scope and remaining acceptance.
 
 ## Active exports
@@ -43,6 +43,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.board | initialize, visible, admit | Initial offer bank, viewing/admission policy and upfront payment candidates. The default bank is empty. |
 | gateway.catalogue | catalogue, quote | Admitted/sorted gateway offers, text references and quote. Exchange is unavailable. |
 | bank.loan-interest | evaluate, initialize | Recurring charge/notice/deadline and missing-deadline seeding. |
+| world.companies | initialize | Company names/pools, population, ownership/mailbox/target facts, security and credentials. |
 
 ## Host capabilities
 
@@ -73,6 +74,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [MissionBoardRule admission](../src/game/mission_board.cpp) | pay. Forbidden outside admit; stages an account/log candidate only. |
 | [GatewayCatalogue](../src/game/gateway_catalogue.cpp) | count, name, description, value, offer |
 | [BankLoanInterest](../src/game/bank_loan_interest.cpp) | annual_rate, schedule, charge. initialize uses a separate host-free activation. |
+| [Company-world preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. All declarations are candidate-only. |
 
 GatewayLocations, SessionClock, BankLoanTerms, WorldLinkPolicy and the live
 MissionBoardRule visibility activation register no hosts. Scalar export arguments
@@ -83,10 +85,11 @@ view renders actual registry tasks beneath the meter; a missing row is a display
 failure to investigate, not permission to invent a tutorial-only task list.
 
 [ScriptExtendedMath](../src/scripts/extended_math.cpp) supplies ten hosts to
-TaskCpuPolicy, PasswordBreaker, WorldSecurity, FileCopier and BankLoanInterest:
+TaskCpuPolicy, PasswordBreaker, WorldSecurity, FileCopier, BankLoanInterest and
+company generation:
 ext_number, ext_integer, ext_add, ext_sub, ext_mul, ext_div, ext_neg, ext_compare,
-ext_store and ext_truncate. Only PasswordBreaker, WorldSecurity and FileCopier
-also receive ext_store_float. These implement recovered binary80/binary32 stores
+ext_store and ext_truncate. PasswordBreaker, WorldSecurity, FileCopier and company
+generation also receive ext_store_float. These implement recovered binary80/binary32 stores
 where ordinary Lua arithmetic differs. Handles last one invocation and cannot be
 saved. Game rules choose when to draw from the supplied session RNG; there is
 no general wall-clock or RNG host in the VM.
@@ -104,8 +107,8 @@ and numeric patches are part of gameplay identity.
 | Lifetime | Owner and restore contract |
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
-| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, interest deadline and optional company/computer facts. Current [record body 10](../src/game/session_record.cpp) requires a nonzero deadline. Bodies 1..9 decode structurally without Lua or writes; company facts remain unknown until generation is implemented. Selected preparation fills the other missing facts before live use. |
-| Rule instances | All 18 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
+| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, interest deadline and optional company/computer facts. Current [record body 10](../src/game/session_record.cpp) requires a nonzero deadline. Bodies 1..9 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; company population needs the explicit dataset/mask source supplied by the application. |
+| Rule instances | All 19 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and due interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |
 
@@ -123,7 +126,7 @@ Only English ships with the base pack. Custom-provider regression fixtures are
 kept under `tests/fixtures/rule-packs`; they are not installed or maintained as
 public authoring samples. They declare no durable provider state.
 
-The English catalog has 1,129 messages: 1,045 plain and 84 ICU MessageFormat 1.
+The English catalog has 1,135 messages: 1,048 plain and 87 ICU MessageFormat 1.
 C++ owns UI lookup; game-authored SessionText retains producer authority and named arguments. Raw
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).

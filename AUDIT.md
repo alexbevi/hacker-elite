@@ -30,7 +30,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 15 | Gateway catalogue | Done | Browse definitions and trade-in quotes; no exchange. |
 | 16 | Current bank account | Done | Overview, loan rates and recurring saved interest/notices. |
 | 17 | Mission-board browsing | Done | Saved offers, rank visibility and details; default board empty. |
-| 18 | World generation | Partial | Small authored world; native randomized population absent. |
+| 18 | World generation | Partial | Lua-generated ordinary companies/public/internal facts with configurable naming; other computer families, background contents and native warm-up absent. Ordinary target routing remains pending. |
 | 19 | General remote computers | Partial | Fixed tutorial/services routes; arbitrary hosts/accounts absent. |
 | 20 | Active security and tracing | Partial | Supported hosts/monitors and test disconnect; wider effects absent. |
 | 21 | Mission generation | Open | Startup/recurring offers, deadlines and replenishment. |

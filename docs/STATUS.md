@@ -66,10 +66,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
 - General mission generation, Contact, later mission families and campaign
   simulation. Automatic Accept for supported named-file offers is implemented
   through selected Lua policy and checked C++ publication; the default board
-  stays empty. MS2a1 stores validated ordinary company/computer facts in body 10;
-  it does not generate them or enable new targets. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS2a2, selected Lua generation
-  with configurable company-name pools. Paid ordinary generated jobs remain
+  stays empty. MS2a stores and generates the supported ordinary company facts
+  through selected Lua policy, including configurable name pools, security and
+  credentials. Known saved worlds are preserved. Continue the
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS2b, playable ordinary target
+  access/routing. Paid ordinary generated jobs remain
   a later acceptance checkpoint.
 - General-purpose tool coverage and mutable remote log banks.
 - Gateway purchasing/exchange and dynamic definition discovery.

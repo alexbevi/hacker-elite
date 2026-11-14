@@ -20,6 +20,7 @@
 
 namespace HackerElite {
 class GatewayDefinitions;
+struct CompanyWorldSource;
 enum class SessionOrigin { Created, Restored };
 struct SessionOpenResult {
     SessionOrigin origin;
@@ -39,7 +40,7 @@ public:
 private:
     friend class GameSession;
     friend SessionOpening prepareSession(const SessionStorage &, const ContentSet &,
-        const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation);
+        const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
@@ -62,9 +63,12 @@ private:
     std::shared_ptr<SessionSecurity> _security;
 };
 // Read before considering creation. The synchronous factory is called only for
-// absent slots and is not retained. Preparation never saves or changes live state.
+// absent slots and is not retained. A supplied world source also prepares missing
+// company facts. Tools without a dataset may leave that domain unknown.
+// Preparation never saves or changes live state; callbacks are not retained.
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
-    const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation = {});
+    const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation = {},
+    const CompanyWorldSource *worldSource = nullptr);
 class SessionCompletion {
 public:
     SessionCompletion(const SessionCompletion &) = delete;

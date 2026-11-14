@@ -25,8 +25,9 @@ offer generation nor acceptance.
 | [Prepared world update](../src/game/session_security.cpp) | Security, mail and interest share checked publication. | Commit currently omits board and full host/file mutations. Generation must extend it. |
 
 Session validation currently admits only type 1, and its ALL marker remains
-unsupported. Ordinary target authentication/security and company/mailbox
-generation are also missing. Adding offers that name arbitrary hosts would create jobs
+unsupported. Selected company generation now supplies canonical ordinary facts;
+ordinary target access and employer-mail delivery still need integration.
+Adding offers that name arbitrary hosts would create jobs
 whose login, file access or submission cannot work.
 
 There is no generic ordinary-host UI route yet. Desktop::destination and remote
@@ -100,7 +101,7 @@ division and remaining-payment handling cannot double-pay.
 Persist owned mission terms/objective references and any required deadline or
 ordered job description. Reconstruct execution from those facts, not closures,
 VM stacks or pointers. The canonical C++ state approach fits the first family;
-MS2a still needs selected world generation and missing-state preparation.
+MS2a stores/generates company facts; MS2b/MS2c connect them to access and delivery.
 Generic persistent Lua-provider state is not a prerequisite. If a later
 family requires custom per-instance facts, define a bounded namespaced schema
 and migrations in that slice rather than silently discarding Lua locals.
@@ -122,13 +123,13 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 and MS2a1 are implemented; MS2a2 is next.
+planning recovery. MS1 and MS2a are implemented; MS2b is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
 | MS1 automatic Accept, complete | Existing board and completion path | Selected mission-board-v2 admission and checked C++ transfer preserve identity/status, grant links and apply upfront payment once. Board/notification preflight precedes commit. Tests cover default/custom rank policy, signed odd halves, later completion, dropped/stale/repeated requests, capacity/provider failure, access loss and record reload. Default bank remains empty; codes/ALL/Contact remain unsupported. |
 | MS2a1 ordinary world storage, complete | Focused company/target native recovery | Body 10 preserves ordered raw company/owner/mailbox/computer identities, credentials and security with validated references. Bodies 1..9 leave them unknown without Lua, RNG or writes. Unknown and known-empty remain distinct. This does not populate the world or enable new targets. |
-| MS2a2 selected ordinary world generation | MS2a1 plus numeric/name recovery | Lua creates real employer/owner/mailbox/target facts through validated C++ operations. Company-name paths, pools, composition and reuse are configurable in Lua. Default and custom providers use the same activation API. Verify fresh creation, replacement/failure and explicit missing-state preparation without replacing known saved values. |
+| MS2a2 selected ordinary world generation, complete | MS2a1 plus numeric/name recovery | Selected world.companies creates the supported company/public/internal population, mailbox/security/credential facts and empty banks. Paths, pools, composition and reuse are Lua-owned. Default/custom paths, Lua lists, independent numeric/name-order vectors, rollback, new/missing-state opening and fresh-process preservation pass locally. Other computer families/background data/warm-up are explicitly omitted. This does not yet enable ordinary target access or employer routing. |
 | MS2b playable ordinary target | MS2a | Add data-described host/page capabilities and C++ destination/remote-page routing beyond fixed tutorial IPs, reusing connection, UserID, password tools, file-server and tracing mechanisms. Selected authentication/security rules supply permissions. Test actual access, denial, disconnect and copied-file targeting. |
 | MS2c employer delivery | MS2a | A raw employer recipient remains known independently of any one job. Replies to accepted ordinary jobs reach the existing deferred evaluator, preserving claim/body matching, targetability, reward and no-double-completion semantics. Test post-removal queued mail and locale-independent routing. |
 | MS3 initial named-file offers | MS2a/b/c plus numeric/name recovery | Selected generation stages target Data, capacity/placement and offer insertion as one candidate. The default exposes the delivered native-backed single-file subset; custom templates use the same interface. Preserve supported numeric/draw/order behavior. No default samples or fake success. Publish no offer whose required gameplay cannot execute. |
@@ -141,8 +142,8 @@ planning recovery. MS1 and MS2a1 are implemented; MS2a2 is next.
 | MS8 further mission families | First paid lifecycle plus each family's mechanisms/recovery | Add single-file deletion, then broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
 | MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |
 
-MS2a remains open until MS2a2 is complete. MS1 closes an existing visible action
-gap without waiting for the whole company simulation. MS4 is the first ordinary
+MS2b is next. MS1 closes an existing visible action gap without waiting for
+the whole company simulation. MS4 is the first ordinary
 mission gameplay milestone, not a claim made by the intermediate fixture checks.
 Recurring custom gameplay is established at MS5a with a save/reload/UI check.
 

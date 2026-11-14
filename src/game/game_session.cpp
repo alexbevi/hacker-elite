@@ -26,6 +26,7 @@
 #include "game/session_mail.h"
 #include "game/mission_board.h"
 #include "game/bank_loan_interest.h"
+#include "game/company_world.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -82,7 +83,8 @@ SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionSt
       _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
       _authentication(std::move(authentication)), _market(std::move(market)), _board(std::move(board)), _security(std::move(security)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
-    const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
+    const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation,
+    const CompanyWorldSource *worldSource) {
     checkCancellation(cancellation);
     auto stored = storage.load(profile, content);
     checkCancellation(cancellation);
@@ -102,6 +104,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
             throw std::runtime_error("New session factory returned a different checkpoint or existing state");
         origin = SessionOrigin::Created;
     }
+    if (worldSource) *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
     *state = prepareMailState(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);

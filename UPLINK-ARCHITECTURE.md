@@ -8338,10 +8338,18 @@ MS2a1 adds canonical company/computer persistence in body 10. The
 [focused construction recovery](docs/evidence/ordinary-missions.md#company-and-computer-facts)
 distinguishes raw ownership, mailbox, credentials, targetability, running state,
 external access and security. C++ validates and stores those facts independently
-of display recipes. No generation API is added yet. Company-name paths, pools,
-selection and reuse belong in the selected Lua provider under MS2a2; C++ must
-not choose the retail lists. Bodies 1..9 retain unknown company state without
-Lua, RNG or writes. This is storage validation, not generated-world/gameplay parity.
+of display recipes. Bodies 1..9 retain unknown company state without Lua, RNG
+or writes. This is storage validation, not generated-world/gameplay parity.
+
+MS2a2 adds [selected company population](docs/evidence/ordinary-missions.md#selected-company-population).
+Fresh reads confirm pool reload/removal, discarded names, password source,
+normal-number stores/conversions and location draw order. Lua owns those choices
+through world.companies; C++ stages the complete population/RNG with checked
+references. Name paths/pools can be replaced with other resources or Lua tables.
+The application prepares only unknown worlds, preserving known/empty saved facts
+without rerunning a provider or reading its resources. Base 0.127.0/runtime v126
+add company-world-v1; body 10 is unchanged. Public/internal computers are present,
+but their general access/routing and ordinary employer delivery remain MS2b/MS2c.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
