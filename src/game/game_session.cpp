@@ -155,6 +155,8 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _accessEpoch = 0;
     _taskObservation = {};
     ++_revision;
+    HE_DEBUG(1, Debug::Component::World, "Session published origin=%u hosts=%zu missions=%zu messages=%zu speed=%u",
+             static_cast<unsigned>(result.origin), _state->hosts.size(), _state->missions.size(), _state->messages.size(), _state->speed);
     return result;
 }
 void GameSession::updateClock(std::uint32_t now) {
@@ -436,6 +438,8 @@ void GameSession::commitSoftwarePurchase(SessionSoftwarePurchase &purchase, cons
     static_assert(std::is_nothrow_swappable_v<SessionGateway> && std::is_nothrow_swappable_v<SessionAccount>);
     swap(_state->gateway, candidate.gateway);
     swap(_state->account, candidate.account);
+    HE_DEBUG(1, Debug::Component::World, "Software purchase published balance=%d previous=%d files=%zu",
+             _state->account.balance, candidate.account.balance, _state->gateway.files.entries().size());
     purchase._after.reset();
     purchase._before.reset();
 }

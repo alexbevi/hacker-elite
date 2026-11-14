@@ -262,6 +262,13 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         _state->creditRating = d.after->creditRating;
         for (std::size_t i = 0; i < _state->hosts.size(); ++i) _state->hosts[i].display = d.after->hosts[i].display;
     }
+    if (d.world && _state->loanInterestNext != d.before->loanInterestNext)
+        HE_DEBUG(2, Debug::Component::World, "Loan interest published previous-loan=%d loan=%d next-deadline=%u",
+                 d.before->account.loan, _state->account.loan, _state->loanInterestNext.value_or(0));
+    if (d.world && _state->mail && d.before->mail && (_state->messages.size() != d.before->messages.size() ||
+                    _state->mail->pending.size() != d.before->mail->pending.size()))
+        HE_DEBUG(2, Debug::Component::World, "Mail dispatch published inbox=%zu pending=%zu balance=%d",
+                 _state->messages.size(), _state->mail->pending.size(), _state->account.balance);
     _state->randomSeed = d.after->randomSeed;
     if (d.target) _state->hosts[*d.target].recentHacks = d.after->hosts[*d.target].recentHacks;
     _security->_connection = std::move(d.connection);

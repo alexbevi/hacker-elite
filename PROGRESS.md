@@ -15981,3 +15981,7 @@ Complete. tasks records task add/remove/cancel, committed priority changes, comp
 ### D14 tutorial diagnostics, 2026-11-13
 
 Complete. tutorial reports accepted lesson/suspend outcomes, hints/continue eligibility and relevant actions that retain an objective; ordinary predicate polls stay quiet. Base Lua emits candidate IDs through host.debug, with C++ publication recorded separately. CLI replay logs its request once. No lesson/export/state schema changes. Native builds and progression/replay contracts pass in 48.73 s, covering default chapter branches, replacement failures and restored frontend replay. Reviewed diff/whitespace. No physical tutorial tour is claimed. Next: D15 world.
+
+### D15 world diagnostics, 2026-11-13
+
+Complete. world records published session summaries, software purchases, user speed changes, mail admission/dispatch and recurring interest schedule/loan changes. Logs follow accepted state publication and exclude tick/RNG chatter or message contents. Native builds and recurring-interest, world-mail and HUD-header contracts pass in 79.41 s; world-mail passes again after the optional-state diagnostic guard. Default/custom recurring saves and process restarts remain covered. Reviewed diff/whitespace. Next: D16 mission.

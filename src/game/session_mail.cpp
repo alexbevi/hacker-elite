@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_mail.h"
+#include "debug/log.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include <algorithm>
@@ -284,6 +285,8 @@ void GameSession::commitMailSend(SessionMailSend &change) {
     _state->creditRating = after.creditRating;
     for (std::size_t i = 0; i < _state->hosts.size(); ++i)
         _state->hosts[i].display = after.hosts[i].display;
+    HE_DEBUG(1, Debug::Component::World, "Mail submission published outcome=%u inbox=%zu pending=%zu",
+             static_cast<unsigned>(data.result.outcome), _state->messages.size(), _state->mail->pending.size());
     change._data.reset();
 }
 } // namespace HackerElite
