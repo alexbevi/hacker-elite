@@ -36,6 +36,12 @@ including a fresh macOS install. It changes no build or runtime contract.
 
 ## Development verification
 
+The approved [debug logging design](docs/DEBUG_LOGGING.md) uses a small
+standard-library core, fourteen registered components and numeric verbosity
+1..5, off by default. C++ and a bounded Lua host share filtering/output. The
+[implementation slices](docs/DEBUG_LOGGING_PLAN.md) keep instrumentation separate
+from gameplay policy and the existing migration acceptance.
+
 User decision, 2026-11-13: native local macOS testing is sufficient during
 development, including migration/tutorial checkpoints. Run the focused build,
 install, tests or interaction checks relevant to the change. Do not run Linux or

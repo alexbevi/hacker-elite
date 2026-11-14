@@ -15852,3 +15852,12 @@ These are Intel macOS checks with software rendering and dummy audio. No
 physical walkthrough, native raster/audio parity, other OS or hosted result is
 claimed. Next remains the local acceptance queue; this fix does not close the
 pointer-delivery, physical/IME, listening or missing CPU-row checks.
+
+### D0 debug logging design, 2026-11-13
+
+Recorded the user-approved five-level/CLI design, fourteen components including
+mission, shared Lua attribution and sparse instrumentation policy in
+docs/DEBUG_LOGGING.md. docs/DEBUG_LOGGING_PLAN.md orders the foundation, Lua
+bridge and one component per slice. No runtime or dependency changes. Checked
+document targets and whitespace. Work is isolated from the primary checkout's
+pending English-catalog/test-fixture cleanup. Next: D1 registry, output and CLI.
