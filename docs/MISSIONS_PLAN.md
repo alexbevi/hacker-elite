@@ -1,6 +1,7 @@
 # Ordinary missions plan
 
-Requested 2026-11-14. Planning only; no runtime/API/save change is delivered here.
+Requested 2026-11-14. Delivered slices are marked below; pending API directions
+remain proposals.
 The first milestone is one paid ordinary single-file mission completed through
 the board, target, copier and mail UI, with the result retained after a fresh
 process reload. The [native recovery](evidence/ordinary-missions.md) records
@@ -10,15 +11,15 @@ addresses, observed behavior and remaining evidence work.
 
 The Internal Services mission-board page is implemented. The selected
 `org.hackerelite.base:missions.board` initializer explicitly emits an empty bank.
-Accept/Contact currently report unsupported operations. The tutorial instead
+Automatic Accept supports named-file offers; Contact remains unsupported. The tutorial instead
 delivers an already-assigned mission, so completing it proves neither ordinary
 offer generation nor acceptance.
 
 | Existing owner | Reusable capability | Remaining boundary |
 | --- | --- | --- |
-| [MissionBoardPage](../src/app/mission_board_page.cpp) | Authenticated listing, visibility, stable selection, details, scrolling and Exit. | Accept/Contact publication and Contact controller. |
+| [MissionBoardPage](../src/app/mission_board_page.cpp) | Authenticated listing, stable selection, details, scrolling, Accept publication and Exit. | Contact controller. |
 | [SessionMission / SessionMissionBoard](../src/game/session_state.h) | Separate offers/assignments, terms, owned text/raw target data, monotonic IDs. | Company facts, additional required objective/term fields and scheduled work. |
-| [MissionBoardRule](../src/game/mission_board.cpp) | Selected initialization and visibility. | Admission policy and world-aware generation. |
+| [MissionBoardRule](../src/game/mission_board.cpp) | Selected initialization, visibility and admission/upfront-payment policy. | World-aware generation and Contact terms. |
 | [FileMissionRule](../src/game/file_mission.cpp) | Selected named-file attachment acceptance. | ALL-files, deletion and other objective mechanisms. |
 | [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Ordinary employer recipients and target facts. Default routing currently recognizes only player/Uplink recipients. |
 | [Prepared world update](../src/game/session_security.cpp) | Security, mail and interest share checked publication. | Commit currently omits board and full host/file mutations. Generation must extend it. |
@@ -112,11 +113,11 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery; implementation rows remain unstarted.
+planning recovery. MS1 is implemented; later rows remain unstarted.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
-| MS1 automatic Accept | Existing board and completion path | An eligible supported offer moves into assigned missions under its original ID; it disappears from the board and its supported links/terms are retained after reload. Lua returns accepted/denied/contact-required/unsupported outcomes. C++ prepares and publishes transfer, applicable upfront payment and grants once. Check distinct viewing/accept ranks, -1, no selection, duplicate/stale clicks, lost access, rollback and selected-provider failure. Use synthetic/custom offers; no fabricated default jobs. |
+| MS1 automatic Accept, complete | Existing board and completion path | Selected mission-board-v2 admission and checked C++ transfer preserve identity/status, grant links and apply upfront payment once. Board/notification preflight precedes commit. Tests cover default/custom rank policy, signed odd halves, later completion, dropped/stale/repeated requests, capacity/provider failure, access loss and record reload. Default bank remains empty; codes/ALL/Contact remain unsupported. |
 | MS2a ordinary world facts | Focused company/target native recovery | Define selected real employer/owner/mailbox/target facts and their persisted identity. Resolve the target/credentials/security prerequisites for low-security single-file jobs. Add only fields needed by that family. Verify fresh creation and explicit missing-state preparation without replacing known saved values. |
 | MS2b playable ordinary target | MS2a | Add data-described host/page capabilities and C++ destination/remote-page routing beyond fixed tutorial IPs, reusing connection, UserID, password tools, file-server and tracing mechanisms. Selected authentication/security rules supply permissions. Test actual access, denial, disconnect and copied-file targeting. |
 | MS2c employer delivery | MS2a | A raw employer recipient remains known independently of any one job. Replies to accepted ordinary jobs reach the existing deferred evaluator, preserving claim/body matching, targetability, reward and no-double-completion semantics. Test post-removal queued mail and locale-independent routing. |
@@ -130,8 +131,8 @@ planning recovery; implementation rows remain unstarted.
 | MS8 further mission families | First paid lifecycle plus each family's mechanisms/recovery | Add single-file deletion, then broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
 | MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |
 
-MS1 is the recommended next code slice. It closes an existing visible action
-gap without waiting for the whole company simulation. MS4 is the first ordinary
+MS2a is the next code slice. MS1 closes an existing visible action gap without
+waiting for the whole company simulation. MS4 is the first ordinary
 mission gameplay milestone, not a claim made by the intermediate fixture checks.
 Recurring custom gameplay is established at MS5a with a save/reload/UI check.
 
@@ -174,7 +175,7 @@ custom replacement. MS4 and MS5a justify broader actual-UI/fresh-process checks.
 No other-OS, container, remote-host or hosted-CI work is required by this plan.
 Build/pixel checks do not prove native gameplay, physical input or audible parity.
 
-This document records a plan, not implementation acceptance. Retail assets,
+Completion marks describe focused checks, not full mission gameplay acceptance. Retail assets,
 executables and personal saves remain outside tracked fixtures. Only English
 ships; custom rule replacements stay in test fixtures. Keep diagnostics sparse,
 off by default and free of private message bodies or saved payloads.

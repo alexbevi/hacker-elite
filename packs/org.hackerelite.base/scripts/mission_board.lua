@@ -3,4 +3,17 @@
 return {
   initialize = function(next_id, date) host.bank(); return nil end,
   visible = function(rank, minimum) return rank >= minimum end,
+  admit = function(rank, acceptance, kind, payment, status, contact)
+    if acceptance == -1 then return "contact-required" end
+    if kind == 6 and contact == "PLAYER" then return "denied" end
+    if rank < acceptance then return "insufficient-rating" end
+    if kind ~= 1 then return "unsupported" end
+    if status == 1 then
+      local half = payment < 0 and -((-payment) // 2) or payment // 2
+      host.pay(half, "org.hackerelite.base:mail.payment.description")
+    elseif status == 2 then
+      host.pay(payment, "org.hackerelite.base:mail.payment.description")
+    end
+    return "accepted"
+  end,
 }

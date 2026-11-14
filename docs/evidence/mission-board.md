@@ -1,5 +1,44 @@
 # Internal Services mission board
 
+## Automatic admission
+
+MS1 reverified the exact program/binary identity below on 2026-11-14 at source
+revision ac699dd. Ghidra reads retain saved token 1792877132011:770c9b27:3,
+unsaved false. Manager status/instances/doctor and a fresh executable SHA-256
+agree with the existing reference, retaining the known basename/path doctor
+mismatch. No annotations or native execution were performed.
+
+Fresh BBSScreenInterface::AcceptClick 0x0808b7f0 confirms that -1 requires
+Contact, type-6/PLAYER excludes the player, and automatic admission uses the
+acceptance rank independently of viewing rank. Success calls Agent::GiveMission
+0x08101cf0 and removes the same object from the board. GiveMission appends the
+assignment, pays signed payment/2 for status 1 or full payment for status 2, then
+grants links/codes. Agent::GiveLink 0x08100cf0 prepends only unknown links and
+always reveals their locations. VLocation::SetDisplayed 0x0816f680 changes the
+displayed boolean, preserving the independent color flag.
+
+The [pack contract](../CONTENT_PACKS.md#automatic-admission) defines the single
+public mission-board-v2 API. GameSession stages a complete captured-world
+candidate; MissionBoardPage prepares its replacement while Desktop preflights
+new notifications and affected account/rating views. Commit preserves the
+SessionState address and swaps only accepted fields without running Lua again.
+Account overflow/log limits and stale/cancelled/unauthorized preparations leave
+both offers and assignments intact. No automatic storage write is introduced.
+
+The adapter supports existing named-file type-1 offers and links. Its payload
+has no codes; no code-grant API is offered. ALL objectives and Contact remain
+unsupported. The default bank stays empty. Success clears selected details
+immediately; rejection uses the native feedback/default caption duration through
+the existing UTF-8 reveal mechanism. Stable IDs replace native pointer/index
+identity checks. Existing display mode 2 retains its color when revealed.
+
+Default/custom checks cover distinct rank policies, signed odd half payments,
+later deferred completion, no duplicate payment, dropped/stale/repeated commands,
+account/log bounds, access loss and record reload. The actual board tests cover
+Accept, notification publication and rollback on late notification preparation
+failure. These use synthetic worlds, not native execution, ordinary generated
+jobs, physical input, audible output or full retail parity.
+
 T12a1a, 2026-11-12. Read-only recovery establishes the board's data source and
 view contract before adding the missing standalone offer bank. No page, rule,
 catalog or save format is implemented by this checkpoint.

@@ -68,6 +68,7 @@ struct MissionBoardPage::State {
     std::uint64_t revision, access, generation = 0;
     std::uint32_t now;
     std::optional<std::string> error;
+    std::optional<std::uint32_t> acceptRequest;
     bool started = false, failed = false, returning = false, preparing = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time)
@@ -162,8 +163,9 @@ struct MissionBoardPage::State {
         failed = true;
         if (reveal) reveal->cancel();
     }
-    std::unique_ptr<Page> prepare(int offset, std::optional<std::uint32_t> selected, Cell body) {
-        const auto &state = *session->state();
+    std::unique_ptr<Page> prepare(int offset, std::optional<std::uint32_t> selected, Cell body,
+                                  const SessionState *preview = nullptr) {
+        const auto &state = preview ? *preview : *session->state();
         const auto &bank = *state.missionBoard;
         auto next = std::make_unique<Page>(Page{bank,
                                                 state.uplinkRating,
@@ -256,7 +258,7 @@ struct MissionBoardPage::State {
         } restore{renderer, clipped, previous, r, g, b, a, blend};
         render(value, bar, view);
     }
-    void publish(std::unique_ptr<Page> next) {
+    void publish(std::unique_ptr<Page> next, const std::function<void()> &beforePublish = {}) {
         if (generation == UINT64_MAX) throw std::runtime_error("Mission-board view generation exhausted");
         const auto token = generation + 1;
         std::vector<Button::PreparedCallback> callbacks;
@@ -266,6 +268,7 @@ struct MissionBoardPage::State {
                 if (auto s = weak.lock()) s->click(i, token);
             }));
         preflight(*next, scroll.get(), scrollView.get());
+        if (beforePublish) beforePublish();
         page = std::move(next);
         generation = token;
         for (std::size_t i = 0; i < rowButtons.size(); ++i) {
@@ -280,16 +283,16 @@ struct MissionBoardPage::State {
     bool changed() const {
         return *session->state()->missionBoard != page->bank || session->state()->uplinkRating != page->rank;
     }
-    void rebuild(int offset) {
+    void rebuild(int offset, const SessionState *preview = nullptr, const std::function<void()> &beforePublish = {}) {
+        const auto &state = preview ? *preview : *session->state();
         auto body = page ? page->details : text(catalog("blank"), detailsBounds, true);
         auto selected = page ? page->selected : std::optional<std::uint32_t>{};
-        if (selected && std::ranges::none_of(session->state()->missionBoard->offers,
+        if (selected && std::ranges::none_of(state.missionBoard->offers,
                                              [&](const auto &offer) { return offer.mission.id == *selected; })) {
             selected.reset();
             body = text(catalog("blank"), detailsBounds, true);
-            if (reveal) reveal->cancel();
         }
-        auto next = prepare(offset, selected, std::move(body));
+        auto next = prepare(offset, selected, std::move(body), preview);
         std::vector<std::shared_ptr<Button>> removed;
         if (scroll) removed = scroll->registrations();
         ButtonManager::Replacement replacement(*buttons, removed);
@@ -309,7 +312,8 @@ struct MissionBoardPage::State {
         bar->setIndex(next->offset);
         auto view = std::make_unique<ScrollBarView>(*renderer, shared->assets->theme, *bar);
         preflight(*next, bar.get(), view.get());
-        publish(std::move(next));
+        publish(std::move(next), beforePublish);
+        if (!selected && reveal) reveal->cancel();
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
         scrollView = std::move(view);
         scroll = std::move(bar);
@@ -341,6 +345,36 @@ struct MissionBoardPage::State {
             caption->start(target.message.text, now, 2000);
             target.message.text = page->details.caption.message.text;
             publish(prepare(page->offset, id, text(target, detailsBounds, true)));
+            reveal = std::move(caption);
+        } catch (const std::exception &why) {
+            failure(why);
+        }
+    }
+    void admit(std::uint32_t id, const std::function<void(SessionMissionAdmission &)> &publication) {
+        if (!interactive() || page->selected != id) return;
+        try {
+            if (changed()) {
+                rebuild(page->offset);
+                return;
+            }
+            auto pending = session->prepareMissionAdmission(id, *shared->content);
+            if (pending.outcome() == MissionAdmissionOutcome::Unsupported) {
+                controls.show(catalog("unsupported.title"), catalog("unsupported.body"), now);
+                return;
+            }
+            const auto publishWorld = [&] { publication(pending); };
+            if (pending.outcome() == MissionAdmissionOutcome::Accepted) {
+                rebuild(page->offset, &pending.state(), publishWorld);
+                return;
+            }
+            constexpr std::array keys{"", "accept.contact-required", "accept.insufficient-rating", "accept.denied"};
+            auto target = catalog(keys.at(static_cast<unsigned>(pending.outcome())));
+            auto full = prepare(page->offset, id, text(target, detailsBounds, true));
+            preflight(*full, scroll.get(), scrollView.get());
+            auto caption = std::make_unique<CaptionReveal>(shared->data, page->details.caption.message.text);
+            caption->start(target.message.text, now, static_cast<std::uint32_t>(target.message.text.size() * 50));
+            target.message.text = page->details.caption.message.text;
+            publish(prepare(page->offset, id, text(target, detailsBounds, true)), publishWorld);
             reveal = std::move(caption);
         } catch (const std::exception &why) {
             failure(why);
@@ -392,7 +426,8 @@ MissionBoardPage::MissionBoardPage(SDL_Renderer &renderer, const CatalogLoginDat
                             s->rebuild(s->page->offset);
                             return;
                         }
-                        s->controls.show(s->catalog("unsupported.title"), s->catalog("unsupported.body"), s->now);
+                        if (i == 2) s->acceptRequest = s->page->selected;
+                        else s->controls.show(s->catalog("unsupported.title"), s->catalog("unsupported.body"), s->now);
                     } catch (const std::exception &why) {
                         s->failure(why);
                     }
@@ -420,6 +455,13 @@ MissionBoardPage::MissionBoardPage(SDL_Renderer &renderer, const CatalogLoginDat
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 MissionBoardPage::~MissionBoardPage() = default;
+std::optional<std::uint32_t> MissionBoardPage::takeAcceptRequest() {
+    auto request = std::exchange(_state->acceptRequest, {});
+    return _state->interactive() ? request : std::nullopt;
+}
+void MissionBoardPage::accept(std::uint32_t id, const std::function<void(SessionMissionAdmission &)> &publish) {
+    _state->admit(id, publish);
+}
 void MissionBoardPage::start() noexcept { _state->started = true; }
 bool MissionBoardPage::event(const SDL_Event &event, std::uint32_t now) {
     auto &s = *_state;

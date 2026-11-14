@@ -48,6 +48,14 @@ if __name__ == "__main__":
             ),
             "bad-signature": source,
             "no-feature": source,
+            "old-feature": source,
+            "admit-error": source.replace('return "accepted"', 'error("admission failed")'),
+            "admit-unknown": source.replace('return "accepted"', 'return "maybe"'),
+            "admit-denied-pay": source.replace('return "accepted"',
+                'host.pay(1, "org.hackerelite.base:mail.payment.description"); return "denied"'),
+            "admit-double-pay": source.replace('return "accepted"',
+                'host.pay(1, "org.hackerelite.base:mail.payment.description"); '
+                'host.pay(2, "org.hackerelite.base:mail.payment.description"); return "accepted"'),
         }
         for name, script in changes.items():
             folder = root / name
@@ -59,7 +67,10 @@ if __name__ == "__main__":
                     "integer"
                 ]
             if name == "no-feature":
-                manifest["requires"].remove("mission-board-v1")
+                manifest["requires"].remove("mission-board-v2")
+            if name == "old-feature":
+                manifest["requires"] = ['mission-board-v1' if x == 'mission-board-v2' else x
+                                        for x in manifest["requires"]]
             (folder / "manifest.json").write_text(json.dumps(manifest))
         result = subprocess.run(
             [str(binary), directory, str(data), str(base), str(example)],

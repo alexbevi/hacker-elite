@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <algorithm>
 #include <miniz.h>
 #include <nlohmann/json.hpp>
 
@@ -79,6 +80,35 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     require(native.checkActive(), "Invalid caller input retired a valid rule");
     MissionBoardRule replacement(custom);
     require(replacement.visible(1, 2) && !replacement.visible(0, 2), "Custom visibility fell back to native");
+    SessionMissionOffer offered{state.missions[0], state.date, state.missions[0].details, 10, 2};
+    offered.mission.payment = 101;
+    require(native.admit(1, offered).outcome == MissionAdmissionOutcome::InsufficientRating &&
+                native.admit(2, offered).outcome == MissionAdmissionOutcome::Accepted &&
+                replacement.admit(1, offered).outcome == MissionAdmissionOutcome::Accepted,
+            "Admission reused viewing rank or ignored selected replacement");
+    offered.acceptRating = -1;
+    require(native.admit(10, offered).outcome == MissionAdmissionOutcome::ContactRequired,
+            "Contact-only offer was auto-accepted");
+    offered.acceptRating = 2;
+    offered.mission.type = 6;
+    offered.mission.contact = "PLAYER";
+    require(native.admit(10, offered).outcome == MissionAdmissionOutcome::Denied,
+            "Employer-excluded trace mission was admitted");
+    offered.mission = state.missions[0];
+    for (const auto amount : {101, -101, 0}) {
+        offered.mission.payment = amount;
+        offered.mission.paymentStatus = 1;
+        require(native.admit(2, offered).payment == amount / 2, "Half-upfront payment lost signed truncation");
+        offered.mission.paymentStatus = 2;
+        require(native.admit(2, offered).payment == amount, "Full-upfront payment differs");
+    }
+    for (const auto name : {"admit-error", "admit-unknown", "admit-denied-pay", "admit-double-pay"}) {
+        const auto selected = variant(name);
+        MissionBoardRule rule(selected);
+        rejects([&] { rule.admit(2, offered); });
+        require(!rule.checkActive(), "Invalid admission provider stayed active");
+        rejects([&] { rule.admit(2, offered); });
+    }
     auto absent = state;
     absent.missionBoard.reset();
     const auto missing = encodeSessionRecord(absent, content);
@@ -133,7 +163,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     const auto overflow = variant("full");
     rejects([&] { prepareMissionBoard(overflow, absent); }, "full or its ID space");
     for (const auto name : {"no-declaration", "duplicate", "bad-host-phase", "bad-date", "bad-host", "bad-argument",
-                            "bad-field", "bad-reference", "init-error", "bad-signature", "no-feature"}) {
+                            "bad-field", "bad-reference", "init-error", "bad-signature", "no-feature", "old-feature"}) {
         rejects([&] {
             const auto selected = variant(name);
             prepareMissionBoard(selected, absent);
@@ -192,6 +222,114 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     require(live.state()->missionBoard->nextMissionId == 73 && files(home) == saved,
             "Known body-8 restore reran a broken initializer or wrote storage");
     require(encodeSessionRecord(state, content) == initial, "Board checks changed the default world");
+
+    const auto admissionsHome = root / "admissions";
+    fs::create_directory(admissionsHome);
+    const OnboardingProfiles admissionProfiles(admissionsHome);
+    auto admissionProfile = profile;
+    admissionProfile.stage = OnboardingProfile::Stage::GatewaySelected;
+    require(admissionProfiles.create(admissionProfile).succeeded() && admissionProfiles.complete(admissionProfile).succeeded(),
+            "Cannot create admission checkpoint");
+    const SessionStorage admissionsStorage(admissionsHome);
+    auto fixture = state;
+    fixture.generation = 0;
+    auto offer = SessionMissionOffer{fixture.missions[0], fixture.date, fixture.missions[0].details, 10, 2};
+    offer.mission.id = 2;
+    offer.mission.payment = 101;
+    offer.mission.paymentStatus = 1;
+    offer.mission.links = {"128.185.0.4", "458.615.48.651"};
+    fixture.missionBoard->offers = {offer};
+    fixture.missionBoard->nextMissionId = 3;
+    fixture.uplinkRating = 2;
+    std::erase(fixture.links, "128.185.0.4");
+    for (auto &host : fixture.hosts)
+        if (host.address == "128.185.0.4") host.display = 0;
+        else if (host.address == "458.615.48.651") host.targetable = false;
+    admissionsStorage.save(fixture, content);
+    GameSession admissions;
+    auto admissionOpening = prepareSession(admissionsStorage, content, profile, {});
+    admissions.publish(admissionOpening, content);
+    auto connection = admissions.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, content);
+    admissions.commitConnection(connection);
+    auto authentication = admissions.prepareAuthentication(profile.registration.name, profile.registration.password);
+    require(authentication.has_value(), "Admission fixture authentication failed");
+    admissions.commitAuthentication(*authentication);
+    const auto baseline = *admissions.state();
+    const auto beforeAdmission = encodeSessionRecord(baseline, content);
+    const auto diskBefore = files(admissionsHome);
+    {
+        auto dropped = admissions.prepareMissionAdmission(2, content);
+        require(dropped.outcome() == MissionAdmissionOutcome::Accepted &&
+                    encodeSessionRecord(*admissions.state(), content) == beforeAdmission,
+                "Preparation published an admission");
+    }
+    require(files(admissionsHome) == diskBefore, "Dropped admission wrote storage");
+    auto admission = admissions.prepareMissionAdmission(2, content);
+    auto duplicate = admissions.prepareMissionAdmission(2, content);
+    admissions.state()->generation++;
+    admissions.commitMissionAdmission(admission);
+    const auto &accepted = *admissions.state();
+    require(accepted.missions.size() == baseline.missions.size() + 1 && accepted.missions.back() == offer.mission &&
+                accepted.missionBoard->offers.empty() && accepted.missionBoard->nextMissionId == 3 &&
+                accepted.account.balance == baseline.account.balance + 50 &&
+                accepted.account.logs.size() == baseline.account.logs.size() + 1 &&
+                accepted.links.front() == "128.185.0.4" &&
+                std::ranges::count(accepted.links, "458.615.48.651") == 1 &&
+                accepted.findHost("128.185.0.4")->display == 1,
+            "Admission lost identity/status, grants, deduplication or upfront payment");
+    const auto acceptedBytes = encodeSessionRecord(accepted, content);
+    rejects([&] { admissions.commitMissionAdmission(admission); });
+    rejects([&] { admissions.commitMissionAdmission(duplicate); });
+    rejects([&] { admissions.prepareMissionAdmission(2, content); });
+    require(encodeSessionRecord(*admissions.state(), content) == acceptedBytes && files(admissionsHome) == diskBefore,
+            "Repeated admission paid twice or wrote storage");
+    require(encodeSessionRecord(decodeSessionRecord(acceptedBytes, profile, content), content) == acceptedBytes,
+            "Admitted identity/terms/grants did not survive record reload");
+    for (const auto status : {1, 2}) {
+        *admissions.state() = baseline;
+        admissions.state()->missionBoard->offers[0].mission.paymentStatus = status;
+        auto paid = admissions.prepareMissionAdmission(2, content);
+        admissions.commitMissionAdmission(paid);
+        auto submitted = *admissions.state();
+        const auto description = formatSessionText(content, "en", offer.mission.description);
+        SessionDraft claim{"internal@Uplink.net", "Claim", description,
+                           FileData{offer.mission.data, 1, 1, 0, 0, 1.f, 0}, {{2, description}}};
+        const auto queueId = submitted.mail->nextQueueId++;
+        submitted.mail->pending.push_back({queueId, submitted.date, "PLAYER", "internal@Uplink.net", claim});
+        SessionMail mail(content);
+        auto completed = mail.prepare(submitted);
+        require(completed.completed == 1 && completed.state.missions == baseline.missions &&
+                    completed.state.account.balance == baseline.account.balance + (status == 1 ? 100 : 101) &&
+                    completed.state.account.logs.size() == baseline.account.logs.size() + (status == 1 ? 2 : 1),
+                "Completion repaid full-upfront terms or lost native odd half-payment behavior");
+        const auto repeated = mail.prepare(completed.state);
+        require(repeated.completed == 0 && repeated.state.account == completed.state.account,
+                "Completed upfront-paid mission paid again");
+    }
+    for (const auto fullLogs : {false, true}) {
+        *admissions.state() = baseline;
+        if (fullLogs)
+            while (admissions.state()->account.logs.size() < 256)
+                admissions.state()->account.logs.push_back({baseline.date, "unknown", profile.registration.name, 1, 0,
+                    {std::string(missionBoardTarget), "org.hackerelite.base:mail.payment.description", {}}});
+        else admissions.state()->account.balance = INT32_MAX;
+        const auto before = encodeSessionRecord(*admissions.state(), content);
+        rejects([&] { admissions.prepareMissionAdmission(2, content); });
+        require(encodeSessionRecord(*admissions.state(), content) == before, "Payment overflow partially admitted mission");
+    }
+    for (const auto edit : {0, 1, 2}) {
+        *admissions.state() = baseline;
+        auto stale = admissions.prepareMissionAdmission(2, content);
+        if (edit == 0) ++admissions.state()->date;
+        if (edit == 1) admissions.state()->missionBoard->offers[0].mission.payment++;
+        if (edit == 2) {
+            auto disconnect = admissions.prepareConnection({"127.0.0.1"}, false, content);
+            admissions.commitConnection(disconnect);
+        }
+        const auto current = encodeSessionRecord(*admissions.state(), content);
+        rejects([&] { admissions.commitMissionAdmission(stale); });
+        require(encodeSessionRecord(*admissions.state(), content) == current, "Stale admission changed world");
+    }
 }
 } // namespace
 int main(int argc, char **argv) {

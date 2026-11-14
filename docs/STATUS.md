@@ -63,10 +63,12 @@ development or retirement of migration paperwork. See
 
 These are future features, not unfinished ports of the original ScummVM engine:
 
-- General mission generation/acceptance, later mission families and campaign
-  simulation. The supported mission board is empty by default. Keep the active
-  [ordinary-missions plan](MISSIONS_PLAN.md): its first code slice, MS1, adds
-  automatic Accept through selected Lua policy and checked C++ publication.
+- General mission generation, Contact, later mission families and campaign
+  simulation. Automatic Accept for supported named-file offers is implemented
+  through selected Lua policy and checked C++ publication; the default board
+  stays empty. Continue the [ordinary-missions plan](MISSIONS_PLAN.md) at MS2a,
+  ordinary employer/target/mailbox facts. Paid ordinary generated jobs remain
+  a later acceptance checkpoint.
 - General-purpose tool coverage and mutable remote log banks.
 - Gateway purchasing/exchange and dynamic definition discovery.
 - Full multi-account simulation, charging, overdraft and legal consequences.

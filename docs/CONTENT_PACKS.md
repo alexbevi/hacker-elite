@@ -596,14 +596,16 @@ plot recipients and other mission families remain explicitly unsupported.
 
 ## Mission board data and visibility
 
-T12a1b adds `org.hackerelite.base:missions.board` with mission-board-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.118.0/runtime
-org.hackerelite.lua-5.5.1.v118 now has sixteen providers. Existing initializer-v4,
-Lua numeric patches and dependency pins are unchanged. Providers export exactly:
+`org.hackerelite.base:missions.board` uses mission-board-v2, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Base 0.126.0/runtime v125 add automatic
+admission and retire mission-board-v1. Lua numeric patches, eighteen providers
+and record body 9 are unchanged. Providers export exactly:
 
 ```text
 initialize(next_mission_id: integer, world_date: integer) -> nil
 visible(uplink_rank: integer, minimum_rating: integer) -> boolean
+admit(uplink_rank, accept_rating, type, payment, payment_status: integer,
+      contact: string) -> string
 ```
 
 [prepareMissionBoard](../src/game/mission_board.cpp) activates the selected
@@ -635,7 +637,7 @@ ordered candidate because C++ does not impose game-policy sorting. Only the
 existing type-1 file mission is supported. Creation dates are 1..UINT32_MAX;
 minimum rating/difficulty are 0..65535; accept rating is -1..65535; payment is
 signed int32. Viewing and acceptance thresholds remain distinct facts. The latter
-is stored, but automatic acceptance and Contact are not implemented yet.
+is used by automatic admission; Contact/negotiation remain unsupported.
 
 Text IDs are qualified catalog IDs, independent of resource paths and translated
 captions. The recipe producer is the stable missions.board target, resolved to
@@ -650,7 +652,7 @@ addresses. Existing SessionState bounds, UTF-8, formatting and producer checks
 apply to every completed candidate.
 
 [MissionBoardRule](../src/game/mission_board.h) activates the same selected
-provider for visible with no hosts. Inputs are rank/minimum 0..65535. The default
+provider for visible with no permitted hosts. Inputs are rank/minimum 0..65535. The default
 returns rank >= minimum, including equality. Bad caller inputs reject before Lua;
 provider failures or cancellation retire that rule owner. UI code must consume
 the result without duplicating the threshold. T12a1c retains one owner per
@@ -658,7 +660,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 stores mission_board as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 9, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -666,11 +668,11 @@ The cursor is strictly above every assigned/offered/claim ID, survives emptying
 the bank and never decreases. UINT32_MAX+1 is a saved exhausted sentinel; further
 allocation rejects. Initial preparation seeds it above every existing assigned
 mission and draft/queued claim. This reserves retired claim identities without
-inventing an available job. Future acceptance must transfer the same identity.
+inventing an available job. Acceptance transfers the same identity.
 
 Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
 Session preparation fills only that missing state; normal explicit saves write
-body 8. A changed provider cannot refill an already known-empty bank. These are
+body 9. A changed provider cannot refill an already known-empty bank. These are
 canonical world values, not persistent provider state; non-null state_schema
 remains unsupported. The HESESS01 envelope/checksum is unchanged.
 
@@ -682,7 +684,51 @@ two authored offers and deliberately permits viewing one rank earlier. It owns
 an English catalog and uses typed arguments/references. The focused contract
 checks both policies, bounds/failures, unchanged caller/RNG, identity exhaustion,
 known/unknown restore and read-only inspection. These checks do not establish
-native generation, Accept/Contact, board UI or complete tutorial acceptance.
+native generation, Contact or complete tutorial acceptance.
+
+### Automatic admission
+
+MS1 adds the selected admit export. It returns exactly accepted, contact-required,
+insufficient-rating, denied or unsupported. The default tests accept_rating=-1
+first, then excludes type 6 addressed to PLAYER, then compares Uplink rank to
+accept_rating inclusively. Viewing rank is not an admission requirement. The
+current C++ adapter admits only the supported named-file type-1 payload; ALL
+targets return unsupported. Codes are absent from that payload and have no host
+or wire field, so required code grants cannot be emitted or silently dropped.
+
+Only admit may call `pay(amount: integer, description_id: string) -> nil`, at
+most once and only with an accepted outcome. Amount is signed int32, including
+zero. Description is a producer-authorized catalog recipe with no arguments.
+The default requests signed payment/2 for payment_status=1, full payment for
+status=2 and no payment otherwise. Division truncates toward zero. Status stays
+on the assigned mission so deferred world.mail completion pays the remaining
+native amount once. For odd amounts, two half payments deliberately total one
+less than the full positive amount. Custom admission/payment differences remain
+custom; C++ does not substitute native policy after a provider error.
+
+GameSession::prepareMissionAdmission requires current Internal Services access
+and a live offer ID. It copies and validates the world, stages the original
+mission into the assigned list, removes its offer, prepends newly granted links
+in native order and reveals their map locations. Existing links are not duplicated
+or reordered; existing orange display flags remain. A requested payment stages
+the ordinary account log even at zero. Unsupported overdraft, int32 overflow,
+account-log capacity and assigned-list capacity reject before publication.
+
+Commit rechecks the complete captured world, selected owner, session/access
+epochs and authorization, allowing save-generation changes only. It publishes
+account, assigned missions, available bank, known links and display flags once
+without replacing SessionState or rerunning Lua. Dropped, stale, repeated and
+failed preparations leave live state/storage intact. Provider errors retire the
+rule; expected host-capacity failures leave it available for a later retry.
+
+The board requests admission through Desktop. Board text, scrollbar replacement,
+callbacks, notifications and any affected Finance/Status presentation preflight
+before the session commits. C++ then publishes prepared controls without new
+allocation. Success clears selection/details while retaining the board page.
+Rejected admission animates the native feedback in bbs_details using the default
+50 ms/byte duration. New English IDs are mission.board.ui.accept.contact-required,
+mission.board.ui.accept.insufficient-rating and mission.board.ui.accept.denied.
+Contact retains explicit unsupported feedback. There is no unsolicited save.
 
 ### Mission board presentation
 
@@ -707,13 +753,13 @@ old index; that stable-ID guard is an explicit standalone safety choice.
 Candidate text/layout/rendering precede page publication. Provider errors never
 fall back; failed entry retains the authenticated menu. A failed row/details
 preparation latches feedback while keeping Exit/Escape available. No-selection
-Accept/Contact are inert. With a selected offer they show explicit unsupported
-feedback and change no funds, assigned missions, offers, mail or storage.
+Accept/Contact are inert. With a selected offer, Contact shows explicit unsupported
+feedback. Accept uses the automatic-admission contract above.
 
-No new Lua host, export, feature, schema, provider or wire field is introduced.
-Base/runtime v118, sixteen selected providers and body 8 remain. Chapter-three
-observations/progression and native offer generation are separate work. This
-page adds no game rule or recurring-gameplay proof.
+The initial browsing slice added no Lua host/export or saved field. MS1 extends
+the selected admission contract above without changing the board's stored shape.
+Native offer generation remains separate work; browsing/acceptance do not prove
+recurring generation or paid ordinary gameplay.
 
 ## File-mission acceptance
 

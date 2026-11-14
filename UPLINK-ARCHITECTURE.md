@@ -8326,6 +8326,14 @@ automatic acceptance, negotiation, failure, expiry and NPC uptake. The
 acceptance and targets a paid single-file mission through save/reload. The
 recovery changes no runtime, rules, pack API or saved format.
 
+MS1 now implements [automatic admission](docs/CONTENT_PACKS.md#automatic-admission)
+for supported named-file offers. Fresh AcceptClick/GiveMission/GiveLink reads
+confirm distinct acceptance rank, same-object transfer, signed upfront payment,
+prepending/deduplicating link grants and location display. Selected Lua owns
+admission/payment candidates; C++ preflights board/notifications and publishes
+once under captured world/access guards. The [board evidence](docs/evidence/mission-board.md#automatic-admission)
+records the adapter limits. Body 9 is unchanged; generation and Contact remain open.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

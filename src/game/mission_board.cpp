@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_board.h"
+#include "game/game_session.h"
 #include "debug/log.h"
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <utility>
 
 namespace HackerElite {
 namespace {
@@ -12,9 +14,9 @@ void require(bool value, const char *reason) {
 }
 void contract(const ContentSet &content) {
     const auto selected = content.behavior(missionBoardTarget);
-    require(selected.requirements.contains("mission-board-v1") && !selected.declaration.stateSchema &&
-                selected.declaration.exports.size() == 2,
-            "Mission board requires mission-board-v1 and stateless initialize/visible exports");
+    require(selected.requirements.contains("mission-board-v2") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 3,
+            "Mission board requires mission-board-v2 and stateless initialize/visible/admit exports");
     for (const auto &[name, result] :
          std::array{std::pair{"initialize", ScriptKind::Nil}, std::pair{"visible", ScriptKind::Boolean}}) {
         const auto operation = selected.declaration.exports.find(name);
@@ -23,6 +25,12 @@ void contract(const ContentSet &content) {
                     operation->second.result == result,
                 "Invalid mission-board export signature");
     }
+    const auto operation = selected.declaration.exports.find("admit");
+    require(operation != selected.declaration.exports.end() &&
+                operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer,
+                    ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String} &&
+                operation->second.result == ScriptKind::String,
+            "Invalid mission-board admission signature");
 }
 std::uint32_t integer(const ScriptValue &value, std::uint32_t maximum, bool zero = true) {
     const auto number = std::get<std::int64_t>(value);
@@ -183,7 +191,17 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
 MissionBoardRule::MissionBoardRule(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {
     contract(content);
-    _instance = content.activate(missionBoardTarget, {}, _cancellation);
+    _instance = content.activate(missionBoardTarget,
+        {{"pay", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
+          [this, &content](std::span<const ScriptValue> args) -> ScriptValue {
+              require(_admitting && !_payment, "Mission payment requires one active admission");
+              const auto amount = std::get<std::int64_t>(args[0]);
+              require(amount >= INT32_MIN && amount <= INT32_MAX, "Mission payment is out of range");
+              _payment = static_cast<std::int32_t>(amount);
+              _paymentDescription = {std::string(missionBoardTarget), std::get<std::string>(args[1]), {}};
+              (void)formatSessionText(content, "en", _paymentDescription);
+              return {};
+          }}}, _cancellation);
 }
 void MissionBoardRule::fail() noexcept {
     _failed = true;
@@ -205,5 +223,118 @@ bool MissionBoardRule::visible(unsigned rank, std::int32_t minimum) {
         fail();
         throw std::runtime_error("Mission-board visibility failed: " + _instance->provider());
     }
+}
+MissionAdmission MissionBoardRule::admit(unsigned rank, const SessionMissionOffer &offer) {
+    require(rank <= 65535 && offer.acceptRating >= -1 && offer.acceptRating <= 65535,
+            "Invalid mission-board admission input");
+    require(checkActive(), "Mission-board rule is inactive");
+    _payment.reset();
+    _paymentDescription = {};
+    try {
+        _admitting = true;
+        const auto &mission = offer.mission;
+        const std::array<ScriptValue, 6> args{std::int64_t(rank), std::int64_t(offer.acceptRating),
+            std::int64_t(mission.type), std::int64_t(mission.payment), std::int64_t(mission.paymentStatus), mission.contact};
+        const auto value = std::get<std::string>(_instance->invoke("admit", args, _cancellation));
+        _admitting = false;
+        constexpr std::array<std::string_view, 5> outcomes{
+            "accepted", "contact-required", "insufficient-rating", "denied", "unsupported"};
+        const auto found = std::ranges::find(outcomes, value);
+        require(found != outcomes.end() && checkActive(), "Invalid or cancelled mission admission");
+        const auto outcome = static_cast<MissionAdmissionOutcome>(found - outcomes.begin());
+        require(outcome == MissionAdmissionOutcome::Accepted || !_payment, "Rejected admission requested payment");
+        return {outcome, std::exchange(_payment, {}), std::move(_paymentDescription)};
+    } catch (...) {
+        _admitting = false;
+        _payment.reset();
+        fail();
+        throw std::runtime_error("Mission-board admission failed: " + _instance->provider());
+    }
+}
+struct SessionMissionAdmission::Data {
+    const GameSession *session;
+    const ContentSet *content;
+    const MissionBoardRule *rule;
+    std::uint64_t revision, access, generation;
+    std::vector<std::uint8_t> original;
+    SessionState after;
+    MissionAdmissionOutcome outcome;
+};
+SessionMissionAdmission::SessionMissionAdmission(std::unique_ptr<Data> data) : _data(std::move(data)) {}
+SessionMissionAdmission::SessionMissionAdmission(SessionMissionAdmission &&) noexcept = default;
+SessionMissionAdmission::~SessionMissionAdmission() = default;
+const SessionState &SessionMissionAdmission::state() const {
+    if (!_data) throw std::logic_error("Consumed mission admission");
+    return _data->after;
+}
+MissionAdmissionOutcome SessionMissionAdmission::outcome() const {
+    if (!_data) throw std::logic_error("Consumed mission admission");
+    return _data->outcome;
+}
+SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, const ContentSet &content) {
+    // Visibility and acceptance are different policies. Admission does not reuse
+    // the viewing threshold or grant authority from the page's cached row.
+    if (!_state || !_state->bootComplete || !_state->missionBoard || !_board || !_board->checkActive() ||
+        !usesGameplay(content) || !_state->connected || _state->route.size() < 2 ||
+        _state->route.back() != "128.185.0.8" || !permitsRemote(RemoteOperation::ListMissions))
+        throw std::logic_error("Mission admission requires current Internal Services access");
+    auto original = encodeSessionRecord(*_state, content);
+    const auto &offers = _state->missionBoard->offers;
+    const auto found = std::ranges::find(offers, id, [](const auto &offer) { return offer.mission.id; });
+    if (found == offers.end()) throw std::invalid_argument("Mission offer is no longer available");
+    auto after = *_state;
+    auto result = found->mission.data == "ALL"
+                      ? MissionAdmission{MissionAdmissionOutcome::Unsupported, {}, {}}
+                      : _board->admit(_state->uplinkRating, *found);
+    if (result.outcome == MissionAdmissionOutcome::Accepted) {
+        require(after.missions.size() < 256, "Assigned mission limit reached");
+        after.missions.push_back(found->mission);
+        if (result.payment) {
+            const auto balance = std::int64_t(after.account.balance) + *result.payment;
+            require(balance >= 0 && balance <= INT32_MAX && after.account.logs.size() < 256,
+                    "Mission payment exceeds supported account bounds");
+            after.account.balance = static_cast<std::int32_t>(balance);
+            after.account.logs.push_back({after.date, "unknown", after.profile.registration.name, 1, 0,
+                                         std::move(result.paymentDescription)});
+        }
+        for (const auto &address : found->mission.links) {
+            if (std::ranges::find(after.links, address) == after.links.end())
+                after.links.insert(after.links.begin(), address);
+            const auto host = std::ranges::find(after.hosts, address, &SessionHost::address);
+            require(host != after.hosts.end(), "Mission grant references an unknown host");
+            if (!host->display) host->display = 1;
+        }
+        after.missionBoard->offers.erase(after.missionBoard->offers.begin() + (found - offers.begin()));
+    }
+    (void)encodeSessionRecord(after, content);
+    return SessionMissionAdmission(std::make_unique<SessionMissionAdmission::Data>(SessionMissionAdmission::Data{
+        this, &content, _board.get(), _revision, _accessEpoch, _state->generation,
+        std::move(original), std::move(after), result.outcome}));
+}
+void GameSession::commitMissionAdmission(SessionMissionAdmission &admission) {
+    if (!admission._data || admission._data->session != this || !_state || !_state->bootComplete ||
+        admission._data->rule != _board.get() || !_board || !_board->checkActive() ||
+        admission._data->revision != _revision || admission._data->access != _accessEpoch ||
+        !usesGameplay(*admission._data->content) || !permitsRemote(RemoteOperation::ListMissions))
+        throw std::logic_error("Mission admission is stale, consumed or unauthorized");
+    auto &data = *admission._data;
+    auto current = *_state;
+    current.generation = data.generation;
+    if (encodeSessionRecord(current, *data.content) != data.original)
+        throw std::logic_error("World changed after mission admission preparation");
+    if (data.outcome == MissionAdmissionOutcome::Accepted) {
+        using std::swap;
+        static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
+                      std::is_nothrow_swappable_v<std::optional<SessionMissionBoard>>);
+        _state->missions.swap(data.after.missions);
+        _state->links.swap(data.after.links);
+        swap(_state->account, data.after.account);
+        _state->missionBoard.swap(data.after.missionBoard);
+        for (std::size_t i = 0; i < _state->hosts.size(); ++i)
+            _state->hosts[i].display = data.after.hosts[i].display;
+        HE_DEBUG(1, Debug::Component::Mission, "Mission admission published assigned=%zu offers=%zu",
+                 _state->missions.size(), _state->missionBoard->offers.size());
+    }
+    admission._data.reset();
 }
 } // namespace HackerElite

@@ -1659,6 +1659,9 @@
         "interest": "integer",
         "loan": "integer"
       }
-    }
+    },
+    "mission.board.ui.accept.contact-required": "This mission cannot be auto-accepted.  You must contact the employersto accept this mission.",
+    "mission.board.ui.accept.insufficient-rating": "You do not have a sufficient Uplink Rating to auto-accept this mission.You must first contact the employers.",
+    "mission.board.ui.accept.denied": "We cannot allow you to accept this mission, on the specific instructions of the employer."
   }
 }

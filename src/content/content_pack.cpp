@@ -293,7 +293,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "debug-log-v1" && feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v5" && feature != "session-clock-v1" && feature != "bank-loan-terms-v1" && feature != "bank-loan-interest-v2" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v1" && feature != "file-copier-v1" && feature != "file-mission-v1" && feature != "mission-board-v1" && feature != "gateway-catalogue-v1" && feature != "world-mail-v2" && feature != "world-security-v4" && feature != "world-authentication-v2" && feature != "tutorial-progression-v6" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
+        if ((feature != "debug-log-v1" && feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v5" && feature != "session-clock-v1" && feature != "bank-loan-terms-v1" && feature != "bank-loan-interest-v2" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v1" && feature != "file-copier-v1" && feature != "file-mission-v1" && feature != "mission-board-v2" && feature != "gateway-catalogue-v1" && feature != "world-mail-v2" && feature != "world-security-v4" && feature != "world-authentication-v2" && feature != "tutorial-progression-v6" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
@@ -309,7 +309,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("world-security-v4") && !gameplay) fail(context, "world-security-v4 requires behaviors-v1");
     if (features.contains("world-mail-v2") && !gameplay) fail(context, "world-mail-v2 requires behaviors-v1");
     if (features.contains("file-mission-v1") && !gameplay) fail(context, "file-mission-v1 requires behaviors-v1");
-    if (features.contains("mission-board-v1") && !gameplay) fail(context, "mission-board-v1 requires behaviors-v1");
+    if (features.contains("mission-board-v2") && !gameplay) fail(context, "mission-board-v2 requires behaviors-v1");
     if (features.contains("gateway-catalogue-v1") && !gameplay) fail(context, "gateway-catalogue-v1 requires behaviors-v1");
     if (features.contains("file-copier-v1") && !gameplay) fail(context, "file-copier-v1 requires behaviors-v1");
     if (features.contains("password-breaker-v1") && !gameplay) fail(context, "password-breaker-v1 requires behaviors-v1");

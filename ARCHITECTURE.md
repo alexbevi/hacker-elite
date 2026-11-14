@@ -93,6 +93,13 @@ See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
 ## Mission mail prerequisites
 
+The [current admission contract](docs/CONTENT_PACKS.md#automatic-admission)
+extends the existing mission board with selected Lua eligibility/upfront payment.
+C++ owns stable offer-to-assignment transfer, link grants and checked publication
+after board/notification preflight. It retains the SessionState allocation and
+publishes no partial payment or assignment. Contact, ordinary company generation
+and broader objectives remain in the [mission plan](docs/MISSIONS_PLAN.md).
+
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).
 Pending-work statements below apply at the named checkpoints.

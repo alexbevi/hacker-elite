@@ -26,7 +26,7 @@ def variants(root, base, examples):
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.125.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.126.0"
         write_json(root / name / "manifest.json", manifest)
     for name in ("locked", "scroll", "bad-details", "rule-error"):
         folder = root / name
@@ -96,9 +96,12 @@ if __name__ == "__main__":
         )
         assert "board-page-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
-        if "--capture" in sys.argv and (root / "mission-board.bmp").exists():
+        capture = root / "mission-board-accepted.bmp"
+        if not capture.exists():
+            capture = root / "mission-board.bmp"
+        if "--capture" in sys.argv and capture.exists():
             shutil.copy2(
-                root / "mission-board.bmp", sys.argv[sys.argv.index("--capture") + 1]
+                capture, sys.argv[sys.argv.index("--capture") + 1]
             )
         if result.returncode:
             raise RuntimeError(result.stderr)

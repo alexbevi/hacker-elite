@@ -107,7 +107,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append("world-security-v4")
-        manifest["dependencies"] = {"org.hackerelite.base":"0.125.0"}
+        manifest["dependencies"] = {"org.hackerelite.base":"0.126.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
         if name == "signature":

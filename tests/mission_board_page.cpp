@@ -45,7 +45,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
 
-    for (const auto scenario : {"default", "custom", "locked", "fallback", "translated", "scroll", "bad-entry",
+    for (const auto scenario : {"default", "custom", "accept", "accept-failure", "locked", "fallback", "translated", "scroll", "bad-entry",
                                 "bad-details", "rule-error", "access"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
@@ -55,7 +55,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
                                            "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         if (test != "default" && test != "bad-entry") {
-            const auto pack = (test == "custom" || test == "fallback" || test == "translated" || test == "access")
+            const auto pack = (test == "custom" || test == "accept" || test == "accept-failure" ||
+                               test == "fallback" || test == "translated" || test == "access")
                                   ? examples / "org.example.mission-board"
                                   : root / test;
             arguments.insert(arguments.end(), {"--pack", utf8(pack)});
@@ -286,15 +287,54 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             if (test == "translated")
                 require(button("bbs_exit")->bounds.w == 124 && button("bbs_exit")->caption.starts_with("Retour"),
                         "Translated action changed its ID or lost its caption");
+            if (test == "accept" || test == "accept-failure") {
+                session.state()->uplinkRating = 3;
+                session.state()->missionBoard->offers[0].mission.paymentStatus = 1;
+                advance(1);
+                const auto offered = session.state()->missionBoard->offers[0].mission;
+                const auto before = snapshot();
+                const auto balance = session.state()->account.balance;
+                if (test == "accept-failure") desktop.buttons().add("hud_mission 1", {0, 0, 1, 1});
+                click("bbs_accept");
+                if (test == "accept-failure") {
+                    require(snapshot() == before && desktop.messages().visible() &&
+                                session.state()->missionBoard->offers.size() == 2 &&
+                                desktop.buttons().get("bbs_details"),
+                            "Failed notification preflight committed admission or lost board");
+                    continue;
+                }
+                require(!desktop.messages().visible() && session.state()->missions.size() == assigned.size() + 1 &&
+                            session.state()->missions.back() == offered &&
+                            session.state()->missionBoard->offers.size() == 1 &&
+                            session.state()->account.balance == balance + 12 &&
+                            desktop.buttons().get("hud_mission 1") && button("bbs_details")->caption.empty(),
+                        "Accept failed to publish identity, payment, board and notification together");
+                const auto after = snapshot();
+                click("bbs_accept");
+                require(snapshot() == after, "Repeated Accept paid twice or accepted an unselected offer");
+                require(encodeSessionRecord(decodeSessionRecord(after, profile, *shared->content), *shared->content) == after,
+                        "UI admission did not survive record reload");
+                auto pixels = frame();
+                check(SDL_SaveBMP(pixels.get(), utf8(root / "mission-board-accepted.bmp").c_str()));
+                require(diskSnapshot(home) == disk, "Accept saved without an explicit save");
+                continue;
+            }
             const auto beforeUnsupported = snapshot();
-            click("bbs_accept");
-            require(desktop.messages().visible() && snapshot() == beforeUnsupported,
-                    "Unsupported Accept changed the world or fabricated success");
-            click("msgbox_close");
             click("bbs_contact");
             require(desktop.messages().visible() && snapshot() == beforeUnsupported,
                     "Unsupported Contact changed the world or fabricated success");
             click("msgbox_close");
+            if (locked) { session.state()->uplinkRating = 1; advance(1); }
+            const auto speed = session.state()->speed;
+            session.state()->speed = 0;
+            const auto beforeDenied = snapshot();
+            click("bbs_accept");
+            advance(6000);
+            require(!desktop.messages().visible() && snapshot() == beforeDenied &&
+                        button("bbs_details")->caption == shared->content->catalogs().lookup(shared->locale,
+                            "org.hackerelite.base:mission.board.ui.accept.insufficient-rating").message.text,
+                    "Denied Accept changed world or omitted native details feedback");
+            session.state()->speed = speed;
             if (test == "custom") {
                 auto pixels = frame();
                 check(SDL_SaveBMP(pixels.get(), utf8(root / "mission-board.bmp").c_str()));

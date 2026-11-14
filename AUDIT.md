@@ -34,7 +34,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 19 | General remote computers | Partial | Fixed tutorial/services routes; arbitrary hosts/accounts absent. |
 | 20 | Active security and tracing | Partial | Supported hosts/monitors and test disconnect; wider effects absent. |
 | 21 | Mission generation | Open | Startup/recurring offers, deadlines and replenishment. |
-| 22 | Mission acceptance/contact | Open | Board-to-assigned transfer, contact and negotiation. |
+| 22 | Mission acceptance/contact | Partial | Automatic named-file acceptance, stable transfer/grants and upfront payment; Contact/negotiation absent. |
 | 23 | File-copy missions | Partial | Preassigned claims/rewards work; general jobs and ALL targets absent. |
 | 24 | File-deletion missions | Open | Targets, completion and consequences. |
 | 25 | Database-change missions | Open | Academic, criminal and other record contracts. |

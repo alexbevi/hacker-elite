@@ -1688,6 +1688,13 @@ void Desktop::consume(std::uint32_t now) {
         if (_help->takeMenuRequest()) request("help", "menu", now);
     }
     if (_board) {
+        if (auto id = _board->takeAcceptRequest()) {
+            _board->accept(*id, [this](SessionMissionAdmission &admission) {
+                auto notifications = prepareWorldPresentation(admission.state());
+                _session->commitMissionAdmission(admission);
+                if (notifications) _notifications->publishChange(*notifications);
+            });
+        }
         if (auto error = _board->takeError()) { record("desktop.mission-board", *error); _boardFailure = true; }
         if (_board->takeMenuRequest()) request("mission-board", "menu", now);
     }

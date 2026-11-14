@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.125.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v124`, 18 Lua modules/behaviors and 38 exports.
+The base manifest is 0.126.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v125`, 18 Lua modules/behaviors and 39 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches and record body 9 are unchanged
 by logging; logging configuration is absent from content identity and saves.
@@ -13,7 +13,8 @@ The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
 features and budgets. [Ownership](script-boundary.md) governs new work; versioned
 sections of [the pack guide](CONTENT_PACKS.md) describing retired UI providers
 are historical, not additional active APIs. The inventory originated in the L4a
-audit at `8fb1244`; this checkpoint includes subsequent debug-host instrumentation.
+audit at `8fb1244`; this checkpoint includes debug-host instrumentation and
+automatic mission admission.
 Use [STATUS](STATUS.md) for verified scope and remaining acceptance.
 
 ## Active exports
@@ -38,7 +39,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, score/payment/log/narrative candidates and targetability. |
-| missions.board | initialize, visible | Initial offer bank and rating eligibility. The default bank is empty. |
+| missions.board | initialize, visible, admit | Initial offer bank, viewing/admission policy and upfront payment candidates. The default bank is empty. |
 | gateway.catalogue | catalogue, quote | Admitted/sorted gateway offers, text references and quote. Exchange is unavailable. |
 | bank.loan-interest | evaluate, initialize | Recurring charge/notice/deadline and missing-deadline seeding. |
 
@@ -68,6 +69,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
 | [MailRule](../src/game/mail_rule.cpp) | agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference |
+| [MissionBoardRule admission](../src/game/mission_board.cpp) | pay. Forbidden outside admit; stages an account/log candidate only. |
 | [GatewayCatalogue](../src/game/gateway_catalogue.cpp) | count, name, description, value, offer |
 | [BankLoanInterest](../src/game/bank_loan_interest.cpp) | annual_rate, schedule, charge. initialize uses a separate host-free activation. |
 

@@ -58,7 +58,7 @@ return {
     for name, source in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.125.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.126.0"}
         if name != "feature":
             manifest["requires"].append("gateway-catalogue-v1")
         if name == "requires-behavior":

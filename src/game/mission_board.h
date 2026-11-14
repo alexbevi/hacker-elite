@@ -7,6 +7,29 @@ namespace HackerElite {
 inline constexpr std::string_view missionBoardTarget = "org.hackerelite.base:missions.board";
 SessionState prepareMissionBoard(const ContentSet &content, const SessionState &state,
                                  ScriptCancellation cancellation = {});
+enum class MissionAdmissionOutcome { Accepted, ContactRequired, InsufficientRating, Denied, Unsupported };
+struct MissionAdmission {
+    MissionAdmissionOutcome outcome;
+    std::optional<std::int32_t> payment;
+    SessionText paymentDescription;
+};
+class GameSession;
+// The session/content outlive this owned candidate. Commit rechecks the captured
+// world and access; moving the preparation consumes its previous handle.
+class SessionMissionAdmission {
+  public:
+    SessionMissionAdmission(SessionMissionAdmission &&) noexcept;
+    ~SessionMissionAdmission();
+    SessionMissionAdmission(const SessionMissionAdmission &) = delete;
+    SessionMissionAdmission &operator=(const SessionMissionAdmission &) = delete;
+    const SessionState &state() const;
+    MissionAdmissionOutcome outcome() const;
+  private:
+    friend class GameSession;
+    struct Data;
+    explicit SessionMissionAdmission(std::unique_ptr<Data> data);
+    std::unique_ptr<Data> _data;
+};
 
 // Selected game permission only; the caller owns presentation and publication.
 class MissionBoardRule {
@@ -15,6 +38,7 @@ class MissionBoardRule {
     MissionBoardRule(const MissionBoardRule &) = delete;
     MissionBoardRule &operator=(const MissionBoardRule &) = delete;
     bool visible(unsigned rank, std::int32_t minimum);
+    MissionAdmission admit(unsigned rank, const SessionMissionOffer &offer);
     bool checkActive();
 
   private:
@@ -22,5 +46,8 @@ class MissionBoardRule {
     ScriptCancellation _cancellation;
     std::unique_ptr<BehaviorInstance> _instance;
     bool _failed = false;
+    bool _admitting = false;
+    std::optional<std::int32_t> _payment;
+    SessionText _paymentDescription;
 };
 } // namespace HackerElite
