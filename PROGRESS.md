@@ -15861,3 +15861,21 @@ docs/DEBUG_LOGGING.md. docs/DEBUG_LOGGING_PLAN.md orders the foundation, Lua
 bridge and one component per slice. No runtime or dependency changes. Checked
 document targets and whitespace. Work is isolated from the primary checkout's
 pending English-catalog/test-fixture cleanup. Next: D1 registry, output and CLI.
+
+### D1 shared debug core and CLI, 2026-11-13
+
+Complete. One compile-time checked registry defines fourteen component names and
+C++ identifiers. The standard-library logger writes bounded, escaped, complete
+stderr records with elapsed time/component/level. HE_DEBUG skips disabled argument
+evaluation. Verbosity is cumulative 1..5, default off; --debug selects all or a
+validated comma-separated union. Debug flags are removed before existing launch
+parsers, and --help lists the registry. Essential error reporting is unchanged.
+
+Native AppleClang 21 builds the application and debug-log-contract. Both new CTest
+contracts pass in 2.76 seconds, covering CLI failures/filters, default silence,
+lazy arguments, bounded UTF-8/control-byte output, concurrent record boundaries,
+asset-free application startup/shutdown and help. A separate -Werror compile also
+passes. The isolated configure reuses pinned dependency sources, with no new
+dependency or toolchain floor. The original ScummVM checkout stays clean.
+Reviewed the complete diff and whitespace. No other-OS/hosted or gameplay result
+is claimed. Next: D2 bounded, attributed Lua output and runtime contract versioning.

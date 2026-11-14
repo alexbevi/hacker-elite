@@ -43,6 +43,9 @@ add_library(hacker-elite-frontend STATIC src/app/gateway_catalogue_page.cpp src/
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
+add_library(hacker-elite-debug STATIC src/debug/log.cpp)
+target_include_directories(hacker-elite-debug PUBLIC src)
+target_link_libraries(hacker-elite PRIVATE hacker-elite-debug)
 add_library(hacker-elite-launch STATIC src/app/default_launch.cpp)
 target_include_directories(hacker-elite-launch PUBLIC src)
 target_link_libraries(hacker-elite-launch PUBLIC hacker-elite-resources SDL3::SDL3-static)
@@ -146,6 +149,7 @@ target_link_libraries(hacker-elite-preferences-probe PRIVATE hacker-elite-prefer
 
 add_library(hacker-elite-audio STATIC src/audio/un05_decoder.cpp src/audio/wave_sample.cpp src/audio/effect_voices.cpp src/audio/audio_output.cpp)
 find_package(Threads REQUIRED)
+target_link_libraries(hacker-elite-debug PUBLIC Threads::Threads)
 target_include_directories(hacker-elite-audio PUBLIC src)
 target_link_libraries(hacker-elite-audio PRIVATE mikmod-static SDL3::SDL3-static Threads::Threads)
 
@@ -174,8 +178,18 @@ list(APPEND project_targets hacker-elite-content-runtime hacker-elite-calendar h
 list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
-list(APPEND project_targets hacker-elite-launch)
+list(APPEND project_targets hacker-elite-launch hacker-elite-debug)
 if(BUILD_TESTING)
+    add_executable(debug-log-contract tests/debug_log.cpp)
+    target_link_libraries(debug-log-contract PRIVATE hacker-elite-debug)
+    list(APPEND project_targets debug-log-contract)
+    add_test(NAME debug-log-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/debug_log.py"
+        "$<TARGET_FILE:debug-log-contract>")
+    set_tests_properties(debug-log-contract PROPERTIES TIMEOUT 30)
+    add_test(NAME debug-cli-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/debug_cli.py"
+        "$<TARGET_FILE:hacker-elite>")
+    set_tests_properties(debug-cli-contract PROPERTIES TIMEOUT 90
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(mission-board-contract tests/mission_board.cpp)
     target_link_libraries(mission-board-contract PRIVATE hacker-elite-session miniz nlohmann_json::nlohmann_json)
     list(APPEND project_targets mission-board-contract)

@@ -1,5 +1,11 @@
 # Hacker Elite
 
+Debug logging is off by default. Use `-v` through `-vvvvv` for cumulative numeric
+verbosity. `--debug` enables all components at level 1; combine a component list
+with a verbosity, for example `./hacker-elite -vv --debug graphics,sound`.
+Output goes to stderr, so `2>debug.log` captures it. `--help` lists the registered
+components. See [debug logging](docs/DEBUG_LOGGING.md) for policy and Lua support.
+
 A standalone C++ reimplementation of Uplink for Linux, Windows and macOS,
 grounded in the original executable through Ghidra. Recovered rules run through
 replaceable Lua providers, with display text in separately localizable catalogs.

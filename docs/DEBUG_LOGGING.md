@@ -1,6 +1,6 @@
 # Debug logging
 
-Approved design, 2026-11-13. Implementation is tracked in
+Approved design, 2026-11-13. The C++ core and CLI are implemented. Remaining work is tracked in
 [the slice plan](DEBUG_LOGGING_PLAN.md).
 
 Debug output is off by default. Numeric verbosity is cumulative, from 1 through
