@@ -176,7 +176,7 @@ void SessionState::validate(const ContentSet &content) const {
     }
     ids.clear();
     const auto missionFields = [&](const SessionMission &mission) {
-        require(mission.id && mission.type == 1 && mission.difficulty <= 65535 && ids.emplace(mission.id).second
+        require(mission.id && (mission.type == 1 || mission.type == 2) && mission.difficulty <= 65535 && ids.emplace(mission.id).second
             && findHost(mission.target) && text(mission.data, 63) && text(mission.displayFile, 127) && text(mission.contact, 127));
         const auto argumentMatches = [&](std::string_view key, std::string_view expected) {
             const auto found = mission.details.arguments.find(key);

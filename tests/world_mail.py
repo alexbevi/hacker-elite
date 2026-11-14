@@ -16,6 +16,30 @@ from gameplay_pack_fixture import gameplay_pack
 def fixtures(root, base):
     manifest = json.loads((base / "manifest.json").read_text())
     declaration = manifest["behaviors"]["world.mail"]
+    deletion = manifest["behaviors"]["missions.file-delete"]
+    for name, code in {
+        "custom": 'if not known then return "unsupported" end; return present and "completed" or "rejected"',
+        "unknown": 'return "invented"', "type": 'return true',
+        "error": 'error("mail-private-marker")', "budget": 'while true do end',
+        "host": 'host.write_save(); return "completed"',
+        "query": 'host.contains(string.char(255), "a"); return "completed"',
+        "module": 'return "completed"', "feature": 'return "completed"',
+        "signature": 'return "completed"', "schema": 'return "completed"',
+    }.items():
+        folder = root / ("deletion-" + name)
+        selected = gameplay_pack(folder)
+        selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        if name != "feature": selected["requires"].append("file-delete-mission-v1")
+        contract = copy.deepcopy(deletion)
+        contract["script"] = "scripts/flow.lua"
+        if name == "signature": contract["exports"]["evaluate"]["arguments"] = ["string"]
+        if name == "schema": contract["state_schema"] = 1
+        selected["behaviors"] = {"deletion": contract}
+        selected["replacements"] = {"org.hackerelite.base:missions.file-delete": "deletion"}
+        write_json(folder / "manifest.json", selected)
+        prefix_code = 'host.contains("a","a");' if name == "module" else ""
+        (folder / "scripts/flow.lua").write_text(prefix_code +
+            'return {evaluate=function(recipient, body, contact, description, filename, known, present) ' + code + ' end}')
     source = (base / declaration["script"]).read_text()
     prefix = "org.hackerelite.base:mail."
     failures = {
@@ -51,6 +75,8 @@ def fixtures(root, base):
         "mailboxes-phase": "",
         "retired-v2": "",
         "retired-v3": "",
+        "retired-v4": "",
+        "deletion-reward": "",
         **{name: "" for name in ("abandon-custom", "abandon-error", "abandon-unsupported", "abandon-index",
                                 "abandon-duplicate", "abandon-complete", "abandon-omit", "abandon-budget")},
     }
@@ -59,7 +85,7 @@ def fixtures(root, base):
         selected = gameplay_pack(folder)
         selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         if name != "feature":
-            selected["requires"].append(name.replace("retired", "world-mail") if name.startswith("retired-") else "world-mail-v4")
+            selected["requires"].append(name.replace("retired", "world-mail") if name.startswith("retired-") else "world-mail-v5")
         contract = copy.deepcopy(declaration)
         contract["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -70,6 +96,8 @@ def fixtures(root, base):
         selected["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
         write_json(folder / "manifest.json", selected)
         code = source
+        if name == "deletion-reward":
+            code = code.replace("neuro_score + 5 +", "neuro_score + 17 +")
         if name.startswith("abandon-"):
             if name == "abandon-custom":
                 code = code.replace('-2 * host.mission(0, "difficulty")', '-host.mission(0, "difficulty")')

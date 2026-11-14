@@ -96,13 +96,17 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     require(native.admit(10, offered).outcome == MissionAdmissionOutcome::Denied,
             "Employer-excluded trace mission was admitted");
     offered.mission = state.missions[0];
+    offered.mission.type = 2;
+    require(native.admit(2, offered).outcome == MissionAdmissionOutcome::Accepted,
+            "Named-file deletion offer was not admitted");
     for (const auto amount : {101, -101, 0}) {
         offered.mission.payment = amount;
         offered.mission.paymentStatus = 1;
-        require(native.admit(2, offered).payment == amount / 2, "Half-upfront payment lost signed truncation");
+        require(native.admit(2, offered).payment == amount / 2, "Deletion half-upfront payment lost signed truncation");
         offered.mission.paymentStatus = 2;
         require(native.admit(2, offered).payment == amount, "Full-upfront payment differs");
     }
+    offered.mission.type = 1;
     for (const auto name : {"admit-error", "admit-unknown", "admit-denied-pay", "admit-double-pay"}) {
         const auto selected = variant(name);
         MissionBoardRule rule(selected);
@@ -113,6 +117,13 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     auto absent = state;
     absent.missionBoard.reset();
     const auto missing = encodeSessionRecord(absent, content);
+    const auto deletionContent = variant("deletion");
+    const auto deletionBoard = prepareMissionBoard(deletionContent, absent);
+    require(deletionBoard.missionBoard->offers.size() == 2 &&
+                deletionBoard.missionBoard->offers.front().mission.type == 2 &&
+                decodeSessionRecord(encodeSessionRecord(deletionBoard, deletionContent),
+                    deletionBoard.profile, deletionContent).missionBoard == deletionBoard.missionBoard,
+            "Lua-authored deletion offers were rejected or changed during storage");
     auto populated = prepareMissionBoard(custom, absent);
     const auto &board = *populated.missionBoard;
     require(board.offers.size() == 2 && board.nextMissionId == 4 && board.offers[0].mission.id == 2 &&
@@ -288,26 +299,33 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
             "Repeated admission paid twice or wrote storage");
     require(encodeSessionRecord(decodeSessionRecord(acceptedBytes, profile, content), content) == acceptedBytes,
             "Admitted identity/terms/grants did not survive record reload");
-    for (const auto status : {1, 2}) {
-        *admissions.state() = baseline;
-        admissions.state()->missionBoard->offers[0].mission.paymentStatus = status;
-        auto paid = admissions.prepareMissionAdmission(2, content);
-        admissions.commitMissionAdmission(paid);
-        auto submitted = *admissions.state();
-        const auto description = formatSessionText(content, "en", offer.mission.description);
-        SessionDraft claim{"internal@Uplink.net", "Claim", description,
-                           FileData{offer.mission.data, 1, 1, 0, 0, 1.f, 0}, {{2, description}}};
-        const auto queueId = submitted.mail->nextQueueId++;
-        submitted.mail->pending.push_back({queueId, submitted.date, "PLAYER", "internal@Uplink.net", claim});
-        SessionMail mail(content);
-        auto completed = mail.prepare(submitted);
-        require(completed.completed == 1 && completed.state.missions == baseline.missions &&
-                    completed.state.account.balance == baseline.account.balance + (status == 1 ? 100 : 101) &&
-                    completed.state.account.logs.size() == baseline.account.logs.size() + (status == 1 ? 2 : 1),
-                "Completion repaid full-upfront terms or lost native odd half-payment behavior");
-        const auto repeated = mail.prepare(completed.state);
-        require(repeated.completed == 0 && repeated.state.account == completed.state.account,
-                "Completed upfront-paid mission paid again");
+    for (const auto kind : {1u, 2u}) {
+        for (const auto status : {1, 2}) {
+            *admissions.state() = baseline;
+            admissions.state()->missionBoard->offers[0].mission.type = kind;
+            if (kind == 2)
+                std::ranges::find(admissions.state()->hosts, offer.mission.target, &SessionHost::address)->files.emplace();
+            admissions.state()->missionBoard->offers[0].mission.paymentStatus = status;
+            auto paid = admissions.prepareMissionAdmission(2, content);
+            admissions.commitMissionAdmission(paid);
+            auto submitted = *admissions.state();
+            require(submitted.missions.back().type == kind && submitted.missions.back().paymentStatus == status,
+                    "Admission changed the objective type or upfront-payment status");
+            const auto description = formatSessionText(content, "en", offer.mission.description);
+            SessionDraft claim{"internal@Uplink.net", "Claim", description,
+                               FileData{offer.mission.data, 1, 1, 0, 0, 1.f, 0}, {{2, description}}};
+            const auto queueId = submitted.mail->nextQueueId++;
+            submitted.mail->pending.push_back({queueId, submitted.date, "PLAYER", "internal@Uplink.net", claim});
+            SessionMail mail(content);
+            auto completed = mail.prepare(submitted);
+            require(completed.completed == 1 && completed.state.missions == baseline.missions &&
+                        completed.state.account.balance == baseline.account.balance + (status == 1 ? 100 : 101) &&
+                        completed.state.account.logs.size() == baseline.account.logs.size() + (status == 1 ? 2 : 1),
+                    "Completion repaid full-upfront terms or lost native odd half-payment behavior");
+            const auto repeated = mail.prepare(completed.state);
+            require(repeated.completed == 0 && repeated.state.account == completed.state.account,
+                    "Completed upfront-paid mission paid again");
+        }
     }
     for (const auto fullLogs : {false, true}) {
         *admissions.state() = baseline;

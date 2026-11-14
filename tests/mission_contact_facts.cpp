@@ -82,6 +82,19 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
                     !contact.targetInformation && !contact.securityInformation && result.randomSeed == input.randomSeed,
                 "Independent signed ceiling/difficulty vector differs");
     }
+    for (const auto difficulty : {4u, 5u}) {
+        auto deletion = initial;
+        auto &mission = deletion.missionBoard->offers.front().mission;
+        mission.type = 2;
+        mission.difficulty = difficulty;
+        const auto facts = prepareMissionContactFacts(content, deletion);
+        const auto &contact = *facts.missionBoard->offers.front().mission.contactTerms;
+        require(contact.maximumPayment == 2750 && contact.moneyReason.has_value() == (difficulty > 4) &&
+                    (!contact.moneyReason || formatSessionText(content, "en", *contact.moneyReason) ==
+                        "The data will be well protected.") && !contact.targetInformation &&
+                    !contact.securityInformation && facts.randomSeed == deletion.randomSeed,
+                "Deletion Contact facts reused the theft threshold or explanation");
+    }
     const auto custom = selected("custom");
     const auto changed = prepareMissionContactFacts(custom,initial);
     const auto &answer = *changed.missionBoard->offers.front().mission.contactTerms;

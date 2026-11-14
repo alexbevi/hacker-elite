@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/file_mission.h"
+#include "game/file_delete_mission.h"
 
 namespace HackerElite {
 inline constexpr std::string_view mailRuleTarget = "org.hackerelite.base:world.mail";
@@ -17,6 +18,7 @@ struct MailMission {
     SessionMission mission;
     std::vector<std::string> targetableLinks;
     std::string employerName;
+    std::optional<bool> targetFilePresent;
 };
 using MailText = SessionText;
 struct MailResponse {
@@ -74,6 +76,7 @@ class MailRule {
     const ContentSet *_content;
     ScriptCancellation _cancellation;
     std::unique_ptr<FileMissionRule> _files;
+    std::unique_ptr<FileDeleteMissionRule> _deletions;
     std::unique_ptr<BehaviorInstance> _instance;
     const MailInput *_input = nullptr;
     std::optional<MailEvaluation> _pending;

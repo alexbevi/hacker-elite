@@ -127,6 +127,120 @@ void defaults(const ContentSet &content, const fs::path &root) {
     require(encodeSessionRecord(*s.state(), content) == encodeSessionRecord(*restarted.state(), content),
             "Uninterrupted and restarted dispatch differ");
 }
+void deletionDelivery(const ContentSet &content, const IcuData &icu, const fs::path &base, const fs::path &root) {
+    const auto setup = [](Fixture &fixture) {
+        auto &state = *fixture.session.state();
+        state.missions.front().type = 2;
+        state.missions.front().difficulty = 2;
+        state.mail->uplinkScore = 35; state.uplinkRating = 5;
+        state.mail->neuromancerScore = 27; state.neuromancerRating = 5;
+    };
+    const auto send = [&](Fixture &fixture) {
+        auto &state = *fixture.session.state();
+        const auto &mission = state.missions.front();
+        SessionDraft draft{mission.contact, "Ignored subject",
+            "Claim\n" + formatSessionText(fixture.content, "en", mission.description), {}, {}};
+        auto pending = fixture.session.prepareMailSend(draft, "en");
+        require(pending.outcome() == MailAdmission::Queued && pending.state().missions == state.missions &&
+                    pending.state().account == state.account,
+                "Deletion Send completed inline or required an attachment");
+        fixture.session.commitMailSend(pending);
+    };
+    Fixture fixture(content, root / "deletion-default", {}, true);
+    setup(fixture);
+    auto &session = fixture.session;
+    auto &state = *session.state();
+    const auto initialRng = state.randomSeed;
+    send(fixture);
+    state.date = state.worldNextUpdate + 1;
+    const auto before = encodeSessionRecord(state, content);
+    const auto files = disk(fixture.home);
+    auto incomplete = session.prepareWorldUpdate();
+    require(incomplete.completedMissions() == 0 && incomplete.state().missions == state.missions &&
+                incomplete.state().mail->pending.empty() && incomplete.state().account == state.account &&
+                incomplete.state().mail->neuromancerScore == 27 &&
+                incomplete.state().messages.back().body.key == "org.hackerelite.base:mail.incomplete.not-deleted" &&
+                encodeSessionRecord(state, content) == before && disk(fixture.home) == files,
+            "Deferred present-file claim lost retry state or published early");
+    session.commitSecurity(incomplete);
+    send(fixture);
+    auto &bank = *std::ranges::find(state.hosts, Test::companyInternal, &SessionHost::address)->files;
+    const auto targetId = bank.entries().front()->id;
+    require(state.gateway.files.insert({"Fixture data", 1, 1, 7, 0, 1, 0}, 0).has_value(),
+            "Cannot retain a player-side backup");
+    require(bank.erase(targetId) && bank.insert({"fixture data", 1, 1, 9, 3, 2, 0}).has_value(),
+            "Cannot erase target while retaining a different-case filename");
+    state.date = state.worldNextUpdate + 1;
+    session.save(SessionStorage(fixture.home), content);
+    GameSession reopened; fixture.restore(reopened);
+    const auto saved = disk(fixture.home);
+    for (auto *owner : {&session, &reopened}) {
+        const auto beforeAccount = owner->state()->account;
+        const auto player = owner->state()->gateway.files;
+        auto result = owner->prepareWorldUpdate();
+        require(result.completedMissions() == 1 && result.state().missions.empty() &&
+                    result.state().mail->pending.empty() && result.state().account.balance == beforeAccount.balance + 101 &&
+                    result.state().account.logs.size() == beforeAccount.logs.size() + 1 &&
+                    result.state().mail->neuromancerScore == 32 && result.state().neuromancerRating == 6 &&
+                    result.state().mail->uplinkScore == 37 && result.state().gateway.files == player &&
+                    result.state().randomSeed == initialRng && result.state().findHost(Test::companyInternal)->display == 0,
+                "Deletion observed Send-time data, attachment/backup state or changed native rewards/RNG");
+        owner->commitSecurity(result);
+    }
+    require(encodeSessionRecord(state, content) == encodeSessionRecord(*reopened.state(), content) &&
+                disk(fixture.home) == saved, "Deletion reload path diverged or implicitly saved");
+    Fixture stale(content, root / "deletion-stale", {}, true); setup(stale);
+    auto &staleState = *stale.session.state();
+    auto &staleBank = *std::ranges::find(staleState.hosts, Test::companyInternal, &SessionHost::address)->files;
+    require(staleBank.erase(staleBank.entries().front()->id), "Cannot prepare absent target");
+    send(stale); staleState.date = staleState.worldNextUpdate + 1;
+    auto pending = stale.session.prepareWorldUpdate();
+    require(std::ranges::find(staleState.hosts, Test::companyInternal, &SessionHost::address)->files->insert(
+                {"Fixture data", 0, 0, 0, 0, 1, 0}).has_value(), "Cannot replace target");
+    const auto replaced = encodeSessionRecord(staleState, content);
+    rejects([&] { stale.session.commitSecurity(pending); });
+    require(encodeSessionRecord(staleState, content) == replaced,
+            "Stale deletion completion ignored changed target-bank contents");
+    auto retry = stale.session.prepareWorldUpdate();
+    require(retry.completedMissions() == 0 && retry.state().missions.size() == 1,
+            "Same-title non-Data replacement did not count as a present deletion target");
+    stale.session.commitSecurity(retry);
+    for (const auto variant : {"unknown", "all", "error"}) {
+        const auto selected = std::string_view(variant) == "error" ?
+            ContentSet::load({base, root / "deletion-error"}, &icu) : content;
+        Fixture blocked(selected, root / (std::string("deletion-blocked-") + variant), {}, true); setup(blocked);
+        auto &input = *blocked.session.state();
+        if (std::string_view(variant) == "unknown")
+            std::ranges::find(input.hosts, Test::companyInternal, &SessionHost::address)->files.reset();
+        if (std::string_view(variant) == "all") input.missions.front().data = "ALL";
+        send(blocked); input.date = input.worldNextUpdate + 1;
+        const auto original = encodeSessionRecord(input, selected);
+        const auto originalFiles = disk(blocked.home);
+        rejects([&] { blocked.session.prepareWorldUpdate(); });
+        require(encodeSessionRecord(input, selected) == original && disk(blocked.home) == originalFiles,
+                "Unknown/ALL/failed deletion rule consumed its queue or published a partial reward");
+    }
+    const auto custom = ContentSet::load({base, root / "deletion-custom"}, &icu);
+    Fixture changed(custom, root / "deletion-custom-session", {}, true); setup(changed);
+    send(changed); changed.session.state()->date = changed.session.state()->worldNextUpdate + 1;
+    const auto bankBefore = changed.session.state()->findHost(Test::companyInternal)->files;
+    auto customResult = changed.session.prepareWorldUpdate();
+    require(customResult.completedMissions() == 1 &&
+                customResult.state().findHost(Test::companyInternal)->files == bankBefore,
+            "Selected custom deletion predicate was overridden by C++ absence policy");
+    changed.session.commitSecurity(customResult);
+    Fixture abandoned(content, root / "deletion-abandon", {}, true); setup(abandoned);
+    auto &abandonState = *abandoned.session.state();
+    abandonState.missions.front().paymentStatus = 2;
+    const auto account = abandonState.account;
+    const auto source = abandonState.findHost(Test::companyInternal)->files;
+    auto failure = abandoned.session.prepareMissionAbandonment(abandonState.missions.front().id);
+    require(failure.state().missions.empty() && failure.state().account == account &&
+                failure.state().mail->uplinkScore == 31 && failure.state().mail->neuromancerScore == 27 &&
+                failure.state().neuromancerRating == 5 && failure.state().findHost(Test::companyInternal)->files == source,
+            "Deletion abandonment refunded payment, changed Neuromancer score or deleted target data");
+    abandoned.session.commitMailSend(failure);
+}
 void companyDelivery(const ContentSet &content, const ContentSet &translated, const fs::path &root) {
     for (const auto status : {0, 1, 2}) {
         Fixture fixture(content, root / ("company-" + std::to_string(status)), {}, true);
@@ -919,6 +1033,7 @@ int main(int argc, char *argv[]) {
         const auto base = fs::path(argv[2]), root = fs::path(argv[3]), example = fs::path(argv[4]);
         const auto content = ContentSet::load({base}, &icu);
         defaults(content, root);
+        deletionDelivery(content, icu, base, root);
         const auto companyTranslation = ContentSet::load({base, root / "company-translation"}, &icu);
         companyDelivery(content, companyTranslation, root);
         failures(content, base, icu, root);

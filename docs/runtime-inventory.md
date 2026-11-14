@@ -2,13 +2,13 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.140.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v136`, 24 Lua modules/behaviors and 52 exports.
+The base manifest is 0.141.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v137`, 25 Lua modules/behaviors and 53 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 13
+logging configuration is absent from content identity and saves. Record body 14
 stores canonical company/computer facts, ordered world-event deadlines and
-optional Contact terms/player-conviction data. Selected preparation supplies
+optional Contact terms/player-conviction data and type-1/2 missions. Selected preparation supplies
 missing facts, preserving known values and RNG. Desktop's C++ MissionContactPage
 presents the selected Contact runtime without Lua UI exports.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
@@ -43,6 +43,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.file-deleter | required, advance | Deletion work cost and progress/delete candidates. C++ owns the task/window and checked removal. |
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
+| missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, next_deadline | Initial/live file offers, terms, placement and cadence. Known boards/schedules restore without reseeding. |
@@ -79,6 +80,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileDeleterRule](../src/game/file_deleter.cpp) | publish. One progress/delete candidate during advance; required has no domain hosts. |
 | [FileCopier](../src/game/file_copier.cpp) | target_kind, target_available, target_size, modem, bandwidth_limit, source_available, placement_free, visible, source_bound, source_remote, connected, units, publish |
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
+| [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
 | [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference |
 | [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled attempts. next_deadline has no domain hosts. |
@@ -122,12 +124,12 @@ and numeric patches are part of gameplay identity.
 | Lifetime | Owner and restore contract |
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
-| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer facts and Contact/conviction facts. Current [record body 13](../src/game/session_record.cpp) stores the canonical ordered event queue. Bodies 1..12 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; company population needs the explicit dataset/mask source supplied by the application. |
-| Rule instances | All 24 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
-| Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 13. |
-| Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 13. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |
+| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer facts and Contact/conviction facts. Current [record body 14](../src/game/session_record.cpp) stores the canonical ordered event queue. Bodies 1..13 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; company population needs the explicit dataset/mask source supplied by the application. |
+| Rule instances | All 25 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
+| Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 14. |
+| Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 14. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |
 | Contact presentation | [MissionContactPage](../src/app/mission_contact_page.cpp) owns transient FIFO/reveal, fourteen rows, choices and context-bound callbacks. [Desktop](../src/app/desktop.cpp) preflights text, board and notifications before publishing selected outcomes. No UI Lua behavior/host or implicit save exists. |
-| File deletion | [FileDeleterTask](../src/game/file_deleter_task.cpp) owns transient phases/source identity and checked removal, using selected work policy. [FileToolWindow](../src/ui/file_tool_window.h) and Desktop preflight captions and affected Memory/File Server views. Body 13 saves bank changes, without a task, VM, pending target or implicit write. |
+| File deletion | [FileDeleterTask](../src/game/file_deleter_task.cpp) owns transient phases/source identity and checked removal, using selected work policy. [FileToolWindow](../src/ui/file_tool_window.h) and Desktop preflight captions and affected Memory/File Server views. Body 14 saves bank changes, without a task, VM, pending target or implicit write. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
 | Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. Changed canonical data invalidates cached authority, prepared login/security operations and password targets; a fresh opening rebuilds the owners. No live account/security editing API exists. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and interleaved due generation/expiry/interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |
@@ -146,7 +148,7 @@ Only English ships with the base pack. Custom-provider regression fixtures are
 kept under `tests/fixtures/rule-packs`; they are not installed or maintained as
 public authoring samples. They declare no durable provider state.
 
-The English catalog has 1,216 messages: 1,121 plain and 95 ICU MessageFormat 1.
+The English catalog has 1,218 messages: 1,123 plain and 95 ICU MessageFormat 1.
 C++ owns UI lookup; game-authored SessionText retains producer authority and named arguments. Raw
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).
@@ -188,6 +190,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [tasks.file-deleter](../packs/org.hackerelite.base/scripts/file_deleter.lua) | [file_deleter.cpp](../src/game/file_deleter.cpp), [session-owned task](../src/game/file_deleter_task.cpp) and [C++ window](../src/ui/file_tool_window.h) | [file-deleter-contract](../tests/file_deleter.py), [task/UI/restart](../tests/file_deleter_task.py), [evidence](evidence/file-deleter.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
+| [missions.file-delete](../packs/org.hackerelite.base/scripts/file_delete_mission.lua) | [file_delete_mission.cpp](../src/game/file_delete_mission.cpp), selected predicate over deferred target-bank facts | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [evidence](evidence/file-deleter.md#ms8a3a-named-file-claims) |
 | [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [failure UI/restart](../tests/mission_pane.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
 | [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and GameSession-owned visibility; [MissionBoardPage](../src/app/mission_board_page.cpp) | [mission-board-contract](../tests/mission_board.py), [mission-board-page-contract](../tests/mission_board_page.py), [evidence](evidence/mission-board.md#t12a1c-authenticated-c-page) |
 | [missions.generate](../packs/org.hackerelite.base/scripts/mission_generation.lua) | [mission_generation.cpp](../src/game/mission_generation.cpp), opening preparation and shared event dispatch in GameSession/SessionSecurity | [mission-generation-contract](../tests/mission_generation.py), [paid UI/restart](../tests/mission_journey.py), [evidence](evidence/ordinary-missions.md#ms3-initial-supported-offers) |

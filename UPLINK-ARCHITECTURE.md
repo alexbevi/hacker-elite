@@ -8507,6 +8507,19 @@ Deleter follow-mouse branch; input time now anchors target motion after idle gap
 Base 0.140.0 adds six catalogs without changing runtime v136, the 24 behaviors/
 52 exports, null schemas or body 13. Type-2 mission lifecycle remains pending.
 
+MS8a3a [connects named-file deletion claims](docs/evidence/file-deleter.md#ms8a3a-named-file-claims).
+Person::Update routes the captured description to IsMissionComplete_DestroyFile;
+named targets use exact title absence, without attachment/backup checks. Selected
+missions.file-delete consumes a copied deferred target-bank observation. Lua mail
+policy retains retry/payment order and adds five Neuromancer score with signed-32
+wrap, without clamping stored score. Named consequences consume no RNG. C++ owns
+validated types 1/2, body-14 storage and the existing checked queue/world publication.
+Contact-facts selects the deletion-specific explanation above difficulty 4.
+Base 0.141.0/runtime v137 add the predicate and world-mail-v5, for 25 behaviors/
+53 exports with null schemas. Default/custom policy, storage and deferred/retry/
+stale/failure/reload checks pass locally. Default generation and the paid UI/fresh-
+process journey remain pending; ALL stays gated on news mechanisms.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

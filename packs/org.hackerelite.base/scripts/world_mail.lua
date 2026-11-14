@@ -62,6 +62,10 @@ local function award(index)
   local difficulty = host.mission(index, "difficulty")
   local score, current, credit = change_uplink(difficulty)
   local neuro_score, old_neuro = host.rating("neuromancer_score"), host.rating("neuromancer")
+  if host.mission(index, "type") == 2 then
+    -- The native score field wraps at 32 bits instead of clamping.
+    neuro_score = ((neuro_score + 5 + 0x80000000) & 0xffffffff) - 0x80000000
+  end
   local neuro = rank(neuro_score, neuromancer)
   if neuro > old_neuro then rating_message("neuromancer", neuro, "neuromancer.up") end
   if neuro < old_neuro then rating_message("neuromancer", neuro, "neuromancer.down") end
@@ -71,7 +75,9 @@ local function award(index)
   return true
 end
 local function abandon()
-  if host.mission_count() ~= 1 or host.mission(0, "type") ~= 1 then return "unsupported" end
+  if host.mission_count() ~= 1 then return "unsupported" end
+  local kind = host.mission(0, "type")
+  if kind ~= 1 and kind ~= 2 then return "unsupported" end
   local employer = host.employer_name(0)
   if employer == "" and host.contact(0) == internal then employer = "Uplink" end
   if employer == "" then return "unsupported" end
@@ -113,7 +119,8 @@ return {
     local i = 0
     while i < host.mission_count() do
       if host.contact(i) == host.mailbox() and host.has_claim(i) then
-        if host.mission(i, "type") ~= 1 then return "unsupported" end
+        local kind = host.mission(i, "type")
+        if kind ~= 1 and kind ~= 2 then return "unsupported" end
         local outcome = host.file_result(i)
         if outcome == "completed" then
           if not award(i) then return "unsupported" end
@@ -122,6 +129,8 @@ return {
         elseif outcome == "encrypted-file" then
           reply(host.contact(i), "incomplete.subject", "incomplete.encrypted")
           host.integer("body", "level", host.encryption())
+        elseif outcome == "file-present" then
+          reply(host.contact(i), "incomplete.subject", "incomplete.not-deleted")
         elseif outcome == "rejected" then
           reply(host.contact(i), "incomplete.subject", "incomplete.rejected")
         elseif outcome == "unsupported" then

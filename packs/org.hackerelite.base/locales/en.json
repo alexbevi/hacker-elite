@@ -1823,6 +1823,10 @@
     "file-deleter.ui.close.tooltip": "Close the FileDeleter (and stop deleting)",
     "file-deleter.ui.status.target": "Select target",
     "file-deleter.ui.status.deleting": "Deleting...",
-    "file-deleter.ui.status.finished": "Finished"
+    "file-deleter.ui.status.finished": "Finished",
+    "mail.incomplete.not-deleted": "According to our sources, the file has not yet been deleted.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "missions.deletion.money_reason": {
+      "text": "The data will be well protected."
+    }
   }
 }

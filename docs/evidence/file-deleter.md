@@ -47,7 +47,7 @@ without deletion. Native retains a raw bank/slot, which can resolve a later
 replacement; standalone task integration must capture FileId/session/bank identity and reject stale
 publication. That typed lifetime guard is a deliberate integrity adaptation.
 
-## Mission contract for later slices
+## Mission contract
 
 Person::Update 0x08163a20 handles one queued message for a non-PLAYER recipient.
 For a PLAYER sender, it scans matching mission contact and a body substring of
@@ -81,9 +81,9 @@ mission, uses real bank placement/growth/
 randomization, and preserves distinct minimum/automatic-accept ranks and Contact
 ceiling. Its payment mean is difficulty*800, unlike theft. Its details request
 destruction of data/backups and a notice to the employer, without an attachment.
-Full numeric store/conversion vectors, new catalogs, supported type validation,
-Contact fact mapping and initial/live generation remain to be implemented and
-checked before enabling offers. Starter B at 0x0815a450 is also separate from
+MS8a3a below implements type validation, claims and Contact facts. Full generation
+numeric/store/conversion vectors, offer catalogs and initial/live generation remain
+to be checked before enabling default offers. Starter B at 0x0815a450 is also separate from
 the ordinary mixed-family attempts.
 
 ## Selected work rule
@@ -228,3 +228,60 @@ Inspected captures show the native DEL icon/progress frame, freed Memory range
 and retained neighboring Data. Retail inputs/captures stay outside tracked files.
 These checks do not establish physical-input, audible, pixel-identical or native
 full-flow parity. No other-OS or hosted checks were run.
+
+## MS8a3a named-file claims
+
+The same project/program/hash and revision `1792877132011:770c9b27:4` were read
+again for this slice. Fresh decompilation confirms
+IsMissionComplete_DestroyFile, Rating::ChangeNeuromancerScore `0x08166b60`,
+MissionGenerator::MissionFailed `0x0812f100` and Generate_DestroySingleFile.
+Rating stores signed-32 addition directly, without a score clamp. Rank selection
+uses the eleven existing thresholds, with rank zero below -1024 and rank ten
+above 2047. Increased/decreased rank uses the existing Neuromancer mail. Failure
+changes Uplink score by -2*difficulty and leaves Neuromancer unchanged. The
+single-file generator supplies the existing payment-times-1.1 Contact ceiling
+and sets “The data will be well protected.” only when difficulty is greater than 4.
+
+This mixed contract maps the objective and reward/retry/abandonment policy to
+selected Lua. `missions.file-delete` consumes recipient, body, exact contact,
+captured description, raw filename and copied known/present bank observations.
+The C++ owner exposes only bounded literal contains. SessionMail derives presence
+from valid canonical target-bank entries at deferred delivery. Unavailable data
+returns unsupported instead of treating a native assertion as an empty bank.
+`world-mail-v5` dispatches type 1/2 to independently selected predicates, then
+prepares the existing compound reward and queue result. Type 2 adds five default
+Neuromancer score using explicit signed-32 wrap; custom reward policy can replace
+that value. Named completion has no new RNG or consequence mechanism.
+
+C++ retains record validation, stable IDs, captured queue/session identity,
+stale full-record checks and atomic publication. Body 14 extends supported mission
+types to 1/2 without new fields. Older bodies reject type 2; known worlds decode
+without rules, inferred facts or writes. Session initialization and board offer
+hosts can declare type 2 through Lua. Default board admission preserves its
+existing rank/upfront-payment policy; Contact fact preparation uses the native
+deletion threshold/text. ALL admission/evaluation remains unsupported until news
+mechanisms exist. Default generation is unchanged and still emits theft only.
+The [public API](../CONTENT_PACKS.md#named-file-deletion-missions) is a standalone
+contract, not a recovered native script interface.
+
+Two English entries are added: `mail.incomplete.not-deleted` combines the native
+present-file reason with MissionNotCompleted's existing automated-response suffix;
+`missions.deletion.money_reason` owns the generator's optional Contact explanation.
+Protocol names and saved file identities remain independent of that text.
+
+Local macOS checks cover direct default/custom predicates, exact contact/UTF-8
+substring matching, absent/present/unknown/ALL cases, attachment-free completion,
+rank crossing, signed score wrap, odd full/half/already-paid payments and custom
+reward changes. Session-mail checks bind those facts to real banks, including a
+player backup, same-title non-Data replacement, Send-before-delete, retry after an
+incomplete response, stale prepared completion, selected failure rollback,
+abandonment without refund/deletion and equal restored/uninterrupted records.
+Board, Contact-facts and record/storage checks cover Lua-authored offers,
+ceiling/explanation threshold, assignments/offers round trips and the body-13/14
+type boundary. The selected initializer case covers Lua-authored assignments.
+The application builds with the new API; staged pack files match sources.
+
+These are synthetic worlds and automated runtime/storage checks. They do not
+establish default deletion generation, a paid UI/fresh-process journey, native
+execution, physical input, audible output or broader gameplay parity. MS8a3b
+retains the generation and paid-journey work.

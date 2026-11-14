@@ -19,7 +19,7 @@
     "file-copier-v1",
     "file-deleter-v1",
     "file-mission-v1",
-    "world-mail-v4",
+    "world-mail-v5",
     "mission-board-v2",
     "gateway-catalogue-v1",
     "bank-loan-interest-v2",
@@ -28,10 +28,11 @@
     "mission-generation-v2",
     "mission-expiry-v1",
     "mission-contact-facts-v1",
-    "mission-contact-v1"
+    "mission-contact-v1",
+    "file-delete-mission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.140.0",
+  "version": "0.141.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -705,6 +706,25 @@
         "instructions": 1000000,
         "host_calls": 4096
       }
+    },
+    "missions.file-delete": {
+      "script": "scripts/file_delete_mission.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "string",
+            "boolean",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "state_schema": null
     }
   }
 }

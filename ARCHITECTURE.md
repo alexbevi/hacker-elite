@@ -782,6 +782,18 @@ the resulting bank persists under body 13. Base 0.140.0 adds six UI catalogs
 without changing runtime v136 or its 24 behaviors/52 exports. Deletion-mission
 generation/completion remain separate work. [Contract](docs/CONTENT_PACKS.md#file-deleter-task-and-window).
 
+MS8a3a adds [FileDeleteMissionRule](src/game/file_delete_mission.h). C++ captures
+named-file existence in the canonical target bank at deferred mail processing;
+selected Lua owns the claim predicate and type-2 payment/rating/retry/failure
+policy. The shared checked mail path publishes once after full-record revalidation,
+so target replacement after preparation cannot inherit a completion. Unknown bank
+data stays distinct from absence. Lua can author type-2 initial assignments and
+board offers, while default generation remains gated for the next slice. Body 14
+expands mission validation to types 1/2; bodies 1..13 remain type-1-only. Base
+0.141.0/runtime v137 add the selected predicate and world-mail-v5, for 25 behaviors/
+53 exports with null schemas. [Contract](docs/CONTENT_PACKS.md#named-file-deletion-missions)
+and [evidence](docs/evidence/file-deleter.md#ms8a3a-named-file-claims).
+
 T9b2b connects the rule to the session-owned
 [FileCopierTask](src/game/file_copier_task.cpp) and
 [FileToolWindow](src/ui/file_tool_window.h). Software admission copies the

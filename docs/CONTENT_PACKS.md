@@ -146,13 +146,13 @@ narration alone cannot prove success or satisfy recurring-rule acceptance.
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current base 0.140.0/runtime v136 requires world-mail-v4, behaviors-v1 and
+The current base 0.141.0/runtime v137 requires world-mail-v5, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
-independently selected missions.file-copy query through ContentSet::activate.
+independently selected missions.file-copy and missions.file-delete queries through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
-There is no default fallback after either provider fails.
+There is no default fallback after a provider fails.
 
 The exports are exactly:
 
@@ -648,7 +648,7 @@ The input has exactly one remaining mission, no attachment/claims, current
 ratings/economy/message limits and canonical employer facts. This is a player
 action, independent of the world-event gate; it does not run recipient queues.
 
-The default supports type 1. It applies ChangeUplinkScore(-2*difficulty): zero
+The default supports types 1 and 2. It applies ChangeUplinkScore(-2*difficulty): zero
 changes are ignored; negative changes are ignored below rank 3, otherwise the
 score is floored at 2 and the rank is recomputed. The shared Lua rating helper
 also retains promotion/Skilled-information branches for differing saved
@@ -687,10 +687,11 @@ Explicit saves may occur between preparation and publication. Provider failure
 retires the shared mail owner without fallback; presentation preflight failure
 can retry before commit. Preparing/publishing does not itself save.
 
-world-mail-v3 is retired; v4 adds failure, employer_name and mission_description
-hosts but retains four exports. The current runtime v136 includes those bindings,
-Contact fact preparation and deletion work. The 24 behaviors declare 52 exports with null state
-schemas. These mail operations use the current [record layout](#saves-and-compatibility).
+world-mail-v3/v4 are retired. v4 added failure, employer_name and mission_description
+hosts; v5 extends file_result to the selected deletion predicate and its copied
+target-bank observation. Four exports remain. Runtime v137 includes these bindings,
+Contact facts and deletion work/claims. The 25 behaviors declare 53 exports with null
+state schemas. These mail operations use the current [record layout](#saves-and-compatibility).
 Current selected rules own failure effects after reload; saved gameplay identity
 remains diagnostic. See [native mapping](evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
 
@@ -723,14 +724,14 @@ only its published world consequences persist.
 
 The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
 retired. The controller adds no VM, behavior, export, schema or saved field.
-Base 0.140.0/runtime v136 remain current. See
+Base 0.141.0/runtime v137 remain current. See
 [controller evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Contact eligibility and negotiation
 
 Selected `org.hackerelite.base:missions.contact` uses mission-contact-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.140.0/runtime v136 includes
-its bindings; 24 behaviors declare 52 exports. Its stateless commands are:
+behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.141.0/runtime v137 includes
+its bindings; 25 behaviors declare 53 exports. Its stateless commands are:
 
 ```text
 eligible(rank, minimum: integer, convictions_known: boolean, convictions: string) -> string
@@ -884,8 +885,8 @@ separate default behavior, custom outcomes and rendering limits.
 ## Contact fact preparation
 
 `org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
-behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.140.0/runtime v136
-includes this provider and its bindings; the 24 behaviors declare 52 exports.
+behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.141.0/runtime v137
+includes this provider and its bindings; the 25 behaviors declare 53 exports.
 It supplies durable game facts, separately from Contact eligibility, negotiation
 and C++ chat/navigation. Its stateless exports are:
 
@@ -942,7 +943,9 @@ For supported type-1 missions the default uses the starter mission's producer/ke
 to retain SetPayment(payment,-1)'s ceiling, otherwise truncates the extended
 product of payment and the binary64 constant 1.1. It supplies
 `org.hackerelite.base:missions.theft.money_reason` above difficulty 3 and leaves
-the other answers absent. Other types return false. This derivation also fills
+the other answers absent. Type 2 uses the same extended payment ceiling and
+`org.hackerelite.base:missions.deletion.money_reason` above difficulty 4. Other
+types return false. This derivation also fills
 missing older standalone terms. Known negotiated/saved terms remain authoritative.
 Extended arithmetic outside signed-32 representability rejects; enabling native
 out-of-range generated terms is outside this supported subset.
@@ -960,13 +963,13 @@ or writes. Body 13's shape is unchanged by this provider. See
 ## Initial ordinary mission generation
 
 Selected `org.hackerelite.base:missions.generate` uses mission-generation-v2,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.140.0/runtime v136.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.141.0/runtime v137.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
-cursor. The twenty-four providers now declare 52 exports.
+cursor. The twenty-five providers now declare 53 exports.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -1148,7 +1151,7 @@ NPC uptake and other scheduled native events remain unsupported.
 ## Offer ageing and expiry
 
 Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.140.0/runtime v136.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.141.0/runtime v137.
 It exports exactly `expire(now: integer) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
 fresh VM. The cadence query has no domain hosts; its result must be a nonzero
@@ -1225,11 +1228,12 @@ offer_reference(offer_id: integer, field, argument, qualified_string_id: string)
 C++ allocates the returned nonzero uint32 identity. Lua cannot supply or reuse it.
 A bank holds at most 256 offers, in emission order. Native CreateMission inserts
 newest first, retaining equal-date insertion order; a provider must emit its
-ordered candidate because C++ does not impose game-policy sorting. Only the
-existing type-1 file mission is supported. Creation dates are 1..UINT32_MAX;
+ordered candidate because C++ does not impose game-policy sorting. Types 1 and 2
+are supported. Creation dates are 1..UINT32_MAX;
 minimum rating/difficulty are 0..65535; accept rating is -1..65535; payment is
 signed int32. Viewing and acceptance thresholds remain distinct facts. The latter
-is used by automatic admission; Contact/negotiation remain unsupported.
+is used by automatic admission; [Contact negotiation](#contact-eligibility-and-negotiation)
+uses its separately selected rule.
 
 Text IDs are qualified catalog IDs, independent of resource paths and translated
 captions. The recipe producer is the stable missions.board target, resolved to
@@ -1433,7 +1437,7 @@ are added; result names and file identities are protocol data.
 
 MS8a1 adds selected org.hackerelite.base:tasks.file-deleter, requiring
 file-deleter-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base
-0.140.0/runtime v136 include this twenty-fourth provider, for 52 total exports.
+0.141.0/runtime v137 include this provider among 25 behaviors and 53 total exports.
 Its two stateless exports are:
 
 ```text
@@ -1470,9 +1474,9 @@ repeating the factor or deciding completion from the count itself.
 The task owner will retain phases, captured bank/FileId/session identity,
 permissions, source-loss retirement and checked removal. UI visibility, motion,
 captions, selection and notifications remain C++. MS8a2 now connects installed File_Deleter launch, task/view integration and
-checked bank removal as described below. Type-2 mission generation/completion
-remain pending.
-There is no catalog, saved field or record-body change. Known worlds remain
+checked bank removal as described below. The [named-file claim rule](#named-file-deletion-missions) now supports type 2;
+generation remains pending.
+MS8a1 added no catalog, saved field or record-body change. Known worlds remain
 authoritative and saved gameplay identity remains diagnostic. See
 [native recovery, scope and checks](evidence/file-deleter.md).
 
@@ -1517,13 +1521,72 @@ rendered frame. Native x87 ratio-times-120 width, including integer-indefinite
 at required zero, uses the shared file-tool helper. Captions use complete
 graphemes, immediate Deleting... and existing fifty-ms reveal for other changes.
 Task phases, handles, source snapshots and views remain transient across restore;
-normal body-13 saves retain the resulting bank.
+normal body-14 saves retain the resulting bank.
 
 Six org.hackerelite.base:file-deleter.ui.* keys own title/progress/close tooltips
-and Target/Deleting/Finished captions. Base 0.140.0 versions these catalogs;
-runtime v136, 24 behaviors/52 exports, null schemas and body 13 remain. Type-2
-mission storage, generation and completion remain pending. See
+and Target/Deleting/Finished captions. Base 0.140.0 versions these catalogs.
+This UI-only slice left runtime/state unchanged. MS8a3a adds the
+[named-file mission lifecycle](#named-file-deletion-missions); generation remains pending. See
 [native task/UI mapping](evidence/file-deleter.md#ms8a2-task-and-window).
+
+## Named-file deletion missions
+
+MS8a3a adds selected `org.hackerelite.base:missions.file-delete`, requiring
+`file-delete-mission-v1`, `behaviors-v1`, API 1/Lua 5.5 and null state_schema.
+Base 0.141.0/runtime v137 declare 25 behaviors and 53 exports. Its one export is:
+
+```text
+evaluate(recipient, body, contact, description, filename: string,
+         bank_known, file_present: boolean) -> string
+```
+
+FileDeleteMissionRule activates the selected provider through ContentSet::activate.
+Inputs carry the exact recipient/contact, body, captured claim description and raw
+filename. C++ SessionMail copies the current target bank's title-existence fact at
+deferred processing, after Send and before reward publication. Known empty and
+unavailable banks differ. A valid entry with any Data type counts as present;
+titles compare exact bytes, without case folding or metadata checks. The host
+`contains(body, needle: string) -> boolean` performs bounded literal byte matching,
+with the same 32,768-byte UTF-8/NUL validation as file-copy claims. Contact is
+bounded to 127 bytes and filename to 63. No attachment, player bank, backup list,
+UI, RNG, clock or storage host is exposed to this predicate.
+
+Results are exactly `unmatched`, `file-present`, `completed`, `rejected` or
+`unsupported`. The default requires exact contact and description substring;
+ALL and unavailable banks return unsupported, present files return file-present,
+and absence returns completed. The query is a candidate only. Wrong results,
+provider errors, invalid host calls, budget exhaustion or cancellation retire the
+owner without fallback. Caller validation fails before invocation without retiring
+a healthy rule. An explicit replacement can change the predicate using the same
+observations; C++ does not repeat the absence decision.
+
+`world-mail-v5` retains four exports and extends `file_result(index)` to dispatch
+mission type 1 to file-copy and type 2 to file-delete. The default handles
+file-present with `mail.incomplete.not-deleted`, consumes the queued reply and
+keeps the assignment for retry. Completed type 2 uses the existing full/half/
+already-paid payment, log and response order, then Uplink difficulty score and
+Neuromancer score +5 with signed-32 wrap and no stored-score clamp. Lua recomputes
+rank and selects rank-change mail before link hiding/removal. Abandonment uses
+the existing -2*difficulty Uplink policy without a Neuromancer change, refund or
+target deletion. C++ validates the compound outcome and publishes through the
+existing captured queue/session/full-record guard. Changing a bank after preparation
+invalidates a pending completion. Neither evaluation nor publication implicitly saves.
+
+The existing session.initialize `mission` and missions.board `offer` hosts now
+accept types 1 and 2. Automatic admission uses the existing selected thresholds
+and signed upfront payment policy. Contact-facts supports type 2 with the existing
+binary80 payment-times-1.1 truncation, and `missions.deletion.money_reason` only
+above difficulty 4. Known Contact facts remain authoritative. These APIs let Lua
+author supported deletion assignments/offers; the default generator still emits
+only its supported theft subset. ALL admission remains gated on news mechanisms.
+
+Record body 14 expands the validated mission type domain to 1/2 with no added
+fields. Assigned and available missions retain raw names, Contact terms, payment
+status and canonical IDs. Bodies 1..13 remain type-1-only and reject type 2 even
+when their remaining fields have a valid legacy shape. Pure decoding invokes no
+rule, fills no bank/terms, consumes no RNG and writes nothing. Active provider
+selection owns subsequent claims/rewards; saved fingerprints remain diagnostic.
+See [native evidence and checks](evidence/file-deleter.md#ms8a3a-named-file-claims).
 
 ## File Copier rule
 
@@ -3229,7 +3292,7 @@ body 13 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 13.
+The normal encoder rejects an unprepared unknown deadline and writes body 14.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -6730,7 +6793,7 @@ not replaceable defaults.
 | `world_date() -> integer` | Deliver; chosen current serial date. |
 | `message(id: integer, to, from_key, subject_key, body_key: string) -> nil` | Deliver; create message at the chosen date. Recipient is a mailbox identity; display keys have no arguments. |
 | `message_link(id: integer, address: string, credentials: boolean) -> nil` | Deliver; append link and optionally copy already known credentials into the message. |
-| `mission(id, type, difficulty, payment: integer, employer_key, contact, description_key, details_key, target, data, display_file: string) -> nil` | Deliver; supported type 1, difficulty 0..65535, payment int32. Target is a host identity; contact/data are protocol values. Details requires string arguments target_file/contact, filled from display_file/contact. |
+| `mission(id, type, difficulty, payment: integer, employer_key, contact, description_key, details_key, target, data, display_file: string) -> nil` | Deliver; supported types 1/2, difficulty 0..65535, payment int32. Target is a host identity; contact/data are protocol values. Details requires string arguments target_file/contact, filled from display_file/contact. |
 | `mission_link(id: integer, address: string) -> nil` | Deliver; append a known host reference. |
 
 IDs are nonzero uint32. Collections are bounded to 256 except CPUs. Game addresses
@@ -6974,7 +7037,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..12 and normal saves emit body 13. Bodies 9/10 require
+conversion accepts bodies 1..13 and normal saves emit body 14. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -6983,6 +7046,8 @@ adds the typed offer-expiry event; body 11 rejects that tag. Pure decoding leave
 missing expiry unknown. Selected opening preparation adds it without reseeding
 known events or changing their insertion IDs. Body 13 adds optional Contact terms
 and player-conviction facts as described below; older records leave them unknown.
+Body 14 admits types 1/2 on assignments/offers without new fields. Bodies 1..13
+remain type-1-only; see [named deletion storage](#named-file-deletion-missions).
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -7028,7 +7093,7 @@ Convictions field with None; selected preparation must establish new-world data
 before Contact can consume it.
 
 Bodies 1..12 decode both domains as unknown. New fields under an older body
-version reject, and missing fields in body 13 reject rather than being silently
+version reject, and missing fields in body 13 or later reject rather than being silently
 reinterpreted as legacy data. Pure codec/storage inspection runs no Lua, fills no
 terms/record, consumes no RNG and writes nothing. The read-only probes report
 player_convictions and each assigned mission's contact_terms using their existing
@@ -7038,7 +7103,7 @@ MS7a1 adds storage/validation; [selected preparation](#contact-fact-preparation)
 now supplies new/missing Lua facts. [Selected negotiation](#contact-eligibility-and-negotiation)
 prepares game outcomes around checked C++ operations; the
 [C++ controller](#contact-presentation) presents them. Storage adds no competing rule or
-provider-state schema. Base 0.140.0/runtime v136 and the 24 behaviors/52 exports
+provider-state schema. Base 0.141.0/runtime v137 and the 25 behaviors/53 exports
 remain current. See
 [native facts and scope](evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
 
@@ -7048,7 +7113,7 @@ Body 10 requires `company_world`, either null for unknown/not generated or an
 object with ordered `companies` and `computers` arrays. A known-empty object is
 distinct from null. Bodies 1..9 retain unknown state without generation, RNG
 draws, Lua calls or writes. The selected generation API below prepares missing
-facts separately from decoding. The same company fields remain in bodies 11..13.
+facts separately from decoding. The same company fields remain in bodies 11..14.
 
 Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
 `size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer

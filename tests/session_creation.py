@@ -427,6 +427,16 @@ class SessionCreation(unittest.TestCase):
         self.assertEqual(bank["memory"][14], -1)
         self.assertEqual(bank["entries"][2]["data"]["software_type"], 10)
 
+    def test_initializer_can_assign_a_named_deletion_mission(self):
+        custom = self.root / "deletion-assignment"
+        source = (BASE / "scripts/session_initialize.lua").read_text().replace(
+            "host.mission(1, 1, 1, 0,", "host.mission(1, 2, 1, 0,")
+        pack(custom, source=source)
+        checkpoint(self.profiles, [BASE, custom])
+        state = self.invoke(packs=[BASE, custom])
+        self.assertEqual(state["missions"][0]["type"], 2)
+        self.assertEqual(state["missions"][0]["data"], "Uplink test data")
+
     def test_provider_errors_discard_the_complete_candidate(self):
         custom = self.root / "custom"
         manifest = pack(custom)

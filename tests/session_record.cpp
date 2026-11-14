@@ -67,6 +67,7 @@ void wireRejections(SessionState state, const ContentSet &content) {
         {"/state/messages/0/subject/arguments", {{"bad", {{"type", "integer"}, {"value", 1.0}}}}},
         {"/state/messages/0/to", std::string("bad\0mailbox", 11)},
         {"/state/missions/0/contact", "different@contact"},
+        {"/state/missions/0/type", 3},
         {"/profile/registration/password", "another code", SessionRecordCode::AgentMismatch},
         {"/profile/registration/name", "Another", SessionRecordCode::AgentMismatch},
         {"/profile/releases/diagnostic", std::string("bad\0release", 11)},
@@ -115,7 +116,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 13, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 14, "Ordinary world fields were written under an old record version");
     auto legacy = value;
     legacy["version"] = 9; Test::stripContactFacts(legacy);
     legacy["state"].erase("company_world");
@@ -189,7 +190,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 13 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 14 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -229,6 +230,35 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     require(!old.worldSchedule && old.loanInterestNext == state.loanInterestNext && old.randomSeed == state.randomSeed &&
                 old.date == state.date, "Legacy schedule decoding ran selected initialization");
     ++*state.loanInterestNext;
+    rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
+}
+void deletionRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    auto &mission = state.missions.front();
+    mission.type = 2;
+    mission.payment = -101;
+    mission.paymentStatus = 1;
+    mission.contactTerms = SessionMissionContact{INT32_MAX, {}, {}, {}};
+    auto offered = mission;
+    offered.id = state.missionBoard->nextMissionId++;
+    state.missionBoard->offers.push_back({offered, state.date, offered.description, 3, 4});
+    const auto bytes = encodeSessionRecord(state, content);
+    const auto restored = decodeSessionRecord(bytes, state.profile, content);
+    require(restored.missions == state.missions && restored.missionBoard == state.missionBoard &&
+                restored.randomSeed == state.randomSeed && restored.date == state.date &&
+                encodeSessionRecord(restored, content) == bytes,
+            "Deletion assignments/offers or Contact terms changed during record round trip");
+    auto legacy = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    legacy["version"] = 13;
+    rejects([&] { decodeSessionRecord(wireFrame(legacy), state.profile, content); }, SessionRecordCode::InvalidFields);
+    legacy["state"]["missions"][0]["type"] = 1;
+    rejects([&] { decodeSessionRecord(wireFrame(legacy), state.profile, content); }, SessionRecordCode::InvalidFields);
+    legacy["state"]["mission_board"]["offers"][0]["mission"]["type"] = 1;
+    const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
+    require(old.missions.front().type == 1 && old.missionBoard->offers.front().mission.type == 1 &&
+                old.randomSeed == state.randomSeed && old.date == state.date,
+            "Body-13 theft compatibility ran initialization or changed the world");
+    mission.type = 3;
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
 }
 void contactRecords(SessionState state, const ContentSet &content) {
@@ -307,6 +337,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     wireRejections(state, content);
     companyWorldRecords(state, content);
     contactRecords(state, content);
+    deletionRecords(state, content);
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
     state.generation = 42; state.bootComplete = true; state.connected = true;
     state.route.push_back("128.185.0.8"); state.savedRoute = {"127.0.0.1", "128.185.0.4"};

@@ -21,6 +21,7 @@ if __name__ == "__main__":
         root = Path(directory)
         source = (example / "scripts/board.lua").read_text()
         changes = {
+            "deletion": source.replace("2, 3, 1, 1, 25", "2, 3, 2, 1, 25"),
             "no-declaration": source.replace("host.bank()", ""),
             "duplicate": source.replace("host.bank()", "host.bank(); host.bank()"),
             "bad-host-phase": "host.bank()\n" + source,

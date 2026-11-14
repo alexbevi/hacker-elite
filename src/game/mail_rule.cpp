@@ -9,6 +9,7 @@ namespace HackerElite {
 namespace {
 constexpr std::array fileOutcomes{"unmatched", "missing-file", "encrypted-file",
                                   "completed", "rejected",     "unsupported"};
+constexpr std::array deletionOutcomes{"unmatched", "file-present", "completed", "rejected", "unsupported"};
 void require(bool ok) {
     if (!ok) throw std::runtime_error("Invalid mail rule contract, input or candidate");
 }
@@ -55,7 +56,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    require(selected.requirements.contains("world-mail-v4") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("world-mail-v5") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
     for (const auto &[name, expected] : exports) {
         const auto found = selected.declaration.exports.find(name);
@@ -63,6 +64,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                 found->second.result == expected.second);
     }
     _files = std::make_unique<FileMissionRule>(content, _cancellation);
+    _deletions = std::make_unique<FileDeleteMissionRule>(content, _cancellation);
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"mailbox_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
         require(_phase == Phase::Route);
@@ -117,12 +119,18 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
          {ScriptKind::Integer},
          ScriptKind::String,
          [this](std::span<const ScriptValue> a) -> ScriptValue {
-             const auto &m = mission(a[0]).mission;
+             const auto &facts = mission(a[0]);
+             const auto &m = facts.mission;
              const auto &claims = _input->submission.draft.claims;
              const auto found = std::ranges::find(claims, m.id, &MissionClaim::mission);
              require(found != claims.end());
-             return std::string(
-                 fileOutcomes[static_cast<unsigned>(_files->evaluate(m, _input->submission.draft, *found))]);
+             if (m.type == 1)
+                 return std::string(fileOutcomes[static_cast<unsigned>(
+                     _files->evaluate(m, _input->submission.draft, *found))]);
+             if (m.type == 2)
+                 return std::string(deletionOutcomes[static_cast<unsigned>(
+                     _deletions->evaluate(m, _input->submission.draft, *found, facts.targetFilePresent))]);
+             return std::string("unsupported");
          }});
     hosts.push_back({"encryption", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
                          active();
@@ -293,6 +301,7 @@ void MailRule::fail() noexcept {
     _failed = true;
     idle();
     _files.reset();
+    _deletions.reset();
     if (_instance) _instance->cancel();
 }
 bool MailRule::checkActive() {

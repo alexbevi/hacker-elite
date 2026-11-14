@@ -4218,6 +4218,19 @@
       },
       "mapping": "C++ MissionContactPage owns transcript, reveal, choices and context-bound callbacks. Desktop preflights text, controls, board and notifications before publishing selected game outcomes. No Lua UI API or saved transcript is added.",
       "adaptations": "UTF-8 grapheme-safe reveal retains byte-count duration. Fixed native row bounds use existing clipped remote text. Theme Background overrides the grey set before native clear_draw; white border and hover/press TextBorder follow their reachable draw helpers."
+    },
+    "file-delete-mission": {
+      "evidence": "docs/evidence/file-deleter.md#ms8a3a-named-file-claims",
+      "native": {
+        "objective": "MissionGenerator::IsMissionComplete_DestroyFile 0x08131a40 / DataBank::GetData(char*) 0x08112f40",
+        "rating": "MissionGenerator::MissionCompleted 0x0812f480 / Rating::ChangeNeuromancerScore 0x08166b60",
+        "failure": "MissionGenerator::MissionFailed 0x0812f100",
+        "contact": "MissionGenerator::Generate_DestroySingleFile 0x0813c520"
+      },
+      "catalogs": {
+        "mail.incomplete.not-deleted": "Native named-file-present reason plus existing MissionNotCompleted automated-response suffix.",
+        "missions.deletion.money_reason": "Native optional explanation above difficulty 4: The data will be well protected."
+      }
     }
   }
 }

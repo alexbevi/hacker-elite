@@ -256,7 +256,7 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
             [&](std::span<const ScriptValue> a)->ScriptValue {
                 require(Phase::Deliver);
                 SessionText details{behavior,string(a[7]),{{"target_file",string(a[10])},{"contact",string(a[5])}}};
-                append(state.missions,SessionMission{positive(a[0],4294967295u),positive(a[1],1),positive(a[2],65535,true),integer(a[3]),
+                append(state.missions,SessionMission{positive(a[0],4294967295u),positive(a[1],2),positive(a[2],65535,true),integer(a[3]),
                     makeText(a[4]),makeText(a[6]),std::move(details),string(a[5]),string(a[8]),string(a[9]),string(a[10]),{}});return {};
             }},
         {"mission_link",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {

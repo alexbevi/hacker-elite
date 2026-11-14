@@ -17,7 +17,7 @@ std::vector<std::string> companyMailboxes(const SessionState &state) {
     return result;
 }
 MailMission failureFacts(const SessionState &state, const SessionMission &mission) {
-    MailMission result{mission, {}, {}};
+    MailMission result{mission, {}, {}, {}};
     if (state.companyWorld)
         for (const auto &company : state.companyWorld->companies)
             if (company.mailbox == mission.contact) result.employerName = company.name;
@@ -38,7 +38,14 @@ MailInput mailInput(const SessionState &after, MailSubmission submission, MailEv
     input.submission = {submission.sender, submission.mailbox, std::move(submission.draft)};
     if (event == MailEvent::Recipient)
         for (const auto &mission : after.missions) {
-            MailMission facts{mission, {}};
+            MailMission facts{mission, {}, {}, {}};
+            if (mission.type == 2) {
+                const auto *host = after.findHost(mission.target);
+                if (host && host->files)
+                    facts.targetFilePresent = std::ranges::any_of(host->files->entries(), [&](const auto &entry) {
+                        return entry && entry->data.title == mission.data;
+                    });
+            }
             for (const auto &address : mission.links) {
                 const auto *host = after.findHost(address);
                 if (!host || !host->targetable) throw std::runtime_error("Mission link targetability is unsupported");

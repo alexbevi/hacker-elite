@@ -117,7 +117,7 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
               details.arguments = {{"target_file", display}, {"contact", contact}};
               const auto id = static_cast<std::uint32_t>(board.nextMissionId++);
               SessionMission mission{id,
-                                     integer(a[3], 1, false),
+                                     integer(a[3], 2, false),
                                      integer(a[4], 65535),
                                      static_cast<std::int32_t>(payment),
                                      text(a[6]),

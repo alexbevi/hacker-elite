@@ -40,7 +40,7 @@ MailInput input(const ContentSet &content, MailRatings ratings) {
         "org.hackerelite.base:session.initialize", "org.hackerelite.base:session.mission.test.description", {}};
     mission.links = {"128.185.0.4"};
     const auto description = formatSessionText(content, "en", mission.description);
-    in.missions.push_back({mission, {}});
+    in.missions.push_back({mission, {}, {}, {}});
     in.submission = {
         "PLAYER",
         mission.contact,
@@ -51,10 +51,112 @@ MailInput input(const ContentSet &content, MailRatings ratings) {
 std::string body(const ContentSet &content, const MailResponse &response, std::string_view locale = "en") {
     return formatMailText(content, locale, response.body);
 }
+void deletionClaims(const ContentSet &content, const IcuData &icu, const std::filesystem::path &base,
+                    const std::filesystem::path &root) {
+    auto in = input(content, {35, 27, 5, 5, 10});
+    auto &mission = in.missions.front().mission;
+    mission.type = 2;
+    mission.difficulty = 2;
+    mission.payment = 101;
+    in.submission.draft.attachment.reset();
+    in.missions.front().targetFilePresent = true;
+    MailRule rule(content);
+    const auto incomplete = rule.process(MailEvent::Recipient, in);
+    require(incomplete && incomplete->completed.empty() && incomplete->logs.empty() &&
+                incomplete->balance == in.balance && incomplete->ratings == in.ratings &&
+                incomplete->responses.size() == 1 && body(content, incomplete->responses.front()) ==
+                    "According to our sources, the file has not yet been deleted.\n\n"
+                    "THIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+            "Present deletion target completed, changed ratings or lost the retry response");
+    in.missions.front().targetFilePresent = false;
+    const auto complete = rule.process(MailEvent::Recipient, in);
+    require(complete && complete->completed == std::vector<std::uint32_t>{1} &&
+                complete->balance == 3101 && complete->logs.size() == 1 &&
+                complete->ratings == MailRatings{37, 32, 5, 6, 10} && complete->responses.size() == 2 &&
+                body(content, complete->responses.back()).find("Your rating is now Aggressive.") != std::string::npos,
+            "Absent named file without attachment lost its payment or +5 Neuromancer rank change");
+    struct Score { std::int32_t before, after; std::uint32_t rank; };
+    for (const auto row : std::array{Score{INT32_MIN, INT32_MIN + 5, 0}, Score{-1025, -1020, 0},
+             Score{-1024, -1019, 0}, Score{-37, -32, 3}, Score{-32, -27, 3}, Score{-21, -16, 4},
+             Score{-16, -11, 4}, Score{-5, 0, 5}, Score{0, 5, 5}, Score{59, 64, 7}, Score{251, 256, 8},
+             Score{1019, 1024, 9}, Score{2043, 2048, 10}, Score{INT32_MAX, INT32_MIN + 4, 0}}) {
+        in.ratings.neuromancerScore = row.before;
+        const auto result = rule.process(MailEvent::Recipient, in);
+        require(result && result->ratings.neuromancerScore == row.after && result->ratings.neuromancer == row.rank,
+                "Deletion Neuromancer score/rank was clamped or did not wrap at signed 32 bits");
+    }
+    in.ratings = {35, 27, 5, 5, 10};
+    for (const auto status : {0, 1, 2})
+        for (const auto payment : {-3, 0, 101}) {
+            mission.payment = payment; mission.paymentStatus = status;
+            const auto result = rule.process(MailEvent::Recipient, in);
+            require(result && result->balance == 3000 + (status == 0 ? payment : status == 1 ? payment / 2 : 0) &&
+                        result->logs.size() == (status == 2 ? 0u : 1u) && result->ratings.neuromancerScore == 32,
+                    "Deletion full/half/already-paid handling differs");
+        }
+    const auto rewardContent = ContentSet::load({base, root / "deletion-reward"}, &icu);
+    MailRule reward(rewardContent);
+    require(reward.process(MailEvent::Recipient, in)->ratings.neuromancerScore == 44,
+            "Selected reward policy was replaced by a C++ deletion score");
+    in.missions.front().targetFilePresent.reset();
+    require(!rule.process(MailEvent::Recipient, in) && rule.checkActive(),
+            "Unknown target bank became an empty bank or retired a healthy rule");
+    in.missions.front().targetFilePresent = false;
+    mission.data = "ALL";
+    require(!rule.process(MailEvent::Recipient, in), "ALL completed without a news mechanism");
+    mission.data = "Uplink test data";
+    auto &draft = in.submission.draft;
+    const auto claim = draft.claims.front();
+    FileDeleteMissionRule query(content);
+    for (const auto recipient : {"internal@uplink.net", "internal@Uplink.net "}) {
+        draft.to = recipient;
+        require(query.evaluate(mission, draft, claim, false) == FileDeleteMissionOutcome::Unmatched,
+                "Deletion contact identity was folded or trimmed");
+    }
+    draft.to = mission.contact;
+    draft.body = "Other description";
+    require(query.evaluate(mission, draft, claim, false) == FileDeleteMissionOutcome::Unmatched,
+            "Deletion accepted a missing claim description");
+    draft.body = "Prefix café é {value}%s suffix";
+    require(query.evaluate(mission, draft, {mission.id, "café é {value}%s"}, false) ==
+                FileDeleteMissionOutcome::Completed &&
+                query.evaluate(mission, draft, {mission.id, "café é {value}%s"}, false) ==
+                FileDeleteMissionOutcome::Unmatched,
+            "Deletion matching lost exact UTF-8 bytes or literal substring semantics");
+    rejects([&] { query.evaluate(mission, draft, {0, ""}, false); });
+    require(query.checkActive(), "Invalid deletion caller retired a healthy rule");
+    const auto custom = ContentSet::load({base, root / "deletion-custom"}, &icu);
+    FileDeleteMissionRule replacement(custom);
+    require(replacement.evaluate(mission, draft, claim, true) == FileDeleteMissionOutcome::Completed &&
+                replacement.evaluate(mission, draft, claim, false) == FileDeleteMissionOutcome::Rejected,
+            "Selected deletion predicate fell back to default absence policy");
+    for (const auto name : {"unknown", "type", "error", "budget", "host", "query", "module",
+                           "feature", "signature", "schema"}) {
+        if (std::string_view(name) == "feature" || std::string_view(name) == "signature" ||
+            std::string_view(name) == "schema" || std::string_view(name) == "module") {
+            rejects([&] {
+                const auto selected = ContentSet::load({base, root / (std::string("deletion-") + name)}, &icu);
+                FileDeleteMissionRule broken(selected);
+            });
+        } else {
+            const auto selected = ContentSet::load({base, root / (std::string("deletion-") + name)}, &icu);
+            FileDeleteMissionRule broken(selected);
+            rejects([&] { broken.evaluate(mission, draft, claim, false); });
+            require(!broken.checkActive(), "Failed deletion provider remained active");
+            rejects([&] { broken.evaluate(mission, draft, claim, false); });
+        }
+    }
+    auto token = std::make_shared<std::atomic_bool>(false);
+    FileDeleteMissionRule cancelled(content, token);
+    token->store(true);
+    rejects([&] { cancelled.evaluate(mission, draft, claim, false); });
+    require(!cancelled.checkActive(), "Cancelled deletion provider remained active");
+}
 void run(const std::filesystem::path &data, const std::filesystem::path &base, const std::filesystem::path &root,
          const std::filesystem::path &example) {
     const IcuData icu(data);
     const auto content = ContentSet::load({base}, &icu);
+    deletionClaims(content, icu, base, root);
     MailRule rule(content);
     const auto initial = rule.initialize(1, 5, 10);
     require(initial == MailRatings{1, 0, 1, 5, 10}, "Native rank thresholds did not initialize scores");
@@ -282,7 +384,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     in.missions[0].mission.employer.key = "org.hackerelite.base:missing.employer";
     rejects([&] { rule.process(MailEvent::Recipient, in); });
     require(rule.checkActive(), "Bad caller input retired healthy mail policy");
-    for (const auto variant : {"signature", "feature", "schema", "module", "retired-v2"})
+    for (const auto variant : {"signature", "feature", "schema", "module", "retired-v2", "retired-v3", "retired-v4"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &icu);
             MailRule invalid(selected);
