@@ -97,6 +97,36 @@ void SessionState::validate(const ContentSet &content) const {
             host.files->validate();
         }
     }
+    if (companyWorld) {
+        require(companyWorld->companies.size() <= 256 && companyWorld->computers.size() <= hosts.size());
+        std::set<std::string_view> companies, mailboxes, addresses, names;
+        for (const auto &company : companyWorld->companies) {
+            require(!company.name.empty() && text(company.name, 63) && companies.emplace(company.name).second &&
+                    !company.mailbox.empty() && text(company.mailbox, 127) && mailboxes.emplace(company.mailbox).second &&
+                    company.mailbox != "PLAYER" && company.mailbox != profile.registration.name &&
+                    company.type >= 0 && company.size >= 0 && findHost(company.publicHost));
+        }
+        for (const auto &computer : companyWorld->computers) {
+            const auto *host = findHost(computer.address);
+            require(host && computer.address != "127.0.0.1" && host->targetable.has_value() &&
+                    addresses.emplace(computer.address).second && !computer.name.empty() && text(computer.name, 63) &&
+                    names.emplace(computer.name).second && companies.contains(computer.company) &&
+                    computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
+                    computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0 &&
+                    computer.accounts.size() <= 256);
+            for (const auto &system : computer.security.systems)
+                require(system.type >= 0 && system.level >= 0 && !system.bypassed);
+            std::set<std::string_view> accounts;
+            for (const auto &account : computer.accounts)
+                require(!account.name.empty() && text(account.name, 127) && accounts.emplace(account.name).second &&
+                        !account.password.empty() && text(account.password, 63) && account.security >= 0);
+        }
+        for (const auto &company : companyWorld->companies) {
+            const auto publicHost = std::ranges::find(companyWorld->computers, company.publicHost, &SessionComputer::address);
+            require(publicHost != companyWorld->computers.end() && publicHost->company == company.name &&
+                    publicHost->security.type == 1);
+        }
+    }
     require(!gateway.definition.empty() && text(gateway.definition, 127) && !gateway.cpus.empty() && gateway.cpus.size() <= 32
         && gateway.memory && gateway.memory <= 65536 && gateway.modem && gateway.modem <= 100000
         && gateway.security.size() <= 256 && gateway.upgrades.size() <= 256 && gateway.files.memory().size() == gateway.memory);

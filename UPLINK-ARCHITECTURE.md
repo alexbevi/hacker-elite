@@ -8334,6 +8334,15 @@ admission/payment candidates; C++ preflights board/notifications and publishes
 once under captured world/access guards. The [board evidence](docs/evidence/mission-board.md#automatic-admission)
 records the adapter limits. Body 9 is unchanged; generation and Contact remain open.
 
+MS2a1 adds canonical company/computer persistence in body 10. The
+[focused construction recovery](docs/evidence/ordinary-missions.md#company-and-computer-facts)
+distinguishes raw ownership, mailbox, credentials, targetability, running state,
+external access and security. C++ validates and stores those facts independently
+of display recipes. No generation API is added yet. Company-name paths, pools,
+selection and reuse belong in the selected Lua provider under MS2a2; C++ must
+not choose the retail lists. Bodies 1..9 retain unknown company state without
+Lua, RNG or writes. This is storage validation, not generated-world/gameplay parity.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

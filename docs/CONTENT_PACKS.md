@@ -660,7 +660,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 9, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 10, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -672,7 +672,7 @@ inventing an available job. Acceptance transfers the same identity.
 
 Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
 Session preparation fills only that missing state; normal explicit saves write
-body 9. A changed provider cannot refill an already known-empty bank. These are
+body 10. A changed provider cannot refill an already known-empty bank. These are
 canonical world values, not persistent provider state; non-null state_schema
 remains unsupported. The HESESS01 envelope/checksum is unchanged.
 
@@ -2415,7 +2415,7 @@ serial seconds. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 9.
+The normal encoder rejects an unprepared unknown deadline and writes body 10.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -2444,7 +2444,7 @@ createSession applies this after chosen start time and existing world preparatio
 prepareSession fills older missing state in its private opening candidate. It
 retains exact selected record bytes for the stale-publication comparison, so it
 never re-encodes an unprepared older record or writes it merely to inspect/open.
-A successful later ordinary save persists the chosen deadline in body 9; restart
+A successful later ordinary save persists the chosen deadline in body 10; restart
 preserves it. Prepared openings are still checked against the current stored
 bytes before publication. Storage still requires a quiescent directory.
 
@@ -6159,7 +6159,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..8 and normal saves emit body 9. Body 9 requires a
+conversion accepts bodies 1..9 and normal saves emit body 10. Bodies 9/10 require a
 nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
@@ -6173,6 +6173,43 @@ The gameplay fingerprint covers scripts, gameplay data, relevant manifest/API
 contracts and resolved providers/dependencies. Catalog bytes, chosen locale,
 display metadata and translation-only packs are tracked separately. The live
 session uses a fixed gameplay selection. Pack edits take effect on the next open.
+
+### Company and computer facts
+
+Body 10 requires `company_world`, either null for unknown/not generated or an
+object with ordered `companies` and `computers` arrays. A known-empty object is
+distinct from null. Bodies 1..9 retain unknown state without generation, RNG
+draws, Lua calls or writes. This storage contract does not yet populate a world
+or expose a generation API. Base 0.126.0/runtime v125 remain unchanged.
+
+Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
+`size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer
+stores `address`, raw `name`, owner `company`, booleans `running` and
+`externally_open`, nonnegative `login_difficulty`, ordered `accounts` and
+`security`. Accounts hold raw `name`, `password` and nonnegative integer
+`security`. Computer security holds integer `type`, `speed`, `action` and ordered
+`systems` with `type`, `level`, `enabled`. Temporary system bypass is excluded.
+Computer targetability remains the existing `SessionHost.targetable` fact and
+must be known for every computer. File banks remain owned by SessionHost.
+
+C++ validates UTF-8/NUL exclusion, identities, references and bounds on both
+encode and decode. Companies are limited to 256; computers must reference
+distinct existing non-localhost hosts and have unique raw names/addresses.
+Every owner must exist; each company's public host must be its own type-1
+computer. Company/computer names and passwords are at most 63 bytes; mailbox
+and account names are at most 127 bytes. Mailboxes are unique and cannot shadow
+PLAYER or the current agent. Accounts are unique per computer and limited to
+256. Security allows at most 64 systems and action bits 0..31; types, levels,
+company size/type and account security are nonnegative. These are standalone
+integrity limits, not recovered population or generation policy. Credentials
+belong in the private record and must not appear in diagnostics.
+
+The [mission plan](MISSIONS_PLAN.md#ownership-and-authoring-contract) places
+company-name source paths, Lua-owned pools, composition, token selection and
+reuse in the selected Lua provider. C++ will supply bounded resource reads and
+validated persistence, without choosing retail pools or falling back after a
+custom-provider error. That authoring API and missing-world generation remain
+MS2a2; saving these facts alone does not implement them.
 
 ## Implemented M9d session clock
 

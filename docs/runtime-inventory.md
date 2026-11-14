@@ -5,8 +5,9 @@
 The base manifest is 0.126.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v125`, 18 Lua modules/behaviors and 39 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
-in addition to its domain hosts. Numeric patches and record body 9 are unchanged
-by logging; logging configuration is absent from content identity and saves.
+in addition to its domain hosts. Numeric patches are unchanged by logging;
+logging configuration is absent from content identity and saves. Record body 10
+adds optional canonical company/computer facts without a new Lua API.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
@@ -103,7 +104,7 @@ and numeric patches are part of gameplay identity.
 | Lifetime | Owner and restore contract |
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
-| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor and interest deadline. Current [record body 9](../src/game/session_record.cpp) requires a nonzero deadline. Bodies 1–8 decode structurally without Lua or writes; selected preparation fills only missing facts before live use. |
+| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, interest deadline and optional company/computer facts. Current [record body 10](../src/game/session_record.cpp) requires a nonzero deadline. Bodies 1..9 decode structurally without Lua or writes; company facts remain unknown until generation is implemented. Selected preparation fills the other missing facts before live use. |
 | Rule instances | All 18 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and due interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |

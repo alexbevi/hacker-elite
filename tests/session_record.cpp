@@ -86,10 +86,103 @@ void wireRejections(SessionState state, const ContentSet &content) {
     reject(moved, SessionRecordCode::InvalidFields);
     std::cout << "Checked " << cases.size() + 1 << " malformed wire cases\n";
 }
+void companyWorldRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    const auto unknown = encodeSessionRecord(state, content);
+    require(!decodeSessionRecord(unknown, state.profile, content).companyWorld,
+            "Unknown ordinary world became known empty");
+    state.companyWorld.emplace();
+    const auto empty = encodeSessionRecord(state, content);
+    const auto emptyWorld = decodeSessionRecord(empty, state.profile, content).companyWorld;
+    require(empty != unknown && emptyWorld && emptyWorld->companies.empty() && emptyWorld->computers.empty(),
+            "Known-empty ordinary world did not survive serialization");
+    state.companyWorld->companies.push_back({"Fixture Research", "internal@Fixture Research.net", "234.773.0.666",
+                                            2, 20, -10, 15, false});
+    state.companyWorld->computers = {
+        {"128.185.0.4", "Fixture Research Internal Services Machine", "Fixture Research",
+            {2, 15, 3, {{4, 1, true, false}, {1, 2, false, false}}}, 45, false, true,
+            {{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}}},
+        {"234.773.0.666", "Fixture Research Public Access Server", "Fixture Research", {1, -1, 0, {}},
+            0, true, false, {}}};
+    for (auto &host : state.hosts)
+        if (host.address == "128.185.0.4" || host.address == "234.773.0.666") host.targetable = true;
+    const auto encoded = encodeSessionRecord(state, content);
+    const auto restored = decodeSessionRecord(encoded, state.profile, content);
+    require(restored.companyWorld == state.companyWorld && encodeSessionRecord(restored, content) == encoded &&
+                restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
+            "Company/computer facts, order, credentials or unrelated world state changed on reload");
+    auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
+    require(value["version"] == 10, "Ordinary world fields were written under an old record version");
+    auto legacy = value;
+    legacy["version"] = 9;
+    legacy["state"].erase("company_world");
+    const auto old = wireFrame(legacy);
+    const auto converted = decodeSessionRecord(old, state.profile, content);
+    require(!converted.companyWorld && converted.randomSeed == state.randomSeed && converted.date == state.date &&
+                converted.missions == state.missions && converted.loanInterestNext == state.loanInterestNext,
+            "Body-9 decode ran world initialization or changed existing facts");
+    const auto reject = [&](const Json &changed) {
+        rejects([&] { decodeSessionRecord(wireFrame(changed), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    const std::vector<std::pair<const char *, Json>> invalid{
+        {"/state/company_world/companies/0/name", ""},
+        {"/state/company_world/companies/0/name", std::string(64, 'X')},
+        {"/state/company_world/companies/0/mailbox", "PLAYER"},
+        {"/state/company_world/companies/0/mailbox", "Agent"},
+        {"/state/company_world/companies/0/public_host", "128.185.0.4"},
+        {"/state/company_world/companies/0/size", -1},
+        {"/state/company_world/companies/0/type", -1},
+        {"/state/company_world/companies/0/growth", 1.5},
+        {"/state/company_world/companies/0/alignment", 2147483648LL},
+        {"/state/company_world/companies/0/mailbox_targetable", 0},
+        {"/state/company_world/computers/0/address", "absent-host"},
+        {"/state/company_world/computers/0/company", "Missing company"},
+        {"/state/company_world/computers/0/name", std::string("bad\0name", 8)},
+        {"/state/company_world/computers/0/running", 1},
+        {"/state/company_world/computers/0/externally_open", "yes"},
+        {"/state/company_world/computers/0/login_difficulty", -1},
+        {"/state/company_world/computers/0/accounts/0/password", ""},
+        {"/state/company_world/computers/0/accounts/0/password", std::string(64, 'P')},
+        {"/state/company_world/computers/0/accounts/0/security", -1},
+        {"/state/company_world/computers/0/accounts/0/security", 1.0},
+        {"/state/company_world/computers/0/accounts/1/name", "admin"},
+        {"/state/company_world/computers/0/security/action", 32},
+        {"/state/company_world/computers/0/security/type", -1},
+        {"/state/company_world/computers/0/security/systems/0/level", -1},
+        {"/state/company_world/computers/0/security/systems/0/enabled", 1},
+        {"/state/company_world/computers/0/security/systems/0/bypassed", true},
+        {"/state/company_world/computers/0/extra", "unexpected"},
+        {"/state/company_world/extra", nullptr},
+    };
+    for (const auto &[path, bad] : invalid) {
+        auto changed = value;
+        changed[Json::json_pointer(path)] = bad;
+        try { reject(changed); }
+        catch (const std::exception &) { throw std::runtime_error(std::string("Company wire rejection failed at ") + path); }
+    }
+    for (const auto duplicate : {"companies", "computers"}) {
+        auto changed = value;
+        auto &list = changed["state"]["company_world"][duplicate];
+        list.push_back(list[0]);
+        reject(changed);
+    }
+    auto missing = value;
+    missing["state"].erase("company_world");
+    reject(missing);
+    auto unknownTargetability = state;
+    for (auto &host : unknownTargetability.hosts)
+        if (host.address == "128.185.0.4") host.targetable.reset();
+    rejects([&] { encodeSessionRecord(unknownTargetability, content); }, SessionRecordCode::InvalidFields);
+    auto bypassed = state;
+    bypassed.companyWorld->computers[0].security.systems[0].bypassed = true;
+    rejects([&] { encodeSessionRecord(bypassed, content); }, SessionRecordCode::InvalidFields);
+    std::cout << "Company/computer facts roundtrip and malformed-reference/credential checks passed\n";
+}
 void run(const ContentSet &content, const ContentSet &withState, const std::filesystem::path &destination) {
     OnboardingProfile agent{{"Agent", "M9-private-secret"}, {3, true}, OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     auto state = createSession(content, agent, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     wireRejections(state, content);
+    companyWorldRecords(state, content);
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
     state.generation = 42; state.bootComplete = true; state.connected = true;
     state.route.push_back("128.185.0.8"); state.savedRoute = {"127.0.0.1", "128.185.0.4"};

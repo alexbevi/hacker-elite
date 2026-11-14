@@ -40,6 +40,7 @@ Json version4(Json value) {
     state.erase("world_next_update");
     state.erase("mission_board");
     state.erase("loan_interest_next");
+    state.erase("company_world");
     state["draft"].erase("claims");
     for (auto &host : state["hosts"]) {
         host.erase("recent_hacks");

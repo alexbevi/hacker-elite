@@ -81,9 +81,12 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-8 standalone records
-decode structurally in memory without Lua or writes. Current records use body 9
-and require a nonzero interest deadline. Session preparation separately
+supports stateless providers only. Version-1 through version-9 standalone records
+decode structurally in memory without Lua or writes. Current records use body 10
+and require a nonzero interest deadline. Optional company/computer facts retain
+raw ownership, mailbox, credentials and security independently of display text.
+Older records leave that world unknown; the codec never generates companies.
+Session preparation separately
 initializes missing remote files, mail facts, raw senders, mission-board state
 and interest deadlines through selected rules, without rewriting the inspected
 record. Known facts, including the pending deadline, are preserved. A saved board,

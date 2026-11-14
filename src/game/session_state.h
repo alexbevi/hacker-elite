@@ -24,6 +24,7 @@
 #include "game/file_bank.h"
 #include "game/recent_hacks.h"
 #include "game/mission_claim.h"
+#include "game/world_security.h"
 #include "i18n/message.h"
 #include "profiles/onboarding_profile.h"
 #include <map>
@@ -50,6 +51,32 @@ struct SessionHost {
     RecentHacks recentHacks{};
     // Missing in older worlds; never infer this from a caption or file bank.
     std::optional<bool> targetable{};
+};
+struct SessionCompany {
+    std::string name, mailbox, publicHost;
+    std::int32_t type = 0, size = 0, growth = 0, alignment = 0;
+    bool mailboxTargetable = false;
+    bool operator==(const SessionCompany &) const = default;
+};
+struct SessionComputerAccount {
+    std::string name, password;
+    std::int32_t security = 0;
+    bool operator==(const SessionComputerAccount &) const = default;
+};
+struct SessionComputer {
+    std::string address, name, company;
+    SecurityComputer security{0, 0, 0, {}};
+    std::int32_t loginDifficulty = 0;
+    bool running = true, externallyOpen = true;
+    std::vector<SessionComputerAccount> accounts;
+    bool operator==(const SessionComputer &) const = default;
+};
+// Raw identities are independent of SessionHost's display recipes. Vectors
+// retain provider order; do not infer native tree traversal from a map sort.
+struct SessionCompanyWorld {
+    std::vector<SessionCompany> companies;
+    std::vector<SessionComputer> computers;
+    bool operator==(const SessionCompanyWorld &) const = default;
 };
 struct SessionCode {
     std::string address, value;
@@ -151,6 +178,8 @@ struct SessionState {
     std::optional<std::uint32_t> loanInterestNext;
     // Absent in older records; selected preparation supplies only missing state.
     std::optional<SessionMissionBoard> missionBoard;
+    // Unknown in older or not-yet-generated worlds, distinct from known empty.
+    std::optional<SessionCompanyWorld> companyWorld;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Storage mechanism for a prepared world candidate. Lua decides when a

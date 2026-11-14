@@ -4,7 +4,8 @@ Read-only planning recovery, 2026-11-14. This extends the existing
 [board](mission-board.md), [mission detail](mission-details.md) and
 [mail completion](mission-mail.md) evidence. The
 [implementation plan](../MISSIONS_PLAN.md) separates recovered behavior from
-proposed standalone APIs. No mission runtime is implemented by this record.
+proposed standalone APIs. The storage mapping below records MS2a1 separately
+from the pending generation/runtime work.
 
 ## Reference and scope
 
@@ -30,15 +31,55 @@ imports were performed.
 | MissionGenerator::GenerateMission() | 0x0813ef70 | Choose a type from the player's rank-indexed probability object, then generate it for a random company. |
 | MissionGenerator::GenerateMission(int) / GenerateMission(int,Company*) | 0x0813ef50 / 0x0813ee60 | Pick employer, then dispatch the type. Default/type 0 and unhandled type 9 return no job. A null result must not automatically become a retry. |
 | WorldGenerator::GenerateSimpleStartingMissionA/B | 0x0815a520 / 0x0815a450 | Repeatedly pick an employer and low-security type-2 target with a different owner. Generate single-file theft/deletion respectively, then set minimum viewing rank to 2. |
-| WorldGenerator::GetRandomCompany | 0x08154c80 | Choose from the company tree's converted index array; exclude Player, Government, Uplink, Sample Company, plot companies and companies failing the checked eligibility field. Exact meaning of that field needs its setter trace. |
-| WorldGenerator::GetRandomComputer(int) | 0x0815a0d0 | Filter the converted computer index array by type mask and checked state flags, excluding Government. If none remain, generate a computer for a random company. Flag meanings and constructor effects need further recovery. |
-| WorldGenerator::GetRandomLowSecurityComputer | 0x0815a400 | Repeatedly select a computer until no proxy/firewall is running and the checked security value is at most 7. Confirm that field's meaning before mapping it to new world data. |
+| WorldGenerator::GetRandomCompany | 0x08154c80 | Choose from the company tree's converted index array; exclude Player, Government, Uplink, Sample Company, plot companies and companies with type zero. SetTYPE proves the checked +0x17c field. |
+| WorldGenerator::GetRandomComputer(int) | 0x0815a0d0 | Filter the converted computer index array by type mask, targetable and running, excluding Government. Externally open is not checked. If none remain, generate a computer for a random company. |
+| WorldGenerator::GetRandomLowSecurityComputer | 0x0815a400 | Repeatedly select a computer until no proxy/firewall is running and trace action is at most 7. This is not a trace-speed comparison. |
 | MissionGenerator::Generate_StealFile / Generate_DestroyFile | 0x0813ed20 / 0x0813dad0 | RandomNumber(2) selects single-file/low-security target or all-files/broader target. An employer/target-owner match returns no job rather than rerolling. |
 
 The BBS page and CompanyUplink::Update `0x08103310` generate nothing. The
 constructor's empty list is not the native playable world's initial board.
 Converted BTree order is not automatically lexicographic order. Replacing the
 candidate population or iteration order changes random choices.
+
+### Company and computer facts
+
+Additional read-only recovery at standalone baseline `ce75f8c`, with the same
+binary hash and saved Ghidra revision above, follows constructors and setters:
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateCompany() | 0x0815aab0 | Calls GenerateCompanyName for a length check, then calls it again for the copied name. The first normal-path name is consumed/discarded. Draws size with RandomNormalNumber(20,20), growth with (10,20), alignment with (0,50), and supplies company type 2. |
+| WorldGenerator::GenerateCompany(char*,int,int,int,int) | 0x0815a770 | Sets raw company fields, registers it, generates public/internal/mainframe/LAN hosts plus size-dependent access terminals, creates internal@<company>.net at its public host, marks that person untargetable and calls Grow(0). |
+| Company::Company / SetSize / SetTYPE | 0x081030d0 / 0x08102660 / 0x08102680 | Constructor clears fields/history. Size is +0x178; company type is +0x17c. |
+| NameGenerator::LoadNames / GenerateCompanyName | 0x0813ff40 / 0x08140830 | Loads company tokens from data/companya.txt and data/companyb.txt. Company naming draws one index from each pool, composes `%s %s`, then removes the selected A token while B remains reusable. Exact exhaustion/reload and token-read semantics remain generator recovery work. |
+| NameGenerator::GeneratePassword | 0x0813fd80 | Draws a valid random index into the world's password array. Password resource loading is not established by this read. |
+| WorldGenerator::GenerateInternalServicesMachine | 0x08159230 | Creates a type-2 computer owned by the company, with raw `<company> Internal Services Machine` name. Trace speed uses (15,1.5). Trace action is 3 below size 5, 5 below 12, otherwise 9. Adds an admin record with generated password/security 1 and UserID difficulty from (45,6.75). |
+| WorldGenerator::GeneratePublicAccessServer | 0x08159e60 | Creates the owner's type-1 `<company> Public Access Server`, trace speed from (-1,-0.1), with public message/company-data pages. |
+| Computer::Computer | 0x0810b920 | Starts targetable, externally open and running as true. |
+| Computer::SetIsTargetable / SetIsExternallyOpen / SetIsRunning | 0x08109a10 / 0x08109a30 / 0x08109a50 | Writes separate bytes +0xb4/+0xb5/+0xb6. |
+| Computer::SetTraceSpeed / SetTraceAction | 0x081099d0 / 0x081099f0 | Writes +0xac/+0xb0 respectively, resolving the low-security filter's action comparison. |
+| Security::AddSystem / UserIDScreen::SetDifficulty | 0x0811e540 / 0x08111600 | Creates an enabled type/level system; the UserID setter stores its independent difficulty. |
+
+For the internal host, size >1 adds monitor type 4 with level
+clamp((size-1)/3,1,5); size >8 adds proxy type 1 with
+clamp((size-8)/3,1,5); size >10 adds firewall type 2 with
+clamp((size-10)/3,1,5). The same generator creates page permissions and real
+DataBank contents. Exact arithmetic/conversion vectors, random placement and
+password source loading still need recovery before population is enabled.
+
+MS2a1 maps these facts to optional `SessionState.companyWorld`, ordered
+SessionCompany/SessionComputer values, the existing SessionHost targetable flag
+and FileBank owner. The [body-10 contract](../CONTENT_PACKS.md#company-and-computer-facts)
+stores raw identifiers/credentials/security rather than UI captions or transient
+bypass state. Bounds and referential integrity belong in C++; choosing values,
+company-name paths/pools/composition/reuse and RNG consumption belong in Lua.
+No name resource path or generation fallback is added to C++ by this mapping.
+
+Focused macOS record/storage checks exercise round trips, legacy unknown versus
+known-empty data, malformed references/credentials and rejection without
+fallback. They do not populate companies, authenticate an ordinary host or
+establish native name/RNG parity. Lua generation and missing-state preparation
+remain MS2a2.
 
 ### Single-file theft
 

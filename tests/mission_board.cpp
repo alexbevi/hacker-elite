@@ -197,6 +197,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     require(legacy["state"]["mission_board"].is_null(), "Absent mission bank became empty");
     legacy["version"] = 8;
     legacy["state"].erase("loan_interest_next");
+    legacy["state"].erase("company_world");
     require(!decodeSessionRecord(record(legacy), profile, broken).missionBoard,
             "Body-8 inspection initialized an absent bank");
     legacy["version"] = 7;
