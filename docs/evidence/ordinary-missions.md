@@ -1051,3 +1051,134 @@ with disposable empty profile/preferences directories and no writes. Changed
 Python/JSON syntax, documentation links/new anchors and diff checks pass. These
 checks do not establish native execution, physical input, audible output, Contact
 UI or complete mission gameplay parity.
+
+## MS7a3 Contact eligibility and negotiation
+
+At standalone baseline `3ca23b5`, fresh manager status/instances/doctor and
+exact-program MCP metadata verify the pinned Uplink project and
+/Linux/uplink.bin.x86, x86/gcc/base, imported SHA-256 and saved revision
+`1792877132011:770c9b27:3`. Doctor retains its basename/qualified-path mismatch;
+exact-path reads succeed. This recovery performs no native execution, annotation
+or repair.
+
+Fresh BBSScreenInterface::ContactClick `0x0808b580` checks the selected available
+mission and configured Contact screen, excludes type-6 PLAYER employers, then
+rejects rank below the mission minimum. It opens screen 14, selects mission type
+1 and calls SetMission `0x080950d0`. That method captures original payment/status,
+resets separate money/upfront attempt flags, requires the actual criminal record
+and Convictions field, and counts newline bytes. Exactly-minimum rank with at
+least one newline permits only question 7. Higher rank passes; literal None,
+empty, CR or conviction words without LF do not independently cause refusal.
+
+Fresh AskQuestion `0x08094380` confirms all eight branches:
+
+- Questions 0/1 use stored optional information or distinct standard/undisclosed
+  responses. Question 2 uses explicit security information alone, otherwise
+  difficulty buckets 0..1, 2..3, 4..5, 6..7, 8..9 and 10..20. Difficulties 5/6
+  add the possible Proxy/Firewall line; 7..20 add the certain line. Other native
+  difficulty values abort. Standalone reports unsupported instead.
+- More-money threshold is `(rank-3-acceptRating)*30+90`, half upfront
+  `(rank-7)*10+100`, all upfront `(rank-10)*10+100`. Threshold <=0 rejects without
+  a draw; >=100 succeeds without a draw; intermediate draws succeed inclusively
+  when RandomNumber(100) <= threshold. NumberGenerator::RandomNumber
+  `0x08143e80` scales rand and clamps into 0..n-1, establishing 0..99 here. The
+  standalone portable RNG is distinct from native libc; checks preserve branch,
+  draw count/order and comparison semantics, not native seeded sequences.
+- More money draws before testing maximum zero/current equality. A distinct
+  nonzero maximum replaces current payment, even if lower. Both rejected and
+  accepted requests consume their attempt. Half/all upfront share one flag;
+  successful requests set status 1/2 without an only-upgrade restriction.
+- Agreement calls Agent::GiveMission `0x08101cf0` and removes the same live offer
+  without rerunning automatic-Accept rating policy. GiveMission appends the same
+  mission, pays signed payment/2 or full payment by status, and grants links/codes.
+  Supported standalone missions have links but no code-grant schema.
+- Explicit refusal restores the opening payment/status only when the offer still
+  exists. Missing offers respond unavailable before other branches, without RNG;
+  refusal safely exits without dereferencing the removed mission. Remove
+  `0x08093e70` and destructor `0x08094f50` contain no corresponding restoration.
+  The standalone interruption operation maps to that retirement behavior. Actual
+  input/navigation/reveal paths remain the controller slice's responsibility.
+
+BBSScreenInterface::ClickBBSButton `0x0808c060` obtains the public caption through
+Mission::GetDetails `0x081042a0`, which returns the stored +4 string. Negotiation
+mutates payment/status, not that string or the maximum/information fields.
+Standalone therefore retains the existing public/details recipes when terms
+change instead of inventing a dynamic public-caption rewrite.
+
+The [API contract](../CONTENT_PACKS.md#contact-eligibility-and-negotiation) maps
+decisions to selected `org.hackerelite.base:missions.contact`, exports
+eligible/question and mission-contact-v1. Lua chooses eligibility, answer/fallback
+narrative, conditional RNG, payment/status/attempt outcomes and agreement/refusal
+effects. Eighteen catalog IDs under missions.contact preserve the recovered
+responses, with a named payment argument for the negotiated amount. Stored
+answers retain their own producer. New commands use fresh VMs; scripts do not
+hold canonical attempt flags or original terms in locals.
+
+C++ GameSession owns one captured ID, opening terms, eligibility, attempt flags
+and conversation epoch, bound to session/access identity. Prepared changes own
+the complete candidate world and replies for future UI preflight. Publication
+checks the full record and ignores only an intervening save-generation advance.
+Every committed command advances the conversation epoch, including information
+or unavailable responses. Dropped/stale/cancelled preparations publish nothing.
+Shared assignMissionOffer handles same-ID transfer, bounds, account/log and link
+grants for both automatic Accept and Contact; each trigger still has its selected
+game policy. FileBank addresses remain stable at commit.
+
+Authentication revocation, disconnect, interruption, reset and new publication
+retire the standalone context without restoration. Explicit refusal runs selected
+policy and closes only after checked publication. Saved partial payment/status
+and RNG persist in body 13; no active chat, attempt flag, original snapshot or VM
+resumes on reload. Base 0.137.0/runtime v135 declares 23 behaviors/50 exports, all
+state schemas null. The Contact controller and its screen/input/timing mapping
+remain MS7b; no UX host or user-facing Contact flow is enabled by this slice.
+
+Local macOS builds and all five selected CTests pass. The owning selection is:
+
+```sh
+cmake --build --preset dev --target mission-contact-contract mission-board-contract mission-contact-facts-contract session-opening-contract
+ctest --preset dev -R '^(mission-contact-contract|mission-board-contract|mission-contact-facts-contract|session-opening-contract)$' --output-on-failure
+```
+
+The shared assignment extraction also justifies building/running
+mission-board-page-contract. The application builds to check the changed
+GameSession layout and staged module/manifest. Failed/changed checks rerun
+individually; unaffected passing owners are not repeated.
+
+The Contact check covers 600 independently computed conditional probability/RNG
+vectors, including inclusive boundary draws, no-draw branches, zero/equal/lower
+ceilings, consumed rejected requests and shared upfront attempts. It covers
+minimum/newline/unknown-record cases, maximum-size raw fields within the default
+budget, every security bucket/continuation, explicit empty information, custom
+terms/text/eligibility, fresh VM locals and a custom 17-credit agreement payment.
+Invalid outcomes/statuses/text/flows, duplicate terms/payments, reply limits,
+module/late/budget failures and invalid feature/signature/schema declarations
+retire the owner without fallback.
+
+Runtime assertions cover dropped start/question preparations, stale parallel
+answers, intervening save-generation advance, changed-world/reopened-context
+rejection, cancellation before start/question commit, missing facts, criminal
+refusal, expiry/removal while chatting, disconnect and failed live providers.
+Account-capacity failure preserves the live world and permits explicit repair/
+retry. Agreements preserve IDs, other offers, links and monotonic next ID,
+bypassing both high automatic-accept ratings and Contact-only acceptance.
+Default half/full payments retain native completion totals, including 101 paying
+50+50 under half upfront. Duplicate agreement cannot pay twice. Refusal restores
+opening terms; interruption/reopening preserves terms and resets attempts,
+including full-to-half status replacement in a later conversation. A fresh
+process restores the complete negotiated record without chat or storage writes,
+then continues under the selected replacement policy.
+
+The initial Contact fixture used generation 1 before its first save; storage
+correctly rejected it. Corrected generation-0 setup passes. The restricted VM
+removes string.find, so default eligibility scans bytes in Lua. Its explicit
+one-million-instruction provider budget covers the 32,768-byte edge; no VM library
+or host was added for this predicate. Other exact base-version
+pins advance in 85 fixture files; their contents otherwise match the prior
+revision. No unrelated suites or other platforms were run.
+
+The normal staged app uses base 0.137.0 with source-matching mission_contact.lua.
+Its synthetic-resource dummy-driver login/close smoke passes with disposable
+profile/preferences directories and no writes. Python/JSON syntax, local links/
+anchors and complete diff checks pass. These tests do not establish native seeded
+execution, Contact UI/input/timing, physical input, audible output or full mission
+gameplay parity.

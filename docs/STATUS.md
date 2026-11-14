@@ -82,7 +82,7 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS7a3, Contact eligibility/negotiation. MS5a adds live
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS7b, the Contact controller. MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
   deferred evaluator, including post-removal delivery and changed-display reload.
@@ -99,8 +99,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
   in Finance/Status/MailReader after fresh-process restoration. MS7a1 stores optional
   Contact terms and raw player convictions in body 13, retaining unknown facts on
   old-record decode. MS7a2 prepares missing terms/records through selected Lua,
-  preserving known facts across provider changes and fresh processes. Negotiation
-  and the Contact controller remain pending; Contact is still unsupported.
+  preserving known facts across provider changes and fresh processes. MS7a3 adds
+  selected eligibility/negotiation and checked C++ conversation state, including
+  conditional RNG, assignment, explicit refusal and interruption. Terms survive
+  reload without resuming a chat. The Contact controller remains pending; its
+  button is still unsupported.
 - General-purpose tool coverage and mutable remote log banks.
 - Gateway purchasing/exchange and dynamic definition discovery.
 - Full multi-account simulation, charging, overdraft and legal consequences.

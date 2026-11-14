@@ -8462,6 +8462,17 @@ RNG. Base 0.136.0/runtime v134 adds the provider and bindings, with 22 behaviors
 48 exports, null state schemas and unchanged body 13. Contact eligibility,
 negotiation and presentation remain pending.
 
+MS7a3 [implements selected Contact negotiation](docs/evidence/ordinary-missions.md#ms7a3-contact-eligibility-and-negotiation).
+Fresh trigger/question/retirement/GiveMission reads preserve separate minimum
+and automatic-Accept gates, newline-based criminal refusal, inclusive conditional
+RNG, shared upfront attempts, stored information fallbacks and unchanged public
+details. Selected Lua emits game outcomes; C++ captures offer/access and original
+terms, retains attempts, validates atomic publication and retires interrupted
+contexts without restoring terms. Explicit refusal is distinct. Partial terms
+survive body-13 reload without resuming chat. Base 0.137.0/runtime v135 adds
+missions.contact with 23 behaviors/50 exports and null state schemas. MS7b still
+owns the controller, input/navigation and native reveal/timing mapping.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

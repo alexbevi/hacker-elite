@@ -15,7 +15,8 @@ in a new company world by selected `missions.generate` initial supported offers.
 Scheduled attempts add supported jobs and expiry removes aged available offers
 through the shared world-event queue.
 Automatic Accept supports named-file offers; assigned jobs can be abandoned
-through the native confirmation. Contact remains unsupported. The tutorial instead
+through the native confirmation. Contact eligibility/negotiation has a selected
+Lua rule and checked C++ runtime; its button/controller remains unsupported. The tutorial instead
 delivers an already-assigned mission, so completing it proves neither ordinary
 offer generation nor acceptance.
 
@@ -127,7 +128,7 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 through MS7a2 are implemented; MS7a3 is next.
+planning recovery. MS1 through MS7a3 are implemented; MS7b is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
@@ -146,7 +147,7 @@ planning recovery. MS1 through MS7a2 are implemented; MS7a3 is next.
 | MS6b abandonment controller, complete | MS6a | C++ confirmation/captured identity requests the selected failure. Notification/control/sound preflight precedes commit, then the pane closes with close/arrival cues and no success cue. Modal pause, cancellation/reopen, stale selection, preflight failure/repair/retry and provider failure checks pass. Default/custom whole records and Finance/Status/MailReader outcomes survive fresh processes without new writes. Ordinary file jobs gain no deadline. [Evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller). |
 | MS7a1 Contact fact storage, complete | MS1, MS2a plus Contact/criminal-record recovery | Body 13 preserves optional signed ceiling/producer-authorized information answers on offers and assignments, plus raw player convictions. Unknown and known-empty differ. Pure old-record decode does not infer terms or clean history. Selected producers/policy and Contact remain pending. [Evidence](evidence/ordinary-missions.md#ms7a1-contact-fact-storage). |
 | MS7a2 selected Contact facts, complete | MS7a1 | Selected Lua supplies new/missing mission ceilings and information, and explicit registered-player criminal facts. Known values survive provider changes/fresh processes. Default single-file facts follow native numeric/text contracts; custom answers and raw data use the same API without fallback. Fact failures roll back initial/live generation with Data, IDs and RNG. [Evidence](evidence/ordinary-missions.md#ms7a2-selected-contact-facts). |
-| MS7a3 Contact eligibility/negotiation | MS7a2 | Selected Lua owns eligibility, information fallback, conditional RNG, money/upfront outcomes and shared attempt flags. C++ binds active negotiation to captured offer/access, publishes saved term changes atomically and distinguishes explicit refusal from interruption. Missing criminal facts cannot mean clean. |
+| MS7a3 Contact eligibility/negotiation, complete | MS7a2 | Selected Lua owns eligibility, information fallback, conditional RNG and money/upfront/attempt outcomes. C++ retains canonical flags/original terms, captures offer/access identity and publishes checked candidates. Refusal restores opening terms; interruption preserves current terms. Native/custom, 600 probability/RNG vectors, stale/cancelled/failed publication, assignment/payment/completion and fresh-process checks pass. Missing facts remain unsupported by default. [Evidence](evidence/ordinary-missions.md#ms7a3-contact-eligibility-and-negotiation). |
 | MS7b Contact controller | MS7a3 | C++ owns chat/reveal/choices/cancel/navigation; Lua supplies semantic answers and negotiated outcomes. Agreement transfers once. Explicit refusal and interruption have separately recovered effects. Check removal while chatting, disconnect, retries and save semantics. |
 | MS8 further mission families | First paid lifecycle plus each family's mechanisms/recovery | Add single-file deletion, then broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
 | MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |

@@ -1752,6 +1752,30 @@
     },
     "missions.theft.money_reason": {
       "text": "The files contain sensitive data."
-    }
+    },
+    "missions.contact.money.standard": "No particular reason - it's a standard mission.",
+    "missions.contact.target.undisclosed": "We'd rather not reveal that at this time.",
+    "missions.contact.security.none": "The security will be non-existent.",
+    "missions.contact.security.low": "The security will be low.",
+    "missions.contact.security.some": "There will be some defense in action.",
+    "missions.contact.security.high": "We expect security to be high.",
+    "missions.contact.security.tight": "Security will be very tight.",
+    "missions.contact.security.extreme": "Security will be extremely high.",
+    "missions.contact.security.proxy.possible": "You may encounter Proxy servers or Firewalls.",
+    "missions.contact.security.proxy.certain": "You will certainly encounter Proxy's or Firewalls.",
+    "missions.contact.money.already": "We've already agreed on the amount.",
+    "missions.contact.money.refused": "I'm afraid we can't offer you any more money.",
+    "missions.contact.money.agreed": {
+      "format": "icu-mf1",
+      "text": "OK, we'll give you {payment,number,::precision-integer group-off}c because of your reputation.",
+      "arguments": {
+        "payment": "integer"
+      }
+    },
+    "missions.contact.upfront.already": "We've already agreed on payment.",
+    "missions.contact.half.refused": "I'm afraid I can't agree to that.",
+    "missions.contact.half.agreed": "OK, agreed.",
+    "missions.contact.all.refused": "No way - do you think i'm stupid?",
+    "missions.contact.all.agreed": "OK, since you have such an excellent record."
   }
 }

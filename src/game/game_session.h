@@ -5,6 +5,7 @@
 #include "game/world_authentication.h"
 #include "game/software_market.h"
 #include "game/mission_board.h"
+#include "game/mission_contact.h"
 #include "game/session_clock.h"
 #include "game/session_autosave.h"
 #include "game/task_registry.h"
@@ -282,6 +283,13 @@ public:
     bool missionOfferVisible(std::uint32_t id, const SessionState *preview = nullptr);
     SessionMissionAdmission prepareMissionAdmission(std::uint32_t id, const ContentSet &content);
     void commitMissionAdmission(SessionMissionAdmission &admission);
+    SessionContactChange prepareMissionContact(std::uint32_t id, const ContentSet &content,
+                                              ScriptCancellation cancellation = {});
+    SessionContactChange prepareMissionContactQuestion(MissionContactQuestion question);
+    void commitMissionContact(SessionContactChange &change);
+    // Interruption preserves terms; explicit refusal runs the selected rule.
+    void interruptMissionContact() noexcept;
+    std::optional<std::uint32_t> missionContactId() const noexcept;
     SessionSoftwarePurchase prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
         const ContentSet &content, ScriptCancellation cancellation = {});
     void commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,
@@ -321,6 +329,7 @@ private:
     bool currentSecurity(const SessionSecurityChange &change) const;
     SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {}, bool world = false);
     void revokeAuthentication() noexcept;
+    bool contactAccess(const ContentSet &content);
     std::unique_ptr<SessionState> _state;
     std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
@@ -329,6 +338,8 @@ private:
     std::unique_ptr<WorldAuthentication> _authentication;
     std::unique_ptr<SoftwareMarket> _market;
     std::unique_ptr<MissionBoardRule> _board;
+    std::unique_ptr<MissionContactState> _missionContact;
+    std::uint64_t _contactEpoch = 0;
     std::shared_ptr<SessionSecurity> _security;
     std::optional<SessionAuthentication> _remoteAccess;
     std::uint64_t _accessEpoch = 0;

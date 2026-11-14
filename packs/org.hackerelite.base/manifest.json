@@ -26,10 +26,11 @@
     "company-world-v1",
     "mission-generation-v2",
     "mission-expiry-v1",
-    "mission-contact-facts-v1"
+    "mission-contact-facts-v1",
+    "mission-contact-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.136.0",
+  "version": "0.137.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -654,6 +655,34 @@
         }
       },
       "state_schema": null
+    },
+    "missions.contact": {
+      "script": "scripts/mission_contact.lua",
+      "state_schema": null,
+      "exports": {
+        "eligible": {
+          "function": "eligible",
+          "arguments": [
+            "integer",
+            "integer",
+            "boolean",
+            "string"
+          ],
+          "result": "string"
+        },
+        "question": {
+          "function": "question",
+          "arguments": [
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 1000000,
+        "host_calls": 4096
+      }
     }
   }
 }

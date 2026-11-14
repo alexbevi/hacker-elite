@@ -63,6 +63,7 @@ private:
 }
 GameSession::~GameSession() { reset(); }
 void GameSession::reset() {
+    interruptMissionContact();
     if (_security) _security->cancel();
     _security.reset();
     if (_tasks) _tasks->cancel();
@@ -149,6 +150,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     }
     // State allocation and destination preparation precede storage. Ownership
     // transfer cannot fail after a successful first save.
+    interruptMissionContact();
     if (_tasks) _tasks->cancel();
     if (_security) _security->cancel();
     _security = std::move(opening._security);
@@ -215,6 +217,7 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
              _state->route.empty() ? "none" : _state->route.back().c_str());
 }
 void GameSession::revokeAuthentication() noexcept {
+    interruptMissionContact();
     if (_remoteAccess) HE_DEBUG(2, Debug::Component::Connections, "Remote authentication revoked");
     _remoteAccess.reset();
     if (_accessEpoch != std::numeric_limits<std::uint64_t>::max()) ++_accessEpoch;

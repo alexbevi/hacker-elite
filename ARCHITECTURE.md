@@ -92,8 +92,11 @@ Optional Contact terms and the raw player-conviction field distinguish unknown
 from known facts. [Their record contract](docs/CONTENT_PACKS.md#contact-and-criminal-record-storage)
 adds no codec-side inference. [Selected fact preparation](docs/CONTENT_PACKS.md#contact-fact-preparation)
 now supplies missing terms and the registered-player record through Lua, preserving
-known values and RNG. Contact eligibility, negotiation and presentation remain
-pending.
+known values and RNG. [Selected Contact rules](docs/CONTENT_PACKS.md#contact-eligibility-and-negotiation)
+now prepare eligibility, replies and negotiated outcomes. C++ binds one transient
+conversation to offer/access identity, publishes terms/RNG/assignment atomically
+and distinguishes refusal from interruption. The Contact controller remains
+pending; no Lua navigation or presentation host is added.
 Session preparation separately initializes missing remote files, mail facts, raw
 senders, mission-board state, interest deadlines, company and Contact facts through
 selected rules, without rewriting the inspected record. Known facts, including

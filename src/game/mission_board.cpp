@@ -251,6 +251,31 @@ MissionAdmission MissionBoardRule::admit(unsigned rank, const SessionMissionOffe
         throw std::runtime_error("Mission-board admission failed: " + _instance->provider());
     }
 }
+void assignMissionOffer(SessionState &state, std::uint32_t id, std::optional<std::int32_t> upfront,
+                        SessionText paymentDescription) {
+    require(state.missionBoard.has_value(), "Mission assignment requires a board");
+    auto &offers = state.missionBoard->offers;
+    const auto found = std::ranges::find(offers,id,[](const auto &offer) { return offer.mission.id; });
+    require(found != offers.end(), "Mission assignment requires an available offer");
+    require(state.missions.size() < 256, "Assigned mission limit reached");
+    state.missions.push_back(found->mission);
+    if (upfront) {
+        const auto balance = std::int64_t(state.account.balance) + *upfront;
+        require(balance >= 0 && balance <= INT32_MAX && state.account.logs.size() < 256,
+                "Mission payment exceeds supported account bounds");
+        state.account.balance = static_cast<std::int32_t>(balance);
+        state.account.logs.push_back({state.date, "unknown", state.profile.registration.name, 1, 0,
+                                     std::move(paymentDescription)});
+    }
+    for (const auto &address : found->mission.links) {
+        if (std::ranges::find(state.links, address) == state.links.end())
+            state.links.insert(state.links.begin(), address);
+        const auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
+        require(host != state.hosts.end(), "Mission grant references an unknown host");
+        if (!host->display) host->display = 1;
+    }
+    offers.erase(found);
+}
 struct SessionMissionAdmission::Data {
     const GameSession *session;
     const ContentSet *content;
@@ -286,26 +311,8 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
     auto result = found->mission.data == "ALL"
                       ? MissionAdmission{MissionAdmissionOutcome::Unsupported, {}, {}}
                       : _board->admit(_state->uplinkRating, *found);
-    if (result.outcome == MissionAdmissionOutcome::Accepted) {
-        require(after.missions.size() < 256, "Assigned mission limit reached");
-        after.missions.push_back(found->mission);
-        if (result.payment) {
-            const auto balance = std::int64_t(after.account.balance) + *result.payment;
-            require(balance >= 0 && balance <= INT32_MAX && after.account.logs.size() < 256,
-                    "Mission payment exceeds supported account bounds");
-            after.account.balance = static_cast<std::int32_t>(balance);
-            after.account.logs.push_back({after.date, "unknown", after.profile.registration.name, 1, 0,
-                                         std::move(result.paymentDescription)});
-        }
-        for (const auto &address : found->mission.links) {
-            if (std::ranges::find(after.links, address) == after.links.end())
-                after.links.insert(after.links.begin(), address);
-            const auto host = std::ranges::find(after.hosts, address, &SessionHost::address);
-            require(host != after.hosts.end(), "Mission grant references an unknown host");
-            if (!host->display) host->display = 1;
-        }
-        after.missionBoard->offers.erase(after.missionBoard->offers.begin() + (found - offers.begin()));
-    }
+    if (result.outcome == MissionAdmissionOutcome::Accepted)
+        assignMissionOffer(after,id,result.payment,std::move(result.paymentDescription));
     (void)encodeSessionRecord(after, content);
     return SessionMissionAdmission(std::make_unique<SessionMissionAdmission::Data>(SessionMissionAdmission::Data{
         this, &content, _board.get(), _revision, _accessEpoch, _state->generation,

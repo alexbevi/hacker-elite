@@ -13,6 +13,10 @@ struct MissionAdmission {
     std::optional<std::int32_t> payment;
     SessionText paymentDescription;
 };
+// Shared checked transfer mechanism for automatic Accept and Contact agreement.
+// Callers stage into a copied world; Lua supplies the optional upfront amount.
+void assignMissionOffer(SessionState &state, std::uint32_t id, std::optional<std::int32_t> upfront,
+                        SessionText paymentDescription);
 class GameSession;
 // The session/content outlive this owned candidate. Commit rechecks the captured
 // world and access; moving the preparation consumes its previous handle.

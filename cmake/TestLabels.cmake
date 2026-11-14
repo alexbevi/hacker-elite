@@ -14,6 +14,7 @@ label_test_domain(missions
     mission-generation-contract
     mission-expiry-contract
     mission-contact-facts-contract
+    mission-contact-contract
     mission-journey-contract
     mission-board-contract
     file-mission-contract

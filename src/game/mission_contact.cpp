@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/mission_contact.h"
+#include "game/game_session.h"
+#include "game/session_random.h"
+#include <algorithm>
+#include <array>
+
+namespace HackerElite {
+namespace {
+void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
+std::int32_t integer(const ScriptValue &value) {
+    const auto number = std::get<std::int64_t>(value);
+    require(number >= INT32_MIN && number <= INT32_MAX, "Contact integer is out of range");
+    return static_cast<std::int32_t>(number);
+}
+const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+constexpr std::array<std::string_view,8> questions{
+    "money-reason", "target", "security", "more-money", "half-upfront", "all-upfront", "agree", "refuse"};
+MissionContactOutcome outcome(const ScriptValue &value) {
+    constexpr std::array<std::string_view,9> names{
+        "eligible","criminal-refusal","insufficient-rating","answered","agreed","refused","unavailable","unsupported","denied"};
+    const auto found = std::ranges::find(names,string(value));
+    require(found != names.end(), "Unknown Contact outcome");
+    return static_cast<MissionContactOutcome>(found-names.begin());
+}
+}
+MissionContactRule::MissionContactRule(const ContentSet &content, ScriptCancellation cancellation)
+    : _content(&content), _cancellation(std::move(cancellation)) {
+    const auto selected = content.behavior(missionContactTarget);
+    const auto &exports = selected.declaration.exports;
+    const auto matches = [&](const char *name, std::vector<ScriptKind> arguments) {
+        const auto found = exports.find(name);
+        return found != exports.end() && found->second.arguments == arguments && found->second.result == ScriptKind::String;
+    };
+    require(selected.requirements.contains("mission-contact-v1") && !selected.declaration.stateSchema && exports.size() == 2 &&
+                matches("eligible", {ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Boolean,ScriptKind::String}) &&
+                matches("question", {ScriptKind::String}), "Invalid mission-contact-v1 provider");
+}
+bool MissionContactRule::checkActive() {
+    if (_cancellation && _cancellation->load()) _failed = true;
+    return !_failed;
+}
+MissionContactOutcome MissionContactRule::eligible(unsigned rank, std::int32_t minimum,
+                                                  const std::optional<std::string> &convictions) {
+    require(checkActive() && rank <= 65535 && minimum >= 0 && minimum <= 65535, "Invalid or inactive Contact eligibility");
+    try {
+        auto instance = _content->activate(missionContactTarget, {}, _cancellation);
+        const std::array<ScriptValue,4> args{std::int64_t(rank),std::int64_t(minimum),convictions.has_value(),
+                                           convictions.value_or("")};
+        const auto result = outcome(instance->invoke("eligible",args,_cancellation));
+        require(checkActive() && (result == MissionContactOutcome::Eligible || result == MissionContactOutcome::CriminalRefusal ||
+                    result == MissionContactOutcome::InsufficientRating || result == MissionContactOutcome::Unsupported ||
+                    result == MissionContactOutcome::Denied), "Invalid Contact eligibility outcome");
+        return result;
+    } catch (...) { _failed = true; throw; }
+}
+MissionContactResult MissionContactRule::question(MissionContactQuestion question, const MissionContactInput &input) {
+    const auto index = static_cast<std::size_t>(question);
+    require(checkActive() && index < questions.size() && input.rank <= 65535, "Invalid or inactive Contact question");
+    try {
+        MissionContactResult result{MissionContactOutcome::Unsupported, {}, {}, {}, {}, input.randomSeed};
+        SessionRandom random(input.randomSeed);
+        bool invoking = false;
+        const auto active = [&] { require(checkActive() && invoking, "Contact hosts require an active question"); };
+        const auto text = [&](const std::string &key) { return SessionText{std::string(missionContactTarget),key,{}}; };
+        const auto addReply = [&](SessionText reply) {
+            active(); require(result.replies.size() < 2, "Contact reply limit exceeded");
+            result.replies.push_back(std::move(reply));
+        };
+        const auto argument = [&](std::span<const ScriptValue> a) -> SessionText & {
+            active(); require(!result.replies.empty(), "Contact argument requires a reply");
+            auto &reply = result.replies.back();
+            const auto &name = string(a[0]);
+            require(reply.behavior == missionContactTarget && !name.empty() && name.size() <= 64 &&
+                        reply.arguments.size() + reply.references.size() < 64 &&
+                        !reply.arguments.contains(name) && !reply.references.contains(name), "Invalid Contact reply argument");
+            return reply;
+        };
+        const auto &mission = input.offer.mission;
+        auto instance = _content->activate(missionContactTarget, {
+            {"mission_integer",{ScriptKind::String},ScriptKind::Integer,[&](std::span<const ScriptValue> a)->ScriptValue {
+                active(); const auto &field = string(a[0]);
+                if (field == "rank") return std::int64_t(input.rank);
+                if (field == "minimum") return std::int64_t(input.offer.minimumRating);
+                if (field == "acceptance") return std::int64_t(input.offer.acceptRating);
+                if (field == "difficulty") return std::int64_t(mission.difficulty);
+                if (field == "payment") return std::int64_t(mission.payment);
+                if (field == "status") return std::int64_t(mission.paymentStatus);
+                if (field == "original-payment") return std::int64_t(input.originalPayment);
+                if (field == "original-status") return std::int64_t(input.originalStatus);
+                require(field == "maximum" && mission.contactTerms.has_value(), "Unknown Contact integer or missing terms");
+                return std::int64_t(mission.contactTerms->maximumPayment);
+            }},
+            {"mission_flag",{ScriptKind::String},ScriptKind::Boolean,[&](std::span<const ScriptValue> a)->ScriptValue {
+                active(); const auto &field = string(a[0]);
+                if (field == "money-requested") return input.progress.moneyRequested;
+                require(field == "upfront-requested", "Unknown Contact flag"); return input.progress.upfrontRequested;
+            }},
+            {"random",{ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Integer,
+                [&](std::span<const ScriptValue> a)->ScriptValue { active(); return std::int64_t(random.draw(integer(a[0]),integer(a[1]))); }},
+            {"terms",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Boolean,ScriptKind::Boolean},ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    active(); require(!result.terms, "Duplicate Contact terms");
+                    const auto status = integer(a[1]); require(status >= 0 && status <= 2, "Invalid Contact payment status");
+                    result.terms = MissionContactTerms{integer(a[0]),status,{std::get<bool>(a[2]),std::get<bool>(a[3])}}; return {};
+                }},
+            {"pay",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+                active(); require(question == MissionContactQuestion::Agree && !result.upfront, "Invalid or duplicate Contact payment");
+                result.upfront = integer(a[0]); result.paymentDescription = text(string(a[1])); return {};
+            }},
+            {"answer",{ScriptKind::String},ScriptKind::Boolean,[&](std::span<const ScriptValue> a)->ScriptValue {
+                active(); require(mission.contactTerms.has_value(), "Missing Contact information facts");
+                const auto &terms = *mission.contactTerms; const auto &field = string(a[0]);
+                const auto *value = field == "money" ? &terms.moneyReason : field == "target" ? &terms.targetInformation :
+                                    field == "security" ? &terms.securityInformation : nullptr;
+                require(value != nullptr, "Unknown Contact information field");
+                if (*value) addReply(**value);
+                return value->has_value();
+            }},
+            {"reply",{ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+                addReply(text(string(a[0]))); return {};
+            }},
+            {"reply_integer",{ScriptKind::String,ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+                argument(a).arguments.emplace(string(a[0]),std::get<std::int64_t>(a[1])); return {};
+            }},
+            {"reply_text",{ScriptKind::String,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+                argument(a).arguments.emplace(string(a[0]),string(a[1])); return {};
+            }},
+            {"reply_reference",{ScriptKind::String,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+                argument(a).references.emplace(string(a[0]),text(string(a[1]))); return {};
+            }}}, _cancellation);
+        invoking = true;
+        const std::array<ScriptValue,1> args{std::string(questions[index])};
+        result.outcome = outcome(instance->invoke("question",args,_cancellation));
+        invoking = false;
+        const auto agreed = result.outcome == MissionContactOutcome::Agreed;
+        const auto refused = result.outcome == MissionContactOutcome::Refused;
+        require(checkActive() && ((question == MissionContactQuestion::Refuse && refused) ||
+                (question == MissionContactQuestion::Agree && (agreed || result.outcome == MissionContactOutcome::Denied ||
+                                                              result.outcome == MissionContactOutcome::Unsupported)) ||
+                (question != MissionContactQuestion::Refuse && question != MissionContactQuestion::Agree &&
+                    (result.outcome == MissionContactOutcome::Answered || result.outcome == MissionContactOutcome::Unsupported ||
+                     result.outcome == MissionContactOutcome::Denied))), "Contact outcome does not match the question");
+        require(agreed || !result.upfront, "Unagreed Contact requested payment");
+        require((result.outcome != MissionContactOutcome::Denied && result.outcome != MissionContactOutcome::Unsupported) ||
+                    (!result.terms && random.state() == input.randomSeed), "Rejected Contact requested effects");
+        for (const auto &reply : result.replies) (void)formatSessionText(*_content,"en",reply);
+        if (result.upfront) (void)formatSessionText(*_content,"en",result.paymentDescription);
+        result.randomSeed = random.state();
+        return result;
+    } catch (...) { _failed = true; throw; }
+}
+
+struct SessionContactChange::Data {
+    GameSession *session;
+    const ContentSet *content;
+    std::uint64_t revision, access, conversation, generation;
+    std::vector<std::uint8_t> original;
+    SessionState after;
+    MissionContactResult result;
+    bool start;
+    std::unique_ptr<MissionContactState> opening;
+};
+SessionContactChange::SessionContactChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}
+SessionContactChange::SessionContactChange(SessionContactChange &&) noexcept = default;
+SessionContactChange::~SessionContactChange() = default;
+const SessionState &SessionContactChange::state() const { if (!_data) throw std::logic_error("Consumed Contact change"); return _data->after; }
+MissionContactOutcome SessionContactChange::outcome() const { if (!_data) throw std::logic_error("Consumed Contact change"); return _data->result.outcome; }
+const std::vector<SessionText> &SessionContactChange::replies() const { if (!_data) throw std::logic_error("Consumed Contact change"); return _data->result.replies; }
+bool GameSession::contactAccess(const ContentSet &content) {
+    return _state && _state->bootComplete && usesGameplay(content) && _state->connected && _state->route.size() >= 2 &&
+        _state->route.back() == "128.185.0.8" && permitsRemote(RemoteOperation::ListMissions);
+}
+SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const ContentSet &content,
+                                                       ScriptCancellation cancellation) {
+    require(contactAccess(content) && !_missionContact && _contactEpoch != UINT64_MAX && _state->missionBoard,
+            "Contact requires current Internal Services access and no active conversation");
+    const auto original = encodeSessionRecord(*_state,content);
+    const auto &offers = _state->missionBoard->offers;
+    const auto found = std::ranges::find(offers,id,[](const auto &offer) { return offer.mission.id; });
+    require(found != offers.end(), "Contact offer is no longer available");
+    auto rule = std::make_unique<MissionContactRule>(content,std::move(cancellation));
+    auto eligibility = found->mission.data == "ALL" ? MissionContactOutcome::Unsupported :
+                       rule->eligible(_state->uplinkRating,found->minimumRating,_state->playerConvictions);
+    if (eligibility == MissionContactOutcome::Eligible && !found->mission.contactTerms)
+        eligibility = MissionContactOutcome::Unsupported;
+    auto opening = std::make_unique<MissionContactState>(MissionContactState{&content,_revision,_accessEpoch,id,
+        found->mission.payment,found->mission.paymentStatus,eligibility,{},std::move(rule)});
+    return SessionContactChange(std::make_unique<SessionContactChange::Data>(SessionContactChange::Data{
+        this,&content,_revision,_accessEpoch,_contactEpoch,_state->generation,original,*_state,
+        {eligibility,{},{},{},{},_state->randomSeed},true,std::move(opening)}));
+}
+SessionContactChange GameSession::prepareMissionContactQuestion(MissionContactQuestion question) {
+    require(static_cast<std::size_t>(question) < questions.size(), "Unknown Contact question");
+    require(_missionContact != nullptr, "No active Contact conversation");
+    const auto *content = _missionContact->content;
+    require(contactAccess(*content) && _missionContact && _contactEpoch != UINT64_MAX &&
+                _missionContact->revision == _revision && _missionContact->access == _accessEpoch &&
+                _missionContact->rule->checkActive() && _state->missionBoard, "Contact conversation is inactive or unauthorized");
+    auto &contact = *_missionContact;
+    require(question == MissionContactQuestion::Refuse || contact.eligibility == MissionContactOutcome::Eligible,
+            "Contact eligibility permits refusal only");
+    const auto original = encodeSessionRecord(*_state,*content);
+    auto after = *_state;
+    auto &offers = after.missionBoard->offers;
+    const auto found = std::ranges::find(offers,contact.id,[](const auto &offer) { return offer.mission.id; });
+    MissionContactResult result{question == MissionContactQuestion::Refuse ? MissionContactOutcome::Refused :
+        MissionContactOutcome::Unavailable,{},{},{},{},_state->randomSeed};
+    if (found != offers.end()) {
+        result = contact.rule->question(question,{*found,_state->uplinkRating,_state->randomSeed,
+            contact.originalPayment,contact.originalStatus,contact.progress});
+        after.randomSeed = result.randomSeed;
+        if (result.terms) {
+            found->mission.payment = result.terms->payment;
+            found->mission.paymentStatus = result.terms->status;
+        }
+        if (result.outcome == MissionContactOutcome::Agreed)
+            assignMissionOffer(after,contact.id,result.upfront,result.paymentDescription);
+    }
+    (void)encodeSessionRecord(after,*content);
+    return SessionContactChange(std::make_unique<SessionContactChange::Data>(SessionContactChange::Data{
+        this,content,_revision,_accessEpoch,_contactEpoch,_state->generation,original,std::move(after),
+        std::move(result),false,{}}));
+}
+void GameSession::commitMissionContact(SessionContactChange &change) {
+    require(change._data && change._data->session == this && change._data->revision == _revision &&
+                change._data->access == _accessEpoch && change._data->conversation == _contactEpoch &&
+                _contactEpoch != UINT64_MAX && contactAccess(*change._data->content), "Stale or unauthorized Contact change");
+    auto &data = *change._data;
+    require(data.conversation == _contactEpoch && (data.start ? (!_missionContact && data.opening->rule->checkActive()) :
+                (_missionContact && _missionContact->rule->checkActive())), "Contact conversation changed");
+    auto current = *_state; current.generation = data.generation;
+    require(encodeSessionRecord(current,*data.content) == data.original, "World changed after Contact preparation");
+    if (data.start) {
+        if (data.result.outcome == MissionContactOutcome::Eligible || data.result.outcome == MissionContactOutcome::CriminalRefusal)
+            _missionContact = std::move(data.opening);
+    } else {
+        // Preserve FileBank addresses borrowed by live tools and views.
+        _state->missions.swap(data.after.missions);
+        _state->missionBoard.swap(data.after.missionBoard);
+        _state->links.swap(data.after.links);
+        using std::swap;
+        static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
+                      std::is_nothrow_swappable_v<std::optional<SessionMissionBoard>>);
+        swap(_state->account,data.after.account);
+        _state->randomSeed = data.after.randomSeed;
+        for (std::size_t i = 0; i < _state->hosts.size(); ++i) _state->hosts[i].display = data.after.hosts[i].display;
+        if (data.result.terms) _missionContact->progress = data.result.terms->progress;
+        if (data.result.outcome == MissionContactOutcome::Agreed || data.result.outcome == MissionContactOutcome::Refused)
+            _missionContact.reset();
+    }
+    ++_contactEpoch;
+    change._data.reset();
+}
+void GameSession::interruptMissionContact() noexcept {
+    _missionContact.reset();
+    if (_contactEpoch != UINT64_MAX) ++_contactEpoch;
+}
+std::optional<std::uint32_t> GameSession::missionContactId() const noexcept {
+    return _missionContact ? std::optional(_missionContact->id) : std::nullopt;
+}
+} // namespace HackerElite

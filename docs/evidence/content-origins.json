@@ -4145,6 +4145,21 @@
           "source": "MissionGenerator::Generate_StealSingleFile sets WhySoMuchMoney above difficulty 3."
         }
       }
+    },
+    "mission-contact": {
+      "evidence": "docs/evidence/ordinary-missions.md#ms7a3-contact-eligibility-and-negotiation",
+      "native": {
+        "BBSScreenInterface::ContactClick": "0x0808b580",
+        "ContactScreenInterface::SetMission": "0x080950d0",
+        "ContactScreenInterface::AskQuestion": "0x08094380",
+        "Agent::GiveMission": "0x08101cf0",
+        "NumberGenerator::RandomNumber": "0x08143e80",
+        "Mission::GetDetails": "0x081042a0"
+      },
+      "catalogs": {
+        "missions.contact.*": "Eighteen reply keys preserve AskQuestion narrative and named negotiated-payment formatting. Intro, choice labels and presentation remain the C++ controller slice."
+      },
+      "mapping": "Selected Lua owns eligibility, replies, conditional RNG and negotiation/assignment payment outcomes. C++ owns captured IDs, attempt state, validated publication, persistence and interruption."
     }
   }
 }
