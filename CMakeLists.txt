@@ -89,7 +89,7 @@ target_link_libraries(hacker-elite-shape-probe PRIVATE hacker-elite-layout hacke
 add_library(hacker-elite-content STATIC src/content/content_pack.cpp src/content/catalog_set.cpp
     src/content/json_detail.cpp src/content/sha256.cpp)
 target_include_directories(hacker-elite-content PUBLIC src)
-target_link_libraries(hacker-elite-content PRIVATE hacker-elite-resources hacker-elite-i18n nlohmann_json::nlohmann_json he-picosha2)
+target_link_libraries(hacker-elite-content PRIVATE hacker-elite-resources hacker-elite-i18n nlohmann_json::nlohmann_json he-picosha2 hacker-elite-debug)
 add_executable(hacker-elite-catalog-probe tools/catalog_probe.cpp)
 target_link_libraries(hacker-elite-catalog-probe PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
 add_library(hacker-elite-i18n STATIC src/i18n/icu_data.cpp src/i18n/message.cpp
@@ -112,7 +112,7 @@ set_target_properties(hacker-elite-scripts PROPERTIES C_STANDARD 11 C_STANDARD_R
 add_executable(hacker-elite-pack-probe tools/pack_probe.cpp)
 add_library(hacker-elite-content-runtime STATIC src/content/content_set.cpp)
 target_include_directories(hacker-elite-content-runtime PUBLIC src)
-target_link_libraries(hacker-elite-content-runtime PRIVATE hacker-elite-content hacker-elite-scripts nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-content-runtime PRIVATE hacker-elite-content hacker-elite-scripts nlohmann_json::nlohmann_json hacker-elite-debug)
 target_link_libraries(hacker-elite-pack-probe PRIVATE hacker-elite-content-runtime nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-script-probe tools/script_probe.cpp)
 target_link_libraries(hacker-elite-script-probe PRIVATE hacker-elite-scripts hacker-elite-content nlohmann_json::nlohmann_json)

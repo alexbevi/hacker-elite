@@ -4,6 +4,7 @@
 #include "content/json_detail.h"
 #include "content/sha256.h"
 #include "resources/detail.h"
+#include "debug/log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -472,6 +473,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     }
     if (gameplay) pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, paths, total);
     pack._inputBytes = total;
+    HE_DEBUG(2, Debug::Component::Content, "Loaded pack=%s version=%s catalogs=%zu gameplay=%d bytes=%zu",
+             identity.id.c_str(), identity.version.c_str(), pack._catalogs.size(), gameplay, total);
     return pack;
 }
 

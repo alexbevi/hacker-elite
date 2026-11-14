@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "content/catalog_set.h"
+#include "debug/log.h"
 
 #include <set>
 #include <stdexcept>
@@ -44,6 +45,8 @@ CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directorie
                 fail("pack '" + id + "' requires '" + dependency + "' version '" + release
                      + "', selected '" + found->second.identity().version + "'");
             dependents[dependency].insert(id);
+            HE_DEBUG(2, Debug::Component::Content, "Dependency resolved pack=%s requires=%s version=%s",
+                     id.c_str(), dependency.c_str(), release.c_str());
         }
         if (pack._dependencies.empty())
             ready.insert(id);
@@ -97,6 +100,8 @@ CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directorie
         }
         pack._translations.clear();
     }
+    HE_DEBUG(1, Debug::Component::Content, "Catalog selection ready packs=%zu input-bytes=%zu",
+             result._order.size(), inputBytes);
     return result;
 }
 

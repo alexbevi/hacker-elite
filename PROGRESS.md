@@ -15930,3 +15930,13 @@ builds and resources-probe/resources-lifecycle pass in 1.97 s. An optional local
 macOS retail logo preview exits zero: default and mission-only output stay empty,
 while resources at -vvv emits nine resource records including graphics.dat origin.
 No retail data is tracked. Reviewed diff/whitespace. Next: D5 content selection.
+
+### D5 content selection diagnostics, 2026-11-13
+
+Complete. content records loaded pack IDs/versions and dependency/replacement
+resolution at level 2, completed catalog/gameplay selections at 1 and the runtime
+identity/digest at 3. Catalog lookups and script invocations do not emit repeated
+success records. No catalog text or arguments are logged. Native builds and four
+focused checks pass in 6.31 s: shared script logging, behavior lifetime, gameplay
+snapshots and catalog selection. The custom-provider check proves filtered content
+records retain identical results/digests. Reviewed diff/whitespace. Next: D6 graphics.

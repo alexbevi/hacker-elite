@@ -49,6 +49,11 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
     assert "provider=org.example.custom:sample.flow" in result.stderr
     assert "behavior=org.example.flow:sample.flow" in result.stderr
     assert len(result.stderr.splitlines()) == 2 and r"custom\nline" in result.stderr
+    content_debug = run([base, custom], "-vv", "--debug=content")
+    assert content_debug.stdout == run([base, custom]).stdout
+    assert "provider=org.example.custom:sample.flow" in content_debug.stderr
+    assert all(re.match(r"^\[\+\d+ms\]\[content\]\[v[12]\] ", line)
+               for line in content_debug.stderr.splitlines())
 
     for expression in ['"mission",0,"invalid"', '"mission",6,"invalid"', '"mission",2.0,"invalid"',
                        '"unknown",2,"invalid"', '"mission",2,""', '"mission",2,string.rep("x",1025)',

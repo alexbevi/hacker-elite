@@ -13,7 +13,7 @@ native local macOS checks only; do not start Windows/Linux or hosted tests.
 | D2 | Bounded Lua messages join C++ output with host-owned attribution and versioned contract. | Complete |
 | D3 | general logs explain startup and shutdown choices. | Complete |
 | D4 | resources logs explain mounts, precedence and resource origins/failures. | Complete |
-| D5 | content logs explain pack/provider/catalog selection. | Pending |
+| D5 | content logs explain pack/provider/catalog selection. | Complete |
 | D6 | graphics logs explain renderer, texture/font and layout preparation. | Pending |
 | D7 | sound logs explain playback transitions and output failures without refill chatter. | Pending |
 | D8 | scripts logs explain VM/export failures, cancellation and budgets. | Pending |
