@@ -140,6 +140,13 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
     _impl->context.reset(he_lua_create(source.data(), source.size(), chunk.c_str(),
         {limits.heapBytes, limits.instructions, limits.hostCalls}, bridge, error, sizeof(error)));
     _impl->cancellation.reset();
+    if (!_impl->context)
+        HE_DEBUG(1, Debug::Component::Scripts, "VM load failed provider=%s behavior=%s script=%s",
+                 _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str());
+    else
+        HE_DEBUG(2, Debug::Component::Scripts, "VM ready provider=%s behavior=%s script=%s heap=%zu instructions=%llu host-calls=%u",
+                 _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str(),
+                 limits.heapBytes, static_cast<unsigned long long>(limits.instructions), limits.hostCalls);
     if (!_impl->context) throw std::runtime_error("Script '" + _impl->name + "' load: " + error);
 }
 
@@ -165,6 +172,9 @@ ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const Script
         _impl->active = false; _impl->cancellation.reset(); _impl->currentExport.clear();
         return output;
     } catch (...) {
+        HE_DEBUG(1, Debug::Component::Scripts, "Export failed; VM closed provider=%s behavior=%s script=%s export=%s cancelled=%u",
+                 _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str(), name.c_str(),
+                 static_cast<unsigned>(Impl::stopped(_impl.get())));
         _impl->context.reset();
         _impl->scratch = {};
         _impl->active = false; _impl->cancellation.reset(); _impl->currentExport.clear();
@@ -173,6 +183,9 @@ ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const Script
 }
 
 void ScriptProgram::cancel() {
+    if (!_impl->cancelled)
+        HE_DEBUG(2, Debug::Component::Scripts, "VM cancelled provider=%s behavior=%s script=%s",
+                 _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str());
     _impl->cancelled = true;
     if (!_impl->active) _impl->context.reset();
 }
@@ -188,6 +201,8 @@ void ScriptProgram::requireExports(std::span<const std::string> names) {
     }
     char error[1024];
     if (!he_lua_require_exports(_impl->context.get(), pointers.data(), names.size(), error, sizeof(error))) {
+        HE_DEBUG(1, Debug::Component::Scripts, "Export contract rejected provider=%s behavior=%s script=%s declarations=%zu",
+                 _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str(), names.size());
         _impl->context.reset();
         throw std::runtime_error("Script '" + _impl->name + "' exports: " + error);
     }

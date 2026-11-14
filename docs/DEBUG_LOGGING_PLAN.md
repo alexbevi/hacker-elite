@@ -16,7 +16,7 @@ native local macOS checks only; do not start Windows/Linux or hosted tests.
 | D5 | content logs explain pack/provider/catalog selection. | Complete |
 | D6 | graphics logs explain renderer, texture/font and layout preparation. | Complete |
 | D7 | sound logs explain playback transitions and output failures without refill chatter. | Complete |
-| D8 | scripts logs explain VM/export failures, cancellation and budgets. | Pending |
+| D8 | scripts logs explain VM/export failures, cancellation and budgets. | Complete |
 | D9 | ui logs explain screen/control ownership and transitions. | Pending |
 | D10 | input logs explain focus/composition and targeted dispatch, without entered text. | Pending |
 | D11 | saveload logs explain profile/record/autosave stages and conflicts. | Pending |
