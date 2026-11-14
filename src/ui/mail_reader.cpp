@@ -364,11 +364,13 @@ void MailReader::draw() {
     const SDL_FRect frame{float(panel.x), float(panel.y), float(panel.w), float(panel.h)};
     check(SDL_RenderRect(s.renderer, &frame));
     s.backgrounds.button(title, s.buttons->state(s.controls[1]));
-    s.painter.draw(*s.labels[0]);
     for (unsigned i = 0; i < 3; ++i) {
         s.backgrounds.button(headerBounds[i], s.buttons->state(s.controls[i + 2]));
-        s.painter.draw(s.captions[i]->shown);
         s.backgrounds.button(footerBounds[i], s.buttons->state(s.controls[i + 5]));
+    }
+    s.painter.draw(*s.labels[0]);
+    for (unsigned i = 0; i < 3; ++i) {
+        s.painter.draw(s.captions[i]->shown);
         s.painter.draw(*s.labels[i + 1]);
     }
     check(SDL_SetRenderClipRect(s.renderer, nullptr));

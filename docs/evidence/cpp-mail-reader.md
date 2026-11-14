@@ -5,6 +5,46 @@ C++ owns framing, headers, identity polling and Close/Delete/Reply. Catalogs and
 producer-stamped SessionText keep text authority. [Source comparison](../source-revisions/2026-11-07-cpp-mail-reader.json)
 records eleven read-only inputs; no source implementation was imported.
 
+## Footer button rendering, 2026-11-14
+
+Read-only recovery at standalone revision ed8ff7f reverified the same project,
+exact program, language/compiler, image base, 6710 functions and analyzed/idle
+state described below. PID 9614 holds `/Users/alex/Uplink.rep`; imported metadata
+and the executable on disk retain the recorded SHA-256. Reads retain revision
+1792877132011:770c9b27:3, unsaved false. Manager doctor still reports the
+basename/qualified-path mismatch; exact-program MCP reads succeed.
+
+EmailInterface::Create 0x08065af0 registers email_close, email_reply and
+email_delete with ordinary EclRegisterButton, then replaces only their mouse-up
+callbacks. EclRegisterButton 0x081797e0 delegates to 0x08179710, which installs
+the default callbacks. opengl_initialise 0x08051970 selects button_draw,
+button_click and button_highlight as those defaults. EclRegisterButtonCallback
+0x08179510 changes only mouse-up. button_highlight 0x080538b0 selects the hovered
+control and updates its tooltip; button_click 0x08053840 selects the pressed
+control and requests mouseclick.wav. button_draw 0x08054490 clips to its own
+bounds and draws ButtonNormalA/B, ButtonHighlightedA/B or ButtonClickedA/B,
+with pressed taking precedence, before centered DefaultText. The email footer
+therefore has themed backgrounds and hover/press feedback in the native binary.
+
+The standalone reader interleaved backgrounds with RemoteTextPainter, whose
+text clip remains active after drawing. The title clip hid the next header
+background, and each header clip hid its paired footer background. MailReader
+now draws all backgrounds before any captions. Existing ButtonManager callbacks,
+palette selection, text clipping and caller-clip restoration stay with their
+C++ owners. This is UI-only; the existing desktop.mail.close/reply/delete catalog
+IDs, Lua rules, content APIs and persisted state are unchanged.
+
+The read-only ScummVM reference remains clean at 46fdbe85; email.cpp matches
+the linked 2026-11-07 source comparison, including its current SHA-256. No new
+source implementation or retail bytes were imported.
+
+The local macOS mail-reader-contract checks rendered footer pixels with distinct
+synthetic normal/hover/pressed palettes for all three buttons, unchanged siblings
+and pointer-leave restoration. It retains reply, deletion, scrolling, cancellation
+and caller-clip checks. Captures show each palette under the software renderer.
+These checks establish the clipping correction, not native GL raster parity,
+physical input, retail gameplay or audible behavior.
+
 ## Native reference
 
 Read-only recovery on 2026-11-07 verified `/Users/alex/Uplink.gpr`, exact program

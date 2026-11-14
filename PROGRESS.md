@@ -16169,3 +16169,37 @@ local macOS host. Preset JSON, documentation links and complete staged diff/
 whitespace pass. No full suite, install, other-OS or hosted run is needed for
 selection metadata. Next: remove repeated setup/process overhead in record and
 creation validation while preserving their assertions.
+
+### Mail footer backgrounds and hover feedback, 2026-11-14
+
+Complete. Fresh read-only Ghidra recovery confirms that native Close, Reply and
+Delete retain ordinary normal/highlighted/clicked button palettes. MailReader
+interleaved backgrounds with text painting, leaving the preceding caption's clip
+active over each footer background. Draw all backgrounds before captions to
+restore their colors and hover/press feedback. The same change restores header
+backgrounds hidden by preceding text clips. C++ retains presentation ownership;
+rules, catalog IDs, content APIs and saves are unchanged. The
+[evidence](docs/evidence/cpp-mail-reader.md#footer-button-rendering-2026-11-14)
+records exact native callbacks, binary identity and source comparison.
+
+Local macOS verification:
+
+- `cmake --build --preset dev --target mail-reader-contract` passes.
+- Generate a disposable fixture root through `tests/mail_reader.py::fixtures`,
+  then run `build/dev/mail-reader-contract ROOT
+  build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat
+  packs/org.hackerelite.base tests/fixtures/calendar-fallback.ttf` with absolute
+  arguments and SDL_VIDEO_DRIVER=dummy, SDL_RENDER_DRIVER=software and
+  SDL_AUDIO_DRIVER=dummy. The complete contract passes. The driver-equivalent
+  wrapper also checks that output excludes the private fixture marker.
+- Pixel assertions cover normal, hover and pressed colors for each footer
+  button, unchanged siblings and normal restoration on pointer leave. Normal,
+  hovered-Reply and pressed-Reply BMP captures were visually inspected after PNG
+  conversion. Existing mail state, reply, scroll and cancellation checks pass.
+- Evidence links, complete slice diff and whitespace checks pass. The original
+  source checkout remains clean; no new source implementation was imported.
+
+Synthetic software-renderer checks do not establish native GL raster parity,
+physical input, retail gameplay or audio. No install, full suite, other-OS or
+hosted run was needed for this controller-only rendering change. Unrelated
+test-policy/record/creation edits are preserved. Next: no further slice requested.

@@ -6700,6 +6700,11 @@ native visual/audio/other-platform acceptance remain separate.
 
 ## Standalone M13a mail reader, 2026-11-06
 
+The [2026-11-14 footer recovery](docs/evidence/cpp-mail-reader.md#footer-button-rendering-2026-11-14)
+confirms ordinary native Close/Reply/Delete backgrounds and hover/pressed
+palettes. MailReader draws backgrounds before captions so retained text clips
+cannot hide them. This UI-only correction changes no rule or content contract.
+
 Selected desktop.mail now owns body composition, address-sorted codes, header
 reveal duration, identity polling and Close/Delete policy. Desktop prepares and
 draws the reader before replacing its local pane and acknowledging notification

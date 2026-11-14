@@ -106,6 +106,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     };
     {
         auto shared = load();
+        shared->assets->theme.load(
+            "NAME: Mail buttons\nAUTHOR: Tests\nCOMMENT: Distinct state colors\n"
+            "ButtonNormalA 0 0 1\nButtonNormalB 0 0 1\n"
+            "ButtonHighlightedA 1 0 0\nButtonHighlightedB 1 0 0\n"
+            "ButtonClickedA 0 1 0\nButtonClickedB 0 1 0\n");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -135,6 +140,40 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     body.find("[" + localName + "]\n- secret-a\n") != body.npos &&
                     body.find("secret-a") < body.find("secret-b"),
                 "Mail links/codes lost source order, framing or address sorting");
+        const auto buttonPixels = [&](std::string_view selected, Rgb expected, std::string_view capture) {
+            desktop.draw();
+            const SDL_Rect area{728, 703, 289, 15};
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+                SDL_RenderReadPixels(renderer.get(), &area), SDL_DestroySurface);
+            check(bool(pixels));
+            for (const auto id : {"email_close", "email_reply", "email_delete"}) {
+                const auto bounds = desktop.buttons().get(id)->bounds;
+                Uint8 r, g, b, a;
+                check(SDL_ReadSurfacePixel(pixels.get(), bounds.x - area.x + 2, 2, &r, &g, &b, &a));
+                const auto color = selected == id ? expected : Rgb{0, 0, 255};
+                require(r == color.r && g == color.g && b == color.b && a == 255,
+                        "Mail footer background lost its normal, hover or pressed color");
+            }
+            if (!capture.empty())
+                check(SDL_SaveBMP(pixels.get(), utf8(root / capture).c_str()));
+            check(SDL_RenderPresent(renderer.get()));
+        };
+        buttonPixels({}, {}, "mail-buttons-normal.bmp");
+        for (const auto id : {"email_close", "email_reply", "email_delete"}) {
+            const auto bounds = desktop.buttons().get(id)->bounds;
+            SDL_Event motion{};
+            motion.type = SDL_EVENT_MOUSE_MOTION;
+            motion.motion.windowID = SDL_GetWindowID(window.get());
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), bounds.x + 2.f, bounds.y + 2.f,
+                                                &motion.motion.x, &motion.motion.y));
+            desktop.event(motion, 1101);
+            buttonPixels(id, {255, 0, 0}, id == std::string_view("email_reply") ? "mail-buttons-hover.bmp" : "");
+            click(desktop, id, 1101, SDL_EVENT_MOUSE_BUTTON_DOWN);
+            buttonPixels(id, {0, 255, 0}, id == std::string_view("email_reply") ? "mail-buttons-pressed.bmp" : "");
+            desktop.buttons().pointer(PointerAction::Up, -1, -1);
+        }
+        desktop.buttons().pointer(PointerAction::Move, -1, -1);
+        buttonPixels({}, {}, {});
         click(desktop, "email_reply", 1102);
         require(desktop.buttons().get("sendmail_title") && !desktop.buttons().get("email_title") &&
                     !desktop.messages().visible(),
