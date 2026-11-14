@@ -15911,3 +15911,12 @@ are logged. The Dev application builds; debug-cli-contract passes in 1.26 s,
 checking enabled general records, excluded-component silence and default silence
 through real bounded startup/shutdown. Reviewed diff and whitespace. Next: D4
 resource mount, precedence and origin diagnostics.
+
+### D1a non-throwing diagnostic arguments, 2026-11-13
+
+Complete. HE_DEBUG now isolates exceptions from enabled argument construction
+as well as output. The focused regression throws from a diagnostic argument and
+verifies that the caller continues; disabled arguments still remain unevaluated.
+Native application/core builds and both debug core/CLI contracts pass. Reviewed
+diff and whitespace. This closes a safety gap exposed while adding resource
+path diagnostics. Next: D4 resources.

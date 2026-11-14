@@ -2,6 +2,7 @@
 #include "debug/log.h"
 #include <cstdio>
 #include <exception>
+#include <stdexcept>
 #include <thread>
 
 int main(int argc, char **argv) {
@@ -29,6 +30,9 @@ int main(int argc, char **argv) {
             for (auto &thread : threads) thread.join();
         } else if (mode == "--escape") {
             writeText(Component::General, 1, std::string_view("first\nsecond\t\0x", 15));
+        } else if (mode == "--throwing") {
+            HE_DEBUG(1, Component::General, "%d", []() -> int { throw std::runtime_error("diagnostic argument"); }());
+            std::puts("continued");
         } else if (mode == "--long") {
             const std::string message(maxMessageBytes * 2, 'x');
             HE_DEBUG(1, Component::General, "%s", message.c_str());

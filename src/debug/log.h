@@ -42,6 +42,7 @@ void write(Component component, unsigned level, const char *format, ...) noexcep
     do { \
         const auto heDebugComponent = (component); \
         const auto heDebugLevel = (level); \
-        if (::HackerElite::Debug::enabled(heDebugComponent, heDebugLevel)) \
-            ::HackerElite::Debug::write(heDebugComponent, heDebugLevel, __VA_ARGS__); \
+        if (::HackerElite::Debug::enabled(heDebugComponent, heDebugLevel)) { \
+            try { ::HackerElite::Debug::write(heDebugComponent, heDebugLevel, __VA_ARGS__); } catch (...) {} \
+        } \
     } while (false)

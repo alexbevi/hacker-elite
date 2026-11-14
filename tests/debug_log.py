@@ -18,6 +18,7 @@ assert not run("--emit").stderr
 assert run("--lazy").stdout == "0\n"
 assert run("-vvv", "--debug", "sound", "--lazy").stdout == "0\n"
 assert run("-v", "--lazy").stdout == "1\n"
+assert run("-v", "--throwing").stdout == "continued\n"
 
 for flags, count, names, maximum in [
     (["-v"], 14, None, 1),
