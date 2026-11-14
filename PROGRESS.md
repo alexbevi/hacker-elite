@@ -15977,3 +15977,7 @@ Complete. connections records committed in-game routes, rejected/committed authe
 ### D13 task diagnostics, 2026-11-13
 
 Complete. tasks records task add/remove/cancel, committed priority changes, completed targets and failed work with registry/instance identities. CPU-cycle calculations and progress ticks stay silent. Removal logs precede cancellation callbacks. Native builds and CPU policy/registry contracts pass; the final registry rerun covers the last publication-site change. Reviewed diff/whitespace. Next: D14 tutorial.
+
+### D14 tutorial diagnostics, 2026-11-13
+
+Complete. tutorial reports accepted lesson/suspend outcomes, hints/continue eligibility and relevant actions that retain an objective; ordinary predicate polls stay quiet. Base Lua emits candidate IDs through host.debug, with C++ publication recorded separately. CLI replay logs its request once. No lesson/export/state schema changes. Native builds and progression/replay contracts pass in 48.73 s, covering default chapter branches, replacement failures and restored frontend replay. Reviewed diff/whitespace. No physical tutorial tour is claimed. Next: D15 world.

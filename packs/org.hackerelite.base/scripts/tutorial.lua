@@ -43,6 +43,7 @@ local function encode(step, allowed, latch, chapter)
     return step | (allowed and 256 or 0) | (latch and 512 or 0) | ((chapter or 1) << 10)
 end
 local function suspend(latch)
+    host.debug("tutorial", 2, "candidate tutorial suspended")
     host.suspend()
     return encode(0, false, latch, 0)
 end
@@ -58,6 +59,7 @@ local function enter(step, allowed, latch, mail, mission)
         allowed = true
         narrative = prefix .. "desktop.mail.none.prompt"
     end
+    host.debug("tutorial", 2, "candidate lesson=" .. prefix .. lesson[1])
     host.lesson(prefix .. lesson[1], narrative, allowed)
     for _, target in ipairs(lesson_hints[step] or {}) do host.hint(target) end
     if step == 22 and mail == "org.hackerelite.base:session.mail.welcome.from" then
@@ -155,12 +157,14 @@ local function enter_hack(step, allowed, latch)
     end
     if step == 6 and host.remote_host() ~= "128.185.0.4" then
         local id = prefix .. "hack.connection.wrong-site"
+        host.debug("tutorial", 2, "candidate lesson=" .. id)
         host.lesson(id, id .. ".prompt", true)
         return encode(3, true, false, 2)
     end
     local lesson = hack_lessons[step]
     if lesson[2] ~= nil then allowed = lesson[2] end
     if lesson[3] ~= nil then latch = lesson[3] end
+    host.debug("tutorial", 2, "candidate lesson=" .. prefix .. lesson[1])
     host.lesson(prefix .. lesson[1], prefix .. lesson[1] .. ".prompt", allowed)
     for _, hint in ipairs(hack_hints[step] or {}) do host.hint(hint) end
     return encode(step, allowed, latch, 2)
@@ -262,6 +266,7 @@ local function enter_future(step, allowed, latch)
     local lesson = future_lessons[step]
     if lesson[2] ~= nil then allowed = lesson[2] end
     if lesson[3] ~= nil then latch = lesson[3] end
+    host.debug("tutorial", 2, "candidate lesson=" .. prefix .. lesson[1])
     host.lesson(prefix .. lesson[1], prefix .. lesson[1] .. ".prompt", allowed)
     if step == 6 then
         for _, hint in ipairs({"pause", "normal-speed", "fast-speed", "fastest-speed"}) do host.hint(hint) end

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/tutorial_progression.h"
+#include "debug/log.h"
 #include "game/game_session.h"
 #include <algorithm>
 #include <array>
@@ -239,7 +240,18 @@ void TutorialProgression::advance(std::string_view event, TutorialObservation ob
             _snapshot.lesson.swap(_pending);
             ++_snapshot.revision;
         }
+        const bool changed = _snapshot.state != next;
         _snapshot.state = next;
+        if (_emitted || changed)
+            HE_DEBUG(1, Debug::Component::Tutorial, "Tutorial outcome published provider=%s event=%.*s revision=%llu lesson=%s continue=%u hints=%zu",
+                     provider().c_str(), static_cast<int>(event.size()), event.data(),
+                     static_cast<unsigned long long>(_snapshot.revision), _snapshot.lesson ? _snapshot.lesson->id.c_str() : "suspended",
+                     static_cast<unsigned>(_snapshot.lesson && _snapshot.lesson->canContinue),
+                     _snapshot.lesson ? _snapshot.lesson->hints.size() : std::size_t{0});
+        else if (event != "tick")
+            HE_DEBUG(2, Debug::Component::Tutorial, "Tutorial action retained current objective event=%.*s pane=%.*s map=%.*s",
+                     static_cast<int>(event.size()), event.data(), static_cast<int>(pane.size()), pane.data(),
+                     static_cast<int>(map.size()), map.data());
         _pending.reset();
     } catch (const std::exception &error) {
         _invoking = false;

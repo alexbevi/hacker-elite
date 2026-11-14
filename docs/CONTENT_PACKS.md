@@ -8824,3 +8824,8 @@ The tutorial cannot grant software, generate/accept a mission, debit a gateway,
 change ratings or alter RNG. Restore/recreation starts fresh chapter one.
 T13's whole-plan acceptance and L3's recurring-rule save/restart proof remain
 separate gates.
+
+Base tutorial diagnostics report candidate lesson/suspend outcomes through
+`host.debug("tutorial", 2, ...)`. The C++ progression owner logs accepted publication
+separately. Diagnostic messages contain semantic IDs, not localized narrative.
+They do not change lesson IDs, exports or persistent state.

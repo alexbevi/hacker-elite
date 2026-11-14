@@ -625,7 +625,10 @@ void Frontend::enterDesktop(std::uint32_t now) {
     }
 }
 void Frontend::runRequestedTutorial(std::uint32_t now) {
-    if (_desktop && std::exchange(_runTutorialPending, false)) _desktop->runTutorial(now);
+    if (_desktop && std::exchange(_runTutorialPending, false)) {
+        HE_DEBUG(1, Debug::Component::Tutorial, "Command-line tutorial replay requested");
+        _desktop->runTutorial(now);
+    }
 }
 void Frontend::consumeDesktop(std::uint32_t now) {
     serviceSounds(_desktop->takeSoundCommands());
