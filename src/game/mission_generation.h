@@ -21,8 +21,6 @@ class MissionGeneration {
     ScriptCancellation _cancellation;
     bool _failed = false;
 };
-SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
-                                 ScriptCancellation cancellation = {});
 // Opening a newly created world calls this once, after company/board preparation.
 // Restoring an existing world never replays its initial population.
 SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,

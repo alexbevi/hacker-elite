@@ -112,7 +112,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 11, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 12, "Ordinary world fields were written under an old record version");
     auto legacy = value;
     legacy["version"] = 9;
     legacy["state"].erase("company_world");
@@ -183,9 +183,10 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.worldSchedule.emplace();
     state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 11 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 12 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -208,6 +209,17 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     duplicate["state"]["world_schedule"]["events"].push_back(duplicate["state"]["world_schedule"]["events"][0]);
     reject(duplicate);
     auto missing = body; missing["state"].erase("world_schedule"); reject(missing);
+    auto previous = body; previous["version"] = 11; reject(previous);
+    previous["state"]["world_schedule"]["events"].erase(1);
+    const auto converted = decodeSessionRecord(wireFrame(previous), state.profile, content);
+    require(converted.worldSchedule->events.size() == 1 && converted.loanInterestNext == state.loanInterestNext &&
+                converted.randomSeed == state.randomSeed && converted.date == state.date,
+            "Body-11 decode seeded expiry or changed existing deadlines/RNG");
+    auto repeated = body;
+    auto expiry = repeated["state"]["world_schedule"]["events"][1]; expiry["sequence"] = 3;
+    repeated["state"]["world_schedule"]["next_sequence"] = 4;
+    repeated["state"]["world_schedule"]["events"].push_back(expiry);
+    reject(repeated);
     auto legacy = body; legacy["version"] = 10; legacy["state"].erase("world_schedule");
     legacy["state"]["loan_interest_next"] = *state.loanInterestNext;
     const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);

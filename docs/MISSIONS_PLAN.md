@@ -12,7 +12,8 @@ addresses, observed behavior and remaining evidence work.
 The Internal Services mission-board page is implemented. The selected
 `org.hackerelite.base:missions.board` initializer declares an empty bank, followed
 in a new company world by selected `missions.generate` initial supported offers.
-Scheduled attempts now add supported jobs through the shared world-event queue.
+Scheduled attempts add supported jobs and expiry removes aged available offers
+through the shared world-event queue.
 Automatic Accept supports named-file offers; Contact remains unsupported. The tutorial instead
 delivers an already-assigned mission, so completing it proves neither ordinary
 offer generation nor acceptance.
@@ -20,12 +21,12 @@ offer generation nor acceptance.
 | Existing owner | Reusable capability | Remaining boundary |
 | --- | --- | --- |
 | [MissionBoardPage](../src/app/mission_board_page.cpp) | Authenticated listing, stable selection, details, scrolling, Accept publication and Exit. | Contact controller. |
-| [SessionState](../src/game/session_state.h) | Separate offers/assignments, terms, owned text/raw target data, monotonic IDs and selected canonical company/computer facts. | Additional required objective/term fields and scheduled work. |
+| [SessionState](../src/game/session_state.h) | Separate offers/assignments, terms, owned text/raw target data, monotonic IDs and selected canonical company/computer facts. | Additional required objective/term fields. |
 | [MissionBoardRule](../src/game/mission_board.cpp) | Selected initialization, visibility and admission/upfront-payment policy. | Contact terms. |
-| [Initial generation](../src/game/mission_generation.cpp) | Selected Lua population, real file/offer staging and new-session publication. | Recurring generation and further families. |
+| [Mission generation](../src/game/mission_generation.cpp) | Selected Lua initial/live attempts, real file/offer staging and atomic publication. | Further mission families. |
 | [FileMissionRule](../src/game/file_mission.cpp) | Selected named-file attachment acceptance. | ALL-files, deletion and other objective mechanisms. |
 | [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Broader people and plot hooks. Default routing recognizes player/Uplink and canonical company recipients. |
-| [Prepared world update](../src/game/session_security.cpp) | Security, mail and interest share checked publication. | Commit currently omits board and full host/file mutations. Generation must extend it. |
+| [Prepared world update](../src/game/session_security.cpp) | Security, mail, generation, expiry and interest share checked board/host/file/queue publication. | Other native event kinds and world mechanisms. |
 
 Session validation currently admits only type 1, and its ALL marker remains
 unsupported. Selected company generation supplies canonical ordinary facts and
@@ -125,7 +126,7 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 through MS5a are implemented; MS5b is next.
+planning recovery. MS1 through MS5b are implemented; MS6 is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
@@ -139,7 +140,7 @@ planning recovery. MS1 through MS5a are implemented; MS5b is next.
 | MS3 initial named-file offers, complete | MS2a/b/c plus numeric/name recovery | Selected missions.generate stages real target Data, capacity/index/placement and offers/RNG in one new-session candidate. Default 20 attempts retain rank weights, supported unencrypted single-file terms/name/backdating/order without rerolling unsupported families. Five independent numeric/placement vectors, custom terms/files, late rollback, record/opening/reopen and saved-empty preservation are checked. Omitted family draws, native population/tree order, warm-up and starter A/B remain explicit subset differences. Actual paid UI/restart acceptance follows in MS4. |
 | MS4 first paid ordinary mission, complete | MS1, MS3 | The actual shop/password/copier/mail path earns Beginner through the starter, then lists/accepts/hacks/copies/submits a generated paid offer. Default 2200-credit and custom generation/794-credit outcomes reach Finance/Status/employer replies. Full-record hash and domain facts survive fresh-process reload without storage writes. Other offers/source Data remain intact. Retail-asset saved-state presentation is checked on macOS; synthetic world/initial-generator limits remain explicit. [Evidence](evidence/ordinary-missions.md#ms4-paid-mission-ui-and-restart). |
 | MS5a scheduled generation, complete | MS4 plus scheduler/clock recovery | Selected Lua owns live attempts and cadence. C++ persists the shared generation/interest queue, native head mutation/order and bounded two-pass dispatch. Board, target Data, RNG and earlier mail/interest publish together after view preflight, retaining bank addresses. Seventeen numeric/placement vectors, rollback/cancellation, queue/legacy-record checks and default/custom recurring board/save/fresh-process continuation pass on macOS. [Evidence](evidence/ordinary-missions.md#ms5a-scheduled-generation). |
-| MS5b offer ageing | MS5a | Lua selects expiry outcomes on scheduled events; C++ removes only the captured live offers. Check exact age boundary and saved/reloaded phase. Explicitly decide whether to retain the native index-0 exception before changing it. |
+| MS5b offer ageing, complete | MS5a | Selected Lua owns age/removal decisions and cadence; the default retains the strict 30-day boundary, weekly recurrence and native first-entry exception. C++ removes captured available IDs only, preserving target Data, assigned jobs and monotonic IDs. Body 12 saves the typed event. Default/custom uninterrupted versus fresh-process comparisons over two boundaries, combined mail/generation/interest rollback, live selected-row expiry and stale Accept checks pass locally. [Evidence](evidence/ordinary-missions.md#ms5b-offer-ageing). |
 | MS6 abandonment/failure | MS4 | C++ confirmation and captured-ID checks request selected failure consequences. Publish score/mail/removal once, preserve retry/rollback, and check saved claims cannot become a newly allocated job. Ordinary file jobs have no invented due date. |
 | MS7a Contact facts/policy | MS1, MS2a plus Contact/criminal-record recovery | Add required max-payment/information/criminal facts and selected eligibility/negotiation candidates, including conditional RNG and shared upfront-attempt flag. Save canonical changed terms where required. No assumption that absent criminal data means clean. |
 | MS7b Contact controller | MS7a | C++ owns chat/reveal/choices/cancel/navigation; Lua supplies semantic answers and negotiated outcomes. Agreement transfers once. Explicit refusal and interruption have separately recovered effects. Check removal while chatting, disconnect, retries and save semantics. |
@@ -166,8 +167,8 @@ the initial default template subset; do not silently reroll encrypted outcomes.
 
 MS5a implements prior-event recurrence, strict due-prefix dispatch, equal-date
 insertion order, the conditional second pass and native next-event clock mutation
-for generation/interest after recipient mail. Expiry joins this mechanism in MS5b;
-other native event kinds remain unsupported. Keep cadence and age limits in Lua,
+for generation/interest after recipient mail. MS5b adds available-offer expiry to
+that mechanism; other native event kinds remain unsupported. Keep cadence and age limits in Lua,
 queue mechanics/order in C++.
 
 Viewing rank, automatic-accept rank, Contact eligibility, assigned failure,

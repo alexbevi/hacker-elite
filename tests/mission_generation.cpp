@@ -154,6 +154,7 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         state.worldSchedule.emplace();
         state.worldSchedule->insert(WorldEventKind::MissionGeneration, first);
         state.worldSchedule->insert(WorldEventKind::LoanInterest, first);
+        state.worldSchedule->insert(WorldEventKind::OfferExpiry, first + 5 * 2592000);
         state.loanInterestNext = first;
         state.date += 100;
         state.worldNextUpdate = state.date - 1;
@@ -179,8 +180,8 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
             require(offer.date == state.date && offer.mission.payment == 779,
                     "Live offer ignored current creation date or mail-updated rank");
         const auto &events = pending.state().worldSchedule->events;
-        require(events.size() == 2 && events[0] == WorldEvent{WorldEventKind::MissionGeneration, first + 20, 5} &&
-                    events[1] == WorldEvent{WorldEventKind::LoanInterest, first + 2592000, 4},
+        require(events.size() == 3 && events[0] == WorldEvent{WorldEventKind::MissionGeneration, first + 20, 6} &&
+                    events[1] == WorldEvent{WorldEventKind::LoanInterest, first + 2592000, 5},
                 "Separate rule catch-up loops changed interleaved event insertion order");
         session.commitSecurity(pending);
         require(&*state.findHost("10.20.30.43")->files == borrowed && borrowed->entries().size() == 2,

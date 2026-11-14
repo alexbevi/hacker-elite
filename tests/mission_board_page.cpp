@@ -45,7 +45,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
 
-    for (const auto scenario : {"default", "custom", "accept", "accept-failure", "locked", "fallback", "translated", "scroll", "bad-entry",
+    for (const auto scenario : {"default", "custom", "expiry", "expiry-error", "accept", "accept-failure", "locked", "fallback", "translated", "scroll", "bad-entry",
                                 "bad-details", "rule-error", "access"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
@@ -245,6 +245,49 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             require(button("bbs_details")->caption !=
                         formatSessionText(*shared->content, shared->locale, assigned[0].details),
                     "Board showed assigned mission instructions");
+            if (test == "expiry" || test == "expiry-error") {
+                const auto expiredId = session.state()->missionBoard->offers[1].mission.id;
+                const auto nextId = session.state()->missionBoard->nextMissionId;
+                const auto balance = session.state()->account.balance;
+                click("BBmessage 1"); advance(2000);
+                const auto selected = button("bbs_details")->caption;
+                const auto row = button("BBmessage 1");
+                const auto firstDate = std::ranges::find(session.state()->worldSchedule->events,
+                    WorldEventKind::OfferExpiry, &WorldEvent::kind)->date;
+                session.state()->speed = 0;
+                const auto paused = snapshot();
+                session.updateClock(now += 10000); advance(0);
+                require(snapshot() == paused, "Paused board expired offers or changed queue/date");
+                session.state()->speed = 4;
+                session.updateClock(now += 151);
+                const auto before = snapshot();
+                advance(0);
+                if (test == "expiry-error") {
+                    require(snapshot() == before && desktop.messages().visible() && desktop.takeError() &&
+                                button("bbs_details")->caption == selected && button("BBmessage 1") == row,
+                            "Failed expiry published removal/selection or lost its diagnostic");
+                    desktop.messages().close(); advance(1);
+                    require(snapshot() == before && !desktop.messages().visible(), "Failed expiry retried or fell back");
+                } else {
+                    require(session.state()->missionBoard->offers.size() == 1 &&
+                                session.state()->missionBoard->offers[0].mission.id != expiredId &&
+                                session.state()->missionBoard->nextMissionId == nextId &&
+                                session.state()->missions == assigned && session.state()->account.balance == balance &&
+                                button("bbs_details")->caption.empty() && button("BBmessage 1")->caption.empty() &&
+                                std::ranges::find(session.state()->worldSchedule->events, WorldEventKind::OfferExpiry,
+                                    &WorldEvent::kind)->date == firstDate + 1 + 5,
+                            "Live board expiry lost selection, captured identity, native first-entry policy or phase");
+                    const auto after = snapshot();
+                    click("BBmessage 1"); click("bbs_accept"); advance(1);
+                    require(snapshot() == after && !desktop.messages().visible(), "Retired offer control admitted a replacement");
+                    bool rejected = false;
+                    try { (void)session.prepareMissionAdmission(expiredId, *shared->content); }
+                    catch (const std::exception &) { rejected = true; }
+                    require(rejected, "Expired captured ID was admitted");
+                }
+                require(diskSnapshot(home) == disk, "Expiry wrote storage without an explicit save");
+                continue;
+            }
             click("BBmessage 25");
             if (test != "scroll")
                 require(button("bbs_details")->caption == expected, "Empty row cleared the selected details");

@@ -714,3 +714,75 @@ resource-free restoration checks. The normal macOS application target builds and
 its dummy-driver launch/close smoke check writes no profiles/preferences.
 Other OS execution, physical input, audible output and native full-world/visual
 parity are outside this check.
+
+## MS5b offer ageing
+
+Read-only recovery at standalone baseline `6becc37` rechecked the exact project,
+program, imported hash, language/base, analyzed state and saved Ghidra revision
+listed above. Manager status/instances/doctor retain the same qualified-path
+mismatch; exact-program MCP reads succeed. No annotations or native execution
+were performed.
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| NotificationEvent::ExpireOldStuff | 0x0816ca70 | First manage computer logs and Uplink news, then scan CompanyUplink's available missions at +0x188 backward from size minus one while index is positive. Copy Mission creation date at +0x160, add 0xa8c0 minutes and remove only if Date::Before(current world date). Schedule type 8 from the captured event date plus 0x2760 minutes. |
+| NotificationEvent::ScheduleStartingEvents | 0x0816b5a0 | Supported type-2 generation, type-8 expiry and type-9 interest are inserted in that order at the current world date. Other native opening event kinds remain omitted. |
+| Mission::~Mission deleting / nondeleting variants | 0x081057d0 / 0x081058e0 / 0x081059e0 | Release owned strings, optional payload, links/tree, date and base object. No remote DataBank deletion or assigned-player-list scan. |
+| EventScheduler::ScheduleEvent / UpdateProcessEvents / Update | 0x08169de0 / 0x08169b70 / 0x08169ce0 | Rechecked equal-date order, complete strictly due prefix detachment and conditional second pass bounded to two. The MS5a clock alias also applies to expiry. |
+
+Disassembly at 0x0816cc22..0x0816cc49 confirms the 43,200-minute addition and strict
+Before comparison. Exactly 30 days survives. At 0x0816cc57..0x0816cc64 the callback
+deletes the mission and removes the list entry. SUB ESI,1 at 0x0816cc71 and JNZ
+at 0x0816cc74 return to 0x0816cbf0 only while the index is nonzero. This establishes
+the first-entry exception rather than treating the decompiler's loop as an
+accidental rendering. Empty and singleton lists are untouched. The default Lua
+rule deliberately retains this behavior. Custom rules can remove the first entry.
+
+The mixed native callback is split. Lua `org.hackerelite.base:missions.expire`
+selects age/removal outcomes and the 10,080-minute cadence. C++
+[MissionExpiry](../../src/game/mission_expiry.cpp) exposes immutable captured
+available-offer IDs/dates and stages unique removals. It validates and publishes
+surviving order, stable IDs and the shared world candidate. Source Data and
+assigned jobs survive; nextMissionId never moves backward. Log/news cleanup,
+NPC uptake and failure of assigned missions are explicitly unsupported here.
+No new display text or Lua UI API is required.
+
+The [authoring contract](../CONTENT_PACKS.md#offer-ageing-and-expiry) defines the
+four captured-list hosts and two exports, mission-expiry-v1, base 0.134.0/runtime
+v132. Body 12 adds only the typed offer-expiry event to the existing queue shape.
+Body 11 still rejects this tag. Pure legacy decode never initializes expiry;
+selected opening preparation fills only its missing event. New queues retain
+supported type-2/8/9 order. A restored world lacking expiry starts at current time
+plus one week under explicit default Lua migration policy, preserving known
+generation/interest dates and insertion IDs. Known expiry dates do not reseed.
+
+The C++ board already clears selection/details when its captured selected ID no
+longer exists. World preflight prepares these rows against the candidate before
+publication. A failed expiry/cadence call retires its owner and rolls back earlier
+mail/generation changes as well as removals; the preceding clock step remains a
+separate committed operation. No failure falls back to the default provider.
+
+Local macOS checks pass. mission-expiry-contract covers exact age equality and
+one-second crossing, empty/singleton lists, custom first-entry removal and no-op
+rules, immutable indices, duplicate/assigned-ID rejection, invalid declarations,
+module-load hosts, budgets, cancellation and no fallback. Equal-date mail,
+generation, expiry and interest share a checked candidate; expiry/cadence errors
+roll back earlier effects. Default and seven-second custom cadence each cross two
+boundaries with uninterrupted and separate-process execution. Complete canonical
+records match after normalizing only the storage generation changed by explicit
+saves. Reopen also compares exact saved bytes before dispatch and performs no
+reseed or storage write.
+
+mission-board-page-contract checks a five-second custom rule with the board
+already open. Pause retains the queue/world. Successful expiry clears the selected
+row/details, leaves the protected first offer/assigned jobs/cash intact and rejects
+stale Accept. A late rule failure preserves the old view and whole world, reports
+once and does not retry. These use the existing C++ board without a UI API change.
+The independent record CLI and storage CLI matrices pass 10 and 9 cases;
+company-world, mission-generation, session-record, session-opening,
+session-interest, recurring-interest and desktop-world contracts also pass.
+Changed Python/JSON syntax, manifest counts, local documentation targets and diff
+checks pass. The normal macOS application builds with the staged expiry module;
+a disposable synthetic-resource dummy-driver launch/close writes no profile or
+preferences. The MS5a paid journey was not repeated. No other OS execution,
+physical input, audible output or full native-world/visual parity is established.

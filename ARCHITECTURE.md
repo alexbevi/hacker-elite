@@ -81,9 +81,11 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-9 standalone records
-decode structurally in memory without Lua or writes. Current records use body 10
-and require a nonzero interest deadline. Optional company/computer facts retain
+supports stateless providers only. Version-1 through version-11 standalone records
+decode structurally in memory without Lua or writes. Current records use body 12
+and persist the canonical ordered generation/expiry/interest queue when known.
+The interest compatibility view derives from that queue; unprepared worlds retain
+a nonzero interest deadline without a queue. Optional company/computer facts retain
 raw ownership, mailbox, credentials and security independently of display text.
 Older records leave that world unknown; the codec never generates companies.
 Session preparation separately initializes missing remote files, mail facts, raw
@@ -148,15 +150,20 @@ and exposes only executable unencrypted named-file theft; omitted families,
 population and warm-up remain explicit differences in the
 [evidence](docs/evidence/ordinary-missions.md#ms3-initial-supported-offers).
 
-Scheduled generation and interest now share a canonical ordered world-event queue.
+Scheduled generation, offer expiry and interest share a canonical ordered world-event queue.
 Lua chooses attempt contents, cadence and event-aware clock steps; C++ validates
 and persists dates/insertion IDs, detaches due prefixes and publishes the complete
 world candidate. Target FileBank objects keep stable addresses, while open board
-and file pages prepare their replacements before commit. Body 11 derives the
+and file pages prepare their replacements before commit. Body 12 derives the
 legacy interest view from its queue instead of saving two authorities. The
 [pack contract](docs/CONTENT_PACKS.md#scheduled-world-events) and
 [native evidence](docs/evidence/ordinary-missions.md#ms5a-scheduled-generation)
 record the mutable-head fast-clock behavior, migration phase and omitted events.
+Selected `missions.expire` owns offer age and weekly cadence. Its default retains
+the strict 30-day boundary and native first-entry exception. C++ validates captured
+offer removals, preserves Data/assigned missions/IDs and preflights the board before
+publication. [Expiry evidence](docs/evidence/ordinary-missions.md#ms5b-offer-ageing)
+separates this from NPC competition and old-log/news cleanup.
 
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).

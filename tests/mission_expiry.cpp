@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/mission_expiry.h"
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include "company_world_fixture.h"
+#include <algorithm>
+#include <array>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+constexpr std::uint32_t day = 86400, week = 7 * day;
+void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
+template<class F> void rejects(F operation) {
+    try { operation(); } catch (const std::exception &) { return; }
+    throw std::runtime_error("Expected expiry rejection");
+}
+void write(const fs::path &path, const std::vector<std::uint8_t> &bytes) {
+    std::ofstream output(path, std::ios::binary);
+    output.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    output.close(); require(!output.fail(), "Cannot write expiry expectations");
+}
+std::vector<std::uint32_t> ids(const SessionState &state) {
+    std::vector<std::uint32_t> result;
+    for (const auto &offer : state.missionBoard->offers) result.push_back(offer.mission.id);
+    return result;
+}
+SessionState world(const ContentSet &content, const OnboardingProfile &profile) {
+    auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
+    const std::array<unsigned, 5> ages{40 * day, 30 * day, 30 * day + 1, 29 * day, 50 * day};
+    for (unsigned i = 0; i < ages.size(); ++i) {
+        auto mission = state.missions.front(); mission.id = i + 2;
+        state.missionBoard->offers.push_back({mission, state.date - ages[i], mission.details, 0, 0});
+    }
+    state.missionBoard->nextMissionId = 7;
+    return state;
+}
+OnboardingProfile checkpoint(const ContentSet &content, const fs::path &home) {
+    fs::create_directory(home);
+    OnboardingProfile profile{{"Agent", "expiry-private-key"}, {3,true},
+        OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)};
+    OnboardingProfiles profiles(home);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create expiry profile");
+    profile.stage = OnboardingProfile::Stage::GatewayConnected;
+    return profile;
+}
+void boundaries(const IcuData &data, const fs::path &base, const fs::path &root) {
+    const auto content = ContentSet::load({base}, &data);
+    auto profile = checkpoint(content, root / "boundaries");
+    auto state = world(content, profile); state.generation = 1;
+    const auto before = encodeSessionRecord(state, content);
+    MissionExpiry rule(content);
+    auto expected = state;
+    std::erase_if(expected.missionBoard->offers, [](const auto &offer) { return offer.mission.id == 4 || offer.mission.id == 6; });
+    require(encodeSessionRecord(rule.expire(state), content) == encodeSessionRecord(expected, content) &&
+                encodeSessionRecord(state, content) == before, "Native age boundary, first-entry exception or isolation differs");
+    ++state.date;
+    require(ids(rule.expire(state)) == std::vector<std::uint32_t>({2,5}), "One second past 30 days did not expire");
+    state.missionBoard->offers.resize(1);
+    require(encodeSessionRecord(rule.expire(state), content) == encodeSessionRecord(state, content),
+            "Native single first entry expired");
+    state.missionBoard->offers.clear();
+    require(encodeSessionRecord(rule.expire(state), content) == encodeSessionRecord(state, content), "Empty board changed");
+    require(rule.nextDeadline(state.date, true) == state.date && rule.nextDeadline(state.date) == state.date + week,
+            "Native opening/weekly recurrence differs");
+    for (const auto name : {"custom", "silent"}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        auto input = world(selected, profile); input.generation = 1;
+        const auto result = MissionExpiry(selected).expire(input);
+        require(std::string_view(name) == "silent" ? ids(result) == ids(input) : ids(result).empty(),
+                "Custom expiry fell back or could not remove the first entry");
+        auto preserved = input; preserved.missionBoard->offers = result.missionBoard->offers;
+        require(encodeSessionRecord(result, selected) == encodeSessionRecord(preserved, selected),
+                "Expiry changed Data, assigned missions, IDs, queue, RNG or economic state");
+    }
+    for (const auto name : {"late-error", "duplicate", "assigned", "bad-index", "module-host", "budget", "wrong"}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        auto input = world(selected, profile); input.generation = 1;
+        const auto original = encodeSessionRecord(input, selected);
+        MissionExpiry invalid(selected);
+        rejects([&] { (void)invalid.expire(input); });
+        rejects([&] { (void)invalid.expire(input); });
+        require(!invalid.checkActive() && encodeSessionRecord(input, selected) == original,
+                "Failed expiry published, retried or fell back");
+    }
+    for (const auto name : {"cadence-error", "cadence-large"}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        MissionExpiry invalid(selected);
+        rejects([&] { (void)invalid.nextDeadline(state.date); });
+        require(!invalid.checkActive(), "Invalid cadence stayed active");
+    }
+    for (const auto name : {"feature", "signature", "schema"}) {
+        rejects([&] {
+            const auto selected = ContentSet::load({base, root / name}, &data);
+            MissionExpiry invalid(selected);
+        });
+    }
+    auto token = std::make_shared<std::atomic_bool>(false);
+    MissionExpiry cancelled(content, token);
+    token->store(true);
+    rejects([&] { (void)cancelled.expire(state); });
+    require(!cancelled.checkActive(), "Cancelled expiry stayed active");
+    auto seeded = state; seeded.loanInterestNext = seeded.date;
+    Test::addCompanyWorld(seeded);
+    const auto schedule = prepareWorldSchedule(content, seeded, true);
+    require(schedule.worldSchedule->events == std::vector<WorldEvent>{
+                {WorldEventKind::MissionGeneration, seeded.date, 1}, {WorldEventKind::OfferExpiry, seeded.date, 2},
+                {WorldEventKind::LoanInterest, seeded.date, 3}}, "Opening event order differs from types 2/8/9");
+    auto older = seeded;
+    older.worldSchedule.emplace();
+    older.worldSchedule->insert(WorldEventKind::LoanInterest, older.date);
+    older.worldSchedule->insert(WorldEventKind::MissionGeneration, older.date + 3600);
+    const auto upgraded = prepareWorldSchedule(content, older, false);
+    require(upgraded.worldSchedule->events == std::vector<WorldEvent>{
+                {WorldEventKind::LoanInterest, older.date, 1}, {WorldEventKind::MissionGeneration, older.date + 3600, 2},
+                {WorldEventKind::OfferExpiry, older.date + week, 3}} && upgraded.randomSeed == older.randomSeed &&
+                upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
+}
+void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
+    for (const auto name : {"joint", "joint-error", "joint-cadence-error"}) {
+        const auto content = ContentSet::load({base, root / name}, &data);
+        const auto home = root / (std::string(name) + "-profiles");
+        const auto profile = checkpoint(content, home);
+        SessionStorage storage(home);
+        auto opening = prepareSession(storage, content, profile, [&](ScriptCancellation) {
+            auto state = world(content, profile);
+            Test::addCompanyWorld(state);
+            for (auto &offer : state.missionBoard->offers) offer.date = state.date - 40 * day;
+            return state;
+        });
+        GameSession session; session.publish(opening, content);
+        auto &state = *session.state(); state.bootComplete = true;
+        const auto first = state.date - 1;
+        state.worldSchedule.emplace();
+        state.worldSchedule->insert(WorldEventKind::MissionGeneration, first);
+        state.worldSchedule->insert(WorldEventKind::OfferExpiry, first);
+        state.worldSchedule->insert(WorldEventKind::LoanInterest, first);
+        state.loanInterestNext = first;
+        state.worldNextUpdate = first;
+        const auto &mission = state.missions.front();
+        const auto claim = formatSessionText(content, "en", mission.description);
+        state.mail->pending.push_back({state.mail->nextQueueId++, first, "PLAYER", mission.contact,
+            {mission.contact, "Reply", claim, FileData{"Uplink test data",1,6}, {{mission.id,claim}}}});
+        const auto before = encodeSessionRecord(state, content);
+        if (std::string_view(name) != "joint") {
+            rejects([&] { (void)session.prepareWorldUpdate(); });
+            rejects([&] { (void)session.prepareWorldUpdate(); });
+            require(encodeSessionRecord(state, content) == before, "Expiry failure published earlier mail/generation effects");
+            continue;
+        }
+        auto pending = session.prepareWorldUpdate();
+        require(ids(pending.state()) == std::vector<std::uint32_t>{7} && pending.state().missions.empty() &&
+                    pending.state().missionBoard->offers.front().mission.payment == 779 &&
+                    pending.state().missionBoard->nextMissionId == 8 && pending.state().account.loan == 3050 &&
+                    pending.state().worldSchedule->events == std::vector<WorldEvent>{
+                        {WorldEventKind::MissionGeneration, first + week, 4},
+                        {WorldEventKind::OfferExpiry, first + week, 5},
+                        {WorldEventKind::LoanInterest, first + 30 * day, 6}} && encodeSessionRecord(state, content) == before,
+                "Mail/generation/expiry/interest order or shared candidate differs");
+        session.commitSecurity(pending);
+    }
+}
+void process(const IcuData &data, const fs::path &base, const fs::path &root, std::string name, unsigned stage) {
+    const auto content = ContentSet::load(name == "custom" ? std::vector<fs::path>{base,root/name} : std::vector<fs::path>{base}, &data);
+    const auto home = root / (name + "-profiles");
+    const auto expected = root / (name + ".expected");
+    const auto facts = root / (name + ".phase");
+    const auto period = name == "custom" ? 7u : week;
+    SessionStorage storage(home);
+    GameSession session;
+    OnboardingProfile profile;
+    const auto normalized = [&] {
+        auto state = *session.state();
+        // Explicit saves advance the storage generation, not gameplay.
+        state.generation = 1;
+        return encodeSessionRecord(state, content);
+    };
+    const auto addOldOffer = [&] {
+        auto &state = *session.state();
+        auto mission = state.missions.front(); mission.id = state.missionBoard->nextMissionId++;
+        state.missionBoard->offers.push_back({mission, state.date - 40 * day, mission.details,0,0});
+    };
+    const auto nextBoundary = [&](std::uint32_t ticks) {
+        const auto old = session.state()->missionBoard->offers.size();
+        for (unsigned i = 1; i <= 16 && session.state()->missionBoard->offers.size() == old; ++i) {
+            session.updateClock(ticks + i * 151);
+            auto pending = session.prepareWorldUpdate(); session.commitSecurity(pending);
+        }
+        require(session.state()->missionBoard->offers.size() != old, "Clock did not cross the next expiry boundary");
+    };
+    const auto uninterrupted = [&](unsigned boundary) { return root / (name + ".continuous-" + std::to_string(boundary)); };
+    if (!stage) {
+        profile = checkpoint(content, home);
+        auto opening = prepareSession(storage, content, profile, [&](ScriptCancellation) {
+            auto state = world(content, profile);
+            for (auto &offer : state.missionBoard->offers) offer.date = state.date - 40 * day;
+            return state;
+        });
+        session.publish(opening, content);
+        auto &state = *session.state(); state.bootComplete = true;
+        const auto first = state.date + 20;
+        std::ofstream phase(facts); phase << first; phase.close();
+        state.worldSchedule.emplace();
+        state.worldSchedule->insert(WorldEventKind::OfferExpiry, first);
+        state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+        state.speed = 0;
+        const auto paused = encodeSessionRecord(state, content);
+        session.updateClock(100000);
+        require(encodeSessionRecord(state, content) == paused, "Pause changed expiry/date/queue");
+        state.speed = 4;
+        session.updateClock(100151);
+        require(state.date == first + 2 && state.worldSchedule->events.front().date == first + 1 &&
+                    state.worldNextUpdate == first + 1, "Fast expiry head/date/cursor mutation differs");
+        session.save(storage, content);
+        write(expected, encodeSessionRecord(state, content));
+        auto pending = session.prepareWorldUpdate(); session.commitSecurity(pending);
+        addOldOffer();
+        write(uninterrupted(1), normalized());
+        nextBoundary(100151);
+        write(uninterrupted(2), normalized());
+        return;
+    }
+    require(OnboardingProfiles(home).load("Agent", profile).succeeded(), "Cannot load expiry profile");
+    auto opening = prepareSession(storage, content, profile, {});
+    session.publish(opening, content);
+    require(encodeSessionRecord(*session.state(), content) == Detail::readFile(expected, maxSessionRecordBytes),
+            "Fresh process reseeded expiry phase or changed canonical world state");
+    std::uint32_t first = 0; std::ifstream phase(facts); phase >> first; require(first != 0, "Missing phase expectations");
+    if (stage == 1) {
+        auto pending = session.prepareWorldUpdate();
+        session.commitSecurity(pending);
+    } else nextBoundary(0);
+    auto &state = *session.state();
+    const auto event = std::ranges::find(state.worldSchedule->events, WorldEventKind::OfferExpiry, &WorldEvent::kind);
+    require(event != state.worldSchedule->events.end() && event->date == first + stage * (period + 1) &&
+                ids(state) == (name == "custom" ? std::vector<std::uint32_t>{} : std::vector<std::uint32_t>{2}) &&
+                state.missions.size() == 1 && state.messages.size() == 1 && state.account.loan == 3000,
+            "Saved expiry phase, first-entry policy, assigned mission or economic state differs");
+    if (stage == 1) {
+        addOldOffer();
+        require(normalized() == Detail::readFile(uninterrupted(1), maxSessionRecordBytes),
+                "First restarted expiry differs from the uninterrupted world");
+        session.save(storage, content); write(expected, encodeSessionRecord(state, content));
+    } else require(state.missionBoard->nextMissionId == 8 &&
+                       normalized() == Detail::readFile(uninterrupted(2), maxSessionRecordBytes),
+                   "Second restarted expiry differs from the uninterrupted world or reused an ID");
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t **argv) {
+#else
+int main(int argc, char **argv) {
+#endif
+    try {
+        if (argc != 5 && argc != 7) return 2;
+        IcuData data{fs::path(argv[1])};
+        const fs::path base(argv[2]), root(argv[3]);
+        if (argc == 7) process(data, base, root, fs::path(argv[5]).string(), std::stoul(argv[6]));
+        else {
+            boundaries(data, base, root); joint(data, base, root);
+            process(data, base, root, "default", 0); process(data, base, root, "custom", 0);
+        }
+        std::cout << "Expiry boundaries, ownership, shared dispatch and persisted phase passed\n";
+        return 0;
+    } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

@@ -9,6 +9,30 @@
 #include <type_traits>
 
 namespace HackerElite {
+SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
+                                 ScriptCancellation cancellation) {
+    if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
+    state.validate(content);
+    if (!state.loanInterestNext || !state.missionBoard)
+        throw std::runtime_error("World schedule requires prepared interest and board facts");
+    auto result = state;
+    if (!result.worldSchedule) result.worldSchedule.emplace();
+    const auto has = [&](WorldEventKind kind) {
+        return std::ranges::any_of(result.worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
+    };
+    if (state.companyWorld && !has(WorldEventKind::MissionGeneration)) {
+        MissionGeneration generation(content, cancellation);
+        result.worldSchedule->insert(WorldEventKind::MissionGeneration, generation.nextDeadline(state.date, newWorld));
+    }
+    if (!has(WorldEventKind::OfferExpiry)) {
+        MissionExpiry expiry(content, cancellation);
+        result.worldSchedule->insert(WorldEventKind::OfferExpiry, expiry.nextDeadline(state.date, newWorld));
+    }
+    if (!has(WorldEventKind::LoanInterest))
+        result.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+    result.validate(content);
+    return result;
+}
 struct SessionSecurity::Connection {
     std::vector<std::string> route;
     AgentRegistration registration;
@@ -31,7 +55,7 @@ struct SessionSecurityChange::Data {
 SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
-      _generation(content, _cancellation), _bank(state.account.bank) {
+      _generation(content, _cancellation), _expiry(content, _cancellation), _bank(state.account.bank) {
     for (const auto &host : state.hosts) {
         const auto *facts = state.findComputer(host.address);
         _computers.emplace(host.address, _rule.describe(host.address, _bank, facts ? &facts->security : nullptr));
@@ -43,6 +67,7 @@ void SessionSecurity::cancel() noexcept {
     _mail.cancel();
     _interest.cancel();
     _generation.cancel();
+    _expiry.cancel();
     _loanTerms.cancel();
     _connection.reset();
 }
@@ -86,9 +111,12 @@ void SessionSecurity::prepareEvents(SessionState &after) {
                 after.loanInterestNext = event.date;
                 prepareInterest(after);
                 schedule.insert(event.kind, *after.loanInterestNext);
-            } else {
+            } else if (event.kind == WorldEventKind::MissionGeneration) {
                 after = _generation.generate(after);
                 schedule.insert(event.kind, _generation.nextDeadline(event.date));
+            } else {
+                after = _expiry.expire(after);
+                schedule.insert(event.kind, _expiry.nextDeadline(event.date));
             }
         }
         if (oldCount - due.size() == schedule.events.size()) break;
@@ -201,7 +229,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (world) data->original = encodeSessionRecord(*_state, *owner->_content);
     const auto recipients = [&] {
         if (!world || data->after->worldNextUpdate == source.worldNextUpdate) return;
-        if (!owner->_generation.checkActive() || !owner->_interest.checkActive())
+        if (!owner->_generation.checkActive() || !owner->_interest.checkActive() || !owner->_expiry.checkActive())
             throw std::runtime_error("World event rules are inactive");
         auto delivered = owner->_mail.prepare(*data->after);
         data->completed = delivered.completed;
@@ -276,7 +304,7 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() ||
         (change._data->world && (!_security->_mail.active() || !_security->_interest.checkActive() ||
-                                !_security->_generation.checkActive())))
+                                !_security->_generation.checkActive() || !_security->_expiry.checkActive())))
         throw std::logic_error("Security preparation is stale, consumed or inactive");
     auto &d = *change._data;
     if (d.world) {

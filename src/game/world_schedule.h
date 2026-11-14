@@ -4,7 +4,7 @@
 #include <vector>
 
 namespace HackerElite {
-enum class WorldEventKind { MissionGeneration, LoanInterest };
+enum class WorldEventKind { MissionGeneration, OfferExpiry, LoanInterest };
 struct WorldEvent {
     WorldEventKind kind;
     std::uint32_t date;

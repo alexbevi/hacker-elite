@@ -20,7 +20,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.133.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.134.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",

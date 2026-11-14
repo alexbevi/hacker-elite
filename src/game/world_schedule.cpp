@@ -26,7 +26,8 @@ void WorldSchedule::validate() const {
     std::set<std::uint64_t> seen;
     for (std::size_t i = 0; i < events.size(); ++i) {
         const auto &event = events[i];
-        require((event.kind == WorldEventKind::MissionGeneration || event.kind == WorldEventKind::LoanInterest) &&
+        require((event.kind == WorldEventKind::MissionGeneration || event.kind == WorldEventKind::OfferExpiry ||
+                 event.kind == WorldEventKind::LoanInterest) &&
                 event.date && event.sequence && event.sequence < nextSequence && seen.insert(event.sequence).second);
         if (i) {
             const auto &previous = events[i - 1];

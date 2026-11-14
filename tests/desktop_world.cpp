@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "loan_interest_fixture.h"
 #include "game/access_codes.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -66,6 +67,7 @@ struct Fixture {
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         session.state()->speed = 1;
+        ++session.state()->date;
         auto initial = session.prepareWorldUpdate();
         session.commitSecurity(initial);
     }
@@ -481,8 +483,7 @@ void interestFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path 
         Desktop desktop(renderer, *f.shared, f.session, state, 0, Desktop::Entry::Restored);
         open(desktop, renderer);
         state.date = state.worldNextUpdate + 1;
-        state.loanInterestNext = state.date - 1;
-        state.worldSchedule->events.front().date = *state.loanInterestNext;
+        Test::setInterestDeadline(state, state.date - 1);
         const auto original = f.encoded();
         const auto random = state.randomSeed;
         const auto files = disk(root / "active");

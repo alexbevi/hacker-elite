@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "loan_interest_fixture.h"
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -60,8 +61,7 @@ struct Fixture {
     auto encoded() const { return encodeSessionRecord(*session.state(), content); }
     void due(unsigned periods = 0) {
         auto &s = *session.state();
-        s.loanInterestNext = s.date - periods * period - 1;
-        s.worldSchedule->events.front().date = *s.loanInterestNext;
+        Test::setInterestDeadline(s, s.date - periods * period - 1);
         s.worldNextUpdate = s.date - 1;
     }
 };
@@ -83,8 +83,7 @@ void armCaught(GameSession &session, const ContentSet &content) {
 void defaults(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "default-session");
     auto &state = *f.session.state();
-    state.loanInterestNext = state.date;
-    state.worldSchedule->events.front().date = *state.loanInterestNext;
+    Test::setInterestDeadline(state, state.date);
     state.worldNextUpdate = state.date - 1;
     auto equal = f.session.prepareWorldUpdate();
     require(equal.state().account.loan == 3000 && equal.state().messages.size() == 1 &&
@@ -252,8 +251,7 @@ void failures(const IcuData &data, const ContentSet &content, const fs::path &ba
         if (field == std::string_view("loan"))
             ++s.account.loan;
         else if (field == std::string_view("deadline")) {
-            ++*s.loanInterestNext;
-            s.worldSchedule->events.front().date = *s.loanInterestNext;
+            Test::setInterestDeadline(s, *s.loanInterestNext + 1);
         }
         else if (field == std::string_view("sender"))
             s.messages[0].sender = "changed";

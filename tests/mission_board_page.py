@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import json
+import copy
 import shutil
 import subprocess
 import sys
@@ -26,9 +27,9 @@ def variants(root, base, examples):
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.133.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.134.0"
         write_json(root / name / "manifest.json", manifest)
-    for name in ("locked", "scroll", "bad-details", "rule-error"):
+    for name in ("locked", "scroll", "bad-details", "rule-error", "expiry", "expiry-error"):
         folder = root / name
         shutil.copytree(examples / "org.example.mission-board", folder)
         script = (folder / "scripts/board.lua").read_text()
@@ -47,6 +48,19 @@ def variants(root, base, examples):
             catalog = json.loads(path.read_text())
             catalog["messages"]["public"]["text"] += "\U0010ffff"
             write_json(path, catalog)
+        if name.startswith('expiry'):
+            model = json.loads((base / 'manifest.json').read_text())
+            manifest = json.loads((folder / 'manifest.json').read_text())
+            declaration = copy.deepcopy(model['behaviors']['missions.expire'])
+            declaration['script'] = 'scripts/expiry.lua'
+            manifest['behaviors']['expiry'] = declaration
+            manifest['requires'].append('mission-expiry-v1')
+            manifest['replacements']['org.hackerelite.base:missions.expire'] = 'expiry'
+            source = (base / 'scripts/mission_expiry.lua').read_text().replace('43200 * 60', '5').replace('10080 * 60', '5')
+            if name == 'expiry-error':
+                source = source.replace('return nil', 'error("expiry failure after removal")')
+            (folder / declaration['script']).write_text(source)
+            write_json(folder / 'manifest.json', manifest)
         (folder / "scripts/board.lua").write_text(script)
 
 

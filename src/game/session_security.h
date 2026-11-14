@@ -5,10 +5,13 @@
 #include "game/session_mail.h"
 #include "game/bank_loan_interest.h"
 #include "game/mission_generation.h"
+#include "game/mission_expiry.h"
 #include <map>
 
 namespace HackerElite {
 class GameSession;
+SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
+                                 ScriptCancellation cancellation = {});
 struct SessionSecuritySnapshot {
     SecurityState progress;
     std::int32_t remaining;
@@ -35,6 +38,7 @@ class SessionSecurity {
     BankLoanTerms _loanTerms;
     BankLoanInterest _interest;
     MissionGeneration _generation;
+    MissionExpiry _expiry;
     std::string _bank;
     std::map<std::string, std::optional<SecurityComputer>, std::less<>> _computers;
     std::unique_ptr<Connection> _connection;

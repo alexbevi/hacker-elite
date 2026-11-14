@@ -636,13 +636,13 @@ plot recipients and other mission families remain explicitly unsupported.
 ## Initial ordinary mission generation
 
 Selected `org.hackerelite.base:missions.generate` uses mission-generation-v2,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.133.0/runtime v131.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.134.0/runtime v132.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
-cursor. The twenty providers now declare 44 exports.
+cursor. The twenty-one providers now declare 46 exports.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -759,13 +759,15 @@ This covers initial jobs. The following contract adds recurring attempts.
 
 ## Scheduled world events
 
-Body 11 adds optional `world_schedule`, containing `next_sequence` and ordered
-`events` with `kind`, `date` and `sequence`. Supported kinds are `mission-generation`
-and `loan-interest`; arbitrary callback/module names are invalid. Dates are
+Body 11 introduced optional `world_schedule`, containing `next_sequence` and ordered
+`events` with `kind`, `date` and `sequence`. Body 12 supports `mission-generation`,
+`offer-expiry` and `loan-interest`; body 11 accepts only generation/interest.
+Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
 below next_sequence. The queue holds at most 256 events, with exactly one interest
-event and at most one generation event. Generation requires known company/board
-facts. There are no placeholder events for unsupported native simulation.
+event, at most one generation event and at most one expiry event. Generation
+requires known company/board facts; expiry requires a known board. There are no
+placeholder events for unsupported native simulation.
 
 C++ inserts before the first later date and retains equal-date insertion order.
 The native fast clock can shift only the head one second without resorting, so
@@ -781,11 +783,13 @@ Opening preparation preserves the selected interest deadline. Missing generation
 uses next_deadline(current_date, new_world). Default new worlds start at the
 current date, matching the native type-2 opening event. Restored worlds missing a
 generation schedule start 12 hours later, an explicit standalone migration policy
-because native warm-up is omitted. Adding company facts to an already known
-interest-only queue adds only the missing generation event. Existing generation
-dates never reseed when providers change. Equal deadlines in a new queue put generation
-before interest, matching the native supported opening order. Adding an event to
-a known queue preserves its existing insertion order.
+because native warm-up is omitted. Adding company facts to a known queue adds
+its missing generation event. Existing dates never reseed when providers change. Missing expiry uses its selected
+next_deadline(current_date, new_world); the default starts now for new worlds
+and one week later for restored worlds. This restored-world phase is an explicit
+migration choice. Equal deadlines in a new queue put generation, expiry and
+interest in that order, matching the native supported opening order. Adding an
+event to a known queue preserves its existing insertion order.
 
 Under the shared strict world gate, C++ prepares computer/security updates, then
 recipient mail, then the event queue. Each pass detaches the complete strictly due
@@ -809,13 +813,54 @@ candidate/publication. Host and FileBank object addresses remain stable; file-pa
 and copier references continue to resolve the current memory slot as native does.
 Open board/file pages prepare replacement rows before the world commit. Failures,
 stale records, cancellation, capacity/identity exhaustion and unrepresentable
-successors discard the complete world candidate. A failed generation/interest owner
-stays inactive for that session; no custom error calls the default provider.
+successors discard the complete world candidate. A failed generation, expiry or
+interest owner stays inactive for that session; no custom error calls the default provider.
 Clock stepping and its head mutation are a preceding atomic operation, described
 below. Normal save/autosave owns storage. No VM closure or UI timer is persisted.
 
 See [native recovery and checks](evidence/ordinary-missions.md#ms5a-scheduled-generation).
-Offer expiry, NPC uptake and other scheduled native events remain unsupported.
+NPC uptake and other scheduled native events remain unsupported.
+
+## Offer ageing and expiry
+
+Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.134.0/runtime v132.
+It exports exactly `expire(now: integer) -> nil` and
+`next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
+fresh VM. The cadence query has no domain hosts; its result must be a nonzero
+uint32, at least date for initial preparation and strictly later otherwise.
+There is no persisted provider-local state or C++ fallback cadence.
+
+During expire only, the owner registers:
+
+```text
+offer_count() -> integer
+offer_id(index: integer) -> integer
+offer_date(index: integer) -> integer
+remove(mission_id: integer) -> nil
+```
+
+Indices are one-based into an immutable captured list of available offers.
+Removal stages a unique, nonzero uint32 ID from that list. Unknown, assigned or
+duplicate IDs, invalid indices and module-load host calls reject. Observations
+retain their original indices after staged removals. C++ applies removals only
+after successful invocation and validation, preserving surviving order, the
+monotonic next mission ID, target Data and all assigned missions. Failure retires
+the rule owner and discards the entire enclosing world candidate, including any
+earlier mail or generation effects. It never retries the default provider.
+
+The default Lua rule scans backward from the last entry through the second. It
+retains the native first-entry exception, including a singleton list, and removes
+an offer only when creation date plus 43,200 minutes is strictly before now.
+Exactly 30 days survives. Successors use the captured event date plus 10,080
+minutes, including any preceding fast-clock head mutation. Custom providers may
+change the age, first-entry policy and cadence, or choose no removals. Opening the
+board does not run expiry. C++ preflights open board rows and clears selection and
+details when the selected ID disappears; a stale Accept cannot transfer a new job.
+
+Only the available-offer portion of native type 8 is supported. Old log/news
+cleanup, NPC competition and assigned-job failure are separate contracts. See
+[native evidence and checks](evidence/ordinary-missions.md#ms5b-offer-ageing).
 
 ## Mission board data and visibility
 
@@ -2760,11 +2805,11 @@ cannot be used as a substitute for persisted game state.
 ## L3b2 persisted loan-interest schedule
 
 Bodies 9 and 10 store the pending type-9 deadline in loanInterestNext. Current
-body 11 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
+body 12 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 11.
+The normal encoder rejects an unprepared unknown deadline and writes body 12.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -6509,11 +6554,14 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..10 and normal saves emit body 11. Bodies 9/10 require
+conversion accepts bodies 1..11 and normal saves emit body 12. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
-field as null and derive it from the canonical interest event on decode.
+field as null and derive it from the canonical interest event on decode. Body 12
+adds the typed offer-expiry event; body 11 rejects that tag. Pure decoding leaves
+missing expiry unknown. Selected opening preparation adds it without reseeding
+known events or changing their insertion IDs.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -6533,7 +6581,7 @@ Body 10 requires `company_world`, either null for unknown/not generated or an
 object with ordered `companies` and `computers` arrays. A known-empty object is
 distinct from null. Bodies 1..9 retain unknown state without generation, RNG
 draws, Lua calls or writes. The selected generation API below prepares missing
-facts separately from decoding. The same company fields remain in body 11.
+facts separately from decoding. The same company fields remain in bodies 11/12.
 
 Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
 `size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer

@@ -329,22 +329,4 @@ SessionState prepareInitialMissionOffers(const ContentSet &content, const Sessio
                                         ScriptCancellation cancellation) {
     return MissionGeneration(content, std::move(cancellation)).generate(state, true);
 }
-SessionState prepareWorldSchedule(const ContentSet &content, const SessionState &state, bool newWorld,
-                                 ScriptCancellation cancellation) {
-    if (cancellation && cancellation->load()) throw std::runtime_error("World schedule preparation cancelled");
-    state.validate(content);
-    if (state.worldSchedule && (!state.companyWorld || std::ranges::any_of(state.worldSchedule->events,
-            [](const auto &event) { return event.kind == WorldEventKind::MissionGeneration; }))) return state;
-    require(state.loanInterestNext.has_value(), "World schedule requires initialized loan interest");
-    auto result = state;
-    const bool newSchedule = !result.worldSchedule;
-    if (newSchedule) result.worldSchedule.emplace();
-    if (state.companyWorld) {
-        MissionGeneration generation(content, std::move(cancellation));
-        result.worldSchedule->insert(WorldEventKind::MissionGeneration, generation.nextDeadline(state.date, newWorld));
-    }
-    if (newSchedule) result.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
-    result.validate(content);
-    return result;
-}
 } // namespace HackerElite

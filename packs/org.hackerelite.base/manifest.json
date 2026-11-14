@@ -24,10 +24,11 @@
     "bank-loan-interest-v2",
     "debug-log-v1",
     "company-world-v1",
-    "mission-generation-v2"
+    "mission-generation-v2",
+    "mission-expiry-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.133.0",
+  "version": "0.134.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -609,6 +610,32 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "missions.expire": {
+      "script": "scripts/mission_expiry.lua",
+      "exports": {
+        "expire": {
+          "function": "expire",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "next_deadline": {
+          "function": "next_deadline",
+          "arguments": [
+            "integer",
+            "boolean"
+          ],
+          "result": "integer"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 4096
       }
     }
   }

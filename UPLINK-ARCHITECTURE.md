@@ -8414,6 +8414,16 @@ and generation policy. C++ owns the bounded ordered queue, body-11 persistence,
 borrowed bank lifetime and combined checked world/UI publication. Other native
 events, warm-up, NPC uptake and expiry remain separate work.
 
+MS5b [recovers offer ageing](docs/evidence/ordinary-missions.md#ms5b-offer-ageing).
+NotificationEvent::ExpireOldStuff removes available offers strictly older than
+30 days and schedules type 8 from its captured date plus one week. The native
+backward loop skips index zero; the default Lua provider retains that exception.
+Mission destruction does not remove target Data or scan assigned player jobs.
+Selected missions.expire under base 0.134.0/runtime v132 owns removal/age/cadence;
+C++ validates captured IDs and publishes the board and body-12 queue with the
+whole world candidate. Known schedules restore unchanged. Old log/news cleanup,
+NPC uptake and assigned-job failure remain separate work.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry
