@@ -2,7 +2,7 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.139.0 with runtime contract
+The base manifest is 0.140.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v136`, 24 Lua modules/behaviors and 52 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
@@ -40,7 +40,7 @@ none owns a screen, input focus, animation or UI audio.
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |
-| tasks.file-deleter | required, advance | Deletion work cost and progress/delete candidates. Task/UI integration remains pending. |
+| tasks.file-deleter | required, advance | Deletion work cost and progress/delete candidates. C++ owns the task/window and checked removal. |
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
@@ -127,6 +127,7 @@ and numeric patches are part of gameplay identity.
 | Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 13. |
 | Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 13. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |
 | Contact presentation | [MissionContactPage](../src/app/mission_contact_page.cpp) owns transient FIFO/reveal, fourteen rows, choices and context-bound callbacks. [Desktop](../src/app/desktop.cpp) preflights text, board and notifications before publishing selected outcomes. No UI Lua behavior/host or implicit save exists. |
+| File deletion | [FileDeleterTask](../src/game/file_deleter_task.cpp) owns transient phases/source identity and checked removal, using selected work policy. [FileToolWindow](../src/ui/file_tool_window.h) and Desktop preflight captions and affected Memory/File Server views. Body 13 saves bank changes, without a task, VM, pending target or implicit write. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
 | Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. Changed canonical data invalidates cached authority, prepared login/security operations and password targets; a fresh opening rebuilds the owners. No live account/security editing API exists. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and interleaved due generation/expiry/interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |
@@ -145,7 +146,7 @@ Only English ships with the base pack. Custom-provider regression fixtures are
 kept under `tests/fixtures/rule-packs`; they are not installed or maintained as
 public authoring samples. They declare no durable provider state.
 
-The English catalog has 1,210 messages: 1,115 plain and 95 ICU MessageFormat 1.
+The English catalog has 1,216 messages: 1,121 plain and 95 ICU MessageFormat 1.
 C++ owns UI lookup; game-authored SessionText retains producer authority and named arguments. Raw
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).
@@ -184,7 +185,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
 | [bank.loan-terms](../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) | [bank_loan_terms.cpp](../src/game/bank_loan_terms.cpp), GameSession | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
 | [world.security](../packs/org.hackerelite.base/scripts/world_security.lua) | [world_security.cpp](../src/game/world_security.cpp), GameSession | [world-security-contract](../tests/world_security.py), [evidence](evidence/connection-tracing.md) |
-| [tasks.file-deleter](../packs/org.hackerelite.base/scripts/file_deleter.lua) | [file_deleter.cpp](../src/game/file_deleter.cpp), selected work candidates only | [file-deleter-contract](../tests/file_deleter.py), [evidence](evidence/file-deleter.md) |
+| [tasks.file-deleter](../packs/org.hackerelite.base/scripts/file_deleter.lua) | [file_deleter.cpp](../src/game/file_deleter.cpp), [session-owned task](../src/game/file_deleter_task.cpp) and [C++ window](../src/ui/file_tool_window.h) | [file-deleter-contract](../tests/file_deleter.py), [task/UI/restart](../tests/file_deleter_task.py), [evidence](evidence/file-deleter.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
 | [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [failure UI/restart](../tests/mission_pane.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |

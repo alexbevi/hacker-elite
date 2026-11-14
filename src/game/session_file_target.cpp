@@ -18,7 +18,7 @@ struct SessionFileTarget::Data {
     TaskHandle selected;
     std::optional<Remote> remote;
     FileTargetOutcome outcome = FileTargetOutcome::NoTarget;
-    std::unique_ptr<FileCopierTargetCommit> copier = {};
+    std::unique_ptr<FileTaskTargetCommit> task = {};
 };
 SessionFileTarget::SessionFileTarget(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 SessionFileTarget::SessionFileTarget(SessionFileTarget &&) noexcept = default;
@@ -30,15 +30,20 @@ FileTargetOutcome SessionFileTarget::outcome() const {
 }
 const FileBank *SessionFileTarget::bankAfter() const {
     if (!_data) throw std::logic_error("Consumed file target preparation");
-    return _data->copier ? _data->copier->bankAfter() : nullptr;
+    return _data->task ? _data->task->bankAfter() : nullptr;
 }
 void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection selection,
                                         std::optional<std::string_view> address) {
     auto &data = *target._data;
     if (!data.selected) return;
     if (fileCopier(data.selected)) {
-        data.copier = prepareFileCopierTarget(data.selected, address, selection.memoryStart, selection.position);
+        data.task = prepareFileCopierTarget(data.selected, address, selection.memoryStart, selection.position);
         data.outcome = FileTargetOutcome::Copier;
+        return;
+    }
+    if (fileDeleter(data.selected)) {
+        data.task = prepareFileDeleterTarget(data.selected, address, selection.memoryStart, selection.position);
+        data.outcome = FileTargetOutcome::Deleter;
         return;
     }
     if (!tutorial(data.selected) && !passwordBreaker(data.selected) && !traceTracker(data.selected))
@@ -113,7 +118,7 @@ void GameSession::commitFileTarget(SessionFileTarget &target) {
     }
     if (d.outcome == FileTargetOutcome::Ignored) _tasks->completeTarget(d.selected);
     try {
-        if (d.copier) d.copier->commit();
+        if (d.task) d.task->commit();
     } catch (...) {
         target._data.reset();
         throw;

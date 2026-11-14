@@ -10,7 +10,7 @@ namespace {
 void require(bool value, const char *message) {
     if (!value) throw std::runtime_error(message);
 }
-struct TargetCommit final : FileCopierTargetCommit {
+struct TargetCommit final : FileTaskTargetCommit {
     std::function<void()> operation;
     std::shared_ptr<FileBank> destination;
     TargetCommit(std::function<void()> value, std::shared_ptr<FileBank> bank)
@@ -106,9 +106,9 @@ class GameSession::FileCopierTask final : public Task {
         ++_serial;
         if (presentation) presentation->publish();
     }
-    std::unique_ptr<FileCopierTargetCommit> prepareTarget(std::shared_ptr<TaskRegistry::Entry> entry,
+    std::unique_ptr<FileTaskTargetCommit> prepareTarget(std::shared_ptr<TaskRegistry::Entry> entry,
                                                           std::optional<std::string_view> address, std::int32_t memory,
-                                                          std::optional<FileCopierPosition> position) {
+                                                          std::optional<FileTargetPosition> position) {
         require(current() && !_busy && _serial != UINT64_MAX, "File Copier target is stale or reentered");
         _busy = true;
         struct Leave {
@@ -227,9 +227,9 @@ void GameSession::attachFileCopier(TaskHandle handle, std::shared_ptr<FileCopier
     require(task, "File Copier handle is stale or foreign");
     task->attach(std::move(view));
 }
-std::unique_ptr<FileCopierTargetCommit>
+std::unique_ptr<FileTaskTargetCommit>
 GameSession::prepareFileCopierTarget(TaskHandle handle, std::optional<std::string_view> address, std::int32_t memory,
-                                     std::optional<FileCopierPosition> position) {
+                                     std::optional<FileTargetPosition> position) {
     auto entry = _tasks ? _tasks->find(handle) : nullptr;
     auto *task = entry ? dynamic_cast<FileCopierTask *>(entry->task.get()) : nullptr;
     require(task, "File Copier handle is stale or foreign");

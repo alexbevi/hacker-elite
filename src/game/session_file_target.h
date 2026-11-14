@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/file_bank.h"
-#include "game/file_copier_task.h"
+#include "game/file_task_target.h"
 #include <memory>
 
 namespace HackerElite {
@@ -11,9 +11,9 @@ struct FileSelection {
     // A gateway destination of -1 requests the native first valid placement.
     std::optional<FileId> file;
     std::int32_t memoryStart;
-    std::optional<FileCopierPosition> position = {};
+    std::optional<FileTargetPosition> position = {};
 };
-enum class FileTargetOutcome { NoTarget, FirewallDenied, Ignored, Copier };
+enum class FileTargetOutcome { NoTarget, FirewallDenied, Ignored, Copier, Deleter };
 // The session outlives this prepared click. Presentation may preflight before
 // commit; stale banks, grants or selected tasks cannot consume another target.
 // Prepared UI services/renderers also outlive this command.

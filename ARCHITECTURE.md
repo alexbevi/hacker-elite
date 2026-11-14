@@ -771,9 +771,20 @@ Record body 13 and catalogs are unchanged. Task, view and deletion-mission
 integration remain pending. [The contract](docs/CONTENT_PACKS.md#file-deleter-work-rule)
 and [native evidence](docs/evidence/file-deleter.md) distinguish these prerequisites.
 
+MS8a2 connects [FileDeleterTask](src/game/file_deleter_task.cpp) to installed
+software, the shared [file-target command](src/game/session_file_target.h) and
+[FileToolWindow](src/ui/file_tool_window.h). The C++ task owns phases, source
+identity and checked removal; selected Lua retains cost/progress/delete policy.
+Desktop preflights Memory/File Server and the next tool caption before bank
+publication. Copier and Deleter share rendering/motion through separate adapters.
+Input time anchors movement, including after idle gaps. No task state is saved;
+the resulting bank persists under body 13. Base 0.140.0 adds six UI catalogs
+without changing runtime v136 or its 24 behaviors/52 exports. Deletion-mission
+generation/completion remain separate work. [Contract](docs/CONTENT_PACKS.md#file-deleter-task-and-window).
+
 T9b2b connects the rule to the session-owned
 [FileCopierTask](src/game/file_copier_task.cpp) and
-[FileCopierWindow](src/ui/file_copier_window.h). Software admission copies the
+[FileToolWindow](src/ui/file_tool_window.h). Software admission copies the
 resolved gateway definition catalog; each source target uses the current gateway
 name/modem. The task retains the remote bank's host identity and memory slot,
 not an early cloned file or a UI pointer. Target preparation uses a fresh

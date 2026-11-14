@@ -8497,6 +8497,16 @@ Native type-2 named-file completion checks exact target-bank absence without
 attachments/backups and adds five Neuromancer score. ALL depends on news and
 retaliation. Task, UI, mission storage/evaluation and generation remain pending.
 
+MS8a2 [implements the live deletion task/window](docs/evidence/file-deleter.md#ms8a2-task-and-window).
+C++ retains native visibility/phase/reset/source-loss and last-target behavior,
+with typed source snapshots preventing deletion of replacement Data. Task work
+still uses selected Lua. Desktop prepares tool captions and Memory/File Server
+rows before checked bank removal. FileToolWindow shares the native four-control
+renderer and x87 progress helper with Copier. Fresh launch reads confirm the
+Deleter follow-mouse branch; input time now anchors target motion after idle gaps.
+Base 0.140.0 adds six catalogs without changing runtime v136, the 24 behaviors/
+52 exports, null schemas or body 13. Type-2 mission lifecycle remains pending.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

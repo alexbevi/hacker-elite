@@ -199,7 +199,7 @@ struct MemoryPane::State {
             const auto *file = snapshot.files.atMemory(slot);
             const auto bounds = rowBounds(index);
             auto pending = session->prepareGatewayFileTarget(
-                {file ? std::optional(file->id) : std::nullopt, slot, FileCopierPosition{bounds.x, bounds.y}});
+                {file ? std::optional(file->id) : std::nullopt, slot, FileTargetPosition{bounds.x, bounds.y, bounds.h}});
             if (const auto *bank = pending.bankAfter()) {
                 auto next = snapshot;
                 next.files = *bank;
@@ -370,6 +370,19 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
 }
 MemoryPane::~MemoryPane() = default;
 void MemoryPane::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+void MemoryPane::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
+    auto &s = *_state;
+    if (!s.live() || !s.registered() || s.failed) throw std::logic_error("World update has a stale Memory pane");
+    if (sameInventory(s.snapshot, preview.gateway)) { publish(); return; }
+    auto inventory = preview.gateway;
+    auto page = s.prepare(s.view.offset, inventory);
+    auto caption = page.capacity->text;
+    s.preflight(page);
+    if (!s.live() || !s.registered()) throw std::logic_error("Memory world preparation is stale");
+    publish();
+    static_assert(std::is_nothrow_move_assignable_v<Page> && std::is_nothrow_move_assignable_v<SessionGateway>);
+    s.snapshot = std::move(inventory); s.page = std::move(page); s.controls[2]->caption.swap(caption);
+}
 void MemoryPane::update(std::uint32_t now) {
     _state->now = now;
     if (_state->live() && !_state->failed && !sameInventory(_state->snapshot, _state->session->state()->gateway))

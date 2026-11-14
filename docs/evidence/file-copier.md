@@ -243,7 +243,7 @@ preparation. Provider/preflight failure retires without fallback or partial
 progress. Session-reset-during-preparation checks cover both returning and
 throwing callbacks. Prepared render services/session outlive the command.
 
-[FileCopierWindow](../../src/ui/file_copier_window.h) owns four native controls,
+[FileToolWindow](../../src/ui/file_tool_window.h) owns four native controls,
 caption timing, movement, progress, close, CPU-row recreation and conditional
 selection. Creation always shows Select source and width 120; later work follows
 the native independent view/game states. Seven file-copier.ui catalog keys have

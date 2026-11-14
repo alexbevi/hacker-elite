@@ -15,6 +15,7 @@
 #include "game/session_file_target.h"
 #include "game/trace_tracker.h"
 #include "game/file_copier_task.h"
+#include "game/file_deleter_task.h"
 #include "scripts/program.h"
 #include <functional>
 #include <utility>
@@ -248,6 +249,8 @@ public:
     void toggleTraceTrackerAudio(TaskHandle handle);
     const FileCopierState *fileCopier(TaskHandle handle) const;
     void attachFileCopier(TaskHandle handle, std::shared_ptr<FileCopierPresentation> view);
+    const FileDeleterState *fileDeleter(TaskHandle handle) const;
+    void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
     // Borrowed until the next task operation/update or session replacement.
     const TutorialSnapshot *tutorial(TaskHandle handle) const;
     // UI intents only. Tick is reserved for shared CPU dispatch.
@@ -319,13 +322,17 @@ private:
     class TraceTrackerTask;
     TaskHandle addTraceTrackerTask(float version);
     class FileCopierTask;
+    class FileDeleterTask;
+    TaskHandle addFileDeleterTask(const ContentSet &content, float version);
+    std::unique_ptr<FileTaskTargetCommit> prepareFileDeleterTarget(TaskHandle handle,
+        std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     TaskHandle addFileCopierTask(const ContentSet &content, float version, const GatewayDefinitions &gateways);
     void prepareFileTaskTarget(SessionFileTarget &target, FileSelection selection,
                                std::optional<std::string_view> address);
-    std::unique_ptr<FileCopierTargetCommit> prepareFileCopierTarget(TaskHandle handle,
+    std::unique_ptr<FileTaskTargetCommit> prepareFileCopierTarget(TaskHandle handle,
                                                                     std::optional<std::string_view> address,
                                                                     std::int32_t memory,
-                                                                    std::optional<FileCopierPosition> position);
+                                                                    std::optional<FileTargetPosition> position);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;

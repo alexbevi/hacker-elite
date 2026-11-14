@@ -146,7 +146,7 @@ narration alone cannot prove success or satisfy recurring-rule acceptance.
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current base 0.139.0/runtime v136 requires world-mail-v4, behaviors-v1 and
+The current base 0.140.0/runtime v136 requires world-mail-v4, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
@@ -723,13 +723,13 @@ only its published world consequences persist.
 
 The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
 retired. The controller adds no VM, behavior, export, schema or saved field.
-Base 0.139.0/runtime v136 remain current. See
+Base 0.140.0/runtime v136 remain current. See
 [controller evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Contact eligibility and negotiation
 
 Selected `org.hackerelite.base:missions.contact` uses mission-contact-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.139.0/runtime v136 includes
+behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.140.0/runtime v136 includes
 its bindings; 24 behaviors declare 52 exports. Its stateless commands are:
 
 ```text
@@ -884,7 +884,7 @@ separate default behavior, custom outcomes and rendering limits.
 ## Contact fact preparation
 
 `org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
-behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.139.0/runtime v136
+behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.140.0/runtime v136
 includes this provider and its bindings; the 24 behaviors declare 52 exports.
 It supplies durable game facts, separately from Contact eligibility, negotiation
 and C++ chat/navigation. Its stateless exports are:
@@ -960,7 +960,7 @@ or writes. Body 13's shape is unchanged by this provider. See
 ## Initial ordinary mission generation
 
 Selected `org.hackerelite.base:missions.generate` uses mission-generation-v2,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.139.0/runtime v136.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.140.0/runtime v136.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
@@ -1148,7 +1148,7 @@ NPC uptake and other scheduled native events remain unsupported.
 ## Offer ageing and expiry
 
 Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.139.0/runtime v136.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.140.0/runtime v136.
 It exports exactly `expire(now: integer) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
 fresh VM. The cadence query has no domain hosts; its result must be a nonzero
@@ -1433,7 +1433,7 @@ are added; result names and file identities are protocol data.
 
 MS8a1 adds selected org.hackerelite.base:tasks.file-deleter, requiring
 file-deleter-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base
-0.139.0/runtime v136 include this twenty-fourth provider, for 52 total exports.
+0.140.0/runtime v136 include this twenty-fourth provider, for 52 total exports.
 Its two stateless exports are:
 
 ```text
@@ -1469,12 +1469,61 @@ repeating the factor or deciding completion from the count itself.
 
 The task owner will retain phases, captured bank/FileId/session identity,
 permissions, source-loss retirement and checked removal. UI visibility, motion,
-captions, selection and notifications remain C++. This slice supplies work
-candidates only: installed File_Deleter launch, task/view integration, actual
-bank removal and type-2 mission generation/completion are not enabled yet.
+captions, selection and notifications remain C++. MS8a2 now connects installed File_Deleter launch, task/view integration and
+checked bank removal as described below. Type-2 mission generation/completion
+remain pending.
 There is no catalog, saved field or record-body change. Known worlds remain
 authoritative and saved gameplay identity remains diagnostic. See
 [native recovery, scope and checks](evidence/file-deleter.md).
+
+## File Deleter task and window
+
+MS8a2 connects installed File_Deleter to GameSession's FileDeleterTask and the
+C++ FileToolWindow. The latter shares rendering, caption reveal and movement
+with File Copier while retaining each tool's catalogs, icon, control IDs,
+geometry and presentation adapter. No Lua UI host or phase API is added.
+
+The task binds an authorized Memory/File Server selection through the shared
+SessionFileTarget command. FileTargetPosition includes row height for the native
+move below the clicked row; FileTaskTargetCommit serves both file tools. The
+command captures the selected handle, source bank and current remote principal/
+route/access epoch, rechecking them before publication. Free/other targets and
+targets while already deleting are ignored but retain native target-completion
+selection behavior.
+
+C++ owns Target/Deleting/Finished phases. A bound Target consumes its first
+visible tick entering Deleting without spending allocation. Deleting checks the
+captured source and remote connection before querying the selected work rule.
+The source retains its bank/address, memory slot and complete FileInstance;
+replacement or changed Data cannot inherit a pending deletion. Native remote
+work requires a connection, without requiring that the current route still
+ends at the original host. Target authorization remains distinct from these
+later source-lifetime checks. A later visible Finished tick resets the source
+and counters. Last-target eligibility controls reselection. No live view means
+no work or source-loss check; Close removes the task without deleting anything.
+
+An erase outcome prepares a validated bank clone and candidate world. The window
+prepares its next caption/progress/movement; Desktop preflights affected Memory
+and File Server pages before one checked publication. Current session/task/view,
+source, selection and complete record must still match, ignoring only an
+intervening storage generation. Publication swaps the bank while retaining its
+address, then publishes prepared task/view state. FileBank preserves capacity,
+other files and monotonic IDs, and records formatted when the last file is gone.
+Preparation/provider failure retires the task with no unpublished deletion;
+explicit relaunch can retry a presentation failure. There is no implicit save.
+
+C++ uses input time for the 1000-ms target movement, independent of the last
+rendered frame. Native x87 ratio-times-120 width, including integer-indefinite
+at required zero, uses the shared file-tool helper. Captions use complete
+graphemes, immediate Deleting... and existing fifty-ms reveal for other changes.
+Task phases, handles, source snapshots and views remain transient across restore;
+normal body-13 saves retain the resulting bank.
+
+Six org.hackerelite.base:file-deleter.ui.* keys own title/progress/close tooltips
+and Target/Deleting/Finished captions. Base 0.140.0 versions these catalogs;
+runtime v136, 24 behaviors/52 exports, null schemas and body 13 remain. Type-2
+mission storage, generation and completion remain pending. See
+[native task/UI mapping](evidence/file-deleter.md#ms8a2-task-and-window).
 
 ## File Copier rule
 
@@ -6989,7 +7038,7 @@ MS7a1 adds storage/validation; [selected preparation](#contact-fact-preparation)
 now supplies new/missing Lua facts. [Selected negotiation](#contact-eligibility-and-negotiation)
 prepares game outcomes around checked C++ operations; the
 [C++ controller](#contact-presentation) presents them. Storage adds no competing rule or
-provider-state schema. Base 0.139.0/runtime v136 and the 24 behaviors/52 exports
+provider-state schema. Base 0.140.0/runtime v136 and the 24 behaviors/52 exports
 remain current. See
 [native facts and scope](evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
 

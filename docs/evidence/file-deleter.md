@@ -130,3 +130,101 @@ heap/module-scope failures without fallback. Exact dependency updates in 85
 existing fixtures change no other test logic. The app build checks staging of
 the new script/manifest and runtime identity. No task, deletion, UI, save/reload,
 native execution, other-OS or hosted-CI parity is established by this rule check.
+
+## MS8a2 task and window
+
+Standalone baseline `664ebda`. Fresh exact-path project/metadata/Program
+Information reads retain the reference identity above, including imported
+SHA-256, analyzed state and saved revision 4. New RunSoftware/UplinkTask/
+SetTargetProgram reads confirm that the Deleter branch reaches SetFollowMouse
+before version/register/select. Tick assembly 0x080c2f9a..0x080c2fc7 uses FILD
+completed, FILD required, FDIVP, multiply by the binary32 constant 120, then
+truncate-controlled FISTP. There is no intermediate binary32 store. The common
+binary80 progress-width helper therefore serves both file tools, including
+masked integer-indefinite for a zero required count. No native changes or
+execution were performed.
+
+GameSession admits installed File_Deleter by canonical title and exact version,
+then creates FileDeleterTask. The selected work provider is unchanged. C++ owns
+Target/Deleting/Finished, bind/clear, visibility/source/connection guards and
+last-target selection. Binding captures the bank/address, memory slot and full
+FileInstance, computes selected work without changing the world, and preflights
+the movement. A dropped/cancelled/stale target publishes no binding or selection.
+Source identity, not a reused slot/title, authorizes later removal.
+
+The first visible bound tick enters Deleting without spending its allocation.
+Only later Deleting ticks query work. Hidden views skip phase and source checks.
+Lost remote connection, missing/changed source and provider/preflight errors
+retire the task without an unpublished bank change. Remaining connected at a
+different host preserves native work against the captured source bank; it grants
+no new target. Finished holds its source reference until a later visible reset.
+Completion/reset reselect only when this handle is the eligible last target;
+another selected task is preserved. Close stops pending work. Dropping a picked
+up tool through the normal right-click path lets its close control be clicked.
+
+An erase candidate clones/validates the source bank in a complete SessionState.
+Its next window caption/progress is prepared before Desktop's nested Memory and
+File Server preflight. Publication rechecks session/task/access/view identity,
+source snapshot, selection and full record, normalizing only a changed save
+generation. It swaps one bank in place, preserving borrowed bank addresses,
+other Data, capacity and ID progression, then publishes no-throw task/view state.
+An explicit save during preflight remains valid and retains its new generation.
+World mutation during preflight rejects deletion. The UI publication callback
+must invoke the checked commit once and cannot throw after that call.
+
+FileToolWindow replaces the Copier-only owner. Separate C++ presentation
+adapters retain each tool's native phase captions, icon, initial geometry and
+control IDs while sharing render/reveal/motion. FileTaskTargetCommit and
+FileTargetPosition replace the Copier-specific types at the internal C++ target
+boundary; position includes native row height for Deleter's below-row placement. Existing
+Copier source mappings and checks now point to the shared files.
+
+Both tools now receive the current input timestamp before callbacks. Previously
+target movement could start at the last frame's time and finish immediately
+after an idle gap. The Deleter idle-gap/pause check observes an intermediate
+position at 500 ms rather than an already completed 1000-ms move. Native motion
+and caption continuation remain C++, not selected gameplay work.
+
+Six file-deleter.ui.* catalog entries map CreateInterface's title/progress/close
+tooltips and Select target/Deleting.../Finished. Game identities remain
+File_Deleter and stable control IDs. Base 0.140.0 versions UI text only; runtime
+v136, 24 behaviors/52 exports, null schemas and record body 13 remain. Normal
+saves preserve changed banks without source snapshots, tasks, pending targets,
+phases or views. Type-2 mission storage/evaluation/generation are still pending.
+
+The local macOS owning build/CTest selection is:
+
+```sh
+cmake --build --preset dev --target hacker-elite file-deleter-task-contract file-copier-task-contract file-server-page-contract memory-contract
+ctest --preset dev -R '^(file-deleter-task-contract|file-copier-task-contract|file-server-page-contract|memory-contract)$' --output-on-failure
+```
+
+All four selected checks pass, run in focused groups as their inputs change.
+The application also builds and stages source-matching base 0.140.0 content.
+
+The task check covers default/custom work, hidden phases, first-tick allocation,
+dropped/stale/reset targets, replacement Data, disconnect/other-route work,
+last-target eligibility, world/caption/provider preflight failure, changed-world
+rejection and intervening save generation. Real SDL mouse input launches the
+installed tool, selects Memory/File Server rows, deletes actual Data and closes
+the tool. A newly exposed unsupported glyph verifies remote-row failure before
+bank publication, retaining original rows. Pixel checks observe the freed Memory
+row and retained neighbor immediately after deletion, before its ordinary poll.
+Default/custom explicit saves survive fresh subprocesses with identical full
+records, no tasks, no writes and the expected Memory pixels. No implicit save
+occurs in the tool flow.
+
+The Copier task check retains its independent binary80 width vectors and
+source/store, translation, fallback, cancellation and presentation checks. The
+Memory/File Server checks cover shared targeting and publication consumers.
+Only the new task driver and updated shared-target/width names change existing
+test behavior; 85 other fixture files only advance exact base dependencies.
+
+Optional HE_DELETION_UI_RETAIL_ROOT and HE_DELETION_UI_RETAIL_LAYOUT select
+retail assets for the same macOS driver. Local GOG windows-linux archives/fonts
+are loaded by the standalone SDL executable, without running the Linux binary.
+The complete task/UI/restart driver also passes with these retail assets.
+Inspected captures show the native DEL icon/progress frame, freed Memory range
+and retained neighboring Data. Retail inputs/captures stay outside tracked files.
+These checks do not establish physical-input, audible, pixel-identical or native
+full-flow parity. No other-OS or hosted checks were run.

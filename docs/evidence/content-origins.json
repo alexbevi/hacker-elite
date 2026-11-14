@@ -4172,6 +4172,24 @@
       "catalogs": {},
       "adaptations": "Fresh VM per export; provider/cancellation failure retires the owner without fallback. Custom providers may replace both work cost and completion policy. No catalog or persisted field changes."
     },
+    "file-deleter-task-ui": {
+      "evidence": "docs/evidence/file-deleter.md#ms8a2-task-and-window",
+      "native": {
+        "FileDeleter::CreateInterface": "0x080c2800",
+        "FileDeleter::MoveTo": "0x080c37f0",
+        "FileDeleter::ProgressDraw": "0x080c31f0",
+        "FileDeleter::BorderDraw": "0x080c33b0",
+        "FileDeleter::Tick": "0x080c2e20",
+        "FileDeleter_ReSetTargetProgram": "0x080c2b80",
+        "TaskManager::RunSoftware": "0x080dbd50"
+      },
+      "catalogs": {
+        "file-deleter.ui.title/progress.tooltip/close.tooltip/status.target": "CreateInterface title, tooltips and Select target.",
+        "file-deleter.ui.status.deleting/status.finished": "Tick phase captions."
+      },
+      "mapping": "C++ FileDeleterTask owns phases, source identity and checked bank removal. FileToolWindow shares rendering/motion with Copier. Desktop preflights captions and affected Memory/File Server rows before publication; selected Lua retains work/delete policy.",
+      "adaptations": "Typed source snapshots prevent deleting replacement Data. Input time anchors movement after idle gaps; existing grapheme-safe captions and binary80 width handling remain. Resulting banks persist, without task/view state."
+    },
     "mission-contact-ui": {
       "evidence": "docs/evidence/ordinary-missions.md#ms7b-contact-controller",
       "native": {

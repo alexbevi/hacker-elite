@@ -317,6 +317,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         return addFileCopierTask(content, (*found)->data.version, *gateways);
     }
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
+    if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Trace_Tracker") {
         if (version != 1 && version != 2 && version != 3 && version != 4) return {};
         return addTraceTrackerTask(version);

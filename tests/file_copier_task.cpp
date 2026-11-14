@@ -2,7 +2,7 @@
 #include "app/frontend.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
-#include "ui/file_copier_window.h"
+#include "ui/file_tool_window.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <fstream>
@@ -111,7 +111,7 @@ struct Fixture {
         session.tasks()->select(handle);
         const auto *file = bank().atMemory(0);
         require(file, "Source fixture is missing");
-        auto pending = session.prepareRemoteFileTarget(FileSelection{file->id, 0, FileCopierPosition{15, 140}});
+        auto pending = session.prepareRemoteFileTarget(FileSelection{file->id, 0, FileTargetPosition{15, 140}});
         require(pending.outcome() == FileTargetOutcome::Copier, "Copier target was ignored");
         session.commitFileTarget(pending);
     }
@@ -383,8 +383,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::ifstream vectors(root / "widths.json");
     for (const auto &v : nlohmann::json::parse(vectors))
-        require(fileCopierProgressWidth({FileCopierPhase::Downloading, v.at("required").get<std::int32_t>(),
-                                         v.at("completed").get<std::int32_t>()}) == v.at("width").get<std::int32_t>(),
+        require(fileTaskProgressWidth(v.at("required").get<std::int32_t>(),
+                                      v.at("completed").get<std::int32_t>()) == v.at("width").get<std::int32_t>(),
                 "Native progress width differs from rational binary80 reference");
     auto desktop =
         std::make_unique<Desktop>(*renderer, *f->shared, f->session, *f->session.state(), 0, Desktop::Entry::Restored);

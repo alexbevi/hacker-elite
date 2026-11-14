@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "ui/file_copier_window.h"
+#include "ui/file_tool_window.h"
 #include "math/extended_float.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
@@ -12,7 +12,7 @@ namespace {
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
-struct Commit final : FileCopierPresentationCommit {
+struct Commit final : FileCopierPresentationCommit, FileDeleterPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
     void publish() noexcept override { operation(); }
@@ -38,15 +38,15 @@ struct Movement {
     float xRate, yRate;
 };
 } // namespace
-std::int32_t fileCopierProgressWidth(const FileCopierState &state) {
-    if (state.required < 0 || state.completed < 0 || state.completed > std::max(1, state.required))
-        throw std::invalid_argument("Invalid File Copier progress counters");
-    if (!state.required) return INT32_MIN;
-    return ((ExtendedFloat::fromInteger(state.completed) / ExtendedFloat::fromInteger(state.required)) *
+std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed) {
+    if (required < 0 || completed < 0 || completed > std::max(1, required))
+        throw std::invalid_argument("Invalid file task progress counters");
+    if (!required) return INT32_MIN;
+    return ((ExtendedFloat::fromInteger(completed) / ExtendedFloat::fromInteger(required)) *
             ExtendedFloat::fromInteger(120))
         .truncate();
 }
-struct FileCopierWindow::State final : FileCopierPresentation, std::enable_shared_from_this<State> {
+struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
     const IcuData &data;
     const ContentSet &content;
@@ -55,6 +55,7 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
     ButtonManager &buttons;
     GameSession &session;
     TaskHandle handle;
+    FileToolWindowOptions options;
     std::uint64_t revision;
     std::uint32_t now;
     bool reference, alive = true, closeRequested = false, pickupRequested = false;
@@ -70,9 +71,11 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
           revision(s.revision()), now(time), reference(!local && locale == "en"), legacy(r, f.get(FontRole::Small)),
           shaped(r, f.cascade(FontRole::Small)) {}
     ~State() { retire(); }
+    bool isCopier() const { return options.kind == FileToolKind::Copier; }
+    bool hasTask() const { return isCopier() ? bool(session.fileCopier(handle)) : bool(session.fileDeleter(handle)); }
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
-               session.fileCopier(handle) &&
+               hasTask() &&
                std::ranges::all_of(controls, [&](const auto &b) { return b && buttons.contains(b); });
     }
     void retire() noexcept {
@@ -81,7 +84,7 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
             buttons.remove(control);
     }
     CatalogSelection selected(std::string_view key) const {
-        return content.catalogs().lookup(locale, "org.hackerelite.base:file-copier.ui." + std::string(key));
+        return content.catalogs().lookup(locale, std::string(isCopier() ? "org.hackerelite.base:file-copier.ui." : "org.hackerelite.base:file-deleter.ui.") + std::string(key));
     }
     void frame(Caption &value) {
         value.text = value.reveal->text();
@@ -90,7 +93,7 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
             value.shaped.reset();
             fonts.get(FontRole::Small).layoutLegacy(value.text);
         } else
-            value.shaped = prepareTextLine(data, value.text, value.language, "file-copier.caption", fonts,
+            value.shaped = prepareTextLine(data, value.text, value.language, "file-tool.caption", fonts,
                                            {0, 0, 120, 13}, FontRole::Small);
     }
     void paint(const Caption &value, int x, int baseline, std::uint8_t opacity = 255) {
@@ -109,7 +112,7 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
     std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false) {
         const auto value = selected(key);
         if (value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
-            throw std::runtime_error("File Copier captions must be single lines");
+            throw std::runtime_error("File tool captions must be single lines");
         const bool english = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
                              std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
         auto next = std::make_unique<Caption>();
@@ -121,7 +124,7 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
         if (caption) {
             next->reveal = std::make_unique<CaptionReveal>(data, caption->text);
             const TextBuffer text(data, value.message.text);
-            if (text.graphemes() > INT32_MAX / 50) throw std::runtime_error("File Copier caption duration exhausted");
+            if (text.graphemes() > INT32_MAX / 50) throw std::runtime_error("File tool caption duration exhausted");
             next->reveal->start(value.message.text, now,
                                 immediate ? 0 : static_cast<std::uint32_t>(text.graphemes() * 50));
             next->text = caption->text;
@@ -147,7 +150,7 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
                 *next = prepareCaption("status.downloading", true);
             if ((change.kind == FileCopierChangeKind::Work && change.before.phase == FileCopierPhase::Downloading) ||
                 (changed && change.after.phase == FileCopierPhase::Destination)) {
-                width = fileCopierProgressWidth(change.after);
+                width = fileTaskProgressWidth(change.after.required, change.after.completed);
             }
             if (changed && change.after.phase == FileCopierPhase::Destination)
                 *next = prepareCaption("status.destination");
@@ -157,21 +160,47 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
                 *next = prepareCaption("status.source");
             }
         }
+        return prepareWindow(std::move(next), width, change.sourcePosition, change.pickup, change.retired);
+    }
+    std::unique_ptr<FileDeleterPresentationCommit> prepare(const FileDeleterChange &change) override {
+        if (!active()) throw std::runtime_error("File Deleter view is inactive");
+        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        int width = controls[2]->bounds.w;
+        if (!change.retired) {
+            const bool changed = change.before.phase != change.after.phase;
+            if (changed && change.after.phase == FileDeleterPhase::Deleting)
+                *next = prepareCaption("status.deleting", true);
+            if (change.before.phase == FileDeleterPhase::Deleting)
+                width = fileTaskProgressWidth(change.after.required, change.after.completed);
+            if (changed && change.after.phase == FileDeleterPhase::Finished)
+                *next = prepareCaption("status.finished");
+            if (changed && change.after.phase == FileDeleterPhase::Target) {
+                width = 120; *next = prepareCaption("status.target");
+            }
+        }
+        return prepareWindow(std::move(next), width, change.target, change.pickup, change.retired);
+    }
+    void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
+        if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File deletion view is inactive");
+        options.publishWorld(preview, publish);
+    }
+    std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next, int width,
+        std::optional<FileTargetPosition> position, bool pickup, bool retired) {
         auto motion = movement;
-        if (change.sourcePosition) {
-            const auto to = *change.sourcePosition;
+        if (position) {
+            const auto to = *position;
             if (to.x < INT32_MIN + 153 || to.x > INT32_MAX - 153 || to.y < INT32_MIN + 15 || to.y > INT32_MAX - 15)
-                throw std::runtime_error("File Copier movement exceeds control coordinates");
+                throw std::runtime_error("File tool movement exceeds control coordinates");
             const auto &from = controls[0]->bounds;
             const auto dx = std::int64_t(to.x) - from.x, dy = std::int64_t(to.y) - from.y;
             if (dx < INT32_MIN || dx > INT32_MAX || dy < INT32_MIN || dy > INT32_MAX)
-                throw std::runtime_error("File Copier movement exceeds native displacement range");
+                throw std::runtime_error("File tool movement exceeds native displacement range");
             motion = Movement{
                 {from.x, from.y}, {to.x, to.y}, now, static_cast<float>(dx) / 1000.f, static_cast<float>(dy) / 1000.f};
         }
-        if (change.pickup) motion.reset();
+        if (pickup) motion.reset();
         return std::make_unique<Commit>(
-            [self = shared_from_this(), next, width, motion, retired = change.retired]() mutable {
+            [self = shared_from_this(), next, width, motion, retired]() mutable {
                 self->controls[2]->bounds.w = width;
                 self->movement = motion;
                 if (*next) self->caption = std::move(*next);
@@ -179,22 +208,26 @@ struct FileCopierWindow::State final : FileCopierPresentation, std::enable_share
             });
     }
 };
-FileCopierWindow::FileCopierWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
+FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                    std::string locale, const FontSet &fonts, const Resources &resources,
                                    ButtonManager &buttons, GameSession &session, TaskHandle task, std::uint32_t now,
-                                   bool localized)
+                                   bool localized, FileToolWindowOptions options)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now,
                                      localized)) {
     auto &s = *_state;
-    if (!session.fileCopier(task)) throw std::runtime_error("File Copier task is not current");
+    s.options = std::move(options);
+    if (!s.hasTask() || (!s.isCopier() && !s.options.publishWorld)) throw std::runtime_error("File tool task is not current");
     ButtonManager::Replacement replacement(buttons, {});
-    constexpr std::array names{"filecopier_title ", "filecopier_border ", "filecopier_progress ", "filecopier_close "};
-    constexpr std::array boxes{SDL_Rect{265, 432, 20, 15}, SDL_Rect{285, 432, 120, 15}, SDL_Rect{285, 433, 120, 13},
-                               SDL_Rect{405, 433, 13, 13}};
+    const std::string prefix = s.isCopier() ? "filecopier_" : "filedeleter_";
+    constexpr std::array names{"title ", "border ", "progress ", "close "};
+    const int y = s.isCopier() ? 432 : 450;
+    const int progressY = s.isCopier() ? y + 1 : y;
+    const std::array boxes{SDL_Rect{265, y, 20, 15}, SDL_Rect{285, y, 120, 15}, SDL_Rect{285, progressY, 120, 13},
+                           SDL_Rect{405, progressY, 13, 13}};
     const std::weak_ptr<State> weak = _state;
     for (unsigned i = 0; i < 4; ++i) {
-        auto id = std::string(names[i]) + std::to_string(task.instance);
-        if (buttons.get(id)) throw std::runtime_error("File Copier control is already registered");
+        auto id = prefix + names[i] + std::to_string(task.instance);
+        if (buttons.get(id)) throw std::runtime_error("File tool control is already registered");
         s.controls[i] = buttons.add(std::move(id), boxes[i]);
         for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
             s.controls[i]->on(action, {});
@@ -216,7 +249,7 @@ FileCopierWindow::FileCopierWindow(SDL_Renderer &renderer, const IcuData &data, 
     const auto image = [&](std::string name) {
         return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
     };
-    s.icon = image("software/cpy.tif");
+    s.icon = image(s.isCopier() ? "software/cpy.tif" : "software/del.tif");
     s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
     s.borders = {
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.2f, .2f, .4f}, {.3f, .3f, .5f})),
@@ -226,16 +259,18 @@ FileCopierWindow::FileCopierWindow(SDL_Renderer &renderer, const IcuData &data, 
         s.controls[i]->tooltip = s.selected(key).message.text;
         TextBuffer validated(data, s.controls[i]->tooltip);
     }
-    s.caption = s.prepareCaption("status.source");
+    s.caption = s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
     s.controls[2]->caption = s.caption->text;
-    session.attachFileCopier(task, _state);
+    if (s.isCopier()) session.attachFileCopier(task, _state);
+    else session.attachFileDeleter(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
-FileCopierWindow::~FileCopierWindow() { _state->retire(); }
-TaskHandle FileCopierWindow::task() const { return _state->handle; }
-bool FileCopierWindow::active() const { return _state->active(); }
-bool FileCopierWindow::animating() const { return active() && (_state->movement || _state->caption->reveal->active()); }
-void FileCopierWindow::update(std::uint32_t now, bool blocked) {
+FileToolWindow::~FileToolWindow() { _state->retire(); }
+TaskHandle FileToolWindow::task() const { return _state->handle; }
+bool FileToolWindow::active() const { return _state->active(); }
+bool FileToolWindow::animating() const { return active() && (_state->movement || _state->caption->reveal->active()); }
+void FileToolWindow::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+void FileToolWindow::update(std::uint32_t now, bool blocked) {
     auto &s = *_state;
     s.now = now;
     if (!active()) {
@@ -285,12 +320,12 @@ void FileCopierWindow::update(std::uint32_t now, bool blocked) {
         throw;
     }
 }
-void FileCopierWindow::raise() {
+void FileToolWindow::raise() {
     if (active())
         for (const auto &control : _state->controls)
             _state->buttons.bringToFront(control->id());
 }
-void FileCopierWindow::draw() {
+void FileToolWindow::draw() {
     if (!active()) return;
     auto &s = *_state;
     Clip clip(s.renderer);

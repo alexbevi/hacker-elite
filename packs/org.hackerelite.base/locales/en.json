@@ -1817,6 +1817,12 @@
     "mission.board.ui.contact.insufficient-rating": "You do not have a sufficient Uplink Rating to contact this employer.",
     "mission.board.ui.contact.denied": "We cannot allow you to contact this employer, on their specific instructions.",
     "remote.contact.unsupported": "This request is not supported.",
-    "remote.contact.denied": "The employer declined this request."
+    "remote.contact.denied": "The employer declined this request.",
+    "file-deleter.ui.title": "File Deleter",
+    "file-deleter.ui.progress.tooltip": "Shows the progress of the delete",
+    "file-deleter.ui.close.tooltip": "Close the FileDeleter (and stop deleting)",
+    "file-deleter.ui.status.target": "Select target",
+    "file-deleter.ui.status.deleting": "Deleting...",
+    "file-deleter.ui.status.finished": "Finished"
   }
 }
