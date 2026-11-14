@@ -15920,3 +15920,13 @@ verifies that the caller continues; disabled arguments still remain unevaluated.
 Native application/core builds and both debug core/CLI contracts pass. Reviewed
 diff and whitespace. This closes a safety gap exposed while adding resource
 path diagnostics. Next: D4 resources.
+
+### D4 resource diagnostics, 2026-11-13
+
+Complete. resources reports dataset readiness at level 1, mount order at 2 and
+actual loose/archive read origin and byte count at 3. Missing keys and rejected
+archives carry resource context; extraction and precedence are unchanged. Native
+builds and resources-probe/resources-lifecycle pass in 1.97 s. An optional local
+macOS retail logo preview exits zero: default and mission-only output stay empty,
+while resources at -vvv emits nine resource records including graphics.dat origin.
+No retail data is tracked. Reviewed diff/whitespace. Next: D5 content selection.

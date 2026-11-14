@@ -2,6 +2,7 @@
 
 #include "resources/resources.h"
 #include "resources/detail.h"
+#include "debug/log.h"
 
 #include <array>
 #include <set>
@@ -38,6 +39,8 @@ void indexDirectory(const std::filesystem::path &root, const std::filesystem::pa
 } // namespace
 
 void Resources::load(const std::filesystem::path &directory, ResourceVariant variant) {
+    HE_DEBUG(1, Debug::Component::Resources, "Mounting dataset root=%s variant=%s",
+             Detail::pathString(directory).c_str(), variant == ResourceVariant::MacOS ? "macos" : "windows-linux");
     _archives.clear();
     _looseFiles.clear();
     _directory.clear();
@@ -54,10 +57,12 @@ void Resources::load(const std::filesystem::path &directory, ResourceVariant var
         if (file == looseFiles.end())
             throw std::runtime_error(Detail::pathString(root) + ": Missing required archive: " + archiveNames[i]);
         archives.push_back(std::make_unique<ResourceArchive>(file->second));
+        HE_DEBUG(2, Debug::Component::Resources, "Mounted archive index=%zu name=%s", i, archiveNames[i]);
     }
     _directory = root;
     _looseFiles = std::move(looseFiles);
     _archives = std::move(archives);
+    HE_DEBUG(1, Debug::Component::Resources, "Dataset ready archives=%zu indexed-files=%zu", _archives.size(), _looseFiles.size());
 }
 
 std::vector<std::uint8_t> Resources::read(std::string_view name) const {
@@ -68,12 +73,19 @@ std::vector<std::uint8_t> Resources::read(std::string_view name) const {
     if (loose != _looseFiles.end()) {
         if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(loose->second)))
             throw std::runtime_error(Detail::pathString(loose->second) + ": Loose resource is no longer a regular file");
-        return Detail::readFile(loose->second, Detail::maxResourceBytes);
+        auto bytes = Detail::readFile(loose->second, Detail::maxResourceBytes);
+        HE_DEBUG(3, Debug::Component::Resources, "Read key=%s origin=loose bytes=%zu", normalized.c_str(), bytes.size());
+        return bytes;
     }
-    for (const auto &archive : _archives) {
-        if (archive->contains(normalized))
-            return archive->read(normalized);
+    for (std::size_t i = 0; i < _archives.size(); ++i) {
+        const auto &archive = _archives[i];
+        if (archive->contains(normalized)) {
+            auto bytes = archive->read(normalized);
+            HE_DEBUG(3, Debug::Component::Resources, "Read key=%s origin=%s bytes=%zu", normalized.c_str(), archiveNames[i], bytes.size());
+            return bytes;
+        }
     }
+    HE_DEBUG(1, Debug::Component::Resources, "Resource lookup missed key=%s", normalized.c_str());
     throw std::runtime_error(Detail::pathString(_directory) + ": Resource not found: " + std::string(name));
 }
 
