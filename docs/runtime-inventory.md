@@ -6,8 +6,10 @@ The base manifest is 0.135.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v133`, 21 Lua modules/behaviors and 46 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 12
-stores canonical company/computer facts and ordered world-event deadlines.
+logging configuration is absent from content identity and saves. Record body 13
+stores canonical company/computer facts, ordered world-event deadlines and
+optional Contact terms/player-conviction data. The new facts remain unknown until
+selected preparation is implemented; Contact is still unsupported.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
@@ -113,9 +115,9 @@ and numeric patches are part of gameplay identity.
 | Lifetime | Owner and restore contract |
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
-| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events and optional company/computer facts. Current [record body 12](../src/game/session_record.cpp) stores the canonical ordered event queue. Bodies 1..11 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; company population needs the explicit dataset/mask source supplied by the application. |
+| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer facts and Contact/conviction facts. Current [record body 13](../src/game/session_record.cpp) stores the canonical ordered event queue. Bodies 1..12 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; company population needs the explicit dataset/mask source supplied by the application. |
 | Rule instances | All 21 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
-| Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 12. |
+| Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 13. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
 | Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. Changed canonical data invalidates cached authority, prepared login/security operations and password targets; a fresh opening rebuilds the owners. No live account/security editing API exists. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and interleaved due generation/expiry/interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |

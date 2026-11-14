@@ -81,13 +81,17 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-11 standalone records
-decode structurally in memory without Lua or writes. Current records use body 12
+supports stateless providers only. Version-1 through version-12 standalone records
+decode structurally in memory without Lua or writes. Current records use body 13
 and persist the canonical ordered generation/expiry/interest queue when known.
 The interest compatibility view derives from that queue; unprepared worlds retain
 a nonzero interest deadline without a queue. Optional company/computer facts retain
 raw ownership, mailbox, credentials and security independently of display text.
 Older records leave that world unknown; the codec never generates companies.
+Optional Contact terms and the raw player-conviction field distinguish unknown
+from known facts. [Their record contract](docs/CONTENT_PACKS.md#contact-and-criminal-record-storage)
+adds no Contact rule or inferred clean history; selected fact preparation remains
+the next prerequisite.
 Session preparation separately initializes missing remote files, mail facts, raw
 senders, mission-board state, interest deadlines and company facts through
 selected rules, without rewriting the inspected record. Known facts, including
@@ -154,7 +158,7 @@ Scheduled generation, offer expiry and interest share a canonical ordered world-
 Lua chooses attempt contents, cadence and event-aware clock steps; C++ validates
 and persists dates/insertion IDs, detaches due prefixes and publishes the complete
 world candidate. Target FileBank objects keep stable addresses, while open board
-and file pages prepare their replacements before commit. Body 12 derives the
+and file pages prepare their replacements before commit. Body 13 derives the
 legacy interest view from its queue instead of saving two authorities. The
 [pack contract](docs/CONTENT_PACKS.md#scheduled-world-events) and
 [native evidence](docs/evidence/ordinary-missions.md#ms5a-scheduled-generation)

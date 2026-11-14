@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "contact_record_fixture.h"
 #include "game/access_codes.h"
 #include "content/content_set.h"
 #include "game/bank_loan_interest.h"
@@ -34,13 +35,14 @@ std::vector<std::uint8_t> record(const Json &body) {
     return bytes;
 }
 Json version4(Json value) {
-    value["version"] = 4;
+    value["version"] = 4; HackerElite::Test::stripContactFacts(value);
     auto &state = value["state"];
     state.erase("mail");
     state.erase("world_next_update");
     state.erase("mission_board");
     state.erase("loan_interest_next");
     state.erase("company_world");
+    state.erase("world_schedule");
     state["draft"].erase("claims");
     for (auto &host : state["hosts"]) {
         host.erase("recent_hacks");

@@ -42,12 +42,19 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
     for(const auto &message:state.messages)messages.push_back({{"id",message.id},{"date",message.date},{"to",message.to},
         {"from",text(message.from)},{"subject",text(message.subject)},{"body",text(message.body)},
         {"links",message.links},{"credential_addresses",codes(message.codes)}});
+    const auto contact = [&](const auto &value) -> Json {
+        if (!value) return nullptr;
+        const auto answer = [&](const auto &item) { return item ? text(*item) : Json(nullptr); };
+        return {{"maximum_payment",value->maximumPayment},{"money_reason",answer(value->moneyReason)},
+                {"target_information",answer(value->targetInformation)},{"security_information",answer(value->securityInformation)}};
+    };
     for(const auto &mission:state.missions)missions.push_back({{"id",mission.id},{"type",mission.type},{"difficulty",mission.difficulty},
         {"payment",mission.payment},{"employer",text(mission.employer)},{"contact",mission.contact},{"description",text(mission.description)},
-        {"details",text(mission.details)},{"target",mission.target},{"data",mission.data},{"display_file",mission.displayFile},{"links",mission.links}});
+        {"details",text(mission.details)},{"target",mission.target},{"data",mission.data},{"display_file",mission.displayFile},{"links",mission.links},{"contact_terms",contact(mission.contactTerms)}});
     return {{"agent",state.profile.registration.name},{"gateway_index",state.profile.gateway.index},{"defcon",state.profile.gateway.defcon},
         {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},{"random_state",state.randomSeed},{"date",state.date},
         {"loan_interest_next",state.loanInterestNext ? Json(*state.loanInterestNext) : Json(nullptr)},
+        {"player_convictions",state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
         {"remote_files_initialized",state.remoteFilesInitialized},{"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
         {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
         {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},

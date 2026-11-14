@@ -116,6 +116,11 @@ struct SessionMessage {
     // Empty means the original display-only message did not retain this fact.
     std::string sender{};
 };
+struct SessionMissionContact {
+    std::int32_t maximumPayment = 0;
+    std::optional<SessionText> moneyReason, targetInformation, securityInformation;
+    bool operator==(const SessionMissionContact &) const = default;
+};
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;
     std::int32_t payment = 0;
@@ -123,6 +128,8 @@ struct SessionMission {
     std::string contact, target, data, displayFile;
     std::vector<std::string> links;
     std::int32_t paymentStatus = 0;
+    // Unknown for older content; a known object may contain absent native answers.
+    std::optional<SessionMissionContact> contactTerms;
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {
@@ -172,6 +179,8 @@ struct SessionState {
     std::vector<SessionMessage> messages;
     std::vector<SessionMission> missions;
     SessionDraft draft;
+    // Raw record data. Unknown differs from a known empty or "None" field.
+    std::optional<std::string> playerConvictions;
     // Missing scores require selected initialization, not a codec-side guess.
     std::optional<SessionMailState> mail;
     std::uint32_t worldNextUpdate = 0;

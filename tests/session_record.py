@@ -45,6 +45,7 @@ def starting_body(output, profile):
         "gameplay_sha256",
         "initial_random_state",
         "loan_interest_next",
+        "player_convictions",
     ]:
         state.pop(key)
     state["generation"] = 1
@@ -65,6 +66,7 @@ def starting_body(output, profile):
         message.pop("credential_addresses")
         message["codes"] = [copy.deepcopy(state["codes"][1])]
     for mission in state["missions"]:
+        mission.pop("contact_terms")
         for key in ["employer", "description", "details"]:
             mission[key] = text(mission[key])
     return {"version": 6, "encoding": "UTF-8", "profile": profile, "state": state}
@@ -165,6 +167,35 @@ class SessionRecord(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         return json.loads(result.stdout)
+
+    def test_current_contact_facts_and_legacy_unknown_inspection(self):
+        body = version7(self.body)
+        body["version"] = 13
+        state = body["state"]
+        state.update(mission_board=None, company_world=None, world_schedule=None,
+                     loan_interest_next=state["date"] + 1, player_convictions="Accès\nTamper\r\n")
+        for mission in state["missions"]:
+            mission["contact_terms"] = {"maximum_payment": -2147483648,
+                "money_reason": copy.deepcopy(mission["description"]), "target_information": None,
+                "security_information": copy.deepcopy(mission["employer"])}
+        result = self.restore(body=body)
+        self.assertEqual(result["player_convictions"], state["player_convictions"])
+        terms = result["missions"][0]["contact_terms"]
+        self.assertEqual(terms["maximum_payment"], -2147483648)
+        self.assertEqual(terms["money_reason"], result["missions"][0]["description"])
+        self.assertIsNone(terms["target_information"])
+        self.assertEqual(terms["security_information"], result["missions"][0]["employer"])
+        legacy = copy.deepcopy(body)
+        legacy["version"] = 12
+        self.restore(body=legacy, error="invalid-fields")
+        legacy["state"].pop("player_convictions")
+        for mission in legacy["state"]["missions"]:
+            mission.pop("contact_terms")
+        unknown = self.restore(body=legacy)
+        self.assertIsNone(unknown["player_convictions"])
+        self.assertIsNone(unknown["missions"][0]["contact_terms"])
+        for key in ["date", "random_state", "account", "messages", "loan_interest_next"]:
+            self.assertEqual(unknown[key], result[key])
 
     def test_independent_record_restores_values_and_localizes_later(self):
         expected = copy.deepcopy(self.output)
@@ -365,7 +396,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 13, "version"),
+            ("version", 14, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -467,7 +498,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 12
+            assert body["version"] == 13
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2
@@ -480,6 +511,11 @@ if __name__ == "__main__":
             assert state["messages"][0]["sender"] == "internal@Uplink.net"
             assert state["messages"][1]["body"]["references"]["employer"] == state["missions"][0]["employer"]
             assert state["missions"][0]["payment_status"] == 1
+            assert state["player_convictions"] == "None\n"
+            terms = state["missions"][0]["contact_terms"]
+            assert terms["maximum_payment"] == 110 and terms["target_information"] is None
+            assert terms["money_reason"] == state["missions"][0]["description"]
+            assert terms["security_information"] == state["missions"][0]["employer"]
             assert state["hosts"][0]["targetable"] is False
             assert state["hosts"][1]["targetable"] is True
             assert state["hosts"][2]["targetable"] is None

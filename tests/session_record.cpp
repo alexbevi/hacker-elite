@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "file_bank_fixture.h"
+#include "contact_record_fixture.h"
 #include "game/session_record.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -112,9 +113,9 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 12, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 13, "Ordinary world fields were written under an old record version");
     auto legacy = value;
-    legacy["version"] = 9;
+    legacy["version"] = 9; Test::stripContactFacts(legacy);
     legacy["state"].erase("company_world");
     legacy["state"].erase("world_schedule");
     const auto old = wireFrame(legacy);
@@ -186,7 +187,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 12 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 13 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -209,7 +210,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     duplicate["state"]["world_schedule"]["events"].push_back(duplicate["state"]["world_schedule"]["events"][0]);
     reject(duplicate);
     auto missing = body; missing["state"].erase("world_schedule"); reject(missing);
-    auto previous = body; previous["version"] = 11; reject(previous);
+    auto previous = body; previous["version"] = 11; Test::stripContactFacts(previous); reject(previous);
     previous["state"]["world_schedule"]["events"].erase(1);
     const auto converted = decodeSessionRecord(wireFrame(previous), state.profile, content);
     require(converted.worldSchedule->events.size() == 1 && converted.loanInterestNext == state.loanInterestNext &&
@@ -220,7 +221,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     repeated["state"]["world_schedule"]["next_sequence"] = 4;
     repeated["state"]["world_schedule"]["events"].push_back(expiry);
     reject(repeated);
-    auto legacy = body; legacy["version"] = 10; legacy["state"].erase("world_schedule");
+    auto legacy = body; legacy["version"] = 10; Test::stripContactFacts(legacy); legacy["state"].erase("world_schedule");
     legacy["state"]["loan_interest_next"] = *state.loanInterestNext;
     const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
     require(!old.worldSchedule && old.loanInterestNext == state.loanInterestNext && old.randomSeed == state.randomSeed &&
@@ -228,12 +229,80 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     ++*state.loanInterestNext;
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
 }
+void contactRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    const auto unknown = encodeSessionRecord(state, content);
+    const auto inspected = decodeSessionRecord(unknown, state.profile, content);
+    require(!inspected.playerConvictions && !inspected.missions.front().contactTerms,
+            "Unknown Contact or criminal facts became known during codec inspection");
+    state.playerConvictions = "";
+    state.missions.front().contactTerms.emplace();
+    const auto empty = encodeSessionRecord(state, content);
+    const auto known = decodeSessionRecord(empty, state.profile, content);
+    require(empty != unknown && known.playerConvictions && known.playerConvictions->empty() &&
+                known.missions.front().contactTerms && known.missions.front().contactTerms->maximumPayment == 0 &&
+                !known.missions.front().contactTerms->moneyReason,
+            "Known empty facts, native absent answers and unknown facts were conflated");
+    state.missions.front().contactTerms = SessionMissionContact{INT32_MIN, state.missions.front().description,
+        state.missions.front().employer,
+        SessionText{"org.hackerelite.base:world.mail", "org.hackerelite.base:mail.authored", {{"value",std::string{}}}}};
+    auto offered = state.missions.front(); offered.id = state.missionBoard->nextMissionId++;
+    offered.contactTerms->maximumPayment = INT32_MAX;
+    state.missionBoard->offers.push_back({offered,state.date,offered.description,0,0});
+    for (const std::string convictions : {std::string("None"), std::string("Accès\nTamper\r\n"), std::string(32768,'x')}) {
+        state.playerConvictions = convictions;
+        const auto bytes = encodeSessionRecord(state, content);
+        const auto restored = decodeSessionRecord(bytes, state.profile, content);
+        require(restored.playerConvictions == state.playerConvictions && restored.missions == state.missions &&
+                    restored.missionBoard == state.missionBoard && encodeSessionRecord(restored, content) == bytes &&
+                    restored.date == state.date && restored.randomSeed == state.randomSeed &&
+                    formatSessionText(content, "en", *restored.missions.front().contactTerms->securityInformation).empty(),
+                "Contact facts, raw convictions, known empty answer or canonical world changed on round trip");
+    }
+    state.playerConvictions = "None";
+    const auto encoded = encodeSessionRecord(state, content);
+    const auto body = Json::parse(encoded.begin()+8, encoded.end()-4);
+    const auto reject = [&](const Json &value) {
+        rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    for (const auto &[path, value] : std::vector<std::pair<std::string,Json>>{
+        {"/state/player_convictions",1}, {"/state/player_convictions",false}, {"/state/player_convictions",Json::array()},
+        {"/state/player_convictions",std::string(32769,'x')},
+        {"/state/player_convictions",std::string("None\0other",10)},
+        {"/state/missions/0/contact_terms",Json::array()}, {"/state/missions/0/contact_terms",false},
+        {"/state/missions/0/contact_terms/maximum_payment",1.0}, {"/state/missions/0/contact_terms/maximum_payment",true},
+        {"/state/missions/0/contact_terms/maximum_payment",2147483648LL},
+        {"/state/missions/0/contact_terms/maximum_payment",-2147483649LL},
+        {"/state/missions/0/contact_terms/money_reason","raw answer"},
+        {"/state/missions/0/contact_terms/money_reason/behavior","org.missing:rule"},
+        {"/state/missions/0/contact_terms/money_reason/key","org.missing:answer"},
+        {"/state/mission_board/offers/0/mission/contact_terms/target_information",1},
+        {"/state/missions/0/contact_terms/extra",nullptr}}) {
+        auto changed = body; changed[Json::json_pointer(path)] = value; reject(changed);
+    }
+    for (const auto field : {"maximum_payment","money_reason","target_information","security_information"}) {
+        auto changed = body; changed["state"]["missions"][0]["contact_terms"].erase(field); reject(changed);
+    }
+    auto missing = body; missing["state"].erase("player_convictions"); reject(missing);
+    missing = body; missing["state"]["missions"][0].erase("contact_terms"); reject(missing);
+    missing = body; missing["state"]["mission_board"]["offers"][0]["mission"].erase("contact_terms"); reject(missing);
+    auto legacy = body; legacy["version"] = 12; reject(legacy);
+    Test::stripContactFacts(legacy);
+    const auto restored = decodeSessionRecord(wireFrame(legacy),state.profile,content);
+    auto expected = state; expected.playerConvictions.reset(); expected.missions.front().contactTerms.reset();
+    expected.missionBoard->offers.front().mission.contactTerms.reset();
+    require(encodeSessionRecord(restored,content) == encodeSessionRecord(expected,content),
+            "Body-12 inspection guessed Contact terms/clean history or changed other canonical facts");
+    state.playerConvictions = std::string(1,char(0xff));
+    rejects([&] { encodeSessionRecord(state,content); },SessionRecordCode::InvalidFields);
+}
 void run(const ContentSet &content, const ContentSet &withState, const std::filesystem::path &destination) {
     OnboardingProfile agent{{"Agent", "M9-private-secret"}, {3, true}, OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     auto state = createSession(content, agent, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     scheduleRecords(state, content);
     wireRejections(state, content);
     companyWorldRecords(state, content);
+    contactRecords(state, content);
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
     state.generation = 42; state.bootComplete = true; state.connected = true;
     state.route.push_back("128.185.0.8"); state.savedRoute = {"127.0.0.1", "128.185.0.4"};
@@ -253,6 +322,8 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     state.messages[1].body = {"org.hackerelite.base:world.mail", "org.hackerelite.base:mail.completed.full",
         {{"payment", std::int64_t{0}}}, {{"employer", state.missions[0].employer}}};
     state.missions[0].paymentStatus = 1;
+    state.playerConvictions = "None\n";
+    state.missions[0].contactTerms = SessionMissionContact{110,state.missions[0].description,{},state.missions[0].employer};
     state.hosts[0].targetable = false;
     state.hosts[1].targetable = true;
     state.worldNextUpdate = state.date + 2;

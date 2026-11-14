@@ -8443,6 +8443,15 @@ Default/custom outcomes persist and appear through existing Finance, Status and
 MailReader in fresh processes. No game API, VM, export, schema or body-12 change
 is added. Native close and notification arrival cues remain separate from success.
 
+MS7a1 [stores recovered Contact facts](docs/evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
+Mission stores the signed negotiation ceiling and three optional information
+strings independently of the active chat. Contact reads the actual Convictions
+field and counts newline bytes; registration explicitly creates None. C++ body 13
+preserves optional Contact terms and raw player convictions without inferring
+legacy values, running Lua or changing RNG. Selected producers, eligibility,
+negotiation and the Contact controller remain subsequent slices. Base/runtime,
+21 behaviors/46 exports and provider-state schemas are unchanged.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

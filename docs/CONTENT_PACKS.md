@@ -689,7 +689,8 @@ can retry before commit. Preparing/publishing does not itself save.
 
 world-mail-v3 is retired; v4 adds failure, employer_name and mission_description
 hosts but retains four exports. Runtime v133 records the changed VM bindings.
-The 21 behaviors/46 exports, null state schemas and body-12 layout are unchanged.
+The 21 behaviors/46 exports and null state schemas are unchanged. These mail
+operations use the current [record layout](#saves-and-compatibility).
 Current selected rules own failure effects after reload; saved gameplay identity
 remains diagnostic. See [native mapping](evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
 
@@ -721,8 +722,8 @@ normal explicit save/autosave path runs. Confirmation itself is transient;
 only its published world consequences persist.
 
 The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
-retired. This is a C++ UI/catalog change with no VM, behavior, export, schema or
-body-12 layout change. Base 0.135.0/runtime v133 remain current. See
+retired. The controller adds no VM, behavior, export, schema or saved field.
+Base 0.135.0/runtime v133 remain current. See
 [controller evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Initial ordinary mission generation
@@ -852,7 +853,7 @@ This covers initial jobs. The following contract adds recurring attempts.
 ## Scheduled world events
 
 Body 11 introduced optional `world_schedule`, containing `next_sequence` and ordered
-`events` with `kind`, `date` and `sequence`. Body 12 supports `mission-generation`,
+`events` with `kind`, `date` and `sequence`. Bodies 12/13 support `mission-generation`,
 `offer-expiry` and `loan-interest`; body 11 accepts only generation/interest.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
@@ -2897,11 +2898,11 @@ cannot be used as a substitute for persisted game state.
 ## L3b2 persisted loan-interest schedule
 
 Bodies 9 and 10 store the pending type-9 deadline in loanInterestNext. Current
-body 12 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
+body 13 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 12.
+The normal encoder rejects an unprepared unknown deadline and writes body 13.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -6646,14 +6647,15 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..11 and normal saves emit body 12. Bodies 9/10 require
+conversion accepts bodies 1..12 and normal saves emit body 13. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
 field as null and derive it from the canonical interest event on decode. Body 12
 adds the typed offer-expiry event; body 11 rejects that tag. Pure decoding leaves
 missing expiry unknown. Selected opening preparation adds it without reseeding
-known events or changing their insertion IDs.
+known events or changing their insertion IDs. Body 13 adds optional Contact terms
+and player-conviction facts as described below; older records leave them unknown.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -6667,13 +6669,60 @@ contracts and resolved providers/dependencies. Catalog bytes, chosen locale,
 display metadata and translation-only packs are tracked separately. The live
 session uses a fixed gameplay selection. Pack edits take effect on the next open.
 
+### Contact and criminal record storage
+
+Body 13 requires `contact_terms` on every assigned mission and every embedded
+available-offer mission. The value is null for unknown/not yet supplied, or an
+object with exactly these fields:
+
+```text
+maximum_payment: int32
+money_reason: SessionText | null
+target_information: SessionText | null
+security_information: SessionText | null
+```
+
+C++ SessionMissionContact stores these values with the canonical mission. A known
+object with maximum_payment zero and three absent answers differs from unknown.
+Each null answer represents an absent native information string; a present
+producer-authorized reference rendering an empty string remains present. Text
+uses the existing named-argument/reference/authority contract. C++ validates
+format/reference integrity, without selecting fallback answers or imposing a
+relationship between maximum_payment and current payment. Native SetPayment
+accepts independent signed values; negotiation eligibility belongs in Lua.
+
+Body 13 also requires `player_convictions`, null for unknown or a raw UTF-8,
+NUL-free string of at most 32,768 bytes. Known empty, None, CR/LF and other field
+bytes round-trip without trimming, normalization or C++ conviction counting. The
+size bound is a standalone storage limit, not a recovered native gameplay rule.
+The value is game record data, distinct from a translated UI caption. Missing
+facts never imply a clean history. Native registration explicitly creates the
+Convictions field with None; selected preparation must establish new-world data
+before Contact can consume it.
+
+Bodies 1..12 decode both domains as unknown. New fields under an older body
+version reject, and missing fields in body 13 reject rather than being silently
+reinterpreted as legacy data. Pure codec/storage inspection runs no Lua, fills no
+terms/record, consumes no RNG and writes nothing. The read-only probes report
+player_convictions and each assigned mission's contact_terms using their existing
+compact text/argument/rendered inspection form; that output is not a wire schema.
+
+MS7a1 adds storage/validation only. Current initializers/generators leave these
+facts unknown; Contact remains unsupported. MS7a2 must publish selected Lua facts,
+including the native single-file ceiling/answers and registered player's record.
+MS7a3 must implement selected eligibility and negotiation outcomes around checked
+C++ operations. No new behavior/host, default rule, UI controller, VM revision or
+provider-state schema is added by storage. Base 0.135.0/runtime v133 and the 21
+behaviors/46 exports remain current. See
+[native facts and scope](evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
+
 ### Company and computer facts
 
 Body 10 requires `company_world`, either null for unknown/not generated or an
 object with ordered `companies` and `computers` arrays. A known-empty object is
 distinct from null. Bodies 1..9 retain unknown state without generation, RNG
 draws, Lua calls or writes. The selected generation API below prepares missing
-facts separately from decoding. The same company fields remain in bodies 11/12.
+facts separately from decoding. The same company fields remain in bodies 11..13.
 
 Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
 `size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer

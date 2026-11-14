@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "contact_record_fixture.h"
 #include "game/mission_board.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -195,9 +196,10 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     }
     auto legacy = body(encodeSessionRecord(claimed, content));
     require(legacy["state"]["mission_board"].is_null(), "Absent mission bank became empty");
-    legacy["version"] = 8;
+    legacy["version"] = 8; Test::stripContactFacts(legacy);
     legacy["state"].erase("loan_interest_next");
     legacy["state"].erase("company_world");
+    legacy["state"].erase("world_schedule");
     require(!decodeSessionRecord(record(legacy), profile, broken).missionBoard,
             "Body-8 inspection initialized an absent bank");
     legacy["version"] = 7;

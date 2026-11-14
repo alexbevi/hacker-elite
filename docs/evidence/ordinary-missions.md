@@ -907,3 +907,63 @@ manifest/scripts/catalog. Its disposable synthetic-resource dummy-driver
 launch/close passes without profile or preference writes. Changed Python/JSON
 syntax, local documentation targets/new anchors and diff checks pass. No broader
 journey or unrelated subsystem suite was repeated.
+
+## MS7a1 Contact fact storage
+
+At standalone baseline `ff8f126`, fresh project/program metadata verifies the same
+exact /Linux/uplink.bin.x86 identity, imported hash, x86/gcc/base, 6,710 functions,
+analyzed flag and saved revision listed above. Exact-program reads remain
+available despite the manager's previously recorded qualified-path mismatch.
+No native execution, Ghidra annotation or repair was performed.
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| Mission::SetPayment | 0x081040e0 | Set current payment at +0x2c4. Parameter maximum=-1 copies current payment to maximum +0x2c8; other maximum values are stored independently. |
+| Mission::Mission / Save | 0x08105ae0 / 0x081044b0 | Constructor clears the three information pointers and maximum/payment status. Save writes WhySoMuchMoney +0x10, HowSecure +0x14, WhoIsTheTarget +0x18, maximum +0x2c8 and payment status +0x2cc, independently of Contact's view instance. |
+| ContactScreenInterface::SetMission | 0x080950d0 | Capture opening payment/status, clear money/upfront attempt flags, fetch the actual player's criminal record and Convictions field. Missing record/field asserts. Count newline bytes; rank equal to mission minimum plus a positive count exposes only refusal/exit. |
+| RecordGenerator::GetCriminal | 0x08152800 | Look up Global Criminal Database and the player's record by registered handle when given PLAYER. Neither a missing bank nor missing record is a clean-record value. |
+| ScriptLibrary::Script33 / RecordGenerator::GenerateRecords_Player | 0x08060ea0 / 0x08153720 | Successful registration sets the handle/account, creates the player records, then grants Registered rank/welcome/starter mission. The generated criminal record explicitly contains Convictions=None. It is not an empty optional inferred by Contact or GeneratePlayer. |
+| MissionGenerator::Generate_StealSingleFile | 0x0813cfb0 | Supply maximum by truncating double payment*1.1, and supply the sensitive-data money explanation only above difficulty 3. Other optional answers retain the constructor's nulls. |
+| ContactScreenInterface::AskQuestion | 0x08094380 | Read the three optional answers or apply their distinct fallback branches. Money/upfront requests mutate live mission payment/status; explicit refusal restores the opening snapshot when the offer exists. More-money draws can precede the maximum-zero/equality check, and upfront variants share one attempt flag. |
+| ContactScreenInterface::Remove / destructor | 0x08093e70 / 0x08094f50 | Retire controls/container state without the explicit-refusal restoration. Original terms/attempt flags belong to one Contact lifetime, not the saved mission fields. |
+
+The new [record contract](../CONTENT_PACKS.md#contact-and-criminal-record-storage)
+maps only durable facts. C++ SessionMissionContact retains the signed ceiling and
+optional producer-authorized answers under each assigned/offered mission.
+SessionState retains optional raw playerConvictions independently of captions.
+Body 13 requires their keys while permitting explicit unknown nulls. Known empty
+and native absent answers differ from unknown entire facts. Player record bytes,
+including newline/CR, remain unchanged; C++ does not count convictions or choose
+eligibility. The 32,768-byte string limit is a standalone storage bound.
+
+Bodies 1..12 leave these domains unknown during pure decode. No price formula,
+empty history, None field, default answer, RNG draw, script activation or write is
+introduced by conversion. Current generators/initializers still leave the facts
+unknown. MS7a2 must supply selected data and MS7a3 must implement rules around
+checked C++ negotiation state. The API/runtime/base provider selection and null
+state schemas are unchanged; no second active policy or Lua UI controller is added.
+
+Local macOS verification builds session-record-contract, both session probes,
+pack-probe, session-opening-contract, access-code-contract and
+mission-board-contract. The six selected CTests pass:
+
+```sh
+ctest --preset dev -R '^(session-record-contract|session-record-probe|session-storage-probe|session-opening-contract|access-code-contract|mission-board-contract)$' --output-on-failure
+```
+
+The record assertions cover offered/assigned signed ceilings, optional owned
+answers, known-empty distinctions, raw Unicode/CR/LF, malformed fields/references,
+strict body versions and pure legacy conversion. The independent record-probe
+matrix passes 11 cases; storage passes nine. No new rule extension point exists
+in this slice, so custom fact production remains MS7a2 work.
+
+Because SessionState layout and the save body changed, hacker-elite and
+mission-pane-contract also rebuild, and the named mission-pane CTest passes.
+Existing default/custom abandonment records and UI outcomes survive fresh
+processes under body 13. The normal app's staged-pack dummy-driver login/close
+smoke passes with disposable synthetic resources and existing empty profile and
+preference directories, without writing either directory. An initial invocation
+omitted those directories and correctly failed settings/roster reads; correcting
+the harness required no product change. Changed Python syntax, local documentation
+links/new anchors and diff checks pass. No native execution, physical input,
+audible output or full Contact/gameplay parity is established.

@@ -92,6 +92,7 @@ void SessionState::validate(const ContentSet &content) const {
         require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
         (void)formatSessionText(content, "en", value);
     };
+    require(!playerConvictions || text(*playerConvictions, 32768));
     const auto addresses = [&](const auto &values) {
         require(values.size() <= 256);
         std::set<std::string_view> seen;
@@ -185,6 +186,10 @@ void SessionState::validate(const ContentSet &content) const {
         require(mission.details.arguments.size() >= 2 && argumentMatches("target_file", mission.displayFile)
             && argumentMatches("contact", mission.contact));
         display(mission.employer); display(mission.description); display(mission.details); addresses(mission.links);
+        if (mission.contactTerms)
+            for (const auto *answer : {&mission.contactTerms->moneyReason, &mission.contactTerms->targetInformation,
+                                       &mission.contactTerms->securityInformation})
+                if (*answer) display(**answer);
     };
     for (const auto &mission : missions) missionFields(mission);
     draft.validate();
