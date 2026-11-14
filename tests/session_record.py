@@ -123,24 +123,12 @@ class SessionRecord(unittest.TestCase):
         self.profiles = self.root / "profiles"
         self.profiles.mkdir()
         self.mask = self.root / "mask.tif"
-        fixture.mask(self.mask)
-        fixture.checkpoint(self.profiles, [BASE])
+        image, profiles, output = fixture.initial_fixture(create_world=True)
+        self.mask.write_bytes(image)
+        for name, data in profiles:
+            (self.profiles / name).write_bytes(data)
         self.profile = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
-        self.output = json.loads(
-            subprocess.check_output(
-                [
-                    str(PROBE),
-                    "--create",
-                    str(self.profiles),
-                    "Agent",
-                    str(self.mask),
-                    "12345",
-                    str(DATA),
-                    str(BASE),
-                ],
-                encoding="utf-8",
-            )
-        )
+        self.output = json.loads(output)
         self.body = starting_body(self.output, self.profile)
         self.path = self.root / "private.state0"
 
@@ -360,30 +348,6 @@ class SessionRecord(unittest.TestCase):
             self.assertEqual(restored["gateway"], self.output["gateway"])
             self.assertEqual(restored["messages"], self.output["messages"])
 
-    def test_file_bank_wire_integrity(self):
-        corruptions = [
-            lambda bank: bank["memory"].__setitem__(0, 99),
-            lambda bank: bank["memory"].__setitem__(14, -1),
-            lambda bank: bank["memory"].__setitem__(14, -2),
-            lambda bank: bank["memory"].append(-1),
-            lambda bank: bank["entries"][1].__setitem__("id", 1),
-            lambda bank: bank.__setitem__("next_id", 3),
-            lambda bank: bank.__setitem__("next_id", 1.0),
-            lambda bank: bank.__setitem__("formatted", 1),
-            lambda bank: bank["entries"][0]["data"].__setitem__("size", -1),
-            lambda bank: bank["entries"][0]["data"].__setitem__("type", 1.0),
-            lambda bank: bank["entries"][0]["data"].__setitem__("encrypted", -1),
-            lambda bank: bank["entries"].__setitem__(0, None),
-        ]
-        for corrupt in corruptions:
-            body = copy.deepcopy(self.body)
-            corrupt(body["state"]["gateway"]["files"])
-            self.restore(body=body, error="invalid-fields")
-        body = copy.deepcopy(self.body)
-        memory = body["state"]["gateway"]["files"]["memory"]
-        memory[18], memory[21] = -1, 2
-        self.restore(body=body, error="invalid-fields")
-
     def test_frame_and_schema_rejections(self):
         good = record(self.body)
         damaged = bytearray(good)
@@ -411,45 +375,9 @@ class SessionRecord(unittest.TestCase):
             body[key] = value
             self.restore(body=body, error=error)
 
-    def test_invalid_numeric_types_references_and_credentials_are_not_published(self):
-        changes = [
-            (("generation",), 0),
-            (("generation",), 1.0),
-            (("random_state",), 0),
-            (("random_state",), 4294967296),
-            (("date",), -1),
-            (("connected",), 1),
-            (("account", "balance"), 2147483648),
-            (("account", "loan"), -1),
-            (("hosts", 1, "address"), "127.0.0.1"),
-            (("links",), ["absent"]),
-            (("gateway", "cpus"), [60] * 257),
-            (("gateway", "files", "entries", 0, "data", "version"), 1.1),
-            (("messages", 0, "subject", "behavior"), "org.other:rule"),
-            (
-                ("messages", 0, "subject", "arguments"),
-                {"bad": {"type": "integer", "value": 1.0}},
-            ),
-            (("messages", 0, "to"), "bad\0mailbox"),
-            (("missions", 0, "contact"), "different@contact"),
-        ]
-        for path, value in changes:
-            with self.subTest(path=path, value=value):
-                body = copy.deepcopy(self.body)
-                target = body["state"]
-                for key in path[:-1]:
-                    target = target[key]
-                target[path[-1]] = value
-                self.restore(body=body, error="invalid-fields")
         body = copy.deepcopy(self.body)
         body["profile"]["registration"]["password"] = "another code"
         self.restore(body=body, error="agent-mismatch")
-        body = copy.deepcopy(self.body)
-        body["profile"]["registration"]["name"] = "Another"
-        self.restore(body=body, error="agent-mismatch")
-        body = copy.deepcopy(self.body)
-        body["profile"]["releases"]["diagnostic"] = "bad\0release"
-        self.restore(body=body, error="invalid-fields")
 
     def test_catalog_and_gameplay_edits_preserve_saved_state(self):
         changed = self.root / "changed-base"

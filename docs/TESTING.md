@@ -35,7 +35,7 @@ Matching build/test presets provide a few common starting selections:
 | Preset | Checks |
 | --- | --- |
 | `check-catalog` | Base English inventory and catalog provider selection. |
-| `check-record` | C++ session-record ownership, encoding and round trip. |
+| `check-record` | C++ record ownership, round trip and malformed field/file-bank inputs. |
 | `check-startup` | Asset-free window lifecycle and default-launch behavior. |
 
 For example:
@@ -88,3 +88,18 @@ existing scenario already catches it. Before removing one, identify the retained
 owner of every meaningful assertion. Do not replace an independent expected
 result with a value computed by the implementation under test. Test count and
 elapsed time alone are not reasons to delete assertions.
+
+## Session fixture lifetime
+
+The record and creation CLI suites prepare their default mask/profile bytes once
+per Python invocation. Record cases also reuse the initial world's JSON bytes.
+Each case writes its own temporary files and decodes fresh objects. Keep custom
+pack selection and authored script mutations outside this cache so their next
+invocation observes the changed input. The cache does not survive the test
+process.
+
+The C++ record contract owns the numeric/reference and file-bank rejection
+tables. It mutates framed JSON directly, preserving invalid wire types that a
+validating encoder would refuse to produce. The CLI suite retains independent
+wire construction, legacy conversions, catalog/provider changes, framing errors,
+credential-mismatch reporting, secret exclusion and unchanged-file checks.

@@ -16226,3 +16226,32 @@ from the pre-change baseline. No build or gameplay suite is needed for these
 documentation/fixture changes. Whitespace/diff checks pass on local macOS.
 Preserve concurrent mail-reader and test-performance work. Next: exclude all
 development files from packaging and check a fresh install plus out/dev.
+
+### Session test harness overhead, 2026-11-14
+
+Complete. Record/creation fixtures cache only immutable default mask, profile
+and initial-world bytes per Python invocation. Cases retain private files and
+fresh decoded objects. Custom selections, script edits and failures are uncached.
+The cache-only record matrix exceeded its 300-second deadline twice during
+competing host activity; caching alone was insufficient for this slice.
+
+Move the existing thirteen file-bank and nineteen numeric/reference/credential
+wire rejections into session-record-contract. All 32 malformed inputs and
+expected error codes remain covered. Framed JSON mutations bypass encoder
+validation so decoder defects remain observable. The CLI retains independent
+wire construction, framing/legacy/schema checks, secret exclusion and unchanged
+files, with an explicit credential-mismatch reporting case. No production API,
+VM, save or gameplay contract changes.
+
+Local macOS checks: targeted check-record build and preset pass, including all
+32 migrated cases, in 8.31 s. The reduced session-record-probe passes in 227.83 s
+under the unchanged 300-second deadline; session-creation-probe passes all ten
+cases in 167.95 s. A two-case isolation check proves that object/file mutations
+do not leak and repeated setup starts no subprocess. Remaining test methods
+are unchanged apart from the explicit boundary case and the two migrated tables.
+Python syntax, testing-guide links and complete staged diff/whitespace pass.
+Concurrent builds/app activity make the timing comparison inconclusive; no
+wall-clock speedup is claimed against the 232.44 s earlier record observation.
+The subprocess work is reduced by caching setup and moving 32 validations into
+one codec process. No unrelated suite, install or other-platform run. Next:
+remove repeated Finance/Hardware workflows while retaining focused text checks.

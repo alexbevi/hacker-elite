@@ -4,6 +4,8 @@
 #include "game/session_creation.h"
 #include "content/content_set.h"
 #include "profiles/onboarding_identity.h"
+#include <miniz.h>
+#include <nlohmann/json.hpp>
 #include <fstream>
 #include <iostream>
 
@@ -15,9 +17,79 @@ template<class F> void rejects(F operation, SessionRecordCode expected) {
     catch (const SessionRecordError &error) { require(error.code() == expected, "Wrong session record error"); return; }
     throw std::runtime_error("Expected session record rejection");
 }
+using Json = nlohmann::json;
+std::vector<std::uint8_t> wireFrame(const Json &body) {
+    const auto text = body.dump();
+    std::vector<std::uint8_t> bytes{'H', 'E', 'S', 'E', 'S', 'S', '0', '1'};
+    bytes.insert(bytes.end(), text.begin(), text.end());
+    const std::uint32_t checksum = mz_crc32(MZ_CRC32_INIT, bytes.data(), bytes.size());
+    for (unsigned shift = 0; shift < 32; shift += 8)
+        bytes.push_back(static_cast<std::uint8_t>(checksum >> shift));
+    return bytes;
+}
+void wireRejections(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    const auto encoded = encodeSessionRecord(state, content);
+    const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
+    struct Case {
+        const char *path;
+        Json value;
+        SessionRecordCode error = SessionRecordCode::InvalidFields;
+    };
+    // Forge wire fields directly so encoder validation cannot mask decoder bugs.
+    const std::vector<Case> cases{
+        {"/state/gateway/files/memory/0", 99},
+        {"/state/gateway/files/memory/14", -1},
+        {"/state/gateway/files/memory/14", -2},
+        {"/state/gateway/files/memory/-", -1},
+        {"/state/gateway/files/entries/1/id", 1},
+        {"/state/gateway/files/next_id", 3},
+        {"/state/gateway/files/next_id", 1.0},
+        {"/state/gateway/files/formatted", 1},
+        {"/state/gateway/files/entries/0/data/size", -1},
+        {"/state/gateway/files/entries/0/data/type", 1.0},
+        {"/state/gateway/files/entries/0/data/encrypted", -1},
+        {"/state/gateway/files/entries/0", nullptr},
+        {"/state/generation", 0},
+        {"/state/generation", 1.0},
+        {"/state/random_state", 0},
+        {"/state/random_state", 4294967296ULL},
+        {"/state/date", -1},
+        {"/state/connected", 1},
+        {"/state/account/balance", 2147483648LL},
+        {"/state/account/loan", -1},
+        {"/state/hosts/1/address", "127.0.0.1"},
+        {"/state/links", Json::array({"absent"})},
+        {"/state/gateway/cpus", std::vector<int>(257, 60)},
+        {"/state/gateway/files/entries/0/data/version", 1.1},
+        {"/state/messages/0/subject/behavior", "org.other:rule"},
+        {"/state/messages/0/subject/arguments", {{"bad", {{"type", "integer"}, {"value", 1.0}}}}},
+        {"/state/messages/0/to", std::string("bad\0mailbox", 11)},
+        {"/state/missions/0/contact", "different@contact"},
+        {"/profile/registration/password", "another code", SessionRecordCode::AgentMismatch},
+        {"/profile/registration/name", "Another", SessionRecordCode::AgentMismatch},
+        {"/profile/releases/diagnostic", std::string("bad\0release", 11)},
+    };
+    const auto reject = [&](const Json &changed, SessionRecordCode code) {
+        const auto bytes = wireFrame(changed);
+        rejects([&] { decodeSessionRecord(bytes, state.profile, content); }, code);
+    };
+    for (const auto &test : cases) {
+        auto changed = body;
+        changed[Json::json_pointer(test.path)] = test.value;
+        try { reject(changed, test.error); }
+        catch (const std::exception &) { throw std::runtime_error(std::string("Wire rejection failed at ") + test.path); }
+    }
+    auto moved = body;
+    moved["state"]["gateway"]["files"]["memory"][18] = -1;
+    moved["state"]["gateway"]["files"]["memory"][21] = 2;
+    reject(moved, SessionRecordCode::InvalidFields);
+    std::cout << "Checked " << cases.size() + 1 << " malformed wire cases\n";
+}
 void run(const ContentSet &content, const ContentSet &withState, const std::filesystem::path &destination) {
     OnboardingProfile agent{{"Agent", "M9-private-secret"}, {3, true}, OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     auto state = createSession(content, agent, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
+    wireRejections(state, content);
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
     state.generation = 42; state.bootComplete = true; state.connected = true;
     state.route.push_back("128.185.0.8"); state.savedRoute = {"127.0.0.1", "128.185.0.4"};

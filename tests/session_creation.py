@@ -2,6 +2,7 @@
 """Check complete session candidates using independent checkpoints, masks and rules."""
 
 import copy
+from functools import lru_cache
 import hashlib
 import json
 import os
@@ -208,6 +209,29 @@ def without_rendering(value):
     return value
 
 
+@lru_cache(maxsize=2)
+def initial_fixture(*, create_world=False):
+    # Cache only bytes from the read-only base selection. Each case owns copies.
+    with tempfile.TemporaryDirectory(prefix="hacker élite baseline ") as directory:
+        root = Path(directory)
+        profiles = root / "profiles"
+        profiles.mkdir()
+        image = root / "mask.tif"
+        mask(image)
+        checkpoint(profiles, [BASE])
+        output = None
+        if create_world:
+            output = subprocess.check_output(
+                [str(PROBE), "--create", str(profiles), "Agent", str(image),
+                 "12345", str(DATA), str(BASE)]
+            )
+        return (
+            image.read_bytes(),
+            tuple((p.name, p.read_bytes()) for p in sorted(profiles.iterdir())),
+            output,
+        )
+
+
 class SessionCreation(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="hacker élite session ")
@@ -216,8 +240,10 @@ class SessionCreation(unittest.TestCase):
         self.profiles = self.root / "profiles"
         self.profiles.mkdir()
         self.image = self.root / "mask.tif"
-        mask(self.image)
-        checkpoint(self.profiles, [BASE])
+        image, profiles, _ = initial_fixture()
+        self.image.write_bytes(image)
+        for name, data in profiles:
+            (self.profiles / name).write_bytes(data)
 
     def invoke(self, *, seed=12345, packs=None, locale="en", error=None):
         paths = [*self.profiles.iterdir(), self.image]
