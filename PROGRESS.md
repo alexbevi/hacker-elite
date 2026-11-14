@@ -16255,3 +16255,30 @@ wall-clock speedup is claimed against the 232.44 s earlier record observation.
 The subprocess work is reduced by caching setup and moving 32 validations into
 one codec process. No unrelated suite, install or other-platform run. Next:
 remove repeated Finance/Hardware workflows while retaining focused text checks.
+
+### Runtime-only base-pack packaging, 2026-11-14
+
+Complete. Build staging now copies only the manifest, scripts and catalogs.
+Installation explicitly selects those files and adds COPYING/NOTICE; repository
+README, native evidence and test inventories no longer ship with the pack.
+Keep the existing author/license fields and shorten the source attribution;
+all other manifest fields, Lua/catalog bytes, runtime contract and saved formats
+remain unchanged. Architecture, README and the pack guide record the boundary.
+
+cmake --preset dev passes. A targeted build of hacker-elite-runtime-data,
+hacker-elite-pack-probe, hacker-elite-catalog-probe and base-catalog-contract
+passes; no full application build is required for packaging/metadata changes.
+ctest --preset dev -R '^base-catalog-contract$' passes in 1.72 s. A fresh
+cmake --install build/dev --prefix under a temporary path produces exactly
+22 base-pack files with source-identical runtime content and retained notices.
+The installed pack probe preserves the original selection/canonical record;
+the installed catalog probe passes the independent login inventory/formatting
+checks, and the relocated boot inventory also passes.
+
+Refresh out/dev and remove its 86 recognized generated provenance records plus
+the former pack README after checking their known contents. Its resulting pack
+has the same 22-file payload and gameplay identity as the fresh install.
+Manifest comparison, runtime byte hashes, documentation links and complete
+staged diff/whitespace pass. Original ScummVM source remains unchanged. Checks
+are local macOS only; no gameplay, visual/audio or other-platform result is
+claimed. Both recommended cleanup slices are complete.

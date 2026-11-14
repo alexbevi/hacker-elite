@@ -1,7 +1,10 @@
 # Hacker Elite
 
 The bundled content is English-only. Regression packs under
-`tests/fixtures/rule-packs` are test inputs and are not installed.
+`tests/fixtures/rule-packs` are test inputs and are not installed. Installed base
+content contains the manifest, scripts, English catalog and license notices.
+[Recovery notes](docs/evidence/README.md) and native-text test inventories stay in
+the repository.
 
 Use the [focused test-selection policy](docs/TESTING.md) for development slices.
 

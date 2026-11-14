@@ -49,6 +49,10 @@ those contracts; they are not a runtime API or a per-slice status ledger.
 Current APIs and owners have one home in CONTENT_PACKS.md/runtime-inventory.md.
 Independent inventories remain test inputs; source imports retain their notices
 and dated comparisons. Git carries retired APIs and release history.
+Build staging copies only the manifest, scripts and catalogs. Installation adds
+project license/notices; it excludes README files, recovery records and test
+inventories. Existing development installs can retain old copied files; remove
+the former base-pack `provenance/` and README when refreshing such an install.
 
 ## Debug diagnostics
 
@@ -2156,7 +2160,8 @@ remains one message with two explicit English LF breaks. Whole-message ownership
 allows translators to reorder text without changing controls or game identities.
 
 Installation places the pack under `share/hacker-elite/packs/org.hackerelite.base`,
-with its native inventory in `provenance/` and project license/notices in `licenses/`.
+with project license/notices in `licenses/`. Its native inventory now stays
+repository-only under docs/evidence instead of the original provenance directory.
 The probe uses explicit installed ICU data even for plain lookups because the
 pack validates its formatted entries before publication. Default English and
 authored pseudo selection use the same public CatalogSet API.

@@ -11,7 +11,9 @@ text origins belong to [repository evidence](evidence/README.md), not to a
 pack-side ledger. Keep one focused native contract per behavior; public APIs
 belong here, current ownership belongs in runtime-inventory.md, and Git retains
 retired APIs and release bookkeeping. Preserve independent test inventories
-without shipping them as content.
+without shipping them as content. Build staging copies only the manifest,
+scripts and catalogs; installed packs also contain project license/notices.
+No evidence files, test inventories or README history are installed.
 
 ## Script debug logging
 

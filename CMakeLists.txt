@@ -704,8 +704,13 @@ add_custom_target(hacker-elite-runtime-data
     COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/icu"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${icu_data_file}" "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/icu/"
     COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/packs/org.hackerelite.base"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
-        "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/packs/org.hackerelite.base"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/packs/org.hackerelite.base"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base/manifest.json"
+        "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/packs/org.hackerelite.base/manifest.json"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base/scripts"
+        "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/packs/org.hackerelite.base/scripts"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base/locales"
+        "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/packs/org.hackerelite.base/locales"
     VERBATIM)
 add_dependencies(hacker-elite hacker-elite-runtime-data)
 if(APPLE)
@@ -733,12 +738,11 @@ install(TARGETS hacker-elite-script-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-message-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-text-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-shape-probe RUNTIME DESTINATION bin)
-install(DIRECTORY packs/org.hackerelite.base DESTINATION share/hacker-elite/packs)
-install(FILES docs/evidence/login-strings.json
-    DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
-install(FILES docs/source-revisions/2026-11-02-login-strings.json
-    DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
-install(FILES COPYING NOTICE DESTINATION share/hacker-elite/packs/org.hackerelite.base/licenses)
+set(base_pack_destination share/hacker-elite/packs/org.hackerelite.base)
+install(FILES packs/org.hackerelite.base/manifest.json DESTINATION "${base_pack_destination}")
+install(DIRECTORY packs/org.hackerelite.base/scripts packs/org.hackerelite.base/locales
+    DESTINATION "${base_pack_destination}")
+install(FILES COPYING NOTICE DESTINATION "${base_pack_destination}/licenses")
 if(APPLE)
     set(license_directory "hacker-elite.app/Contents/Resources/licenses")
 else()
