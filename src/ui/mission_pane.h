@@ -22,6 +22,7 @@ public:
     void draw();
     bool takeCloseRequest();
     std::optional<MailReplyRequest> takeReplyRequest();
+    std::optional<NotificationIdentity> takeAbandonRequest();
     bool animating() const;
     std::optional<std::string> takeError();
     NotificationIdentity entry() const;

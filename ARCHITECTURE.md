@@ -170,8 +170,10 @@ mail/lifecycle publication as completion. Lua owns rank guards, penalties and
 ordered failure notices; C++ captures one assigned ID and canonical raw employer
 facts, validates removals and preserves target Data/retired claims/monotonic IDs.
 [The failure contract](docs/CONTENT_PACKS.md#assigned-mission-failure-preparation)
-records current employer mapping and numeric/text bounds. The backend is ready;
-MS6b must connect the existing confirmation pane and preflight its UI effects.
+records current employer mapping and numeric/text bounds. MissionPane owns
+confirmation and captured notification identity; Desktop preflights notifications
+and the local close cue before publication, then retires the pane. Preparation
+failure retains its controls for explicit retry. No Lua UX host is involved.
 
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).

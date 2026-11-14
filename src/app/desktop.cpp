@@ -1854,7 +1854,8 @@ void Desktop::consume(std::uint32_t now) {
     if (_mission) {
         if (auto error = _mission->takeError()) record("desktop.mission", *error);
         if (!_messages.visible()) {
-            if (auto reply = _mission->takeReplyRequest()) {
+            if (auto entry = _mission->takeAbandonRequest()) abandonMission(*entry);
+            else if (auto reply = _mission->takeReplyRequest()) {
                 _replyRequest = std::move(reply);
                 request("mission", "reply", now);
                 _replyRequest.reset();
@@ -2071,6 +2072,26 @@ void Desktop::publishMail(SessionMailSend &change) {
     auto notifications = prepareWorldPresentation(change.state());
     _session->commitMailSend(change);
     if (notifications) _notifications->publishChange(*notifications);
+}
+void Desktop::abandonMission(NotificationIdentity entry) {
+    if (!_mission || _mission->entry() != entry || !live() || _messages.visible()) return;
+    if (!_notifications->current(entry)) { request("mission", "close", _now); return; }
+    try {
+        auto change = _session->prepareMissionAbandonment(entry.id);
+        const auto removed = _mission->registrations();
+        ButtonManager::Replacement retirement(_buttons, removed);
+        _sounds.stage(PlaySound{"sounds/close.wav", .25f});
+        _sounds.preparePublication();
+        publishMail(change);
+        _mission.reset();
+        _notifications->setSelection({});
+        retirement.commit();
+        _sounds.publish();
+    } catch (const std::exception &error) {
+        _sounds.discardStaged();
+        record("desktop.mission.abandon", error.what());
+        _mailFailure = true;
+    }
 }
 void Desktop::sendMail(SessionDraft draft) {
     if (!_composer || !live() || _messages.visible()) return;

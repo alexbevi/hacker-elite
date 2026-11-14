@@ -8434,6 +8434,15 @@ publishes mail/score/removal together while preserving Data, offers and old clai
 Body 12 is unchanged. The pane confirmation/publication workflow remains MS6b;
 fine/legal branches and other failure triggers remain separate recovery.
 
+MS6b [connects abandonment confirmation](docs/evidence/ordinary-missions.md#ms6b-abandonment-controller).
+The second release rechecks the captured assignment and prepares the selected
+failure. C++ preflights notification/control replacement and the native local-none
+close cue before committing, then retires the pane. Stale selection applies no
+penalty; presentation failure preserves the armed pane for explicit repair/retry.
+Default/custom outcomes persist and appear through existing Finance, Status and
+MailReader in fresh processes. No game API, VM, export, schema or body-12 change
+is added. Native close and notification arrival cues remain separate from success.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

@@ -61,6 +61,7 @@ struct MissionPane::State {
     std::array<std::optional<RemoteText>, 5> labels;
     std::array<std::string, 4> tips;
     bool abandonConfirmed = false;
+    bool pendingAbandon = false;
     std::array<std::optional<Caption>, 3> captions;
     std::optional<CatalogSelection> bodyText;
     ScrollBarText scrollTips;
@@ -105,6 +106,7 @@ struct MissionPane::State {
         cancelled = true;
         requested = false;
         pendingReply.reset();
+        pendingAbandon = false;
         stop();
         scroll.reset();
         for (const auto &control : controls)
@@ -133,6 +135,7 @@ struct MissionPane::State {
         failed = true;
         requested = false;
         pendingReply.reset();
+        pendingAbandon = false;
         stop();
         error = why.what();
         if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
@@ -177,7 +180,7 @@ struct MissionPane::State {
         bodyText = catalog("body", {{"details", text}});
     }
     void activate(std::string_view name) {
-        if (!live() || failed || requested || pendingReply || messages->visible())
+        if (!live() || failed || requested || pendingReply || pendingAbandon || messages->visible())
             return;
         try {
             if (!registered())
@@ -189,10 +192,7 @@ struct MissionPane::State {
                     auto caption = labels[4]->text;
                     controls[7]->caption.swap(caption);
                     abandonConfirmed = true;
-                } else if (messages->show(catalog("abandon.unavailable.title"),
-                                          catalog("abandon.unavailable.body"), now)) {
-                    dialog = buttons->get("msgbox_title");
-                }
+                } else pendingAbandon = true;
             } else if (name == "reply") {
                 const auto &mission = session->state()->missions[identity.index];
                 auto description = formatSessionText(*content, locale, mission.description);
@@ -288,7 +288,7 @@ void MissionPane::update(std::uint32_t now) {
         s.cancel();
         return;
     }
-    if (s.failed || s.requested || s.pendingReply)
+    if (s.failed || s.requested || s.pendingReply || s.pendingAbandon)
         return;
     try {
         if (!s.registered())
@@ -353,6 +353,13 @@ std::optional<MailReplyRequest> MissionPane::takeReplyRequest() {
     }
     auto fields = std::exchange(s.pendingReply, {});
     return MailReplyRequest{s.identity, std::move(*fields)};
+}
+std::optional<NotificationIdentity> MissionPane::takeAbandonRequest() {
+    auto &s = *_state;
+    if (!s.pendingAbandon || s.messages->visible()) return {};
+    s.pendingAbandon = false;
+    if (!s.current()) { s.requested = s.live(); return {}; }
+    return s.identity;
 }
 bool MissionPane::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
 bool MissionPane::animating() const {

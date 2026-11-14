@@ -4,6 +4,7 @@
 #include "game/file_mission.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include "company_world_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <fstream>
 #include <iostream>
@@ -33,7 +34,8 @@ Files snapshot(const fs::path &root) {
                                                             entry.last_write_time()};
     return files;
 }
-void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
+void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font,
+         std::string resume = {}) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -55,11 +57,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
         if (!variant.empty())
             shared->content = std::make_unique<const ContentSet>(
-                ContentSet::load({base, root / ("mission-" + std::string(variant))}, &shared->data));
+                ContentSet::load({base, variant.starts_with("abandon-") ? root / "failure-rules" / variant :
+                                                                      root / ("mission-" + std::string(variant))}, &shared->data));
         return shared;
     };
     unsigned serial = 0;
-    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session) {
+    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session, bool company = false) {
         OnboardingProfile profile{{"Mission" + std::to_string(++serial), "mission-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -68,9 +71,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Cannot create mission checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto opening = prepareSession(*shared.sessions, *shared.content, profile, [&](ScriptCancellation token) {
-            return createSession(*shared.content, profile,
+            auto state = createSession(*shared.content, profile,
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
                                  std::move(token));
+            if (company) { Test::addCompanyWorld(state); Test::useCompanyMission(state); }
+            return state;
         });
         session.publish(opening, *shared.content);
         session.state()->bootComplete = true;
@@ -105,6 +110,51 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.draw();
         check(SDL_RenderPresent(renderer.get()));
     };
+    const auto viewFailure = [&](Desktop &desktop, GameSession &session, const ContentSet &content,
+                                 bool custom, std::uint32_t now) {
+        const auto &state = *session.state();
+        const auto caption = [&](std::string_view id) {
+            const auto control = desktop.buttons().get(id);
+            require(bool(control), "Failure outcome view is missing its control");
+            return control->caption;
+        };
+        click(desktop, "hud_status", ++now); desktop.update(now += 6000);
+        require(caption("status_uplinkrating").ends_with("Rating: Beginner"),
+                "Status did not display the retained failure rating");
+        click(desktop, "hud_finance", ++now); desktop.update(now += 6000);
+        require(caption("finance_balance") == (custom ? "Balance : 3017 credits" : "Balance : 3000 credits"),
+                "Finance did not display the selected failure consequence");
+        click(desktop, "hud_message 2", ++now); desktop.update(now += 6000);
+        require(caption("email_from") == "From : " + formatSessionText(content, "en", state.messages.back().from) &&
+                    caption("email_subject").find("Mission FAILED") != std::string::npos &&
+                    caption("email_body box").find("You abandoned the mission.") != std::string::npos &&
+                    state.messages.back().sender == state.companyWorld->companies.front().name &&
+                    !desktop.messages().visible() && !desktop.takeError(),
+                "MailReader lost failure text or canonical employer sender");
+        draw(desktop);
+    };
+    if (!resume.empty()) {
+        const bool custom = resume == "custom";
+        auto shared = load(custom ? "abandon-custom" : "");
+        std::string name; std::ifstream(root / ("abandon-" + resume + ".profile")) >> name;
+        OnboardingProfile profile;
+        require(shared->onboarding->load(name, profile).succeeded(), "Cannot load failure checkpoint");
+        const auto files = snapshot(root / "active");
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        GameSession session; session.publish(opening, *shared->content);
+        const auto record = encodeSessionRecord(*session.state(), *shared->content);
+        require(record == Detail::readFile(root / ("abandon-" + resume + ".expected"), maxSessionRecordBytes),
+                "Fresh process repeated failure or changed the saved canonical world");
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0); click(desktop, "okbutton 0 0 127.0.0.1", 1); desktop.update(1000);
+        require(!desktop.buttons().get("hud_mission 0") && session.state()->missions.empty(),
+                "Fresh UI restored a retired assignment");
+        viewFailure(desktop, session, *shared->content, custom, 1001);
+        require(encodeSessionRecord(*session.state(), *shared->content) == record && snapshot(root / "active") == files,
+                "Fresh failure presentation changed the world or wrote storage");
+        std::cout << resume << " failure world and existing UI retained in a fresh process\n";
+        return;
+    }
     {
         auto shared = load();
         GameSession session;
@@ -137,16 +187,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         draw(desktop);
         click(desktop, "mission_abandon", 1202);
         require(desktop.buttons().get("mission_abandon")->caption == "! ABANDON !" &&
-                    !desktop.messages().visible(), "Abandon did not require its second release");
-        click(desktop, "mission_abandon", 1203);
-        require(desktop.messages().visible() && model.missions.size() == 1 &&
+                    !desktop.messages().visible() && model.missions.size() == 1 &&
                     encodeSessionRecord(model, *shared->content) == record,
-                "Unsupported abandonment changed mission state");
-        desktop.messages().close();
+                "Abandon did not require its second release");
         click(desktop, "mission_close", 1204);
         require(!desktop.buttons().get("mission_title") && !desktop.buttons().get("mission_details box"),
                 "Mission Close retained local controls");
         click(desktop, "hud_mission 0", 1205);
+        require(desktop.buttons().get("mission_abandon")->caption == "Abandon", "Reopening retained armed confirmation");
         click(desktop, "hud_mission 0", 1206);
         require(!desktop.buttons().get("mission_title"), "Selected mission notification did not close its pane");
         click(desktop, "hud_mission 0", 1207);
@@ -308,18 +356,113 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
         require(snapshot(root / "active") == files, "Mission view performed an unsolicited save");
     }
-    std::cout << "Mission detail/reply, captured identity, localization and rollback passed\n";
+    for (const std::string scenario : {"default", "custom", "preflight", "error", "unsupported", "stale"}) {
+        const auto variant = scenario == "custom" ? "abandon-custom" : scenario == "error" ? "abandon-error" :
+                             scenario == "unsupported" ? "abandon-unsupported" : "";
+        auto shared = load(variant);
+        GameSession session; prepare(*shared, session, true);
+        auto &state = *session.state();
+        state.uplinkRating = 3; state.mail->uplinkScore = 6; state.missions.front().difficulty = 1;
+        const auto assigned = state.missions.front();
+        state.draft = {assigned.contact, "Retained subject", "Retained draft", FileData{"Fixture data",1,2},
+                       {{assigned.id,formatSessionText(*shared->content,"en",assigned.description)}}};
+        if (scenario == "stale") {
+            auto other = assigned; other.id = state.missionBoard->nextMissionId++;
+            state.missions.push_back(other);
+        }
+        Desktop desktop(*renderer, *shared, session, state, 0, Desktop::Entry::Restored);
+        open(desktop); desktop.update(1201);
+        const auto files = snapshot(root / "active");
+        const auto record = encodeSessionRecord(state, *shared->content);
+        const auto before = state;
+        const auto title = desktop.buttons().get("mission_title");
+        click(desktop, "hud_speed 0", 1202);
+        require(state.speed == 0 && desktop.messages().visible(), "Pause did not capture input");
+        const auto paused = encodeSessionRecord(state, *shared->content);
+        click(desktop, "mission_abandon", 1203); session.updateClock(100000); desktop.update(1300);
+        require(encodeSessionRecord(state, *shared->content) == paused &&
+                    desktop.buttons().get("mission_abandon")->caption == "Abandon",
+                "Pause modal admitted confirmation or changed the world");
+        click(desktop, "msgbox_close", 1301);
+        click(desktop, "mission_abandon", 1302);
+        require(encodeSessionRecord(state, *shared->content) == record &&
+                    desktop.buttons().get("mission_abandon")->caption == "! ABANDON !",
+                "First confirmation applied failure effects");
+        click(desktop, "hud_speed 0", 1303);
+        click(desktop, "mission_abandon", 1304);
+        require(state.missions.front() == assigned && state.messages.size() == 1 && desktop.messages().visible(),
+                "Paused confirmation submitted abandonment");
+        click(desktop, "msgbox_close", 1305); desktop.takeSoundCommands();
+        if (scenario == "stale") {
+            state.missions.erase(state.missions.begin());
+            const auto shifted = encodeSessionRecord(state, *shared->content);
+            click(desktop, "mission_abandon", 1306);
+            require(!desktop.buttons().get("mission_title") && !desktop.messages().visible() &&
+                        encodeSessionRecord(state, *shared->content) == shifted && snapshot(root / "active") == files,
+                    "Confirmed stale selection failed the replacement assignment");
+            continue;
+        }
+        const auto foreign = scenario == "preflight" ? desktop.buttons().add("hud_message 1", {0,0,1,1}) : nullptr;
+        click(desktop, "mission_abandon", 1306);
+        if (scenario == "error" || scenario == "unsupported" || foreign) {
+            require(desktop.messages().visible() && desktop.takeError() &&
+                        desktop.buttons().get("mission_title") == title &&
+                        encodeSessionRecord(state, *shared->content) == record && snapshot(root / "active") == files &&
+                        desktop.takeSoundCommands().empty(),
+                    "Failed abandonment published effects/cues or lost its preceding pane");
+            click(desktop, "msgbox_close", 1307);
+            require(!desktop.messages().visible() && encodeSessionRecord(state, *shared->content) == record,
+                    "Acknowledgement retried the abandonment command");
+            if (!foreign) continue;
+            desktop.buttons().remove(foreign);
+            click(desktop, "mission_abandon", 1308);
+        }
+        require(state.missions.empty() && !desktop.buttons().get("mission_title") && !desktop.buttons().get("hud_mission 0") &&
+                    state.messages.size() == 3 && state.uplinkRating == 2 &&
+                    state.mail->uplinkScore == (scenario == "custom" ? 5 : 4) &&
+                    state.account.balance == before.account.balance + (scenario == "custom" ? 17 : 0) &&
+                    state.account.logs.size() == before.account.logs.size() + (scenario == "custom" ? 1 : 0) &&
+                    state.missionBoard == before.missionBoard && state.draft == before.draft &&
+                    state.findHost(Test::companyInternal)->display == before.findHost(Test::companyInternal)->display &&
+                    *state.findHost(Test::companyInternal)->files == *before.findHost(Test::companyInternal)->files &&
+                    state.worldSchedule == before.worldSchedule && state.randomSeed == before.randomSeed &&
+                    !desktop.messages().visible() && !desktop.takeError() && snapshot(root / "active") == files,
+                "Confirmed abandonment failed to publish exactly one selected outcome and close the pane");
+        const auto commands = desktop.takeSoundCommands();
+        require(commands.size() == 3, "Abandonment lost close/arrival cues or replayed completion");
+        for (unsigned i = 0; i < commands.size(); ++i) {
+            const auto *cue = std::get_if<PlaySound>(&commands[i]);
+            require(cue && cue->gain == .25f && cue->resource == (i ? "sounds/newmail.wav" : "sounds/close.wav"),
+                    "Abandonment cue order, gain or resource differs");
+        }
+        const auto after = encodeSessionRecord(state, *shared->content);
+        desktop.update(1500);
+        require(encodeSessionRecord(state, *shared->content) == after && desktop.takeSoundCommands().empty(),
+                "Failure outcome repeated without another action");
+        viewFailure(desktop, session, *shared->content, scenario == "custom", 1501);
+        require(encodeSessionRecord(state, *shared->content) == after && snapshot(root / "active") == files,
+                "Live failure views changed the world or wrote storage");
+        if (scenario == "default" || scenario == "custom") {
+            session.save(*shared->sessions, *shared->content);
+            const auto saved = encodeSessionRecord(state, *shared->content);
+            std::ofstream profile(root / ("abandon-" + scenario + ".profile")); profile << state.profile.registration.name; profile.close();
+            std::ofstream expected(root / ("abandon-" + scenario + ".expected"), std::ios::binary);
+            expected.write(reinterpret_cast<const char *>(saved.data()), saved.size()); expected.close();
+            require(!profile.fail() && !expected.fail(), "Cannot write private failure expectations");
+        }
+    }
+    std::cout << "Mission details/reply, abandonment, captured identity, localization and rollback passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
+        if (argc != 5 && argc != 6)
             throw std::runtime_error("mission-pane-contract ROOT ICU BASE FONT");
         const auto path = [&](int i) {
             const std::string value = argv[i];
             return fs::path(std::u8string(value.begin(), value.end()));
         };
-        run(path(1), path(2), path(3), path(4));
+        run(path(1), path(2), path(3), path(4), argc == 6 ? argv[5] : "");
         return 0;
     } catch (const std::exception &why) {
         std::cerr << "Mission: " << why.what() << '\n';

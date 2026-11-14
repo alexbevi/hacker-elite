@@ -639,8 +639,8 @@ plot recipients and other mission families remain explicitly unsupported.
 
 ## Assigned-mission failure preparation
 
-MS6a implements backend abandonment under world-mail-v4. The mission pane's
-confirmation still reports unavailable until MS6b connects this operation.
+MS6a implements backend abandonment under world-mail-v4. MS6b connects the
+mission pane's native confirmation to the checked outcome.
 `GameSession::prepareMissionAbandonment(id)` captures one live assigned mission
 and the complete world. It uses the session's retained SessionMail/MailRule
 owner and selected `world.mail.process("abandon")` through ContentSet::activate.
@@ -692,6 +692,38 @@ hosts but retains four exports. Runtime v133 records the changed VM bindings.
 The 21 behaviors/46 exports, null state schemas and body-12 layout are unchanged.
 Current selected rules own failure effects after reload; saved gameplay identity
 remains diagnostic. See [native mapping](evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
+
+### Abandon confirmation and publication
+
+MissionPane owns the two-release confirmation and pending captured notification
+identity. The first release changes only the caption to desktop.mission.abandon.confirm;
+it does not run Lua or save. Closing/replacing the pane cancels confirmation.
+The second release rechecks the captured index/ID. Desktop checks the request
+against its current pane and notification before preparing the failure outcome.
+A shifted/removed assignment closes the pane without failing its replacement.
+The normal HUD pause dialog blocks both releases; resuming retains the armed
+confirmation. No new simulation gate or Lua UX host is introduced.
+
+Desktop prepares notification registrations/pixels and the close cue before
+commitMailSend. The old pane's controls are temporarily detached under the same
+rollback transaction. Failure leaves the world and old pane intact; a repaired
+presentation can retry the confirmed action. Provider errors keep the backend's
+permanent retirement/no-fallback contract. Acknowledging feedback does not submit
+another abandonment request.
+
+Successful publication removes the pane and selected mission notification,
+clears its selection and publishes the prepared notification rows. The native
+local-none transition requests sounds/close.wav at one-quarter gain, followed
+by ordinary arrival cues for the new rating/failure messages. It never requests
+the mission-completion success cue. Finance, Status and MailReader present the
+selected consequences through their existing code. No save occurs until the
+normal explicit save/autosave path runs. Confirmation itself is transient;
+only its published world consequences persist.
+
+The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
+retired. This is a C++ UI/catalog change with no VM, behavior, export, schema or
+body-12 layout change. Base 0.135.0/runtime v133 remain current. See
+[controller evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Initial ordinary mission generation
 

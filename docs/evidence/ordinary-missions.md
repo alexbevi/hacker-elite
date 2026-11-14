@@ -850,3 +850,60 @@ Python/JSON syntax, manifest counts, local documentation targets and diff checks
 pass. This is backend evidence; it does not prove the unconnected Abandon UI,
 physical input/audio, fresh-process UI presentation, other OS execution or full
 native gameplay parity. MS6b retains the actual controller/restart acceptance.
+
+## MS6b abandonment controller
+
+At standalone baseline `ca2e76d`, fresh exact-program reads of
+MissionInterface::AbandonClick 0x0807c890 and Update 0x0807b9e0 retain the binary
+identity and saved Ghidra revision above. Abandon's first release changes only the
+caption. The second compares the captured assigned-list entry with the mission
+pointer, invokes failure and destroys/removes only a match, then selects local
+screen zero. Update closes a changed indexed pointer only after more than one
+whole second. Existing C++ identity polling/reveal timing remains unchanged.
+
+LocalInterface::RunScreen 0x08079ad0 was additionally read through that caller.
+It retires the old local screen, moves the HUD selector, and case zero requests
+sounds/close.wav through SgPlaySound. MissionFailed has no success cue. HUD's
+subsequent new-mail arrivals retain their independent cue contract. The default
+close cue therefore precedes the notification-arrival requests in standalone
+publication. No native execution or Ghidra mutation was performed.
+
+[MissionPane](../../src/ui/mission_pane.cpp) keeps confirmation and the captured
+index/ID in C++. The second release emits a checked request to
+[Desktop](../../src/app/desktop.cpp), which prepares the selected failure outcome,
+notification controls/pixels and local close cue before commit. A scoped button
+replacement retains the previous pane on preparation failure. Successful commit
+retires it, clears selection and publishes the notification/cue candidates. A
+stale selection closes without penalizing another assignment. Pause retains its
+normal modal input block; confirmation, layout, navigation and audio stay in C++.
+
+The [public contract](../CONTENT_PACKS.md#abandon-confirmation-and-publication)
+uses existing world-mail-v4, desktop.mission.abandon/abandon.confirm and generic
+action-failure catalogs. The obsolete unavailable title/body entries are removed.
+Base 0.135.0/runtime v133, 21 behaviors/46 exports, null schemas and body 12 are
+unchanged. The existing Finance, Status and MailReader present the selected game
+consequences; no save or new UI scripting operation is added.
+
+Local macOS mission-pane-contract and desktop-world-contract pass in 22.72 and
+38.72 seconds. The owning controller check uses actual HUD/Mission releases to
+verify first-click isolation, Close/reopen cancellation, both pause-modal blocks,
+confirmed stale-index retirement, provider error/unsupported rollback, and a
+notification registration conflict repaired before explicit retry. Successful
+failure preserves draft/claims, target Data/display, available offers, saved
+queue and RNG, removes the assignment/pane once and publishes close plus two
+new-mail cues without success. Existing geometry/reveal/scroll/translated/reply
+and pane-replacement checks remain.
+
+Default score 6 becomes 4; the selected custom rule makes it 5 and adds 17 credits
+with a log. Both show Beginner in Status, 3000/3017 credits in Finance and employer
+failure text in MailReader. Explicit saves precede separate default/custom
+processes, which compare the entire encoded world before frames, show those same
+existing views and leave all profile bytes/timestamps intact. These are synthetic
+world/resource checks. No native full-flow/visual parity, physical input, audible
+output or other OS execution is established.
+
+The normal macOS application target also builds with the current staged base
+manifest/scripts/catalog. Its disposable synthetic-resource dummy-driver
+launch/close passes without profile or preference writes. Changed Python/JSON
+syntax, local documentation targets/new anchors and diff checks pass. No broader
+journey or unrelated subsystem suite was repeated.

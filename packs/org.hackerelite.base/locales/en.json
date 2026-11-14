@@ -872,8 +872,6 @@
     "desktop.mission.abandon": "Abandon",
     "desktop.mission.abandon.tooltip": "Abandon this mission",
     "desktop.mission.abandon.confirm": "! ABANDON !",
-    "desktop.mission.abandon.unavailable.title": "Abandon unavailable",
-    "desktop.mission.abandon.unavailable.body": "Abandoning missions is not available yet. Your mission has been kept.",
     "desktop.mission.employer": {
       "format": "icu-mf1",
       "text": "Employer : {employer}",

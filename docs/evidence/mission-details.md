@@ -59,10 +59,11 @@ session order and resolve names through their producer. The current mission
 model has no code attachments. Other mission families and native saves remain
 outside that model.
 
-Abandon retains the native two-release confirmation. The second release shows
-authored unsupported feedback and keeps the mission. MissionFailed and its
-gameplay consequences require later selected mission rules. No second game
-rule or UI Lua behavior is introduced.
+The initial pane slice retained two-release confirmation with unsupported
+feedback. [MS6a/MS6b](ordinary-missions.md#ms6b-abandonment-controller) now connect
+that confirmation to selected failure consequences and checked world/UI
+publication. The first release remains presentation-only; a stale second release
+closes without affecting a replacement assignment. No UI Lua behavior is introduced.
 
 Runtime v98, API 1, gameplay providers and saved fields stay fixed.
 Catalog-only translation uses the existing selection contract.

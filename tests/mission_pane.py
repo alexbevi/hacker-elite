@@ -10,10 +10,12 @@ from pathlib import Path
 from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
+from world_mail import fixtures as mail_fixtures
 
 
 def mission_fixtures(root, base):
     fixtures(root, base)
+    mail_fixtures(root / "failure-rules", base)
     messages = json.loads((base / "locales/en.json").read_text())["messages"]
     for name, replacements in [
         ("translation", {
@@ -44,12 +46,13 @@ if __name__ == "__main__":
     contract, data, base = (Path(arg).resolve() for arg in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite mission ") as directory:
         mission_fixtures(Path(directory), base)
-        result = subprocess.run(
-            [str(contract), directory, str(data), str(base),
-             str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
-            cwd=directory, capture_output=True, encoding="utf-8", timeout=240, check=False,
-        )
-        assert "mission-private-key" not in result.stdout + result.stderr
-        print(result.stdout, end="")
-        if result.returncode:
-            raise RuntimeError(result.stderr)
+        for resume in [[], ["default"], ["custom"]]:
+            result = subprocess.run(
+                [str(contract), directory, str(data), str(base),
+                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), *resume],
+                cwd=directory, capture_output=True, encoding="utf-8", timeout=240, check=False,
+            )
+            assert "mission-private-key" not in result.stdout + result.stderr
+            print(result.stdout, end="")
+            if result.returncode:
+                raise RuntimeError(result.stderr)
