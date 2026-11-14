@@ -21,7 +21,7 @@ native local macOS checks only; do not start Windows/Linux or hosted tests.
 | D10 | input logs explain focus/composition and targeted dispatch, without entered text. | Complete |
 | D11 | saveload logs explain profile/record/autosave stages and conflicts. | Complete |
 | D12 | connections logs explain actual in-game route/authentication/trace transitions. | Complete |
-| D13 | tasks logs explain lifetime, CPU changes and phase transitions. | Pending |
+| D13 | tasks logs explain lifetime, CPU changes and phase transitions. | Complete |
 | D14 | tutorial logs explain lesson/objective/replay transitions, including Lua output. | Pending |
 | D15 | world logs explain committed clock/economic/mail events without tick spam. | Pending |
 | D16 | mission logs explain supported offer/claim outcomes and stats. | Pending |

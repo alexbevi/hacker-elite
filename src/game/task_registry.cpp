@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/task_registry.h"
+#include "debug/log.h"
 #include <algorithm>
 #include <cmath>
 #include <exception>
@@ -56,6 +57,9 @@ TaskHandle TaskRegistry::add(std::string title, float version, std::unique_ptr<T
     publish(states);
     ++_next;
     setSelected(handle);
+    HE_DEBUG(1, Debug::Component::Tasks, "Task added owner=%llu instance=%llu title=%s version=%.2f count=%zu",
+             static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
+             _entries.back()->record.title.c_str(), version, _entries.size());
     return handle;
 }
 bool TaskRegistry::remove(TaskHandle handle) {
@@ -71,6 +75,9 @@ bool TaskRegistry::remove(TaskHandle handle) {
         _lastTarget = {};
         _targetCompleted = false;
     }
+    HE_DEBUG(1, Debug::Component::Tasks, "Task removed owner=%llu instance=%llu title=%s remaining=%zu",
+             static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
+             entry->record.title.c_str(), _entries.size());
     entry->task->cancel();
     return true;
 }
@@ -80,6 +87,9 @@ void TaskRegistry::changePriority(TaskHandle handle, TaskPriorityChange change) 
     requireActive();
     const auto index = static_cast<std::size_t>(std::ranges::find(_entries, entry) - _entries.begin());
     publish(evaluate([&] { return _policy.change(inputs(), index, change); }));
+    HE_DEBUG(2, Debug::Component::Tasks, "Task priority committed owner=%llu instance=%llu direction=%u priority=%.6f",
+             static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance),
+             static_cast<unsigned>(change), entry->record.cpu.priority);
 }
 std::vector<TaskRecord> TaskRegistry::snapshot() const {
     std::vector<TaskRecord> result;
@@ -113,6 +123,8 @@ void TaskRegistry::completeTarget(TaskHandle handle) {
     _lastTarget = handle;
     _targetCompleted = true;
     _selected = {};
+    HE_DEBUG(2, Debug::Component::Tasks, "Task target completed owner=%llu instance=%llu",
+             static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(handle.instance));
 }
 bool TaskRegistry::isLastTarget(TaskHandle handle) {
     return active() && _targetCompleted && !_selected && _lastTarget == handle && bool(find(handle));
@@ -147,6 +159,9 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
         if (!work.units) continue;
         try { entry->task->tick(work.units); }
         catch (...) {
+            HE_DEBUG(1, Debug::Component::Tasks, "Task work failed owner=%llu instance=%llu title=%s",
+                     static_cast<unsigned long long>(_owner), static_cast<unsigned long long>(entry->record.handle.instance),
+                     entry->record.title.c_str());
             failure = std::current_exception();
             try {
                 if (find(entry->record.handle)) {
@@ -173,6 +188,9 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
 void TaskRegistry::cancel() noexcept {
     if (_stopped) return;
     _stopped = true;
+    if (!_entries.empty())
+        HE_DEBUG(2, Debug::Component::Tasks, "Task registry cancelled owner=%llu count=%zu",
+                 static_cast<unsigned long long>(_owner), _entries.size());
     _selected = _lastTarget = {};
     _targetCompleted = false;
     for (const auto &entry : _entries) entry->task->cancel();

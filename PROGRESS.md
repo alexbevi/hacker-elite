@@ -15973,3 +15973,7 @@ Complete. saveload records discovery counts, load/save stages, selected slot/gen
 ### D12 connection diagnostics, 2026-11-13
 
 Complete. connections records committed in-game routes, rejected/committed authentication, revoked grants and non-poll security/caught outcomes. It omits names/passwords and routine trace updates. Native builds and session-security/world-authentication contracts pass in 12.00 s, including route ownership, stale grants and selected-rule failures. Reviewed diff/whitespace. Next: D13 tasks.
+
+### D13 task diagnostics, 2026-11-13
+
+Complete. tasks records task add/remove/cancel, committed priority changes, completed targets and failed work with registry/instance identities. CPU-cycle calculations and progress ticks stay silent. Removal logs precede cancellation callbacks. Native builds and CPU policy/registry contracts pass; the final registry rerun covers the last publication-site change. Reviewed diff/whitespace. Next: D14 tutorial.
