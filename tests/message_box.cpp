@@ -39,7 +39,7 @@ void pixel(SDL_Surface &image, int x, int y, Rgb expected, int tolerance = 0) {
 }
 CatalogSelection synthetic(std::string text, bool legacy = true) {
     const auto provider = legacy ? "org.hackerelite.base" : "org.example.message";
-    return {{std::move(text), "Original synthetic UI fixture", "en", false}, provider, provider};
+    return {{std::move(text), "en", false}, provider, provider};
 }
 void background(SDL_Renderer &renderer) {
     check(SDL_SetRenderClipRect(&renderer, nullptr));

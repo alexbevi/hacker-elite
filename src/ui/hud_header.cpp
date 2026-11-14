@@ -78,7 +78,7 @@ struct HudHeader::State {
             nextDate = label(formatGameDate(content->catalogs(), locale, GameDate(model.date)).longText, dateBounds);
         if (!location || lastLocation != address)
             nextLocation =
-                label({{address, "", locale, false}, "org.hackerelite.base", "org.hackerelite.base"}, locationBounds);
+                label({{address, locale, false}, "org.hackerelite.base", "org.hackerelite.base"}, locationBounds);
         date = std::move(nextDate);
         location = std::move(nextLocation);
         lastDate = model.date;
@@ -229,7 +229,7 @@ HudHeader::LocationPresentation HudHeader::prepareLocation(const SessionState &m
     if (_state->stopped() || _state->failed || model.route.empty())
         throw std::runtime_error("HUD location is unavailable");
     auto address = model.connected ? model.route.back() : model.route.front();
-    auto label = _state->label({{address, "", _state->locale, false}, "org.hackerelite.base", "org.hackerelite.base"},
+    auto label = _state->label({{address, _state->locale, false}, "org.hackerelite.base", "org.hackerelite.base"},
                                locationBounds);
     return {std::move(label), address, address};
 }

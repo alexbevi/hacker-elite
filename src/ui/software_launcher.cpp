@@ -198,7 +198,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         const auto product = std::ranges::find(products, title, &SoftwareProduct::title);
         if (product != products.end()) return content->lookup(softwareMarketTarget, locale, product->name);
         if (const auto *description = describe(title)) return catalog(description->label);
-        return CatalogSelection{{std::string(title), "file.title", locale, false}, {}, "org.hackerelite.base"};
+        return CatalogSelection{{std::string(title), locale, false}, {}, "org.hackerelite.base"};
     }
     RemoteText prepare(CatalogSelection value, RemoteTextStyle style, SDL_Rect rect) const {
         return prepareRemoteText(*data, *fonts, value, style, rect, reference);

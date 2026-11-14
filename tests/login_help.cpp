@@ -71,7 +71,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &icu, co
     auto bounded = replacement->scene();
     rejects([&] { bounded.setHelpPrefix("A"); }, "grapheme boundary");
     require(bounded.boxes()[5].text == "A\u0301", "Rejected prefix changed the prepared scene");
-    const CatalogSelection longMessage{{std::string(40, 'A'), "Aliased prefix fixture", "en", false}, "org.hackerelite.base", "org.example.help"};
+    const CatalogSelection longMessage{{std::string(40, 'A'), "en", false}, "org.hackerelite.base", "org.example.help"};
     CatalogLogin aliased(data, translated.catalogs(), "en", assets.fonts, false, longMessage);
     aliased.setHelpPrefix(std::string_view(aliased.boxes()[5].text).substr(0, 24));
     require(aliased.boxes()[5].text == std::string(24, 'A'), "Prefix update invalidated borrowed input text");

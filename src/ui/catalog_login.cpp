@@ -75,7 +75,7 @@ CatalogLogin::CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std:
     add(7, {374, 470, 276, 14}, FontRole::Small, TextAlignment::Start);
     add(8, {374, 514, 276, 14}, FontRole::Small, TextAlignment::Start);
     add(9, {518, 568, 126, 16}, FontRole::Medium, TextAlignment::Center);
-    const CatalogSelection version{{_reference.version, "Reference build datum", "en", false}, {}, {}};
+    const CatalogSelection version{{_reference.version, "en", false}, {}, {}};
     auto footer = prepareTextBox(data, version.message.text, version.message.locale, "reference.version", fonts, {984, 753, 40, 15}, FontRole::Small, TextAlignment::Start);
     if (!textFits(footer)) throw std::runtime_error("Reference version does not fit the footer");
     _boxes.push_back(std::move(footer));
