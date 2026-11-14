@@ -8318,6 +8318,13 @@ and fresh Tutorial after restore are checked separately. This adds no production
 API, pack or save change and does not establish native execution/raster/audio or
 the remaining physical/platform and chapter-three gates.
 
+The [2026-11-14 ordinary mission recovery](docs/evidence/ordinary-missions.md)
+extends this board contract through native startup/recurring generation,
+automatic acceptance, negotiation, failure, expiry and NPC uptake. The
+[implementation plan](docs/MISSIONS_PLAN.md) begins with supported automatic
+acceptance and targets a paid single-file mission through save/reload. The
+recovery changes no runtime, rules, pack API or saved format.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

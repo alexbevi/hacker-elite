@@ -1,0 +1,180 @@
+# Ordinary missions plan
+
+Requested 2026-11-14. Planning only; no runtime/API/save change is delivered here.
+The first milestone is one paid ordinary single-file mission completed through
+the board, target, copier and mail UI, with the result retained after a fresh
+process reload. The [native recovery](evidence/ordinary-missions.md) records
+addresses, observed behavior and remaining evidence work.
+
+## Current implementation
+
+The Internal Services mission-board page is implemented. The selected
+`org.hackerelite.base:missions.board` initializer explicitly emits an empty bank.
+Accept/Contact currently report unsupported operations. The tutorial instead
+delivers an already-assigned mission, so completing it proves neither ordinary
+offer generation nor acceptance.
+
+| Existing owner | Reusable capability | Remaining boundary |
+| --- | --- | --- |
+| [MissionBoardPage](../src/app/mission_board_page.cpp) | Authenticated listing, visibility, stable selection, details, scrolling and Exit. | Accept/Contact publication and Contact controller. |
+| [SessionMission / SessionMissionBoard](../src/game/session_state.h) | Separate offers/assignments, terms, owned text/raw target data, monotonic IDs. | Company facts, additional required objective/term fields and scheduled work. |
+| [MissionBoardRule](../src/game/mission_board.cpp) | Selected initialization and visibility. | Admission policy and world-aware generation. |
+| [FileMissionRule](../src/game/file_mission.cpp) | Selected named-file attachment acceptance. | ALL-files, deletion and other objective mechanisms. |
+| [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Ordinary employer recipients and target facts. Default routing currently recognizes only player/Uplink recipients. |
+| [Prepared world update](../src/game/session_security.cpp) | Security, mail and interest share checked publication. | Commit currently omits board and full host/file mutations. Generation must extend it. |
+
+Session validation currently admits only type 1, and its ALL marker remains
+unsupported. Ordinary target authentication/security and company/mailbox facts
+are also missing. Adding offers that name arbitrary hosts would create jobs
+whose login, file access or submission cannot work.
+
+There is no generic ordinary-host UI route yet. Desktop::destination and remote
+page requests in [Desktop](../src/app/desktop.cpp), plus operation tables in
+[RemoteComputer](../src/app/remote_computer.cpp), recognize the fixed tutorial
+services. MS2b must add data-described host/page capabilities and C++ routing,
+then reuse UserID/file-page mechanisms. Lua supplies world facts and permissions;
+it must not select navigation or create a new presentation host.
+
+## Ownership and authoring contract
+
+Lua owns mission definitions and templates, eligibility, generation choices and
+cadence, negotiated terms, objective evaluation, failure consequences and reward
+policy. C++ owns canonical instances and references, IDs, validated operations,
+ordered event delivery, atomic publication, persistence and UI/UX. Runtime
+consistency is a C++ responsibility; deciding whether an action should earn a
+reward is Lua policy.
+
+Proposed boundaries below are design direction, not frozen public signatures:
+
+- Extend selected `missions.board` for automatic admission policy. Keep visibility
+  and acceptance thresholds distinct; C++ does not reproduce either comparison.
+- Keep completion in the existing selected `missions.file-copy` and `world.mail`
+  path for the first family. Do not add a second completion callback that can
+  award the same mission.
+- Add a selected generation behavior, provisionally
+  `org.hackerelite.base:missions.generate`, only when world-aware generation is
+  implemented. Its module-owned templates describe real supported objectives;
+  its candidates include required target Data changes and offers together.
+  Existing board initialization declares missing bank state, not a competing
+  active job generator. Defaults and replacements use ContentSet::activate.
+- Definitions, numeric tables and game text belong to the selected pack's Lua
+  modules/catalogs. Stable qualified definition IDs must remain independent of
+  captions and native type numbers. C++ validates the supported objective payload,
+  not a catalog's English wording. Add a stored definition reference/schema only
+  when a delivered instance needs it; do not invent a general mission language.
+- A custom pack may change terms, eligibility, cadence or supported objectives
+  through the same API. Unsupported host mechanisms cannot become success merely
+  because Lua requests them. No raw containers/pointers, filesystem access, UI
+  navigation or direct balance mutation are exposed to mission scripts.
+
+Use copied bounded inputs and semantic candidate outcomes. Instantiate selected
+rules once per appropriate session/command lifetime. Invalid output, cancellation,
+budget exhaustion or provider errors discard staged effects without calling a
+default provider. Legitimate native no-job outcomes are distinct from unsupported
+mechanics and provider failures. No hidden rerolls or renormalized type weights.
+
+### Canonical runtime and saves
+
+Preserve the same identity through offer to assignment to saved draft/queued
+claim. Never reuse a retired identity or let a stale row select a replacement
+offer. C++ must revalidate session/access/offer ownership at commit, then publish
+offer removal, assignment, grants and any payment/log changes once. Lua chooses
+the outcome; C++ ensures the whole outcome is internally consistent.
+
+The current mission payload has links but no codes. MS1 must reject unsupported
+code grants or keep such offers unavailable until a corresponding schema exists;
+silently dropping native grants would not be a valid transfer. Check odd-valued
+half-upfront amounts, full-upfront status and later completion together so signed
+division and remaining-payment handling cannot double-pay.
+
+Persist owned mission terms/objective references and any required deadline or
+ordered job description. Reconstruct execution from those facts, not closures,
+VM stacks or pointers. The canonical C++ state approach fits the first family;
+MS2a still needs its missing world/mission facts and any corresponding schema
+changes. Generic persistent Lua-provider state is not a prerequisite. If a later
+family requires custom per-instance facts, define a bounded namespaced schema
+and migrations in that slice rather than silently discarding Lua locals.
+
+Pure record inspection runs no Lua and writes nothing. A known-empty saved bank
+stays known-empty; changing initialize must not refill it. Enable new ongoing
+generation through a versioned missing scheduling fact and an explicit opening
+policy, preserving existing offers, assignments, claims, RNG and known facts.
+Do not replay a native warm-up against an established saved world.
+
+The active pack selection supplies live rules; saved gameplay fingerprints stay
+diagnostic under the [current save contract](CONTENT_PACKS.md#saves-and-compatibility).
+Missing referenced definitions/text and unsupported required state must reject
+explicitly. Each delivered API/VM/state change updates its feature declaration,
+scriptRuntimeContract, selected fixture pins, codec/migration documentation and
+CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
+
+## Implementation sequence
+
+Each row is a separate review/commit checkpoint. Split it further if its
+observable behavior requires independently reviewable contracts. MS0 is this
+planning recovery; implementation rows remain unstarted.
+
+| Slice | Depends on | Observable result and acceptance |
+| --- | --- | --- |
+| MS1 automatic Accept | Existing board and completion path | An eligible supported offer moves into assigned missions under its original ID; it disappears from the board and its supported links/terms are retained after reload. Lua returns accepted/denied/contact-required/unsupported outcomes. C++ prepares and publishes transfer, applicable upfront payment and grants once. Check distinct viewing/accept ranks, -1, no selection, duplicate/stale clicks, lost access, rollback and selected-provider failure. Use synthetic/custom offers; no fabricated default jobs. |
+| MS2a ordinary world facts | Focused company/target native recovery | Define selected real employer/owner/mailbox/target facts and their persisted identity. Resolve the target/credentials/security prerequisites for low-security single-file jobs. Add only fields needed by that family. Verify fresh creation and explicit missing-state preparation without replacing known saved values. |
+| MS2b playable ordinary target | MS2a | Add data-described host/page capabilities and C++ destination/remote-page routing beyond fixed tutorial IPs, reusing connection, UserID, password tools, file-server and tracing mechanisms. Selected authentication/security rules supply permissions. Test actual access, denial, disconnect and copied-file targeting. |
+| MS2c employer delivery | MS2a | A raw employer recipient remains known independently of any one job. Replies to accepted ordinary jobs reach the existing deferred evaluator, preserving claim/body matching, targetability, reward and no-double-completion semantics. Test post-removal queued mail and locale-independent routing. |
+| MS3 initial named-file offers | MS2a/b/c plus numeric/name recovery | Selected generation stages target Data, capacity/placement and offer insertion as one candidate. The default exposes the delivered native-backed single-file subset; custom templates use the same interface. Preserve supported numeric/draw/order behavior. No default samples or fake success. Publish no offer whose required gameplay cannot execute. |
+| MS4 first paid ordinary mission | MS1, MS3 | List, accept, hack, copy, reply/attach/Send, deferred completion, cash/log/rating/reply/removal and fresh-process save/reload through actual C++ UI. Separately run a custom Lua replacement changing generation/terms/outcome through that same runtime. Compare expected effects independently of UI captions. |
+| MS5a scheduled generation | MS4 plus scheduler/clock recovery | New supported jobs arrive on selected game-time deadlines, including pause/fast-time/large jumps/reload. Persist ordering/deadline facts. Extend the prepared-world candidate and commit for board plus generated world objects. Preserve C++ borrowers or invalidate them explicitly. No independent UI timer or unlimited catch-up loop. |
+| MS5b offer ageing | MS5a | Lua selects expiry outcomes on scheduled events; C++ removes only the captured live offers. Check exact age boundary and saved/reloaded phase. Explicitly decide whether to retain the native index-0 exception before changing it. |
+| MS6 abandonment/failure | MS4 | C++ confirmation and captured-ID checks request selected failure consequences. Publish score/mail/removal once, preserve retry/rollback, and check saved claims cannot become a newly allocated job. Ordinary file jobs have no invented due date. |
+| MS7a Contact facts/policy | MS1, MS2a plus Contact/criminal-record recovery | Add required max-payment/information/criminal facts and selected eligibility/negotiation candidates, including conditional RNG and shared upfront-attempt flag. Save canonical changed terms where required. No assumption that absent criminal data means clean. |
+| MS7b Contact controller | MS7a | C++ owns chat/reveal/choices/cancel/navigation; Lua supplies semantic answers and negotiated outcomes. Agreement transfers once. Explicit refusal and interruption have separately recovered effects. Check removal while chatting, disconnect, retries and save semantics. |
+| MS8 further mission families | First paid lifecycle plus each family's mechanisms/recovery | Add single-file deletion, then broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
+| MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |
+
+MS1 is the recommended next code slice. It closes an existing visible action
+gap without waiting for the whole company simulation. MS4 is the first ordinary
+mission gameplay milestone, not a claim made by the intermediate fixture checks.
+Recurring custom gameplay is established at MS5a with a save/reload/UI check.
+
+## Native fidelity gates
+
+Native startup includes mixed-family attempts, a larger generated population and
+the warm-up loop. A first single-file world is a supported subset, not exact
+native startup or RNG parity. Document its enabled generation policy explicitly;
+do not silently filter then claim the original probability distribution. Full
+rank-weighted generation stays gated on its enabled families and world facts.
+
+The starter single-file generator can create encrypted files above its lowest
+difficulty. Without decryption support, enabling all such output would publish
+unfinishable jobs. Recover the full range and capability needs before selecting
+the initial default template subset; do not silently reroll encrypted outcomes.
+
+Native recurrence uses previous event date, strict due comparisons, stable
+equal-date order and at most two scheduler passes. Current session-clock exposes
+the no-next-event branch only. Recover next-event clamping and simultaneous
+generation/expiry/mail/interest behavior before MS5a freezes a scheduling API.
+Keep generation cadence and age limits in Lua, queue mechanics/order in C++.
+
+Viewing rank, automatic-accept rank, Contact eligibility, assigned failure,
+offer expiry and NPC uptake are different contracts. Regular single-file jobs
+have null due dates. The recovered fine generator alone sets one. Do not add
+generic timeouts or infer that opening the board should create jobs.
+
+## Verification and scope
+
+Use local macOS only under [TESTING.md](TESTING.md). Before each slice, name its
+changed contract/owner and selected commands. For MS1, begin with targeted builds
+of mission-board-contract and mission-board-page-contract and their named CTests;
+add session-record-contract only if serialization changes, and world-mail-contract
+when common payment/completion publication changes. Extend existing owning
+assertions rather than repeating tutorial workflows.
+
+MS2 checks the touched world/auth/security/recipient owners. MS3 checks generated
+facts and numeric/RNG/order vectors, malformed candidates, capacity failures and
+custom replacement. MS4 and MS5a justify broader actual-UI/fresh-process checks.
+No other-OS, container, remote-host or hosted-CI work is required by this plan.
+Build/pixel checks do not prove native gameplay, physical input or audible parity.
+
+This document records a plan, not implementation acceptance. Retail assets,
+executables and personal saves remain outside tracked fixtures. Only English
+ships; custom rule replacements stay in test fixtures. Keep diagnostics sparse,
+off by default and free of private message bodies or saved payloads.
