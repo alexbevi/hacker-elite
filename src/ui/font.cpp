@@ -2,6 +2,7 @@
 
 #include "ui/font.h"
 #include "resources/detail.h"
+#include "debug/log.h"
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -23,6 +24,7 @@ namespace {
 
 void check(FT_Error error, const char *operation) {
     if (error) {
+        HE_DEBUG(1, Debug::Component::Graphics, "Font operation failed stage=%s code=%d", operation, error);
         const auto message = FT_Error_String(error);
         throw std::runtime_error(std::string(operation) + ": " + (message ? message : "FreeType error")
                                  + " (" + std::to_string(error) + ")");
@@ -76,6 +78,8 @@ struct Font::Impl {
         const auto &size = face->size->metrics;
         metrics = {points, dpi, size.x_ppem, size.y_ppem, pixels(size.ascender), pixels(size.descender), pixels(size.height)};
         loadGlyph(0);
+        HE_DEBUG(2, Debug::Component::Graphics, "Font prepared family=%s points=%u dpi=%u ppem=%ux%u",
+                 face->family_name ? face->family_name : "unknown", points, dpi, size.x_ppem, size.y_ppem);
     }
 
     const Glyph &loadGlyph(FT_UInt index) {

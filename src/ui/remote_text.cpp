@@ -2,6 +2,7 @@
 
 #include "ui/remote_text.h"
 #include "ui/legacy_text.h"
+#include "debug/log.h"
 #include <algorithm>
 
 namespace HackerElite {
@@ -40,8 +41,12 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
             ? prepareTextLine(data,value.text,selected.message.locale,"remote.text",fonts,region,role)
             : prepareTextBox(data, value.text, selected.message.locale, "publicserver.text", fonts, region,
                                       role, style == Style::Button ? TextAlignment::Center : TextAlignment::Start);
-        if (style == Style::ClippedText ? value.shaped->above+value.shaped->below>region.h : !textFits(*value.shaped))
+        if (style == Style::ClippedText ? value.shaped->above+value.shaped->below>region.h : !textFits(*value.shaped)) {
+            HE_DEBUG(1, Debug::Component::Graphics, "Remote text exceeds region style=%u locale=%s bounds=%d,%d,%d,%d lines=%zu",
+                     static_cast<unsigned>(style), selected.message.locale.c_str(), region.x, region.y, region.w, region.h,
+                     value.shaped->lines.size());
             throw std::runtime_error("Public-server text does not fit its region");
+        }
         if (style == Style::Body)
             value.shaped->baseline = region.y + value.shaped->above;
         if (local)

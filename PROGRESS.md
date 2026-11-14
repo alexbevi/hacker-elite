@@ -15940,3 +15940,12 @@ success records. No catalog text or arguments are logged. Native builds and four
 focused checks pass in 6.31 s: shared script logging, behavior lifetime, gameplay
 snapshots and catalog selection. The custom-provider check proves filtered content
 records retain identical results/digests. Reviewed diff/whitespace. Next: D6 graphics.
+
+### D6 graphics diagnostics, 2026-11-13
+
+Complete. graphics reports renderer/video selection, logical canvas and window
+pixel-size changes, prepared textures/fonts and failed texture/font/layout stages.
+Draw calls and caption updates do not produce success records. Native application,
+rendering and font targets build. CLI and image-rendering checks pass; font-contract
+passes after building its initially missing probe. No visual parity is claimed.
+Reviewed the full diff and whitespace. Next: D7 sound.

@@ -104,7 +104,7 @@ int runApp(int argc, char *argv[]) {
         SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
     if (!renderer)
         return fail("Create renderer");
-    HE_DEBUG(2, HackerElite::Debug::Component::General, "Runtime video=%s renderer=%s",
+    HE_DEBUG(1, HackerElite::Debug::Component::Graphics, "Runtime video=%s renderer=%s",
              SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer.get()));
     std::optional<HackerElite::ImageTexture> texture;
     std::optional<HackerElite::TextRenderer> textRenderer;
@@ -113,6 +113,7 @@ int runApp(int argc, char *argv[]) {
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
+        HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Logical canvas=1024x768 presentation=letterbox");
         if (preview) {
             texture.emplace(*renderer, *preview);
             preview.reset();
@@ -203,6 +204,8 @@ int runApp(int argc, char *argv[]) {
             if (!received) return fail("Wait for event");
         }
         while (received && running) {
+            if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == SDL_GetWindowID(window.get()))
+                HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", event.window.data1, event.window.data2);
             if (frontend)
                 frontend->event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
             else if (event.type == SDL_EVENT_QUIT

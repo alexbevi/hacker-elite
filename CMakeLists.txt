@@ -60,7 +60,7 @@ target_include_directories(hacker-elite-resources PUBLIC src)
 target_link_libraries(hacker-elite-resources PRIVATE miniz TIFF::tiff hacker-elite-debug)
 add_library(hacker-elite-fonts STATIC src/ui/font.cpp src/ui/font_set.cpp src/ui/font_cascade.cpp)
 target_include_directories(hacker-elite-fonts PUBLIC src)
-target_link_libraries(hacker-elite-fonts PRIVATE freetype harfbuzz)
+target_link_libraries(hacker-elite-fonts PRIVATE freetype harfbuzz hacker-elite-debug)
 add_library(hacker-elite-ui STATIC src/ui/image_texture.cpp src/ui/text_renderer.cpp
     src/ui/theme.cpp src/ui/login_preview.cpp src/ui/caption_reveal.cpp src/ui/button_manager.cpp src/ui/button_flash.cpp
     src/ui/tooltip.cpp src/ui/text_box.cpp src/ui/legacy_text.cpp src/ui/button_background.cpp
@@ -72,7 +72,7 @@ else()
 endif()
 target_include_directories(hacker-elite-ui PUBLIC src)
 target_link_libraries(hacker-elite-ui PUBLIC hacker-elite-resources hacker-elite-fonts SDL3::SDL3-static)
-target_link_libraries(hacker-elite-ui PRIVATE hacker-elite-i18n hacker-elite-layout)
+target_link_libraries(hacker-elite-ui PRIVATE hacker-elite-i18n hacker-elite-layout hacker-elite-debug)
 add_executable(hacker-elite-probe tools/asset_probe.cpp)
 target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz nlohmann_json::nlohmann_json)
 add_library(hacker-elite-profiles STATIC src/profiles/profile_directory.cpp src/profiles/profile_name.cpp
@@ -104,7 +104,7 @@ target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elit
 add_library(hacker-elite-login STATIC src/ui/file_copier_window.cpp src/ui/file_server_rows.cpp src/ui/trace_tracker_window.cpp src/ui/password_breaker_window.cpp src/ui/tutorial_daemon.cpp src/ui/mail_picker.cpp src/ui/mail_composer.cpp src/ui/text_input_owner.cpp src/ui/wrapped_text.cpp src/ui/mail_reader.cpp src/ui/mission_pane.cpp src/ui/scroll_text.cpp src/ui/software_launcher.cpp src/ui/status_pane.cpp src/ui/memory_pane.cpp src/ui/gateway_layout.cpp src/ui/hardware_pane.cpp src/ui/bank_account.cpp src/ui/bank_menu.cpp src/ui/finance_pane.cpp src/ui/desktop_dialler.cpp src/ui/expanded_map.cpp src/ui/links.cpp src/ui/compact_map.cpp src/ui/hud_cpu.cpp src/ui/hud_notifications.cpp src/ui/hud_toolbar.cpp src/ui/hud_header.cpp src/ui/gateway_boot.cpp src/ui/gateway_explanation.cpp src/ui/nearest_gateway.cpp src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/public_server_membership.cpp src/ui/public_server_menu.cpp src/ui/remote_text.cpp src/ui/public_server_about.cpp src/ui/loading_sequence.cpp src/ui/loading_scene.cpp src/ui/phone_dialler.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-elite-content hacker-elite-layout hacker-elite-ui)
-target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime hacker-elite-session)
+target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime hacker-elite-session hacker-elite-debug)
 add_library(hacker-elite-scripts STATIC src/scripts/extended_math.cpp src/scripts/program.cpp src/scripts/detail/context.c)
 target_include_directories(hacker-elite-scripts PUBLIC src)
 target_link_libraries(hacker-elite-scripts PRIVATE he-lua hacker-elite-math hacker-elite-debug)
