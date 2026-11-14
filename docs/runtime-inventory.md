@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.134.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v132`, 21 Lua modules/behaviors and 46 exports.
+The base manifest is 0.135.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v133`, 21 Lua modules/behaviors and 46 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 12
@@ -39,7 +39,7 @@ none owns a screen, input focus, animation or UI audio.
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
-| world.mail | initialize, route, process, targetable | Mailbox data, routing, score/payment/log/narrative candidates and targetability. |
+| world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, next_deadline | Initial/live file offers, terms, placement and cadence. Known boards/schedules restore without reseeding. |
 | missions.expire | expire, next_deadline | Available-offer age/removal decisions and cadence. Saved expiry phase restores without reseeding. |
@@ -72,7 +72,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, has_computer, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_level, system_enabled, system_bypassed, random31, publish, caught |
 | [FileCopier](../src/game/file_copier.cpp) | target_kind, target_available, target_size, modem, bandwidth_limit, source_available, placement_free, visible, source_bound, source_remote, connected, units, publish |
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
-| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete |
+| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference |
 | [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled attempts. next_deadline has no domain hosts. |
 | [MissionExpiry](../src/game/mission_expiry.cpp) | offer_count, offer_id, offer_date, remove. Captured offers and candidate-only removals; next_deadline has no domain hosts. |

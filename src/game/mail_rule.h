@@ -16,6 +16,7 @@ struct MailSubmission {
 struct MailMission {
     SessionMission mission;
     std::vector<std::string> targetableLinks;
+    std::string employerName;
 };
 using MailText = SessionText;
 struct MailResponse {
@@ -32,7 +33,7 @@ struct MailInput {
     MailSubmission submission;
     std::vector<MailMission> missions;
 };
-enum class MailEvent { Recipient, Bounce };
+enum class MailEvent { Recipient, Bounce, Abandon };
 struct MailEvaluation {
     std::int32_t balance;
     MailRatings ratings;
@@ -40,6 +41,7 @@ struct MailEvaluation {
     std::vector<std::string> hidden;
     std::vector<SessionText> logs;
     std::vector<MailResponse> responses;
+    std::vector<std::uint32_t> failed;
 };
 std::string formatMailText(const ContentSet &content, std::string_view locale, const MailText &text);
 
@@ -78,6 +80,7 @@ class MailRule {
     std::vector<std::size_t> _remaining;
     std::vector<std::string> _mailboxes;
     Phase _phase = Phase::Idle;
+    MailEvent _event = MailEvent::Recipient;
     bool _failed = false, _initialized = false;
 };
 } // namespace HackerElite

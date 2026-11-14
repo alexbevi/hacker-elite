@@ -11,7 +11,7 @@ struct MailDispatch {
     SessionState state;
     std::uint32_t completed = 0;
 };
-enum class MailAdmission { Queued, Delivered, Bounced };
+enum class MailAdmission { Queued, Delivered, Bounced, MissionAbandoned };
 struct MailSendResult {
     SessionState state;
     MailAdmission outcome;
@@ -41,6 +41,7 @@ class SessionMail {
   public:
     explicit SessionMail(const ContentSet &content, ScriptCancellation cancellation = {});
     MailDispatch prepare(const SessionState &state);
+    MailSendResult prepareAbandonment(const SessionState &state, std::uint32_t id);
     MailSendResult prepareSend(const SessionState &state, SessionDraft draft, std::string_view locale);
     MailSendResult prepareDocument(const SessionState &state, const SessionHost &source, std::string_view subjectKey,
                                    std::string_view bodyKey);

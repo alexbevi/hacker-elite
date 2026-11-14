@@ -734,6 +734,179 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     rejects([&] { s.commitMailSend(retired); });
     rejects([&] { s.prepareDocumentMail(subject, body); });
 }
+void abandonment(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
+    struct Vector {
+        unsigned rank;
+        std::int32_t score;
+        unsigned difficulty;
+        std::int32_t result;
+        unsigned rating, notices;
+    };
+    unsigned serial = 0;
+    for (const auto v : {Vector{0,0,10,0,0,1}, {1,1,10,1,1,1}, {2,2,10,2,2,1}, {2,1000,10,1000,2,1},
+                         {3,6,1,4,2,2}, {3,6,0,6,3,1}, {3,6,50,2,2,2}, {4,16,1,14,3,2},
+                         {4,20,1,18,4,1}, {16,3000,1,2998,16,1}, {16,INT32_MAX,65535,INT32_MAX-131070,16,1},
+                         {3,100,1,98,7,2}, {3,62,1,60,6,3}}) {
+        Fixture f(content, root / ("abandon-vector-" + std::to_string(serial++)));
+        auto &state = *f.session.state();
+        state.uplinkRating = v.rank; state.mail->uplinkScore = v.score;
+        state.creditRating = 16;
+        state.missions.front().difficulty = v.difficulty;
+        const auto assigned = state.missions.front();
+        const auto original = state;
+        const auto before = encodeSessionRecord(state, content);
+        const auto files = disk(f.home);
+        auto dropped = f.session.prepareMissionAbandonment(assigned.id);
+        require(encodeSessionRecord(state, content) == before && disk(f.home) == files,
+                "Abandonment preparation published or saved effects");
+        auto prepared = f.session.prepareMissionAbandonment(assigned.id);
+        require(prepared.outcome() == MailAdmission::MissionAbandoned && prepared.state().missions.empty() &&
+                    prepared.state().mail->uplinkScore == v.result && prepared.state().uplinkRating == v.rating &&
+                    prepared.state().messages.size() == original.messages.size() + v.notices &&
+                    prepared.state().account == original.account && prepared.state().creditRating == original.creditRating &&
+                    prepared.state().neuromancerRating == original.neuromancerRating &&
+                    prepared.state().mail->neuromancerScore == original.mail->neuromancerScore,
+                "Native abandonment penalty, guard, floor, ratings or notice count differs");
+        const auto &failure = prepared.state().messages.back();
+        require(failure.sender == "Uplink" &&
+                    formatSessionText(content, "en", failure.subject) == "Mission FAILED" &&
+                    formatSessionText(content, "en", failure.body).find(formatSessionText(content, "en", assigned.description)) != std::string::npos &&
+                    formatSessionText(content, "en", failure.body).find("You abandoned the mission.") != std::string::npos,
+                "Failure mail lost its captured description, reason or canonical contact");
+        if (v.notices > 1) {
+            const auto first = formatSessionText(content, "en", prepared.state().messages[original.messages.size()].subject);
+            require(first == (v.notices == 3 ? "Information for Skilled Agents" :
+                             v.rating > v.rank ? "Congratulations" : "Uplink WARNING"),
+                    "Employer failure mail preceded the native rating messages");
+        }
+        auto preserved = original;
+        preserved.missions.clear(); preserved.messages = prepared.state().messages; preserved.mail = prepared.state().mail;
+        preserved.uplinkRating = v.rating;
+        require(encodeSessionRecord(preserved, content) == encodeSessionRecord(prepared.state(), content),
+                "Failure changed target Data, links, bank, pending claims, IDs, queue or RNG");
+        f.session.commitMailSend(prepared);
+        const auto after = encodeSessionRecord(state, content);
+        rejects([&] { f.session.commitMailSend(prepared); });
+        rejects([&] { f.session.commitMailSend(dropped); });
+        rejects([&] { f.session.prepareMissionAbandonment(assigned.id); });
+        require(encodeSessionRecord(state, content) == after && disk(f.home) == files,
+                "Repeated/stale abandonment published or saved twice");
+        f.session.save(SessionStorage(f.home), content);
+        GameSession reopened; f.restore(reopened);
+        require(encodeSessionRecord(*reopened.state(), content) == encodeSessionRecord(state, content),
+                "Saved abandonment repeated or lost effects/deadlines");
+    }
+    for (const auto name : {"abandon-custom", "abandon-error", "abandon-unsupported", "abandon-index",
+                            "abandon-duplicate", "abandon-complete", "abandon-omit", "abandon-budget"}) {
+        const auto selected = ContentSet::load({base, root / name}, &icu);
+        Fixture f(selected, root / (std::string(name) + "-session"));
+        auto &state = *f.session.state(); state.uplinkRating = 3; state.mail->uplinkScore = 6;
+        state.missions[0].difficulty = 1;
+        const auto before = encodeSessionRecord(state, selected);
+        const auto files = disk(f.home);
+        if (std::string_view(name) == "abandon-custom") {
+            auto prepared = f.session.prepareMissionAbandonment(1);
+            require(prepared.state().mail->uplinkScore == 5 && prepared.state().account.balance == state.account.balance + 17 &&
+                        prepared.state().account.logs.size() == state.account.logs.size() + 1,
+                    "Custom failure consequences fell back to native policy");
+            f.session.commitMailSend(prepared); f.session.save(SessionStorage(f.home), selected);
+            GameSession reopened; f.restore(reopened);
+            require(encodeSessionRecord(*reopened.state(), selected) == encodeSessionRecord(state, selected),
+                    "Custom failure consequence was lost on reopen");
+        } else {
+            rejects([&] { f.session.prepareMissionAbandonment(1); });
+            rejects([&] { f.session.prepareMissionAbandonment(1); });
+            require(encodeSessionRecord(state, selected) == before && disk(f.home) == files,
+                    "Invalid/unsupported failure outcome published or fell back");
+        }
+    }
+    rejects([&] { ContentSet::load({base, root / "retired-v3"}, &icu); });
+    {
+        Fixture f(content, root / "abandon-middle-assignment");
+        auto &state = *f.session.state();
+        const auto first = state.missions.front();
+        for (unsigned i = 0; i < 2; ++i) {
+            auto mission = first; mission.id = state.missionBoard->nextMissionId++;
+            state.missions.push_back(mission);
+        }
+        auto offered = first; offered.id = state.missionBoard->nextMissionId++;
+        state.missionBoard->offers.push_back({offered, state.date, offered.details, 0, 0});
+        const auto third = state.missions.back();
+        const auto board = state.missionBoard;
+        auto prepared = f.session.prepareMissionAbandonment(state.missions[1].id);
+        f.session.commitMailSend(prepared);
+        require(state.missions == std::vector<SessionMission>{first,third} && state.missionBoard == board,
+                "Abandonment removed a different assignment, reordered survivors or changed available offers/IDs");
+    }
+    for (const bool translated : {false, true}) {
+        const auto selected = ContentSet::load(translated ? std::vector<fs::path>{base, root / "company-translation"}
+                                                         : std::vector<fs::path>{base}, &icu);
+        Fixture company(selected, root / (translated ? "abandon-company-translated" : "abandon-company"), {}, true);
+        auto &state = *company.session.state();
+        const auto employer = state.companyWorld->companies.front().name;
+        auto prepared = company.session.prepareMissionAbandonment(state.missions.front().id);
+        require(prepared.state().messages.back().sender == employer &&
+                    formatSessionText(selected, "en", prepared.state().messages.back().from) ==
+                        formatSessionText(selected, "en", state.missions.front().employer),
+                "Failure sender used the contact mailbox or translated company caption as its identity");
+    }
+    for (const auto scenario : {"unknown-employer", "score-overflow", "inbox-full", "message-id"}) {
+        Fixture f(content, root / (std::string("abandon-bounds-") + scenario));
+        auto &state = *f.session.state();
+        state.uplinkRating = 3; state.mail->uplinkScore = 6; state.missions.front().difficulty = 1;
+        if (scenario == std::string_view("unknown-employer")) {
+            state.missions.front().contact = "unknown@example.net";
+            state.missions.front().details.arguments["contact"] = state.missions.front().contact;
+        } else if (scenario == std::string_view("score-overflow")) state.mail->uplinkScore = INT32_MIN;
+        else if (scenario == std::string_view("message-id")) state.mail->nextMessageId = UINT32_MAX;
+        else {
+            while (state.messages.size() < 255) {
+                auto message = state.messages.front(); message.id = state.mail->nextMessageId++;
+                state.messages.push_back(std::move(message));
+            }
+        }
+        const auto before = encodeSessionRecord(state, content);
+        rejects([&] { f.session.prepareMissionAbandonment(state.missions.front().id); });
+        require(encodeSessionRecord(state, content) == before, "Failure bounds published a partial penalty or notice");
+    }
+    for (const auto field : {"mission", "date", "draft", "queue", "account"}) {
+        Fixture f(content, root / (std::string("abandon-stale-") + field));
+        auto pending = f.session.prepareMissionAbandonment(1);
+        auto &state = *f.session.state();
+        if (field == std::string_view("mission")) ++state.missions.front().difficulty;
+        if (field == std::string_view("date")) ++state.date;
+        if (field == std::string_view("draft")) state.draft.body = "Other claim";
+        if (field == std::string_view("queue")) ++state.worldSchedule->nextSequence;
+        if (field == std::string_view("account")) ++state.account.balance;
+        const auto before = encodeSessionRecord(state, content);
+        rejects([&] { f.session.commitMailSend(pending); });
+        require(encodeSessionRecord(state, content) == before, "Stale failure command changed the live world");
+    }
+    Fixture f(content, root / "abandon-retired-claim");
+    f.enqueue();
+    const auto retired = f.session.state()->missions.front();
+    f.session.state()->draft.claims = {{retired.id, formatSessionText(content, "en", retired.description)}};
+    auto failure = f.session.prepareMissionAbandonment(retired.id); f.session.commitMailSend(failure);
+    auto replacement = retired; replacement.id = f.session.state()->missionBoard->nextMissionId++;
+    f.session.state()->missions.push_back(replacement);
+    f.session.save(SessionStorage(f.home), content);
+    GameSession reopened; f.restore(reopened);
+    const auto balance = reopened.state()->account.balance;
+    auto world = reopened.prepareWorldUpdate(); reopened.commitSecurity(world);
+    require(reopened.state()->missions == std::vector<SessionMission>{replacement} &&
+                reopened.state()->account.balance == balance && reopened.state()->mail->pending.empty() &&
+                reopened.state()->draft.claims.front().mission == retired.id,
+            "Retired saved claim completed a new mission with the same description");
+    auto token = std::make_shared<std::atomic_bool>(false);
+    Fixture cancelled(content, root / "abandon-cancelled", token);
+    auto pending = cancelled.session.prepareMissionAbandonment(1);
+    const auto before = encodeSessionRecord(*cancelled.session.state(), content);
+    token->store(true);
+    rejects([&] { cancelled.session.commitMailSend(pending); });
+    require(encodeSessionRecord(*cancelled.session.state(), content) == before, "Cancelled failure command published");
+    cancelled.session.reset();
+    rejects([&] { cancelled.session.commitMailSend(pending); });
+}
 } // namespace
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
@@ -759,6 +932,7 @@ int main(int argc, char *argv[]) {
         immediateMail(content, root);
         admissionGuards(content, base, icu, root);
         documentMail(content, base, icu, root);
+        abandonment(content, base, icu, root);
         std::cout << "Mail admission/world publication, duplicate/stale guards, atomicity and default/custom restart "
                      "passed\n";
         return 0;

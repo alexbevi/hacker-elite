@@ -8424,6 +8424,16 @@ C++ validates captured IDs and publishes the board and body-12 queue with the
 whole world candidate. Known schedules restore unchanged. Old log/news cleanup,
 NPC uptake and assigned-job failure remain separate work.
 
+MS6a [recovers assigned-mission failure](docs/evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
+MissionFailed applies minus twice difficulty through ChangeUplinkScore before
+employer failure mail. Negative changes are ignored below rank 3; score floors
+at 2. Failure's raw sender is the employer company name, separate from completion's
+contact mailbox. Selected world-mail-v4 under base 0.135.0/runtime v133 owns the
+outcome, with shared Lua rating policy. C++ prepares one captured assignment and
+publishes mail/score/removal together while preserving Data, offers and old claims.
+Body 12 is unchanged. The pane confirmation/publication workflow remains MS6b;
+fine/legal branches and other failure triggers remain separate recovery.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

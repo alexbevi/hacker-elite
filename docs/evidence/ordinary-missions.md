@@ -786,3 +786,67 @@ checks pass. The normal macOS application builds with the staged expiry module;
 a disposable synthetic-resource dummy-driver launch/close writes no profile or
 preferences. The MS5a paid journey was not repeated. No other OS execution,
 physical input, audible output or full native-world/visual parity is established.
+
+## MS6a assigned-mission failure
+
+Read-only recovery at standalone baseline `1070f7e` uses the same exact project,
+program/hash, language/base, analyzed flag and saved Ghidra revision above.
+Manager status/instances/doctor were rechecked; only doctor's known basename
+versus qualified-program mismatch remains. Exact-program metadata and function
+reads succeed. No annotation or native execution was performed.
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| MissionInterface::AbandonClick | 0x0807c890 | First click replaces Abandon with ! ABANDON !. Second click looks up the captured assigned-list index and compares the mission pointer. A match calls MissionFailed with You abandoned the mission., deletes the object and removes its list entry. A stale capture applies no failure. The local pane closes after the second click. |
+| MissionGenerator::MissionFailed | 0x0812f100 | Calls player ChangeUplinkScore with minus twice difficulty before constructing failure mail. Ordinary mail goes to PLAYER, From is mission employer +0x20, subject Mission FAILED, body uses description +0xe0 and the supplied reason. It does not remove the assignment. Type 20 has a separate fine/legal branch. |
+| Rating::ChangeUplinkScore | 0x08166e00 | Ignore zero changes. For negative changes, return immediately when current rank is below 3; otherwise add and floor score at 2. Recompute rank from the recovered thresholds. Rank messages follow actual rank change; promotion/Skilled-information branches remain reachable with differing saved score/rank facts. Demotion leaves historical credit unchanged. |
+| Mission::SetEmployer / SetContact | 0x08105500 / 0x081053f0 | Employer is a raw company name at +0x20, independent of the raw person contact at +0x60. Failure's sender therefore differs from the contact mailbox used by completion replies. |
+| MissionGenerator::MissionCompleted | 0x0812f480 | Rechecked completion sender from the processing Person, payment/status branches, rating order and success cue. The existing completion order is retained when sharing the Lua rating helper. |
+| Agent::CheckMissionDueDates | 0x08100be0 | Fail/remove strictly overdue nonnull due dates, with a separate fine branch. No ordinary named-file deadline is introduced by abandonment. |
+
+The backend maps to selected world.mail.process(abandon), world-mail-v4 under
+base 0.135.0/runtime v133. Lua owns the penalty, rating thresholds/guards/messages
+and failure narrative. The shared change_uplink helper retains completion behavior
+without a second rating policy. C++ captures one assigned ID, canonical company
+name/mailbox facts, current scores/economy and publication bounds. Three new
+hosts expose failure removal, raw employer name and the captured description
+reference; [the pack contract](../CONTENT_PACKS.md#assigned-mission-failure-preparation)
+defines their scopes and outcomes. No new export, required provider state or
+record field is added; body 12 and 21 behaviors/46 exports remain current.
+
+Standalone missions do not yet store a separate raw employer field. Current
+ordinary generated jobs use the canonical company mailbox/name relationship;
+C++ copies that fact into the failure input. The default Lua initialized-world
+adapter supplies Uplink for internal@Uplink.net. Other unknown relationships are
+explicitly unsupported, rather than inferred from translated captions. The raw
+sender is separate from the producer-authorized displayed employer reference.
+Checked int32 overflow and the existing one-level reply-reference restriction
+also fail explicitly; no native overflow value or nested-text format is invented.
+
+SessionMail requires exactly the captured failed ID, without completion/link-hide
+operations. Its move-only SessionMailSend candidate reuses checked mail/lifecycle
+publication with outcome MissionAbandoned. The complete captured world is checked
+again, excluding only the save generation. Failure sends mail and removes the
+assignment once while preserving Data, available offers, nextMissionId, links,
+queues, drafts/old claims and RNG. Custom rules may change score, payment/log and
+mail consequences through the same hosts. Unsupported/erroring rules retire the
+owner without fallback. This backend does not connect the pane; MS6b owns that
+confirmation, notification preflight, close and retry workflow.
+
+Local macOS world-mail-contract, session-mail-contract and base-catalog-contract
+pass. Thirteen independent failure vectors check protected ranks, zero change,
+score floor, unchanged-rank penalties, high difficulty, large int32 scores and
+rating-notice order, including promotion/Skilled branches from differing saved
+facts. Default and translated ordinary-company cases distinguish raw employer
+sender from the contact and displayed caption. The session contract also checks
+middle-assignment removal with an available offer retained, dropped/stale/repeated
+commands, default/custom save/reopen, prior claims against a new same-description
+assignment, late provider errors/no fallback, invalid removals, omitted outcomes,
+budgets, owner retirement/cancellation, unknown employer, signed overflow and
+inbox/message-ID exhaustion. The custom rule applies half the default penalty
+and a 17-credit payment/log, retained on reopen. Existing recipient, completion,
+routing, queue and document-mail regressions pass with the shared owner/helper.
+Python/JSON syntax, manifest counts, local documentation targets and diff checks
+pass. This is backend evidence; it does not prove the unconnected Abandon UI,
+physical input/audio, fresh-process UI presentation, other OS execution or full
+native gameplay parity. MS6b retains the actual controller/restart acceptance.

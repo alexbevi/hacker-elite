@@ -55,7 +55,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    require(selected.requirements.contains("world-mail-v3") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("world-mail-v4") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
     for (const auto &[name, expected] : exports) {
         const auto found = selected.declaration.exports.find(name);
@@ -224,6 +224,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                      }});
     hosts.push_back(
         {"hide_links", {ScriptKind::Integer}, ScriptKind::Nil, [this](std::span<const ScriptValue> a) -> ScriptValue {
+             require(_event == MailEvent::Recipient);
              for (const auto &address : mission(a[0]).targetableLinks)
                  if (std::ranges::find(_pending->hidden, address) == _pending->hidden.end()) {
                      require(_pending->hidden.size() < 256);
@@ -233,11 +234,35 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
          }});
     hosts.push_back(
         {"complete", {ScriptKind::Integer}, ScriptKind::Nil, [this](std::span<const ScriptValue> a) -> ScriptValue {
+             require(_event == MailEvent::Recipient);
              const auto id = mission(a[0]).mission.id;
              _pending->completed.push_back(id);
              _remaining.erase(_remaining.begin() + integer(a[0]));
              return {};
          }});
+    hosts.push_back({"employer_name", {ScriptKind::Integer}, ScriptKind::String,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         return mission(a[0]).employerName;
+                     }});
+    hosts.push_back({"failure", {ScriptKind::Integer}, ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         require(_event == MailEvent::Abandon);
+                         const auto id = mission(a[0]).mission.id;
+                         _pending->failed.push_back(id);
+                         _remaining.erase(_remaining.begin() + integer(a[0]));
+                         return {};
+                     }});
+    hosts.push_back({"mission_description", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
+                     ScriptKind::Nil, [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         const auto &value = mission(a[0]).mission.description;
+                         auto &target = messageText(string(a[1]));
+                         const auto &name = string(a[2]);
+                         require(argument(name) && target.references.size() + target.arguments.size() < 32 &&
+                                 !target.arguments.contains(name));
+                         validateReference(value, *_content);
+                         require(target.references.emplace(name, value).second);
+                         return {};
+                     }});
     _instance = content.activate(mailRuleTarget, std::move(hosts), _cancellation);
 }
 void MailRule::active() const { require(_phase == Phase::Process && _input && _pending); }
@@ -337,13 +362,14 @@ std::optional<bool> MailRule::targetable(std::string_view address) {
     }
 }
 std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput &input) {
-    require(_phase == Phase::Idle && (event == MailEvent::Recipient || event == MailEvent::Bounce) && input.date &&
+    require(_phase == Phase::Idle && (event == MailEvent::Recipient || event == MailEvent::Bounce ||
+                                     event == MailEvent::Abandon) && input.date &&
             input.messageCount <= 256 && input.logCount <= 256 && input.missions.size() <= 256 &&
             input.submission.draft.claims.size() <= 256);
     text(input.agent, 63);
     text(input.submission.sender, 127);
     text(input.submission.mailbox, 127);
-    require(!input.agent.empty() && (event == MailEvent::Bounce ||
+    require(!input.agent.empty() && (event != MailEvent::Recipient ||
                                      (!input.submission.mailbox.empty() && input.submission.mailbox != "PLAYER")));
     const auto &draft = input.submission.draft;
     text(draft.to, 127);
@@ -351,6 +377,7 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
     text(draft.body, 32768);
     if (draft.attachment) draft.attachment->validate();
     ratings(input.ratings);
+    require(event != MailEvent::Abandon || (input.missions.size() == 1 && draft.claims.empty() && !draft.attachment));
     std::set<std::uint32_t> ids;
     for (const auto &c : input.submission.draft.claims) {
         require(c.mission && ids.emplace(c.mission).second);
@@ -361,6 +388,7 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
         const auto &m = value.mission;
         require(m.id && ids.emplace(m.id).second && m.difficulty <= 65535 && value.targetableLinks.size() <= 256);
         text(m.contact, 127);
+        text(value.employerName, 63);
         text(m.data, 63);
         validateReference(m.employer, *_content);
         std::set<std::string> hidden;
@@ -373,12 +401,14 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
     std::vector<std::size_t> remaining(input.missions.size());
     for (std::size_t i = 0; i < remaining.size(); ++i)
         remaining[i] = i;
-    _pending = MailEvaluation{input.balance, input.ratings, {}, {}, {}, {}};
+    _pending = MailEvaluation{input.balance, input.ratings, {}, {}, {}, {}, {}};
     _remaining = std::move(remaining);
     _phase = Phase::Process;
+    _event = event;
     _input = &input;
     try {
-        const std::array<ScriptValue, 1> args{std::string(event == MailEvent::Recipient ? "recipient" : "bounce")};
+        const std::array<ScriptValue, 1> args{std::string(event == MailEvent::Recipient ? "recipient" :
+                                                       event == MailEvent::Bounce ? "bounce" : "abandon")};
         const auto outcome = std::get<std::string>(_instance->invoke("process", args, _cancellation));
         require((outcome == "processed" || outcome == "unsupported") && checkActive());
         if (outcome == "unsupported") {

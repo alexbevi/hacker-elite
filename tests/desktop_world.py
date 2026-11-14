@@ -22,7 +22,7 @@ def fixtures(root, base):
     directory = root / "send-provider"
     pack = gameplay_pack(directory)
     pack["id"] = "org.example.send-error"
-    pack["requires"].append("world-mail-v3")
+    pack["requires"].append("world-mail-v4")
     pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
     declaration = copy.deepcopy(manifest["behaviors"]["world.mail"])
     declaration["script"] = "scripts/send.lua"
@@ -62,7 +62,7 @@ def fixtures(root, base):
             replaces=list(entries),
         )
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.134.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.135.0"
         write_json(directory / "manifest.json", pack)
 
 

@@ -4,7 +4,7 @@
     "catalogs-v1",
     "messageformat-v1",
     "behaviors-v1",
-    "world-mail-v3"
+    "world-mail-v4"
   ],
   "id": "org.example.mail",
   "version": "1.0.0",
@@ -14,7 +14,7 @@
     "en": "locales/en.json"
   },
   "dependencies": {
-    "org.hackerelite.base": "0.134.0"
+    "org.hackerelite.base": "0.135.0"
   },
   "script_api": 1,
   "lua": "5.5",

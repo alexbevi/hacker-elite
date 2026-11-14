@@ -220,6 +220,8 @@ public:
     // Caller preflights the proposed UI before publishing with commitSecurity.
     SessionSecurityChange prepareWorldUpdate();
     void commitSecurity(SessionSecurityChange &change);
+    // Bind selected failure effects to one assigned ID and the captured world.
+    SessionMailSend prepareMissionAbandonment(std::uint32_t id);
     // Capture an owned visible draft, then preflight the proposed UI. Publication
     // clears the retained draft only after accepting the complete mail candidate.
     SessionMailSend prepareMailSend(SessionDraft draft, std::string_view locale);

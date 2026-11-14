@@ -82,7 +82,7 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS6, abandonment/failure. MS5a adds live
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS6b, the abandonment controller. MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
   deferred evaluator, including post-removal delivery and changed-display reload.
@@ -93,8 +93,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   Paid ordinary default/custom jobs have the MS4 UI/restart check and MS5a adds
   recurring board/restart continuation. MS5b adds Lua-selected available-offer
   expiry with the strict 30-day boundary, native first-entry exception, saved phase
-  and selected-row removal checked in the live board. Abandonment and Contact
-  remain later work.
+  and selected-row removal checked in the live board. MS6a adds selected failure
+  candidates and checked publication. The pane still reports Abandon unavailable;
+  wiring its confirmation and Contact remain later work.
 - General-purpose tool coverage and mutable remote log banks.
 - Gateway purchasing/exchange and dynamic definition discovery.
 - Full multi-account simulation, charging, overdraft and legal consequences.

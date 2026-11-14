@@ -146,8 +146,9 @@ narration alone cannot prove success or satisfy recurring-rule acceptance.
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current base 0.131.0/runtime v129 requires world-mail-v3, behaviors-v1 and
-null state_schema. MS2c adds canonical company mailbox observations during route.
+The current base 0.135.0/runtime v133 requires world-mail-v4, behaviors-v1 and
+null state_schema. MS2c added canonical company mailbox observations during route;
+MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy query through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
@@ -212,7 +213,7 @@ is a standalone ordering adaptation, not native preorder parity. Per-recipient
 head/mission-scan/removal order retains the recovered behavior. See the
 [delivery evidence](evidence/ordinary-missions.md#employer-mail-delivery).
 
-Process receives recipient or bounce and a copied/bounded C++ snapshot:
+Process receives recipient, bounce or abandon and a copied/bounded C++ snapshot:
 
 - Agent identity, date, current balance/ratings, current message/log counts.
 - Sender, canonical mailbox, raw To/Subject/body, owned Data and captured claims.
@@ -221,8 +222,8 @@ Process receives recipient or bounce and a copied/bounded C++ snapshot:
   claim whose mission is absent does not create work.
 
 Only process may use its input/effect hosts. Initialize may only call ratings;
-route has no host capability. Module-loading calls are forbidden. No filesystem,
-UI, clock or RNG host is exposed. Existing world.security owns the shared
+route may only read its canonical mailbox observations. Module-loading calls are
+forbidden. No filesystem, UI, clock or RNG host is exposed. Existing world.security owns the shared
 world-update gate. Integration must use its accepted cursor and preserve
 computer-before-person order, not add a second mail timer. The dispatcher supplies
 one queued head per recipient per eligible update. The default process rule
@@ -247,8 +248,11 @@ the loop still advances, preserving the native shifted-index skip.
 | integer(slot, name: string, value: integer) -> nil | Add an integer argument to the last reply. |
 | reference(slot, name, key: string) -> nil | Add a plain catalog reference under this selected provider's authority. |
 | employer(index: integer, slot, name: string) -> nil | Copy the mission's existing producer-authorized employer reference. Do not resolve English into an argument. |
-| hide_links(index: integer) -> nil | Request hiding only that mission's supplied targetable links, deduplicated. |
-| complete(index: integer) -> nil | Record that mission ID and remove it from the candidate's remaining-index view. |
+| hide_links(index: integer) -> nil | Recipient only. Request hiding only that mission's supplied targetable links, deduplicated. |
+| complete(index: integer) -> nil | Recipient only. Record that completed ID and remove its remaining-index entry. |
+| failure(index: integer) -> nil | Abandon only. Record that failed ID and remove its remaining-index entry. |
+| employer_name(index: integer) -> string | Captured canonical company name when supplied; an empty string means unknown. It is independent of employer captions. |
+| mission_description(index: integer, slot, name: string) -> nil | Copy the captured producer-authorized description reference into the last reply. Like employer, this requires a plain reference without nested references. |
 
 Raw fields reject NUL/invalid UTF-8 and preserve the draft/file bounds. Collections
 are bounded to 256. Current count plus new response/log count must fit that same
@@ -633,10 +637,66 @@ signature, feature, provider/schema, runtime/base version, numeric patch or
 body-7 field changes. Fifteen providers remain. Incoming player attachments,
 plot recipients and other mission families remain explicitly unsupported.
 
+## Assigned-mission failure preparation
+
+MS6a implements backend abandonment under world-mail-v4. The mission pane's
+confirmation still reports unavailable until MS6b connects this operation.
+`GameSession::prepareMissionAbandonment(id)` captures one live assigned mission
+and the complete world. It uses the session's retained SessionMail/MailRule
+owner and selected `world.mail.process("abandon")` through ContentSet::activate.
+The input has exactly one remaining mission, no attachment/claims, current
+ratings/economy/message limits and canonical employer facts. This is a player
+action, independent of the world-event gate; it does not run recipient queues.
+
+The default supports type 1. It applies ChangeUplinkScore(-2*difficulty): zero
+changes are ignored; negative changes are ignored below rank 3, otherwise the
+score is floored at 2 and the rank is recomputed. The shared Lua rating helper
+also retains promotion/Skilled-information branches for differing saved
+score/rank facts. Rank notifications precede the employer's failure message.
+Neuromancer and historical credit remain unchanged on ordinary demotion. The
+helper rejects an int32-overflowing score calculation rather than inventing a
+native overflow result. There is no default payment/refund, bank log, link hiding,
+Data deletion, deadline or RNG draw. Completion retains its existing ordering
+and uses the same rating helper.
+
+Native failure's raw From is the employer name, distinct from the completion
+contact mailbox. Current ordinary jobs use canonical company mailbox/name facts;
+C++ supplies the matching name in the captured failure observation. The default
+Lua initialized-world adapter maps internal@Uplink.net to Uplink. An unknown
+employer remains unsupported; no formatted caption or arbitrary mail address is
+parsed into an identity. Additional employer/contact relationships require a
+separate authored mapping. Failure From/subject/body use qualified
+mail.failed.from, mail.failed.subject and mail.failed.abandoned catalog IDs under
+org.hackerelite.base. Employer/description remain producer-authorized references.
+Nested description/employer references are unsupported by the existing reply
+format; errors discard the complete candidate.
+
+The rule must mark exactly the captured assigned ID failed and may not mark a
+completion or hide links. Custom providers may choose different ratings, payment,
+log and response consequences, or return unsupported. Effects remain candidates.
+SessionMail validates the result, allocates message identities and removes only
+that assignment. It preserves available offers, nextMissionId, source Data,
+retained drafts and accepted queues, including old claims for the retired ID.
+Such a claim cannot complete a newly allocated assignment with the same text.
+
+The existing move-only SessionMailSend carries this mail/lifecycle candidate with
+outcome MissionAbandoned. Its ordinary commitMailSend path rechecks the retained
+owner, session revision and full canonical record, normalizing only storage
+generation. Dropped, stale, cancelled or repeated commands publish nothing.
+Explicit saves may occur between preparation and publication. Provider failure
+retires the shared mail owner without fallback; presentation preflight failure
+can retry before commit. Preparing/publishing does not itself save.
+
+world-mail-v3 is retired; v4 adds failure, employer_name and mission_description
+hosts but retains four exports. Runtime v133 records the changed VM bindings.
+The 21 behaviors/46 exports, null state schemas and body-12 layout are unchanged.
+Current selected rules own failure effects after reload; saved gameplay identity
+remains diagnostic. See [native mapping](evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
+
 ## Initial ordinary mission generation
 
 Selected `org.hackerelite.base:missions.generate` uses mission-generation-v2,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.134.0/runtime v132.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.135.0/runtime v133.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
@@ -824,7 +884,7 @@ NPC uptake and other scheduled native events remain unsupported.
 ## Offer ageing and expiry
 
 Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.134.0/runtime v132.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.135.0/runtime v133.
 It exports exactly `expire(now: integer) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
 fresh VM. The cadence query has no domain hosts; its result must be a nonzero

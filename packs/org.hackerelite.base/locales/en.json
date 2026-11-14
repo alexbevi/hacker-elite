@@ -1736,6 +1736,21 @@
     },
     "missions.theft.description.rival": "Steal important data from a rival company's file server",
     "missions.theft.description.remote": "Access a remote system and copy important data files",
-    "missions.theft.description.research": "Gain access to a rival system and steal research files"
+    "missions.theft.description.research": "Gain access to a rival system and steal research files",
+    "mail.failed.subject": "Mission FAILED",
+    "mail.failed.abandoned": {
+      "format": "icu-mf1",
+      "text": "You have failed the following mission: \n{description}\nYou abandoned the mission.\n\nIn future we will employ someone more qualified.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+      "arguments": {
+        "description": "string"
+      }
+    },
+    "mail.failed.from": {
+      "format": "icu-mf1",
+      "text": "{employer}",
+      "arguments": {
+        "employer": "string"
+      }
+    }
   }
 }

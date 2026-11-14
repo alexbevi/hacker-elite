@@ -16,6 +16,13 @@ std::vector<std::string> companyMailboxes(const SessionState &state) {
         for (const auto &company : state.companyWorld->companies) result.push_back(company.mailbox);
     return result;
 }
+MailMission failureFacts(const SessionState &state, const SessionMission &mission) {
+    MailMission result{mission, {}, {}};
+    if (state.companyWorld)
+        for (const auto &company : state.companyWorld->companies)
+            if (company.mailbox == mission.contact) result.employerName = company.name;
+    return result;
+}
 MailInput mailInput(const SessionState &after, MailSubmission submission, MailEvent event) {
     MailInput input;
     const auto &mail = *after.mail;
@@ -58,12 +65,15 @@ std::uint32_t applyMail(SessionState &after, MailEvaluation result) {
             throw std::runtime_error("Mail result cannot hide this location");
         host->display = 0;
     }
-    std::set<std::uint32_t> completed(result.completed.begin(), result.completed.end());
-    if (completed.size() != result.completed.size()) throw std::runtime_error("Duplicate mission completion");
+    std::set<std::uint32_t> removedIds(result.completed.begin(), result.completed.end());
+    for (const auto id : result.failed)
+        if (!removedIds.insert(id).second) throw std::runtime_error("Duplicate mission removal");
+    if (removedIds.size() != result.completed.size() + result.failed.size())
+        throw std::runtime_error("Duplicate mission completion");
     const auto removed =
-        std::erase_if(after.missions, [&](const auto &mission) { return completed.contains(mission.id); });
-    if (removed != completed.size()) throw std::runtime_error("Completed mission is missing");
-    const auto completedCount = static_cast<std::uint32_t>(removed);
+        std::erase_if(after.missions, [&](const auto &mission) { return removedIds.contains(mission.id); });
+    if (removed != removedIds.size()) throw std::runtime_error("Removed mission is missing");
+    const auto completedCount = static_cast<std::uint32_t>(result.completed.size());
     for (auto &response : result.responses) {
         if (mail.nextMessageId == UINT32_MAX) throw std::runtime_error("Inbox message identities are exhausted");
         after.messages.push_back({mail.nextMessageId++,
@@ -135,6 +145,24 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
         _rule.cancel();
         throw;
     }
+}
+MailSendResult SessionMail::prepareAbandonment(const SessionState &state, std::uint32_t id) {
+    state.validate(*_content);
+    const auto mission = std::ranges::find(state.missions, id, &SessionMission::id);
+    if (!state.mail || !_rule.checkActive() || mission == state.missions.end())
+        throw std::runtime_error("Mission abandonment requires a live assigned identity");
+    try {
+        auto input = mailInput(state, {"PLAYER", {}, {}}, MailEvent::Abandon);
+        input.missions.push_back(failureFacts(state, *mission));
+        auto result = _rule.process(MailEvent::Abandon, input);
+        if (!result || result->failed != std::vector<std::uint32_t>{id} || !result->completed.empty() || !result->hidden.empty())
+            throw std::runtime_error("Selected abandonment outcome is unsupported");
+        MailSendResult prepared{state, MailAdmission::MissionAbandoned};
+        applyMail(prepared.state, std::move(*result));
+        prepared.state.validate(*_content);
+        if (!_rule.checkActive()) throw std::runtime_error("Mission abandonment is inactive");
+        return prepared;
+    } catch (...) { _rule.cancel(); throw; }
 }
 MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft draft, std::string_view locale) {
     state.validate(*_content);
@@ -242,6 +270,15 @@ const SessionState &SessionMailSend::state() const {
 MailAdmission SessionMailSend::outcome() const {
     if (!_data) throw std::logic_error("Consumed mail preparation");
     return _data->result.outcome;
+}
+SessionMailSend GameSession::prepareMissionAbandonment(std::uint32_t id) {
+    if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content))
+        throw std::logic_error("Mission abandonment requires a live session");
+    auto original = encodeSessionRecord(*_state, *_security->_content);
+    auto result = _security->_mail.prepareAbandonment(*_state, id);
+    (void)encodeSessionRecord(result.state, *_security->_content);
+    return SessionMailSend(std::make_unique<SessionMailSend::Data>(SessionMailSend::Data{
+        this, _security, _revision, _state->generation, std::move(original), std::move(result), {}}));
 }
 SessionMailSend GameSession::prepareMailSend(SessionDraft draft, std::string_view locale) {
     if (!_state || !_state->bootComplete || !_security || !usesGameplay(*_security->_content))

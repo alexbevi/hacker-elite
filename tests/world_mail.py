@@ -50,13 +50,16 @@ def fixtures(root, base):
         "mailboxes-error": "",
         "mailboxes-phase": "",
         "retired-v2": "",
+        "retired-v3": "",
+        **{name: "" for name in ("abandon-custom", "abandon-error", "abandon-unsupported", "abandon-index",
+                                "abandon-duplicate", "abandon-complete", "abandon-omit", "abandon-budget")},
     }
     for name, body in failures.items():
         folder = root / name
         selected = gameplay_pack(folder)
         selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         if name != "feature":
-            selected["requires"].append("world-mail-v2" if name == "retired-v2" else "world-mail-v3")
+            selected["requires"].append(name.replace("retired", "world-mail") if name.startswith("retired-") else "world-mail-v4")
         contract = copy.deepcopy(declaration)
         contract["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -67,6 +70,19 @@ def fixtures(root, base):
         selected["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
         write_json(folder / "manifest.json", selected)
         code = source
+        if name.startswith("abandon-"):
+            if name == "abandon-custom":
+                code = code.replace('-2 * host.mission(0, "difficulty")', '-host.mission(0, "difficulty")')
+                code = code.replace('  host.reply(employer, prefix .. "failed.from"',
+                                    '  host.pay(17, prefix .. "payment.description")\n  host.reply(employer, prefix .. "failed.from"')
+            elif name == "abandon-unsupported":
+                code = code.replace('local function abandon()\n', 'local function abandon()\n  do return "unsupported" end\n')
+            else:
+                command = {"abandon-error": 'host.failure(0); error("mail-private-marker")',
+                           "abandon-index": 'host.failure(1)', "abandon-duplicate": 'host.failure(0);host.failure(0)',
+                           "abandon-complete": 'host.complete(0)', "abandon-omit": 'local ignored = 0',
+                           "abandon-budget": 'while true do end'}[name]
+                code = code.replace('host.failure(0)', command)
         if name.startswith("mailboxes-"):
             marker = "  route = function(recipient, agent)\n"
             if name == "mailboxes-custom":

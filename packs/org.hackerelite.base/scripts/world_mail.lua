@@ -22,6 +22,26 @@ local function rating_message(kind, value, body)
   local names = kind == "uplink" and uplink_names or neuromancer_names
   host.reference("body", "rating", "org.hackerelite.base:desktop.status.rating." .. kind .. "." .. names[value + 1])
 end
+local function change_uplink(delta)
+  local score, old = host.rating("uplink_score"), host.rating("uplink")
+  local current, credit = old, host.rating("credit")
+  if delta == 0 or (delta < 0 and old < 3) then return score, current, credit end
+  score = score + delta
+  assert(score >= -2147483648 and score <= 2147483647)
+  if delta < 0 then score = math.max(2, score) end
+  current = rank(score, uplink)
+  if score < 2 then score, current = 2, 2 end
+  if current == 6 and old < 6 and not host.analysis() then
+    host.reply("Uplink Corporation", prefix .. "skilled.from", prefix .. "skilled.subject", prefix .. "skilled.body")
+  end
+  if current > old then
+    rating_message("uplink", current, "uplink.up")
+    credit = math.max(credit, current)
+  elseif current < old then
+    rating_message("uplink", current, "uplink.down")
+  end
+  return score, current, credit
+end
 local function award(index)
   local payment, status = host.mission(index, "payment"), host.mission(index, "payment_status")
   local amount, body = payment, "completed.full"
@@ -39,24 +59,8 @@ local function award(index)
   host.employer(index, "body", "employer")
   if status == 0 or status == 1 then host.pay(amount, prefix .. "payment.description") end
 
-  local score, old = host.rating("uplink_score"), host.rating("uplink")
-  local current, credit = old, host.rating("credit")
   local difficulty = host.mission(index, "difficulty")
-  if difficulty > 0 then
-    score = score + difficulty
-    assert(score <= 2147483647)
-    current = rank(score, uplink)
-    if score < 2 then score, current = 2, 2 end
-    if current == 6 and old < 6 and not host.analysis() then
-      host.reply("Uplink Corporation", prefix .. "skilled.from", prefix .. "skilled.subject", prefix .. "skilled.body")
-    end
-    if current > old then
-      rating_message("uplink", current, "uplink.up")
-      credit = math.max(credit, current)
-    elseif current < old then
-      rating_message("uplink", current, "uplink.down")
-    end
-  end
+  local score, current, credit = change_uplink(difficulty)
   local neuro_score, old_neuro = host.rating("neuromancer_score"), host.rating("neuromancer")
   local neuro = rank(neuro_score, neuromancer)
   if neuro > old_neuro then rating_message("neuromancer", neuro, "neuromancer.up") end
@@ -65,6 +69,19 @@ local function award(index)
   host.hide_links(index)
   host.complete(index)
   return true
+end
+local function abandon()
+  if host.mission_count() ~= 1 or host.mission(0, "type") ~= 1 then return "unsupported" end
+  local employer = host.employer_name(0)
+  if employer == "" and host.contact(0) == internal then employer = "Uplink" end
+  if employer == "" then return "unsupported" end
+  local score, current, credit = change_uplink(-2 * host.mission(0, "difficulty"))
+  host.ratings(score, host.rating("neuromancer_score"), current, host.rating("neuromancer"), credit)
+  host.reply(employer, prefix .. "failed.from", prefix .. "failed.subject", prefix .. "failed.abandoned")
+  host.employer(0, "from", "employer")
+  host.mission_description(0, "body", "description")
+  host.failure(0)
+  return "processed"
 end
 return {
   targetable = function(address)
@@ -85,6 +102,7 @@ return {
     return ""
   end,
   process = function(event)
+    if event == "abandon" then return abandon() end
     if event == "bounce" then
       if host.sender() ~= "PLAYER" then return "unsupported" end
       reply("MAIL SERVER", "returned.subject", "returned.body")
