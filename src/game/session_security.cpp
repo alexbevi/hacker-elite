@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_security.h"
+#include "debug/log.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
 #include "game/session_creation.h"
@@ -271,6 +272,9 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         _state->connected = false;
         revokeAuthentication();
     }
+    if (d.event != SecurityEvent::Update || d.caught)
+        HE_DEBUG(2, Debug::Component::Connections, "Security event committed event=%u caught=%u outcome=%u",
+                 static_cast<unsigned>(d.event), static_cast<unsigned>(d.caught), static_cast<unsigned>(d.outcome));
     change._data.reset();
 }
 } // namespace HackerElite

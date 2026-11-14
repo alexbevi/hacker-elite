@@ -21,6 +21,7 @@
 
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "debug/log.h"
 #include "game/session_files.h"
 #include "game/session_mail.h"
 #include "game/mission_board.h"
@@ -190,8 +191,12 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
     _state->connected = change._connectedAfter;
     change._owner = nullptr;
     revokeAuthentication();
+    HE_DEBUG(1, Debug::Component::Connections, "Route committed connected=%u hops=%zu target=%s",
+             static_cast<unsigned>(_state->connected), _state->route.size(),
+             _state->route.empty() ? "none" : _state->route.back().c_str());
 }
 void GameSession::revokeAuthentication() noexcept {
+    if (_remoteAccess) HE_DEBUG(2, Debug::Component::Connections, "Remote authentication revoked");
     _remoteAccess.reset();
     if (_accessEpoch != std::numeric_limits<std::uint64_t>::max()) ++_accessEpoch;
 }
@@ -214,7 +219,10 @@ std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::str
         if (!_authentication->checkActive()) revokeAuthentication();
         throw;
     }
-    if (!result) return {};
+    if (!result) {
+        HE_DEBUG(2, Debug::Component::Connections, "Authentication rejected target=%s", route.back().c_str());
+        return {};
+    }
     auto security =
         std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Login, *_state, result->name));
     auto accepted =
@@ -229,6 +237,7 @@ void GameSession::commitAuthentication(SessionAuthentication &value) {
     if (value._security) commitSecurity(*value._security);
     _remoteAccess.emplace(std::move(value));
     _remoteAccess->_epoch = ++_accessEpoch;
+    HE_DEBUG(1, Debug::Component::Connections, "Authentication committed target=%s", _state->route.back().c_str());
 }
 const RemotePrincipal *GameSession::remotePrincipal() {
     if (!_remoteAccess) return nullptr;

@@ -15969,3 +15969,7 @@ Complete. input records click coordinate conversion/routing and selected control
 ### D11 storage diagnostics, 2026-11-13
 
 Complete. saveload records discovery counts, load/save stages, selected slot/generation/recovery, storage failure codes and actual autosave attempts/results. It omits names, credentials and record payloads; discovery/polling contents remain private. Native builds and storage/autosave contracts pass in 13.76 s, including stale generations, recovery and failed publication. Reviewed diff/whitespace. Next: D12 connections.
+
+### D12 connection diagnostics, 2026-11-13
+
+Complete. connections records committed in-game routes, rejected/committed authentication, revoked grants and non-poll security/caught outcomes. It omits names/passwords and routine trace updates. Native builds and session-security/world-authentication contracts pass in 12.00 s, including route ownership, stale grants and selected-rule failures. Reviewed diff/whitespace. Next: D13 tasks.
