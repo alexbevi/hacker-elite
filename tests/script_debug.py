@@ -10,7 +10,7 @@ from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 
 binary = str(Path(sys.argv[1]).resolve())
-record = re.compile(r"^\[\+\d+ms\]\[mission\]\[v[1-5]\] .*$")
+record = re.compile(r"^\[mission\]\[v[1-5]\] .*$")
 
 
 def run(paths, *flags, code=0):
@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
     content_debug = run([base, custom], "-vv", "--debug=content")
     assert content_debug.stdout == run([base, custom]).stdout
     assert "provider=org.example.custom:sample.flow" in content_debug.stderr
-    assert all(re.match(r"^\[\+\d+ms\]\[content\]\[v[12]\] ", line)
+    assert all(re.match(r"^\[content\]\[v[12]\] ", line)
                for line in content_debug.stderr.splitlines())
 
     for expression in ['"mission",0,"invalid"', '"mission",6,"invalid"', '"mission",2.0,"invalid"',

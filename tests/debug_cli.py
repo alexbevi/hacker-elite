@@ -17,10 +17,10 @@ assert not run("--smoke-test").stderr
 run("-vv", "--debug", "graphics,sound", "--smoke-test")
 run("--smoke-test", "--debug")
 general = run("-vv", "--debug=general", "--smoke-test").stderr.splitlines()
-assert general and all(re.match(r"^\[\+\d+ms\]\[general\]\[v[12]\] ", line) for line in general)
+assert general and all(re.match(r"^\[general\]\[v[12]\] ", line) for line in general)
 assert not run("--debug=mission", "--smoke-test").stderr
 graphics = run("-vv", "--debug=graphics", "--smoke-test").stderr.splitlines()
-assert graphics and all(re.match(r"^\[\+\d+ms\]\[graphics\]\[v[12]\] ", line) for line in graphics)
+assert graphics and all(re.match(r"^\[graphics\]\[v[12]\] ", line) for line in graphics)
 for arguments in [("-vvvvvv",), ("--debug", "unregistered")]:
     result = run(*arguments, code=1)
     assert "Hacker Elite:" in result.stderr and not result.stdout

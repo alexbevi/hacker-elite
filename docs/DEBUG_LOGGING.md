@@ -58,7 +58,7 @@ refill. Log a blocked tutorial objective on a relevant action or changed state,
 not on every predicate poll. Report a failure at the owner that can explain it;
 do not repeat the same error at every layer.
 
-Output goes to stderr, with elapsed time, component and numeric level. Messages
+Output goes to stderr as `[component][vN] message`, without a timestamp. Messages
 from C++ and Lua share the same stream. Disabled C++ messages avoid formatting.
 The small standard-library core introduces no SDL dependency into resources or
 scripts, and no new third-party dependency. Output must not throw into gameplay.

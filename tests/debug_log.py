@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 binary = sys.argv[1]
-record = re.compile(r"^\[\+\d+ms\]\[([a-z]+)\]\[v([1-5])\] (.*)$")
+record = re.compile(r"^\[([a-z]+)\]\[v([1-5])\] (.*)$")
 
 
 def run(*arguments, code=0):

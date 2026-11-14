@@ -16135,3 +16135,18 @@ and README link the policy. No test assertions or runtime behavior change.
 Changed-document links, the complete staged diff and whitespace pass. No build
 or gameplay tests are needed for this documentation-only slice. The reference
 checkout remains clean. Next: domain/cost labels and focused build/test commands.
+
+### Debug output without elapsed time, 2026-11-14
+
+Complete. The shared C++ sink now writes [component][vN] message for C++ and Lua
+records. Remove its start clock and elapsed-time formatting; component filtering,
+levels, attribution and record escaping stay unchanged. Update the logging guide
+and existing format assertions. No Lua API, content identity or save change.
+
+Build only hacker-elite, debug-log-contract, script-debug-contract and
+file-mission-contract. All four selected CTest checks pass in 13.82 s, including
+the real application CLI, mixed C++/Lua output and mission diagnostics. Install
+to out/dev passes; its general-only smoke run emits the new prefix and exits
+cleanly. Diff/whitespace checks pass. Verification is local macOS only; no visual,
+audio or gameplay parity claim. Preserve concurrent CMake/test-label changes.
+Next: no further logging work requested.

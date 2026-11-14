@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <chrono>
 #include <cstdarg>
 #include <cstdio>
 #include <mutex>
@@ -32,7 +31,6 @@ struct Output {
     std::atomic<unsigned> verbosity{0};
     std::atomic<std::uint64_t> components{allComponents};
     std::mutex mutex;
-    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 };
 Output &output() { static Output value; return value; }
 
@@ -122,9 +120,7 @@ void writeText(Component component, unsigned level, std::string_view message) no
         if (limit < message.size()) { append('.'); append('.'); append('.'); }
         auto &state = output();
         const std::lock_guard lock(state.mutex);
-        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - state.start).count();
-        std::fprintf(stderr, "[+%lldms][%s][v%u] %s\n", static_cast<long long>(elapsed),
+        std::fprintf(stderr, "[%s][v%u] %s\n",
                      definitions[static_cast<unsigned>(component)].name.data(), level, escaped.data());
     } catch (...) {
         // A diagnostic output failure cannot unwind a game operation.
