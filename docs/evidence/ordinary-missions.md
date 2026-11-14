@@ -196,6 +196,54 @@ closed. These are kernel checks. C++ ordinary-host routing, four-entry menu,
 offline/private presentation, actual copied-file UI and paid missions remain
 separate MS2b2/MS3/MS4 acceptance.
 
+### Connection admission and error screens
+
+MS2b2a read-only recovery at standalone baseline `22bdebe` rechecks the same
+exact project/program/imported SHA-256, x86 language/base and analyzed state.
+The saved revision remains `1792877132011:770c9b27:3`, with no unsaved changes.
+Manager doctor still reports its basename-versus-project-path mismatch; MCP
+project inventory independently confirms `/Linux/uplink.bin.x86` in Uplink.
+
+RunNewLocation `0x080aed20` resets the principal to Guest/security 10, creates
+the remote, then tests running before externally-open. Offline disconnects and
+resets the route, recursively opens the local remote, and runs local page 8.
+Private targets compare the raw company with the ghost computer's company using
+strcmp. Mismatch follows the same reset sequence and opens local page 9.
+Connection::GetGhost `0x0811fa80` selects the penultimate route entry, not any
+earlier matching company. Connection::Reset `0x08120a40` empties the route and
+adds only the owner's local location. Connection::Connect `0x08120520` has already
+set the remote host, begun attack/trace setup and written connection logs before
+these remote checks. Log banks remain unsupported in standalone.
+
+WorldGenerator::GenerateLocalMachine `0x081557a0` supplies page 8's Error 404 /
+System not found and page 9's Failed to establish connection / External
+connections not permitted messages, each with OK returning to local page 0.
+MessageScreenInterface::Create `0x080a5400` places title/subtitle at 80,60/80,80,
+body at 50,120 sized 400x245, and reveals it over 2000ms. The OK control is
+40x20 at 300,370, from native strlen*10+20. ReturnKeyPressed `0x080a5890` and
+Click `0x080a59e0` both follow next-page metadata.
+
+The [connection API](../CONTENT_PACKS.md#connection-admission) classifies the
+running/private-company decision as Lua game policy in world.authentication.
+The six copied inputs and three outcomes are a new standalone contract, not a
+recovered native API. C++ keeps canonical facts, connection/security publication,
+route reset and error presentation. The prepared security result retains the
+Connect-before-admission order; no temporary target UI or live grant is published.
+Missing initialized-host raw company facts do not imply same-company trust.
+Their default adapters remain running/open; canonical company relays provide
+the ordinary trusted route. Login, log mutation and other rejected-connection
+side effects are not claimed by this slice.
+
+Focused macOS checks cover offline priority, exact canonical company trust,
+penultimate-hop selection, intermediate offline hosts, custom decisions,
+invalid/forbidden/error results, stale/repeated publication and explicit disconnect.
+Desktop's six connection scenarios use canonical facts at an existing supported
+address to exercise actual quick-connect/map dial completion, native error
+titles, reveal/close, trusted routes, custom allowance and provider/render
+rollback without save writes. Captures with synthetic assets were inspected for
+layout; they are not retail pixel comparisons. Arbitrary ordinary target routing
+and its UserID/menu/file-server journey remain MS2b2b.
+
 ### Single-file theft
 
 MissionGenerator::Generate_StealSingleFile `0x0813cfb0` rejects an employer whose

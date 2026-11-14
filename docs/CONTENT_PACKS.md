@@ -68,7 +68,7 @@ Development verification follows the [local macOS policy](../ARCHITECTURE.md#dev
 Windows/Linux and hosted execution are deferred unless explicitly requested;
 they are not required to complete a pack-contract or migration slice.
 
-Base 0.128.0/runtime v127 declares nineteen game rules/data providers. All mixed/UI
+Base 0.129.0/runtime v128 declares nineteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -970,7 +970,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v5 under current base 0.128.0/runtime v127, with null state_schema.
+world-security-v5 under current base 0.129.0/runtime v128, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -1346,12 +1346,14 @@ window/listening acceptance.
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,
-world-authentication-v3 and null state_schema. It exports exactly:
+world-authentication-v4 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
 permits(address: string, name: string, security: integer, operation: string) -> boolean
 credential(address, name, registered_name, registered_code: string) -> nil
+connection(address, source_address, company, source_company: string,
+           running, externally_open: boolean) -> string
 ```
 
 The game-owned [WorldAuthentication](../src/game/world_authentication.h) activates
@@ -1375,7 +1377,7 @@ deny() -> nil
 ```
 
 grant is available only during authenticate. deny is available during authenticate
-or credential. Neither is available during module load or permits.
+or credential. Neither is available during module load, permits or connection.
 Names must be nonempty UTF-8, at most 127 bytes, without NUL. Security is an
 integer in 0..INT32_MAX. Input strings are UTF-8/NUL-free and bounded by 65536
 bytes, with addresses at most 23 bytes. These are engine bounds. Default Lua
@@ -1402,9 +1404,46 @@ outcomes retire it; errors omit credentials and never fall back. This component
 query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
 publication. The initialized account adapter still does not support mutable
-remote record banks. world-authentication-v1/v2 are rejected; examples and
-checks use v3. Existing standalone saves remain structurally compatible
+remote record banks. world-authentication-v1/v2/v3 are rejected; examples and
+checks use v4. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
+
+### Connection admission
+
+Base 0.129.0/runtime v128 add connection to authentication-v4, retaining nineteen
+behaviors and adding the forty-first export. It receives the target and immediate
+preceding route address, their raw canonical company identities, and the target's
+running/externally-open facts. Missing canonical companies are empty strings;
+initialized targets without canonical facts receive true for both flags. No
+caption is treated as an owner. Raw ownership of initialized adapter hosts is
+not modeled by this API yet; they cannot establish company trust for a canonical
+private target. The default ordinary population uses canonical public hosts for
+such routes.
+
+The selected rule returns exactly `allowed`, `offline` or `private`. These are
+semantic outcomes, not screen names. Default Lua checks running first, then denies
+an externally closed target unless the preceding computer's company matches
+exactly. Intermediate hops' running/external flags are not admission checks.
+No RNG, clock or account observations are available to this export. Custom
+providers can replace the decision from the same facts. Invalid output, forbidden
+host use, provider failure or cancellation retires the owner without fallback.
+
+GameSession prepares connection security first, then admission, matching the
+native Connect/RunNewLocation order. It stages the final route as either the
+requested route or the single local gateway. Commit revalidates the captured
+security/account/world facts, applies prepared security effects and retires a
+rejected connection's transient security binding. Explicit disconnect does not
+invoke admission and remains available after a rule failure. A rejected candidate
+never creates an active principal or a briefly visible connected target.
+
+Desktop preflights the final header/map and native gateway error screen before
+publication. Offline and private outcomes use recovered MessageScreen text,
+two-second UTF-8 caption reveal and mouse/Enter return to gateway links. The
+catalog IDs are `desktop.gateway.connection.offline.{title,subtitle,body}` and
+`desktop.gateway.connection.private.{title,subtitle,body}`. C++ owns those screens,
+controls and timing. Screen preparation failure keeps the preceding UI/model.
+This supplies connection restrictions on existing routes. Ordinary destination,
+UserID/menu/file-server routing remains MS2b2b.
 
 ### Canonical account observations
 
@@ -1443,8 +1482,9 @@ These facts are immutable for the current opened rule owners. Connected-target
 preparation, login and security publication require the captured canonical facts.
 Changed facts invalidate access/password work; disconnect remains available.
 Restore prepares fresh owners from the saved facts.
-There is no live account/security editing API yet. Ordinary C++ routing, private/
-offline-host presentation and actual target UI remain MS2b2. Native warning-mail,
+There is no live account/security editing API yet. Private/offline connection
+outcomes and their C++ screens are implemented. Ordinary C++ destination routing
+and actual target UI remain MS2b2b. Native warning-mail,
 code-change/fine/legal effects for caught actions beyond 0/1 remain unsupported;
 canonical action values are preserved rather than weakened to disconnect-only.
 
@@ -6331,7 +6371,7 @@ files/logs, stock history, other people/agents and native warm-up are not genera
 Internal banks begin empty for later mission placement. Omitted native draws mean
 this supported population has its own deterministic sequence, not full native
 startup RNG parity. MS2b1 implements canonical authentication/security. Ordinary
-host UI routing and employer-mail dispatch remain MS2b2/MS2c.
+host UI routing and employer-mail dispatch remain MS2b2b/MS2c.
 The [evidence](evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 

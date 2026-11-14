@@ -8,6 +8,7 @@ local function account(address, name, registered_name, registered_code)
     elseif address == "128.185.0.4" and name == "tester" then return "practice", 7, 30 end
 end
 return {
+    connection = function() return "allowed" end,
     authenticate = function(address, name, code, registered_name, registered_code)
         local password, security = account(address,name,registered_name,registered_code)
         if password ~= nil and password == code then host.grant(name,security) else host.deny() end

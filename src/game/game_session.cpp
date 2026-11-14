@@ -180,8 +180,12 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
     auto security = connected
                         ? std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Connect, candidate))
                         : nullptr;
+    const auto outcome = connected ? _authentication->connection(candidate.route.back(),
+        candidate.route[candidate.route.size() - 2]) : ConnectionOutcome::Allowed;
+    if (outcome != ConnectionOutcome::Allowed) disconnect(candidate);
     auto result = SessionConnectionChange(this, _revision, _accessEpoch, _state->route, std::move(candidate.route),
-                                          _state->connected, connected);
+                                          _state->connected, candidate.connected);
+    result._outcome = outcome;
     result._security = std::move(security);
     return result;
 }
@@ -195,6 +199,7 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
         if (!_state->findHost(address)) throw std::logic_error("Connection host changed before publication");
     if (change._security) commitSecurity(*change._security);
     else if (_security) _security->connectionChanged();
+    if (change._security && !change._connectedAfter) _security->connectionChanged();
     _state->route.swap(change._after);
     _state->connected = change._connectedAfter;
     change._owner = nullptr;

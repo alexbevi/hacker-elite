@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.128.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v127`, 19 Lua modules/behaviors and 40 exports.
+The base manifest is 0.129.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v128`, 19 Lua modules/behaviors and 41 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 10
@@ -33,7 +33,7 @@ none owns a screen, input focus, animation or UI audio.
 | world.link-policy | can_remove | Protected-link permission. |
 | tutorial.progression | advance | Three-chapter objectives, retries, lesson IDs and semantic hints. |
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |
-| world.authentication | authenticate, permits, credential | Canonical account observations, initialized-host adapter, authentication and operation permissions. |
+| world.authentication | authenticate, permits, credential, connection | Canonical account observations, initialized-host adapter, authentication, operation permissions and connection admission. |
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |

@@ -78,7 +78,7 @@ void SessionSecurity::prepareInterest(SessionState &after) {
 SessionSecurityChange::SessionSecurityChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 void SessionSecurity::connectionChanged() noexcept {
     _connection.reset();
-    ++_epoch;
+    if (_epoch != UINT64_MAX) ++_epoch;
 }
 SessionSecurityChange::SessionSecurityChange(SessionSecurityChange &&) noexcept = default;
 SessionSecurityChange &SessionSecurityChange::operator=(SessionSecurityChange &&) noexcept = default;

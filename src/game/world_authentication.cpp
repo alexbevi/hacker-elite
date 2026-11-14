@@ -37,7 +37,8 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
         std::set<std::string_view> addresses;
         for (const auto &computer : world->computers) {
             if (computer.address.empty() || !text(computer.address, 23) || !addresses.emplace(computer.address).second ||
-                computer.security.type < 0 || computer.loginDifficulty < 0 || computer.accounts.size() > 256)
+                computer.company.empty() || !text(computer.company, 63) || computer.security.type < 0 ||
+                computer.loginDifficulty < 0 || computer.accounts.size() > 256)
                 throw std::invalid_argument("Invalid authentication computer facts");
             std::set<std::string_view> names;
             for (const auto &account : computer.accounts)
@@ -51,17 +52,21 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
     const auto login = selected.declaration.exports.find("authenticate");
     const auto permission = selected.declaration.exports.find("permits");
     const auto credential = selected.declaration.exports.find("credential");
-    if (!selected.requirements.contains("world-authentication-v3") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 3 || login == selected.declaration.exports.end() ||
+    const auto connection = selected.declaration.exports.find("connection");
+    if (!selected.requirements.contains("world-authentication-v4") || selected.declaration.stateSchema ||
+        selected.declaration.exports.size() != 4 || login == selected.declaration.exports.end() ||
         permission == selected.declaration.exports.end() ||
         login->second.arguments != std::vector(5, ScriptKind::String) || login->second.result != ScriptKind::Nil ||
         permission->second.arguments !=
             std::vector{ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::String} ||
         permission->second.result != ScriptKind::Boolean || credential == selected.declaration.exports.end() ||
         credential->second.arguments != std::vector(4, ScriptKind::String) ||
-        credential->second.result != ScriptKind::Nil)
+        credential->second.result != ScriptKind::Nil || connection == selected.declaration.exports.end() ||
+        connection->second.arguments != std::vector{ScriptKind::String, ScriptKind::String, ScriptKind::String,
+                                                   ScriptKind::String, ScriptKind::Boolean, ScriptKind::Boolean} ||
+        connection->second.result != ScriptKind::String)
         throw std::runtime_error(
-            "Authentication requires world-authentication-v3 with authenticate, permits and credential");
+            "Authentication requires world-authentication-v4 with authenticate, permits, credential and connection");
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"grant",
                      {ScriptKind::String, ScriptKind::Integer},
@@ -139,6 +144,28 @@ void WorldAuthentication::selectComputer(std::string_view address) {
 bool WorldAuthentication::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
     return !_failed;
+}
+ConnectionOutcome WorldAuthentication::connection(std::string_view address, std::string_view sourceAddress) {
+    if (address.empty() || !text(address, 23) || sourceAddress.empty() || !text(sourceAddress, 23))
+        throw std::invalid_argument("Invalid connection endpoints");
+    if (!checkActive()) throw std::runtime_error("Connection policy is inactive");
+    try {
+        selectComputer(sourceAddress);
+        const auto sourceCompany = _computer ? _computer->company : std::string{};
+        selectComputer(address);
+        const std::array<ScriptValue, 6> arguments{std::string(address), std::string(sourceAddress),
+            _computer ? _computer->company : std::string{}, sourceCompany,
+            !_computer || _computer->running, !_computer || _computer->externallyOpen};
+        const auto result = std::get<std::string>(_instance->invoke("connection", arguments, _cancellation));
+        if (!checkActive()) throw std::runtime_error("Connection evaluation cancelled");
+        if (result == "allowed") return ConnectionOutcome::Allowed;
+        if (result == "offline") return ConnectionOutcome::Offline;
+        if (result == "private") return ConnectionOutcome::Private;
+        throw std::runtime_error("Unknown connection outcome");
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Connection policy evaluation failed: " + _instance->provider());
+    }
 }
 void WorldAuthentication::fail() {
     _failed = true;

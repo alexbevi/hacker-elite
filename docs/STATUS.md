@@ -71,8 +71,10 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS2b2, ordinary target UI and
-  connection restrictions. Paid ordinary generated jobs remain
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS2b2b, ordinary target UI.
+  MS2b2a adds selected connection admission and native offline/private gateway
+  screens; same-company trust uses the immediate preceding canonical computer.
+  Paid ordinary generated jobs remain
   a later acceptance checkpoint.
 - General-purpose tool coverage and mutable remote log banks.
 - Gateway purchasing/exchange and dynamic definition discovery.

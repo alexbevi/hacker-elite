@@ -34,7 +34,7 @@ struct Fixture {
     GameSession session;
     OnboardingProfile profile;
     Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {},
-            bool company = false)
+            std::optional<SessionCompanyWorld> company = {})
         : content(selected), home(std::move(directory)),
           profile{{"Agent", std::string(secret)}, {3, true}, OnboardingProfile::Stage::GatewaySelected,
                    captureOnboardingIdentity(content)} {
@@ -44,7 +44,7 @@ struct Fixture {
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
             auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
-            if (company) Test::addCompanyWorld(state);
+            if (company) { Test::addCompanyWorld(state); state.companyWorld = *company; }
             return state;
         }, cancellation);
         session.publish(opening, content);
@@ -66,6 +66,29 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const auto content = ContentSet::load({base}, &data);
     WorldAuthentication policy(content);
     auto facts = Test::companyFacts();
+    require(policy.connection("128.185.0.4", "127.0.0.1") == ConnectionOutcome::Allowed,
+            "Initialized host adapter lost connection access");
+    auto privateFacts = facts;
+    privateFacts.computers[1].externallyOpen = false;
+    WorldAuthentication privatePolicy(content, {}, &privateFacts);
+    require(privatePolicy.connection(Test::companyInternal, "127.0.0.1") == ConnectionOutcome::Private &&
+                privatePolicy.connection(Test::companyInternal, Test::companyPublic) == ConnectionOutcome::Allowed,
+            "Private connection ignored exact company ownership of the preceding hop");
+    privateFacts.computers[1].running = false;
+    WorldAuthentication offline(content, {}, &privateFacts);
+    require(offline.connection(Test::companyInternal, Test::companyPublic) == ConnectionOutcome::Offline &&
+                offline.connection(Test::companyInternal, "127.0.0.1") == ConnectionOutcome::Offline,
+            "Offline connection did not take priority over trusted/private access");
+    const auto customConnection = ContentSet::load({base, root / "connection-custom"}, &data);
+    WorldAuthentication customRoute(customConnection, {}, &facts);
+    require(customRoute.connection(Test::companyInternal, Test::companyPublic) == ConnectionOutcome::Offline,
+            "Selected connection policy did not receive canonical endpoint companies");
+    for (const auto name : {"connection-invalid", "connection-error", "connection-host"}) {
+        const auto selection = ContentSet::load({base, root / name}, &data);
+        WorldAuthentication broken(selection, {}, &facts);
+        rejects([&] { broken.connection(Test::companyInternal, Test::companyPublic); });
+        require(!broken.checkActive(), "Invalid connection outcome or account access fell back or stayed active");
+    }
     WorldAuthentication ordinary(content, {}, &facts);
     require(ordinary.credential(Test::companyInternal, "admin", "Agent", "code") ==
                 std::optional(RemoteCredential{"admin", "ordinary-private-key", 1, 45}) &&
@@ -98,7 +121,36 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     auto invalidFacts = Test::companyFacts();
     invalidFacts.computers[1].accounts[1].name = "admin";
     rejects([&] { WorldAuthentication invalid(content, {}, &invalidFacts); });
-    Fixture generated(content, root / "ordinary", {}, true);
+    Fixture deniedConnection(content, root / "private-connection", {}, privateFacts);
+    const auto beforeConnection = encodeSessionRecord(*deniedConnection.session.state(), content);
+    auto rejectedConnection = deniedConnection.session.prepareConnection(
+        {"127.0.0.1", Test::companyPublic, Test::companyInternal}, true, content);
+    require(rejectedConnection.outcome() == ConnectionOutcome::Offline && !rejectedConnection.connected() &&
+                rejectedConnection.route() == std::vector<std::string>{"127.0.0.1"} &&
+                encodeSessionRecord(*deniedConnection.session.state(), content) == beforeConnection,
+            "Rejected connection changed live state during preparation or exposed a target route");
+    deniedConnection.session.commitConnection(rejectedConnection);
+    require(!deniedConnection.session.state()->connected && !deniedConnection.session.security(),
+            "Rejected connection retained its transient security binding");
+    rejects([&] { deniedConnection.session.commitConnection(rejectedConnection); });
+    auto staleAdmission = deniedConnection.session.prepareConnection(
+        {"127.0.0.1", Test::companyInternal}, true, content);
+    deniedConnection.session.state()->companyWorld->computers[1].running = true;
+    rejects([&] { deniedConnection.session.commitConnection(staleAdmission); });
+    auto manualDisconnect = deniedConnection.session.prepareConnection({"127.0.0.1"}, false, content);
+    deniedConnection.session.commitConnection(manualDisconnect);
+    privateFacts.computers[1].running = true;
+    privateFacts.computers[0].running = false;
+    Fixture trustedConnection(content, root / "trusted-connection", {}, privateFacts);
+    auto trusted = trustedConnection.session.prepareConnection(
+        {"127.0.0.1", Test::companyPublic, Test::companyInternal}, true, content);
+    require(trusted.connected() && trusted.outcome() == ConnectionOutcome::Allowed,
+            "Trusted preceding hop was rejected because an intermediate computer was offline");
+    auto untrustedLastHop = trustedConnection.session.prepareConnection(
+        {"127.0.0.1", Test::companyPublic, "234.773.0.666", Test::companyInternal}, true, content);
+    require(!untrustedLastHop.connected() && untrustedLastHop.outcome() == ConnectionOutcome::Private,
+            "Private connection trusted an earlier route entry instead of the immediate preceding hop");
+    Fixture generated(content, root / "ordinary", {}, Test::companyFacts());
     generated.session.state()->codes = {{Test::companyInternal, "NAME:'admin', CODE:'forged'"},
         {Test::companyInternal, "NAME:'reader', CODE:'read-code'"},
         {Test::companyInternal, "NAME:'semi.name', CODE:'semi.code'"}};
@@ -307,7 +359,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(encodeSessionRecord(*invalid.session.state(), selected) == original && files(invalid.home) == savedFiles, "Provider failure changed world/storage");
         require(invalid.session.tasks()->active(), "Authentication failure retired unrelated task policy");
     }
-    for (const auto variant : {"feature", "schema", "signature", "requires"})
+    for (const auto variant : {"feature", "schema", "signature", "requires", "retired-v3"})
         rejects([&] { const auto invalid = ContentSet::load({base,root/variant}, &data); WorldAuthentication broken(invalid); });
     const auto cancellation = std::make_shared<std::atomic_bool>(false);
     Fixture cancelled(content, root / "cancelled", cancellation);

@@ -56,7 +56,7 @@ def fixtures(root, base):
     for name, script in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.128.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.129.0"}
         if name != "feature":
             manifest["requires"].append("tutorial-progression-v6")
         if name.startswith("retired-"):
@@ -84,7 +84,7 @@ def fixtures(root, base):
                "tutorial.desktop.welcome.prompt": message("A\u0301 translated lesson")}
     folder = root / "translation"
     manifest, _ = translation_fixture(folder, "org.example.translation", "org.hackerelite.base", "en", entries, list(entries))
-    manifest["dependencies"]["org.hackerelite.base"] = "0.128.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.129.0"
     write_json(folder / "manifest.json", manifest)
     observation_pack(root / "observations", base)
 

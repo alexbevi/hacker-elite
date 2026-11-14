@@ -16,7 +16,7 @@ struct Desktop::Gateway {
     std::array<RemoteText, 5> text;
     std::array<std::string, 2> tips;
     std::vector<std::shared_ptr<Button>> controls;
-    bool second = false;
+    bool second = false, messageScreen = false;
     std::unique_ptr<CaptionReveal> reveal;
     std::optional<CatalogSelection> message;
 };
@@ -379,7 +379,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (_gateway->kind == "started" && action == "continue") {
             prepareGateway("setup");
             _effect = Effect::Gateway;
-        } else if ((_gateway->kind == "login" || _gateway->kind == "disconnected") && action == "continue") {
+        } else if ((_gateway->kind == "login" || _gateway->kind == "disconnected" || _gateway->messageScreen) && action == "continue") {
             prepareLinks();
         } else if (_gateway->kind == "setup" && (action == "skip" || action == "tutorial")) {
             prepareLinks();
@@ -433,7 +433,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else {
                 prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" ? "userid" :
                                   kind == "test-machine" ? "test-welcome" : "about");
-                if (kind == "internal-services" || kind == "test-machine") _sounds.stage(CacheSound{"sounds/login.wav"});
+                if (_nextConnection->candidate.connected && (kind == "internal-services" || kind == "test-machine"))
+                    _sounds.stage(CacheSound{"sounds/login.wav"});
                 _effect = Effect::Connect;
             }
         } else
@@ -511,28 +512,34 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
 void Desktop::prepareGateway(std::string_view kind) {
     auto page = std::make_unique<Gateway>();
     page->kind = kind;
+    page->messageScreen = kind == "offline" || kind == "private";
+    const bool failure = page->messageScreen;
     const bool disconnected = page->kind == "disconnected" && _nextDisconnect;
-    if (page->kind != "started" && page->kind != "setup" && page->kind != "login" && !disconnected)
+    if (page->kind != "started" && page->kind != "setup" && page->kind != "login" && !disconnected && !failure)
         throw std::runtime_error("Unknown gateway page kind");
     const bool setup = page->kind == "setup", started = page->kind == "started";
     const std::string_view disconnectedBody = disconnected && _nextDisconnect->reason == Disconnection::Reason::Remote
                                                   ? "disconnected.remote.body"
                                                   : "disconnected.body";
     const std::array bounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20},
-                            disconnected ? SDL_Rect{50, 120, 400, 30}
+                            failure      ? SDL_Rect{50, 120, 400, 245}
+                            : disconnected ? SDL_Rect{50, 120, 400, 30}
                             : setup      ? SDL_Rect{50, 120, 400, 280}
                                          : SDL_Rect{started ? 100 : 170, 210, started ? 340 : 270, 15},
-                            disconnected ? SDL_Rect{270, 380, 100, 20} : SDL_Rect{300, 350, 50, 20},
+                            failure ? SDL_Rect{300, 370, 40, 20}
+                            : disconnected ? SDL_Rect{270, 380, 100, 20} : SDL_Rect{300, 350, 50, 20},
                             SDL_Rect{200, 350, 50, 20}};
     const std::array styles{RemoteTextStyle::Title, RemoteTextStyle::Subtitle,
-                            setup || disconnected ? RemoteTextStyle::Body : RemoteTextStyle::Text,
+                            setup || disconnected || failure ? RemoteTextStyle::Body : RemoteTextStyle::Text,
                             RemoteTextStyle::Button, RemoteTextStyle::Button};
     page->second = setup;
-    const std::array<std::string_view, 5> keys{started || disconnected ? "blank" : "title",
+    const auto failurePrefix = "connection." + page->kind + ".";
+    const std::array<std::string, 5> keys{failure ? failurePrefix + "title" : started || disconnected ? "blank" : "title",
+                                               failure ? failurePrefix + "subtitle" :
                                                disconnected || started ? "blank"
                                                : setup                 ? "setup.subtitle"
                                                                        : "login.subtitle",
-                                               disconnected ? disconnectedBody
+                                               failure ? failurePrefix + "body" : disconnected ? std::string(disconnectedBody)
                                                : started    ? "started"
                                                : setup      ? "setup.body"
                                                             : "login.body",
@@ -546,14 +553,15 @@ void Desktop::prepareGateway(std::string_view kind) {
                                           bounds[i], !_shared->localized && _shared->locale == "en");
     for (unsigned i = 0; i < (setup ? 2U : 1U); ++i) {
         const auto key = i              ? "skip.tooltip"
+                         : failure      ? "ok"
                          : disconnected ? "disconnected.tooltip"
                          : setup        ? "tutorial.tooltip"
                                         : "continue.tooltip";
         page->tips[i] = lookup(key).message.text;
         _buttons.validateTooltip(page->tips[i]);
     }
-    if (disconnected) {
-        page->message = lookup(disconnectedBody);
+    if (disconnected || failure) {
+        page->message = lookup(keys[2]);
         if (page->message->message.text.empty())
             throw std::runtime_error("Disconnect message must not be empty");
         page->reveal = std::make_unique<CaptionReveal>(_shared->data);
@@ -843,10 +851,17 @@ void Desktop::prepareConnection(std::string page) {
         throw std::runtime_error("Connection page does not belong to the supported destination");
     candidate.connected = kind != "gateway";
     candidate.validate(*_shared->content);
+    auto change = _session->prepareConnection(candidate.route, candidate.connected, *_shared->content);
+    candidate.route = change.route();
+    candidate.connected = change.connected();
+    if (change.outcome() != ConnectionOutcome::Allowed) {
+        prepareGateway(change.outcome() == ConnectionOutcome::Offline ? "offline" : "private");
+        page = "connection-failed";
+    }
     _nextConnection =
         std::make_unique<Connection>(Connection{candidate, model.route, _header->prepareLocation(candidate),
                                                 _map->connectionCaption(candidate.connected), model.connected,
-                                                _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
+                                                std::move(change)});
     _nextPublic = std::move(page);
 }
 std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
@@ -1462,6 +1477,7 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Public || _effect == Effect::Connect) {
+        if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
         if (_nextPublic == "userid" || _nextPublic == "test-welcome") {
             installComputer(now,_nextConnection.get(),_nextPublic == "test-welcome" ?
                 RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;
@@ -1542,19 +1558,19 @@ void Desktop::registerGateway(Gateway &page) {
         return b;
     };
     const bool disconnected = page.kind == "disconnected";
-    if (!disconnected)
+    if (!disconnected && !page.messageScreen)
         passive("dialogscreen", {0, 0, 0, 0}, " ");
-    passive(disconnected ? "disconnectedscreen_maintitle" : "dialogscreen_maintitle", page.text[0].bounds,
+    passive(page.messageScreen ? "messagescreen_maintitle" : disconnected ? "disconnectedscreen_maintitle" : "dialogscreen_maintitle", page.text[0].bounds,
             page.text[0].text);
-    passive(disconnected ? "disconnectedscreen_subtitle" : "dialogscreen_subtitle", page.text[1].bounds,
+    passive(page.messageScreen ? "messagescreen_subtitle" : disconnected ? "disconnectedscreen_subtitle" : "dialogscreen_subtitle", page.text[1].bounds,
             page.text[1].text);
-    passive(disconnected  ? "disconnectedscreen_message"
+    passive(page.messageScreen ? "messagescreen_message" : disconnected  ? "disconnectedscreen_message"
             : page.second ? "caption 0 0"
                           : "text2 0 0",
             page.text[2].bounds, page.text[2].text);
     const std::array<std::string, 2> ids =
         page.second ? std::array<std::string, 2>{"runtutorial 43 0 127.0.0.1", "dontruntutorial 0 0 127.0.0.1"}
-                    : std::array<std::string, 2>{disconnected             ? "disconnectedscreen_click 0 127.0.0.1"
+                    : std::array<std::string, 2>{page.messageScreen ? "messagescreen_click 0 127.0.0.1" : disconnected             ? "disconnectedscreen_click 0 127.0.0.1"
                                                  : page.kind == "started" ? "okbutton 7 0 127.0.0.1"
                                                                           : "okbutton 0 0 127.0.0.1",
                                                  ""};
@@ -1575,6 +1591,30 @@ void Desktop::registerGateway(Gateway &page) {
         const std::string action = page.second ? (i ? "skip" : "tutorial") : "continue";
         b->on(PointerAction::Up, [this, action](Button &) { request("gateway", action, _now); });
     }
+}
+void Desktop::installConnectionFailure() {
+    if (!live() || !_nextConnection || !_nextGateway || !_nextGateway->messageScreen)
+        throw std::logic_error("Connection failure requires its prepared result and screen");
+    auto removed = remoteRegistrations();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    registerGateway(*_nextGateway);
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    _session->commitConnection(_nextConnection->change);
+    _header->publishLocation(std::move(_nextConnection->location));
+    _map->publishConnectionCaption(std::move(_nextConnection->mapCaption));
+    if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
+    _expandedActive = false;
+    clearRemote();
+    _gateway = std::move(_nextGateway);
+    replacement.commit();
 }
 void Desktop::installDisconnection(SessionSecurityChange *security) {
     if (!live() || !_nextDisconnect || !_nextGateway || !_session->state()->connected ||
@@ -1655,7 +1695,7 @@ void Desktop::drawGateway(const Gateway &page) {
         }
         const auto b = part.bounds;
         const auto button = page.controls.empty() ? std::shared_ptr<Button>{}
-                                                  : page.controls[i + (page.kind == "disconnected" ? 0 : 1)];
+                                                  : page.controls[i + (page.kind == "disconnected" || page.messageScreen ? 0 : 1)];
         const auto appearance = _buttons.state(button);
         check(SDL_SetRenderClipRect(_renderer, &b));
         _gatewayBackgrounds.button(b, appearance);
@@ -1924,7 +1964,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         }
         return;
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && _gateway && _gateway->kind == "disconnected" && !_messages.visible() &&
+    if (event.type == SDL_EVENT_KEY_DOWN && _gateway && (_gateway->kind == "disconnected" || _gateway->messageScreen) && !_messages.visible() &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
         if (_session->state()->speed)
             request("gateway", "continue", now);

@@ -37,6 +37,11 @@ local function account(address, name, registered_name, registered_code)
     end
 end
 return {
+    connection = function(address, source_address, company, source_company, running, externally_open)
+        if not running then return "offline" end
+        if not externally_open and company ~= source_company then return "private" end
+        return "allowed"
+    end,
     authenticate = function(address, name, code, registered_name, registered_code)
         name, code = name:sub(1, 127), code:sub(1, 63)
         local password, security = account(address, safe_field(name), registered_name, registered_code)

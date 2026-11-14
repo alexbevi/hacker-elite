@@ -97,7 +97,11 @@ public:
     SessionConnectionChange(SessionConnectionChange &&other) noexcept
         : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
           _before(std::move(other._before)), _after(std::move(other._after)), _connectedBefore(other._connectedBefore),
-          _connectedAfter(other._connectedAfter), _security(std::move(other._security)) {}
+          _connectedAfter(other._connectedAfter), _outcome(other._outcome), _security(std::move(other._security)) {}
+    // Prepared destination, borrowed until this handle is moved or consumed.
+    const std::vector<std::string> &route() const { return _after; }
+    bool connected() const { return _connectedAfter; }
+    ConnectionOutcome outcome() const { return _outcome; }
 
   private:
     friend class GameSession;
@@ -109,6 +113,7 @@ public:
     std::uint64_t _revision, _epoch;
     std::vector<std::string> _before, _after;
     bool _connectedBefore, _connectedAfter;
+    ConnectionOutcome _outcome = ConnectionOutcome::Allowed;
     std::unique_ptr<SessionSecurityChange> _security;
 };
 // An accepted rule outcome, not live access. The borrowed session outlives this

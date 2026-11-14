@@ -8357,7 +8357,14 @@ Password Breaker, remembered-code validation, tracing and file permission use
 owned saved facts. Known record banks do not fall back to initialized credentials.
 Fresh GetRecordFromName recovery also corrects credential lookup's semicolon
 sanitization while preserving the requested name. Body 10 is unchanged;
-ordinary target navigation/private-host outcomes remain MS2b2.
+ordinary target navigation remains MS2b2b.
+
+MS2b2a [recovers connection admission and gateway error screens](docs/evidence/ordinary-missions.md#connection-admission-and-error-screens).
+Selected authentication-v4 supplies running/private-company decisions under base
+0.129.0/runtime v128. The immediate preceding hop supplies trust. C++ stages
+Connect security first, then admission, route reset and offline/private screen
+publication. Raw companies of initialized adapter hosts remain unknown; canonical
+public computers provide ordinary company relays. Body 10 is unchanged.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

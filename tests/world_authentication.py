@@ -28,18 +28,23 @@ def fixtures(root, base):
         "signature": "host.grant(name,5); return nil",
         "schema": "host.grant(name,5); return nil",
         "requires": "host.grant(name,5); return nil",
+        "retired-v3": "return nil",
         "module-error": "return nil",
         "canonical-custom": "return nil",
         "canonical-index": "return nil",
         "canonical-error": "return nil",
         "canonical-host-phase": "return nil",
+        "connection-custom": "return nil",
+        "connection-invalid": "return nil",
+        "connection-error": "return nil",
+        "connection-host": "return nil",
     }
     for name, body in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.128.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.129.0"}
         if name != "feature":
-            manifest["requires"].append("world-authentication-v3")
+            manifest["requires"].append("world-authentication-v3" if name == "retired-v3" else "world-authentication-v4")
         if name == "requires":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)
@@ -51,9 +56,15 @@ def fixtures(root, base):
         manifest["behaviors"] = {"authentication": behavior}
         manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
         permission = 'error("permission failure")' if name == "permission-error" else 'host.deny(); return true' if name == "permission-host" else "return true"
-        source = 'return {authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end, credential=function() host.deny(); return nil end}'
+        source = 'return {connection=function() return "allowed" end, authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end, credential=function() host.deny(); return nil end}'
         if name == "module-error":
             source = 'error("authentication module failed")'
+        if name.startswith("connection-"):
+            source = (base / "scripts/world_authentication.lua").read_text()
+            body = {'connection-custom': 'if source_address == "10.20.30.40" and company == source_company then return "offline" end',
+                    'connection-invalid': 'return "invented"', 'connection-error': 'error("private data")',
+                    'connection-host': 'host.account_code(0)'}[name]
+            source = source.replace('if not running then return "offline" end', 'do ' + body + ' end\n        if not running then return "offline" end')
         if name.startswith("canonical-"):
             source = (base / "scripts/world_authentication.lua").read_text()
             if name == "canonical-custom":

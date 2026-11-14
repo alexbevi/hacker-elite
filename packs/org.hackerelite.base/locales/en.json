@@ -1683,6 +1683,12 @@
       "arguments": {
         "company": "string"
       }
-    }
+    },
+    "desktop.gateway.connection.offline.title": "Error 404",
+    "desktop.gateway.connection.offline.subtitle": "System not found",
+    "desktop.gateway.connection.offline.body": "The IP address you specified did not \nhave a valid computer host.\n\nThe system may be temporarily out of action\nand may return shortly.",
+    "desktop.gateway.connection.private.title": "Failed to establish connection",
+    "desktop.gateway.connection.private.subtitle": "External connections not permitted",
+    "desktop.gateway.connection.private.body": "The computer you tried to access will not accept external connections.\nOnly connections from trusted internal systems will be allowed to connect.\n\nIf you wish to establish a connection to this system,\nyou must first route your connection through a trusted system owned by the same company."
   }
 }

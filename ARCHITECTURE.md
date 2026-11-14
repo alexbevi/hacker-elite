@@ -119,7 +119,15 @@ route account checks and Password Breaker share that authority. Changed facts
 invalidate grants, pending security/login results and password targets rather
 than retaining an earlier account table. There is no live account/security
 editing API yet. [The contract](docs/CONTENT_PACKS.md#canonical-account-observations)
-defines the readonly observations. General target UI remains MS2b2.
+defines the readonly observations. General target UI remains MS2b2b.
+
+Connection admission also runs through selected authentication policy. Lua reads
+copied endpoint/company/running/open facts and returns allowed, offline or private.
+C++ stages security and the final connection route, then preflights the gateway
+error screen/header/map before publication. A rejected route returns to the local
+gateway and retires transient security; it never publishes a target grant.
+The [connection contract](docs/CONTENT_PACKS.md#connection-admission) records the
+native order and the missing initialized-host raw ownership facts.
 
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).

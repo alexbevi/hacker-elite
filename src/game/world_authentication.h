@@ -4,6 +4,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
+enum class ConnectionOutcome { Allowed, Offline, Private };
 enum class RemoteOperation {
     ReadNews,
     ListMissions,
@@ -30,7 +31,7 @@ struct RemoteCredential {
     std::int32_t security, difficulty;
     bool operator==(const RemoteCredential &) const = default;
 };
-// Selected account/permission policy. Canonical computer facts are copied once;
+// Selected connection/account/permission policy. Canonical facts are copied once;
 // the initializer's registered-agent adapter still uses the actual saved profile.
 // Neither display text nor known-code convenience strings supply account records.
 class WorldAuthentication {
@@ -45,6 +46,7 @@ class WorldAuthentication {
     std::optional<RemoteCredential> credential(std::string_view address, std::string_view name,
                                                std::string_view registeredName, std::string_view registeredCode);
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation);
+    ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
     bool checkActive();
     // Canonical facts are captured at preparation. Changing them requires a new
     // rule owner; stale grants and tasks must not keep the preceding authority.

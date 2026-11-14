@@ -6,12 +6,12 @@
   "requires": [
     "catalogs-v1",
     "behaviors-v1",
-    "world-authentication-v3"
+    "world-authentication-v4"
   ],
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.128.0"
+    "org.hackerelite.base": "0.129.0"
   },
   "script_api": 1,
   "lua": "5.5",
@@ -50,6 +50,18 @@
             "string"
           ],
           "result": "nil"
+        },
+        "connection": {
+          "function": "connection",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "boolean",
+            "boolean"
+          ],
+          "result": "string"
         }
       }
     }

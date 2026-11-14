@@ -128,6 +128,7 @@ private:
     std::string linkAddress() const;
     void requestLink(LinkRequest request, std::uint32_t now);
     void prepareConnection(std::string page);
+    void installConnectionFailure();
     std::unique_ptr<PublicPage> preparePublic(std::string_view page, std::uint32_t now);
     std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
     void clearRemote();
