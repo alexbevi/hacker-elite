@@ -15902,3 +15902,12 @@ Lua debug, CLI, behavior lifetime, gameplay snapshots and script-program. The
 base selection also resolves through the real probe with ICU. Reviewed source,
 mechanical exact-pin changes, documentation links and whitespace. No other OS,
 hosted or physical gameplay result is claimed. Next: D3 general lifecycle logs.
+
+### D3 general lifecycle diagnostics, 2026-11-13
+
+Complete. general records launch mode/smoke intent and final exit status at level
+1, with selected video/renderer at level 2. No argv, profile or input contents
+are logged. The Dev application builds; debug-cli-contract passes in 1.26 s,
+checking enabled general records, excluded-component silence and default silence
+through real bounded startup/shutdown. Reviewed diff and whitespace. Next: D4
+resource mount, precedence and origin diagnostics.

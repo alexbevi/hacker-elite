@@ -104,6 +104,8 @@ int runApp(int argc, char *argv[]) {
         SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
     if (!renderer)
         return fail("Create renderer");
+    HE_DEBUG(2, HackerElite::Debug::Component::General, "Runtime video=%s renderer=%s",
+             SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer.get()));
     std::optional<HackerElite::ImageTexture> texture;
     std::optional<HackerElite::TextRenderer> textRenderer;
     std::optional<HackerElite::CatalogLoginPreview> loginPreview;
@@ -222,6 +224,7 @@ static int launchApp(int argc, char *argv[]) {
     const bool smoke = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
     const int first = smoke ? 2 : 1;
     const bool play = argc == 1 || (first < argc && (std::string_view(argv[first]) == "--play" || std::string_view(argv[first]) == "--run-tutorial"));
+    HE_DEBUG(1, HackerElite::Debug::Component::General, "Starting application play=%d smoke=%d", play, smoke);
     try {
         if (play) {
             const auto base = SDL_GetBasePath();
@@ -260,7 +263,9 @@ int main(int argc, char *argv[]) {
         HackerElite::Debug::configure(logging.configuration);
         std::vector<char *> command;
         for (auto &argument : logging.remaining) command.push_back(argument.data());
-        return launchApp(static_cast<int>(command.size()), command.data());
+        const auto status = launchApp(static_cast<int>(command.size()), command.data());
+        HE_DEBUG(1, HackerElite::Debug::Component::General, "Application exited status=%d", status);
+        return status;
     } catch (const std::exception &error) {
         std::fprintf(stderr, "Hacker Elite: %s\n", error.what());
         return 1;

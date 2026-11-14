@@ -10,7 +10,7 @@ native local macOS checks only; do not start Windows/Linux or hosted tests.
 | D0 | Record approved registry, levels, CLI and Lua design. | Complete |
 | D1 | Shared C++ logger and CLI accept only registered components/levels; off by default. | Complete |
 | D2 | Bounded Lua messages join C++ output with host-owned attribution and versioned contract. | Complete |
-| D3 | general logs explain startup and shutdown choices. | Pending |
+| D3 | general logs explain startup and shutdown choices. | Complete |
 | D4 | resources logs explain mounts, precedence and resource origins/failures. | Pending |
 | D5 | content logs explain pack/provider/catalog selection. | Pending |
 | D6 | graphics logs explain renderer, texture/font and layout preparation. | Pending |
