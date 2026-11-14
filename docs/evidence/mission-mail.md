@@ -19,6 +19,11 @@ The ScummVM source remains clean at
 has no outgoing-mail dispatch or mission evaluator. No implementation is copied.
 These findings apply to the analyzed Linux executable, not other executables.
 
+MS2c adds [canonical employer routing](ordinary-missions.md#employer-mail-delivery)
+for saved company mailboxes. The earlier initialized-recipient results below
+retain their checkpoint scope. Current routing observations, per-recipient
+semantics and the raw-key cross-recipient ordering adaptation are recorded there.
+
 ## Send and deferred delivery
 
 | Native anchor | Recovered contract |

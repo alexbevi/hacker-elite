@@ -21,13 +21,13 @@ offer generation nor acceptance.
 | [SessionState](../src/game/session_state.h) | Separate offers/assignments, terms, owned text/raw target data, monotonic IDs and selected canonical company/computer facts. | Additional required objective/term fields and scheduled work. |
 | [MissionBoardRule](../src/game/mission_board.cpp) | Selected initialization, visibility and admission/upfront-payment policy. | World-aware generation and Contact terms. |
 | [FileMissionRule](../src/game/file_mission.cpp) | Selected named-file attachment acceptance. | ALL-files, deletion and other objective mechanisms. |
-| [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Ordinary employer recipients and target facts. Default routing currently recognizes only player/Uplink recipients. |
+| [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Broader people and plot hooks. Default routing recognizes player/Uplink and canonical company recipients. |
 | [Prepared world update](../src/game/session_security.cpp) | Security, mail and interest share checked publication. | Commit currently omits board and full host/file mutations. Generation must extend it. |
 
 Session validation currently admits only type 1, and its ALL marker remains
 unsupported. Selected company generation supplies canonical ordinary facts and
-type-2 target access is implemented. Employer-mail delivery still needs
-integration before ordinary offers can be completed.
+type-2 target access and canonical employer delivery are implemented. Initial
+ordinary offer generation remains MS3.
 
 Canonical type-2 computers now have ordinary-host UI routing in
 [Desktop](../src/app/desktop.cpp), with company UserID/menu capabilities in
@@ -122,7 +122,7 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1, MS2a and MS2b are implemented; MS2c is next.
+planning recovery. MS1 and MS2 are implemented; MS3 is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ planning recovery. MS1, MS2a and MS2b are implemented; MS2c is next.
 | MS2b1 canonical target authority, complete | MS2a | Authentication-v3 and security-v5 consume owned canonical account/computer facts. Login, password targeting/discovery, validated route accounts, traces and file permission share those facts. Default/custom, sanitization, no-fallback and stale-authority checks pass. This does not add the ordinary target UI. |
 | MS2b2a connection admission, complete | MS2b1 | Selected authentication-v4 evaluates running/private-company access from canonical endpoint facts. C++ prepares connection security before admission, publishes rejection as a local route with no transient security, and preflights the native offline/private screens. Default/custom, trusted preceding hop, stale/result/error and screen-failure checks cover existing Desktop routes. Raw ownership of initialized adapter hosts remains unknown. |
 | MS2b2b playable ordinary target, complete | MS2b2a | Canonical type-2 targets use C++ destination/remote-page routing, UserID, the native four-entry menu, selected permissions and the actual FileBank. The focused generated-target journey covers HUD password discovery, login, copied-file/Memory placement, return/disconnect and session reopen. Denial, trusted/private/offline routes and page-preflight failures retain checked publication. Public type-1 destination screens and record/link/admin execution remain unsupported. |
-| MS2c employer delivery | MS2a | A raw employer recipient remains known independently of any one job. Replies to accepted ordinary jobs reach the existing deferred evaluator, preserving claim/body matching, targetability, reward and no-double-completion semantics. Test post-removal queued mail and locale-independent routing. |
+| MS2c employer delivery, complete | MS2a | world-mail-v3 reads canonical company mailbox IDs independently of assignments and captions. Default/custom, exact-case/UTF-8, stale/error/scope, payment-status, duplicate/post-removal and changed-display reload checks pass. Desktop Reply/attachment/Send reaches the existing deferred evaluator for a synthetic ordinary assignment. Per-recipient scan order is retained; cross-recipient raw-key order remains an explicit standalone adaptation. |
 | MS3 initial named-file offers | MS2a/b/c plus numeric/name recovery | Selected generation stages target Data, capacity/placement and offer insertion as one candidate. The default exposes the delivered native-backed single-file subset; custom templates use the same interface. Preserve supported numeric/draw/order behavior. No default samples or fake success. Publish no offer whose required gameplay cannot execute. |
 | MS4 first paid ordinary mission | MS1, MS3 | List, accept, hack, copy, reply/attach/Send, deferred completion, cash/log/rating/reply/removal and fresh-process save/reload through actual C++ UI. Separately run a custom Lua replacement changing generation/terms/outcome through that same runtime. Compare expected effects independently of UI captions. |
 | MS5a scheduled generation | MS4 plus scheduler/clock recovery | New supported jobs arrive on selected game-time deadlines, including pause/fast-time/large jumps/reload. Persist ordering/deadline facts. Extend the prepared-world candidate and commit for board plus generated world objects. Preserve C++ borrowers or invalidate them explicitly. No independent UI timer or unlimited catch-up loop. |

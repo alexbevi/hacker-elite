@@ -44,13 +44,19 @@ def fixtures(root, base):
         "module": "",
         "route-host": "",
         "route-value": "",
+        "mailboxes-custom": "",
+        "mailboxes-denied": "",
+        "mailboxes-index": "",
+        "mailboxes-error": "",
+        "mailboxes-phase": "",
+        "retired-v2": "",
     }
     for name, body in failures.items():
         folder = root / name
         selected = gameplay_pack(folder)
         selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         if name != "feature":
-            selected["requires"].append("world-mail-v2")
+            selected["requires"].append("world-mail-v2" if name == "retired-v2" else "world-mail-v3")
         contract = copy.deepcopy(declaration)
         contract["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -61,6 +67,18 @@ def fixtures(root, base):
         selected["replacements"] = {"org.hackerelite.base:world.mail": "mail"}
         write_json(folder / "manifest.json", selected)
         code = source
+        if name.startswith("mailboxes-"):
+            marker = "  route = function(recipient, agent)\n"
+            if name == "mailboxes-custom":
+                code = code.replace(marker, marker + '    if recipient == "selected-alias" then return host.mailbox_name(1) end\n')
+            elif name == "mailboxes-denied":
+                code = code.replace(marker, marker + '    if host.mailbox_count() > 0 then return "" end\n')
+            elif name == "mailboxes-index":
+                code = code.replace(marker, marker + "    host.mailbox_name(-1)\n")
+            elif name == "mailboxes-error":
+                code = code.replace(marker, marker + '    error("mail-private-marker")\n')
+            else:
+                code = code.replace("  initialize = function(u, n, c)\n", "  initialize = function(u, n, c)\n    host.mailbox_count()\n")
         if body:
             code = code.replace(
                 "  process = function(event)\n",

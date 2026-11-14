@@ -4,6 +4,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include "company_world_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <iostream>
@@ -56,9 +57,11 @@ struct Fixture {
                 "Cannot prepare world UI profile");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
-            return createSession(*shared->content, profile,
+            auto state = createSession(*shared->content, profile,
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
                                  token);
+            if (name == "send-company") { Test::addCompanyWorld(state); Test::useCompanyMission(state); }
+            return state;
         });
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
@@ -163,16 +166,17 @@ void edit(Desktop &desktop, SDL_Renderer &renderer, std::string_view field, std:
 }
 void sendFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, const fs::path &base,
                const fs::path &font, const fs::path &example) {
-    for (const std::string name : {"send-default", "send-custom", "send-partial", "send-edited", "send-missing",
+    for (const std::string name : {"send-default", "send-custom", "send-company", "send-partial", "send-edited", "send-missing",
                                    "send-wrong", "send-encrypted"}) {
-        const bool custom = name == "send-custom", success = name == "send-default" || custom;
+        const bool custom = name == "send-custom", company = name == "send-company";
+        const bool success = name == "send-default" || custom || company;
         Fixture f(root, data, base, font, example, name, custom);
         auto &state = *f.session.state();
         if (custom) {
             state.missions[0].contact = "training@example";
             state.missions[0].details.arguments["contact"] = state.missions[0].contact;
         }
-        FileData attachment{"Uplink test data", 1, 6, 0, 0, 1, 0};
+        FileData attachment{company ? "Fixture data" : "Uplink test data", 1, company ? 2 : 6, 0, 0, 1, 0};
         if (name == "send-wrong") attachment.title = "Wrong data";
         if (name == "send-encrypted") attachment.encrypted = 2;
         const auto file = state.gateway.files.insert(attachment);
@@ -221,6 +225,9 @@ void sendFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path &dat
                         (name == "send-missing" || name == "send-partial" ? std::optional<FileData>{} : attachment) &&
                     owned.to == state.missions[0].contact && owned.claims.size() == 1,
                 "Click capture lost the reply claim or owned Data");
+        if (company)
+            require(state.mail->pending.front().mailbox == state.companyWorld->companies[0].mailbox,
+                    "Ordinary Reply/Send used displayed employer text as its recipient identity");
         desktop.event(duplicate, 4007);
         desktop.storeState();
         require(state.mail->pending.size() == 1 && state.draft == SessionDraft{} && desktop.takeSoundCommands().empty(),
@@ -242,9 +249,13 @@ void sendFlows(SDL_Renderer &renderer, const fs::path &root, const fs::path &dat
         }
         desktop.update(4009);
         require(state.mail->pending.empty() && state.missions.empty() == success &&
-                    state.account.logs.size() == (success ? 1 : 0) && state.account.balance == (custom ? 3025 : 3000) &&
+                    state.account.logs.size() == (success ? 1 : 0) && state.account.balance == (company ? 3101 : custom ? 3025 : 3000) &&
                     !desktop.messages().visible() && !desktop.takeError(),
                 "Actual Send did not reach selected mission processing or reported false completion");
+        if (company)
+            require(state.messages[1].sender == state.companyWorld->companies[0].mailbox &&
+                        state.findHost(Test::companyInternal)->display == 0,
+                    "Ordinary completion lost its raw reply sender or target hiding");
         const auto commands = desktop.takeSoundCommands();
         const auto replies = success ? (custom ? 1U : 2U) : name == "send-partial" || name == "send-edited" ? 0U : 1U;
         require(state.messages.size() == replies + 1 && commands.size() == replies + unsigned(success),

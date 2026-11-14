@@ -10,6 +10,12 @@
 
 namespace HackerElite {
 namespace {
+std::vector<std::string> companyMailboxes(const SessionState &state) {
+    std::vector<std::string> result;
+    if (state.companyWorld)
+        for (const auto &company : state.companyWorld->companies) result.push_back(company.mailbox);
+    return result;
+}
 MailInput mailInput(const SessionState &after, MailSubmission submission, MailEvent event) {
     MailInput input;
     const auto &mail = *after.mail;
@@ -106,13 +112,13 @@ MailDispatch SessionMail::prepare(const SessionState &state) {
         MailDispatch prepared{state, 0};
         auto &after = prepared.state;
         auto &mail = *after.mail;
-        // The supported native world has one recipient. Custom mailboxes use raw
-        // key order, independently of queue arrival order, with one head each.
+        const auto mailboxes = companyMailboxes(after);
+        // One head per mailbox, in raw-key order rather than global arrival order.
         std::map<std::string, std::uint32_t, std::less<>> heads;
         for (const auto &queued : mail.pending)
             heads.try_emplace(queued.mailbox, queued.id);
         for (const auto &[mailbox, id] : heads) {
-            if (_rule.route(mailbox, after.profile.registration.name) != mailbox)
+            if (_rule.route(mailbox, after.profile.registration.name, mailboxes) != mailbox)
                 throw std::runtime_error("Queued mailbox is unavailable in the selected world");
             const auto queued = std::ranges::find(mail.pending, id, &SessionQueuedMail::id);
             if (queued == mail.pending.end()) throw std::logic_error("Queued mail head is missing");
@@ -135,7 +141,7 @@ MailSendResult SessionMail::prepareSend(const SessionState &state, SessionDraft 
     draft.validate();
     if (!state.mail || !_rule.checkActive())
         throw std::runtime_error("Mail admission requires initialized active rules");
-    const auto recipient = _rule.route(draft.to, state.profile.registration.name);
+    const auto recipient = _rule.route(draft.to, state.profile.registration.name, companyMailboxes(state));
     MailSendResult result{state, MailAdmission::Queued};
     auto &after = result.state;
     auto &mail = *after.mail;
@@ -186,7 +192,7 @@ MailSendResult SessionMail::prepareDocument(const SessionState &state, const Ses
     state.validate(*_content);
     if (!state.mail || !_rule.checkActive())
         throw std::runtime_error("Document mail requires initialized active rules");
-    if (_rule.route("PLAYER", state.profile.registration.name) != "PLAYER")
+    if (_rule.route("PLAYER", state.profile.registration.name, companyMailboxes(state)) != "PLAYER")
         throw std::runtime_error("Document mail requires an available player mailbox");
     if (state.messages.size() == 256 || state.mail->nextMessageId == UINT32_MAX)
         throw std::runtime_error("Player inbox is full or its identities are exhausted");

@@ -68,7 +68,7 @@ Development verification follows the [local macOS policy](../ARCHITECTURE.md#dev
 Windows/Linux and hosted execution are deferred unless explicitly requested;
 they are not required to complete a pack-contract or migration slice.
 
-Base 0.130.0/runtime v128 declares nineteen game rules/data providers. All mixed/UI
+Base 0.131.0/runtime v129 declares nineteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -145,8 +145,9 @@ narration alone cannot prove success or satisfy recurring-rule acceptance.
 
 ## Mail routing and result candidates
 
-T10b2b adds `org.hackerelite.base:world.mail` under `world-mail-v1`,
-`behaviors-v1` and null `state_schema`. Base/runtime v113 has fifteen providers.
+T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
+The current base 0.131.0/runtime v129 requires world-mail-v3, behaviors-v1 and
+null state_schema. MS2c adds canonical company mailbox observations during route.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
 independently selected missions.file-copy query through ContentSet::activate.
 Replacing file acceptance therefore changes the result seen by world.mail.
@@ -158,6 +159,7 @@ The exports are exactly:
 initialize(uplink, neuromancer, credit: integer) -> nil
 route(recipient, agent: string) -> string
 process(event: string) -> string
+targetable(address: string) -> string
 ```
 
 Initialize emits one ratings candidate, using the current displayed ranks to
@@ -165,13 +167,50 @@ initialize missing scores. It does not write or migrate a save. The default uses
 the recovered 17 Uplink/11 Neuromancer thresholds. The host accepts int32 scores
 and ranks/credit 0..65535; unsupported default rank indexes fail explicitly.
 
-Route has no hosts. It returns an empty string for unknown recipients, PLAYER
-for the player's inbox, or a canonical person-mailbox ID. These IDs are bounded
-UTF-8 values up to 127 bytes, independent of translations and active missions.
-The default supports PLAYER, the exact current player-handle alias and
-internal@Uplink.net. No parsing, case folding or trimming occurs. The mailbox
-survives removal of its last mission. Other native people and plot contacts
-remain outside the initialized world subset; replacements can add known IDs.
+Route returns an empty string for unknown recipients, PLAYER for the player's
+inbox, or a canonical person-mailbox ID. These IDs are bounded UTF-8 values up to
+127 bytes, independent of translations and active missions. The default checks
+PLAYER/the exact player-handle alias, internal@Uplink.net, then the captured
+SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
+or trimming occurs. Removing a job does not remove its employer mailbox. Other
+native people and plot hooks remain outside this supported population; selected
+replacements can define additional known IDs.
+
+### Canonical employer routing
+
+world-mail-v3 adds `host.mailbox_count() -> integer` and
+`host.mailbox_name(index: integer) -> string` only during route. C++ captures a
+copy of the ordered raw company mailbox IDs for each Send, queued dispatch and
+document-mail query. At most 256 nonempty, distinct, UTF-8/NUL-free IDs of at
+most 127 bytes are allowed; PLAYER and the player handle are reserved. Unknown or
+known-empty company state supplies an empty list, leaving the initialized
+player/Uplink adapter available. The caller validates saved company references;
+no mission contact or displayed employer caption supplies a known recipient.
+
+Mailbox lookup uses zero-based checked indices. Module load, initialize,
+process and targetable cannot read these observations. Existing process/effect
+hosts remain unavailable during route. Invalid provider results, forbidden hosts,
+errors, budget exhaustion or cancellation retire the selected owner and publish
+nothing. There is no default fallback after a custom route denies or fails.
+Changing the selected rule can make a queued mailbox unavailable; dispatch then
+fails without dropping, bouncing or consuming that accepted queue head.
+
+C++ owns admission/queue identities, one-head-per-mailbox delivery under the
+existing strict shared world gate, captured claims/Data and atomic publication.
+Lua still owns recipient recognition and mission/file/reward outcomes. Completion
+uses the existing evaluator; duplicate/post-removal submissions are consumed
+without another reward, while unmatched mail to a known employer is silent.
+Full, half and already-paid statuses retain their existing numeric semantics.
+Raw sender identity and producer-authorized employer text remain separate.
+
+Runtime v129 accounts for the two new bindings; nineteen behaviors/forty-one
+exports and body 10 are unchanged. Old world-mail-v1/v2 declarations reject.
+Saved company mailboxes and queued IDs persist without a Lua heap or new field.
+Cross-recipient dispatch retains deterministic raw-key order, including ordinary
+companies. The omitted native people-tree topology is not reconstructed; this
+is a standalone ordering adaptation, not native preorder parity. Per-recipient
+head/mission-scan/removal order retains the recovered behavior. See the
+[delivery evidence](evidence/ordinary-missions.md#employer-mail-delivery).
 
 Process receives recipient or bounce and a copied/bounded C++ snapshot:
 
@@ -970,7 +1009,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v5 under current base 0.130.0/runtime v128, with null state_schema.
+world-security-v5 under current base 0.131.0/runtime v129, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -6406,7 +6445,8 @@ files/logs, stock history, other people/agents and native warm-up are not genera
 Internal banks begin empty for later mission placement. Omitted native draws mean
 this supported population has its own deterministic sequence, not full native
 startup RNG parity. MS2b1 implements canonical authentication/security. Ordinary
-type-2 host UI routing is implemented; employer-mail dispatch remains MS2c.
+type-2 host UI routing and canonical employer-mail dispatch are implemented.
+Initial ordinary offer generation remains MS3.
 The [evidence](evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 

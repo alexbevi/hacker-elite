@@ -79,6 +79,9 @@ return {
   route = function(recipient, agent)
     if recipient == "PLAYER" or recipient == agent then return "PLAYER" end
     if recipient == internal then return internal end
+    for i = 0, host.mailbox_count() - 1 do
+      if recipient == host.mailbox_name(i) then return recipient end
+    end
     return ""
   end,
   process = function(event)

@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "company_world_fixture.h"
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -38,7 +39,7 @@ struct Fixture {
     fs::path home;
     OnboardingProfile profile;
     GameSession session;
-    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {})
+    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {}, bool company = false)
         : content(selected), home(std::move(directory)), profile{{"Agent", "mail-private-marker"},
                                                                  {3, true},
                                                                  OnboardingProfile::Stage::GatewaySelected,
@@ -50,8 +51,10 @@ struct Fixture {
         auto opening = prepareSession(
             SessionStorage(home), content, profile,
             [&](ScriptCancellation token) {
-                return createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                auto state = createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                                      SessionRandom(12345), token);
+                if (company) { Test::addCompanyWorld(state); Test::useCompanyMission(state); }
+                return state;
             },
             cancellation);
         session.publish(opening, content);
@@ -123,6 +126,65 @@ void defaults(const ContentSet &content, const fs::path &root) {
     }
     require(encodeSessionRecord(*s.state(), content) == encodeSessionRecord(*restarted.state(), content),
             "Uninterrupted and restarted dispatch differ");
+}
+void companyDelivery(const ContentSet &content, const ContentSet &translated, const fs::path &root) {
+    for (const auto status : {0, 1, 2}) {
+        Fixture fixture(content, root / ("company-" + std::to_string(status)), {}, true);
+        auto &session = fixture.session;
+        auto &state = *session.state();
+        state.missions[0].paymentStatus = status;
+        const auto contact = state.missions[0].contact;
+        const auto description = formatSessionText(content, "en", state.missions[0].description);
+        const SessionDraft draft{contact, "Ignored subject", "Prefix\n" + description + "\nSuffix",
+            FileData{"Fixture data", 1, 2, 0, 0, 1.0f, 0}, {}};
+        auto stale = session.prepareMailSend(draft, "en");
+        state.companyWorld->companies[0].mailbox = "changed-employer@example";
+        rejects([&] { session.commitMailSend(stale); });
+        state.companyWorld->companies[0].mailbox = contact;
+        require(state.mail->pending.empty(), "Changed canonical mailbox published a captured Send");
+        for (int i = 0; i < 2; ++i) {
+            auto sent = session.prepareMailSend(draft, "en");
+            require(sent.outcome() == MailAdmission::Queued && sent.state().missions.size() == 1,
+                    "Canonical employer admission bounced or completed inline");
+            session.commitMailSend(sent);
+        }
+        state.date = state.worldNextUpdate + 1;
+        session.save(SessionStorage(fixture.home), content);
+        GameSession reopened;
+        fixture.restore(reopened, &translated);
+        const auto amount = status == 0 ? 101 : status == 1 ? 50 : 0;
+        for (auto *owner : {&session, &reopened}) {
+            const auto before = owner->state()->account;
+            auto delivery = owner->prepareWorldUpdate();
+            require(delivery.completedMissions() == 1 && delivery.state().mail->pending.size() == 1 &&
+                    delivery.state().missions.empty() && delivery.state().account.balance == before.balance + amount &&
+                    delivery.state().account.logs.size() == before.logs.size() + (status < 2 ? 1 : 0) &&
+                    delivery.state().findHost(Test::companyInternal)->display == 0 &&
+                    owner->state()->account == before && owner->state()->missions.size() == 1,
+                    "Canonical employer lost deferred payment, targetability or atomic preparation");
+            owner->commitSecurity(delivery);
+            const auto inbox = owner->state()->messages.size();
+            require(owner->state()->messages[1].sender == contact, "Company response lost its raw sender identity");
+            owner->state()->date = owner->state()->worldNextUpdate + 1;
+            auto duplicate = owner->prepareWorldUpdate();
+            require(duplicate.completedMissions() == 0 && duplicate.state().mail->pending.empty() &&
+                    duplicate.state().messages.size() == inbox && duplicate.state().account.balance == before.balance + amount,
+                    "Post-removal employer queue head bounced or repeated a reward");
+            owner->commitSecurity(duplicate);
+            auto unmatched = owner->prepareMailSend({contact, {}, "No active job", {}, {}}, "en");
+            require(unmatched.outcome() == MailAdmission::Queued, "Employer existence depended on an active job");
+            owner->commitMailSend(unmatched);
+            owner->state()->date = owner->state()->worldNextUpdate + 1;
+            auto consume = owner->prepareWorldUpdate();
+            require(consume.state().mail->pending.empty() && consume.state().messages.size() == inbox,
+                    "Known employer invented a reply for an unmatched post-removal submission");
+            owner->commitSecurity(consume);
+        }
+        require(encodeSessionRecord(state, content) == encodeSessionRecord(*reopened.state(), translated),
+                "Canonical employer outcome changed across reload or display-text replacement");
+        require(formatSessionText(translated, "en", reopened.state()->messages[1].body).find("Société Fixture Company") != std::string::npos,
+                "Company completion did not resolve its employer through the current display catalog");
+    }
 }
 void failures(const ContentSet &content, const fs::path &base, const IcuData &icu, const fs::path &root) {
     Fixture f(content, root / "stale");
@@ -684,6 +746,8 @@ int main(int argc, char *argv[]) {
         const auto base = fs::path(argv[2]), root = fs::path(argv[3]), example = fs::path(argv[4]);
         const auto content = ContentSet::load({base}, &icu);
         defaults(content, root);
+        const auto companyTranslation = ContentSet::load({base, root / "company-translation"}, &icu);
+        companyDelivery(content, companyTranslation, root);
         failures(content, base, icu, root);
         combinedWorld(content, root);
         legacyFacts(content, root);

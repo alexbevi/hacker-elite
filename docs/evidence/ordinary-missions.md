@@ -293,6 +293,59 @@ page mechanisms, remote logs and broader caught consequences remain unsupported.
 UserID/menu/file captures with synthetic fonts/art were inspected for placement;
 they do not establish retail visual or audible parity.
 
+### Employer mail delivery
+
+MS2c read-only recovery at standalone baseline `1a066f5` confirms the same exact
+project/program/imported SHA-256, analyzed x86/gcc/base metadata and saved
+revision above. Manager status/instances and exact MCP agree on PID 9614;
+doctor retains its basename/path mismatch. No Ghidra mutation or retail execution
+was performed.
+
+WorldGenerator::GenerateCompany `0x0815a770` creates an ordinary Person named
+internal@<raw company>.net at its public server and marks it untargetable. This
+does not depend on generating, assigning or retaining a mission. World::GetPerson
+`0x08170870` checks the player handle first, then BTree<Person*>::LookupTree
+`0x08172340`, which uses strcmp. Message::Send `0x08163620` stamps the date and
+calls GiveMessage for a known person; unknown names bounce to the original sender.
+
+Person::Update `0x08163a20` consumes at most one queued head, scans live missions
+in index order for exact contact and full-description body substring, then uses
+the existing evaluator. Successful removal still skips the shifted adjacent
+index; a duplicate arriving after removal has no job to reward. World::Update
+`0x081702f0` retains the strict current-date-after-cursor gate and current+2
+deadline. Existing [mail recovery](mission-mail.md) owns payment/rating/target
+and response ordering.
+
+Fresh UpdateBTree `0x08058860`, ConvertToDArray `0x08059f80` and
+RecursiveConvertToDArray `0x08059f00` confirm node/left/right preorder for the
+native people tree. Standalone does not preserve that complete tree or omitted
+people. Its existing deterministic raw-mailbox-key dispatch order is retained
+for canonical companies as well as custom recipients. This is an explicit
+cross-recipient ordering adaptation; it does not establish native preorder
+parity. Each recipient's queue/mission-scan/removal order remains recovered.
+
+[MailRule](../../src/game/mail_rule.cpp) exposes an owned, bounded list of raw
+canonical company mailbox IDs only during selected world.mail route calls.
+[SessionMail](../../src/game/session_mail.cpp) supplies those facts for Send,
+queued dispatch and document mail, independently of current assignments or
+display text. Default Lua matches exact IDs after player/Uplink aliases. Custom
+providers can recognize different IDs or deny; they never receive an implicit
+default fallback. The [API](../CONTENT_PACKS.md#canonical-employer-routing)
+defines scope, validation and failure behavior. Base 0.131.0/runtime v129 require
+world-mail-v3; nineteen behaviors/forty-one exports, body 10 and RNG/numeric
+semantics are unchanged. C++ still owns queues, snapshots and publication;
+this adds no UX Lua host, new reward callback or persisted field.
+
+Focused macOS checks cover canonical/unknown/UTF-8/exact-case recipients,
+custom observation/denial/error/scope behavior, stale mailbox publication,
+full/half/already-paid assignments, target hiding, duplicate heads and unmatched
+post-removal mail. Saved pending ordinary submissions reopen under changed
+company/mission display text and produce the same canonical effects. Desktop's
+synthetic ordinary assignment uses the real Reply, attachment picker, Send,
+strict deferred dispatch, 101-credit payment, reply sender and target hiding.
+These do not populate the ordinary board or establish the generated paid
+mission/restart milestone. Those remain MS3/MS4.
+
 ### Single-file theft
 
 MissionGenerator::Generate_StealSingleFile `0x0813cfb0` rejects an employer whose

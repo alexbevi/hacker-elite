@@ -15,6 +15,13 @@ from world_mail import fixtures
 
 
 def sender_fixtures(root, base):
+    company, _ = translation_fixture(root / "company-translation", namespace="org.hackerelite.base", locale="en",
+        messages={"world.company.name": {"text": "Société {company}", "format": "icu-mf1", "arguments": {"company": "string"}},
+                  "session.mission.test.description": message("Different display description")},
+        replaces=["world.company.name", "session.mission.test.description"])
+    company["dependencies"] = {"org.hackerelite.base": "0.131.0"}
+    company["requires"].append("messageformat-v1")
+    write_json(root / "company-translation/manifest.json", company)
     entries = {
         "remote.help.getting-started.tools.body": message("Le document a changé."),
         "session.host.internal": message("Autre nom du serveur"),
@@ -26,7 +33,7 @@ def sender_fixtures(root, base):
         messages=entries,
         replaces=list(entries),
     )
-    pack["dependencies"]["org.hackerelite.base"] = "0.130.0"
+    pack["dependencies"]["org.hackerelite.base"] = "0.131.0"
     write_json(root / "document-translation/manifest.json", pack)
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
         "session.initialize"
@@ -45,7 +52,7 @@ def sender_fixtures(root, base):
         pack = gameplay_pack(directory)
         pack["id"] = "org.example.sender"
         pack["requires"].append("session-initialize-v5")
-        pack["dependencies"] = {"org.hackerelite.base": "0.130.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.131.0"}
         pack["behaviors"] = {"initialize": copy.deepcopy(declaration)}
         pack["behaviors"]["initialize"]["script"] = "scripts/sender.lua"
         pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}
@@ -59,7 +66,7 @@ def sender_fixtures(root, base):
     directory = root / "document-route"
     manifest = json.loads((base / "manifest.json").read_text())
     pack = gameplay_pack(directory)
-    pack["requires"].append("world-mail-v2")
+    pack["requires"].append("world-mail-v3")
     pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
     behavior = copy.deepcopy(manifest["behaviors"]["world.mail"])
     behavior["script"] = "scripts/flow.lua"

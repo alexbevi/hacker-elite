@@ -65,6 +65,30 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     require(rule.route("PLAYER", "Agent") == "PLAYER" && rule.route("Agent", "Agent") == "PLAYER",
             "Player mailbox or handle alias failed");
     require(rule.route("internal@Uplink.net", "Agent") == "internal@Uplink.net", "Native person mailbox is missing");
+    const std::vector<std::string> mailboxes{"internal@Example Labs.net", "mail@Studio É"};
+    for (const auto &mailbox : mailboxes)
+        require(rule.route(mailbox, "Agent", mailboxes) == mailbox, "Canonical company mailbox was ignored");
+    for (const auto mailbox : {"internal@example Labs.net", "internal@Example Labs.net ", "mail@Studio"})
+        require(rule.route(mailbox, "Agent", mailboxes).empty(), "Canonical routing parsed, folded or trimmed a mailbox");
+    require(rule.route(mailboxes[0], "Agent").empty(), "Routing retained a preceding query's company facts");
+    rejects([&] { rule.route("other", "Agent", std::vector<std::string>{"duplicate", "duplicate"}); });
+    require(rule.checkActive(), "Invalid canonical route input retired an otherwise valid rule");
+    const auto replacement = ContentSet::load({base, root / "mailboxes-custom"}, &icu);
+    MailRule changedRoute(replacement);
+    require(changedRoute.route("selected-alias", "Agent", mailboxes) == mailboxes[1],
+            "Selected route replacement could not observe canonical mailboxes");
+    const auto denial = ContentSet::load({base, root / "mailboxes-denied"}, &icu);
+    MailRule denied(denial);
+    require(denied.route(mailboxes[0], "Agent", mailboxes).empty() && denied.checkActive(),
+            "Canonical mailbox lookup overrode a healthy selected denial");
+    for (const auto variant : {"mailboxes-index", "mailboxes-error", "mailboxes-phase"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &icu);
+        MailRule broken(selected);
+        if (std::string_view(variant) == "mailboxes-phase")
+            rejects([&] { broken.initialize(1, 5, 1); }, "org.example.flow");
+        else rejects([&] { broken.route(mailboxes[0], "Agent", mailboxes); }, "org.example.flow");
+        require(!broken.checkActive(), "Invalid canonical mailbox query fell back or remained active");
+    }
     for (const auto recipient : {"", "agent", "player", "internal@uplink.net", "internal@Uplink.net "})
         require(rule.route(recipient, "Agent").empty(), "Unknown recipient was normalized or invented");
     auto in = input(content, initial);
@@ -258,7 +282,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     in.missions[0].mission.employer.key = "org.hackerelite.base:missing.employer";
     rejects([&] { rule.process(MailEvent::Recipient, in); });
     require(rule.checkActive(), "Bad caller input retired healthy mail policy");
-    for (const auto variant : {"signature", "feature", "schema", "module"})
+    for (const auto variant : {"signature", "feature", "schema", "module", "retired-v2"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &icu);
             MailRule invalid(selected);

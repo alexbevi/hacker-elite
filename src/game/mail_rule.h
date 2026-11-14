@@ -53,7 +53,8 @@ class MailRule {
     MailRatings initialize(std::uint32_t uplink, std::uint32_t neuromancer, std::uint32_t credit);
     // Empty means unknown, PLAYER means the player's inbox; other strings are
     // canonical person mailbox IDs, independent of the current mission list.
-    std::string route(std::string_view recipient, std::string_view agent);
+    std::string route(std::string_view recipient, std::string_view agent,
+                      std::span<const std::string> mailboxes = {});
     // nullopt means explicitly unsupported. No partial candidate is returned.
     std::optional<MailEvaluation> process(MailEvent event, const MailInput &input);
     // Unknown is distinct from a protected computer; persisted facts win on reload.
@@ -62,7 +63,7 @@ class MailRule {
     void cancel() noexcept { fail(); }
 
   private:
-    enum class Phase { Idle, Initialize, Process };
+    enum class Phase { Idle, Initialize, Route, Process };
     void fail() noexcept;
     void idle() noexcept;
     void active() const;
@@ -75,6 +76,7 @@ class MailRule {
     const MailInput *_input = nullptr;
     std::optional<MailEvaluation> _pending;
     std::vector<std::size_t> _remaining;
+    std::vector<std::string> _mailboxes;
     Phase _phase = Phase::Idle;
     bool _failed = false, _initialized = false;
 };

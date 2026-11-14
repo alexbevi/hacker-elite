@@ -71,7 +71,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS2c, employer delivery.
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS3, initial ordinary offers.
+  MS2c connects saved company mailbox IDs to selected routing and the existing
+  deferred evaluator, including post-removal delivery and changed-display reload.
   MS2b2b connects canonical type-2 targets to company UserID/menu/file screens,
   with HUD password discovery and file copying checked through Memory and reopen.
   MS2b2a adds selected connection admission and native offline/private gateway

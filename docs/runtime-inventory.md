@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.130.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v128`, 19 Lua modules/behaviors and 41 exports.
+The base manifest is 0.131.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v129`, 19 Lua modules/behaviors and 41 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 10
@@ -69,7 +69,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, has_computer, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_level, system_enabled, system_bypassed, random31, publish, caught |
 | [FileCopier](../src/game/file_copier.cpp) | target_kind, target_available, target_size, modem, bandwidth_limit, source_available, placement_free, visible, source_bound, source_remote, connected, units, publish |
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
-| [MailRule](../src/game/mail_rule.cpp) | agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete |
+| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference |
 | [MissionBoardRule admission](../src/game/mission_board.cpp) | pay. Forbidden outside admit; stages an account/log candidate only. |
 | [GatewayCatalogue](../src/game/gateway_catalogue.cpp) | count, name, description, value, offer |

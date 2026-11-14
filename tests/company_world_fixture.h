@@ -31,4 +31,18 @@ inline void addCompanyWorld(SessionState &state) {
         state.hosts.push_back(std::move(host));
     }
 }
+inline void useCompanyMission(SessionState &state) {
+    const auto &company = state.companyWorld->companies.at(0);
+    auto &mission = state.missions.at(0);
+    mission.payment = 101;
+    mission.contact = company.mailbox;
+    mission.employer = {"org.hackerelite.base:world.companies", "org.hackerelite.base:world.company.name",
+                         {{"company", company.name}}};
+    mission.target = companyInternal;
+    mission.data = mission.displayFile = "Fixture data";
+    mission.details.arguments["target_file"] = mission.displayFile;
+    mission.details.arguments["contact"] = mission.contact;
+    mission.links = {companyInternal};
+    state.links.push_back(companyInternal);
+}
 } // namespace HackerElite::Test

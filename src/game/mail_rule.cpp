@@ -55,7 +55,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    require(selected.requirements.contains("world-mail-v2") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("world-mail-v3") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
     for (const auto &[name, expected] : exports) {
         const auto found = selected.declaration.exports.find(name);
@@ -64,6 +64,17 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
     }
     _files = std::make_unique<FileMissionRule>(content, _cancellation);
     std::vector<ScriptHostFunction> hosts;
+    hosts.push_back({"mailbox_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
+        require(_phase == Phase::Route);
+        return std::int64_t(_mailboxes.size());
+    }});
+    hosts.push_back({"mailbox_name", {ScriptKind::Integer}, ScriptKind::String,
+        [this](std::span<const ScriptValue> a) -> ScriptValue {
+            require(_phase == Phase::Route);
+            const auto index = integer(a[0]);
+            require(index >= 0 && std::uint64_t(index) < _mailboxes.size());
+            return _mailboxes[index];
+        }});
     const auto read = [&](std::string name, ScriptKind kind, auto getter) {
         hosts.push_back({std::move(name), {}, kind, [this, getter](std::span<const ScriptValue>) -> ScriptValue {
                              active();
@@ -250,6 +261,7 @@ void MailRule::idle() noexcept {
     _input = nullptr;
     _pending.reset();
     _remaining.clear();
+    _mailboxes.clear();
     _initialized = false;
 }
 void MailRule::fail() noexcept {
@@ -279,17 +291,27 @@ MailRatings MailRule::initialize(std::uint32_t uplink, std::uint32_t neuromancer
         throw std::runtime_error("Mail initialization failed: " + _instance->provider());
     }
 }
-std::string MailRule::route(std::string_view recipient, std::string_view agent) {
+std::string MailRule::route(std::string_view recipient, std::string_view agent,
+                           std::span<const std::string> mailboxes) {
     require(_phase == Phase::Idle);
     text(recipient, 127);
     text(agent, 63);
     require(!agent.empty());
+    require(mailboxes.size() <= 256);
+    std::set<std::string_view> seen;
+    for (const auto &mailbox : mailboxes) {
+        text(mailbox, 127);
+        require(!mailbox.empty() && mailbox != "PLAYER" && mailbox != agent && seen.emplace(mailbox).second);
+    }
     if (!checkActive()) throw std::runtime_error("Mail rule is inactive");
     try {
+        _mailboxes.assign(mailboxes.begin(), mailboxes.end());
+        _phase = Phase::Route;
         const std::array<ScriptValue, 2> args{std::string(recipient), std::string(agent)};
         auto result = std::get<std::string>(_instance->invoke("route", args, _cancellation));
         text(result, 127);
         require(checkActive());
+        idle();
         return result;
     } catch (...) {
         fail();

@@ -132,6 +132,13 @@ gateway and retires transient security; it never publishes a target grant.
 The [connection contract](docs/CONTENT_PACKS.md#connection-admission) records the
 native order and the missing initialized-host raw ownership facts.
 
+Selected mail routing now observes canonical company mailbox IDs per query.
+C++ copies and bounds the IDs independently of assignments; Lua decides whether
+a recipient exists. Removing a job leaves its employer available. The existing
+deferred evaluator handles payment/completion once, with captured claims and
+atomic queue/world publication. [The routing contract](docs/CONTENT_PACKS.md#canonical-employer-routing)
+records the new observations and retained cross-recipient ordering adaptation.
+
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).
 Pending-work statements below apply at the named checkpoints.

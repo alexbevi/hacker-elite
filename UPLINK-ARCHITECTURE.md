@@ -8372,7 +8372,15 @@ open UserID and the four native menu entries, with the company title, native
 page identities and selected permissions. File Server reuses the actual bank,
 password/copier tasks and Memory placement; return uses ordinary page 1.
 Public type-1 destination screens and record/link/admin mechanics remain
-unsupported. Ordinary employer delivery is next at MS2c.
+unsupported. Canonical employer delivery is mapped below.
+
+MS2c [connects canonical employer mailboxes](docs/evidence/ordinary-missions.md#employer-mail-delivery)
+to selected world-mail-v3 under base 0.131.0/runtime v129. Lookup follows raw
+saved IDs independently of missions and display text. Send queues the owned
+claim/Data; the existing world gate and evaluator publish payment, mail, target
+hiding and removal once. Body 10 is unchanged. Cross-recipient raw-key ordering
+remains a standalone adaptation to the omitted native people tree. Ordinary
+offer generation remains MS3.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
