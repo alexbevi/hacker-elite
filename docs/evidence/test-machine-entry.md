@@ -86,3 +86,29 @@ record banks, remote file/console/log operations and chapters 2/3 remain pending
 These checks do not prove physical input, audible playback or native raster
 parity. Neither this stateless provider extension nor the transient UI closes
 the recurring-gameplay/save/restart acceptance gate.
+
+## Welcome button clipping, 2026-11-13
+
+A fresh read of the same verified Linux program confirms that
+MessageScreenInterface::Create at 0x080a5400 registers Start the test at
+240,370,160,20 and replaces only its release callback. EclRegisterButton at
+0x08179710 retains the defaults installed by opengl_initialise at 0x08051970.
+button_draw at 0x08054490 sets the button scissor before its gradient and centred
+DefaultText caption. Its palettes are ButtonNormalA/B, ButtonHighlightedA/B and
+ButtonClickedA/B. The local macOS retail theme supplies blue normal endpoints
+0,0,0.7 and 0,0,0.4, with white DefaultText. This is an ordinary coloured button,
+not a bare text link. Ghidra's saved revision remains unchanged and unsaved false;
+the manager doctor still has the known basename/exact-path reporting mismatch.
+
+RemoteComputerPage drew the background while the preceding message-body clip,
+50,120,400,245, was active. That region ends above the button. The caption painter
+then changed the clip, leaving visible text without its background. The C++ draw
+path now sets the button's own clip before drawing the state palette; its existing
+outer clip restoration remains in force. Catalog IDs, button identity, geometry,
+Lua APIs and save contracts are unchanged.
+
+The existing test-machine driver now checks rendered background pixels outside
+the caption for default, custom-account and localized paths. The focused default
+case fails before the fix and passes afterward. The same check can use optional
+retail resources; no proprietary images or profiles are added to public fixtures.
+Executed checks and their limits are recorded in PROGRESS.md.

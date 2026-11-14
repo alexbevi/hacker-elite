@@ -15819,3 +15819,36 @@ Documentation targets/anchors, JSON parsing and the complete staged diff are
 checked. No game rebuild, repeated suite, Windows/Linux or hosted run. Next remains
 the installed local default/custom walkthrough with usable pointer input, plus
 physical composition/cancellation, listening and the reported CPU-row check.
+
+### Test-machine welcome button background, 2026-11-13
+
+Complete. Start the test now draws its state gradient inside its own clip before
+the centred caption. The preceding welcome-message body can no longer clip away
+the background. Fresh read-only Ghidra inspection confirms the ordinary native
+button renderer and scissor ordering in
+[the evidence](docs/evidence/test-machine-entry.md#welcome-button-clipping-2026-11-13).
+This is a C++ presentation correction; rules, catalogs and save contracts are
+unchanged. The original ScummVM checkout remains clean.
+
+- Added rendered-pixel coverage to the existing test-machine driver. The focused
+  default case fails before the fix with "Welcome message clipped the Start
+  button background" and passes afterward.
+- Local dummy/software checks pass for default, custom-account and en-xa cases,
+  plus the default case with the macOS retail layout from game-data. The command
+  is tests/internal_services.py with the Dev contract, installed ICU, base pack,
+  --test-machine and --scenario default/custom/pseudo; the retail case adds
+  --retail macos game-data. Profiles and fixtures are disposable.
+- The complete test-machine driver passes in 229.10 seconds through the same
+  Python harness with only its subprocess deadline extended from 150 to 300
+  seconds via runpy. All assertions remain active. Ordinary CTest hits its
+  150-second child deadline both before the fix and on an isolated rerun; no
+  normal-deadline CTest pass is claimed and tracked deadlines are unchanged.
+- Dev application/contract builds and cmake --install build/dev pass. The
+  installed --smoke-test exits zero. Build and out/dev app SHA-256 both equal
+  0900a0ae8aa5eb9c064b53ff6467304239b77fb118b1ab6d68cf8b63ca76eb97.
+  Evidence links, complete staged diff and whitespace are checked.
+
+These are Intel macOS checks with software rendering and dummy audio. No
+physical walkthrough, native raster/audio parity, other OS or hosted result is
+claimed. Next remains the local acceptance queue; this fix does not close the
+pointer-delivery, physical/IME, listening or missing CPU-row checks.

@@ -308,7 +308,25 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktop.update(now += 1000);
             const auto prefix = desktop.buttons().get("messagescreen_message")->caption;
             require(!prefix.empty(), "Test welcome did not reveal a caption");
-            frame();
+            desktop.draw();
+            if (std::string_view(scenario) == "default" || custom || pseudo) {
+                auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                    SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+                check(bool(pixels));
+                const auto bounds = desktop.buttons().get("messagescreen_click 1 128.185.0.4")->bounds;
+                const auto a = shared->assets->theme.color("ButtonNormalA").rgb();
+                const auto b = shared->assets->theme.color("ButtonNormalB").rgb();
+                for (const int x : {bounds.x + 2, bounds.x + bounds.w - 3}) {
+                    Uint8 red, green, blue, alpha;
+                    check(SDL_ReadSurfacePixel(pixels.get(), x * pixels->w / 1024,
+                                               (bounds.y + 2) * pixels->h / 768, &red, &green, &blue, &alpha));
+                    require(red >= std::min(a.r, b.r) && red <= std::max(a.r, b.r) &&
+                                green >= std::min(a.g, b.g) && green <= std::max(a.g, b.g) &&
+                                blue >= std::min(a.b, b.b) && blue <= std::max(a.b, b.b),
+                            "Welcome message clipped the Start button background");
+                }
+            }
+            check(SDL_RenderPresent(renderer.get()));
             if (std::string_view(scenario) == "no-known-code") key(SDLK_RETURN);
             else {
                 desktop.update(now += 1000);

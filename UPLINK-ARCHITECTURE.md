@@ -7835,6 +7835,12 @@ RemoteComputerPage owns this presentation in C++; selected world.authentication
 owns the fixed initialized administrator record and three ≤10 permissions.
 Native menu arrival intervals are 333 ms, ending at 999 ms.
 
+The welcome action retains native button_draw at 0x08054490, including its
+button-sized scissor, state gradient and centred DefaultText caption. The
+[clipping correction](docs/evidence/test-machine-entry.md#welcome-button-clipping-2026-11-13)
+sets that scissor before the standalone background draw so the preceding message
+body cannot clip it away. C++ owns this presentation; no rule or catalog changes.
+
 [Evidence](docs/evidence/test-machine-entry.md) records exact identity, text,
 fields, operation/page mappings and adapters. Base 0.101.0/runtime v101 extend
 the same rule interface with files.list, logs.read and console.open, adding no

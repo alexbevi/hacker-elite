@@ -426,9 +426,11 @@ void RemoteComputerPage::draw() {
     } restore{s.renderer, clipped, previous};
     if (s.welcome) {
         for (const auto &part : s.text) {
-            if (part.style == RemoteTextStyle::Button)
+            if (part.style == RemoteTextStyle::Button) {
+                check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
                 s.backgrounds.button(part.bounds,
                                      s.buttons->state(s.buttons->get("messagescreen_click 1 128.185.0.4")));
+            }
             s.painter.draw(part);
         }
     } else if (!s.access) {
