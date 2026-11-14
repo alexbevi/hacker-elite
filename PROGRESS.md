@@ -15961,3 +15961,7 @@ Complete. scripts records VM preparation and configured budgets, failed loads/ex
 ### D9 UI diagnostics, 2026-11-13
 
 Complete. ui reports published frontend views, modal open/close and control-set replacement counts, without captions or animation-frame records. Existing callback ownership and release routing remain unchanged. Native application and modal/pointer builds pass; message-box and login-pointer contracts pass. Reviewed diff/whitespace. No physical UI parity is claimed. Next: D10 input.
+
+### D10 input diagnostics, 2026-11-13
+
+Complete. input records click coordinate conversion/routing and selected control IDs at level 3, with editable-focus and IME start/commit/cancel boundaries at 2. Mouse movement, key values and entered/preedit contents stay absent. Logs precede callbacks that can destroy their owner. Native builds and login-input/login-pointer contracts pass in 4.23 s. Reviewed diff/whitespace. Next: D11 storage.
