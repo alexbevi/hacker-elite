@@ -107,11 +107,11 @@ class SessionOpening(unittest.TestCase):
             {k: v for k, v in created.items() if k != "opening"},
             {k: v for k, v in restored.items() if k != "opening"},
         )
-        pseudo = self.invoke(
-            mask=self.root / "missing", seed="not-a-seed", locale="en-xa", readonly=True
+        fallback = self.invoke(
+            mask=self.root / "missing", seed="not-a-seed", locale="fr", readonly=True
         )
         self.assertEqual(
-            fixture.without_rendering(restored), fixture.without_rendering(pseudo)
+            fixture.without_rendering(restored), fixture.without_rendering(fallback)
         )
         self.assertEqual(len(restored["messages"]), 1)
         self.assertEqual(len(restored["missions"]), 1)

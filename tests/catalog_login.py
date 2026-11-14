@@ -62,21 +62,16 @@ class CatalogLogin(unittest.TestCase):
         result = self.invoke(*options)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_default_pseudo_fallback_and_custom_close(self):
+    def test_default_fallback_and_custom_close(self):
         self.accepted()
         self.accepted("--localized")
         self.accepted("--locale", "fr")
-        fallback = FIXTURES / "pseudo-fallback.ttf"
-        self.accepted("--locale", "en-xa", "--fallback", fallback)
         custom = self.root / "custom pack"
         custom_pack(custom)
         self.accepted("--pack", custom)
         self.accepted("--pack", custom, "--locale", "fr")
 
     def test_missing_coverage_and_unfittable_translation_fail_before_video(self):
-        result = self.invoke("--locale", "en-xa")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("login.new-user.label", result.stderr)
         custom = self.root / "custom"
         catalog = custom_pack(custom)
         catalog["messages"]["login.new-user.label"]["text"] = "A" * 1000

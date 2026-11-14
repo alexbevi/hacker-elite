@@ -60,9 +60,9 @@ changes the A+acute anchor offset to -512; its space/f/i/fi/acute metrics retain
 their original special values. `broken-liga.ttf` exercises coverage discovered
 after adjacent graphemes coalesce, rather than simulating a corrupt font file.
 
-## Pseudo-locale profiles
+## UI geometry profiles
 
-M4c3c adds two original GPL profiles for the [pseudo-locale pack](pseudo-pack/README.md).
+Two original GPL profiles supply ASCII and extended glyph coverage for UI tests.
 Both preserve the same fourteen rectangle/empty glyph IDs. Printable ASCII maps
 to existing glyphs; the fallback also covers é/ó/á/ë, middle dot, acute and bracket
 markers U+27E6/U+27E7. Generic letter aliases are geometry fixtures, not letterforms.
@@ -85,7 +85,7 @@ these test fonts are not installed as game fonts.
 ## Calendar fallback profile
 
 M11a1 adds calendar-fallback.ttf for shaped HUD dates. It keeps the pseudo-fallback
-rectangles/metrics and adds ú/ç/í aliases used by the existing en-xa month names.
+rectangles/metrics and adds ú/ç/í aliases used by the calendar text fixtures.
 These are geometry fixtures, not readable letterforms. Other profiles are unchanged.
 Regenerate with the pinned optional fontTools tool:
 
@@ -95,3 +95,9 @@ uv run --no-project --with fonttools==4.68.0 python tools/make_shaping_fixture.p
 
 The calendar profile is 2,576 bytes, SHA-256
 `3bf5e27fe5aab24d087eb7d3092d47123a02569ddb51af1cb7d13bea84dfdc25`.
+
+## Rule replacement fixtures
+
+`rule-packs` contains English-only inputs for custom-provider regression checks.
+They are not installed or maintained as public authoring samples. Lua source
+notices and manifests retain their provenance.

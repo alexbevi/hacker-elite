@@ -94,12 +94,6 @@ def run(probe, data, pack, evidence, native_binary=None):
             agent = "Zoë O'Connor{agent}%s"
             result = query("en", key, {"agent": agent})
             assert result["text"] == messages[key].replace("%s", agent), result
-        result = query("en-xa", "login.retire.confirm", {"agent": "O'Connor"})
-        assert (
-            result["locale"] == "en-xa"
-            and not result["fallback"]
-            and "O'Connor" in result["text"]
-        ), result
         print("Relocated base catalog probe checks passed")
 
 

@@ -190,7 +190,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent("Selected");
     }
     {
-        auto shared = sharedData({}, "en-xa");
+        auto shared = sharedData({}, "fr");
         const auto profile = put(*shared, "Élodie", true, true);
         const auto files = snapshot(root / "active");
         const auto saved = shared->sessions->load(profile, *shared->content)->state;

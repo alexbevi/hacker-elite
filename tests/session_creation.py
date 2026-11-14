@@ -353,8 +353,8 @@ class SessionCreation(unittest.TestCase):
             english["messages"][0]["subject"]["rendered"],
             french["messages"][0]["subject"]["rendered"],
         )
-        pseudo = self.invoke(packs=[BASE, custom], locale="en-xa")
-        self.assertEqual(without_rendering(english), without_rendering(pseudo))
+        fallback = self.invoke(packs=[BASE, custom], locale="de")
+        self.assertEqual(without_rendering(english), without_rendering(fallback))
 
     def test_connected_checkpoint_accepts_older_gameplay(self):
         expected = self.invoke()

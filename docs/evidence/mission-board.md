@@ -144,7 +144,7 @@ publish body 8. No persistent Lua VM/schema is introduced.
 
 The [pack guide](../CONTENT_PACKS.md#mission-board-data-and-visibility) defines
 signatures, host phases, typed text/reference arguments and failure semantics.
-The [public example](../../examples/packs/org.example.mission-board/README.md)
+The [public fixture](../../tests/fixtures/rule-packs/org.example.mission-board/manifest.json)
 emits two authored offers in newest-first order and deliberately changes viewing
 to one rank earlier. Its catalogs remain separate from mission identity.
 

@@ -241,13 +241,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(menu.login() && !menu.loading() && menu.failed() && originalName->caption=="Retained" && SDL_TextInputActive(window.get()),"Failed entry discarded login/input");
     }
     {
-        LoadingSequence screen(startup->data, defaults, "en-xa", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
+        LoadingSequence screen(startup->data, defaults, "fr", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
         LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme);
-        screen.update(2001); screen.update(3501); require(!screen.takeError() && screen.text().starts_with("⟦"), "Pseudo status failed Unicode/layout validation");
+        screen.update(2001); screen.update(3501); require(!screen.takeError() && !screen.text().empty(), "Fallback status failed Unicode/layout validation");
         view.draw(screen); check(SDL_RenderPresent(renderer.get()));
         for (const auto now : {3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U,6094U,6894U}) screen.update(now);
-        require(!screen.takeError() && screen.text().starts_with("⟦") && screen.text().find("acknowledgment")!=std::string::npos,
-            "Pseudo acknowledgement failed its catalog/reveal/layout route");
+        require(!screen.takeError() && !screen.text().empty() && screen.text().find("acknowledgment")!=std::string::npos,
+            "Fallback acknowledgement failed its catalog/reveal/layout route");
         view.draw(screen); check(SDL_RenderPresent(renderer.get()));
     }
     {

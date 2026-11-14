@@ -93,7 +93,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
             "Authored offer initialization changed its caller, RNG or assigned-world effects");
     require(formatSessionText(custom, "en", board.offers[0].publicDetails) !=
                     formatSessionText(custom, "en", board.offers[0].mission.details) &&
-                formatSessionText(custom, "en-xa", board.offers[0].publicDetails).starts_with("⟦"),
+                !formatSessionText(custom, "fr", board.offers[0].publicDetails).empty(),
             "Public/assigned details or localization authority were conflated");
     const auto populatedBytes = encodeSessionRecord(populated, custom);
     const auto decoded = decodeSessionRecord(populatedBytes, profile, custom);

@@ -45,7 +45,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
 
-    for (const auto scenario : {"default", "custom", "locked", "pseudo", "translated", "scroll", "bad-entry",
+    for (const auto scenario : {"default", "custom", "locked", "fallback", "translated", "scroll", "bad-entry",
                                 "bad-details", "rule-error", "access"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
@@ -53,9 +53,9 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
-                                           "--fallback", utf8(font), "--locale",   test == "pseudo" ? "en-xa" : "en"};
+                                           "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         if (test != "default" && test != "bad-entry") {
-            const auto pack = (test == "custom" || test == "pseudo" || test == "translated" || test == "access")
+            const auto pack = (test == "custom" || test == "fallback" || test == "translated" || test == "access")
                                   ? examples / "org.example.mission-board"
                                   : root / test;
             arguments.insert(arguments.end(), {"--pack", utf8(pack)});
@@ -206,7 +206,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         } else {
             const bool locked = test == "locked";
             require(button("BBmessage 0")->caption.find(locked ? "Encrypted" : "Copy") != std::string::npos ||
-                        test == "pseudo",
+                        test == "fallback",
                     "Offer row did not use selected visibility/text");
             require(ink({20, 50, 620, 17}, locked ? 40 : 200) > 8, "Offer text is absent from the final frame");
             if (locked) require(ink({20, 50, 620, 17}, 100) == 0, "Locked row did not use native dimming");

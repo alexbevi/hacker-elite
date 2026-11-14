@@ -1,12 +1,15 @@
 # Hacker Elite
 
+The bundled content is English-only. Regression packs under
+`tests/fixtures/rule-packs` are test inputs and are not installed.
+
 A standalone C++ reimplementation of Uplink for Linux, Windows and macOS,
 grounded in the original executable through Ghidra. Recovered rules run through
 replaceable Lua providers, with display text in separately localizable catalogs.
 See the [migration acceptance record](docs/migration-result.md) for current
 behavior/source mappings and open local runtime checks. The
 [current runtime inventory](docs/runtime-inventory.md) lists the 18 active rules,
-their hosts, saved-state contracts and public examples.
+their hosts, saved-state contracts and test fixtures.
 The [installed localized journey](docs/evidence/installed-localized-journey.md)
 checks onboarding, chapter one and fresh login/replay with both asset layouts on
 Linux/X11. The [installed Desktop check](docs/evidence/installed-localized-desktop.md)
@@ -51,9 +54,7 @@ See [the progression API](docs/CONTENT_PACKS.md#chapter-two-progression).
 Internal Services' Mission list now opens a C++ board backed by saved available
 offers, separate from assigned missions. Selected Lua supplies missing data and
 viewing permission. Select an offer to reveal its public details; Exit BBS or
-Escape returns to the menu. The default bank is explicitly empty. A
-[custom example](examples/packs/org.example.mission-board/README.md) supplies
-authored offers through the same API. Accept/Contact report unsupported; native
+Escape returns to the menu. The default bank is explicitly empty. Accept/Contact report unsupported; native
 startup/recurring generation remains upcoming.
 Internal Services' Help now opens all five native menus and 24 documents. C++
 owns navigation, animated rows and the two-second text reveal; catalogs own
@@ -65,9 +66,7 @@ composer draft. Saved receipts use localizable references and a separate raw
 sender fact. Run `ctest --test-dir build/dev -R '^help-page-contract$'
 --output-on-failure`. See [the Help contract](docs/CONTENT_PACKS.md#internal-services-help).
 Selected Lua now supplies gateway catalogue order and trade-in quotes, with
-gateway names/descriptions in catalogs. The native defaults and a custom
-[80-percent trade-in example](examples/packs/org.example.gateway-catalogue/README.md)
-use the same API. Gateway upgrades opens the authenticated C++ catalogue with
+gateway names/descriptions in catalogs. Gateway upgrades opens the authenticated C++ catalogue with
 ten rows, selectable thumbnails/stats/descriptions and live affordability.
 Close or Escape returns to Internal Services. Translations use measured layouts;
 Upgrade reports unsupported. Purchasing and dynamic definition discovery remain
@@ -107,14 +106,12 @@ pending. [The evidence](docs/evidence/file-copier.md)
 records source lifetime, placement, numeric behavior and localization.
 The selected `missions.file-copy` rule now evaluates recipient/body claims and
 attached metadata without publishing effects. Its default follows native title
-and encryption checks; [the custom example](examples/packs/org.example.file-mission/README.md)
-requires version-2 uncompressed data. The query publishes no effects; live Send
+and encryption checks. The query publishes no effects; live Send
 delegates its acceptance to this selected rule. Run
 `ctest --test-dir build/dev -R '^file-mission-contract$' --output-on-failure`. See [the API](docs/CONTENT_PACKS.md#file-mission-acceptance).
 Selected `world.mail` now supplies routing and payment/rating/log/mail candidates
 around that file result. Its messages keep employer/rank references for localized
-display. [The training example](examples/packs/org.example.mail/README.md) changes
-mailboxes, payments, scores and narrative through the same API. Run
+display. Run
 `ctest --test-dir build/dev -R '^world-mail-contract$' --output-on-failure`.
 Body 7 now preserves queued owned drafts/claims, score totals and localized
 response references, plus the shared world-update cursor. Older records convert
@@ -168,8 +165,7 @@ the resulting state; Software uses the selected catalogue's localized names.
 Exit Market or Escape returns to the authenticated menu. Purchased tools remain
 unrunnable until their task slices. Older records gain empty logs without invented
 history. File servers and file-transfer tasks remain upcoming.
-See [the purchase contract](docs/CONTENT_PACKS.md#software-market-contract) and
-[custom price/text example](examples/packs/org.example.software-market/README.md).
+See [the purchase contract](docs/CONTENT_PACKS.md#software-market-contract) .
 See [the file contract](docs/CONTENT_PACKS.md#gateway-file-bank-contract).
 Run the focused storage check with
 `ctest --test-dir build/dev -R '^file-bank-contract$' --output-on-failure`.
@@ -244,13 +240,13 @@ SDL_VIDEO_DRIVER=cocoa SDL_RENDER_DRIVER=metal SDL_AUDIO_DRIVER=dummy \
 python3 tests/tutorial_replay.py build/dev/tutorial-replay-contract \
   out/dev/share/hacker-elite/icu/icudt79l.dat \
   out/dev/share/hacker-elite/packs/org.hackerelite.base \
-  --examples out/dev/share/hacker-elite/examples/packs \
+  --rule-packs tests/fixtures/rule-packs \
   --retail macos ./game-data
 ```
 
 Use `--retail windows-linux /path/to/retail` for that resource layout, regardless
 of host OS. This mode reads the retail archives and creates temporary profiles.
-The default routes complete chapter one; the custom example checks its separate
+The default routes complete chapter one; the custom-provider fixture checks its separate
 Finance objective. Both resource layouts passed locally on Intel macOS with
 scripted events and dummy audio. The native welcome gate checks the first mail's
 sender; changed subjects and translated captions do not bypass it. A physical
@@ -269,8 +265,8 @@ The combined walkthrough completes all three chapters on the same live Tutorial
 task, using real desktop, shop, launcher, map, UserID, file-server, Memory and
 composer controls with the selected session clock. It buys Password
 Breaker and Trace Tracker v2, gets caught on the direct attempt, then completes
-the three-relay hack, file placement and mission submission. Default English,
-pseudo-localization and the custom software-market prices use the same C++ UI.
+the three-relay hack, file placement and mission submission. Default English and
+custom software-market prices use the same C++ UI.
 The test distinguishes download readiness, committed file possession, queued
 Send and deferred mission completion, visits the real Internal Services pages,
 then checks a fresh Tutorial after restore. A fourth case selects the training
@@ -279,7 +275,7 @@ Status and MailReader before and after restart. See
 [custom gameplay acceptance](docs/evidence/tutorial-custom-gameplay.md).
 The [installed custom-mail journey](docs/evidence/installed-custom-gameplay.md)
 also checks that outcome through the Linux application window and a fresh login
-with the pack selected. Its English response falls back within the en-xa UI.
+with the pack selected. The linked record describes its historical catalog selection.
 The walkthrough checks the rendered CPU row with Finance open and Software both
 closed and retained open. It preserves the corresponding menu state across
 chapters. [Remaining acceptance](docs/tutorial-acceptance.md) includes the
@@ -290,12 +286,12 @@ ctest --preset dev -R '^tutorial-hack-contract$' --output-on-failure
 ```
 
 For installed content, use `tests/tutorial_hack.py` and
-`build/dev/tutorial-hack-contract` with the same ICU/base/examples and optional
+`build/dev/tutorial-hack-contract` with the same ICU/base/test-fixture paths and optional
 `--retail` arguments as the replay command above. Public checks generate synthetic
 assets and temporary profiles. See [the chapter-two evidence](docs/evidence/tutorial-chapter-two.md#t11d-whole-hack-acceptance)
 and [the combined sequence](docs/evidence/tutorial-sequence.md) for local results
 and physical/native/platform limits. Set `HE_TUTORIAL_SEQUENCE_CAPTURE` to an
-existing directory for optional English/pseudo CPU-lesson BMPs. The driver
+existing directory for optional English CPU-lesson BMPs. The driver
 accepts `--scenario custom-reward` for the focused mod case. Set
 `HE_TUTORIAL_REWARD_CAPTURE` to capture its live/restored consequence views.
 
@@ -309,9 +305,7 @@ After building, run its asset-free contract with:
 ctest --preset dev -R '^tutorial-(progression|replay)-contract$' --output-on-failure
 ```
 
-[The custom tutorial example](examples/packs/org.example.tutorial/manifest.json)
-replaces the rule with a Finance objective and its own catalog. It is installed
-under `share/hacker-elite/examples/packs`. These checks establish rule/state
+These checks establish rule/state
 behavior, not visible or audible tutorial parity.
 
 From a built checkout, start the game with:
@@ -585,10 +579,7 @@ T3a2 puts CPU cadence, budget, allocation and work rules in selected Lua, backed
 and strict work boundaries. C++ stages validated candidates and supplies precise
 numeric operations, with no UI or
 registry commands. Run `ctest --preset dev -R '^task-cpu-policy-contract$' --output-on-failure`
-after building. The [public custom pack](examples/packs/org.example.cpu-policy/manifest.json)
-favors the newest task, uses a 5 ms cycle with CPU-speed/5 budget and doubles work
-through the same API. It installs under share/hacker-elite/examples/packs.
-T3a2 raised base to 0.97.0 and runtime to v97, rejecting v96 saves
+after building. T3a2 raised base to 0.97.0 and runtime to v97, rejecting v96 saves
 unchanged; translation-only packs remain gameplay-compatible.
 
 T3a1's [ExtendedFloat](src/math/extended_float.h) uses hash-pinned Berkeley
@@ -627,7 +618,7 @@ platform requirements. Signing, notarization and release installers are later
 delivery work.
 
 The [current install audit](docs/evidence/installed-content-audit.md) verifies
-Linux and Intel macOS file sets, dependency notices, all fifteen installed example
+Linux and Intel macOS file sets, dependency notices, the historical installed custom-provider
 selections and a fresh macOS install matching out/dev. No retail assets or saves
 are bundled. This is local install evidence, separate from release packaging.
 
@@ -652,7 +643,7 @@ CI and Windows/MSVC execution are deferred. Local physical input/audio and nativ
 parity retain their separate acceptance checks.
 
 [Retail login checks](docs/evidence/retail-login.md) additionally cover both
-resource layouts in English/en-xa on X11/software and Cocoa/Metal. A native Linux
+resource layouts in English on X11/software and Cocoa/Metal. A native Linux
 1.55 frame/Exit comparison records the existing one-level field-color difference.
 [Retail onboarding checks](docs/evidence/retail-onboarding.md) cover default
 New User, boot, Desktop Links and fresh-process restoration for both resource
@@ -1076,7 +1067,7 @@ Default base-owned `en` preserves the reference rendering and retail artwork.
 For authored expanded text, append:
 
 ```sh
---locale en-xa --fallback /path/to/covering-font.ttf
+--fallback /path/to/covering-font.ttf
 ```
 
 Repeat `--fallback` for an explicit ordered list of up to 15 SFNT fonts after the
@@ -1291,7 +1282,7 @@ script-selection rules and exact verification scope.
 
 These results describe an unwrapped paragraph. Use the mode below for wrapped
 lines. Both modes accept explicit fallback fonts as described below. The Unicode
-preview draws those results. Pseudo-locales, visual caret placement and IME remain
+preview draws those results. Visual caret placement and IME remain
 later work.
 
 ## Measure wrapped lines
@@ -1383,32 +1374,7 @@ Unusual ink can extend beyond font metrics and is clipped at the preview region.
 The fixtures test geometry, not readable typography. Supply licensed fonts to
 inspect actual language text. [Drawing evidence](docs/evidence/unicode-drawing.md)
 records pixel checks, ownership and remaining UI/language limits. Catalog-driven
-login text and pseudo-locale integration follow below; this is developer input.
-
-## Check pseudo-localized content
-
-The original [pseudo pack](tests/fixtures/pseudo-pack/README.md) exercises `en-xa`
-selection with expanded accented text, combining sequences, bracket markers and
-typed plural arguments. After building, run:
-
-```sh
-ctest --preset dev -R '^pseudo-locale'
-```
-
-The C++ check connects formatting, grapheme reveal, wrapping and exact pixels.
-The CLI check passes actual catalog/text-probe output into the Unicode window
-preview, including missing-entry fallback and incomplete-font rejection. CI also
-runs that pipeline with installed executables. These are original rectangle-font
-fixtures, not readable game fonts or a production translation. Pseudo text is
-authored in an ordinary catalog; the engine does not transform strings or caller
-arguments automatically. [Evidence](docs/evidence/pseudo-locale.md) records checks
-and limits. Native base-string extraction and catalog-driven login follow below.
-
-For the current installed en-xa login on macOS, the checked explicit fallback
-list is Arial Unicode followed by Apple Symbols. Arial Unicode alone lacks the
-opening pseudo-locale bracket. See [the installed localization record](docs/evidence/installed-localization.md)
-for paths, options, hashes and the limited startup-frame result. Fonts remain
-local external inputs; this does not accept full onboarding/Desktop fit.
+login text follows below; this is developer input.
 
 ## Inspect the base login catalog
 
@@ -1418,8 +1384,7 @@ gateway connection/explanation/selection, registration, initial loading, load fe
 navigation, Exit, help,
 23 English login/dialog
 messages checked against the Linux native executable and three authorization
-labels transcribed from retail art. An authored `en-xa` catalog
-checks expansion through the static login preview.
+labels transcribed from retail art. Only the English catalog is shipped.
 
 After installing, create an `arguments.json` containing `{}` and inspect the help:
 
@@ -1567,12 +1532,6 @@ timing adapter. Live login also supports shared controls, editing, tooltips and
 selected Exit/navigation requests. The acceptance record lists supported
 profile/onboarding/Desktop paths.
 
-Append `--pack out/dev/share/hacker-elite/examples/packs/org.example.help` for the
-installed original example. It contributes translated text; C++ keeps the reveal
-timing and flow. Add `--locale fr` for its French briefing. Supply
-`--fallback FONT_FILE` if the chosen fonts lack a required glyph. The example
-has no retail assets.
-
 `--smoke-test` in live mode waits for startup help to complete, presents it and
 exercises the C++ Exit action. The preview and asset-free
 shell keep their first-frame smoke close. Startup catalog/layout failures stop
@@ -1596,8 +1555,7 @@ out/dev/bin/hacker-elite-date-probe --decode 1251360365 --format out/dev/share/h
 
 Use the `.exe` under `out/windows/bin` on Windows. Raw conversion needs no data
 files. Formatting needs the explicit installed ICU file and pack directories;
-append translation pack directories after the base directory. `en-xa` selects the
-authored pseudo-locale. JSON includes numeric fields and each text provider/locale.
+append translation pack directories after the base directory. JSON includes numeric fields and each text provider/locale.
 The English result is `08:06.05, 24 March 2010` (long) or `08:06, 24-3-2010` (short).
 Invalid fields/overflow return an error without JSON; February 30 is valid.
 
@@ -1650,7 +1608,7 @@ out/dev/bin/hacker-elite-session-probe --create-retail windows-linux /path/to/Up
 
 Use `macos` for that archive layout and `.exe` under `out/windows/bin` on Windows.
 The checkpoint's map variant selects the original/DEFCON mask independently of the
-host OS. Add custom pack directories, then optionally `--locale en-xa` or another
+host OS. Add custom pack directories, then optionally select their declared
 locale. Output includes complete starting values, catalog references/arguments and
 rendered text; passwords and access-code values are omitted. Inputs are read-only.
 That inspection JSON is not a session save format.
@@ -1672,7 +1630,7 @@ The session probe can validate an explicit HESESS01 record against a connected
 standalone checkpoint and the selected content:
 
 ```sh
-out/dev/bin/hacker-elite-session-probe --restore /path/to/Agent.state0 /path/to/checkpoints Agent out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base --locale en-xa
+out/dev/bin/hacker-elite-session-probe --restore /path/to/Agent.state0 /path/to/checkpoints Agent out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
 ```
 
 Use `.exe` under `out/windows/bin` on Windows. The probe preserves files and
@@ -1701,7 +1659,7 @@ Use `.exe` under `out/windows/bin` on Windows. Save-current requires the expecte
 generation, preserves restored values and advances generation after publication.
 Create refuses existing state; corrupt-only or incompatible slots never trigger
 regeneration. Load is read-only and reports recognized-damage recovery. Inspection
-redacts credentials; `--locale en-xa` may follow pack directories. The store requires
+redacts credentials. The store requires
 a quiescent directory and preserves the selected slot while replacing the other.
 It does not change .usr/.tmp, activate live state, manage Windows ACLs or promise
 power-loss durability. See the [contract](docs/CONTENT_PACKS.md#implemented-m9b2-session-storage)
@@ -1797,8 +1755,7 @@ Run `ctest --preset dev -R '^login-restore-contract$|^session-startup-contract$'
 for supported checkpoint and completed-session restoration. The synthetic checks
 cover restart, all supported saved fields, Code independence, disconnected entry,
 paused clock/resume, missing-resource retry, stale publication, selected custom
-navigation and logoff followed by Proceed. The startup journey also renders en-xa
-with the calendar fixture font. No retail assets or personal profiles are used.
+navigation and logoff followed by Proceed. No retail assets or personal profiles are used.
 
 Proceed on a compatible booted record prepares the HUD and Log on complete page
 before replacing login. OK opens Links directly. It uses the selected navigation
@@ -1947,7 +1904,7 @@ retain their existing representation. The header emits logoff intent; Desktop
 and Frontend own checked saves, disconnection and audio.
 
 Run `ctest --preset dev -R '^hud-header-contract$'` for synthetic input/rendering,
-clock boundaries, French/pseudo catalogs, pause failures and ownership checks.
+clock boundaries, synthetic catalog overrides, pause failures and ownership checks.
 The former header Lua API is retired under base 0.75.0/runtime v75. v74 sessions
 reject unchanged; catalog-only changes retain current identity. See the
 [current contract](docs/CONTENT_PACKS.md#l1d1-c-desktop-header),
@@ -1962,7 +1919,7 @@ toggle. Shared modals block input while movement continues. Requests are consume
 once and selection changes only after destination preparation succeeds.
 
 Run `ctest --preset dev -R '^hud-toolbar-contract$'` for synthetic input/rendering,
-movement, selected images, French/pseudo catalogs and ownership checks without
+movement, selected images, synthetic catalog overrides and ownership checks without
 retail assets. The former Lua API is retired under base 0.76.0/runtime v76;
 v75 sessions reject unchanged. Catalog-only contributions retain current identity.
 See the [current toolbar contract](docs/CONTENT_PACKS.md#l1d2-c-desktop-toolbar),
@@ -1978,7 +1935,7 @@ persisted ID and session publication. Shared modals block input while UI movemen
 continues. New controls request newmail.wav once at quarter gain after publication.
 
 Run `ctest --preset dev -R '^(hud-notifications|notification-sounds)-contract$'`
-for synthetic input/pixels, French/pseudo catalogs, identity, refresh failures,
+for synthetic input/pixels, synthetic catalog overrides, identity, refresh failures,
 queued sound and publication/retry checks. No retail assets are required. The
 former Lua APIs retire under base 0.77.0/runtime v77; v76 sessions reject unchanged.
 Catalog-only changes retain current identity. See the
@@ -2010,7 +1967,7 @@ checks guard pending actions; shared modals block input and pause retains timing
 Desktop owns actual mode transitions and checked route/connection consumers.
 
 Run `ctest --preset dev -R '^compact-map-contract$'` for synthetic pixels, input,
-strict timing/pause/wrap, French/pseudo catalogs, preparation and ownership checks
+strict timing/pause/wrap, synthetic catalog overrides, preparation and ownership checks
 without retail assets. Mode/layout checks retain shared phase/boundary and control
 identity. The former Lua API retires under base 0.78.0/runtime v78; v77 sessions
 reject unchanged. Catalog-only changes preserve current identity. See the
@@ -2029,9 +1986,6 @@ Selected Lua world.link-policy owns removal permission. The default protects
 InterNIC 458.615.48.651. GameSession validates saved index/address/host identity,
 prepares a candidate, then commits after view preparation succeeds. No other link
 or world host is removed. Save persists the resulting list normally.
-[The custom example](examples/packs/org.example.link-policy/manifest.json) protects
-the test machine instead of InterNIC through the same game API; enable it with
---pack and create a profile for that selection. It changes no C++ view code.
 
 Run `ctest --preset dev -R '^(links-contract|links-filter-contract|desktop-contract)$' --output-on-failure`.
 Authored checks cover native/default and custom permission, prepared/moved/stale/
@@ -2468,16 +2422,10 @@ Later polls pause with the session. Lua bank.loan-terms owns the rate thresholds
 The session owns that rule independently of the view. This page changes no funds
 and does not charge interest.
 
-[The custom example](examples/packs/org.example.loan-terms/manifest.json) replaces
-annual_rate(loan) with a 17% introductory rate. Enable its directory with --pack;
-create a profile using that gameplay selection. Its rate appears in the same C++
-account view. Account text is translated through the existing base catalogs,
-independently of the selected terms. Custom rules have no presentation hosts.
-
 Run `ctest --preset dev -R '^(bank-account-contract|bank-contract|desktop-contract|session-opening-contract)$' --output-on-failure`.
-Synthetic English/en-xa checks cover dial/menu/page routing, native thresholds,
-strict/paused polling and unchanged profile storage. Rule checks cover the custom
-example without a page, invalid results, cancellation and latched errors. View
+Synthetic English checks cover dial/menu/page routing, native thresholds,
+strict/paused polling and unchanged profile storage. Rule checks cover custom
+providers without a page, invalid results, cancellation and latched errors. View
 checks cover independent translations, rollback and control lifetime. The account
 driver accepts --app for built/installed startup and retired-API rejection.
 

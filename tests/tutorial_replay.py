@@ -10,7 +10,7 @@ from desktop import fixtures
 
 if __name__ == "__main__":
     contract, data, base = (Path(x).resolve() for x in sys.argv[1:4])
-    examples = Path(sys.argv[sys.argv.index("--examples") + 1]).resolve() if "--examples" in sys.argv else Path(__file__).resolve().parent.parent / "examples/packs"
+    examples = Path(sys.argv[sys.argv.index("--rule-packs") + 1]).resolve() if "--rule-packs" in sys.argv else Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs"
     resources = []
     if "--retail" in sys.argv:
         index = sys.argv.index("--retail")

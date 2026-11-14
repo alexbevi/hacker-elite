@@ -1,16 +1,16 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.123.0`, runtime contract v122, contains eighteen
-selected game rules/data providers and separately localizable catalogs. UI/UX
+`org.hackerelite.base` version `0.124.0`, runtime contract v123, contains eighteen
+selected game rules/data providers and an English catalog. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
-ownership migrations and their historical contract versions.
+ownership migrations and their historical contract versions. Provenance records
+retain the catalogs checked at those revisions; only English is maintained.
 
 bank.loan-interest computes a checked candidate using the selected bank.loan-terms
 rate, native extended arithmetic, producer-owned notices and a monthly successor.
 Host-free initialization seeds only missing deadlines, persisted in body 9.
 No charges are dispatched yet; shared-world publication remains L3b3.
-See [the API](../../docs/CONTENT_PACKS.md#l3b1-loan-interest-candidates) and
-[the capped-charge example](../../examples/packs/org.example.loan-interest/README.md).
+See [the API](../../docs/CONTENT_PACKS.md#l3b1-loan-interest-candidates).
 
 gateway.catalogue declares usable definitions in native cost/name order and
 computes trade-in quotes through gateway-catalogue-v1. C++ supplies a frozen
@@ -18,7 +18,7 @@ resource snapshot and validates references, localized text authority and signed
 credit results. Twenty catalog entries own default names/descriptions, including
 the native VIRTUANET correction. The C++ screen and gateway exchange remain
 separate work. See [the API](../../docs/CONTENT_PACKS.md#gateway-catalogue-contract)
-and [replacement example](../../examples/packs/org.example.gateway-catalogue/README.md).
+for selected providers.
 
 missions.board supplies missing available-offer data and the native inclusive
 viewing-rank comparison through mission-board-v1. The current default explicitly
@@ -26,8 +26,7 @@ declares an empty supported bank; it does not implement native world generation.
 C++ owns validation, stable IDs and body-8 persistence. Known saved banks survive
 selection changes. The authenticated C++ page consumes that selected permission;
 Accept/Contact remain unsupported. See
-[the API](../../docs/CONTENT_PACKS.md#mission-board-data-and-visibility) and
-[replacement example](../../examples/packs/org.example.mission-board/README.md).
+[the API](../../docs/CONTENT_PACKS.md#mission-board-data-and-visibility).
 
 Session initialization v4 adds a host-free message_sender query for raw identity
 facts. New/restored worlds fill only missing facts on initializer-owned messages;
@@ -51,7 +50,7 @@ inventing history. Product/description/charge catalogs keep display text separat
 from canonical software identities. The C++ shop page and runnable tools remain
 later slices; headless default/custom purchase and save/restart checks cover this
 backend. See [the API](../../docs/CONTENT_PACKS.md#software-market-contract),
-provenance/software-market.json and examples/packs/org.example.software-market.
+and provenance/software-market.json.
 
 T7a3 introduced session-initialize-v3. Its gateway_file host
 supplies canonical title, type, size, encryption/compression, binary32 version,
@@ -92,7 +91,7 @@ CPU dispatch. T3b1 supplies the replay daemon and Desktop clock/observations;
 T3a3b supplies CPU rows, priority controls and view recreation. T3b2 connects
 Gateway Yes and Software launch to the selected task.
 Provenance/tutorial-progression.json maps all 29 branches and the original English narratives to Ghidra evidence.
-The authored en-xa catalog and public custom objective use the same lookup/API.
+The English catalog uses the same lookup API as custom catalog providers.
 The v99 tutorial uses `tutorial-progression-v3`: its fifth argument is the first
 mail sender reference. Lua selects the welcome gate independently of the subject
 and translations. Semantic hints retain the v98 mechanism; C++ binds them to
@@ -109,7 +108,7 @@ default chapter-two rule/menu followed in T11c; v3 requirements retired. See
 T11c's tutorial-progression-v5 runs both chapters through the same provider. Lua
 owns the 75 chapter-two branches and native retries; C++ owns select-hack input,
 reveal and the six added hint bindings. Seventy-five new narrative catalog entries
-retain original English with authored pseudo-localization. Chapter three remains
+retain original English. Chapter three remains
 unavailable, and the whole actual hack still requires T11d acceptance. See
 [the progression contract](../../docs/CONTENT_PACKS.md#chapter-two-progression).
 
@@ -210,12 +209,11 @@ loading retains its separate legacy API; catalogs still translate the connection
 The English catalog has 23 messages recovered from the Linux retail login,
 retirement dialogs and shared message-box responses. Those also appear in the
 GPL ScummVM Uplink source identified by the manifest. Three further labels come
-from the authorization image. The authored `en-xa` catalog expands those messages
-for layout checks. Both keep semantic IDs independent of
+from the authorization image. The English catalog keeps semantic IDs independent of
 native control names, resource paths and user/profile values.
 
 Two authored standalone messages, `ui.input.rejected.title` and `.body`, supply
-input rejection feedback in both catalogs. They contain no entered values or
+input rejection feedback in the English catalog. They contain no entered values or
 technical diagnostics and have no native wording claim.
 [Input provenance](provenance/login-input.json) records their origin.
 
@@ -241,7 +239,7 @@ base English captions. The unsupported dumb-client branch remains outside scope.
 Repository evidence is in `docs/evidence/login-strings.md` and its JSON inventory.
 Installation includes the inventory and dated source revision under `provenance/`,
 and project license/notices under `licenses/`. The GPL license covers this source-derived
-catalog adaptation and authored pseudo text; it does not re-license Uplink's
+catalog adaptation; it does not re-license Uplink's
 native wording. Preserve the recorded origin and the project's distribution
 boundary when publishing derived content.
 

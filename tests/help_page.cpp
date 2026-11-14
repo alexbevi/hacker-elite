@@ -54,7 +54,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     std::map<int, Json> nodes;
     for (const auto &page : ledger.at("pages"))
         nodes.emplace(page.at("page").get<int>(), page);
-    for (const auto scenario : {"default", "pseudo", "translated", "bad-entry", "bad-document", "overflow", "denied",
+    for (const auto scenario : {"default", "fallback", "translated", "bad-entry", "bad-document", "overflow", "denied",
                                 "stale", "mail-preflight"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
@@ -62,8 +62,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
-                                           "--fallback", utf8(font), "--locale",   test == "pseudo" ? "en-xa" : "en"};
-        if (test != "default" && test != "pseudo" && test != "stale")
+                                           "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
+        if (test != "default" && test != "fallback" && test != "stale")
             arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
         std::vector<char *> argv;
         for (auto &value : arguments)
@@ -389,7 +389,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 const auto shown = button("messagescreen_message");
                 require(shown->caption == expected(node, "body") && bodyInk(desktop, shown->bounds) > 8,
                         "Help body text is incomplete or absent from final frame");
-                const bool localized = test == "pseudo" || (test == "translated" && page == 41);
+                const bool localized = test == "fallback" || (test == "translated" && page == 41);
                 if (!localized) {
                     const SDL_Rect native{50, 120, 400, 245};
                     require(SDL_RectsEqual(&shown->bounds, &native) && button(back)->bounds.y == 370 &&
@@ -441,7 +441,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             session.save(*shared->sessions, *shared->content);
             const auto saved = diskSnapshot(home);
             desktopOwner.reset();
-            shared->locale = "en-xa";
+            shared->locale = "fr";
             shared->localized = true;
             GameSession restored;
             auto reopening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -455,7 +455,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
             const auto &receipt = restored.state()->messages[1];
             const auto body = reader.buttons().get("email_body box");
             require(body && bodyInk(reader, body->bounds) > 8 &&
-                        body->caption.find(formatSessionText(*shared->content, "en-xa", receipt.body)) !=
+                        body->caption.find(formatSessionText(*shared->content, "fr", receipt.body)) !=
                             std::string::npos &&
                         receipt.sender == "Uplink Internal Services System" &&
                         restored.state()->draft == session.state()->draft && diskSnapshot(home) == saved,

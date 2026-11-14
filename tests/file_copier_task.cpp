@@ -489,18 +489,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(SDL_RenderPresent(renderer.get()));
     }
     {
-        auto pseudo = fixture({}, "en-xa");
-        const auto task = pseudo->launch();
-        pseudo->session.tasks()->deselect();
-        Desktop translated(*renderer, *pseudo->shared, pseudo->session, *pseudo->session.state(), 0,
+        auto fallback = fixture({}, "fr");
+        const auto task = fallback->launch();
+        fallback->session.tasks()->deselect();
+        Desktop translated(*renderer, *fallback->shared, fallback->session, *fallback->session.state(), 0,
                            Desktop::Entry::Restored);
         translated.start(0);
         translated.update(0);
         translated.draw();
         check(SDL_RenderPresent(renderer.get()));
         const auto label = translated.buttons().get("filecopier_progress 1");
-        if (!label) throw std::runtime_error("Pseudo copier: " + translated.takeError().value_or("missing view"));
-        require(label->caption.starts_with("⟦") && pseudo->session.tasks()->first("File_Copier") == task,
+        if (!label) throw std::runtime_error("Fallback copier: " + translated.takeError().value_or("missing view"));
+        require(label->caption == "Select source" && fallback->session.tasks()->first("File_Copier") == task,
                 "Localized caption changed the task protocol identity");
     }
     {

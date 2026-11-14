@@ -102,8 +102,8 @@ class RosterWindow(unittest.TestCase):
         self.assertNotIn("roster-secret", result.stderr)
         self.assertEqual(private.read_bytes(), b"opaque original profile\x00\xff")
 
-    def test_missing_directory_has_pseudo_locale_feedback(self):
-        result = self.invoke(directory=self.root / "absent", locale="en-xa")
+    def test_missing_directory_has_fallback_locale_feedback(self):
+        result = self.invoke(directory=self.root / "absent", locale="fr")
         self.assertEqual(result.returncode, 1)
         self.assertIn("Roster unavailable", result.stderr)
         self.assertFalse((self.root / "absent").exists())

@@ -85,8 +85,8 @@ return {
 if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     repository = Path(__file__).resolve().parent.parent
-    example = (Path(sys.argv[sys.argv.index("--example") + 1]).resolve()
-               if "--example" in sys.argv else repository / "examples/packs/org.example.gateway-catalogue")
+    example = (Path(sys.argv[sys.argv.index("--rule-pack") + 1]).resolve()
+               if "--rule-pack" in sys.argv else repository / "tests/fixtures/rule-packs/org.example.gateway-catalogue")
     resources = []
     if "--retail" in sys.argv:
         start = sys.argv.index("--retail")

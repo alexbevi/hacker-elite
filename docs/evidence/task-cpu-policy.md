@@ -96,7 +96,7 @@ hosts. API 1, other rule signatures, catalogs and saved fields/formats stay
 fixed. v96 profiles/sessions reject unchanged. Translation-only contributions
 preserve gameplay identity. No player-visible text is introduced by this rule.
 
-The [installed custom example](../../examples/packs/org.example.cpu-policy/manifest.json)
+The [installed custom fixture](../../tests/fixtures/rule-packs/org.example.cpu-policy/manifest.json)
 uses the same API. It grants a new task all CPU, leaves other allocation events
 unchanged, uses a 5 ms cadence and CPU-speed/5 budget, and doubles per-task work.
 These are deliberate custom differences, checked separately from default policy.

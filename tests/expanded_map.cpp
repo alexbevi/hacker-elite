@@ -526,7 +526,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         });
         require(buttons.drawing().size() == 1 && buttons.contains(sibling), "Bad map text leaked controls");
     }
-    for (const auto locale : {"fr", "en-xa"}) {
+    for (const auto locale : {"fr", "de"}) {
         const bool french = std::string_view(locale) == "fr";
         auto shared = sharedData(french ? "french" : "", locale);
         require(shared->content->sha256() == ContentSet::load({base}, &shared->data).sha256(),
@@ -544,7 +544,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale, 1024, 768);
         auto map = make(*shared, session, buttons, messages);
         map->start();
-        require(buttons.get("worldmap_saveconnection")->caption == (french ? "Garder" : "[Sávë]"),
+        require(buttons.get("worldmap_saveconnection")->caption == (french ? "Garder" : "Save"),
                 "Expanded map ignored its frozen label catalog");
         map->setEventTime(100);
         buttons.activate("worldmap_saveconnection");
@@ -563,7 +563,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             map->update(20000);
             require(buttons.get("worldmap_texthelp")->caption ==
                         shared->content->catalogs().lookup(locale, "org.hackerelite.base:map.expanded.connection-saved").message.text,
-                    "Pseudo status ignored its catalog");
+                    "Fallback status ignored its catalog");
         }
         frame(*map);
         request(*map, buttons, "worldmap_close", ExpandedMapAction::Close);

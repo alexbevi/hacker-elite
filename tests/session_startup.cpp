@@ -280,7 +280,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent("BadBoot");
     }
     for (const bool completed : {false, true}) {
-        auto shared = sharedData({}, "en-xa");
+        auto shared = sharedData({}, "fr");
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         const std::string name = completed ? "Booted" : "Restored";
         reachExplanation(frontend, name);

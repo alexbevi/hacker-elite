@@ -108,10 +108,10 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                     "You have been charged interest on the following account:\nIP : 1.2.3.4\nBANK : " + bank +
                         "\nACCNO : 12345\n\nYou have been charged 50c extra on your loan.Your new loan is 3050c.",
             "Native notice wording, whitespace or integer formatting differs");
-    const auto pseudo = formatSessionText(content, "en-xa", notice.body);
-    require(pseudo.starts_with("⟦") && pseudo.find(formatSessionText(content, "en-xa", input().bank)) != pseudo.npos &&
+    const auto fallback = formatSessionText(content, "fr", notice.body);
+    require(!fallback.empty() && fallback.find(formatSessionText(content, "fr", input().bank)) != fallback.npos &&
                 formatSessionText(content, "fr", notice.body) == formatSessionText(content, "en", notice.body),
-            "Owned bank reference, pseudo locale or fallback failed");
+            "Owned bank reference or locale fallback failed");
     const auto translated = ContentSet::load({base, root / "translation"}, &data);
     BankLoanTerms translatedTerms(translated);
     BankLoanInterest translatedRule(translated, translatedTerms);

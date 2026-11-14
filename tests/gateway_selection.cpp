@@ -132,8 +132,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         }
         require(rejected,"Retired gateway-selection API was accepted");
     }
-    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));shared->locale="en-xa";
-    {auto screen=page();screen->update(2100);require(screen->text().starts_with("⟦") && !screen->takeError(),"Pseudo gateway help failed layout");NearestGatewayView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);draw(*screen,view);}
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));shared->locale="fr";
+    {auto screen=page();screen->update(2100);require(!screen->text().empty() && !screen->takeError(),"Fallback gateway help failed layout");NearestGatewayView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);draw(*screen,view);}
     shared->locale="en";
     {auto screen=page();screen->buttons.activate("nearestgateway_location 0");screen->cancel();screen->update(2100);
         require(!screen->takeRequest() && !screen->animating() && !screen->buttons.get("nearestgateway_largemap"),"Cancelled map retained a request or controls");}
@@ -216,12 +216,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     {
         shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));
-        shared->locale="en-xa";shared->localized=true;
+        shared->locale="fr";shared->localized=true;
         Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
-        require(frontend.gateway()!=nullptr,"Pseudo-locale flow did not prepare the gateway");
+        require(frontend.gateway()!=nullptr,"Fallback-locale flow did not prepare the gateway");
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);frontend.update(100000);frontend.draw(0);
-        require(frontend.onboardingProfile() && !frontend.failed() && frontend.explanation() && frontend.explanation()->text().starts_with("\xe2\x9f\xa6"),"Localized explanation failed or used unrelated text");
+        require(frontend.onboardingProfile() && !frontend.failed() && frontend.explanation() && !frontend.explanation()->text().empty(),"Localized explanation failed or used unrelated text");
         click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,100002);fs::remove(root/"active/Draft.usr");
         shared->locale="en";shared->localized=false;
     }

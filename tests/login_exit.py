@@ -45,7 +45,7 @@ class ExitWindow(unittest.TestCase):
         )
 
     def test_exit_stops_before_next_queued_release(self):
-        for locale in ["en", "en-xa"]:
+        for locale in ["en", "fr"]:
             result = self.invoke(locale=locale)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")

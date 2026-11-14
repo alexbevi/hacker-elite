@@ -141,10 +141,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const bool expanded = test == 2 || test == 3;
             const bool early = test == 1 || test == 2;
             const bool paused = test == 0 || test == 4;
-            const bool pseudo = test == 4;
+            const bool fallback = test == 4;
             auto shared = sharedData();
-            if (pseudo)
-                shared->locale = "en-xa";
+            if (fallback)
+                shared->locale = "fr";
             GameSession session;
             prepare(*shared, session);
             auto &model = *session.state();
@@ -192,12 +192,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                         "Compact disconnect retained its strip caption");
             auto blank = frame(desktop);
             desktop.update(1062);
-            if (!pseudo)
+            if (!fallback)
                 require(message->caption.empty(), "Disconnect caption advanced before its float-rate boundary");
             desktop.update(1063);
-            if (!pseudo)
+            if (!fallback)
                 require(message->caption == "C", "Disconnect caption missed its first native character");
-            if (!expanded && !pseudo) {
+            if (!expanded && !fallback) {
                 auto shown = frame(desktop);
                 bool changed = false;
                 for (int y = 120; y < 150; ++y)

@@ -132,20 +132,20 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(rejected,"Retired connection API was accepted");
     }
     {
-        auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(defaults,"en-xa",0,token);screen->update(801);screen->update(1402);screen->update(1502);
+        auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(defaults,"fr",0,token);screen->update(801);screen->update(1402);screen->update(1502);
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         const auto before=x(*screen,"start_target");screen->buttons.activate("onboarding_return");token->store(true);screen->update(3000);require(x(*screen,"start_target")==before && !screen->takeReturnRequest(),"Cancellation advanced accepted movement or delivered Return");screen->cancel();require(!screen->takeReturnRequest() && !screen->takeGatewayCompletionRequest() && !screen->animating() && !screen->buttons.get("loading.start_target"),"Cancelled sequence retained controls, animation or requests");
     }
     {
-        auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(defaults,"en-xa",0,token);
+        auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(defaults,"fr",0,token);
         for(const auto now:{801U,1402U,1902U,2403U,2903U,3404U,3514U,3624U,3734U,3844U,4544U})screen->update(now);
-        require(!screen->takeError() && screen->text().starts_with("⟦Awaiting") && !screen->buttons.get("dialler.number"),"Pseudo gateway acknowledgement failed reveal/layout");
+        require(!screen->takeError() && screen->text().starts_with("Awaiting") && !screen->buttons.get("dialler.number"),"Fallback gateway acknowledgement failed reveal/layout");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         token->store(true);screen->update(7345);require(!screen->takeGatewayCompletionRequest() && !screen->animating(),"Cancelled acknowledgement delivered completion");
     }
     {
-        auto screen=page(defaults,"en-xa");screen->reportCompletionFailure("org.hackerelite.base:gateway.completion.failed",100);screen->update(10000);
-        require(screen->buttons.get("gateway_retry")->caption.starts_with("⟦"),"Retry bypassed pseudo-localized catalog text");
+        auto screen=page(defaults,"fr");screen->reportCompletionFailure("org.hackerelite.base:gateway.completion.failed",100);screen->update(10000);
+        require(!screen->buttons.get("gateway_retry")->caption.empty(),"Retry bypassed fallback-localized catalog text");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         screen->buttons.activate("gateway_retry");screen->cancel();require(!screen->takeCompletionRetry() && !screen->takeGatewayCompletionRequest(),"Cancellation delivered queued completion retry");
     }

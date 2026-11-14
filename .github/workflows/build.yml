@@ -131,8 +131,6 @@ jobs:
           subprocess.run([sys.executable, str(fallbacks), str(shape_probe), str(icu_data)], check=True, timeout=45)
           unicode_preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "unicode_preview.py"
           subprocess.run([sys.executable, str(unicode_preview), str(executable), str(icu_data)], check=True, timeout=60)
-          pseudo_locale = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "pseudo_locale.py"
-          subprocess.run([sys.executable, str(pseudo_locale), str(catalog_probe), str(text_probe), str(executable), str(icu_data)], check=True, timeout=150)
           base_catalog = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "base_catalog.py"
           base_pack = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "org.hackerelite.base"
           native_inventory = base_pack / "provenance" / "login-strings.json"
@@ -160,20 +158,15 @@ jobs:
           behaviors = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "behavior_selection.py"
           subprocess.run([sys.executable, str(behaviors), str(pack_probe)], check=True, timeout=120)
           help_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_help.py"
-          help_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.help"
           assert not (base_pack / "scripts" / "login_help.lua").exists()
-          assert not tuple(help_example.rglob("*.lua"))
-          subprocess.run([sys.executable, str(help_checks), str(executable), str(icu_data), str(base_pack), "--example", str(help_example)], check=True, timeout=180)
+          subprocess.run([sys.executable, str(help_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           assert not (base_pack / "scripts" / "login_exit.lua").exists()
           for script in ("login_proceed.lua", "login_new_user.lua", "login_options.lua"):
               assert not (base_pack / "scripts" / script).exists()
-          assert not (Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.exit").exists()
           assert not (base_pack / "scripts" / "login_select_agent.lua").exists()
-          assert not (Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.roster").exists()
           roster_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_roster.py"
           subprocess.run([sys.executable, str(roster_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           assert not (base_pack / "scripts" / "login_retire_agent.lua").exists()
-          assert not (Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.retirement").exists()
           retirement_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_retirement.py"
           subprocess.run([sys.executable, str(retirement_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           onboarding_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "onboarding_profile.py"
@@ -334,81 +327,81 @@ jobs:
           assert (base_pack / "scripts" / "task_cpu_policy.lua").is_file()
           cpu_contract = contract_dir / ("task-cpu-policy-contract.exe" if os.name == "nt" else "task-cpu-policy-contract")
           cpu_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_cpu_policy.py"
-          cpu_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.cpu-policy"
-          subprocess.run([sys.executable, str(cpu_checks), str(cpu_contract), str(icu_data), str(base_pack), "--example", str(cpu_example)], check=True, timeout=120)
+          cpu_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.cpu-policy"
+          subprocess.run([sys.executable, str(cpu_checks), str(cpu_contract), str(icu_data), str(base_pack), "--rule-pack", str(cpu_example)], check=True, timeout=120)
           code_contract = contract_dir / ("access-code-contract.exe" if os.name == "nt" else "access-code-contract")
           subprocess.run([str(code_contract), str(icu_data), str(base_pack)], check=True, timeout=60)
           security_owner_contract = contract_dir / ("session-security-contract.exe" if os.name == "nt" else "session-security-contract")
           security_owner_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_security.py"
-          security_owner_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.security"
-          subprocess.run([sys.executable, str(security_owner_checks), str(security_owner_contract), str(icu_data), str(base_pack), "--example", str(security_owner_example)], check=True, timeout=180)
+          security_owner_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.security"
+          subprocess.run([sys.executable, str(security_owner_checks), str(security_owner_contract), str(icu_data), str(base_pack), "--rule-pack", str(security_owner_example)], check=True, timeout=180)
           security_contract = contract_dir / ("world-security-contract.exe" if os.name == "nt" else "world-security-contract")
           security_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "world_security.py"
-          security_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.security"
-          subprocess.run([sys.executable, str(security_checks), str(security_contract), str(icu_data), str(base_pack), "--example", str(security_example)], check=True, timeout=180)
+          security_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.security"
+          subprocess.run([sys.executable, str(security_checks), str(security_contract), str(icu_data), str(base_pack), "--rule-pack", str(security_example)], check=True, timeout=180)
           breaker_contract = contract_dir / ("password-breaker-contract.exe" if os.name == "nt" else "password-breaker-contract")
           breaker_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "password_breaker.py"
-          breaker_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.password-breaker"
-          subprocess.run([sys.executable, str(breaker_checks), str(breaker_contract), str(icu_data), str(base_pack), "--example", str(breaker_example)], check=True, timeout=180)
+          breaker_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.password-breaker"
+          subprocess.run([sys.executable, str(breaker_checks), str(breaker_contract), str(icu_data), str(base_pack), "--rule-pack", str(breaker_example)], check=True, timeout=180)
           world_mail_contract = contract_dir / ("world-mail-contract.exe" if os.name == "nt" else "world-mail-contract")
           world_mail_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "world_mail.py"
-          world_mail_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.mail"
-          subprocess.run([sys.executable, str(world_mail_checks), str(world_mail_contract), str(icu_data), str(base_pack), "--example", str(world_mail_example)], check=True, timeout=180)
+          world_mail_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.mail"
+          subprocess.run([sys.executable, str(world_mail_checks), str(world_mail_contract), str(icu_data), str(base_pack), "--rule-pack", str(world_mail_example)], check=True, timeout=180)
           session_mail_contract = contract_dir / ("session-mail-contract.exe" if os.name == "nt" else "session-mail-contract")
           session_mail_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_mail.py"
-          subprocess.run([sys.executable, str(session_mail_checks), str(session_mail_contract), str(icu_data), str(base_pack), "--example", str(world_mail_example)], check=True, timeout=180)
+          subprocess.run([sys.executable, str(session_mail_checks), str(session_mail_contract), str(icu_data), str(base_pack), "--rule-pack", str(world_mail_example)], check=True, timeout=180)
           computer_name_contract = contract_dir / ("computer-name-contract.exe" if os.name == "nt" else "computer-name-contract")
           computer_name_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "computer_name.py"
           subprocess.run([sys.executable, str(computer_name_checks), str(computer_name_contract), str(icu_data), str(base_pack)], check=True, timeout=120)
           session_interest_contract = contract_dir / ("session-interest-contract.exe" if os.name == "nt" else "session-interest-contract")
           session_interest_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_interest.py"
-          subprocess.run([sys.executable, str(session_interest_checks), str(session_interest_contract), str(icu_data), str(base_pack), "--examples", str(Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs")], check=True, timeout=150)
+          subprocess.run([sys.executable, str(session_interest_checks), str(session_interest_contract), str(icu_data), str(base_pack), "--rule-packs", str(Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs")], check=True, timeout=150)
           recurring_interest_contract = contract_dir / ("recurring-interest-contract.exe" if os.name == "nt" else "recurring-interest-contract")
           recurring_interest_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "recurring_interest.py"
-          subprocess.run([sys.executable, str(recurring_interest_checks), str(recurring_interest_contract), str(icu_data), str(base_pack), "--example", str(Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.loan-interest")], check=True, timeout=360)
+          subprocess.run([sys.executable, str(recurring_interest_checks), str(recurring_interest_contract), str(icu_data), str(base_pack), "--rule-pack", str(Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.loan-interest")], check=True, timeout=360)
           desktop_world_contract = contract_dir / ("desktop-world-contract.exe" if os.name == "nt" else "desktop-world-contract")
           desktop_world_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_world.py"
-          subprocess.run([sys.executable, str(desktop_world_checks), str(desktop_world_contract), str(icu_data), str(base_pack), "--example", str(world_mail_example)], check=True, timeout=210)
+          subprocess.run([sys.executable, str(desktop_world_checks), str(desktop_world_contract), str(icu_data), str(base_pack), "--rule-pack", str(world_mail_example)], check=True, timeout=210)
           file_mission_contract = contract_dir / ("file-mission-contract.exe" if os.name == "nt" else "file-mission-contract")
           file_mission_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_mission.py"
-          file_mission_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.file-mission"
-          subprocess.run([sys.executable, str(file_mission_checks), str(file_mission_contract), str(icu_data), str(base_pack), "--example", str(file_mission_example)], check=True, timeout=120)
+          file_mission_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.file-mission"
+          subprocess.run([sys.executable, str(file_mission_checks), str(file_mission_contract), str(icu_data), str(base_pack), "--rule-pack", str(file_mission_example)], check=True, timeout=120)
           copier_contract = contract_dir / ("file-copier-contract.exe" if os.name == "nt" else "file-copier-contract")
           copier_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_copier.py"
-          copier_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.file-copier"
-          subprocess.run([sys.executable, str(copier_checks), str(copier_contract), str(icu_data), str(base_pack), "--example", str(copier_example)], check=True, timeout=180)
+          copier_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.file-copier"
+          subprocess.run([sys.executable, str(copier_checks), str(copier_contract), str(icu_data), str(base_pack), "--rule-pack", str(copier_example)], check=True, timeout=180)
           copier_task_contract = contract_dir / ("file-copier-task-contract.exe" if os.name == "nt" else "file-copier-task-contract")
           copier_task_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "file_copier_task.py"
-          subprocess.run([sys.executable, str(copier_task_checks), str(copier_task_contract), str(icu_data), str(base_pack), "--example", str(copier_example)], check=True, timeout=210)
+          subprocess.run([sys.executable, str(copier_task_checks), str(copier_task_contract), str(icu_data), str(base_pack), "--rule-pack", str(copier_example)], check=True, timeout=210)
           registry_contract = contract_dir / ("task-registry-contract.exe" if os.name == "nt" else "task-registry-contract")
           registry_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_registry.py"
-          examples = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs"
-          subprocess.run([sys.executable, str(registry_checks), str(registry_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=120)
+          examples = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs"
+          subprocess.run([sys.executable, str(registry_checks), str(registry_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=120)
           password_task_contract = contract_dir / ("password-task-contract.exe" if os.name == "nt" else "password-task-contract")
           password_task_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "password_task.py"
-          subprocess.run([sys.executable, str(password_task_checks), str(password_task_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=180)
+          subprocess.run([sys.executable, str(password_task_checks), str(password_task_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=180)
           market_contract = contract_dir / ("software-market-contract.exe" if os.name == "nt" else "software-market-contract")
           market_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "software_market.py"
-          subprocess.run([sys.executable, str(market_checks), str(market_contract), str(icu_data), str(base_pack), "--example", str(examples / "org.example.software-market")], check=True, timeout=180)
+          subprocess.run([sys.executable, str(market_checks), str(market_contract), str(icu_data), str(base_pack), "--rule-pack", str(examples / "org.example.software-market")], check=True, timeout=180)
           interest_contract = contract_dir / ("bank-loan-interest-contract.exe" if os.name == "nt" else "bank-loan-interest-contract")
           interest_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "bank_loan_interest.py"
-          subprocess.run([sys.executable, str(interest_checks), str(interest_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=120)
+          subprocess.run([sys.executable, str(interest_checks), str(interest_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=120)
           gateway_contract = contract_dir / ("gateway-catalogue-contract.exe" if os.name == "nt" else "gateway-catalogue-contract")
           gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_catalogue.py"
-          subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack), "--example", str(examples / "org.example.gateway-catalogue")], check=True, timeout=120)
+          subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack), "--rule-pack", str(examples / "org.example.gateway-catalogue")], check=True, timeout=120)
           gateway_page_contract = contract_dir / ("gateway-catalogue-page-contract.exe" if os.name == "nt" else "gateway-catalogue-page-contract")
           gateway_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_catalogue_page.py"
-          subprocess.run([sys.executable, str(gateway_page_checks), str(gateway_page_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(gateway_page_checks), str(gateway_page_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=300)
           market_page_contract = contract_dir / ("software-market-page-contract.exe" if os.name == "nt" else "software-market-page-contract")
           market_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "software_market_page.py"
-          subprocess.run([sys.executable, str(market_page_checks), str(market_page_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=180)
+          subprocess.run([sys.executable, str(market_page_checks), str(market_page_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=180)
           file_server_contract = contract_dir / ("file-server-page-contract.exe" if os.name == "nt" else "file-server-page-contract")
           board_contract = contract_dir / ("mission-board-contract.exe" if os.name == "nt" else "mission-board-contract")
           board_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mission_board.py"
-          subprocess.run([sys.executable, str(board_checks), str(board_contract), str(icu_data), str(base_pack), "--example", str(examples / "org.example.mission-board")], check=True, timeout=120)
+          subprocess.run([sys.executable, str(board_checks), str(board_contract), str(icu_data), str(base_pack), "--rule-pack", str(examples / "org.example.mission-board")], check=True, timeout=120)
           board_page_contract = contract_dir / ("mission-board-page-contract.exe" if os.name == "nt" else "mission-board-page-contract")
           board_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mission_board_page.py"
-          subprocess.run([sys.executable, str(board_page_checks), str(board_page_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=180)
+          subprocess.run([sys.executable, str(board_page_checks), str(board_page_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=180)
           help_page_contract = contract_dir / ("help-page-contract.exe" if os.name == "nt" else "help-page-contract")
           help_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "help_page.py"
           subprocess.run([sys.executable, str(help_page_checks), str(help_page_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
@@ -417,25 +410,25 @@ jobs:
           authentication_contract = contract_dir / ("world-authentication-contract.exe" if os.name == "nt" else "world-authentication-contract")
           authentication_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "world_authentication.py"
           authentication_example = examples / "org.example.authentication"
-          subprocess.run([sys.executable, str(authentication_checks), str(authentication_contract), str(icu_data), str(base_pack), "--example", str(authentication_example)], check=True, timeout=150)
+          subprocess.run([sys.executable, str(authentication_checks), str(authentication_contract), str(icu_data), str(base_pack), "--rule-pack", str(authentication_example)], check=True, timeout=150)
           internal_contract = contract_dir / ("internal-services-contract.exe" if os.name == "nt" else "internal-services-contract")
           internal_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "internal_services.py"
-          subprocess.run([sys.executable, str(internal_checks), str(internal_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=180)
-          subprocess.run([sys.executable, str(internal_checks), str(internal_contract), str(icu_data), str(base_pack), "--examples", str(examples), "--test-machine"], check=True, timeout=180)
+          subprocess.run([sys.executable, str(internal_checks), str(internal_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=180)
+          subprocess.run([sys.executable, str(internal_checks), str(internal_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples), "--test-machine"], check=True, timeout=180)
           replay_contract = contract_dir / ("tutorial-replay-contract.exe" if os.name == "nt" else "tutorial-replay-contract")
           replay_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_replay.py"
-          subprocess.run([sys.executable, str(replay_checks), str(replay_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=150)
+          subprocess.run([sys.executable, str(replay_checks), str(replay_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=150)
           hack_contract = contract_dir / ("tutorial-hack-contract.exe" if os.name == "nt" else "tutorial-hack-contract")
           hack_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_hack.py"
-          subprocess.run([sys.executable, str(hack_checks), str(hack_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=650)
+          subprocess.run([sys.executable, str(hack_checks), str(hack_contract), str(icu_data), str(base_pack), "--rule-packs", str(examples)], check=True, timeout=650)
           arithmetic_contract = contract_dir / ("extended-float-contract.exe" if os.name == "nt" else "extended-float-contract")
           arithmetic_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "extended_float.py"
           subprocess.run([sys.executable, str(arithmetic_checks), str(arithmetic_contract)], check=True, timeout=60)
           assert (Path(os.environ["INSTALL_PREFIX"]) / "share" / "licenses" / "hacker-elite" / "SoftFloat-LICENSE.txt").is_file()
           tutorial_contract = contract_dir / ("tutorial-progression-contract.exe" if os.name == "nt" else "tutorial-progression-contract")
           tutorial_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_progression.py"
-          tutorial_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.tutorial"
-          subprocess.run([sys.executable, str(tutorial_checks), str(tutorial_contract), str(icu_data), str(base_pack), "--example", str(tutorial_example)], check=True, timeout=120)
+          tutorial_example = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fixtures" / "rule-packs" / "org.example.tutorial"
+          subprocess.run([sys.executable, str(tutorial_checks), str(tutorial_contract), str(icu_data), str(base_pack), "--rule-pack", str(tutorial_example)], check=True, timeout=120)
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

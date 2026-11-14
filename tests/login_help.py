@@ -79,13 +79,13 @@ class LoginHelp(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_default_translation_and_pseudo_present_complete_and_close(self):
+    def test_default_translation_and_fallback_present_complete_and_close(self):
         for custom, options in [
             (False, []),
             (True, []),
             (
                 False,
-                ["--locale", "en-xa", "--fallback", FIXTURES / "pseudo-fallback.ttf"],
+                ["--locale", "fr", "--fallback", FIXTURES / "pseudo-fallback.ttf"],
             ),
         ]:
             result = self.invoke(custom, *options)
@@ -112,18 +112,8 @@ class LoginHelp(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("login.help", result.stderr)
 
-    def test_example_translations_complete_and_close(self):
-        for locale in ["en", "fr"]:
-            result = self.invoke(False, "--pack", EXAMPLE, "--locale", locale)
-            self.assertEqual(result.returncode, 0, result.stderr)
-
-
 if __name__ == "__main__":
     APP, DATA, PACK = (str(Path(sys.argv.pop(1)).resolve()) for _ in range(3))
-    EXAMPLE = Path(__file__).resolve().parent.parent / "examples/packs/org.example.help"
-    if sys.argv[1:2] == ["--example"]:
-        sys.argv.pop(1)
-        EXAMPLE = Path(sys.argv.pop(1)).resolve()
     if sys.argv[1:2] == ["--contract"]:
         executable = str(Path(sys.argv[2]).resolve())
         native = sys.argv[3:4] == ["--native"]

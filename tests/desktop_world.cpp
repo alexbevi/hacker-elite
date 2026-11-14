@@ -415,7 +415,7 @@ void sendRestarts(SDL_Renderer &renderer, const fs::path &root, const fs::path &
         }
         f.session.reset();
         if (french) f.shared->content = std::make_unique<const ContentSet>(ContentSet::load({base}, &f.shared->data));
-        f.shared->locale = "en-xa";
+        f.shared->locale = "fr";
         const auto stored = disk(root / "active");
         auto opening = prepareSession(*f.shared->sessions, *f.shared->content, profile, {});
         f.session.publish(opening, *f.shared->content);

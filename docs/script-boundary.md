@@ -255,7 +255,7 @@ or catalog semantics need their own recovered rules rather than reuse of a view.
   L1/L2 subsequently retire the UX replacement examples/APIs. No new UX Lua
   behavior or presentation host should be introduced.
 - Each removal updates the manifest, required features, runtime contract,
-  provider resolution, examples, install rules, CLI/docs and affected tests in
+  provider resolution, install rules, CLI/docs and affected tests in
   the same slice. Preserve one active implementation. Port useful timing,
   cancellation, locale and ownership checks to the C++ controller; replace UX
   customization demos with game-rule replacements as the latter land.

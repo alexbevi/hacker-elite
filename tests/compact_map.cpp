@@ -281,7 +281,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.contains(replacement), "Map teardown removed replacement");
         require(snapshot(root / "active") == files, "Map interaction wrote profiles/session files");
     }
-    for (const auto locale : {"fr", "en-xa"}) {
+    for (const auto locale : {"fr", "de"}) {
         const bool french = std::string_view(locale) == "fr";
         auto shared = sharedData(french ? "french" : "", locale);
         const auto defaults = ContentSet::load({base}, &shared->data);
@@ -300,10 +300,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                        *session.state(), *shared->resources, 1024, true, token);
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         map.start();
-        require(buttons.get("worldmap_connect")->caption == (french ? "Déconnecter" : "⟦Disconnect⟧"),
+        require(buttons.get("worldmap_connect")->caption == (french ? "Déconnecter" : "Disconnect"),
                 "Map caption ignored the frozen catalog");
         input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_MOTION, 0);
-        require(buttons.tooltip() == (french ? "Agrandir la carte" : "⟦Global Communications⟧"),
+        require(buttons.tooltip() == (french ? "Agrandir la carte" : "Global Communications"),
                 "Map hover ignored the frozen catalog");
         map.update(100);
         map.update(101);

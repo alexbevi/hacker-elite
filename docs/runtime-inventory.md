@@ -116,22 +116,14 @@ saved facts survive provider and locale changes. See the full
 [recurring restart proof](evidence/recurring-interest.md). Original retail save
 import, arbitrary provider state and full multi-account simulation remain absent.
 
-## Examples, text and provenance
+## Text and provenance
 
-The installed [examples](../examples/packs) contain 14 game replacements:
-authentication, cpu-policy, file-copier, file-mission, gateway-catalogue,
-link-policy, loan-interest, loan-terms, mail, mission-board, password-breaker,
-security, software-market and tutorial. Each explicitly replaces its matching
-base target. org.example.help is the fifteenth example and contributes catalogs
-only. It no longer replaces a help flow. No example declares durable provider
-state. These examples do not implement mission generation, pack ZIP loading,
-online distribution or hot reload.
+Only English ships with the base pack. Custom-provider regression fixtures are
+kept under `tests/fixtures/rule-packs`; they are not installed or maintained as
+public authoring samples. They declare no durable provider state.
 
 The English catalog has 1,129 messages: 1,045 plain and 84 ICU MessageFormat 1.
-en-xa has 950: 896 plain and 54 formatted. Its 179 missing IDs use English
-fallback: 36 boot, 134 desktop and nine gateway entries. This inventory is not
-a visual-fit or translated-language acceptance result. C++ owns UI lookup;
-game-authored SessionText retains producer authority and named arguments. Raw
+C++ owns UI lookup; game-authored SessionText retains producer authority and named arguments. Raw
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).
 

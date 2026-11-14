@@ -12,10 +12,10 @@ import tempfile
 if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     example = (
-        Path(sys.argv[sys.argv.index("--example") + 1]).resolve()
-        if "--example" in sys.argv
+        Path(sys.argv[sys.argv.index("--rule-pack") + 1]).resolve()
+        if "--rule-pack" in sys.argv
         else Path(__file__).resolve().parent.parent
-        / "examples/packs/org.example.mission-board"
+        / "tests/fixtures/rule-packs/org.example.mission-board"
     )
     with tempfile.TemporaryDirectory(prefix="hacker élite mission board ") as directory:
         root = Path(directory)

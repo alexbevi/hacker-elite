@@ -51,9 +51,9 @@ if __name__ == "__main__":
         variant, directory = sys.argv[i + 1 : i + 3]
         resources = Path(directory).resolve(strict=True)
     example = (
-        Path(sys.argv[sys.argv.index("--example") + 1]).resolve()
-        if "--example" in sys.argv
-        else repository / "examples/packs/org.example.file-copier"
+        Path(sys.argv[sys.argv.index("--rule-pack") + 1]).resolve()
+        if "--rule-pack" in sys.argv
+        else repository / "tests/fixtures/rule-packs/org.example.file-copier"
     )
     with tempfile.TemporaryDirectory(prefix="hacker élite copier task ") as directory:
         root = Path(directory)

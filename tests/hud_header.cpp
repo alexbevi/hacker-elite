@@ -162,26 +162,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.get("msgbox_title") == title && buttons.contains(unrelated) && !buttons.get("hud_speed 0"),
                 "HUD cancellation removed unrelated controls/modal");
     }
-    {
-        auto shared = sharedData({}, "en-xa");
-        GameSession session;
-        prepare(*shared, session);
-        ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en-xa", 768, false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa",
-                            1024, 768);
-        HudHeader header(shared->data, *shared->content, "en-xa", shared->assets->fonts, buttons, messages, session,
-                         *session.state(), *shared->resources, true);
-        require(buttons.get("hud_date")->caption.starts_with("[") &&
-                    buttons.get("hud_date")->caption.ends_with("]") &&
-                    buttons.get("hud_speed 2")->tooltip.starts_with("⟦"),
-                "Pseudo date/tooltips bypassed catalog presentation");
-        HudHeaderView view(*renderer, shared->assets->fonts, shared->assets->theme, header);
-        view.draw(header);
-        check(SDL_RenderPresent(renderer.get()));
-        click(header, buttons, "hud_speed 2", 100);
-        require(session.state()->speed == 2, "Pseudo text changed fixed header input");
-    }
     for (const auto variant : {"french","bad-title","bad-body"}) {
         const bool french=std::string_view(variant)=="french";
         const auto locale=french?"fr":"en";

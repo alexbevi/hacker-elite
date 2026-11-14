@@ -369,7 +369,7 @@ void run(SDL_Renderer &renderer, const fs::path &root, const fs::path &data, con
     std::vector<std::string> args{
         "test",       "--login",  std::string(variant), utf8(retail.empty() ? root : retail),
         utf8(data),   utf8(base), "--profiles",         utf8(home),
-        "--fallback", utf8(font), "--locale",           scenario == "pseudo" ? "en-xa" : "en"};
+        "--fallback", utf8(font), "--locale",           scenario == "fallback" ? "fr" : "en"};
     if (custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.software-market")});
     if (reward) args.insert(args.end(), {"--pack", utf8(examples / "org.example.mail")});
     std::vector<char *> argv;
@@ -660,7 +660,7 @@ int main(int argc, char **argv) {
             selected = argv[argc - 1];
             argc -= 2;
         }
-        constexpr std::array<std::string_view, 4> scenarios{"default", "custom", "pseudo", "custom-reward"};
+        constexpr std::array<std::string_view, 4> scenarios{"default", "custom", "fallback", "custom-reward"};
         require(selected.empty() || std::ranges::find(scenarios, selected) != scenarios.end(), "Unknown scenario");
         require(argc == 6 || argc == 8, "Expected root, ICU, base, font, examples "
                                         "and optional variant/resources and --scenario name");

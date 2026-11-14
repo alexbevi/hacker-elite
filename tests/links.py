@@ -53,7 +53,7 @@ def fixtures(root, base):
         "signature": "return {can_remove=function() return true end}",
         "requires": "return {can_remove=function() return true end}",
     }
-    shutil.copytree(Path(__file__).resolve().parent.parent / "examples/packs/org.example.link-policy",
+    shutil.copytree(Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs/org.example.link-policy",
                     root / "links-remove-protected")
     for name, source in sources.items():
         target = root / ("links-" + name)

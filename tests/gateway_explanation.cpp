@@ -89,8 +89,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(rejected,"Retired gateway explanation API was accepted");
     }
     {
-        auto screen=page(defaults,"en-xa",shared->resources.get());
-        require(!screen->takeError() && screen->text().starts_with("\xe2\x9f\xa6"),"Pseudo explanation failed layout");
+        auto screen=page(defaults,"fr",shared->resources.get());
+        require(!screen->takeError() && !screen->text().empty(),"Fallback explanation failed layout");
         GatewayExplanationView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         key(*screen,SDLK_RETURN);screen->cancel();screen->update(10000);
         require(!screen->takeConnectionRequest() && !screen->animating() && !screen->buttons.get("gateway_done"),"Cancellation retained intent or controls");

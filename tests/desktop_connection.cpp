@@ -175,7 +175,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     if (quickLinks) {
         for (const auto name :
              {"default", "localhost", "deleted", "unsupported", "paused", "replace", "map-replace", "quick-replace"}) {
-            auto shared = sharedData({}, name == std::string_view("localhost") ? "en-xa" : "en");
+            auto shared = sharedData({}, name == std::string_view("localhost") ? "fr" : "en");
             GameSession session;
             const auto middle = prepare(*shared, session);
             auto &model = *session.state();
@@ -423,7 +423,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Connection UI changed identity/RNG/storage or reported failure");
     }
     {
-        auto shared = sharedData({}, "en-xa");
+        auto shared = sharedData({}, "fr");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();

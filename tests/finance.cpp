@@ -210,7 +210,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(encodeSessionRecord(model, *shared->content) == encoded && snapshot(root / "active") == files,
                 "Finance UI changed session/storage beyond fixture edits");
     }
-    for (const auto locale : {"en", "en-xa"}) {
+    for (const auto locale : {"en", "fr"}) {
         auto shared = sharedData({}, locale);
         GameSession session;
         prepare(*shared, session);

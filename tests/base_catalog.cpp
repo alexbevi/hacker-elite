@@ -34,10 +34,6 @@ void run(const IcuData &data, const std::filesystem::path &pack, const std::file
             const auto fallback = catalogs.format("fr", id, arguments);
             require(fallback.message.text == expected && fallback.message.locale == "en" && fallback.message.usedFallback,
                     id + ": absent locale did not use the native English default");
-            const auto pseudo = catalogs.format("en-xa", id, arguments);
-            require(pseudo.message.locale == "en-xa" && !pseudo.message.usedFallback
-                    && pseudo.message.text.starts_with("⟦") && pseudo.message.text.ends_with("⟧"),
-                    id + ": authored pseudo entry was not selected");
         };
         if (entry.contains("arguments")) {
             const auto placeholder = native.find("%s");
@@ -56,7 +52,7 @@ void run(const IcuData &data, const std::filesystem::path &pack, const std::file
     }
     const auto help = catalogs.lookup("en", owner + ":login.help.body").message.text;
     require(std::count(help.begin(), help.end(), '\n') == 2, "Native login help lost its explicit line breaks");
-    std::cout << "Base catalog checked against " << checked << " native messages, arguments and pseudo entries\n";
+    std::cout << "Base catalog checked against " << checked << " native messages and arguments\n";
 }
 
 } // namespace

@@ -179,7 +179,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     !buttons.get("bank_icon0"),
                 "Bank cancellation removed foreign controls or dialog");
     }
-    for (const auto locale : {"en", "en-xa"}) {
+    for (const auto locale : {"en", "fr"}) {
         auto shared = sharedData({}, locale);
         GameSession session;
         prepare(*shared, session);
@@ -192,7 +192,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto saved = model.savedRoute;
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        const bool expanded = locale == std::string_view("en-xa");
+        const bool expanded = locale == std::string_view("fr");
         if (expanded) {
             click(desktop, "worldmap_smallmap", 1002);
             click(desktop, "hud_finance", 1003);

@@ -103,9 +103,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(rejected,"Retired menu API was accepted");
     }
     {
-        auto menu=page(defaults,"en-xa",0);
+        auto menu=page(defaults,"fr",0);
         PublicServerMenuView view(*renderer,startup->assets->fonts,startup->assets->theme,*menu);menu->update(1000);view.draw(*menu);check(SDL_RenderPresent(renderer.get()));
-        require(!menu->takeError(),"Pseudo menu layout/draw failed");menu->buttons.activate("publicserver_icon0");menu->cancel();
+        require(!menu->takeError(),"Fallback menu layout/draw failed");menu->buttons.activate("publicserver_icon0");menu->cancel();
         require(!menu->takeRequest() && !menu->animating(),"Owner cancellation delivered pending navigation");
     }
     {

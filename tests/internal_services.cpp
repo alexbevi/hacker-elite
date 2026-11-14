@@ -52,7 +52,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     bool matched = false;
     for (const auto scenario : {"default",
                                 "custom",
-                                "pseudo",
+                                "fallback",
                                 "translated",
                                 "menu-failure",
                                 "permission-error",
@@ -65,7 +65,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "welcome-failure",
                                 "password",
                                 "password-custom",
-                                "password-pseudo",
+                                "password-fallback",
                                 "password-stale",
                                 "password-recreate",
                                 "password-unicode",
@@ -77,7 +77,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "password-trace-bounced",
                                 "password-trace-order",
                                 "password-trace-pause",
-                                "password-trace-pseudo",
+                                "password-trace-fallback",
                                 "password-trace-expanded",
                                 "password-trace-custom",
                                 "password-trace-custom-bounced",
@@ -86,7 +86,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "tracker-v2",
                                 "tracker-v3",
                                 "tracker-v4",
-                                "tracker-pseudo",
+                                "tracker-fallback",
                                 "tracker-custom",
                                 "tracker-recreate",
                                 "tracker-pause",
@@ -101,7 +101,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "tracker-caught-zero-cpu",
                                 "tracker-caught-custom",
                                 "tracker-caught-custom-direct",
-                                "tracker-caught-pseudo"}) {
+                                "tracker-caught-fallback"}) {
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
         const bool password = std::string_view(scenario).starts_with("password");
@@ -133,15 +133,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::create_directory(home);
         const bool specialPassword =
             std::string_view(scenario) == "password-unicode" || std::string_view(scenario) == "password-long";
-        const bool pseudo = std::string_view(scenario) == "pseudo" || std::string_view(scenario) == "password-pseudo" ||
-                            std::string_view(scenario) == "password-trace-pseudo" ||
-                            std::string_view(scenario) == "tracker-pseudo" ||
-                            std::string_view(scenario) == "tracker-caught-pseudo",
+        const bool fallback = std::string_view(scenario) == "fallback" || std::string_view(scenario) == "password-fallback" ||
+                            std::string_view(scenario) == "password-trace-fallback" ||
+                            std::string_view(scenario) == "tracker-fallback" ||
+                            std::string_view(scenario) == "tracker-caught-fallback",
                    custom = std::string_view(scenario) == "custom" || std::string_view(scenario) == "password-custom" ||
                             specialPassword;
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
-                                      "--fallback", utf8(font), "--locale",   pseudo ? "en-xa" : "en"};
+                                      "--fallback", utf8(font), "--locale",   fallback ? "fr" : "en"};
         if (custom && !specialPassword)
             args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
         if (specialPassword || std::string_view(scenario) == "password-translated")
@@ -309,7 +309,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto prefix = desktop.buttons().get("messagescreen_message")->caption;
             require(!prefix.empty(), "Test welcome did not reveal a caption");
             desktop.draw();
-            if (std::string_view(scenario) == "default" || custom || pseudo) {
+            if (std::string_view(scenario) == "default" || custom || fallback) {
                 auto pixels = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
                     SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
                 check(bool(pixels));

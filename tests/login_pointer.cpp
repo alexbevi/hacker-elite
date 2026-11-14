@@ -197,10 +197,10 @@ void run(const std::filesystem::path &root, const IcuData &data, const CatalogSe
     auto edge = buttons.add("edge", {0, 0, 1, 768});
     pointer(*renderer, buttons, PointerAction::Move, .5f, 100); pointer(*renderer, buttons, PointerAction::Move, -.25f, 100);
     require(buttons.state(edge) == ButtonState::Normal, "Negative letterbox fraction hit zero");
-    const CatalogLogin pseudo(data, catalogs, "en-xa", assets.fonts);
-    LoginControls localized(data, assets.fonts, catalogs, "en-xa", pseudo); CatalogLoginPreview localizedView(*renderer, assets, pseudo);
+    const CatalogLogin fallbackScene(data, catalogs, "fr", assets.fonts);
+    LoginControls localized(data, assets.fonts, catalogs, "fr", fallbackScene); CatalogLoginPreview localizedView(*renderer, assets, fallbackScene);
     pointer(*renderer, localized.buttons, PointerAction::Move, 975, 450); localizedView.draw(&localized.buttons); frame(*renderer);
-    require(localized.buttons.get("newgame_text")->caption != "New User" && localized.buttons.get("newgame_text")->bounds.x == pseudo.boxes()[0].bounds.x, "Localized hit region ignored measured layout");
+    require(localized.buttons.get("newgame_text")->caption == "New User" && localized.buttons.get("newgame_text")->bounds.x == fallbackScene.boxes()[0].bounds.x, "Localized hit region ignored measured layout");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "Control lifetime/order, queued SDL input, state images, shared boxes and localized hit regions passed\n";
 }

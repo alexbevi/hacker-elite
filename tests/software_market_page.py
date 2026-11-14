@@ -64,9 +64,9 @@ if __name__ == "__main__":
     binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
     repository = Path(__file__).resolve().parent.parent
     examples = (
-        Path(sys.argv[sys.argv.index("--examples") + 1]).resolve()
-        if "--examples" in sys.argv
-        else repository / "examples/packs"
+        Path(sys.argv[sys.argv.index("--rule-packs") + 1]).resolve()
+        if "--rule-packs" in sys.argv
+        else repository / "tests/fixtures/rule-packs"
     )
     retail = []
     if "--retail" in sys.argv:

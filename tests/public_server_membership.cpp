@@ -84,8 +84,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(rejected,"Retired membership API was accepted");
     }
     {
-        auto member=page(defaults,"en-xa");
-        PublicServerMembershipView view(*renderer,startup->assets->fonts,startup->assets->theme);require(member->text().starts_with("⟦") && !member->takeError(),"Pseudo membership failed layout");view.draw(*member);check(SDL_RenderPresent(renderer.get()));
+        auto member=page(defaults,"fr");
+        PublicServerMembershipView view(*renderer,startup->assets->fonts,startup->assets->theme);require(!member->text().empty() && !member->takeError(),"Fallback membership failed layout");view.draw(*member);check(SDL_RenderPresent(renderer.get()));
         key(*member,SDLK_RETURN);member->cancel();member->update(10000);require(!member->takeRequest() && !member->animating(),"Owner cancellation delivered a pending request");
     }
     {

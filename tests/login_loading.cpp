@@ -126,11 +126,11 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         loading.cancel(); loading.load("Agent", 0);
         require(!loading.takeResult() && !loading.takeError() && !messages.visible(), "Cancelled load read files or showed feedback");
     }
-    const CatalogLogin pseudo(data, defaults.catalogs(), "en-xa", assets.fonts);
-    LoginControls localized(data, assets.fonts, defaults.catalogs(), "en-xa", pseudo);
-    LoginLoading pseudoLoad(defaults.catalogs(), "en-xa", localized.buttons, localized.messages, &profiles);
-    pseudoLoad.load("Agent", 0); localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
-    CatalogLoginPreview pseudoView(*renderer, assets, pseudo); pseudoView.draw(&localized.buttons); dialogView.draw(localized.messages); check(SDL_RenderPresent(renderer.get()));
+    const CatalogLogin fallbackScene(data, defaults.catalogs(), "fr", assets.fonts);
+    LoginControls localized(data, assets.fonts, defaults.catalogs(), "fr", fallbackScene);
+    LoginLoading fallbackLoad(defaults.catalogs(), "fr", localized.buttons, localized.messages, &profiles);
+    fallbackLoad.load("Agent", 0); localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
+    CatalogLoginPreview fallbackView(*renderer, assets, fallbackScene); fallbackView.draw(&localized.buttons); dialogView.draw(localized.messages); check(SDL_RenderPresent(renderer.get()));
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "C++ load feedback, Code independence, fresh reads, translations and cancellation passed\n";
 }

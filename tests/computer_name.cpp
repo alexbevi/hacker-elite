@@ -33,8 +33,6 @@ void run(const IcuData &data, const std::filesystem::path &base, const std::file
     const auto translated = ContentSet::load({base, fixtures / "translation"}, &data);
     require(translated.sha256() == content.sha256(), "Catalog replacement changed gameplay identity");
     require(formatSessionText(translated, "en", bank) == "Translated bank label", "Translation fixture was ignored");
-    require(formatSessionText(content, "en-xa", bank) != "Uplink International Bank",
-            "Pseudo label fixture was ignored");
     require(queryComputerName(translated, bank) == queryComputerName(content, bank), "Catalog supplied raw identity");
     const auto custom = ContentSet::load({base, fixtures / "custom"}, &data);
     require(custom.sha256() != content.sha256(), "Computer data did not affect gameplay identity");

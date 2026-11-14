@@ -39,7 +39,6 @@ bool equal(Rgb a, Rgb b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
 
 void validate(const CatalogLogin &scene, const FontSet &fonts) {
     require(!scene.referenceEnglish() && scene.boxes().size() == 11, "Localized scene lost a visible caption");
-    bool fallback = false;
     for (const auto &box : scene.boxes()) {
         require(!box.lines.empty() && box.lines.front().shaped.first == 0
                 && box.lines.back().shaped.last == box.text.size(), "Hard/wrapped lines lost source bytes");
@@ -56,12 +55,10 @@ void validate(const CatalogLogin &scene, const FontSet &fonts) {
                 for (const auto &glyph : run.shaped.glyphs)
                     require(glyph.index && glyph.cluster >= run.source.first && glyph.cluster < run.source.last,
                             "Shaped cluster lost its original UTF-8 offset");
-                fallback = fallback || run.font != 0;
                 require(run.font < fonts.cascade(box.role).size(), "Layout selected a foreign font slot");
             }
         }
     }
-    if (scene.boxes().front().locale == "en-xa") require(fallback, "Pseudo-locale did not exercise explicit fallback");
 }
 
 void run(const std::filesystem::path &root, ResourceVariant variant, const IcuData &data,
@@ -77,8 +74,6 @@ void run(const std::filesystem::path &root, ResourceVariant variant, const IcuDa
     const auto catalogs = CatalogSet::load({pack}, &data);
     const CatalogLogin english(data, catalogs, "en", assets->fonts);
     require(english.referenceEnglish(), "Base English no longer uses the reference renderer");
-    const CatalogLogin pseudo(data, catalogs, "en-xa", assets->fonts);
-    validate(pseudo, assets->fonts);
     const CatalogLogin absent(data, catalogs, "fr", assets->fonts);
     validate(absent, assets->fonts);
     for (const auto &box : absent.boxes()) require(box.locale == "en", "Owner-default locale was not retained");
@@ -113,7 +108,7 @@ void run(const std::filesystem::path &root, ResourceVariant variant, const IcuDa
     same(*reference, *expected);
     if (!capture.empty()) check(SDL_SaveBMP(reference.get(), (capture / "english.bmp").string().c_str()));
 
-    for (const auto *scene : {&pseudo, &replaced, &forced}) {
+    for (const auto *scene : {&replaced, &forced}) {
         CatalogLoginPreview preview(*renderer, *assets, *scene);
         preview.draw();
         require(!SDL_RenderClipEnabled(renderer.get()), "Localized preview retained a control clip");
@@ -139,9 +134,9 @@ void run(const std::filesystem::path &root, ResourceVariant variant, const IcuDa
                     painted = equal(color(*pixels, x, y), ink);
             require(painted, "A visible catalog caption was not drawn in its allocation");
         }
-        if (!capture.empty() && scene == &pseudo) check(SDL_SaveBMP(pixels.get(), (capture / "pseudo.bmp").string().c_str()));
+        if (!capture.empty() && scene == &replaced) check(SDL_SaveBMP(pixels.get(), (capture / "custom.bmp").string().c_str()));
     }
-    std::cout << "Catalog English matches reference; pseudo/custom text fits and replaces raster labels\n";
+    std::cout << "Catalog English matches reference; custom text fits and replaces raster labels\n";
 }
 
 } // namespace

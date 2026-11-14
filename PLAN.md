@@ -1,5 +1,9 @@
 # Migration plan
 
+Only English ships with the base pack. Public sample packs and authored
+pseudo-locales are retired; new work does not maintain them. Older completed
+checkpoints below describe their recorded revisions.
+
 Development verification follows the [local-only decision](ARCHITECTURE.md#development-verification).
 Use native macOS checks. Windows/Linux execution, other architectures and hosted
 CI are deferred unless explicitly requested; they do not block slices or plan
@@ -349,23 +353,22 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   behavior resolution for M5.
 - **M4c: formatting and Unicode text.** Select a formatter for typed named
   arguments/plurals; validate translated argument contracts. Add Unicode-safe
-  editing/reveal/layout primitives and a pseudo-locale with explicit font,
+  editing/reveal/layout primitives with explicit font,
   shaping and language limits. Split this work where those contracts are
   independently testable. M4c1 supplies the standalone ICU formatter/probe.
   M4c2 integrates it with catalogs and checks translated signatures/fallback,
   complete locally.
-  M4c3 supplies Unicode editing/reveal/layout and the pseudo-locale checks.
+  M4c3 supplies Unicode editing/reveal/layout.
   M4c3a implements the grapheme text buffer/editing/reveal contract. M4c3b must
   add measured layout, line breaking, shaping/direction and glyph-coverage policy;
-  pseudo-locale and real preview checks remain required before M4 is complete.
+  Real preview checks remain required before M4 is complete.
   M4c3b1 adds explicit uniform-run shaping/measurement and glyph coverage errors.
   M4c3b2 resolves paragraph direction/scripts and preserves shaping context.
   M4c3b3 adds measured wrapping, line-specific bidi and reshaping. M4c3b4 adds
   explicit fallback-font selection, complete locally. M4c3b5 adds positioned
   Unicode drawing using the selected faces and shaped offsets, complete locally.
-  M4c3c adds pseudo-locale checks through formatting, grapheme reveal and actual
-  layout/drawing, complete locally for the authored LTR fixture. Native base-catalog/
-  preview integration still follows in M4d.
+  M4c3c's authored second catalog and dedicated checks are retired. Native
+  base-catalog/preview integration follows in M4d.
 - **M4d: base login strings and catalog preview.** Recheck native use sites,
   extract the login/help inventory into qualified base-pack IDs and replace
   M3's temporary developer text input. Check default English separately from

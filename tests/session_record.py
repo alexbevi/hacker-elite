@@ -186,13 +186,13 @@ class SessionRecord(unittest.TestCase):
         expected["loan_interest_next"] = None
         english = self.restore()
         self.assertEqual(english, expected)
-        pseudo = self.restore(locale="en-xa")
+        fallback = self.restore(locale="fr")
         self.assertEqual(
-            fixture.without_rendering(english), fixture.without_rendering(pseudo)
+            fixture.without_rendering(english), fixture.without_rendering(fallback)
         )
-        self.assertNotEqual(
+        self.assertEqual(
             english["messages"][0]["subject"]["rendered"],
-            pseudo["messages"][0]["subject"]["rendered"],
+            fallback["messages"][0]["subject"]["rendered"],
         )
 
     def test_v9_required_schedule_and_legacy_unknown(self):
@@ -233,9 +233,9 @@ class SessionRecord(unittest.TestCase):
                          "mailbox": "internal@Uplink.net", "draft": draft}],
         }
         english = self.restore(body=body)
-        pseudo = self.restore(body=body, locale="en-xa")
+        fallback = self.restore(body=body, locale="fr")
         self.assertIn("Funds transfered : 0c", english["messages"][0]["body"]["rendered"])
-        self.assertNotEqual(english["messages"][0]["body"]["rendered"], pseudo["messages"][0]["body"]["rendered"])
+        self.assertEqual(english["messages"][0]["body"]["rendered"], fallback["messages"][0]["body"]["rendered"])
         invalid = [
             ("mail", "uplink_score", 2147483648),
             ("mail", "neuromancer_score", -2147483649),

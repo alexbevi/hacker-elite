@@ -143,7 +143,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     std::filesystem::rename(root / "hidden", active);
     seed(); click("retireagent"); buttons.remove(name); auto replacement = buttons.add("userid_name", name->bounds); replacement->caption = "Second";
     click("msgbox_yes"); require(!flow->takeResult() && std::filesystem::exists(active / "Agent.usr") && replacement->caption == "Second", "Stale owner followed a replacement Name registration");
-    for (const auto language : {"en-xa", "fr"}) {
+    for (const auto language : {"de", "fr"}) {
         const auto localizedContent = ContentSet::load(language == std::string_view("fr")
             ? std::vector<std::filesystem::path>{base, root / "translation"} : std::vector<std::filesystem::path>{base}, &data);
         const CatalogLogin localScene(data, localizedContent.catalogs(), language, assets.fonts);

@@ -57,9 +57,9 @@ def fixtures(root, base):
 if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     examples = (
-        Path(sys.argv[sys.argv.index("--examples") + 1]).resolve()
-        if "--examples" in sys.argv
-        else Path(__file__).resolve().parent.parent / "examples/packs"
+        Path(sys.argv[sys.argv.index("--rule-packs") + 1]).resolve()
+        if "--rule-packs" in sys.argv
+        else Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs"
     )
     with tempfile.TemporaryDirectory(
         prefix="hacker élite world interest "

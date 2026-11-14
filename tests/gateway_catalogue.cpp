@@ -63,8 +63,7 @@ void native(const ContentSet &content, const GatewayDefinitions &definitions, co
                     content.lookup(gatewayCatalogueTarget, "en", row.description).message.text ==
                         entry.at("native_description").get<std::string>(),
                 "Native name padding or corrected description differs");
-        require(content.lookup(gatewayCatalogueTarget, "en-xa", row.description).message.text.starts_with("⟦") &&
-                    content.lookup(gatewayCatalogueTarget, "fr", row.description).message.usedFallback,
+        require(content.lookup(gatewayCatalogueTarget, "fr", row.description).message.usedFallback,
                 "Gateway localization or normal locale fallback failed");
     }
     const auto alpha = ledger.at(0).at("name").get<std::string>();

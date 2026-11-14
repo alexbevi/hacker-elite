@@ -91,7 +91,7 @@ def fixtures(root, base):
 
 if __name__ == "__main__":
     contract, data, base = (Path(x).resolve() for x in sys.argv[1:4])
-    example = Path(sys.argv[sys.argv.index("--example") + 1]).resolve() if "--example" in sys.argv else Path(__file__).resolve().parent.parent / "examples/packs/org.example.tutorial"
+    example = Path(sys.argv[sys.argv.index("--rule-pack") + 1]).resolve() if "--rule-pack" in sys.argv else Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs/org.example.tutorial"
     with tempfile.TemporaryDirectory(prefix="hacker élite tutorial ") as directory:
         fixtures(Path(directory), base)
         result = subprocess.run([str(contract), str(data), str(base), directory, str(example)],

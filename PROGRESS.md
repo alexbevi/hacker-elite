@@ -15852,3 +15852,48 @@ These are Intel macOS checks with software rendering and dummy audio. No
 physical walkthrough, native raster/audio parity, other OS or hosted result is
 claimed. Next remains the local acceptance queue; this fix does not close the
 pointer-delivery, physical/IME, listening or missing CPU-row checks.
+
+### English-only bundled content, 2026-11-13
+
+Complete. Remove the public examples directory and its install rules, the base
+and sample en-xa catalogs, the French help sample, and the dedicated pseudo-locale
+fixture/drivers. Retain the fourteen rule replacements only as non-installed
+inputs under tests/fixtures/rule-packs. Their scripts and English text are
+byte-identical to the previous providers; the mission-board manifest drops its
+second catalog. Generated catalog overrides and Unicode geometry fixtures still
+check the text mechanisms without maintaining a bundled translation.
+
+The base manifest now declares only locales/en.json. All English message text,
+IDs, format kinds and argument signatures are unchanged. No native game rule,
+script host, runtime contract or save schema changes. Agent guidance requires
+only English and removes sample-pack maintenance. Current docs/install guidance
+follow that policy; historical evidence retains the actual earlier checks.
+
+Validation on the local Intel macOS host:
+
+- cmake --preset dev and the Dev build pass. Later targeted builds cover the
+  final replay, progression, map and input assertion changes. Existing u8path
+  deprecation and duplicate-library warnings remain; no other-OS/hosted run.
+- 82 affected CTest contracts/probes pass across the initial selected run and
+  ctest --preset dev --rerun-failed --parallel 3. The 19 initial failures are
+  resolved: a fixture helper assumed two catalogs, and old UI assertions expected
+  pseudo-locale markers/expansion. The final rerun passes all 19. Separate
+  window wrappers and the full test-machine/tutorial-hack drivers are excluded.
+- tests/internal_services.py passes seven focused --test-machine scenarios:
+  default, custom, fallback, password-fallback, password-trace-fallback,
+  tracker-fallback and tracker-caught-fallback. tests/tutorial_hack.py passes
+  fallback and custom-reward through all three chapters and fresh restore.
+  These use the freshly installed ICU/base pack, synthetic resources and dummy
+  software rendering/audio. The focused SessionCreation custom-values test
+  also passes after selecting an absent locale for its fallback check.
+- A fresh install under /tmp/he-english-only-install contains only en.json and
+  no examples. Its installed catalog probe passes the native English inventory
+  and formatting checks. The Dev install is updated and stale optional content
+  from its previous installation is removed.
+- Python syntax, JSON, workflow YAML/Python, local documentation links, provider
+  byte comparisons and the complete staged diff/whitespace are checked. The
+  original ScummVM reference checkout remains clean.
+
+No physical walkthrough, native raster/audio parity or broader platform result
+is claimed. The next requested work is a read-only test-performance and selection
+review; test tiers, selection policy and coverage pruning remain proposals.

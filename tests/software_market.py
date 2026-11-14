@@ -58,7 +58,7 @@ def fixtures(root, base):
 if __name__ == "__main__":
     binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     repository = Path(__file__).resolve().parent.parent
-    example = Path(sys.argv[sys.argv.index("--example") + 1]).resolve() if "--example" in sys.argv else repository / "examples/packs/org.example.software-market"
+    example = Path(sys.argv[sys.argv.index("--rule-pack") + 1]).resolve() if "--rule-pack" in sys.argv else repository / "tests/fixtures/rule-packs/org.example.software-market"
     with tempfile.TemporaryDirectory(prefix="hacker élite purchases ") as directory:
         fixtures(Path(directory), base)
         result = subprocess.run([str(binary), directory, str(data), str(base),

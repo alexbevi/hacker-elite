@@ -24,7 +24,7 @@ Classify it using [the ownership inventory](../../../docs/script-boundary.md):
 game rules/data belong in Lua, UI/UX flow and mechanisms in C++, and mixed
 controllers need a split. Do not add UX Lua hosts or count a custom UI flow as
 the required recurring gameplay/save/reload acceptance. When retiring an API,
-update its manifest/features, runtime identity, examples/install/checks and
+update its manifest/features, runtime identity, installation, checks and
 save-compatibility claims in the same slice; preserve useful C++ UI contracts.
 Replace ScummVM services at their actual boundaries; do not build a general
 Common compatibility layer or import unrelated subsystems. Extract rule/text

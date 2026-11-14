@@ -61,7 +61,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
         restored.mail->pending[0].draft.attachment == restored.draft.attachment,
         "Queued mail borrowed the current draft or gateway data");
     require(formatSessionText(content, "en", restored.messages[1].body).find("0c") != std::string::npos &&
-        formatSessionText(content, "en-xa", restored.messages[1].body).find("⟦") != std::string::npos,
+        formatSessionText(content, "fr", restored.messages[1].body) == formatSessionText(content, "en", restored.messages[1].body),
         "Saved response references lost display-time localization");
     require(restored.gateway.files == state.gateway.files && restored.draft.attachment == state.draft.attachment &&
                 !restored.gateway.files.entries().back(), "Bank holes, identity, metadata or copied attachment changed");

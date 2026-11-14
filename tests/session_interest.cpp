@@ -117,8 +117,6 @@ void defaults(const ContentSet &content, const fs::path &root) {
         "Committed interest changed unrelated state, notice identity/order or files");
     require(formatSessionText(content, "en", notice.body).find("loan.Your new loan is 3050c.") != std::string::npos,
             "Native notice wording or post-charge loan changed");
-    require(formatSessionText(content, "en-xa", notice.body) != formatSessionText(content, "en", notice.body),
-            "Interest notice lost deferred localization");
     auto held = f.session.prepareWorldUpdate();
     f.session.save(SessionStorage(f.home), content);
     f.session.commitSecurity(held);

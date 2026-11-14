@@ -155,7 +155,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto screen=page();fill(*screen,"Cancel","pw","pw");submit(*screen);screen->cancel();screen->update(10000);
         require(!screen->takeRegistration() && !screen->input() && !screen->buttons.get("registration_done"),"Cancelled form retained a draft or live fields");
     }
-    shared->locale="en-xa";{auto screen=page();require(!screen->takeError() && screen->input(),"Pseudo form did not fit");submit(*screen);message(*screen,"username");screen->draw(0);check(SDL_RenderPresent(renderer.get()));}shared->locale="en";
+    shared->locale="fr";{auto screen=page();require(!screen->takeError() && screen->input(),"Fallback form did not fit");submit(*screen);message(*screen,"username");screen->draw(0);check(SDL_RenderPresent(renderer.get()));}shared->locale="en";
     const auto click=[&](Frontend &frontend,SDL_Rect bounds,std::uint32_t now){
         SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;check(SDL_RenderCoordinatesToWindow(renderer.get(),bounds.x+bounds.w/2.f,bounds.y+bounds.h/2.f,&event.button.x,&event.button.y));check(SDL_PushEvent(&event));
         while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);

@@ -114,9 +114,8 @@ The initial org.hackerelite.base catalog adapts login/dialog wording from the
 GPL ScummVM Uplink source and verifies it against the Linux native reference.
 Its manifest and installed provenance/login-strings.json record the source,
 native identity and use sites. Three authorization labels are transcribed from
-the hashed retail panel image; that image is not included. The pseudo-locale text
-and catalog mapping are authored project content; native wording is not
-re-licensed by that adaptation.
+the hashed retail panel image; that image is not included. The catalog mapping
+is authored project content; native wording is not re-licensed by that adaptation.
 The installed pack carries project license/notices under its licenses directory.
 
 The script runtime/probe uses Lua 5.5.1 (Lua.org, PUC-Rio), under the MIT
@@ -376,7 +375,7 @@ docs/evidence/firsttime-preferences.md.
 Standalone startup routing references menu_controller.cpp/menu_controller.h at
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e and native Options/Run_MainMenu/
 NewGameClick/Script42. Startup choice and transition policy are authored Lua;
-new failure feedback is authored English/en-xa. No options backend is copied.
+new failure feedback is authored English. No options backend is copied.
 See docs/evidence/startup-routing.md and base provenance/onboarding-startup.json.
 
 libmikmod 3.3.16 is statically linked into the device-free music probe under its
@@ -607,13 +606,13 @@ The Internal Services UserID/menu controller and synthetic checks are authored
 from native recovery. Recovered headings, labels, tooltips and login failure
 text remain original Introversion Software wording; the panel labels reuse the
 existing retail-image transcription. The unavailable/denied feedback and
-pseudo-locale are authored project content. No retail image or sound is included.
+catalog text are authored project content. No retail image or sound is included.
 See packs/org.hackerelite.base/provenance/internal-services.json and
 docs/evidence/internal-services-entry.md.
 
 The test-machine entry controller, Lua account/permission extension and synthetic
 checks are authored from native recovery. Recovered welcome text, headings,
 button and menu captions remain Introversion Software wording. Unavailable/
-denied feedback and pseudo-locale text are authored project content. No retail
+denied feedback and catalog text are authored project content. No retail
 art or audio is included. See docs/evidence/test-machine-entry.md and
 packs/org.hackerelite.base/provenance/test-machine.json.

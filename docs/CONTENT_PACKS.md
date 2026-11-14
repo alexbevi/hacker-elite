@@ -1,12 +1,18 @@
 # Content packs
 
+## Shipped content
+
+The project ships only the English catalog. Custom-provider packs used by tests
+live under `tests/fixtures/rule-packs` and are not installed. Historical evidence
+records retain the content and locales used at their recorded revisions.
+
 ## Ownership decision and current API
 
 Lua packs own game rules/data, gameplay timing and semantic outcomes. C++ owns
 UI/UX flow and functional mechanisms. Display text stays in catalogs. Rules can
 select game-authored narrative content; C++ owns its presentation, navigation,
 animation, focus and UI sound. The [current runtime inventory](runtime-inventory.md)
-lists active exports, host capabilities, state and examples. The
+lists active exports, host capabilities, state and test fixtures. The
 [ownership decision](script-boundary.md) records their required boundary.
 
 Development verification follows the [local macOS policy](../ARCHITECTURE.md#development-verification).
@@ -29,7 +35,7 @@ For new Ghidra work, map game decisions to selected default/custom providers,
 validated game operations and owned narrative/catalog IDs. Map UI flow to the
 C++ controller and catalogs. Split mixed responsibilities so UI code does not
 absorb game rules. Removing a UX behavior must preserve UI translation lookup,
-retire its public hosts/examples and version affected gameplay/save identity.
+retire its public hosts and version affected gameplay/save identity.
 
 Provider-owned persistent state remains unsupported. The required bounded
 [recurring gameplay acceptance](evidence/recurring-interest.md) now passes locally
@@ -185,7 +191,7 @@ the same unchanged input is possible; it is not a publication or reward.
 The base owns 22 mail.* catalog IDs. The custom-rejected response and raw-sender
 formatter are authored additions; other text is mapped in
 [provenance](../packs/org.hackerelite.base/provenance/world-mail.json).
-[The training example](../examples/packs/org.example.mail/README.md) changes
+[The training test fixture](../tests/fixtures/rule-packs/org.example.mail/manifest.json) changes
 mailboxes, payments, scores and narrative through the same API. These changes
 are deliberately different from native defaults and require no C++ UI changes.
 T13b's [installed submission/restore check](evidence/tutorial-custom-gameplay.md)
@@ -622,9 +628,9 @@ remains unsupported. The HESESS01 envelope/checksum is unchanged.
 The [native evidence](evidence/mission-board.md) separates a constructor's empty
 list from populated NewGame startup. The default declares an explicitly empty
 current-world subset; full native startup/recurring generation is unsupported.
-The [public example](../examples/packs/org.example.mission-board/README.md) emits
+The [custom-provider fixture](../tests/fixtures/rule-packs/org.example.mission-board/manifest.json) emits
 two authored offers and deliberately permits viewing one rank earlier. It owns
-English/pseudo catalogs and uses typed arguments/references. The focused contract
+an English catalog and uses typed arguments/references. The focused contract
 checks both policies, bounds/failures, unchanged caller/RNG, identity exhaustion,
 known/unknown restore and read-only inspection. These checks do not establish
 native generation, Accept/Contact, board UI or complete tutorial acceptance.
@@ -729,7 +735,7 @@ publication with Desktop preflight. Candidate checks remain separate from the
 live Send/restore checks. This stateless query does not satisfy L3 recurring
 gameplay acceptance.
 
-The installed [replacement example](../examples/packs/org.example.file-mission/README.md)
+The [replacement test fixture](../tests/fixtures/rule-packs/org.example.file-mission/manifest.json)
 requires type-1, uncompressed version-2 data of at least six units and software
 type zero. It declares an explicit replacement and exact base dependency. The
 focused `file-mission-contract` checks that changed acceptance separately from
@@ -794,7 +800,7 @@ metadata, with no encryption/compression/version work multiplier. Native
 last-target reselection, movement, captions and progress colors remain C++ UX.
 No filename, UI control, clock, RNG, arbitrary file or navigation host is exposed.
 
-[The fast-copy example](../examples/packs/org.example.file-copier/README.md) halves
+[The fast-copy test fixture](../tests/fixtures/rule-packs/org.example.file-copier/manifest.json) halves
 required work and uses a minimum of one. That is a deliberate custom difference;
 its other phases/outcomes match the default. Script overrides cannot bypass the
 validated C++ effect capabilities. The API has no display/narrative keys or UI
@@ -940,7 +946,7 @@ type/budget/phase, cancellation, missing/duplicate or invalid outcomes retire
 the instance without fallback. Diagnostics name the provider without its error
 text or login name. Invalid caller extents reject before invoking the provider.
 Unrepresentable dates, delay conversions, shifts or estimate sums reject instead
-of copying native overflow. The [practice example](../examples/packs/org.example.security/README.md)
+of copying native overflow. The [practice test fixture](../tests/fixtures/rule-packs/org.example.security/manifest.json)
 changes first-hop timing, uses no RNG and increments caught counters by two
 through the same public API. The default increments recent/current_period by
 one, preserves previous_period, and returns none for action 0, disconnect for
@@ -1178,7 +1184,7 @@ independently of their launcher category; defaults map native category 9 to HUD.
 C++ does not own the price table or bypasser/LAN prerequisite decisions. A custom
 provider may change prices and eligibility but cannot request invalid placement
 or an unsupported negative-balance/fine effect. Overdrafts and multiple/current
-accounts remain unimplemented. The [example](../examples/packs/org.example.software-market/README.md)
+accounts remain unimplemented. The [test fixture](../tests/fixtures/rule-packs/org.example.software-market/manifest.json)
 changes two prices and owns its saved charge text.
 
 GameSession prepares a move-only SessionSoftwarePurchase only with the current
@@ -1348,7 +1354,7 @@ not claimed. Existing supported saves retain their field layout and reopen
 with fresh selected rules; saved gameplay metadata remains diagnostic.
 
 Base 0.100.0/runtime v100 version the new binding. The
-[custom example](../examples/packs/org.example.authentication/manifest.json)
+[custom test fixture](../tests/fixtures/rule-packs/org.example.authentication/manifest.json)
 deliberately grants level 8 and rejects hardware purchasing through the same
 public API. It is transient authentication policy, not L3 recurring saved-game
 acceptance. The [contract](../tests/world_authentication.py) checks native default
@@ -1713,7 +1719,7 @@ explicitly. These bounds do not define additional native account support.
 
 The [native evidence](evidence/password-breaker.md) records exact numeric stores,
 retarget cursor retention, signed counter wrap, randomization order, final-byte
-variance and next-unit completion. The [custom example](../examples/packs/org.example.password-breaker/README.md)
+variance and next-unit completion. The [custom test fixture](../tests/fixtures/rule-packs/org.example.password-breaker/manifest.json)
 uses two units per byte without RNG draws through the same API. Independent
 rational vectors check the default; replacement and failure checks are separate.
 Neither direct evaluation nor transient task cancellation proves L3 persistence.
@@ -1911,7 +1917,7 @@ Base 0.97.0/runtime org.hackerelite.lua-5.5.1.v97 add this feature, selected rul
 three exports and fourteen context hosts. All eight providers are game rules/data.
 API 1, existing saved fields/schema/wire formats, catalogs and seven other rule
 signatures stay fixed. v96 saves reject unchanged without conversion; catalog-
-only contributions preserve gameplay identity. The [installed custom example](../examples/packs/org.example.cpu-policy/manifest.json)
+only contributions preserve gameplay identity. The [custom-provider test fixture](../tests/fixtures/rule-packs/org.example.cpu-policy/manifest.json)
 gives a new task all CPU, leaves other allocations unchanged, uses a 5 ms cycle
 with cpu_speed // 5 budget and doubles per-task work within the host's numeric
 bounds. It deliberately differs from native. The
@@ -2024,7 +2030,7 @@ Base 0.99.0 and runtime `org.hackerelite.lua-5.5.1.v99` version the corrected
 sender argument. Primitive arity/types, hints and saved fields/formats stay fixed.
 That revision required v3 and migrated the fifth argument to sender references.
 T11b introduced v4 observations below; T11c now requires v5 and rejects
-v1/v2/v3/v4 declarations. The installed custom Finance example uses v5 too.
+v1/v2/v3/v4 declarations. The custom Finance fixture uses v5 too.
 Older saved gameplay metadata remains diagnostic; restoring supported world
 state binds fresh rules to the current selection and never restores a tutorial
 cursor. Catalog-only contributions still preserve gameplay identity.
@@ -2183,7 +2189,7 @@ provider, persisted field or format is added; the event/hint contract versions
 from v4 to v5 and all current exact base pins advance together.
 
 T2b introduced the original `tutorial-progression-v1` provider in base 0.96.0
-and runtime v96. The current [public example](../examples/packs/org.example.tutorial/manifest.json)
+and runtime v96. The current [custom-provider fixture](../tests/fixtures/rule-packs/org.example.tutorial/manifest.json)
 changes the objective to Finance and supplies its own narrative using the same
 API. The [contract](../tests/tutorial_progression.py) checks default/custom rules,
 translation identity, atomic errors and transient save/reload separately.
@@ -2236,7 +2242,7 @@ both desktop-links-v1/desktop-links-filter-v1. Add world.link-policy,
 world-link-policy-v1 and can_remove. All six providers are game rules/data.
 Catalog IDs, API 1 and saved fields/schema/wire formats stay fixed. v94 sessions
 reject unchanged without conversion; translations preserve gameplay identity.
-[The custom example](../examples/packs/org.example.link-policy/manifest.json)
+[The custom test fixture](../tests/fixtures/rule-packs/org.example.link-policy/manifest.json)
 protects the test machine instead of InterNIC, deliberately differing from native.
 Its deletion persists through ordinary save/reload, using the same game operation
 and C++ UI. This one-shot permission does not satisfy the L3 recurring-rule gate.
@@ -2294,7 +2300,7 @@ returning the candidate; the eventual UI owner must still preflight its locale.
 Custom keys must be authorized by the selected provider. Raw sender facts are
 not derived from translated text; final inbox metadata belongs to publication.
 
-[The capped-charge example](../examples/packs/org.example.loan-interest/README.md)
+[The capped-charge test fixture](../tests/fixtures/rule-packs/org.example.loan-interest/manifest.json)
 uses this public API to cap each charge at five credits and select its own text.
 The independent annual-rate example also affects default charge calculation.
 These are deliberate custom differences, not native behavior.
@@ -2443,7 +2449,7 @@ wall clock, RNG or storage access and declare no persistent state. VM locals are
 not serialized; restore creates a fresh VM. A stateful economy needs the later
 explicit provider-state/scheduling contract. This slice does not satisfy L3's
 recurring gameplay/save/restart gate. Custom percentages deliberately differ
-from native; [the example](../examples/packs/org.example.loan-terms/manifest.json)
+from native; [the test fixture](../tests/fixtures/rule-packs/org.example.loan-terms/manifest.json)
 uses 17% through 3000, with the other thresholds unchanged. It uses the same
 public activation/evaluation path as base content.
 
@@ -3413,14 +3419,6 @@ adapter, cancellation and rendering. An empty translation suppresses the caption
 without creating an animation. No Lua entry, pace argument or presentation host
 is available for this view.
 
-The [help example](../examples/packs/org.example.help/manifest.json), version
-2.0.0, now contributes catalog-only English/French translations. It declares
-translations-v1, an exact dependency on the selected base version and replacement
-of the existing English help key. It has no scripts or behavior declarations. Its text changes
-preserve the resolved gameplay identity. Old packs requesting login-help-v1 or
-replacing the absent login.help target reject explicitly; no hidden controller
-or script fallback remains.
-
 Base 0.59.0/runtime v59 change canonical gameplay identity because the prior
 selection included help source/hosts. v58 checkpoints/sessions remain intact and
 incompatible. No wire/schema change or converter is introduced. Other UX APIs
@@ -3567,7 +3565,7 @@ at most 1,024 bytes. Author/source allow 4,096 bytes each; license allows 1,024.
 
 Locale IDs use lowercase ASCII: a two/three-letter language, optional four-letter
 script, then optional two-letter or three-digit region. Examples are `en`,
-`fr-ca`, `es-419`, `zh-hant-tw` and pseudo-locale ID `en-xa`. This is a deliberately
+`fr-ca`, `es-419` and `zh-hant-tw`. This is a deliberately
 limited spelling contract, not a full BCP 47 parser or a claim of language
 support. Aliases, extensions and underscore-separated OS locale names fail.
 Locale identifiers stay independent of host number/date locale settings.
@@ -3942,7 +3940,7 @@ are rejected under the engine's existing text-input policy. See
 
 This is a logical text mechanism. Grapheme clusters are not shaped glyphs, word
 or line boundaries. M4c3b must establish measured layout, shaping/direction and
-font coverage, then pseudo-locale checks. Native caption timing is separate from
+font coverage. Native caption timing is separate from
 choosing safe reveal boundaries. M6 must integrate SDL input/IME and visual caret
 mapping, and recover credential/profile/file encoding limits. A localized label
 must never become a resource path, protocol value, behavior/save key or identity.
@@ -3965,7 +3963,7 @@ The initial coverage policy rejects missing required glyphs. Default-ignorable
 characters follow HarfBuzz removal rules; unsupported presentation selectors do
 not establish color/emoji support. There is no platform-font discovery, automatic
 fallback or UI claim for a whole language. Font selection, wrapping, drawing and
-pseudo-locale checks still follow. Existing preview text remains on the native
+Drawing checks still follow. Existing preview text remains on the native
 legacy-byte path.
 
 [Run-shaping evidence](evidence/run-shaping.md) records the pinned library, original
@@ -3991,7 +3989,7 @@ will share this mechanism when preview integration lands. No pack field, font
 manifest, Lua operation or saved gameplay identity was added.
 
 These are unwrapped paragraph results, not caret stops. M4c3b3 adds the line
-mechanism below. Font fallback, positioned drawing and pseudo-locale checks
+mechanism below. Font fallback and positioned drawing
 remain pending.
 
 ## M4c3b3 wrapped text boundary
@@ -4038,8 +4036,8 @@ save keys. Future font-only presentation changes must remain independent of
 gameplay fingerprints, like translation-only changes; that persistence contract
 is still scheduled for M9. Equal point sizes do not establish equal ink bounds
 or usable typography. [Fallback evidence](evidence/font-fallback.md) records
-coverage/work limits and original fixture checks. Positioned drawing and the
-pseudo-locale are still required before claiming localized UI support.
+coverage/work limits and original fixture checks. Positioned drawing is required
+before claiming UI support.
 
 ## M4c3b5 drawing boundary
 
@@ -4056,36 +4054,14 @@ pack font fields. M4d must feed selected/formatted catalog text into this same
 layout/drawing path, preserving the selected entry's locale. Font/coverage errors
 must not switch catalog/provider. [Drawing evidence](evidence/unicode-drawing.md)
 records pixel/lifetime checks and limits. No catalog/manifest/Lua/save schema
-changed; pseudo-locale and native inventory integration remain required.
-
-## M4c3c pseudo-locale convention
-
-The original [fixture pack](../tests/fixtures/pseudo-pack/README.md) declares
-`en-xa` as an ordinary catalog. Authored text adds accented/decomposed characters,
-expansion and bracket markers. Keep the owner's IDs, format kind, typed argument
-signature and required plural branches. Keep caller arguments literal; pseudo
-text must not rename arguments or turn inserted values into format syntax.
-No engine-side transformation, special lookup or host-locale selection occurs.
-
-Use the selected entry's reported locale for formatting/layout. A missing pseudo
-entry returns owner-default text with its actual default locale/fallback flag.
-An incomplete font is a layout error, never permission to silently select English.
-The existing `CatalogSet`, `TextBuffer`, `TextParagraph` and `TextRenderer` APIs
-now have combined pseudo-locale checks, including exact pixels for a combining
-argument revealed atomically. [Evidence](evidence/pseudo-locale.md) records scope.
-
-When adding a catalog flow, add an expanded pseudo entry alongside its original
-text and exercise reveal/wrapping/drawing through that flow. The authored LTR
-fixture is not a production translation or a full language/RTL audit. Test fonts
-and this fixture pack are not installed game content. M4d must still recover base
-strings and feed selected catalogs directly into the login preview.
+changed; native inventory integration remains required.
 
 ## M4d1 base login text
 
 The first [base pack](../packs/org.hackerelite.base/README.md) now owns the native
 single-player login/dialog strings listed in [the inventory](evidence/login-strings.json).
 Its manifest declares existing `catalogs-v1` and `messageformat-v1` capabilities,
-default `en`, authored `en-xa` and pack release `0.1.0`. This release number is
+default `en` and pack release `0.1.0`. This release number is
 independent of the native reference footer `1.55` and the future script API.
 The text-only pack contains no behavior provider. M4d2 connects it to the static
 preview and adds three raster-derived labels in release `0.1.1`.
@@ -4421,8 +4397,8 @@ stay frozen until a new selection. M9 still owns save compatibility.
 
 The original Lua example declared `custom.help`, owned English/French `help.body`
 catalogs and requested a 30-ms pace. That API is retired in L1a. The
-[current example](../examples/packs/org.example.help/manifest.json) contributes
-translations through the C++ controller; it has no Lua behavior or pace setting.
+regression fixtures exercise catalog selection through the C++ controller
+without a Lua behavior or pace setting.
 
 [Evidence](evidence/scripted-login-help.md) records exact ownership, rendering,
 frame/clock checks and limits. `--login-preview` stays fully revealed and executes

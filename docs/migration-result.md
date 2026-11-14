@@ -217,9 +217,9 @@ rules must use the same selected-provider path, without another active default.
 
 ## String inventory and exceptions
 
-The [current catalog inventory](runtime-inventory.md#examples-text-and-provenance)
-records 1,128 English and 949 pseudo-locale entries at this checkpoint. The
-600/419-entry table below is the historical M14a snapshot. Its original literal
+The [current catalog inventory](runtime-inventory.md#text-and-provenance)
+records the current English messages. The
+600-entry table below is the historical M14a snapshot. Its original literal
 audit does not cover later tutorial, Help, catalogue, mail or interest additions;
 those have separate linked evidence and provenance.
 
@@ -227,45 +227,43 @@ those have separate linked evidence and provenance.
 
 The base [English catalog](../packs/org.hackerelite.base/locales/en.json) contains
 600 messages: 539 plain and 61 typed ICU MessageFormat 1 entries. Every message
-has a semantic ID/context. There are 419 entries in
-[en-xa](../packs/org.hackerelite.base/locales/en-xa.json): 388 plain and 31 formatted.
-The remaining 181 IDs use English fallback, including 30 formatted entries.
+has a semantic ID/context.
 Prefix counts below partition all English IDs exactly once. Values are snapshot
 counts, not translated-language or visual-fit claims.
 
-| ID prefix | English IDs | en-xa entries |
-| --- | --- | --- |
-| boot | 36 | 0 |
-| calendar | 14 | 14 |
-| desktop.bank | 32 | 32 |
-| desktop.clock | 1 | 1 |
-| desktop.compose | 29 | 0 |
-| desktop.destination | 2 | 2 |
-| desktop.finance | 13 | 13 |
-| desktop.gateway | 15 | 15 |
-| desktop.hardware | 14 | 0 |
-| desktop.logoff | 1 | 1 |
-| desktop.mail | 25 | 0 |
-| desktop.memory | 10 | 0 |
-| desktop.mission | 23 | 23 |
-| desktop.public | 2 | 2 |
-| desktop.software | 23 | 0 |
-| desktop.status | 35 | 0 |
-| desktop.unavailable | 2 | 2 |
-| gateway | 40 | 31 |
-| hud | 25 | 25 |
-| links | 14 | 14 |
-| login | 22 | 22 |
-| map | 25 | 25 |
-| onboarding | 4 | 4 |
-| preferences | 2 | 2 |
-| public-server | 16 | 16 |
-| registration | 25 | 25 |
-| remote.internal | 34 | 34 |
-| remote.test | 12 | 12 |
-| session | 30 | 30 |
-| tutorial | 48 | 48 |
-| ui | 26 | 26 |
+| ID prefix | English IDs |
+| --- | --- |
+| boot | 36 |
+| calendar | 14 |
+| desktop.bank | 32 |
+| desktop.clock | 1 |
+| desktop.compose | 29 |
+| desktop.destination | 2 |
+| desktop.finance | 13 |
+| desktop.gateway | 15 |
+| desktop.hardware | 14 |
+| desktop.logoff | 1 |
+| desktop.mail | 25 |
+| desktop.memory | 10 |
+| desktop.mission | 23 |
+| desktop.public | 2 |
+| desktop.software | 23 |
+| desktop.status | 35 |
+| desktop.unavailable | 2 |
+| gateway | 40 |
+| hud | 25 |
+| links | 14 |
+| login | 22 |
+| map | 25 |
+| onboarding | 4 |
+| preferences | 2 |
+| public-server | 16 |
+| registration | 25 |
+| remote.internal | 34 |
+| remote.test | 12 |
+| session | 30 |
+| tutorial | 48 |
+| ui | 26 |
 
 [Pack provenance](../packs/org.hackerelite.base/provenance),
 [login literal inventory](evidence/login-strings.json) and the registry's evidence

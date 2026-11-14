@@ -79,7 +79,7 @@ def variants(root, base, test_machine=False):
         manifest["behaviors"]={"accounts":declaration}
         manifest["replacements"]={"org.hackerelite.base:world.authentication":"accounts"}
         write_json(folder / "manifest.json",manifest)
-        example=Path(__file__).resolve().parent.parent / "examples/packs/org.example.authentication/scripts/authentication.lua"
+        example=Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs/org.example.authentication/scripts/authentication.lua"
         source=example.read_text().replace('return "practice", 7, 30', 'return "'+code+'", 7, 30')
         (folder / "scripts/flow.lua").write_text(source)
 
@@ -87,7 +87,7 @@ def variants(root, base, test_machine=False):
 if __name__ == "__main__":
     contract, data, base = (Path(value).resolve() for value in sys.argv[1:4])
     test_machine = "--test-machine" in sys.argv
-    examples = Path(sys.argv[sys.argv.index("--examples") + 1]).resolve() if "--examples" in sys.argv else Path(__file__).resolve().parent.parent / "examples/packs"
+    examples = Path(sys.argv[sys.argv.index("--rule-packs") + 1]).resolve() if "--rule-packs" in sys.argv else Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs"
     retail = []
     if "--retail" in sys.argv:
         i = sys.argv.index("--retail")

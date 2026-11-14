@@ -323,7 +323,9 @@ void chapterThree(const ContentSet &content, const fs::path &home, std::string l
         ++narrated;
         const auto id = lesson(rule);
         require(id.starts_with("org.hackerelite.base:tutorial.future."), "Chapter three crossed chapters");
-        require(rule.snapshot().lesson->narrative.message.locale == locale, "Future narrative ignored locale");
+        require(rule.snapshot().lesson->narrative.message.locale == "en" &&
+                    rule.snapshot().lesson->narrative.message.usedFallback == (locale != "en"),
+                "Future narrative lost English selection or missing-locale fallback");
         constexpr std::array<std::string_view, 7> objectives{
             "future.internal.connect", "future.internal.login", "future.missions.open", "future.missions.close",
             "future.help.open", "future.help.close", "future.gateway.open"};
@@ -400,9 +402,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
     chapterTwo(content, root / "hack-en", "en");
-    chapterTwo(content, root / "hack-pseudo", "en-xa");
+    chapterTwo(content, root / "hack-fallback", "fr");
     chapterThree(content, root / "future-en", "en");
-    chapterThree(content, root / "future-pseudo", "en-xa");
+    chapterThree(content, root / "future-fallback", "fr");
     Fixture fixture(content, root / "active");
     auto &session = fixture.session;
     const auto disk = files(fixture.home);
@@ -529,9 +531,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     reach(localized, "desktop.mail.open");
     require(!localized.snapshot().lesson->canContinue, "Translated sender changed objective identity");
     reach(localized, "desktop.mission.open");
-    TutorialProgression pseudo(content, session, "en-xa");
-    require(pseudo.snapshot().lesson->narrative.message.locale == "en-xa" && pseudo.snapshot().lesson->narrative.message.text.starts_with("⟦"), "Pseudo narrative was not selected");
-    reach(pseudo, "desktop.complete");
+    TutorialProgression fallback(content, session, "fr");
+    require(fallback.snapshot().lesson->narrative.message.locale == "en" && fallback.snapshot().lesson->narrative.message.usedFallback, "Fallback narrative was not selected");
+    reach(fallback, "desktop.complete");
 
     const auto custom = ContentSet::load({base, example}, &data);
     rejects([&] { TutorialProgression wrong(custom, session, "en"); }, "gameplay identity");

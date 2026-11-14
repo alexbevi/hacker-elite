@@ -265,10 +265,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!desktop.takeError() && encodeSessionRecord(model, *shared->content) == encoded,
                 "Bad layout start retried or mutated state");
     }
-    for (const auto name : {"translation", "map-resume", "ownership", "pseudo"}) {
+    for (const auto name : {"translation", "map-resume", "ownership", "fallback"}) {
         const auto variant = std::string_view(name);
-        const bool plain = variant == "map-resume" || variant == "ownership" || variant == "pseudo";
-        auto shared = sharedData(plain ? "" : name, variant == "pseudo" ? "en-xa" : "en");
+        const bool plain = variant == "map-resume" || variant == "ownership" || variant == "fallback";
+        auto shared = sharedData(plain ? "" : name, variant == "fallback" ? "fr" : "en");
         if (variant == "translation")
             fs::remove_all(root / "layout-translation");
         GameSession session;
@@ -302,7 +302,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             require(pixel(resumed.get(), 783, 52) == std::array<Uint8, 3>{255, 255, 255} &&
                         pixel(resumed.get(), 782, 52) != std::array<Uint8, 3>{255, 255, 255},
                     "C++ map did not resume one phase after layout close");
-        } else if (variant == "translation" || variant == "pseudo") {
+        } else if (variant == "translation" || variant == "fallback") {
             auto plain = ContentSet::load({base}, &shared->data);
             require(plain.sha256() == shared->content->sha256(), "Layout translation changed gameplay identity");
             require(desktop.buttons().get("gateway_title")->caption ==

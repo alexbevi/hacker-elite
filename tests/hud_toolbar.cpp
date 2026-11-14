@@ -179,7 +179,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         toolbar.cancel();
         require(buttons.contains(replacement), "Stale toolbar owner removed a replacement control");
     }
-    for (const auto locale : {"fr", "en-xa"}) {
+    for (const auto locale : {"fr", "de"}) {
         const bool french = std::string_view(locale) == "fr";
         auto shared = sharedData(french ? "french" : "", locale);
         const auto defaults = ContentSet::load({base}, &shared->data);
@@ -191,9 +191,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
                             1024, 768);
         HudToolbar toolbar(*shared->content, locale, buttons, messages, *shared->resources, 768, 100);
-        require(buttons.get("hud_hardware")->caption == (french ? "Matériel" : "⟦Hardware⟧") &&
+        require(buttons.get("hud_hardware")->caption == (french ? "Matériel" : "Hardware") &&
                     buttons.get("hud_hardware")->tooltip ==
-                        (french ? "Voir le matériel" : "⟦Show the hardware installed in your gateway⟧"),
+                        (french ? "Voir le matériel" : "Show the hardware installed in your gateway"),
                 "Toolbar ignored the frozen catalog text");
         HudToolbarView view(*renderer, toolbar);
         toolbar.update(700);

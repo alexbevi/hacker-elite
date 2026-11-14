@@ -92,10 +92,7 @@ class GameDateProbe(unittest.TestCase):
                 text = self.encode(2010, index, 30, 0, 0, 0, locale="en")["formatted"]
                 self.assertEqual(text["long"]["text"], f"00:00.00, 30 {name} 2010")
 
-    def test_pseudo_and_selected_translation(self):
-        pseudo = self.encode(2010, 3, 24, 8, 6, 5, locale="en-xa")["formatted"]
-        self.assertEqual(pseudo["long"]["text"], "[08:06.05, 24 Márçh 2010]")
-        self.assertEqual(pseudo["long"]["locale"], "en-xa")
+    def test_selected_translation(self):
         with tempfile.TemporaryDirectory(prefix="hacker élite date ") as directory:
             root = Path(directory)
             owner = json.loads((BASE / "locales/en.json").read_text(encoding="utf-8"))[

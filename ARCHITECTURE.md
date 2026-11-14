@@ -1,5 +1,11 @@
 # Standalone architecture
 
+## Shipped content
+
+The project ships only the English catalog. Custom-provider packs used by tests
+live under `tests/fixtures/rule-packs` and are not installed. Historical evidence
+records retain the content and locales used at their recorded revisions.
+
 The [migration acceptance record](docs/migration-result.md) maps the current
 implemented source contracts, selected providers and remaining gates. Milestone
 sections below retain decisions and limits from the revisions when they landed.
@@ -2100,32 +2106,8 @@ No dependency pin/floor, pack schema, Lua API or native rule changed. ICU now
 links into the app and its notices also install in the macOS bundle; data remains
 an explicit shared installation input. The explicit smoke shell needs no assets
 or ICU file. [Drawing evidence](docs/evidence/unicode-drawing.md) records pixel/
-lifecycle checks and limits. Next are pseudo-locales, then M4d's native base
+lifecycle checks and limits. M4d adds native base
 strings and catalog preview integration; visual carets/IME remain later work.
-
-## M4c3c pseudo-locale checks
-
-The original [pseudo pack](tests/fixtures/pseudo-pack/README.md) uses ordinary
-`en`/`en-xa` catalogs and the existing named-argument/plural schema. Its authored
-pseudo text adds accents, combining sequences, expansion and bracket markers.
-Typed argument names/branches and caller values remain intact. Locale selection
-is explicit; a missing pseudo entry resolves to the owner's English default and
-reports that actual locale. Font coverage failure does not change the catalog.
-No runtime pseudo-transformation or new schema/capability was added.
-
-The C++ check connects CatalogSet formatting to TextBuffer reveal, TextParagraph
-wrapping and TextRenderer drawing. Exact pixel frames show that a formatted
-combining argument appears as a complete grapheme. Expanded queue text produces
-more wrapped lines than English at the same width. The CLI check passes actual
-catalog/text-probe output to the application window. Two original font profiles
-make these checks asset-free; they do not provide readable multilingual fonts.
-
-This validates the existing mechanisms with an LTR pseudo-locale. It does not
-extract Uplink text, connect catalogs to the login screen, recover caption timing
-or demonstrate a complete language's UI. No dependency/floor, gameplay state,
-Lua API or pack identity policy changed. [Pseudo-locale evidence](docs/evidence/pseudo-locale.md)
-records cases, sources and platform limits. M4 remains open for native base
-string extraction and catalog-driven preview integration in M4d.
 
 ## M4d1 base login catalogs
 
@@ -2317,9 +2299,8 @@ to v2 for this host surface; Lua release/patch bytes and toolchain floors stay f
 CatalogLogin reshapes only changed visible prefixes using complete-target font
 selection and a fixed baseline. English retains reference rendering. The event
 loop wakes for pending captions and otherwise blocks; smoke mode presents the
-completed live caption before close. Preview remains fully revealed. The original
-English/French Lua example installed separately and was explicitly enabled.
-L1a replaces it with the [catalog-only example](examples/packs/org.example.help/manifest.json).
+completed live caption before close. Preview remains fully revealed. L1a retains
+catalog-only customization through the C++ controller.
 [Evidence](docs/evidence/scripted-login-help.md) records host contracts, frame/clock checks and limitations. M5c3 below supplies
 message boxes; M6 below supplies controls/action requests. Save compatibility
 remains M9.

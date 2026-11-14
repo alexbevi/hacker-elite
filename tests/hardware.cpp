@@ -283,7 +283,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                          static_cast<std::streamsize>(original.size()));
         }
     }
-    for (const auto locale : {"en", "en-xa"}) {
+    for (const auto locale : {"en", "fr"}) {
         auto shared = sharedData({}, locale);
         GameSession session;
         prepare(*shared, session);

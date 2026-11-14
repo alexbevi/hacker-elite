@@ -1,5 +1,9 @@
 # Pseudo-locale pipeline
 
+Historical evidence only. The authored second catalog, fixture pack and dedicated
+checks were removed on 2026-11-13. This record describes their earlier revision
+and imposes no current maintenance or acceptance requirement.
+
 M4c3c adds an original authored `en-xa` catalog and combined checks of the existing
 format/reveal/layout/drawing mechanisms. No runtime C++ code, schema, dependency
 pin, toolchain floor, Lua API or gameplay state changed. No Ghidra session or
@@ -13,7 +17,7 @@ localization problems. Hacker Elite's fixture is authored in its existing pack
 format. It does not implement Android's transformation algorithm or an automatic
 translation step. `en-xa` remains an explicitly selected catalog locale.
 
-The [original pack](../../tests/fixtures/pseudo-pack/README.md) has English and
+The original pack has English and
 pseudo catalogs under GPL-3.0-or-later. The queue entry preserves `user`/`count`
 types and `one`/`other` branches while expanding accented text and including
 decomposed acute sequences. Inserted argument values remain literal. The caption
@@ -31,7 +35,7 @@ test fonts nor the fixture pack are installed as game content.
 
 ## Checked contracts
 
-[pseudo_locale.cpp](../../tests/pseudo_locale.cpp) uses real CatalogSet selection/
+pseudo_locale.cpp uses real CatalogSet selection/
 formatting, TextBuffer reveal, TextParagraph wrap and TextRenderer drawing:
 
 - Counts 0/1/2 preserve English/pseudo plural branches, arguments, namespace,
@@ -45,7 +49,7 @@ formatting, TextBuffer reveal, TextParagraph wrap and TextRenderer drawing:
 - A primary-only font fails coverage; the retained pseudo catalog stays selected.
   A font error does not request a different locale or catalog provider.
 
-[pseudo_locale.py](../../tests/pseudo_locale.py) copies the pack to a Unicode/
+pseudo_locale.py copies the pack to a Unicode/
 spaces path, formats via the actual catalog probe, reveals via the actual text
 probe and presents their output through the application's Unicode preview.
 English, expanded text, default-locale fallback and every marked-caption reveal

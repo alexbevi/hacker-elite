@@ -415,11 +415,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         !buttons.get("linksscreen_filter") && !buttons.get("scrolldown linksscreen_scroll"),
                     "Long Links teardown retained input/scroll registrations");
         }
-        for (const auto variant : {"full-names", "native-names", "pseudo", "bad-name", "byte-names"}) {
-            const bool pseudo = variant == std::string_view("pseudo");
-            const auto language = pseudo ? "en-xa" : "en";
+        for (const auto variant : {"full-names", "native-names", "fallback", "bad-name", "byte-names"}) {
+            const bool fallback = variant == std::string_view("fallback");
+            const auto language = fallback ? "fr" : "en";
             const bool badName = variant == std::string_view("bad-name");
-            auto shared = sharedData(pseudo || badName ? "" : variant, language);
+            auto shared = sharedData(fallback || badName ? "" : variant, language);
             GameSession session;
             prepare(*shared, session);
             fill(*session.state());
@@ -443,19 +443,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(state == encodeSessionRecord(*session.state(), *shared->content), "Filtering changed saved state");
                 continue;
             }
-            edit(links, buttons, pseudo ? "é" : fullName ? "needle" : "ignored");
+            edit(links, buttons, fallback ? "é" : fullName ? "needle" : "ignored");
             auto host = std::ranges::find(session.state()->hosts, session.state()->links.front(), &SessionHost::address);
             const auto source = host->name;
             if (badName) host->name.key = "org.hackerelite.base:missing.links.name";
             key(links, SDLK_RETURN);
-            if (pseudo) {
+            if (fallback) {
                 LinksView view(*renderer, shared->assets->fonts, theme, links);
                 draw(view, links);
                 require(buttons.get("linksscreen_filter")->caption ==
                                 shared->content->catalogs()
                                     .lookup(language, "org.hackerelite.base:links.filter.label")
                                     .message.text &&
-                            buttons.get("linksscreen_filter")->caption != "Filter",
+                            buttons.get("linksscreen_filter")->caption == "Filter",
                         "Long localized Links bypassed its catalogs or failed Unicode rendering");
             } else if (fullName) {
                 const auto baseSelection = ContentSet::load({base}, &shared->data);
@@ -620,14 +620,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.contains(replacement), "Links removed replacement registration");
     }
     for (const auto variant : {"deny", "remove-protected", "error", "wrong", "nil", "host", "budget"}) {
-        auto shared = sharedData(variant, "en-xa");
+        auto shared = sharedData(variant, "fr");
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en-xa", 768, false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024, 768);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "fr", 768, false);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "fr", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
-        Links links(*renderer, theme, shared->data, *shared->content, "en-xa", shared->assets->fonts, buttons, messages,
+        Links links(*renderer, theme, shared->data, *shared->content, "fr", shared->assets->fonts, buttons, messages,
                     session, *session.state(), *shared->resources, 768, false, token);
         LinksView view(*renderer, shared->assets->fonts, theme, links);
         links.start();

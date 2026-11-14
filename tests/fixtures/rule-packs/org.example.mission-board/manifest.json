@@ -11,8 +11,7 @@
   "title": "Training mission offers",
   "default_locale": "en",
   "catalogs": {
-    "en": "locales/en.json",
-    "en-xa": "locales/en-xa.json"
+    "en": "locales/en.json"
   },
   "dependencies": {
     "org.hackerelite.base": "0.124.0"

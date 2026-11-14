@@ -1031,112 +1031,112 @@
     "hud.logoff.tooltip": {
       "format": "plain",
       "text": "Close any connections and log off",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.date.tooltip": {
       "format": "plain",
       "text": "Shows the current Date and Time",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.location.tooltip": {
       "format": "plain",
       "text": "Shows your current Uplink location",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.speed.paused.tooltip": {
       "format": "plain",
       "text": "Run at PAUSED speed",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.speed.normal.tooltip": {
       "format": "plain",
       "text": "Run at NORMAL speed",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.speed.fast.tooltip": {
       "format": "plain",
       "text": "Run at FAST speed",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.speed.veryfast.tooltip": {
       "format": "plain",
       "text": "Run at VERYFAST speed",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.pause.title": {
       "format": "plain",
       "text": "Message",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.pause.body": {
       "format": "plain",
       "text": "Uplink is paused\nClick Close to continue",
-      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface."
     },
     "hud.toolbar.software.tooltip": {
       "format": "plain",
       "text": "Run a software application",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.hardware.label": {
       "format": "plain",
       "text": "Hardware",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.hardware.tooltip": {
       "format": "plain",
       "text": "Show the hardware installed in your gateway",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.memory.label": {
       "format": "plain",
       "text": "Memory",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.memory.tooltip": {
       "format": "plain",
       "text": "Show your memory banks",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.status.label": {
       "format": "plain",
       "text": "Status",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.status.tooltip": {
       "format": "plain",
       "text": "Show your status in the World",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.finance.label": {
       "format": "plain",
       "text": "Finances",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.finance.tooltip": {
       "format": "plain",
       "text": "Show your financial situation",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.send-mail.label": {
       "format": "plain",
       "text": "New Mail",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.toolbar.send-mail.tooltip": {
       "format": "plain",
       "text": "Send an email",
-      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text."
     },
     "hud.notification.message.tooltip": {
       "format": "plain",
       "text": "Read this message",
-      "context": "Native HUD notification tooltip; en-xa is authored."
+      "context": "Native HUD notification tooltip;"
     },
     "hud.notification.mission.tooltip": {
       "format": "plain",
       "text": "View this mission",
-      "context": "Native HUD notification tooltip; en-xa is authored."
+      "context": "Native HUD notification tooltip;"
     },
     "hud.notification.message.hover": {
       "format": "icu-mf1",
@@ -1145,67 +1145,67 @@
         "subject": "string",
         "sender": "string"
       },
-      "context": "Native HUD EmailHighlight subject/sender pattern. Double apostrophes produce literal quotes in ICU. en-xa is authored."
+      "context": "Native HUD EmailHighlight subject/sender pattern. Double apostrophes produce literal quotes in ICU."
     },
     "hud.cpu.title": {
       "format": "plain",
       "text": "CPU usage",
-      "context": "Native passive CPU display; labels are single lines. English keeps native unclipped glyphs; localized lines clip horizontally. en-xa is authored."
+      "context": "Native passive CPU display; labels are single lines. English keeps native unclipped glyphs; localized lines clip horizontally."
     },
     "hud.cpu.scale": {
       "format": "plain",
       "text": "0...........50...........100",
-      "context": "Native passive CPU display; labels are single lines. English keeps native unclipped glyphs; localized lines clip horizontally. en-xa is authored."
+      "context": "Native passive CPU display; labels are single lines. English keeps native unclipped glyphs; localized lines clip horizontally."
     },
     "map.compact.tooltip": {
       "format": "plain",
       "text": "Global Communications",
-      "context": "Native compact world map text; resource names/control IDs remain untranslated. en-xa is authored."
+      "context": "Native compact world map text; resource names/control IDs remain untranslated."
     },
     "map.disconnect.label": {
       "format": "plain",
       "text": "Disconnect",
-      "context": "Native compact world map text; resource names/control IDs remain untranslated. en-xa is authored."
+      "context": "Native compact world map text; resource names/control IDs remain untranslated."
     },
     "map.disconnect.tooltip": {
       "format": "plain",
       "text": "Break the connection to your current remote host",
-      "context": "Native compact world map text; resource names/control IDs remain untranslated. en-xa is authored."
+      "context": "Native compact world map text; resource names/control IDs remain untranslated."
     },
     "links.title": {
       "format": "plain",
       "text": "Gateway",
-      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated."
     },
     "links.subtitle": {
       "format": "plain",
       "text": "Click on a link to quick-connect to that site",
-      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated."
     },
     "links.connect.tooltip": {
       "format": "plain",
       "text": "Connect to this computer",
-      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated."
     },
     "links.remove.tooltip": {
       "format": "plain",
       "text": "Delete this link",
-      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated."
     },
     "links.display.hidden.tooltip": {
       "format": "plain",
       "text": "Toggle the visibility and the color of this link on the map",
-      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated."
     },
     "links.display.normal.tooltip": {
       "format": "plain",
       "text": "Toggle the color of this link on the map",
-      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated."
     },
     "links.display.coloured.tooltip": {
       "format": "plain",
       "text": "Toggle the visibility of this link on the map",
-      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated."
     },
     "desktop.gateway.blank": {
       "format": "plain",

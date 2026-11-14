@@ -21,7 +21,7 @@ def fixtures(root, base):
     manifest = json.loads((previous / "manifest.json").read_text())
     manifest["version"] = "0.18.0"
     write_json(previous / "manifest.json", manifest)
-    for locale in ("en", "en-xa"):
+    for locale in manifest["catalogs"]:
         path = previous / f"locales/{locale}.json"
         catalog = json.loads(path.read_text())
         catalog["messages"] = {key: value for key, value in catalog["messages"].items()

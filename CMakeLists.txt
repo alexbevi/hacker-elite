@@ -655,9 +655,6 @@ if(BUILD_TESTING)
     add_executable(unicode-rendering tests/unicode_rendering.cpp)
     target_link_libraries(unicode-rendering PRIVATE hacker-elite-ui hacker-elite-layout)
     list(APPEND project_targets unicode-rendering)
-    add_executable(pseudo-locale-contract tests/pseudo_locale.cpp)
-    target_link_libraries(pseudo-locale-contract PRIVATE hacker-elite-content hacker-elite-ui hacker-elite-layout)
-    list(APPEND project_targets pseudo-locale-contract)
     add_executable(catalog-login-rendering tests/catalog_login_rendering.cpp)
     target_link_libraries(catalog-login-rendering PRIVATE hacker-elite-login)
     list(APPEND project_targets catalog-login-rendering)
@@ -718,8 +715,6 @@ install(TARGETS hacker-elite-message-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-text-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-shape-probe RUNTIME DESTINATION bin)
 install(DIRECTORY packs/org.hackerelite.base DESTINATION share/hacker-elite/packs)
-install(DIRECTORY examples/packs DESTINATION share/hacker-elite/examples)
-install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.help/licenses)
 install(FILES docs/evidence/login-strings.json
     DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
 install(FILES docs/source-revisions/2026-11-02-login-strings.json
@@ -1215,14 +1210,6 @@ if(BUILD_TESTING)
     add_test(NAME unicode-preview COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unicode_preview.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}")
     set_tests_properties(unicode-preview PROPERTIES TIMEOUT 60
-        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
-    add_test(NAME pseudo-locale-contract COMMAND pseudo-locale-contract "${icu_data_file}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/pseudo-pack")
-    set_tests_properties(pseudo-locale-contract PROPERTIES TIMEOUT 30)
-    add_test(NAME pseudo-locale-preview COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pseudo_locale.py"
-        "$<TARGET_FILE:hacker-elite-catalog-probe>" "$<TARGET_FILE:hacker-elite-text-probe>"
-        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}")
-    set_tests_properties(pseudo-locale-preview PROPERTIES TIMEOUT 150
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME catalog-login-rendering COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_login.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"

@@ -47,7 +47,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
 
     const bool synthetic = retail.empty();
     // Keep offset cases last: native baseOffset survives page and session replacement.
-    for (const auto scenario : {"default", "custom", "pseudo", "translated", "single", "empty", "bad-entry",
+    for (const auto scenario : {"default", "custom", "fallback", "translated", "single", "empty", "bad-entry",
                                 "bad-details", "bad-image", "access", "rule-error", "scroll", "offset-retained"}) {
         const std::string test = scenario;
         if (!synthetic && (test == "bad-image" || test == "scroll" || test == "offset-retained")) continue;
@@ -57,8 +57,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         const auto assets = synthetic ? (test == "scroll" ? root / "scroll-resources" : root) : retail;
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(assets),
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
-                                           "--fallback", utf8(font), "--locale",   test == "pseudo" ? "en-xa" : "en"};
-        const bool custom = test == "custom" || test == "pseudo";
+                                           "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
+        const bool custom = test == "custom" || test == "fallback";
         if (custom) arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.gateway-catalogue")});
         if (test == "translated" || test == "single" || test == "empty" || test == "bad-entry" ||
             test == "bad-details" || test == "scroll" || test == "rule-error")
@@ -318,11 +318,11 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         session.state()->speed = 0;
         key(SDLK_ESCAPE, SDL_GetWindowID(window.get()));
         require(bool(desktop.buttons().get("changegateway_close")), "Paused Escape navigated");
-        if (test == "default" || test == "pseudo") {
+        if (test == "default" || test == "fallback") {
             auto pixels = frame();
             check(SDL_SaveBMP(
                 pixels.get(),
-                utf8(root / (test == "default" ? "gateway-catalogue.bmp" : "gateway-catalogue-pseudo.bmp")).c_str()));
+                utf8(root / (test == "default" ? "gateway-catalogue.bmp" : "gateway-catalogue-fallback.bmp")).c_str()));
         }
         const auto retired = button("changegateway_title 0");
         click("changegateway_close");

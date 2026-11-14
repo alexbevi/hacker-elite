@@ -172,9 +172,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
     }
     {
-        HudCpu pseudo(shared->data, shared->content->catalogs(), "en-xa", shared->assets->fonts, buttons);
+        HudCpu fallback(shared->data, shared->content->catalogs(), "fr", shared->assets->fonts, buttons);
         clear();
-        view.draw(pseudo);
+        view.draw(fallback);
         check(SDL_RenderPresent(renderer.get()));
     }
     const TaskRecord tutorial{{1, 1}, "Tutorial", 1.f, {}};

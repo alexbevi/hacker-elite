@@ -98,8 +98,7 @@ owner cancellation. Python runs the actual application event loop through
 base/custom/pseudo completion/close, invalid policies and errors after a request.
 The configured CI runs these and installed checks; PROGRESS records actual hosts.
 
-The original [example pack](../../examples/packs/org.example.help/manifest.json)
-ships with English/French text and uses the same API as base. No retail assets
+The catalog-override checks use the same API as base. No retail assets
 are distributed. These checks establish this help flow, not native executable
 interaction, full login, mission authoring, universal language support or save
 compatibility. Native-window presentation and retail-resource checks, when run,

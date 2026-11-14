@@ -99,7 +99,7 @@ void defaults(const ContentSet &content, const fs::path &root) {
             "Default effects or explicit-save ownership differ");
     require(s.state()->messages[1].sender == "internal@Uplink.net" &&
                 formatSessionText(content, "en", s.state()->messages[1].subject) == "Mission completed" &&
-                formatSessionText(content, "en-xa", s.state()->messages[2].body).find("⟦") != std::string::npos,
+                !formatSessionText(content, "en", s.state()->messages[2].body).empty(),
             "Published messages lost order, sender or deferred localization");
     const auto completed = encodeSessionRecord(*s.state(), content);
     rejects([&] { s.save(SessionStorage(f.home / "missing"), content); });
@@ -392,7 +392,7 @@ void immediateMail(const ContentSet &content, const fs::path &root) {
     for (const auto &recipient : {std::string("PLAYER"), s.state()->profile.registration.name}) {
         const auto before = *s.state();
         const SessionDraft draft{recipient, "Résumé '{subject}'", "mail-private-marker\n{body} O'Connor", {}, {}};
-        auto delivered = s.prepareMailSend(draft, "en-xa");
+        auto delivered = s.prepareMailSend(draft, "fr");
         require(delivered.outcome() == MailAdmission::Delivered && delivered.state().mail->pending.empty() &&
                     delivered.state().messages.size() == before.messages.size() + 1 &&
                     delivered.state().worldNextUpdate == before.worldNextUpdate,
@@ -400,7 +400,7 @@ void immediateMail(const ContentSet &content, const fs::path &root) {
         const auto &message = delivered.state().messages.back();
         require(message.sender == "PLAYER" && message.to == recipient && message.date == before.date &&
                     formatSessionText(content, "en", message.from) == "PLAYER" &&
-                    formatSessionText(content, "en-xa", message.subject) == draft.subject &&
+                    formatSessionText(content, "fr", message.subject) == draft.subject &&
                     formatSessionText(content, "en", message.body) == draft.body,
                 "Direct delivery interpreted or translated player-authored text");
         s.commitMailSend(delivered);
@@ -466,7 +466,7 @@ void admissionGuards(const ContentSet &content, const fs::path &base, const IcuD
     auto captured = draft;
     captured.body = "Previously captured résumé";
     captured.claims = {{1, captured.body}};
-    auto localized = s.prepareMailSend(captured, "en-xa");
+    auto localized = s.prepareMailSend(captured, "fr");
     require(localized.state().mail->pending[0].draft.claims == captured.claims,
             "Admission reformatted a saved claim through the active locale");
     s.state()->mail->nextQueueId = UINT32_MAX;
@@ -559,8 +559,8 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
                 receipt.from == before.findHost("128.185.0.8")->name && receipt.subject.key == subject &&
                 receipt.body.key == body && receipt.subject.arguments.empty() && receipt.body.arguments.empty() &&
                 formatSessionText(content, "en", receipt.body) == content.catalogs().lookup("en", body).message.text &&
-                formatSessionText(content, "en-xa", receipt.body) ==
-                    content.catalogs().lookup("en-xa", body).message.text,
+                formatSessionText(content, "fr", receipt.body) ==
+                    content.catalogs().lookup("fr", body).message.text,
             "Document receipt lost complete/localizable source, raw sender or native metadata");
     auto expected = before;
     expected.messages.push_back(receipt);
@@ -619,8 +619,8 @@ void documentMail(const ContentSet &content, const fs::path &base, const IcuData
     f.restore(restarted);
     const auto &restored = restarted.state()->messages.back();
     require(disk(f.home) == saved && restored.sender == receipt.sender &&
-                formatSessionText(content, "en-xa", restored.body) ==
-                    content.catalogs().lookup("en-xa", body).message.text &&
+                formatSessionText(content, "fr", restored.body) ==
+                    content.catalogs().lookup("fr", body).message.text &&
                 restarted.state()->draft == before.draft,
             "Document restore rewrote files, lost localization or changed the draft");
     const auto translated = ContentSet::load({base, root / "document-translation"}, &icu);

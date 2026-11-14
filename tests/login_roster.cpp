@@ -148,11 +148,11 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     const auto beforeDestroy = buttons.get("userid_name")->caption; roster.reset(); finish(input);
     require(buttons.get("userid_name")->caption == beforeDestroy && !buttons.get("username 0"), "Destruction left field animation active");
 
-    const CatalogLogin pseudo(data, content.catalogs(), "en-xa", assets.fonts);
-    LoginControls localized(data, assets.fonts, content.catalogs(), "en-xa", pseudo);
-    LoginInput localInput(*window, *renderer, data, assets.fonts, localized.buttons, localized.messages, content.catalogs(), assets.theme, "en-xa", false);
-    CatalogLoginPreview localView(*renderer, assets, pseudo); localView.draw(&localized.buttons); auto before = frame(*renderer);
-    LoginRoster localRoster(data, assets.fonts, content.catalogs(), "en-xa", localized.buttons, localized.messages, localInput, listing({"A\u0301V", "\u0628\u0628\u0628"}), false);
+    const CatalogLogin fallbackScene(data, content.catalogs(), "fr", assets.fonts);
+    LoginControls localized(data, assets.fonts, content.catalogs(), "fr", fallbackScene);
+    LoginInput localInput(*window, *renderer, data, assets.fonts, localized.buttons, localized.messages, content.catalogs(), assets.theme, "fr", false);
+    CatalogLoginPreview localView(*renderer, assets, fallbackScene); localView.draw(&localized.buttons); auto before = frame(*renderer);
+    LoginRoster localRoster(data, assets.fonts, content.catalogs(), "fr", localized.buttons, localized.messages, localInput, listing({"A\u0301V", "\u0628\u0628\u0628"}), false);
     if (auto error = localRoster.takeError()) throw std::runtime_error("Localized roster preparation: " + *error);
     localView.draw(&localized.buttons); rows.draw(localRoster); auto after = frame(*renderer);
     require(!same(*before, *after, {296, 498, 32, 15}), "RTL row was not placed at its start edge");

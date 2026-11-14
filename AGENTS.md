@@ -2,7 +2,7 @@
 
 Hacker Elite is a standalone C++ reimplementation of Uplink for Linux, Windows
 and macOS. Preserve native behavior through Ghidra evidence while moving game
-rules into scripts and display text into localizable string tables.
+rules into scripts and display text into English string tables.
 C++ owns UI/UX flow and functional mechanisms. Lua owns game-state decisions,
 gameplay timing and outcomes. The [ownership inventory](docs/script-boundary.md)
 distinguishes the current legacy UX APIs from this required target.
@@ -87,14 +87,14 @@ modding API. Define that API explicitly from the recovered use case.
   operations with explicit inputs and outcomes. Scripts request state changes
   through validated C++ operations and use the session clock and RNG.
 - Do not add UX Lua behaviors or presentation hosts. Retire the existing ones
-  according to the ownership plan, including their replacement examples and
-  compatibility surface. Preserve native timing, cancellation and localization
+  according to the ownership plan, including their compatibility surface. Preserve native timing, cancellation and catalog lookup
   in the C++ owner. A custom UI flow or changed clock increment alone does not
   prove moddable gameplay: the required recurring-rule/save/reload/UI check is
   defined in [script-boundary.md](docs/script-boundary.md#required-gameplay-acceptance).
-- Give player-visible text stable semantic IDs and named arguments. Keep
-  resource paths, protocol values, save keys and button identities independent
-  of translations. Preserve legacy bytes at external format boundaries; use
+- Maintain only the English catalog. Do not add bundled translations or public
+  sample packs. Give player-visible text stable semantic IDs and named arguments.
+  Keep resource paths, protocol values, save keys and button identities independent
+  of display text. Preserve legacy bytes at external format boundaries; use
   UTF-8 for new text. Never advance a caption through partial UTF-8 bytes.
 - Comments explain a non-obvious constraint or reason. Do not narrate code or
   paste reverse-engineering sessions into source. Use plain, concise prose in
@@ -120,7 +120,7 @@ and evidence records. See [the decision](ARCHITECTURE.md#development-verificatio
 
 Run the smallest checks that establish the changed contract. Useful tests cover
 parsing, archive precedence, state transitions, callback lifetime, script
-outcomes, save/load failure handling and localization formatting. Do not test
+outcomes, save/load failure handling and catalog formatting. Do not test
 trivial accessors or add tests that only repeat the implementation or prose.
 Documentation-only slices need link, provenance and diff checks, not a dummy
 test suite. Use synthetic fixtures in public tests; keep retail checks optional

@@ -125,14 +125,14 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     view.draw(&buttons); input.draw(SDL_GetTicks() / 1000); messages.draw(controls.messages); check(SDL_RenderPresent(renderer.get()));
     controls.messages.close();
     // Authored temporary feedback must also fit the localized rendering path.
-    const CatalogLogin pseudo(data, defaults.catalogs(), "en-xa", assets.fonts);
-    LoginControls localized(data, assets.fonts, defaults.catalogs(), "en-xa", pseudo);
-    LoginActions pseudoActions(data, defaults.catalogs(), "en-xa", localized.buttons, localized.messages);
-    CatalogLoginPreview pseudoView(*renderer, assets, pseudo);
+    const CatalogLogin fallbackScene(data, defaults.catalogs(), "fr", assets.fonts);
+    LoginControls localized(data, assets.fonts, defaults.catalogs(), "fr", fallbackScene);
+    LoginActions fallbackActions(data, defaults.catalogs(), "fr", localized.buttons, localized.messages);
+    CatalogLoginPreview fallbackView(*renderer, assets, fallbackScene);
     for (const auto destination : {LoginDestination::Options}) {
-        pseudoActions.reportUnavailable({destination, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
+        fallbackActions.reportUnavailable({destination, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
         localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
-        pseudoView.draw(&localized.buttons); messages.draw(localized.messages); check(SDL_RenderPresent(renderer.get())); localized.messages.close();
+        fallbackView.draw(&localized.buttons); messages.draw(localized.messages); check(SDL_RenderPresent(renderer.get())); localized.messages.close();
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     std::cout << "C++ navigation, owned Name, validation, Return, cancellation and unavailable feedback passed\n";

@@ -34,7 +34,7 @@ def fixtures(root, base):
         "schema": source,
         "signature": source,
     }
-    shutil.copytree(Path(__file__).resolve().parent.parent / "examples/packs/org.example.loan-terms",
+    shutil.copytree(Path(__file__).resolve().parent.parent / "tests/fixtures/rule-packs/org.example.loan-terms",
                     root / "account-custom")
     for name, script in variants.items():
         folder = root / ("account-" + name)

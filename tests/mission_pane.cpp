@@ -207,7 +207,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto saved = snapshot(root / "active");
         session.reset();
         shared->content = std::make_unique<const ContentSet>(ContentSet::load({base}, &shared->data));
-        shared->locale = "en-xa";
+        shared->locale = "fr";
         GameSession restored;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
         restored.publish(opening, *shared->content);
@@ -261,10 +261,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!desktop.buttons().get("mission_title") && !desktop.buttons().get("sendmail_title"),
                 "A stale mission opened a reply draft");
     }
-    for (const std::string_view variant : {"translation", "pseudo", "bad-title", "bad-body", "bad-tip", "bad-reply"}) {
-        auto shared = load(variant == "pseudo" ? "" : variant);
-        if (variant == "pseudo")
-            shared->locale = "en-xa";
+    for (const std::string_view variant : {"translation", "fallback", "bad-title", "bad-body", "bad-tip", "bad-reply"}) {
+        auto shared = load(variant == "fallback" ? "" : variant);
+        if (variant == "fallback")
+            shared->locale = "fr";
         GameSession session;
         prepare(*shared, session);
         const auto files = snapshot(root / "active");
@@ -287,11 +287,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             draw(desktop);
             click(desktop, "scrolldown mission_details", 1203);
             draw(desktop);
-        } else if (variant == "pseudo") {
+        } else if (variant == "fallback") {
             require(desktop.buttons().get("mission_title") &&
-                        desktop.buttons().get("mission_title")->caption == "⟦MISSION⟧" &&
+                        desktop.buttons().get("mission_title")->caption == "MISSION" &&
                         !desktop.messages().visible() && !desktop.takeError(),
-                    "Pseudo-localized mission could not prepare");
+                    "Fallback-localized mission could not prepare");
             desktop.update(1202);
             draw(desktop);
         } else if (variant == "bad-reply") {

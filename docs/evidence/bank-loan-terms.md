@@ -73,7 +73,7 @@ fixed. v93 sessions reject unchanged without conversion; translations preserve
 gameplay identity. [The pack contract](../CONTENT_PACKS.md#l2a-bank-loan-terms-and-c-account-view)
 records the full API. Existing bank provenance retains the retired record;
 [terms provenance](../../packs/org.hackerelite.base/provenance/bank-loan-terms.json)
-maps the new rule. The [custom example](../../examples/packs/org.example.loan-terms/manifest.json)
+maps the new rule. The [custom fixture](../../tests/fixtures/rule-packs/org.example.loan-terms/manifest.json)
 uses 17% through 3000, deliberately differing from native.
 
 ## Checks and limits

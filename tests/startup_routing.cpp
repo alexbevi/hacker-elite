@@ -239,7 +239,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto f = fixture(true);
-        f.shared->locale = "en-xa";
+        f.shared->locale = "fr";
         f.shared->localized = true;
         Frontend frontend(*window, *renderer, *f.shared, 0);
         fs::create_directory(f.config / "preferences.json");

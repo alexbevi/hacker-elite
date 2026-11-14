@@ -57,7 +57,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const std::string scenario :
-         {"default", "observations", "pseudo", "translated", "firewall", "override", "permission-error", "bad-entry",
+         {"default", "observations", "fallback", "translated", "firewall", "override", "permission-error", "bad-entry",
           "bad-denial", "scroll", "missing-bank", "access", "file-denied"}) {
         const bool full = scenario == "default" || scenario == "observations";
         std::cout << "Checking " << scenario << std::endl;
@@ -65,7 +65,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
         std::filesystem::create_directory(home);
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                       utf8(data),   utf8(base), "--profiles", utf8(home),
-                                      "--fallback", utf8(font), "--locale",   scenario == "pseudo" ? "en-xa" : "en"};
+                                      "--fallback", utf8(font), "--locale",   scenario == "fallback" ? "fr" : "en"};
         if (scenario == "firewall" || scenario == "override" || scenario == "permission-error" ||
             scenario == "translated" || scenario == "bad-entry" || scenario == "file-denied")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -235,7 +235,7 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     "Remote encryption/compression/free interval differs");
         }
         if (const auto directory = std::getenv("HE_FILE_SERVER_CAPTURE");
-            directory && (scenario == "default" || scenario == "pseudo" || scenario == "scroll")) {
+            directory && (scenario == "default" || scenario == "fallback" || scenario == "scroll")) {
             desktop.draw();
             std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> surface(
                 SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);

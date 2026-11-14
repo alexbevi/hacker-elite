@@ -28,12 +28,11 @@
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
-    "en": "locales/en.json",
-    "en-xa": "locales/en-xa.json"
+    "en": "locales/en.json"
   },
   "provenance": {
     "author": "ScummVM Uplink and Hacker Elite contributors; native wording from Introversion Software",
-    "license": "GPL-3.0-or-later for the source-derived catalog adaptation and authored pseudo-locale; native text is not re-licensed",
+    "license": "GPL-3.0-or-later for the source-derived catalog adaptation; native text is not re-licensed",
     "source": "Adapted from ScummVM Uplink at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; verified against Linux retail executable ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d. See docs/evidence/login-strings.md and login-strings.json. Three authorization labels are transcribed from the pinned graphics/userid.tif recorded in that inventory."
   },
   "script_api": 1,

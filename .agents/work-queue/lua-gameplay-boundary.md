@@ -66,7 +66,7 @@ the accepted gameplay condition above.
    ownership decision explicit. Distinguish current implementation from target
    ownership and preserve historical evidence.
 3. L1a complete: login help is C++/catalog-only under base 0.59.0/runtime v59.
-   Its behavior/host and Lua example are retired; timing, translation identity,
+   Its behavior/host and Lua example are retired; timing, catalog identity,
    cancellation and old-session rejection are checked.
    L1b1 Exit also retires its UX host/example under base 0.60.0/runtime v60.
    L1b2 retires the three navigation providers under base 0.61.0/runtime v61.
@@ -82,7 +82,7 @@ the accepted gameplay condition above.
    L1c6 retires explanation under base 0.71.0/runtime v71.
    L1c7 retires gateway connection under base 0.72.0/runtime v72.
    Remaining L1/L2: move UX controllers into C++ in reviewable slices. Separate
-   mixed game rules from presentation. Preserve native behavior, localization,
+   mixed game rules from presentation. Preserve native behavior, catalog lookup,
    ownership, cancellation and error handling; remove obsolete Lua UX APIs as
    their consumers migrate. Do not retain a second active rule.
 4. Required in each implementation slice: version changed script contracts and

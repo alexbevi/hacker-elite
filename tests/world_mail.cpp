@@ -86,8 +86,6 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                     "Congratulations Agent " + in.agent +
                         " - you have reached the next Uplink Rating.\n\nYour rating is now Beginner.",
             "Promotion response lost rank reference or literal agent text");
-    require(body(content, result->responses[1], "en-xa").find("⟦") != std::string::npos,
-            "Deferred rating reference was baked into English");
     require(in.balance == before.balance && in.ratings == before.ratings && in.missions.size() == 1 &&
                 in.submission.draft.attachment == before.submission.draft.attachment,
             "Candidate query published into caller state");

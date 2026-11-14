@@ -70,7 +70,7 @@ the extra generic-mail variant. [Pack provenance](../../packs/org.hackerelite.ba
 records this mapping. Original Introversion text is not re-licensed. The ledger's
 reveal durations and widget hints remain evidence for C++ T3b, not Lua hosts.
 
-The [custom example](../../examples/packs/org.example.tutorial/manifest.json)
+The [custom fixture](../../tests/fixtures/rule-packs/org.example.tutorial/manifest.json)
 deliberately uses a Finance objective and its own narrative. It receives the
 same observations and hosts. Its completion is a distinct rule result, not
 native behavior, a view replacement or the L3 recurring-gameplay proof.

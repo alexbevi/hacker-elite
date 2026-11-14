@@ -788,26 +788,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     session.tutorial(hidden)->lesson->id.ends_with("desktop.welcome") && files(home) == saved,
                 "Replacing the Desktop did not recreate the view around the live task");
     }
-    auto [pseudo, pseudoHome] = sharedData(false, "en-xa");
-    const auto profile = put(*pseudo);
+    auto [fallback, fallbackHome] = sharedData(false, "fr");
+    const auto profile = put(*fallback);
     GameSession session;
-    auto opening = prepareSession(*pseudo->sessions, *pseudo->content, profile, {});
-    session.publish(opening, *pseudo->content);
-    Desktop desktop(*renderer, *pseudo, session, *session.state(), 0, Desktop::Entry::Restored);
+    auto opening = prepareSession(*fallback->sessions, *fallback->content, profile, {});
+    session.publish(opening, *fallback->content);
+    Desktop desktop(*renderer, *fallback, session, *session.state(), 0, Desktop::Entry::Restored);
     desktop.start(0);
     desktop.runTutorial(0);
     desktop.update(3000);
     desktop.draw();
     if (auto error = desktop.takeError())
-        throw std::runtime_error("Pseudo-locale daemon: " + *error);
+        throw std::runtime_error("Fallback-locale daemon: " + *error);
     require(desktop.buttons().get("tutorial_title 1") &&
-                desktop.buttons().get("tutorial_title 1")->caption.starts_with("⟦") &&
-                desktop.buttons().get("tutorial_text 1")->bounds.h > 50,
-            "Pseudo-locale daemon did not expand its narrative panel");
+                desktop.buttons().get("tutorial_title 1")->caption == "Tutorial Daemon" &&
+                desktop.buttons().get("tutorial_text 1")->bounds.h == 50,
+            "English fallback daemon did not prepare its narrative panel");
     const auto canonical = session.tasks()->first("Tutorial");
     require(canonical && session.tasks()->record(canonical)->title == "Tutorial" &&
-                desktop.buttons().get("svb_priority 0")->caption == "⟦Tutorial⟧",
-            "Pseudo-locale CPU caption changed or bypassed the canonical Tutorial task");
+                desktop.buttons().get("svb_priority 0")->caption == "Tutorial",
+            "Fallback-locale CPU caption changed or bypassed the canonical Tutorial task");
 
     check(SDL_SetWindowSize(window.get(), 1600, 900));
     SDL_PumpEvents();

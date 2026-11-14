@@ -100,9 +100,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         messages.close();
     }
     {
-        PublicServerAbout page(startup->data,defaults.catalogs(),"en-xa",startup->assets->fonts,false,0);
+        PublicServerAbout page(startup->data,defaults.catalogs(),"fr",startup->assets->fonts,false,0);
         PublicServerAboutView view(*renderer,startup->assets->fonts,startup->assets->theme);page.update(2000);
-        require(page.text().starts_with("⟦") && !page.takeError(),"Pseudo About failed glyph/layout/reveal checks");view.draw(page);check(SDL_RenderPresent(renderer.get()));
+        require(!page.text().empty() && !page.takeError(),"Fallback About failed glyph/layout/reveal checks");view.draw(page);check(SDL_RenderPresent(renderer.get()));
     }
     {
         PublicServerAbout page(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,0);

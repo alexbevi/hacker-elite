@@ -44,14 +44,14 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     for (const auto scenario :
-         {"default", "custom", "pseudo", "translated", "bad-entry", "bad-feedback", "rule-error", "access"}) {
+         {"default", "custom", "fallback", "translated", "bad-entry", "bad-feedback", "rule-error", "access"}) {
         const std::string test = scenario;
         std::cout << "Checking " << test << '\n';
         const auto home = root / (test + "-profiles");
         std::filesystem::create_directory(home);
         std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
                                            utf8(data),   utf8(base), "--profiles", utf8(home),
-                                           "--fallback", utf8(font), "--locale",   test == "pseudo" ? "en-xa" : "en"};
+                                           "--fallback", utf8(font), "--locale",   test == "fallback" ? "fr" : "en"};
         if (test == "custom")
             arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
         if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error")

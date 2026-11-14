@@ -141,7 +141,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     require(log.date == state.date && log.source == "unknown" && log.owner == "Agent" && log.type == 1 &&
                 log.suspicious == 0 &&
                 formatSessionText(content, "en", log.description) == "Uplink Corporation Software sales" &&
-                formatSessionText(content, "en-xa", log.description) !=
+                formatSessionText(content, "fr", log.description) ==
                     formatSessionText(content, "en", log.description),
             "Purchase log lost native fields or deferred localization");
     const auto declinedBefore = encodeSessionRecord(state, content);

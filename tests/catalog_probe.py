@@ -99,7 +99,7 @@ class CatalogProbe(unittest.TestCase):
         self.assertIn("default 'en'", result.stderr)
         for locale in ["", "FR", "fr_CA", "../en", "en-x-private", "zh-hant-tw-extra"]:
             self.assertEqual(self.invoke(locale).returncode, 1)
-        for locale in ["de", "pt-br", "es-419", "zh-hant-tw", "en-xa"]:
+        for locale in ["de", "pt-br", "es-419", "zh-hant-tw"]:
             self.assertTrue(self.selected(locale)["fallback"])
         base = copy.deepcopy(self.manifest)
         base["id"] = "org.hackerelite.base"

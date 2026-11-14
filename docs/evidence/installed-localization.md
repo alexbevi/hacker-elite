@@ -58,7 +58,7 @@ L4b1 supplies font preparation and current installed startup-frame checks only.
 No complete onboarding, Desktop traversal, visual-fit inspection, restore, custom
 catalog flow, physical/IME input, audible output or native runtime comparison is
 established here. The 179 en-xa fallbacks remain explicit in the
-[current inventory](../runtime-inventory.md#examples-text-and-provenance).
+[current inventory](../runtime-inventory.md#text-and-provenance).
 L4b/M14b5 requires the installed onboarding/Desktop journey and measured expansion/
 fallback/fit results. T13c/T5b's missing-row, interaction and listening gates and
 the platform gates remain open. Keep both plans and their progress records.
