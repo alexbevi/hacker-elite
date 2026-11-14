@@ -16282,3 +16282,22 @@ Manifest comparison, runtime byte hashes, documentation links and complete
 staged diff/whitespace pass. Original ScummVM source remains unchanged. Checks
 are local macOS only; no gameplay, visual/audio or other-platform result is
 claimed. Both recommended cleanup slices are complete.
+
+### Controller assertion ownership, 2026-11-14
+
+Complete for the bounded Finance/Hardware overlap. Finance runs its pause/poll,
+toolbar/map, cue and remote-replacement workflow once in English. Its missing-
+locale case now checks caption/numeric preparation and drawing without replaying
+those transitions. Hardware retains its pause/reveal assertion once on the
+fallback path. Native English geometry, authored Unicode fixtures, failed
+preparation rollback and callback-lifetime cases remain in both drivers. Catalog
+selection owns fallback metadata/authority independently of controller flow.
+docs/TESTING.md records those retained assertion owners and expansion criteria.
+
+Targeted builds for finance-contract and hardware-contract pass on local macOS.
+ctest --preset dev -R '^(finance|hardware)-contract$' --parallel 2 passes both in
+48.30 s with synthetic resources and dummy/software rendering/audio. Testing-
+guide links and complete staged diff/whitespace pass. No production behavior,
+native finding, full suite, install or other-platform check changes. This closes
+the four requested test-focus improvements. Further assertion pruning requires
+its own overlap review; elapsed time alone does not establish redundancy.

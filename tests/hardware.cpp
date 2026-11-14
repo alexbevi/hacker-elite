@@ -283,8 +283,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                          static_cast<std::streamsize>(original.size()));
         }
     }
-    for (const auto locale : {"en", "fr"}) {
-        auto shared = sharedData({}, locale);
+    {
+        auto shared = sharedData({}, "fr");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -293,7 +293,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         desktop.update(6001);
         require(caption(desktop, "hw_hardware") == "DEVICES\nNone" && !desktop.takeError(),
-                "Paused/locale hardware reveal failed");
+                "Paused hardware reveal failed with English fallback");
         frame(desktop);
     }
     for (const auto name : {"bad-title", "bad-tooltip", "bad-stat", "bad-list"}) {

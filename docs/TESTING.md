@@ -103,3 +103,20 @@ tables. It mutates framed JSON directly, preserving invalid wire types that a
 validating encoder would refuse to produce. The CLI suite retains independent
 wire construction, legacy conversions, catalog/provider changes, framing errors,
 credential-mismatch reporting, secret exclusion and unchanged-file checks.
+
+## Controller assertion ownership
+
+Separate text selection from a controller's full workflow when reviewing repeated
+scenarios. The current Finance/Hardware checks retain these owners:
+
+| Contract | Retained check |
+| --- | --- |
+| Finance pause/poll, toolbar/map transitions, remote replacement and cues | One English controller workflow in `tests/finance.cpp`. |
+| Finance missing-locale captions and numeric rendering | A short fallback preparation/draw case in the same driver. |
+| Hardware pause/reveal with fallback text | One paused fallback case in `tests/hardware.cpp`. |
+| English geometry, authored Unicode text, preparation rollback and callback lifetime | Existing independent cases in each controller driver. |
+| Catalog fallback metadata, authority and provider resolution | Catalog selection/format contracts. |
+
+Changing a caption provider does not require replaying every navigation step.
+Keep controller-specific layout checks where bounds, text or timing can fail;
+retain the affected workflow when the change touches its transitions or lifetime.

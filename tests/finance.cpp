@@ -210,8 +210,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(encodeSessionRecord(model, *shared->content) == encoded && snapshot(root / "active") == files,
                 "Finance UI changed session/storage beyond fixture edits");
     }
-    for (const auto locale : {"en", "fr"}) {
-        auto shared = sharedData({}, locale);
+    {
+        auto shared = sharedData();
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -223,7 +223,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(row(desktop) == loading, "Paused first poll populated data");
         model.speed = 1;
         desktop.update(7001);
-        require(row(desktop).find("3000c") != std::string::npos, "Locale poll lost protocol/numeric data");
+        require(row(desktop).find("3000c") != std::string::npos, "Finance poll lost protocol/numeric data");
         frame(desktop);
         click(desktop, "hud_finance", 7002);
         require(!desktop.buttons().get("finance_title") && desktop.takeSoundCommands().size() == 1,
@@ -248,6 +248,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(model.connected && desktop.buttons().get("publicserver_message") &&
                     desktop.buttons().get("finance_title") == pane,
                 "Remote/dial replacement retired the independent local pane");
+        frame(desktop);
+    }
+    {
+        auto shared = sharedData({}, "fr");
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        desktop.update(1002);
+        require(desktop.buttons().get("finance_title")->caption == "FINANCIAL" && row(desktop).ends_with("3000c") &&
+                    !desktop.takeError(),
+                "English fallback did not prepare Finance text/numeric data");
         frame(desktop);
     }
     for (const auto name : {"bad-title", "bad-close-tip", "bad-account-tip", "bad-heading", "bad-loading"}) {
