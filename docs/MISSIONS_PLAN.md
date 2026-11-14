@@ -123,14 +123,15 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 and MS2a are implemented; MS2b is next.
+planning recovery. MS1, MS2a and the MS2b1 kernel are implemented; MS2b2 is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
 | MS1 automatic Accept, complete | Existing board and completion path | Selected mission-board-v2 admission and checked C++ transfer preserve identity/status, grant links and apply upfront payment once. Board/notification preflight precedes commit. Tests cover default/custom rank policy, signed odd halves, later completion, dropped/stale/repeated requests, capacity/provider failure, access loss and record reload. Default bank remains empty; codes/ALL/Contact remain unsupported. |
 | MS2a1 ordinary world storage, complete | Focused company/target native recovery | Body 10 preserves ordered raw company/owner/mailbox/computer identities, credentials and security with validated references. Bodies 1..9 leave them unknown without Lua, RNG or writes. Unknown and known-empty remain distinct. This does not populate the world or enable new targets. |
 | MS2a2 selected ordinary world generation, complete | MS2a1 plus numeric/name recovery | Selected world.companies creates the supported company/public/internal population, mailbox/security/credential facts and empty banks. Paths, pools, composition and reuse are Lua-owned. Default/custom paths, Lua lists, independent numeric/name-order vectors, rollback, new/missing-state opening and fresh-process preservation pass locally. Other computer families/background data/warm-up are explicitly omitted. This does not yet enable ordinary target access or employer routing. |
-| MS2b playable ordinary target | MS2a | Add data-described host/page capabilities and C++ destination/remote-page routing beyond fixed tutorial IPs, reusing connection, UserID, password tools, file-server and tracing mechanisms. Selected authentication/security rules supply permissions. Test actual access, denial, disconnect and copied-file targeting. |
+| MS2b1 canonical target authority, complete | MS2a | Authentication-v3 and security-v5 consume owned canonical account/computer facts. Login, password targeting/discovery, validated route accounts, traces and file permission share those facts. Default/custom, sanitization, no-fallback and stale-authority checks pass. This does not add the ordinary target UI. |
+| MS2b2 playable ordinary target | MS2b1 | Add C++ destination/remote-page routing beyond fixed tutorial IPs, reusing UserID, password tools, file-server and tracing. Preserve the ordinary four-entry menu and selected game permissions, including native running/private-host connection outcomes. Check actual access, denial, disconnect, copied-file targeting and return navigation. |
 | MS2c employer delivery | MS2a | A raw employer recipient remains known independently of any one job. Replies to accepted ordinary jobs reach the existing deferred evaluator, preserving claim/body matching, targetability, reward and no-double-completion semantics. Test post-removal queued mail and locale-independent routing. |
 | MS3 initial named-file offers | MS2a/b/c plus numeric/name recovery | Selected generation stages target Data, capacity/placement and offer insertion as one candidate. The default exposes the delivered native-backed single-file subset; custom templates use the same interface. Preserve supported numeric/draw/order behavior. No default samples or fake success. Publish no offer whose required gameplay cannot execute. |
 | MS4 first paid ordinary mission | MS1, MS3 | List, accept, hack, copy, reply/attach/Send, deferred completion, cash/log/rating/reply/removal and fresh-process save/reload through actual C++ UI. Separately run a custom Lua replacement changing generation/terms/outcome through that same runtime. Compare expected effects independently of UI captions. |
@@ -142,8 +143,8 @@ planning recovery. MS1 and MS2a are implemented; MS2b is next.
 | MS8 further mission families | First paid lifecycle plus each family's mechanisms/recovery | Add single-file deletion, then broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
 | MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |
 
-MS2b is next. MS1 closes an existing visible action gap without waiting for
-the whole company simulation. MS4 is the first ordinary
+MS2b remains open until MS2b2 is complete. MS1 closes an existing visible action
+gap without waiting for the whole company simulation. MS4 is the first ordinary
 mission gameplay milestone, not a claim made by the intermediate fixture checks.
 Recurring custom gameplay is established at MS5a with a save/reload/UI check.
 

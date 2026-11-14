@@ -8351,6 +8351,14 @@ without rerunning a provider or reading its resources. Base 0.127.0/runtime v126
 add company-world-v1; body 10 is unchanged. Public/internal computers are present,
 but their general access/routing and ordinary employer delivery remain MS2b/MS2c.
 
+MS2b1 connects [canonical target authority](docs/evidence/ordinary-missions.md#canonical-target-authority)
+to selected authentication-v3/security-v5 under base 0.128.0/runtime v127. Login,
+Password Breaker, remembered-code validation, tracing and file permission use
+owned saved facts. Known record banks do not fall back to initialized credentials.
+Fresh GetRecordFromName recovery also corrects credential lookup's semicolon
+sanitization while preserving the requested name. Body 10 is unchanged;
+ordinary target navigation/private-host outcomes remain MS2b2.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

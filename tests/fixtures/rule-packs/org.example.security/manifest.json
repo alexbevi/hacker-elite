@@ -3,7 +3,7 @@
   "requires": [
     "catalogs-v1",
     "behaviors-v1",
-    "world-security-v4"
+    "world-security-v5"
   ],
   "id": "org.example.security",
   "version": "1.0.0",
@@ -11,7 +11,7 @@
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.127.0"
+    "org.hackerelite.base": "0.128.0"
   },
   "script_api": 1,
   "lua": "5.5",

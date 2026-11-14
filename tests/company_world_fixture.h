@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/session_state.h"
+#include <stdexcept>
+#include <utility>
+
+namespace HackerElite::Test {
+inline constexpr auto companyPublic = "10.20.30.40", companyInternal = "10.20.30.41";
+inline SessionCompanyWorld companyFacts() {
+    return {{{"Fixture Company", "internal@Fixture Company.net", companyPublic, 2, 3, -2, 4, false}}, {
+        {companyPublic, "Fixture Public", "Fixture Company", {1, -1, 0, {}}, 0, true, true, {}},
+        {companyInternal, "Fixture Internal", "Fixture Company", {2, 15, 3, {{4, 1, true, false}}},
+            45, true, true, {{"admin", "ordinary-private-key", 1}, {"reader", "read-code", 10},
+                            {"limited", "limited-code", 11}, {"semi.name", "semi.code", 7}}}}};
+}
+inline void addCompanyWorld(SessionState &state) {
+    state.companyWorld = companyFacts();
+    for (const auto &computer : state.companyWorld->computers) {
+        const std::string prefix = "org.hackerelite.base:world.";
+        const auto recipe = [&](std::string key) {
+            return SessionText{std::string("org.hackerelite.base:world.companies"), prefix + key,
+                               {{"company", computer.company}}};
+        };
+        SessionHost host{computer.address, recipe(computer.address == companyPublic ? "computer.public" : "computer.internal"),
+            recipe("company.name"), {12, 13}, 1, true, {}, {}, true};
+        if (computer.address == companyInternal) {
+            host.files.emplace(20);
+            if (!host.files->insert({"Fixture data", 1, 2, 0, 0, 1.0f, 0}))
+                throw std::runtime_error("Cannot populate company fixture");
+        }
+        state.hosts.push_back(std::move(host));
+    }
+}
+} // namespace HackerElite::Test

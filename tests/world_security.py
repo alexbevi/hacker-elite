@@ -106,8 +106,8 @@ def fixtures(root, base):
     for name, body in bad.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v4")
-        manifest["dependencies"] = {"org.hackerelite.base":"0.127.0"}
+        manifest["requires"].append("world-security-v5")
+        manifest["dependencies"] = {"org.hackerelite.base":"0.128.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -151,10 +151,26 @@ def fixtures(root, base):
                   'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, caught=function() return nil end, idle=function(t,w) ' + idle + ' end, file_target_allowed=function() ' + permission + ' end}')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
-    retired = root / "retired-v3"
-    manifest = gameplay_pack(retired)
-    manifest["requires"].append("world-security-v3")
-    write_json(retired / "manifest.json", manifest)
+    for feature in ["world-security-v3", "world-security-v4"]:
+        retired = root / ("retired-" + feature.rsplit("-", 1)[1])
+        manifest = gameplay_pack(retired)
+        manifest["requires"].append(feature)
+        write_json(retired / "manifest.json", manifest)
+    source = (base / "scripts/world_security.lua").read_text()
+    for name, script in {
+        "saved-custom": source.replace("host.trace_speed()", "host.trace_speed() + 25", 1),
+        "saved-index": source.replace("host.system_type(i)", "host.system_type(64)", 1),
+        "saved-error": source.replace("if host.has_computer() then", 'if host.has_computer() then error("saved facts failed");'),
+    }.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["requires"].append("world-security-v5")
+        manifest["dependencies"] = {"org.hackerelite.base": "0.128.0"}
+        manifest["behaviors"] = {"rule": copy.deepcopy(declaration)}
+        manifest["behaviors"]["rule"]["script"] = "scripts/flow.lua"
+        manifest["replacements"] = {"org.hackerelite.base:world.security": "rule"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(script)
 
 
 if __name__ == "__main__":

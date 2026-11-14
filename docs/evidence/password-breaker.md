@@ -254,6 +254,10 @@ checks and remaining platform/runtime limits.
 
 ## T8a2 implementation and checks
 
+MS2b1 extends this authority to canonical accounts and corrects name lookup's
+semicolon sanitization. See [the current native mapping](ordinary-missions.md#canonical-target-authority).
+The T8a2 results below describe the earlier initialized-host subset.
+
 world-authentication-v2 adds a credential query to the selected account authority.
 Default/custom authentication and credential exports share one account function.
 The default test-machine account has difficulty 30 and Internal Services 300.

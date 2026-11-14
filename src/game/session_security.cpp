@@ -32,8 +32,10 @@ SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
       _bank(state.account.bank) {
-    for (const auto &host : state.hosts)
-        _computers.emplace(host.address, _rule.describe(host.address, _bank));
+    for (const auto &host : state.hosts) {
+        const auto *facts = state.findComputer(host.address);
+        _computers.emplace(host.address, _rule.describe(host.address, _bank, facts ? &facts->security : nullptr));
+    }
 }
 SessionSecurity::~SessionSecurity() = default;
 void SessionSecurity::cancel() noexcept {
@@ -101,7 +103,8 @@ const std::vector<std::int32_t> &SessionSecurityChange::accounts() const {
 bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     if (!change._data) return false;
     const auto &d = *change._data;
-    if (!_state || !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
+    if (!_state || !_authentication || !_authentication->matchesWorld(_state->companyWorld) ||
+        !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
         d.epoch != _security->_epoch || d.access != _accessEpoch || _state->connected != d.before->connected ||
         _state->route != d.before->route || _state->profile.registration != d.before->profile.registration ||
         _state->codes != d.before->codes || _state->date != d.before->date ||
@@ -123,7 +126,8 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
                          _state->hosts[*d.target].recentHacks == d.before->hosts[*d.target].recentHacks);
 }
 const SessionSecuritySnapshot *GameSession::security() {
-    if (!_state || !_security || !_state->connected || !_security->_connection || !_security->_rule.checkActive())
+    if (!_state || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld) ||
+        !_state->connected || !_security->_connection || !_security->_rule.checkActive())
         return nullptr;
     const auto &binding = *_security->_connection;
     if (binding.route != _state->route || binding.registration != _state->profile.registration ||
@@ -150,7 +154,7 @@ SessionSecurityChange GameSession::prepareWorldUpdate() {
 SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const SessionState &source, std::string login, bool world) {
     if (!_state || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX ||
-        source.account.bank != _security->_bank)
+        source.account.bank != _security->_bank || !_authentication->matchesWorld(source.companyWorld))
         throw std::logic_error("Security preparation requires a live supported session");
     if (event == SecurityEvent::Disconnect)
         throw std::invalid_argument("Disconnect security teardown follows connection publication");

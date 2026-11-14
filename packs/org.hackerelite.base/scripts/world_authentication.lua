@@ -17,7 +17,19 @@ local thresholds = {
     ["help.read"] = 10, ["host.admin"] = 1,
 }
 local test_thresholds = { ["files.list"] = 10, ["logs.read"] = 10, ["console.open"] = 10 }
+local company_thresholds = {
+    ["files.list"] = 10, ["records.read"] = 10, ["links.list"] = 10,
+    ["host.admin"] = 1, ["logs.read"] = 1, ["console.open"] = 1,
+}
 local function account(address, name, registered_name, registered_code)
+    if host.computer_type() >= 0 then
+        for i = 0, host.account_count() - 1 do
+            if host.account_name(i) == name then
+                return host.account_code(i), host.account_security(i), host.login_difficulty()
+            end
+        end
+        return nil
+    end
     if address == internal and name == registered_name then
         return registered_code, 5, 300
     elseif address == test_machine and name == "admin" then
@@ -33,14 +45,16 @@ return {
         return nil
     end,
     credential = function(address, name, registered_name, registered_code)
-        local code, security, difficulty = account(address, name, registered_name, registered_code)
+        local code, security, difficulty = account(address, safe_field(name), registered_name, registered_code)
         if code ~= nil then host.credential(name, code, security, difficulty)
         else host.deny() end
         return nil
     end,
     permits = function(address, name, security, operation)
         local threshold
-        if address == internal then threshold = thresholds[operation]
+        if host.computer_type() >= 0 then
+            if host.computer_type() == 2 then threshold = company_thresholds[operation] end
+        elseif address == internal then threshold = thresholds[operation]
         elseif address == test_machine then threshold = test_thresholds[operation] end
         return threshold ~= nil and security <= threshold
     end,

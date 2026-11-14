@@ -51,7 +51,7 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
                evaluate = selected.declaration.exports.find("evaluate"),
                caught = selected.declaration.exports.find("caught"), idle = selected.declaration.exports.find("idle"),
                fileTarget = selected.declaration.exports.find("file_target_allowed");
-    require(selected.requirements.contains("world-security-v4") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("world-security-v5") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == 5 && describe != selected.declaration.exports.end() &&
             fileTarget != selected.declaration.exports.end() && fileTarget->second.arguments.empty() &&
             fileTarget->second.result == ScriptKind::Boolean && idle != selected.declaration.exports.end() &&
@@ -68,6 +68,10 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
                                                       ScriptKind::Integer, ScriptKind::Integer});
     auto hosts = _math.bindings();
     hosts.push_back(_math.binary32StoreBinding());
+    hosts.push_back({"has_computer", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
+        require(_phase == Phase::Describe);
+        return _context != nullptr;
+    }});
     hosts.push_back({"computer",
                      {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer},
                      ScriptKind::Nil,
@@ -97,7 +101,7 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     const auto scalar = [&](std::string name, auto read) {
         hosts.push_back(
             {std::move(name), {}, ScriptKind::Integer, [this, read](std::span<const ScriptValue>) -> ScriptValue {
-                 require((_phase == Phase::Evaluate || _phase == Phase::FileTarget) && _context);
+                 require((_phase == Phase::Describe || _phase == Phase::Evaluate || _phase == Phase::FileTarget) && _context);
                  return std::int64_t(read(*_context));
              }});
     };
@@ -119,7 +123,7 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     const auto system = [&](std::string name, ScriptKind kind, auto read) {
         hosts.push_back(
             {std::move(name), {ScriptKind::Integer}, kind, [this, read](std::span<const ScriptValue> a) -> ScriptValue {
-                 require((_phase == Phase::Evaluate || _phase == Phase::FileTarget) && _context);
+                 require((_phase == Phase::Describe || _phase == Phase::Evaluate || _phase == Phase::FileTarget) && _context);
                  const auto index = integer(a[0]);
                  require(index >= 0 && std::size_t(index) < _context->computer.systems.size());
                  return read(_context->computer.systems[index]);
@@ -127,6 +131,8 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     };
     system("system_type", ScriptKind::Integer,
            [](const SecuritySystemState &s) -> ScriptValue { return std::int64_t(s.type); });
+    system("system_level", ScriptKind::Integer,
+           [](const SecuritySystemState &s) -> ScriptValue { return std::int64_t(s.level); });
     system("system_enabled", ScriptKind::Boolean,
            [](const SecuritySystemState &s) -> ScriptValue { return s.enabled; });
     system("system_bypassed", ScriptKind::Boolean,
@@ -184,18 +190,27 @@ bool WorldSecurity::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
     return !_failed;
 }
-std::optional<SecurityComputer> WorldSecurity::describe(std::string_view address, std::string_view bank) {
+std::optional<SecurityComputer> WorldSecurity::describe(std::string_view address, std::string_view bank,
+                                                       const SecurityComputer *facts) {
     if (address.empty() || !text(address, 23) || !text(bank, 23))
         throw std::invalid_argument("Invalid security host input");
     if (!checkActive()) throw std::runtime_error("Security rule is inactive");
+    SecurityContext context{};
+    if (facts) {
+        computerInput(*facts);
+        for (const auto &system : facts->systems) require(!system.bypassed);
+        context.computer = *facts;
+    }
     try {
         require(_phase == Phase::Idle);
         _computer.reset();
         _described = false;
+        _context = facts ? &context : nullptr;
         _phase = Phase::Describe;
         const std::array<ScriptValue, 2> arguments{std::string(address), std::string(bank)};
         (void)_instance->invoke("describe", arguments, _cancellation);
         require(_described && checkActive());
+        _context = nullptr;
         _phase = Phase::Idle;
         return std::exchange(_computer, {});
     } catch (...) {

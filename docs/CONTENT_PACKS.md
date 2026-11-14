@@ -68,7 +68,7 @@ Development verification follows the [local macOS policy](../ARCHITECTURE.md#dev
 Windows/Linux and hosted execution are deferred unless explicitly requested;
 they are not required to complete a pack-contract or migration slice.
 
-Base 0.127.0/runtime v126 declares nineteen game rules/data providers. All mixed/UI
+Base 0.128.0/runtime v127 declares nineteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -970,8 +970,9 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v4 under current base 0.113.0/runtime v113, with null state_schema.
-T9a2a adds the read-only file-target permission export to this existing provider.
+world-security-v5 under current base 0.128.0/runtime v127, with null state_schema.
+T9a2a added the read-only file-target permission export; MS2b1 adds canonical
+computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
 through ContentSet::activate. T8b2b adds session ownership, prepared publication
 and saved caught counters. T8b2c connects real target/login/calendar dispatch and
@@ -1011,9 +1012,10 @@ binary80 operations and stages SessionRandom draws; it owns no delay formula.
 | computer(type, speed, action: integer) -> nil | describe only; exactly one computer or unavailable outcome. |
 | system(type, level: integer, enabled, bypassed: boolean) -> nil | describe only, after computer, in native order; at most 64. |
 | unavailable() -> nil | describe only; unknown host, without fabricated metadata. |
-| computer_type(), trace_speed(), trace_action(), system_count() -> integer | evaluate or file_target_allowed; immutable captured computer. |
+| has_computer() -> boolean | describe only; whether C++ supplied canonical computer facts. Unknown differs from an empty system list. |
+| computer_type(), trace_speed(), trace_action(), system_count() -> integer | describe with known canonical facts, evaluate or file_target_allowed; immutable captured computer. |
 | route_size() -> integer | evaluate only; captured route length. |
-| system_type(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | evaluate or file_target_allowed; zero-based bounds-checked system lookup. |
+| system_type(index), system_level(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | describe with known canonical facts, evaluate or file_target_allowed; zero-based bounds-checked system lookup. |
 | account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
 | random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
 | publish(tracing: boolean, cursor, deadline, monitor, index, monitor_deadline, flagged, next_update: integer, caught: boolean, remaining: integer) -> nil | evaluate only, exactly once. All state extents/dates must be valid; remaining is nonnegative int32. Caught requires an active terminal cursor. Final RNG includes any later successful draws. |
@@ -1024,7 +1026,8 @@ for an empty list. Status 2 requires one valid flagged index; other statuses
 require flagged=-1. This compacts the native array whose scan flags one system
 at a time. Existing extended-math hosts and ext_store_float are available only
 during evaluate; handles expire when it returns. Descriptions cannot draw RNG,
-read evaluation context or publish state, and module load cannot call hosts.
+read route/account/evaluation state or publish state. They can read only their
+copied canonical computer facts. Module load cannot call hosts.
 
 describe, evaluate and caught return explicit nil within their declared
 instruction/heap/host-call limits. Base limits are 1,000,000 instructions, 8 MiB
@@ -1342,8 +1345,8 @@ window/listening acceptance.
 
 ## Remote authentication and permissions
 
-T6a2 adds `org.hackerelite.base:world.authentication`, requiring behaviors-v1,
-world-authentication-v2 and null state_schema. It exports exactly:
+`org.hackerelite.base:world.authentication` requires behaviors-v1,
+world-authentication-v3 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
@@ -1356,10 +1359,12 @@ the selected provider through ContentSet::activate. GameSession prepares it
 before session publication and owns it until replacement/reset. C++ supplies
 the actual remote address and current saved profile's registered credentials.
 Known-code strings are UI prefill data and never supply the account record.
-This supplies the initialized agent subset, not a general record bank. T6b also
-recovers the test machine's fixed initialized administrator record inside the
-same selected Lua provider. Future remote account changes need a real world
-model that replaces this adapter; do not add another active credential authority.
+MS2b1 supplies an owned snapshot of SessionState.companyWorld to the same owner.
+The default reads known canonical accounts before considering the initializer's
+registered-agent/test-machine adapter. An existing canonical computer with no
+matching account denies; it cannot fall back to a fixed address's credentials.
+The adapter remains for initialized hosts without canonical computer records.
+There is one selected authentication/credential authority.
 
 Authentication must emit exactly one outcome through these hosts, then return
 explicit nil:
@@ -1377,15 +1382,17 @@ bytes, with addresses at most 23 bytes. These are engine bounds. Default Lua
 preserves native input truncation to 127/63 bytes and semicolon-to-period
 sanitization before case-sensitive comparison. It grants the registered agent
 level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
-level 1; the agent's credentials do not apply there. Other account/host
-combinations deny. General administrator records, bank-password login, account
-mutation, login logs and traces remain unsupported.
+level 1; the agent's credentials do not apply there. Ordinary canonical accounts
+use their stored passwords/security and the computer's login difficulty.
+Bank-password login, mutable account banks and remote login logs remain unsupported.
 
 T8a2's credential query shares the same account function as authentication.
 It emits one `credential(name: string, code: string, security: integer,
 difficulty: integer) -> nil` or deny(), then returns nil. The query cannot call
-grant, and authenticate cannot call credential. The queried name is exact,
-UTF-8/NUL-free and at most 127 bytes; the returned name is nonempty with the same
+grant, and authenticate cannot call credential. The queried name is
+UTF-8/NUL-free and at most 127 bytes; its lookup sanitizes semicolons to periods,
+as recovered in RecordBank::GetRecordFromName. The returned name retains the
+query bytes and is nonempty with the same
 bound, code is nonempty UTF-8/NUL-free up to 63 bytes, security is 0..INT32_MAX,
 and difficulty is signed-32. Registered inputs retain the authenticate bounds.
 The default returns security 5/difficulty 300 for the registered Internal Services
@@ -1395,9 +1402,51 @@ outcomes retire it; errors omit credentials and never fall back. This component
 query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
 publication. The initialized account adapter still does not support mutable
-remote record banks. world-authentication-v1 is now rejected; examples and
-installed checks use v2. Existing standalone saves remain structurally compatible
+remote record banks. world-authentication-v1/v2 are rejected; examples and
+checks use v3. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
+
+### Canonical account observations
+
+Base 0.128.0/runtime v127 advance authentication to v3 and security to v5. Exports
+and saved body 10 are unchanged. GameSession captures canonical company/computer
+facts when preparing its rule owners. Known facts, including empty account/system
+lists, are explicit data. They do not trigger an initializer fallback.
+
+| Authentication host | Scope and result |
+| --- | --- |
+| computer_type() -> integer | authenticate, credential or permits; stored type, or -1 when no canonical computer was supplied for this address. |
+| account_count() -> integer | authenticate or credential; count of canonical accounts, zero for an absent record. |
+| account_name(index), account_code(index: integer) -> string | authenticate or credential; raw name/password at a zero-based checked index. |
+| account_security(index: integer) -> integer | authenticate or credential; that account's nonnegative security level. |
+| login_difficulty() -> integer | authenticate or credential with a known canonical computer; its stored UserID difficulty. |
+
+The snapshot is owned C++ data, not mutable provider state. Inputs are validated
+before activation, and scripts receive no pointers or container mutation API.
+Permission calls cannot read passwords or use grant/deny. Default authentication
+and credential lookup share the canonical account function, including native
+semicolon sanitization; credential results retain the requested name for known
+code identity. C++ wraps provider errors without entered or stored credentials.
+Invalid indices/phases, malformed results or provider errors retire the owner
+without publishing or falling back.
+
+The same selected account authority validates remembered codes for every route
+entry and chooses the lowest valid security level. Password Breaker uses the
+stored password/security/difficulty; its progress, RNG, discovery and login remain
+separate checked operations. Security describe receives a copied SecurityComputer
+for known canonical hosts. The default preserves its type/speed/action/ordered
+systems; custom rules can return different valid descriptions or unavailable.
+No secret is passed to the security rule. Its existing trace, monitor and firewall
+permission mechanisms consume the accepted description.
+
+These facts are immutable for the current opened rule owners. Connected-target
+preparation, login and security publication require the captured canonical facts.
+Changed facts invalidate access/password work; disconnect remains available.
+Restore prepares fresh owners from the saved facts.
+There is no live account/security editing API yet. Ordinary C++ routing, private/
+offline-host presentation and actual target UI remain MS2b2. Native warning-mail,
+code-change/fine/legal effects for caught actions beyond 0/1 remain unsupported;
+canonical action values are preserved rather than weakened to disconnect-only.
 
 Default permits uses the native menu thresholds for these semantic game
 operations. C++ passes canonical values from RemoteOperation, not translated
@@ -1409,12 +1458,14 @@ captions or control IDs.
 | gateway.exchange, rankings.read, help.read | 10 |
 | host.admin | 1 |
 | files.list, logs.read, console.open (test machine only) | 10 |
+| files.list, records.read, links.list (ordinary type-2 internal services) | 10 |
+| logs.read, console.open (ordinary type-2 internal services) | 1 |
 
-The other eight operations apply only to Internal Services. Host identity is
-part of the permission decision; a level-1 principal alone grants no operation
-on another host. These three added canonical operation names are part of base
-0.101.0/runtime v101. That revision retained world-authentication-v1; T8a2
-replaces it with v2 and the credential query below. Repeated permission calls remain queries, not game progression.
+host.admin also uses level 1 on ordinary type-2 internal services. Uplink's
+news/mission/purchase/gateway/rank/help operations remain specific to Uplink
+Internal Services. Host identity is part of the decision; a level-1 principal
+alone grants no operation on another host. Permission calls remain queries,
+not game progression.
 
 Permission is not successful execution. T7b implements software purchases;
 other destination mechanics remain separate work. Their future validated backend operations must enforce
@@ -6279,8 +6330,9 @@ and emits one admin record per internal host. Other computer families, backgroun
 files/logs, stock history, other people/agents and native warm-up are not generated.
 Internal banks begin empty for later mission placement. Omitted native draws mean
 this supported population has its own deterministic sequence, not full native
-startup RNG parity. Ordinary host routing/authentication and employer-mail
-dispatch remain MS2b/MS2c. The [evidence](evidence/ordinary-missions.md#selected-company-population)
+startup RNG parity. MS2b1 implements canonical authentication/security. Ordinary
+host UI routing and employer-mail dispatch remain MS2b2/MS2c.
+The [evidence](evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 
 ## Implemented M9d session clock

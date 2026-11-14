@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "content/content_set.h"
+#include "game/session_state.h"
 
 namespace HackerElite {
 enum class RemoteOperation {
@@ -14,7 +15,9 @@ enum class RemoteOperation {
     AdministerHost,
     ListFiles,
     ReadLogs,
-    OpenConsole
+    OpenConsole,
+    ReadRecords,
+    ListLinks
 };
 std::string_view remoteOperationName(RemoteOperation operation);
 struct RemotePrincipal {
@@ -27,11 +30,13 @@ struct RemoteCredential {
     std::int32_t security, difficulty;
     bool operator==(const RemoteCredential &) const = default;
 };
-// Selected game policy. Its registered-agent inputs come from the actual saved
-// profile, never from display text or the known-code convenience list.
+// Selected account/permission policy. Canonical computer facts are copied once;
+// the initializer's registered-agent adapter still uses the actual saved profile.
+// Neither display text nor known-code convenience strings supply account records.
 class WorldAuthentication {
   public:
-    explicit WorldAuthentication(const ContentSet &content, ScriptCancellation cancellation = {});
+    explicit WorldAuthentication(const ContentSet &content, ScriptCancellation cancellation = {},
+                                 const SessionCompanyWorld *world = nullptr);
     WorldAuthentication(const WorldAuthentication &) = delete;
     WorldAuthentication &operator=(const WorldAuthentication &) = delete;
     std::optional<RemotePrincipal> authenticate(std::string_view address, std::string_view name, std::string_view code,
@@ -41,6 +46,9 @@ class WorldAuthentication {
                                                std::string_view registeredName, std::string_view registeredCode);
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation);
     bool checkActive();
+    // Canonical facts are captured at preparation. Changing them requires a new
+    // rule owner; stale grants and tasks must not keep the preceding authority.
+    bool matchesWorld(const std::optional<SessionCompanyWorld> &world) const { return _world == world; }
 
   private:
     void fail();
@@ -48,7 +56,10 @@ class WorldAuthentication {
     std::unique_ptr<BehaviorInstance> _instance;
     std::optional<RemotePrincipal> _pending;
     std::optional<RemoteCredential> _credential;
-    enum class Phase { Idle, Authenticate, Credential };
+    std::optional<SessionCompanyWorld> _world;
+    const SessionComputer *_computer = nullptr;
+    void selectComputer(std::string_view address);
+    enum class Phase { Idle, Authenticate, Credential, Permits };
     Phase _phase = Phase::Idle;
     bool _failed = false, _emitted = false;
 };

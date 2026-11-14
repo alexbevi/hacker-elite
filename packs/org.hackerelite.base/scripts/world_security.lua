@@ -10,7 +10,12 @@ local function idle(now, next_update)
 end
 
 local function describe(address, bank)
-    if address == "128.185.0.4" then
+    if host.has_computer() then
+        host.computer(host.computer_type(), host.trace_speed(), host.trace_action())
+        for i = 0, host.system_count() - 1 do
+            host.system(host.system_type(i), host.system_level(i), host.system_enabled(i), host.system_bypassed(i))
+        end
+    elseif address == "128.185.0.4" then
         host.computer(0, 30, 1)
         host.system(4, 1, true, false)
     elseif address == "128.185.0.8" then

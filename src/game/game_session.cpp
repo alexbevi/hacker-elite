@@ -114,7 +114,8 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto autosave = std::make_unique<SessionAutosave>(cancellation);
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
     auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
-    auto authentication = std::make_unique<WorldAuthentication>(content, cancellation);
+    auto authentication = std::make_unique<WorldAuthentication>(content, cancellation,
+        state->companyWorld ? &*state->companyWorld : nullptr);
     auto market = std::make_unique<SoftwareMarket>(content, cancellation);
     auto security = std::make_shared<SessionSecurity>(content, *state, cancellation);
     auto board = std::make_unique<MissionBoardRule>(content, cancellation);
@@ -208,13 +209,15 @@ void GameSession::revokeAuthentication() noexcept {
     if (_accessEpoch != std::numeric_limits<std::uint64_t>::max()) ++_accessEpoch;
 }
 bool GameSession::currentAuthentication(const SessionAuthentication &value) const {
-    return _state && _state->bootComplete && _state->connected && _state->route.size() >= 2 &&
+    return _state && _authentication && _authentication->matchesWorld(_state->companyWorld) &&
+        _state->bootComplete && _state->connected && _state->route.size() >= 2 &&
         _state->findHost(_state->route.back()) && value._owner == this && value._revision == _revision &&
         value._epoch == _accessEpoch && value._route == _state->route && value._registration == _state->profile.registration;
 }
 std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::string_view name, std::string_view code) {
     if (!_state || !_state->bootComplete || !_state->connected || _state->route.size() < 2 ||
-        !_state->findHost(_state->route.back()) || !_authentication || _accessEpoch == std::numeric_limits<std::uint64_t>::max())
+        !_state->findHost(_state->route.back()) || !_authentication || !_authentication->matchesWorld(_state->companyWorld) ||
+        _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication requires a live remote connection");
     const auto revision = _revision, epoch = _accessEpoch;
     auto registration = _state->profile.registration;

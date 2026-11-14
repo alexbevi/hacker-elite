@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
+#include "company_world_fixture.h"
 #include <functional>
 #include <iostream>
 
@@ -69,7 +70,7 @@ struct Fixture {
     OnboardingProfile profile;
     GameSession session;
     std::uint32_t now = 0;
-    Fixture(const ContentSet &selected, fs::path directory)
+    Fixture(const ContentSet &selected, fs::path directory, bool company = false)
         : content(selected), home(std::move(directory)), profile{{"Agent", "task-private-key"},
                                                                  {3, true},
                                                                  OnboardingProfile::Stage::GatewaySelected,
@@ -79,8 +80,10 @@ struct Fixture {
         require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Profile setup failed");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
-            return createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
-                                 SessionRandom(12345), token);
+            auto state = createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                       SessionRandom(12345), token);
+            if (company) Test::addCompanyWorld(state);
+            return state;
         });
         session.publish(opening, content);
         session.state()->bootComplete = true;
@@ -115,6 +118,45 @@ struct Fixture {
     }
 };
 void defaults(const ContentSet &content, const fs::path &root) {
+    {
+        Fixture ordinary(content, root / "ordinary", true);
+        ordinary.connect(Test::companyInternal);
+        auto &session = ordinary.session;
+        auto window = std::make_shared<Window>();
+        auto field = std::make_shared<Field>();
+        auto target = session.openUserIdPasswordTarget(field);
+        const auto handle = ordinary.launch();
+        const auto seed = session.state()->randomSeed;
+        session.attachPasswordBreaker(handle, window);
+        require(session.targetPasswordBreaker(handle, target, ""), "Ordinary target rejected its stored admin record");
+        PasswordBreakerRule expected(content);
+        const auto reference = expected.target("ordinary-private-key", 45, 1, 0, SessionRandom(seed));
+        require(session.passwordBreaker(handle)->progress == reference.progress &&
+                    session.state()->randomSeed == reference.random.state() && session.security()->progress.tracing,
+                "Ordinary target ignored canonical password/difficulty/security or trace setup");
+        for (int i = 0; i < 5000 && session.passwordBreaker(handle); ++i) ordinary.step();
+        require(!session.passwordBreaker(handle) && field->code == "ordinary-private-key" && !session.remotePrincipal(),
+                "Ordinary Password Breaker failed to discover its captured credential");
+        auto login = session.prepareAuthentication("admin", field->code);
+        require(bool(login), "Discovered ordinary credential did not authenticate");
+        session.commitAuthentication(*login);
+    }
+    {
+        Fixture ordinary(content, root / "ordinary-stale", true);
+        ordinary.connect(Test::companyInternal);
+        auto &session = ordinary.session;
+        auto window = std::make_shared<Window>();
+        auto field = std::make_shared<Field>();
+        auto target = session.openUserIdPasswordTarget(field);
+        const auto handle = ordinary.launch();
+        session.attachPasswordBreaker(handle, window);
+        session.targetPasswordBreaker(handle, target, "admin");
+        const auto seed = session.state()->randomSeed;
+        session.state()->companyWorld->computers[1].accounts[0].password = "changed";
+        ordinary.step();
+        require(!session.passwordBreaker(handle) && field->code.empty() && session.state()->randomSeed == seed,
+                "Changed canonical account facts kept password work or published a stale credential");
+    }
     Fixture f(content, root / "default");
     auto &s = f.session;
     require(!s.runInstalledSoftware("Password_Breaker", 2, content, "en") &&

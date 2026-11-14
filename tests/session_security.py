@@ -15,7 +15,7 @@ from gameplay_pack_fixture import gameplay_pack
 def rule(root, base, target, feature, source):
     manifest = gameplay_pack(root)
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.127.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.128.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][target]
     )
@@ -40,7 +40,7 @@ def fixtures(root, base):
         root / "auth-error",
         base,
         "world.authentication",
-        "world-authentication-v2",
+        "world-authentication-v3",
         failure,
     )
     accounts = auth.replace(
@@ -59,7 +59,7 @@ def fixtures(root, base):
         root / "accounts",
         base,
         "world.authentication",
-        "world-authentication-v2",
+        "world-authentication-v3",
         accounts,
     )
     security = (base / "scripts/world_security.lua").read_text()
@@ -77,7 +77,7 @@ def fixtures(root, base):
             'host.caught(-1,current,previous,"disconnect")',
         ),
     }.items():
-        rule(root / name, base, "world.security", "world-security-v4", source)
+        rule(root / name, base, "world.security", "world-security-v5", source)
 
 
 if __name__ == "__main__":

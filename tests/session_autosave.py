@@ -14,7 +14,7 @@ def fixtures(root, base):
     for name in ["feature", "target"]:
         target = root / ("autosave-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.127.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.128.0"}
         if name == "feature":
             manifest["requires"].append("session-autosave-v1")
         else:

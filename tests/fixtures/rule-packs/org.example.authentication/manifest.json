@@ -6,12 +6,12 @@
   "requires": [
     "catalogs-v1",
     "behaviors-v1",
-    "world-authentication-v2"
+    "world-authentication-v3"
   ],
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.127.0"
+    "org.hackerelite.base": "0.128.0"
   },
   "script_api": 1,
   "lua": "5.5",

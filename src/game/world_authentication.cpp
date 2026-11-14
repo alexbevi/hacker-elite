@@ -5,6 +5,8 @@
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <utility>
+#include <algorithm>
+#include <set>
 
 namespace HackerElite {
 namespace {
@@ -22,18 +24,34 @@ bool text(std::string_view value, std::size_t limit) {
 std::string_view remoteOperationName(RemoteOperation operation) {
     constexpr std::array names{"news.read",        "missions.list", "software.purchase", "hardware.purchase",
                                "gateway.exchange", "rankings.read", "help.read",         "host.admin",
-                               "files.list",       "logs.read",     "console.open"};
+                               "files.list",       "logs.read",     "console.open", "records.read", "links.list"};
     const auto index = static_cast<unsigned>(operation);
     if (index >= names.size()) throw std::invalid_argument("Unknown remote operation");
     return names[index];
 }
-WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancellation cancellation)
+WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancellation cancellation,
+                                         const SessionCompanyWorld *world)
     : _cancellation(std::move(cancellation)) {
+    if (world) {
+        if (world->computers.size() > 256) throw std::invalid_argument("Invalid authentication world");
+        std::set<std::string_view> addresses;
+        for (const auto &computer : world->computers) {
+            if (computer.address.empty() || !text(computer.address, 23) || !addresses.emplace(computer.address).second ||
+                computer.security.type < 0 || computer.loginDifficulty < 0 || computer.accounts.size() > 256)
+                throw std::invalid_argument("Invalid authentication computer facts");
+            std::set<std::string_view> names;
+            for (const auto &account : computer.accounts)
+                if (account.name.empty() || !text(account.name, 127) || !names.emplace(account.name).second ||
+                    account.password.empty() || !text(account.password, 63) || account.security < 0)
+                    throw std::invalid_argument("Invalid authentication account facts");
+        }
+        _world = *world;
+    }
     const auto selected = content.behavior(target);
     const auto login = selected.declaration.exports.find("authenticate");
     const auto permission = selected.declaration.exports.find("permits");
     const auto credential = selected.declaration.exports.find("credential");
-    if (!selected.requirements.contains("world-authentication-v2") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains("world-authentication-v3") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 3 || login == selected.declaration.exports.end() ||
         permission == selected.declaration.exports.end() ||
         login->second.arguments != std::vector(5, ScriptKind::String) || login->second.result != ScriptKind::Nil ||
@@ -43,7 +61,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
         credential->second.arguments != std::vector(4, ScriptKind::String) ||
         credential->second.result != ScriptKind::Nil)
         throw std::runtime_error(
-            "Authentication requires world-authentication-v2 with authenticate, permits and credential");
+            "Authentication requires world-authentication-v3 with authenticate, permits and credential");
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"grant",
                      {ScriptKind::String, ScriptKind::Integer},
@@ -59,7 +77,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                          return {};
                      }});
     hosts.push_back({"deny", {}, ScriptKind::Nil, [this](std::span<const ScriptValue>) -> ScriptValue {
-                         if (_phase == Phase::Idle || _emitted)
+                         if ((_phase != Phase::Authenticate && _phase != Phase::Credential) || _emitted)
                              throw std::runtime_error("Invalid authentication outcome");
                          _pending.reset();
                          _credential.reset();
@@ -82,7 +100,41 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                          _emitted = true;
                          return {};
                      }});
+    hosts.push_back({"computer_type", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
+        if (_phase == Phase::Idle) throw std::runtime_error("Computer facts require an authentication query");
+        return std::int64_t(_computer ? _computer->security.type : -1);
+    }});
+    hosts.push_back({"account_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
+        if (_phase != Phase::Authenticate && _phase != Phase::Credential)
+            throw std::runtime_error("Account facts require an account query");
+        return std::int64_t(_computer ? _computer->accounts.size() : 0);
+    }});
+    hosts.push_back({"login_difficulty", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
+        if ((_phase != Phase::Authenticate && _phase != Phase::Credential) || !_computer)
+            throw std::runtime_error("Login difficulty requires a known computer account query");
+        return std::int64_t(_computer->loginDifficulty);
+    }});
+    const auto account = [&](std::string name, ScriptKind kind, auto read) {
+        hosts.push_back({std::move(name), {ScriptKind::Integer}, kind,
+            [this, read](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto index = std::get<std::int64_t>(a[0]);
+                if ((_phase != Phase::Authenticate && _phase != Phase::Credential) || !_computer ||
+                    index < 0 || std::uint64_t(index) >= _computer->accounts.size())
+                    throw std::runtime_error("Invalid authentication account index or phase");
+                return read(_computer->accounts[index]);
+            }});
+    };
+    account("account_name", ScriptKind::String, [](const SessionComputerAccount &a) -> ScriptValue { return a.name; });
+    account("account_code", ScriptKind::String, [](const SessionComputerAccount &a) -> ScriptValue { return a.password; });
+    account("account_security", ScriptKind::Integer,
+            [](const SessionComputerAccount &a) -> ScriptValue { return std::int64_t(a.security); });
     _instance = content.activate(target, std::move(hosts), _cancellation);
+}
+void WorldAuthentication::selectComputer(std::string_view address) {
+    _computer = nullptr;
+    if (!_world) return;
+    const auto found = std::ranges::find(_world->computers, address, &SessionComputer::address);
+    if (found != _world->computers.end()) _computer = &*found;
 }
 bool WorldAuthentication::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
@@ -91,6 +143,7 @@ bool WorldAuthentication::checkActive() {
 void WorldAuthentication::fail() {
     _failed = true;
     _phase = Phase::Idle;
+    _computer = nullptr;
     _pending.reset();
     _credential.reset();
     if (_instance) _instance->cancel();
@@ -103,6 +156,7 @@ std::optional<RemotePrincipal> WorldAuthentication::authenticate(std::string_vie
         throw std::invalid_argument("Invalid authentication input");
     if (!checkActive()) throw std::runtime_error("Authentication policy is inactive");
     try {
+        selectComputer(address);
         const std::array<ScriptValue, 5> arguments{std::string(address), std::string(name), std::string(code),
                                                    std::string(registeredName), std::string(registeredCode)};
         _pending.reset();
@@ -126,6 +180,7 @@ std::optional<RemoteCredential> WorldAuthentication::credential(std::string_view
         throw std::invalid_argument("Invalid credential input");
     if (!checkActive()) throw std::runtime_error("Authentication policy is inactive");
     try {
+        selectComputer(address);
         const std::array<ScriptValue, 4> arguments{std::string(address), std::string(name), std::string(registeredName),
                                                    std::string(registeredCode)};
         _credential.reset();
@@ -148,9 +203,12 @@ bool WorldAuthentication::permits(std::string_view address, const RemotePrincipa
         throw std::invalid_argument("Invalid remote permission input");
     if (!checkActive()) throw std::runtime_error("Authentication policy is inactive");
     try {
+        selectComputer(address);
         const std::array<ScriptValue, 4> arguments{std::string(address), principal.name,
                                                    std::int64_t(principal.security), std::string(name)};
+        _phase = Phase::Permits;
         const auto result = std::get<bool>(_instance->invoke("permits", arguments, _cancellation));
+        _phase = Phase::Idle;
         if (!checkActive()) throw std::runtime_error("Remote permission evaluation cancelled");
         return result;
     } catch (...) {

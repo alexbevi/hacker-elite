@@ -68,9 +68,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
   through selected Lua policy and checked C++ publication; the default board
   stays empty. MS2a stores and generates the supported ordinary company facts
   through selected Lua policy, including configurable name pools, security and
-  credentials. Known saved worlds are preserved. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS2b, playable ordinary target
-  access/routing. Paid ordinary generated jobs remain
+  credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
+  those facts for authentication, password discovery,
+  tracing and file permissions through selected Lua rules. Continue the
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS2b2, ordinary target UI and
+  connection restrictions. Paid ordinary generated jobs remain
   a later acceptance checkpoint.
 - General-purpose tool coverage and mutable remote log banks.
 - Gateway purchasing/exchange and dynamic definition discovery.

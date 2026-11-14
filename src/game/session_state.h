@@ -182,6 +182,8 @@ struct SessionState {
     std::optional<SessionCompanyWorld> companyWorld;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
+    // Borrowed until companyWorld changes or this value is replaced.
+    const SessionComputer *findComputer(std::string_view address) const;
     // Storage mechanism for a prepared world candidate. Lua decides when a
     // discovery occurs; live publication belongs to the session/task owner.
     bool rememberCode(SessionCode code);

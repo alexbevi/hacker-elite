@@ -54,7 +54,8 @@ class WorldSecurity {
     explicit WorldSecurity(const ContentSet &content, ScriptCancellation cancellation = {});
     WorldSecurity(const WorldSecurity &) = delete;
     WorldSecurity &operator=(const WorldSecurity &) = delete;
-    std::optional<SecurityComputer> describe(std::string_view address, std::string_view bank);
+    std::optional<SecurityComputer> describe(std::string_view address, std::string_view bank,
+                                             const SecurityComputer *facts = nullptr);
     bool fileTargetAllowed(const SecurityComputer &computer);
     SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
                                 SessionRandom random);

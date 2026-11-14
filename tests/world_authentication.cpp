@@ -3,6 +3,7 @@
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
+#include "company_world_fixture.h"
 #include <iostream>
 #include <map>
 
@@ -32,7 +33,8 @@ struct Fixture {
     fs::path home;
     GameSession session;
     OnboardingProfile profile;
-    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {})
+    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {},
+            bool company = false)
         : content(selected), home(std::move(directory)),
           profile{{"Agent", std::string(secret)}, {3, true}, OnboardingProfile::Stage::GatewaySelected,
                    captureOnboardingIdentity(content)} {
@@ -41,7 +43,9 @@ struct Fixture {
         require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create authentication checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
-            return createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
+            auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
+            if (company) Test::addCompanyWorld(state);
+            return state;
         }, cancellation);
         session.publish(opening, content);
         session.state()->bootComplete = true;
@@ -61,6 +65,80 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
     WorldAuthentication policy(content);
+    auto facts = Test::companyFacts();
+    WorldAuthentication ordinary(content, {}, &facts);
+    require(ordinary.credential(Test::companyInternal, "admin", "Agent", "code") ==
+                std::optional(RemoteCredential{"admin", "ordinary-private-key", 1, 45}) &&
+                !ordinary.credential(Test::companyInternal, "Agent", "Agent", "code") &&
+                !ordinary.credential(Test::companyPublic, "admin", "Agent", "code") &&
+                ordinary.credential(Test::companyInternal, "semi;name", "Agent", "code") ==
+                    std::optional(RemoteCredential{"semi;name", "semi.code", 7, 45}),
+            "Canonical accounts/difficulty fell back to initialized credentials");
+    require(ordinary.authenticate(Test::companyInternal, "admin", "ordinary-private-key", "Agent", "code") ==
+                std::optional(RemotePrincipal{"admin", 1}) &&
+                ordinary.authenticate(Test::companyInternal, "semi;name", "semi;code", "Agent", "code") ==
+                    std::optional(RemotePrincipal{"semi;name", 7}) &&
+                !ordinary.authenticate(Test::companyInternal, "Admin", "ordinary-private-key", "Agent", "code"),
+            "Canonical account matching lost case or native sanitization semantics");
+    for (const auto operation : {RemoteOperation::ListFiles, RemoteOperation::ReadRecords, RemoteOperation::ListLinks})
+        require(ordinary.permits(Test::companyInternal, {"reader",10}, operation) &&
+                    !ordinary.permits(Test::companyInternal, {"limited",11}, operation),
+                "Ordinary internal-services security thresholds differ");
+    require(ordinary.permits(Test::companyInternal, {"admin",1}, RemoteOperation::AdministerHost) &&
+                !ordinary.permits(Test::companyInternal, {"reader",10}, RemoteOperation::AdministerHost) &&
+                !ordinary.permits(Test::companyInternal, {"admin",1}, RemoteOperation::ListMissions),
+            "Ordinary host permissions leaked into Uplink service operations");
+    for (const auto operation : {RemoteOperation::ReadLogs, RemoteOperation::OpenConsole})
+        require(ordinary.permits(Test::companyInternal, {"admin",1}, operation) &&
+                    !ordinary.permits(Test::companyInternal, {"reader",10}, operation),
+                "Ordinary administrative operation thresholds differ");
+    facts.computers[1].accounts[0].password = "changed";
+    require(ordinary.credential(Test::companyInternal, "admin", "Agent", "code")->code == "ordinary-private-key" &&
+                !ordinary.matchesWorld(facts), "Authentication borrowed mutable caller facts");
+    auto invalidFacts = Test::companyFacts();
+    invalidFacts.computers[1].accounts[1].name = "admin";
+    rejects([&] { WorldAuthentication invalid(content, {}, &invalidFacts); });
+    Fixture generated(content, root / "ordinary", {}, true);
+    generated.session.state()->codes = {{Test::companyInternal, "NAME:'admin', CODE:'forged'"},
+        {Test::companyInternal, "NAME:'reader', CODE:'read-code'"},
+        {Test::companyInternal, "NAME:'semi.name', CODE:'semi.code'"}};
+    auto companyConnection = generated.session.prepareConnection({"127.0.0.1", Test::companyPublic, Test::companyInternal}, true, content);
+    generated.session.commitConnection(companyConnection);
+    auto companyTrace = generated.session.prepareSecurity(SecurityEvent::PasswordTarget);
+    require(companyTrace.accounts() == std::vector<std::int32_t>{-1,-1,7},
+            "Trace account lookup did not validate canonical credentials and choose lowest security");
+    auto companyLogin = generated.session.prepareAuthentication("admin", "ordinary-private-key");
+    require(bool(companyLogin), "Canonical account did not authenticate through GameSession");
+    generated.session.commitAuthentication(*companyLogin);
+    require(generated.session.remotePrincipal() && generated.session.security()->progress.tracing &&
+                generated.session.prepareRemoteFileTarget({}).outcome() == FileTargetOutcome::NoTarget,
+            "Canonical login did not start native admin trace or authorize its real file bank");
+    auto staleCompanyLogin = generated.session.prepareAuthentication("admin", "ordinary-private-key");
+    auto staleCompanySecurity = generated.session.prepareSecurity(SecurityEvent::PasswordTarget);
+    generated.session.state()->companyWorld->computers[1].accounts[0].password = "changed";
+    rejects([&] { generated.session.commitAuthentication(*staleCompanyLogin); });
+    rejects([&] { generated.session.commitSecurity(staleCompanySecurity); });
+    require(!generated.session.remotePrincipal() && !generated.session.security(), "Changed facts retained a stale authority");
+    auto overlap = Test::companyFacts();
+    overlap.computers[1].address = "128.185.0.4";
+    WorldAuthentication replacedAdapter(content, {}, &overlap);
+    require(!replacedAdapter.authenticate("128.185.0.4", "admin", "rosebud", "Agent", "code") &&
+                replacedAdapter.authenticate("128.185.0.4", "admin", "ordinary-private-key", "Agent", "code"),
+            "Known canonical record bank fell back to the fixed test-machine account");
+    const auto changedPolicy = ContentSet::load({base, root / "canonical-custom"}, &data);
+    WorldAuthentication changed(changedPolicy, {}, &overlap);
+    require(changed.credential("128.185.0.4", "admin", "Agent", "code") ==
+                std::optional(RemoteCredential{"admin", "ordinary-private-key", 9, 50}),
+            "Selected replacement could not use canonical account observations");
+    for (const auto name : {"canonical-index", "canonical-error", "canonical-host-phase"}) {
+        const auto selection = ContentSet::load({base, root / name}, &data);
+        WorldAuthentication broken(selection, {}, &overlap);
+        const auto error = name == std::string_view("canonical-host-phase")
+            ? rejects([&] { broken.permits("128.185.0.4", {"admin",1}, RemoteOperation::ListFiles); })
+            : rejects([&] { broken.credential("128.185.0.4", "admin", "Agent", "code"); });
+        require(!broken.checkActive() && error.find("ordinary-private-key") == error.npos,
+                "Invalid canonical query fell back or leaked stored credentials");
+    }
     for (const auto &[name, code] : std::array{
              std::pair{"Agent", "wrong"}, std::pair{"agent", "code"},
              std::pair{"Agent ", "code"}, std::pair{"Agent", "Code"}})

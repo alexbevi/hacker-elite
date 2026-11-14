@@ -29,13 +29,17 @@ def fixtures(root, base):
         "schema": "host.grant(name,5); return nil",
         "requires": "host.grant(name,5); return nil",
         "module-error": "return nil",
+        "canonical-custom": "return nil",
+        "canonical-index": "return nil",
+        "canonical-error": "return nil",
+        "canonical-host-phase": "return nil",
     }
     for name, body in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.127.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.128.0"}
         if name != "feature":
-            manifest["requires"].append("world-authentication-v2")
+            manifest["requires"].append("world-authentication-v3")
         if name == "requires":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)
@@ -50,6 +54,16 @@ def fixtures(root, base):
         source = 'return {authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end, credential=function() host.deny(); return nil end}'
         if name == "module-error":
             source = 'error("authentication module failed")'
+        if name.startswith("canonical-"):
+            source = (base / "scripts/world_authentication.lua").read_text()
+            if name == "canonical-custom":
+                source = source.replace("host.account_security(i)", "9").replace("host.login_difficulty()", "host.login_difficulty() + 5")
+            elif name == "canonical-index":
+                source = source.replace("host.account_name(i)", "host.account_name(256)")
+            elif name == "canonical-error":
+                source = source.replace("return host.account_code(i), host.account_security(i), host.login_difficulty()", "error(host.account_code(i))")
+            else:
+                source = source.replace("local threshold\n", "host.account_code(0)\n        local threshold\n")
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(source)
 

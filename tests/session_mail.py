@@ -26,7 +26,7 @@ def sender_fixtures(root, base):
         messages=entries,
         replaces=list(entries),
     )
-    pack["dependencies"]["org.hackerelite.base"] = "0.127.0"
+    pack["dependencies"]["org.hackerelite.base"] = "0.128.0"
     write_json(root / "document-translation/manifest.json", pack)
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
         "session.initialize"
@@ -45,7 +45,7 @@ def sender_fixtures(root, base):
         pack = gameplay_pack(directory)
         pack["id"] = "org.example.sender"
         pack["requires"].append("session-initialize-v5")
-        pack["dependencies"] = {"org.hackerelite.base": "0.127.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.128.0"}
         pack["behaviors"] = {"initialize": copy.deepcopy(declaration)}
         pack["behaviors"]["initialize"]["script"] = "scripts/sender.lua"
         pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}

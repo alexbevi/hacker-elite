@@ -112,6 +112,15 @@ This adds no Lua UI host or ordinary target navigation. The
 [generation contract](docs/CONTENT_PACKS.md#selected-company-generation) defines
 the API and the deliberately incomplete native population.
 
+Selected authentication/security now consume the canonical computer/account
+facts, with the initialized-host adapter used only when no canonical record
+exists. Authentication owns a copy for the opened session; security descriptions,
+route account checks and Password Breaker share that authority. Changed facts
+invalidate grants, pending security/login results and password targets rather
+than retaining an earlier account table. There is no live account/security
+editing API yet. [The contract](docs/CONTENT_PACKS.md#canonical-account-observations)
+defines the readonly observations. General target UI remains MS2b2.
+
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).
 Pending-work statements below apply at the named checkpoints.

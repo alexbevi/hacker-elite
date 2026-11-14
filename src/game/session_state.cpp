@@ -48,6 +48,11 @@ const SessionHost *SessionState::findHost(std::string_view address) const {
     const auto found = std::find_if(hosts.begin(), hosts.end(), [&](const auto &host) { return host.address == address; });
     return found == hosts.end() ? nullptr : &*found;
 }
+const SessionComputer *SessionState::findComputer(std::string_view address) const {
+    if (!companyWorld) return nullptr;
+    const auto found = std::ranges::find(companyWorld->computers, address, &SessionComputer::address);
+    return found == companyWorld->computers.end() ? nullptr : &*found;
+}
 CatalogSelection formatSessionTextSelection(const ContentSet &content, std::string_view locale, const SessionText &value) {
     require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
     require(value.arguments.size() + value.references.size() <= 64);

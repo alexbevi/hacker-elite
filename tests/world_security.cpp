@@ -36,6 +36,26 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     const IcuData data(icu);
     const auto content = ContentSet::load({base}, &data);
     WorldSecurity rule(content);
+    SecurityComputer canonical{2, 17, 3, {{4, 2, true, false}, {2, 1, false, false}}};
+    require(rule.describe("10.20.30.41", "bank", &canonical) == canonical &&
+                rule.describe("128.185.0.4", "bank", &canonical) == canonical,
+            "Canonical security was ignored or fell back to fixed address descriptions");
+    auto badCanonical = canonical;
+    badCanonical.systems[0].bypassed = true;
+    rejects([&] { rule.describe("10.20.30.41", "bank", &badCanonical); });
+    require(rule.checkActive(), "Invalid saved security facts retired an otherwise valid rule");
+    const auto shifted = ContentSet::load({base, root / "saved-custom"}, &data);
+    WorldSecurity shiftedRule(shifted);
+    auto expectedCanonical = canonical;
+    expectedCanonical.speed += 25;
+    require(shiftedRule.describe("10.20.30.41", "bank", &canonical) == expectedCanonical && canonical.speed == 17,
+            "Selected description could not use saved facts or mutated its input");
+    for (const auto name : {"saved-index", "saved-error"}) {
+        const auto selected = ContentSet::load({base, root / name}, &data);
+        WorldSecurity broken(selected);
+        rejects([&] { broken.describe("10.20.30.41", "bank", &canonical); }, "org.example.flow");
+        require(!broken.checkActive(), "Invalid saved-fact description remained active or fell back");
+    }
     require(rule.idle(100, 100) == 100 && rule.idle(101, 100) == 103 && rule.idle(10000, 103) == 10002,
             "Disconnected world sweep changed strict deadlines or caught up missed intervals");
     const auto test = rule.describe("128.185.0.4", "bank");
@@ -239,7 +259,7 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         rejects([&] { broken.fileTargetAllowed(*test); }, "org.example.flow");
         require(!broken.checkActive(), "Failed file permission retained an active provider");
     }
-    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3"})
+    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &data);
             WorldSecurity broken(selected);

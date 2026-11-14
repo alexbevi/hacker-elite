@@ -146,6 +146,56 @@ process reopening under a replacement provider without resource access. A local
 mounted-retail check produced 30 companies and 60 validated computers. It proves
 resource compatibility, not ordinary target access or paid gameplay.
 
+### Canonical target authority
+
+Read-only MS2b1 recovery at standalone baseline `2701201` uses the same exact
+project/program/hash, analyzed state and saved revision above. Fresh manager,
+MCP project/metadata and imported SHA-256 reads agree. No annotations, repairs
+or retail executable run occurred.
+
+| Qualified native function | Address | Recovered boundary |
+| --- | --- | --- |
+| WorldGenerator::GenerateInternalServicesMachine | 0x08159230 | UserID leads to page 1. Main menu has File Server/page 2, View records/page 4 and View links/page 6 at security 10, plus Admin/page 7 at security 1. Admin has logs/page 3, security/page 5 and console/page 8 at level 1; Exit returns to page 1 at level 10. Creates the computer's admin/Password/Security=1 record and independent login difficulty. |
+| UserIDScreenInterface::ProceedClick | 0x080b75b0 | Truncates visible name/code to 127/63 bytes, queries the computer's actual RecordBank, rejects missing credentials, installs returned security and follows next-page metadata. Exact name admin starts tracing. It also writes a login log, which remains unsupported here. |
+| RecordBank::GetRecordFromNamePassword | 0x0811d7c0 | Sanitizes both inputs through MakeSafeField, then queries Name and Password. A remembered display string does not supply the account. |
+| RecordBank::GetRecordFromName | 0x0811d8f0 | Also calls MakeSafeField for a name-only lookup. This establishes the credential query's semicolon-to-period correction; it must not use a separate unsanitized account table. |
+| PasswordBreaker::SetTarget | 0x080d6810 | Empty visible name becomes admin. Looks up that computer's record, captures password/security and UserID difficulty, removes the task for a missing record/field, and starts tracing after valid setup when a monitor runs. |
+| Agent::HasAccount | 0x08101b70 | Parses remembered codes, validates each against the actual remote RecordBank, then returns the lowest valid Security, or -1. Remembering a code alone grants no account. |
+| RemoteInterface::RunNewLocation | 0x080aed20 | Checks running and external-open separately after creating the new remote. Offline disconnects/resets and displays page 8. A private computer permits the ghost computer's matching company, otherwise disconnects/resets and displays page 9. These connection outcomes belong to MS2b2. |
+
+The [current API](../CONTENT_PACKS.md#canonical-account-observations) maps the
+record-bank queries to an owned SessionCompanyWorld snapshot in
+[WorldAuthentication](../../src/game/world_authentication.cpp). C++ bounds and
+phase-checks observations; Lua chooses matching, grants, difficulty and operation
+thresholds. A known canonical bank, including empty accounts, takes precedence
+over the initialized-host adapter. Authentication/credential providers still
+activate through ContentSet and never fall back after custom errors or denials.
+The returned credential name retains requested bytes, matching the tool's
+captured name; only lookup is sanitized.
+
+[SessionSecurity](../../src/game/session_security.cpp) passes canonical security
+to the selected description rule and validates remembered route codes through
+that same authentication owner. The default description preserves raw type,
+speed, action and ordered systems; custom rules may change the description or
+return unavailable. C++ does not lower ordinary caught-action bits to make a
+disconnect-only implementation appear complete. Native warning mail/code
+changes for action 3 and broader legal effects remain unsupported.
+
+The snapshot/cache lifetime is an explicit standalone contract. Canonical facts
+are immutable for an opened authority. Changed facts invalidate grants, pending
+login/security publication and password work; reopening constructs fresh owners
+from saved state. This does not introduce live account/security mutation or
+serialized provider state.
+
+Focused macOS checks cover default/custom account and description observations,
+unknown versus known banks, invalid scopes/indices, errors without credential
+leaks/fallback, native menu thresholds, lowest valid remembered-account security,
+admin/monitor tracing, file permission and real Password Breaker work/discovery
+followed by login against canonical facts. Stale authority/password targets fail
+closed. These are kernel checks. C++ ordinary-host routing, four-entry menu,
+offline/private presentation, actual copied-file UI and paid missions remain
+separate MS2b2/MS3/MS4 acceptance.
+
 ### Single-file theft
 
 MissionGenerator::Generate_StealSingleFile `0x0813cfb0` rejects an employer whose

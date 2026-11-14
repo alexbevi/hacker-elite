@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.127.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v126`, 19 Lua modules/behaviors and 40 exports.
+The base manifest is 0.128.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v127`, 19 Lua modules/behaviors and 40 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 10
@@ -15,7 +15,7 @@ features and budgets. [Ownership](script-boundary.md) governs new work; versione
 sections of [the pack guide](CONTENT_PACKS.md) describing retired UI providers
 are historical, not additional active APIs. The inventory originated in the L4a
 audit at `8fb1244`; this checkpoint includes debug-host instrumentation and
-automatic mission admission and company population.
+automatic mission admission, company population and canonical target authority.
 Use [STATUS](STATUS.md) for verified scope and remaining acceptance.
 
 ## Active exports
@@ -33,7 +33,7 @@ none owns a screen, input focus, animation or UI audio.
 | world.link-policy | can_remove | Protected-link permission. |
 | tutorial.progression | advance | Three-chapter objectives, retries, lesson IDs and semantic hints. |
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |
-| world.authentication | authenticate, permits, credential | Supported account data, authentication and operation permissions. |
+| world.authentication | authenticate, permits, credential | Canonical account observations, initialized-host adapter, authentication and operation permissions. |
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |
@@ -63,10 +63,10 @@ arguments, phase restrictions, outcomes and failure semantics.
 | session.initialize raw sender/computer-name queries, separate activations | None. C++ validates returned bytes and producer-authorized name references. |
 | [TaskCpuPolicy](../src/game/task_cpu_policy.cpp) | priority, publish_priority, publish_work, publish_cycle |
 | [TutorialProgression](../src/game/tutorial_progression.cpp) | is_connected, remote_host, remote_page, software_menu_open, attachment_title, route_count, route_host, file_count, file_title, file_version, task_count, task_title, task_phase, selected_task, lesson, hint, suspend |
-| [WorldAuthentication](../src/game/world_authentication.cpp) | grant, deny, credential |
+| [WorldAuthentication](../src/game/world_authentication.cpp) | grant, deny, credential, computer_type, account_count, account_name, account_code, account_security, login_difficulty |
 | [SoftwareMarket](../src/game/software_market.cpp) | product, version, charge_description |
 | [PasswordBreaker](../src/game/password_breaker.cpp) | random31, publish |
-| [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_enabled, system_bypassed, random31, publish, caught |
+| [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, has_computer, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_level, system_enabled, system_bypassed, random31, publish, caught |
 | [FileCopier](../src/game/file_copier.cpp) | target_kind, target_available, target_size, modem, bandwidth_limit, source_available, placement_free, visible, source_bound, source_remote, connected, units, publish |
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
 | [MailRule](../src/game/mail_rule.cpp) | agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete |
@@ -110,6 +110,7 @@ and numeric patches are part of gameplay identity.
 | Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, interest deadline and optional company/computer facts. Current [record body 10](../src/game/session_record.cpp) requires a nonzero deadline. Bodies 1..9 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; company population needs the explicit dataset/mask source supplied by the application. |
 | Rule instances | All 19 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
+| Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. Changed canonical data invalidates cached authority, prepared login/security operations and password targets; a fresh opening rebuilds the owners. No live account/security editing API exists. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and due interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |
 
 Saved gameplay fingerprints are diagnostic. The active selection owns live
