@@ -15949,3 +15949,7 @@ Draw calls and caption updates do not produce success records. Native applicatio
 rendering and font targets build. CLI and image-rendering checks pass; font-contract
 passes after building its initially missing probe. No visual parity is claimed.
 Reviewed the full diff and whitespace. Next: D7 sound.
+
+### D7 sound diagnostics, 2026-11-13
+
+Complete. sound records output readiness, actual resume/pause/music transitions, cached effects and effect admission at levels 1..3. Normal refill/loop activity stays silent. Playback logs run outside the audio mutex where practical; errors retain existing propagation. Native builds and menu-music/audio-output contracts pass in 13.24 s, including bounded dummy-audio lifecycle and refill coverage. These checks do not establish audible parity. Reviewed diff/whitespace. Next: D8 scripts.

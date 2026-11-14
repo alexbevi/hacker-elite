@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/menu_music.h"
+#include "debug/log.h"
 #include <array>
 #include <stdexcept>
 #include <utility>
@@ -34,6 +35,7 @@ void MenuMusic::setEnabled(bool enabled) {
     if (!checkActive() || _enabled == enabled)
         return;
     _enabled = enabled;
+    HE_DEBUG(2, Debug::Component::Sound, "Menu music enabled=%u", static_cast<unsigned>(enabled));
     if (!enabled) {
         _output.stopMusic();
         _selection.reset();
@@ -50,6 +52,7 @@ void MenuMusic::update() {
         auto bytes = _resources.read(next.resource);
         _output.playMusic(std::move(bytes), next.repeat, next.gain);
         _selection = std::move(next);
+        HE_DEBUG(1, Debug::Component::Sound, "Menu music selected resource=%s", _selection->resource.c_str());
     } catch (...) {
         cancel();
         throw std::runtime_error("Menu music execution failed");
