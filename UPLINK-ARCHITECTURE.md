@@ -8486,6 +8486,17 @@ runtime v135, the 23 behaviors/50 exports, null schemas or body 13. Local synthe
 and retail-asset checks cover controller publication and default/custom paid
 reloads, without establishing native execution or physical-input/audio parity.
 
+MS8a1 [recovers File Deleter and single-file deletion prerequisites](docs/evidence/file-deleter.md).
+SetTarget/Tick establish size*9 work, visibility/phase guards, positive-unit
+completion and later reset. Vtable/assembly checks resolve visibility and the
+1000-ms move beneath the selected row. Selected tasks.file-deleter supplies only
+work cost and progress/delete candidates; C++ retains task/UI and checked bank
+ownership. Base 0.139.0/runtime v136 add this provider and its two exports, for
+24 behaviors/52 exports with null schemas and unchanged catalogs/body 13.
+Native type-2 named-file completion checks exact target-bank absence without
+attachments/backups and adds five Neuromancer score. ALL depends on news and
+retaliation. Task, UI, mission storage/evaluation and generation remain pending.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

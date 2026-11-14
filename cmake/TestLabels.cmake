@@ -55,6 +55,7 @@ label_test_domain(security
 label_test_domain(files
     ordinary-target-contract
     file-server-rows-contract
+    file-deleter-contract
     file-copier-contract
     file-copier-task-contract
     file-server-page-contract

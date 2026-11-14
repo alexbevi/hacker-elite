@@ -4161,6 +4161,17 @@
       },
       "mapping": "Selected Lua owns eligibility, replies, conditional RNG and negotiation/assignment payment outcomes. C++ owns captured IDs, attempt state, validated publication, persistence and interruption."
     },
+    "file-deleter-work": {
+      "evidence": "docs/evidence/file-deleter.md",
+      "native": {
+        "FileDeleter::SetTarget": "0x080c36c0",
+        "FileDeleter::Tick": "0x080c2e20",
+        "FileDeleter::IsInterfaceVisible": "0x080c2330"
+      },
+      "mapping": "Selected tasks.file-deleter owns required work and progress/delete candidates. C++ FileDeleterRule validates bounded scoped results without bank, phase, UI or storage access. Task/window/removal and type-2 mission integration remain separate prerequisites.",
+      "catalogs": {},
+      "adaptations": "Fresh VM per export; provider/cancellation failure retires the owner without fallback. Custom providers may replace both work cost and completion policy. No catalog or persisted field changes."
+    },
     "mission-contact-ui": {
       "evidence": "docs/evidence/ordinary-missions.md#ms7b-contact-controller",
       "native": {

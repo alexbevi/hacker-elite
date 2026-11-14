@@ -82,7 +82,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS8, further mission families. MS5a adds live
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS8a2, File Deleter task/UI integration.
+  MS8a1 adds selected deletion-work candidates, with native/custom work and
+  failure checks; no live deletion or type-2 offers are enabled yet. MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
   deferred evaluator, including post-removal delivery and changed-display reload.

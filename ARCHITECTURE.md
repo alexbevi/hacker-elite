@@ -762,6 +762,15 @@ Base 0.111.0/runtime v111 add file-copier-v1, with thirteen providers and a fast
 copy replacement example. Body 6 and transient save/load policy stay unchanged.
 This transient work rule does not satisfy L3.
 
+MS8a1 adds [FileDeleterRule](src/game/file_deleter.h) as a selected work-cost and
+progress/delete-candidate owner. Lua owns the nine-unit default and completion
+decision. C++ validates bounded results and provider lifetime; the rule cannot
+write a bank or own task phases/UI. Each export uses a fresh VM. Base 0.139.0/
+runtime v136 add one behavior and two exports, for 24/52 with null schemas.
+Record body 13 and catalogs are unchanged. Task, view and deletion-mission
+integration remain pending. [The contract](docs/CONTENT_PACKS.md#file-deleter-work-rule)
+and [native evidence](docs/evidence/file-deleter.md) distinguish these prerequisites.
+
 T9b2b connects the rule to the session-owned
 [FileCopierTask](src/game/file_copier_task.cpp) and
 [FileCopierWindow](src/ui/file_copier_window.h). Software admission copies the

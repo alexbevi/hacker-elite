@@ -5,6 +5,9 @@ Read-only native recovery begun 2026-11-14. This extends the existing
 [mail completion](mission-mail.md) evidence. The
 [implementation plan](../MISSIONS_PLAN.md) separates recovered behavior from
 proposed standalone APIs. The mappings below separate storage, generation and runtime scope.
+MS8's [File Deleter and single-file deletion recovery](file-deleter.md) now
+establishes the next tool/mission prerequisites; its work rule alone enables no
+new mission family.
 
 ## Reference and scope
 

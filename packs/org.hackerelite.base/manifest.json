@@ -17,6 +17,7 @@
     "password-breaker-v1",
     "world-security-v5",
     "file-copier-v1",
+    "file-deleter-v1",
     "file-mission-v1",
     "world-mail-v4",
     "mission-board-v2",
@@ -30,7 +31,7 @@
     "mission-contact-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.138.0",
+  "version": "0.139.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -387,6 +388,27 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 32768
+      },
+      "state_schema": null
+    },
+    "tasks.file-deleter": {
+      "script": "scripts/file_deleter.lua",
+      "exports": {
+        "required": {
+          "function": "required",
+          "arguments": ["integer"],
+          "result": "integer"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": ["integer", "integer", "integer"],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 16
       },
       "state_schema": null
     },
