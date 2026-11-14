@@ -2243,9 +2243,10 @@ API. The [contract](../tests/tutorial_progression.py) checks default/custom rule
 translation identity, atomic errors and transient save/reload separately.
 [Evidence](evidence/tutorial-progression.md) maps native branches and limits.
 
-Durable provider state, recurring world dispatch, later chapters and underlying
-hacking/copy/mission mechanics remain separate slices in [the plan](TUTORIAL_PLAN.md).
-Transient tutorial checks do not satisfy L3's persistent recurring-rule proof.
+All three chapters and their supported hacking/copy/mission mechanics are now
+implemented; see [current scope and open acceptance](STATUS.md). Durable provider
+state remains unsupported. The separate [recurring-interest proof](evidence/recurring-interest.md)
+establishes persistent recurring gameplay; transient tutorial checks alone do not.
 
 ## L2b link permission and C++ Links view
 
@@ -3474,41 +3475,17 @@ retain their current implementations until their own removal slices. The M5c1/
 M5c2 sections below are historical API records, superseded by this section for
 help. [Evidence](evidence/cpp-login-help.md) records the current checks and limits.
 
-## Implemented history
-
-Current directory packs can replace implemented flows and text through the
-selected-provider API. Mission execution and persistent mission-state APIs remain
-planned. See the [current registry and acceptance limits](migration-result.md);
-the broader design below does not imply those future mechanics are implemented.
-
-Content packs hold recovered game rules, custom missions and localizable text.
-This is the evolving design contract. M4a loads one pack's manifest and plain
-UTF-8 catalogs through a probe. M4b resolves explicit catalog selections and
-translation contributions. M4c2 adds typed formatted entries. M4d2 connects catalogs
-to the static login preview. M5a provides isolated bounded Lua contexts through
-a separate probe. M5b1 retains declared source; M5b2 resolves providers and
-activates typed instances. M5c2 runs base/custom help through the real window.
-M6 supplies shared input/animation and selected Exit/navigation requests;
-M7a adds read-only discovery and selected roster animation; M7b adds selected
-retirement. M7c1 reads source-owned onboarding records through a probe; M7c2 adds selected
-load feedback. M8a2 adds selected initial loading and engine-owned Return;
-M8a3 adds staged diagrams/movement, M8a4 dialler presentation, and M8b1 the About
-page/handoff, M8b2 the menu, M8b3 membership, M8b4b registration and M8b5a the gateway map.
-M8b5b publishes identity-bearing onboarding checkpoints; M8b6 opens the selected
-gateway explanation. M8b7a adds gateway disconnect/departure/arrival through shared
-scene mechanisms. M8b7b adds gateway dialling/acknowledgement; M8b7c adds checked
-completion and explicit retry. M9c2b enters boot after session publication;
-M7c3a resumes compatible selected/connected checkpoints. M9d supplies the selected
-clock; M11a3c/M9c2c compose Desktop and save completion before handoff. M7c3b
-restores compatible completed sessions into that Desktop without replaying boot.
-Update this document in the slice that implements or changes a contract.
-Distinguish implemented checks from planned capabilities.
+## Document ownership
 
 [ARCHITECTURE.md](../ARCHITECTURE.md) owns engine boundaries and library choices.
 [UPLINK-ARCHITECTURE.md](../UPLINK-ARCHITECTURE.md) owns native findings and their
 implementation mappings. This file owns pack structure, selection, script APIs,
-text ownership and compatibility. Keep native investigation logs in evidence
-records rather than copying them here.
+text ownership and compatibility. [The runtime inventory](runtime-inventory.md)
+identifies active providers and hosts; [STATUS](STATUS.md) records remaining
+acceptance and future work. Versioned migration sections below preserve earlier
+contracts and retirement mappings, not additional active APIs or a work queue.
+Keep native investigation details in focused evidence rather than copying them
+here. Update the owning contract when behavior changes.
 
 ## Default and custom content
 

@@ -78,7 +78,7 @@ Gateway prelude remains independently checked. Checkpoint compatibility uses a
 selected gateway-coordinate rule rather than a retired UI shortcut. Failed-restore
 tests check state disposal on Loading entry before driving the real About handoff.
 
-[PROGRESS](../../PROGRESS.md) records exact executed checks and their limits.
+[historical slice log](../STATUS.md#historical-checks) records exact executed checks and their limits.
 Synthetic SDL checks do not prove native interactive/full-retail, physical input,
 audible or whole-language parity. Linux/Windows/hosted CI and recurring custom
 gameplay/save/reload acceptance remain separate gates.

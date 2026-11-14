@@ -118,7 +118,7 @@ The installed probe runs silently through logical-device gain zero, separate
 from the selected stream gain. This uses the official
 [SDL device gain contract](https://wiki.libsdl.org/SDL3/SDL_SetAudioDeviceGain).
 Base/custom/silent selection and finite/infinite outcomes are observed through
-the same executor. Bounded fixture previews do not prove whole retail song behavior. [Progress](../../PROGRESS.md) records exact current
+the same executor. Bounded fixture previews do not prove whole retail song behavior. [historical slice log](../STATUS.md#historical-checks) records exact current
 build/install checks and the compatibility test.
 
 No retail assets, personal profiles or settings are used. Local tests use Intel

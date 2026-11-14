@@ -89,6 +89,6 @@ float-rate boundaries, no-op snapshot updates, paused reveals, read-only records
 local/map/overlay/dialler lifetime, invalid indices, provider/type/budget failures,
 custom replacement/suppression, combining text and cancellation/stale controls.
 The frontend driver enters and closes status through the real Desktop.
-[PROGRESS.md](../../PROGRESS.md) records exact build, sanitizer and installation
+[historical slice log](../STATUS.md#historical-checks) records exact build, sanitizer and installation
 results. These are not native visual/audio comparisons, a retail playthrough,
 conviction/award simulation or runtime proof on untested platforms.

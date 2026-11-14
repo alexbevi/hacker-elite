@@ -138,7 +138,7 @@ supplied synthetic Arabic-capable fallback; missing glyphs still fail explicitly
 [Application checks](../../tests/login_roster.py) cover seven actual processes,
 read-only opaque profiles, custom Lua/text, diagnostic privacy, pseudo failure
 feedback and option restrictions. Executed presets and installed checks are in
-[PROGRESS.md](../../PROGRESS.md).
+[historical slice log](../STATUS.md#historical-checks).
 
 No check establishes native interactive parity, OS input injection, native save
 validation, retirement, readable Arabic typography or arbitrary legacy encodings.

@@ -117,7 +117,7 @@ The real Frontend test observes an authored digit WAV through SDL dummy postmix,
 with native quarter sample gain and saved effects master gain. Failed logoff retains
 its pending keypad; successful retry retires it. This proves local delivery through
 the shared consumer, not physical listening. Installed application smoke checks and
-built harnesses using installed ICU/base are reported separately in PROGRESS.md.
+built harnesses using installed ICU/base are reported separately in [historical slice log](../STATUS.md#historical-checks).
 
 Native access logs, connection timestamps, trace/security/LAN/plot effects and
 remote metadata/restrictions lack a standalone world model. Quick-link/account

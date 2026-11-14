@@ -104,7 +104,7 @@ accepted elements and stops their pending movement. Existing localized caption,
 grapheme, provider failure and owner-cancellation checks remain in the driver.
 
 Installed native checks and retail captures are recorded in
-[PROGRESS.md](../../PROGRESS.md). Synthetic checks use original generated TIFFs;
+[historical slice log](../STATUS.md#historical-checks). Synthetic checks use original generated TIFFs;
 retail resources and captures remain outside Git. No audible validation, native
 runtime comparison, full onboarding, save compatibility or whole-language
 localization is established. Other platform execution remains unverified.

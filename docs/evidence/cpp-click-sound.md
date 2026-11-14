@@ -77,7 +77,7 @@ and accepted-close feedback guards.
 [The driver](../../tests/click_sound.py) removes only the fixture's archived click
 copy so real missing-file tests cannot fall back to it. Live app checks cover the
 fixed sample, one unavailable diagnostic, continued startup and retired feature/
-target rejection without profile/preferences changes. PROGRESS.md records exact
+target rejection without profile/preferences changes. [historical slice log](../STATUS.md#historical-checks) records exact
 build/install/check commands and tested backends. Synthetic PCM and Cocoa checks
 do not prove physical playback/listening, native sample/mix/latency, every retail
 variant or Linux/Windows parity. Tutorial execution and persistent recurring

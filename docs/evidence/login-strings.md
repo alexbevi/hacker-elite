@@ -121,7 +121,7 @@ python3 tests/base_catalog.py out/dev/bin/hacker-elite-catalog-probe out/dev/sha
 
 Normal tests need no retail executable, Ghidra or ScummVM. Installation carries
 the pack, native inventory and license/notices; installed CI repeats probe checks.
-[PROGRESS.md](../../PROGRESS.md) records actual local presets and platform limits.
+[historical slice log](../STATUS.md#historical-checks) records actual local presets and platform limits.
 These checks establish text/format/provenance, not UI pixels, actions, caption
 cadence or native-frame parity. Preserve the native text's recorded origin and
 the project's publication boundary; the catalog adaptation does not grant new

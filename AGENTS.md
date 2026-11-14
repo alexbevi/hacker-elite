@@ -4,8 +4,8 @@ Hacker Elite is a standalone C++ reimplementation of Uplink for Linux, Windows
 and macOS. Preserve native behavior through Ghidra evidence while moving game
 rules into scripts and display text into English string tables.
 C++ owns UI/UX flow and functional mechanisms. Lua owns game-state decisions,
-gameplay timing and outcomes. The [ownership inventory](docs/script-boundary.md)
-distinguishes the current legacy UX APIs from this required target.
+gameplay timing and outcomes. The [ownership contract](docs/script-boundary.md)
+and [runtime inventory](docs/runtime-inventory.md) describe the implemented boundary.
 
 ## Start here
 
@@ -16,11 +16,11 @@ distinguishes the current legacy UX APIs from this required target.
 - Read [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md) before implementing rules,
   script APIs, catalogs, pack loading or persisted content state. Update it in
   the same slice that implements or changes those contracts.
-- While migration is active, read `PLAN.md` and `PROGRESS.md`. Pick the next
-  unfinished slice whose dependencies are complete. Inspect Git status and
-  preserve unrelated work before editing.
+- Read [docs/STATUS.md](docs/STATUS.md) for current scope and open acceptance.
+  Follow the user's requested slice; do not restart retired migration queues.
+  Inspect Git status and preserve unrelated work before editing.
 - Use the local [Ghidra workflow](.agents/skills/ghidra-uplink/SKILL.md) for
-  behavior recovery and the [slice workflow](.agents/skills/migration-slice/SKILL.md)
+  behavior recovery and the [slice workflow](.agents/skills/development-slice/SKILL.md)
   to implement and finish one bounded change. Read these files directly if the
   agent does not discover repository skills automatically.
 - The original checkout is a read-only reference. Follow
@@ -73,7 +73,7 @@ For each recovered game-logic slice:
 5. Check default-pack behavior against the native contract and test custom
    replacement separately where the slice changes an extension point. Preserve
    numeric/RNG/order semantics in the default provider; label custom differences.
-   Update `docs/CONTENT_PACKS.md`, evidence/source mappings and migration progress
+   Update `docs/CONTENT_PACKS.md`, evidence/source mappings and affected status
    with what is implemented, checked and still unsupported.
 
 Keep retail resource precedence separate from pack selection. Follow the
@@ -91,8 +91,8 @@ modding API. Define that API explicitly from the recovered use case.
 - Keep platform and library details out of game rules. Expose narrow script
   operations with explicit inputs and outcomes. Scripts request state changes
   through validated C++ operations and use the session clock and RNG.
-- Do not add UX Lua behaviors or presentation hosts. Retire the existing ones
-  according to the ownership plan, including their compatibility surface. Preserve native timing, cancellation and catalog lookup
+- Do not add UX Lua behaviors or presentation hosts. Their migration is complete.
+  Preserve native timing, cancellation and catalog lookup
   in the C++ owner. A custom UI flow or changed clock increment alone does not
   prove moddable gameplay: the required recurring-rule/save/reload/UI check is
   defined in [script-boundary.md](docs/script-boundary.md#required-gameplay-acceptance).
@@ -153,9 +153,11 @@ An unresolved relevant failure keeps the slice incomplete.
 
 The user authorizes local automatic commits for completed narrow slices. After
 verification, stage only the slice's files, check the staged diff and commit.
-Include the corresponding `PROGRESS.md` update while it exists. Stop at that
-checkpoint unless the user requested further slices. Do not commit failing or
-unfinished work just to reach a checkpoint. Do not amend unrelated history.
+Update durable contracts when they change and `docs/STATUS.md` when scope or
+open acceptance changes. Git records per-slice results; do not create another
+progress diary. Stop at that checkpoint unless the user requested further slices.
+Do not commit failing or unfinished work just to reach a checkpoint. Do not amend
+unrelated history.
 
 Use Conventional Commits for Git messages, for example
 `feat(resources): mount REDSHIRT archives` or

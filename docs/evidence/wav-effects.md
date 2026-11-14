@@ -108,7 +108,7 @@ Observed files are mono 8/16-bit at 11,025, 22,050 or 22,255 Hz. This includes
 all eighteen preloaded source effects. The archive remains unchanged. No retail
 bytes or captures are tracked. Other retail variants were not checked here.
 
-[Progress](../../PROGRESS.md) records exact build/test/install checks. Linux,
+[historical slice log](../STATUS.md#historical-checks) records exact build/test/install checks. Linux,
 Windows and macOS CI include this synthetic contract and installed probe, but
 remote runs were not executed. Local Intel macOS checks do not establish other
 platforms, audible output, native device/resampler/mixing parity, callback timing,

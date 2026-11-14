@@ -6,39 +6,13 @@ The project ships only the English catalog. Custom-provider packs used by tests
 live under `tests/fixtures/rule-packs` and are not installed. Historical evidence
 records retain the content and locales used at their recorded revisions.
 
-The [migration acceptance record](docs/migration-result.md) maps the current
-implemented source contracts, selected providers and remaining gates. Milestone
-sections below retain decisions and limits from the revisions when they landed.
-The [current runtime inventory](docs/runtime-inventory.md) lists active game-rule
-exports/hosts, canonical versus transient state, examples and outstanding gates.
-The [current platform checks](docs/evidence/current-platforms.md) record complete
-local Linux/GCC and Intel macOS/AppleClang runs at 0101351. Installed UI acceptance
-remains open. Its suspected registration-text defect was disproved by the saved
-pixels; no renderer change is justified by that inspection.
-The [installed localized journey](docs/evidence/installed-localized-journey.md)
-checks default onboarding, chapter one and fresh-process login/replay with both
-retail asset layouts on Linux. Tutorial's CPU caption now resolves through a
-catalog independently of its canonical task identity, like the other implemented
-task captions. See the [mapping](docs/evidence/hud-cpu.md#tutorial-task-caption-localization-2026-11-13).
-The [installed Desktop check](docs/evidence/installed-localized-desktop.md)
-extends that Linux acceptance to navigation, panes and mail, with a catalog-only
-pack and draft restoration after its removal. It records English fallback and
-generated-input limits; local physical input and listening checks remain open.
-The [installed second tutorial](docs/evidence/installed-second-tutorial.md)
-completes the default training mission with both asset layouts on Linux and
-retains its result across login and fresh tutorial admission. This adds runtime
-acceptance evidence without changing ownership, APIs or saved-state contracts.
-The [installed third tutorial](docs/evidence/installed-third-tutorial.md) checks
-the real page gates and retains that completed world through the tour and
-fresh login. The [installed custom mail check](docs/evidence/installed-custom-gameplay.md)
-now verifies selected payment/rank/text through the same C++ mission/UI and
-fresh-process restore path on Linux. This changes no API or saved-state contract.
-The [acceptance ledger](docs/tutorial-acceptance.md) retains local Cocoa/input/IME,
-listening and missing-row checks. Other-platform execution is deferred under the
-development policy below.
-The [current install audit](docs/evidence/installed-content-audit.md) verifies
-Linux/Intel macOS content, notices, example selection and loader dependencies,
-including a fresh macOS install. It changes no build or runtime contract.
+[STATUS](docs/STATUS.md) owns implemented scope, remaining local acceptance and
+future work. [The runtime inventory](docs/runtime-inventory.md) lists active
+providers, exports, hosts and saved-state lifetimes; [source mappings](docs/migration-source.md)
+identify the ScummVM families and their standalone owners. The migration and
+C++/Lua ownership correction are implemented. Numbered milestone sections below
+retain technical decisions at their recorded revisions, not an active work queue.
+Use the current inventory and ownership contract when an older API has retired.
 
 ## Pack attribution and development evidence
 
@@ -70,10 +44,9 @@ standard-library core, fourteen registered components and numeric verbosity
 1..5, off by default. C++ and a bounded Lua host share filtering/output. Runtime
 v124/base 0.125.0 add host.debug under debug-log-v1; host-owned attribution,
 validation and the existing invocation budgets preserve the sandbox. No saved
-field or numeric semantic changes. The
-[implementation slices](docs/DEBUG_LOGGING_PLAN.md) keep instrumentation separate
-from gameplay policy and the existing migration acceptance. Logs go to stderr;
-there is no extra logging dependency or file manager. C++ uses the typed registry
+field or numeric semantic changes. Instrumentation stays separate from gameplay
+policy. Logs go to stderr; there is no extra logging dependency or file manager.
+C++ uses the typed registry
 and lazy `HE_DEBUG` guard; Lua receives host-owned provider/behavior attribution.
 Candidate evaluations and committed world outcomes are recorded separately.
 
@@ -401,8 +374,8 @@ Lua replacement changes persisted game consequences deterministically across
 save/reload, displayed by the existing C++ UI without modification. L3c now
 [supplies that bounded proof](docs/evidence/recurring-interest.md) for loan interest
 and a capped Lua replacement. It is separate from initialization/clock-only or
-UI customization. [The plan](PLAN.md#lua-ownership-correction) retains L4 and the
-remaining localization, physical/audio and platform gates before retirement.
+UI customization. [STATUS](docs/STATUS.md#open-acceptance-and-reported-defects)
+retains the remaining local walkthrough, physical-input and listening checks.
 
 L2b replaces the mixed Links VM with selected world.link-policy. A prepared
 session owns WorldLinkPolicy; GameSession prepares and commits validated saved-link
@@ -854,8 +827,8 @@ chapter two or the recurring-gameplay acceptance.
 
 ## Tutorial gameplay
 
-[The tutorial plan](docs/TUTORIAL_PLAN.md) targets all three native chapters,
-with a runnable chapter 1 checkpoint before implementing the real test hack.
+All three native tutorial chapters and the supported test hack are implemented.
+[STATUS](docs/STATUS.md) records verified scope and remaining acceptance.
 Lua owns the lesson graph, observations that satisfy objectives, retries,
 instructional catalog IDs and the underlying task/security/mission game rules.
 C++ owns the daemon view, semantic hint presentation, input/navigation, checked
@@ -1480,7 +1453,7 @@ and headless lifecycle checks establish different things; record them separately
 C++20 without extensions. Compiler floors are GCC 12, Clang/AppleClang 15 and
 MSVC 19.36. The default macOS deployment target is 13.0. These are selected build
 requirements, not claims that every minimum OS/compiler combination was tested.
-[PROGRESS.md](PROGRESS.md) records actual toolchains and execution results.
+[historical slice log](docs/STATUS.md#historical-checks) records actual toolchains and execution results.
 
 [SDL.cmake](cmake/SDL.cmake) downloads the official 3.4.18 archive with a fixed
 SHA-256 and builds its static target. Dependency sources are build artifacts;
@@ -5195,9 +5168,10 @@ and notices while excluding original Uplink assets and the Ghidra environment.
 
 For each material change, update the relevant entry with its status, reason,
 affected slice and validation. Add a short dated note only when the old choice
-explains a current tradeoff. Keep source/native contracts in the Uplink file
-and migration status in `PROGRESS.md`. After migration, the two architecture
-files and durable evidence records must be enough to continue development.
+explains a current tradeoff. Keep source/native contracts in the Uplink file,
+current scope/open acceptance in [STATUS](docs/STATUS.md), and per-change results
+in Git. The architecture files and focused evidence should be enough to continue
+development without restoring the retired migration plans.
 
 ## M13b1 retained mail draft
 

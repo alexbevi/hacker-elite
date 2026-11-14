@@ -87,7 +87,7 @@ suppression, retained locals, wrong results, errors, budget exhaustion, missing
 feature and illegal module calls. UI-only test timestamps stay below autosave's
 interval so their existing read-only assertions still isolate UI behavior.
 
-Exact build/install/backend results are recorded in [PROGRESS.md](../../PROGRESS.md).
+Exact build/install/backend results are recorded in [historical slice log](../STATUS.md#historical-checks).
 CI configuration is separate from execution. Tests use authored resources and
 temporary profiles. Native world saves, provider-state transport, manual/exit saves,
 audio, platform variants and native raster/timing/gameplay parity remain outside

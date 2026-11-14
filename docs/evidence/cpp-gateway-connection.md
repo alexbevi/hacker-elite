@@ -79,7 +79,7 @@ the destination test's epoch together. Audio setup clears earlier voices before
 completion so prepared/failed destination cue checks remain observable. The
 connection and default Frontend sound contracts separately use uninterrupted
 monotonic timelines. No runtime test shortcut or replacement provider is added.
-[PROGRESS](../../PROGRESS.md) records executed checks, install and compatibility.
+[historical slice log](../STATUS.md#historical-checks) records executed checks, install and compatibility.
 
 Synthetic checks do not prove native interactive/full-retail or audible parity,
 physical input, other platforms or complete localized journeys. Recurring custom

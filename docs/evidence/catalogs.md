@@ -66,7 +66,7 @@ proves that the old snapshot and copied results remain usable after a failed
 replacement. Conditional symlink/case-collision checks report explicit skips
 when the host cannot construct those fixtures.
 
-[PROGRESS.md](../../PROGRESS.md) records local build/install, sanitizer, offline
+[historical slice log](../STATUS.md#historical-checks) records local build/install, sanitizer, offline
 and workflow checks. CI configuration is separate from actual platform results.
 These checks do not prove multi-pack resolution, translation replacements,
 formatting/plurals, Unicode UI layout or native English parity. M4 remains in

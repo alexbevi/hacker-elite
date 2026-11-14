@@ -87,7 +87,7 @@ identity and gameplay digest; registration loss freezes motion and reports once.
 
 [The driver](../../tests/software_launcher.py) accepts an app path for startup/close
 and storage-preserving retired-target rejection with and without the legacy
-navigation flag. [PROGRESS](../../PROGRESS.md)
+navigation flag. [historical slice log](../STATUS.md#historical-checks)
 records actual build, render drivers, install, prior-v84 compatibility and static
 checks. Synthetic results do not establish native interactive/full-retail,
 all-resolution/font/GL, physical input/IME, audible or whole-language parity.
@@ -138,4 +138,4 @@ retain their native widths, baselines and motion. This is a C++ localization
 choice, not a new Lua UI API. Purchases appear in newly opened launchers; category
 availability keeps its existing per-owner snapshot. Purchased tool execution
 remains a later slice. The [market evidence](software-market.md#t7b3-c-market)
-and PROGRESS.md record the real-route/default/custom/translation checks.
+and [historical slice log](../STATUS.md#historical-checks) record the real-route/default/custom/translation checks.

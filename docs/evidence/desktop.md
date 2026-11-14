@@ -107,7 +107,7 @@ cover silence, retained locals, alternate start, duplicate effects, staged page/
 errors, wrong results, text authority, module scope and instruction exhaustion.
 Session-startup checks still cover failed destination preparation and Return.
 
-Exact build/install/backend results are recorded in [PROGRESS.md](../../PROGRESS.md).
+Exact build/install/backend results are recorded in [historical slice log](../STATUS.md#historical-checks).
 CI configuration is separate from platform execution. No retail-resource rendering,
 native runtime/pixel/timing/audio/gameplay comparison, Linux/Windows execution,
 arm64 macOS or minimum-compiler execution was performed in this slice. Tutorial,

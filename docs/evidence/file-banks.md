@@ -202,7 +202,7 @@ or consume RNG. Persisted attachment copies are an explicit standalone extension
 Focused checks cover storage failure atomicity, hole reuse/stale IDs, malformed
 restore, native menu order and duplicate selection, custom initialization and
 old-record conversion. Exact runs and remaining native/physical/platform limits
-are recorded in PROGRESS.md. No remote bank or runnable copy/purchase operation
+are recorded in [historical slice log](../STATUS.md#historical-checks). No remote bank or runnable copy/purchase operation
 is implemented by this gateway migration.
 
 ## T7a3 remote bank mapping
@@ -230,7 +230,7 @@ is never duplicated in a localhost host bank. Failure/cancellation leaves the
 input, live session and stored records unchanged.
 
 The [pack guide](../CONTENT_PACKS.md#remote-banks-and-one-time-file-initialization)
-defines exact exports/hosts/schema and custom-provider behavior. PROGRESS.md
+defines exact exports/hosts/schema and custom-provider behavior. [historical slice log](../STATUS.md#historical-checks)
 records default/custom, persistence, old-save and failure checks. The file server,
 password-breaking/purchase/copy tools, randomized insertion and native runtime/
 physical/listening/platform acceptance remain separate work.

@@ -73,7 +73,7 @@ without a second write, failed connection preparation with live page/checkpoint,
 successful handoff and Return. Optional app checks isolate preferences and compare
 profile bytes/mtimes on default startup and rejected old packs. The shared gateway
 failure fixture is now a catalog contribution, preserving its rollback test.
-[PROGRESS](../../PROGRESS.md) records actual commands/results and installation.
+[historical slice log](../STATUS.md#historical-checks) records actual commands/results and installation.
 
 Synthetic Cocoa/Metal/software checks do not prove native interactive/full-retail
 parity, physical input/audio, complete localized journeys or other platforms.

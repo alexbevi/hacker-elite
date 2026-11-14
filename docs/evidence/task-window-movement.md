@@ -71,7 +71,7 @@ shaped en-xa text in a resized window, preserved grab offset, final-release
 coordinates, release over chapter controls without activating them, foreign
 windows, focus loss and pause. Existing native pickup/right-drop and selected
 Lua progression checks remain in the same contract. Shared input, message-box
-and Desktop checks are recorded with exact commands in PROGRESS.md.
+and Desktop checks are recorded with exact commands in [historical slice log](../STATUS.md#historical-checks).
 
 The replay check uses synthetic SDL events and art on Intel macOS. It ran with
 both dummy and Cocoa video.

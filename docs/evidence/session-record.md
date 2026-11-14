@@ -100,7 +100,7 @@ profile/state payload, checks restored values and malformed input, catalog/relea
 compatibility and changed/missing gameplay. Replacements whose startup modules all
 throw still restore successfully, proving no initialization/date/delivery execution.
 
-See [PROGRESS.md](../../PROGRESS.md) for exact build/install results and platform
+See [historical slice log](../STATUS.md#historical-checks) for exact build/install results and platform
 limits. Next add two-slot generation selection/publication with failure/retry,
 then prepare live session/boot restoration. No new player-facing text, mission
 execution, provider-state API, advancing clock or boot screen is delivered here.

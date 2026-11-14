@@ -106,7 +106,7 @@ recreation and logoff. The installed custom CPU and Tutorial examples run togeth
 and change actual dispatch/rule outcomes through the same APIs.
 
 Build, focused regressions, installed default/custom checks, unchanged v97 save
-load and source/inventory checks are recorded in [PROGRESS](../../PROGRESS.md).
+load and source/inventory checks are recorded in [historical slice log](../STATUS.md#historical-checks).
 Local execution is Intel macOS/AppleClang only. No hosted CI, Linux/GCC,
 Windows/MSVC, Apple Silicon or retail process execution ran for this slice.
 

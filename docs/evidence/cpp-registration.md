@@ -84,7 +84,7 @@ Real Frontend events reach gateway selection, publish/reload a disposable
 onboarding record and discard the draft on Return. Failed form preparation keeps
 membership. Gateway regressions retain failed-destination draft/Return behavior.
 The optional driver app checks default startup and both retired-API errors with
-isolated preferences and unchanged profile bytes/mtimes. [PROGRESS](../../PROGRESS.md)
+isolated preferences and unchanged profile bytes/mtimes. [historical slice log](../STATUS.md#historical-checks)
 records commands/results, installed inputs and older-session rejection.
 
 Synthetic Cocoa/Metal and dummy/software checks do not prove native interactive/

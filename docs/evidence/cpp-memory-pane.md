@@ -90,7 +90,7 @@ and gameplay identity. Fixed Close/modal, registration loss and retired API
 rejection replace obsolete custom VM cases.
 
 [The driver](../../tests/memory.py) accepts an app path for startup/close and
-storage-preserving retired-feature/target rejection. [PROGRESS](../../PROGRESS.md)
+storage-preserving retired-feature/target rejection. [historical slice log](../STATUS.md#historical-checks)
 records actual local build, render drivers, install, prior-v82 compatibility and
 static checks. Synthetic results do not establish native interactive/full-retail,
 all-resolution/font/GL, physical input/IME, audible or whole-language parity.

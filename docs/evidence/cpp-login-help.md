@@ -72,7 +72,7 @@ not execution evidence for this revision.
 CI's installed-content driver selects the installed translation example and
 checks that neither the base nor example installs the retired Lua module.
 Use a fresh install prefix to verify the distribution; CMake does not prune
-files left by older installations. [Progress](../../PROGRESS.md) records actual
+files left by older installations. [historical slice log](../STATUS.md#historical-checks) records actual
 commands, terminal results, current gameplay digest and platform scope.
 
 This is one C++ controller migration, not completion of the Lua ownership plan.

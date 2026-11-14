@@ -3,7 +3,7 @@
 T8b1 recovers the shared trace used by the tutorial's direct failure and bounced
 attempt. This is evidence and an implementation boundary, not a working trace.
 T8b2 onward must implement and check the default and replacement rules through
-the real session. [The tutorial plan](../TUTORIAL_PLAN.md) retains those gates.
+the real session. [The tutorial plan](../STATUS.md) retains those gates.
 
 ## Reference and anchors
 
@@ -287,7 +287,7 @@ version 5 remain unchanged. The practice provider deliberately waits 90 seconds
 before every hop and consumes no RNG. Neither candidate evaluator executes a
 live disconnect, persists counters, applies legal effects or satisfies L3.
 Those consequences and session authority remain T8b2b/c, followed by the C++
-tracker and installed route acceptance. PROGRESS.md records executed checks.
+tracker and installed route acceptance. [historical slice log](../STATUS.md#historical-checks) records executed checks.
 
 ## T8b2b session authority and durable counters
 
@@ -322,7 +322,7 @@ schedule. Live save retains tracing; restore still disconnects and drops all
 trace/monitor/sweep state. This is the standalone restore policy, not exact
 native trace restoration or durable Lua state. T8b2c still must dispatch actual
 target/login/calendar events and preflight the C++ disconnect presentation;
-tracker observation and installed gameplay acceptance follow. PROGRESS.md
+tracker observation and installed gameplay acceptance follow. [historical slice log](../STATUS.md#historical-checks)
 records the executed default/custom, record and lifecycle checks.
 
 ## T8b2c live dispatch and disconnect presentation
@@ -371,7 +371,7 @@ security-before-cracking RNG. Existing login/target contracts check unpublished
 and rejected triggers. These are standalone mechanism and default/custom rule
 checks; installed route, physical input, audio and native raster acceptance
 retain their separate gates. Body 6 is unchanged and restore still drops all
-transient security timing. PROGRESS.md records executed commands and results.
+transient security timing. [historical slice log](../STATUS.md#historical-checks) records executed commands and results.
 
 Final UI recovery also rechecks WorldGenerator::GenerateLocalMachine at
 0x081557a0 and DisconnectedScreenInterface::Create/Click at
@@ -425,7 +425,7 @@ The custom fixture replaces the selected world.security provider through the
 existing v3 API. It sets first/subsequent actual hop delays to 90 seconds,
 increments caught counters by two and consumes no variance RNG. The same C++
 views/operations handle it. No provider, host, public API, catalog, runtime
-version or save field is added by this acceptance slice. PROGRESS.md records
+version or save field is added by this acceptance slice. [historical slice log](../STATUS.md#historical-checks) records
 executed renderer, sanitizer and installed-content checks.
 
 Mutable remote account/log banks, relay-account revocation and non-test legal

@@ -78,7 +78,7 @@ Custom coordinate providers reach the map and published checkpoint through the
 same API. Retired UI APIs reject. Optional app checks isolate preferences and
 confirm unchanged profile bytes/mtimes on default startup and rejected packs.
 
-[PROGRESS](../../PROGRESS.md) records executed build, synthetic/native-backend,
+[historical slice log](../STATUS.md#historical-checks) records executed build, synthetic/native-backend,
 installed and compatibility checks. These do not prove native interactive or
 full-retail parity, physical input/audio, complete localized journeys or other
 platforms. Recurring custom gameplay/save/reload acceptance remains open.

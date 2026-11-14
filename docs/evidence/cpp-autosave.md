@@ -76,7 +76,7 @@ deferred retry. Retired custom intervals, suppression and VM failures are remove
 feature/replacement declarations without profile/preferences writes. Installed
 checks use the installed app, ICU and pack with synthetic resources.
 
-PROGRESS.md records exact commands and observed backends. These checks do not
+[historical slice log](../STATUS.md#historical-checks) records exact commands and observed backends. These checks do not
 prove native interactive/world-save, audible, physical-input or other-platform
 parity. Native save import, required game-provider state and persistent recurring
 simulation remain separate work. Original source, retail data and personal saves

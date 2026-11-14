@@ -106,7 +106,7 @@ fixtures remain unchanged. These rectangles verify geometry/coverage, not readab
 retail letterforms or full-language support.
 
 Exact builds, suites and installed-content/renderer checks are recorded in
-[PROGRESS.md](../../PROGRESS.md). The three-platform CI adds the built header
+[historical slice log](../STATUS.md#historical-checks). The three-platform CI adds the built header
 contract against installed base/ICU; remote execution remains unverified. No retail
 assets or personal saves are used. Native raster/timing/audio/gameplay parity,
 other platforms/minimum compilers, CPU/task UI, remaining HUD/map/Links/Desktop,

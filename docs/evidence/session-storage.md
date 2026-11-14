@@ -123,6 +123,6 @@ and incompatible records, checks slot selection/recovery/conflicts/overflow, ali
 symlinks, fresh completion, private file modes and pre-existing staging preservation.
 Custom startup modules that throw still load and save without execution.
 
-See [PROGRESS.md](../../PROGRESS.md) for exact checks and platforms. No rule, host,
+See [historical slice log](../STATUS.md#historical-checks) for exact checks and platforms. No rule, host,
 text, base/runtime version, dependency pin or HESESS01/HEONBD01 wire change is added.
 Next prepare a live session owner before gateway boot and profile restoration.

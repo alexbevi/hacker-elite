@@ -91,7 +91,7 @@ connection checks now expect retained startup retry after checkpoint completion.
 The boot contract independently checks rebasing across publication.
 
 Exact local build/install/test results and platform limits are in
-[PROGRESS.md](../../PROGRESS.md). CI runs the built harness against installed
+[historical slice log](../STATUS.md#historical-checks). CI runs the built harness against installed
 base/ICU; the harness is not installed as a product. Windows excludes POSIX resource-
 limit injection. This does not establish native raster/audio/gameplay parity.
 Clock advancement, autosave/logoff, desktop completion and audio remain separate.

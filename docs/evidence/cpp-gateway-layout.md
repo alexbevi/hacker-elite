@@ -79,7 +79,7 @@ catalogs, failed title/tooltip preparation, registration loss, modal blocking,
 one-shot Close and retired-API rejection replace obsolete custom layout cases.
 Custom navigation open/close/remote cases remain on their separate API.
 
-[PROGRESS](../../PROGRESS.md) records exact builds, focused contracts, install/app
+[historical slice log](../STATUS.md#historical-checks) records exact builds, focused contracts, install/app
 checks and retained old-session rejection. Authored events/pixels do not establish
 native interactive/full-retail, full GL/font/all-resolution, physical input/IME,
 audible, whole-language or other-platform parity. Allocation failure is not

@@ -115,7 +115,7 @@ and failure latching also pass locally.
 
 The full build, focused CTest regressions, installed default/custom driver,
 asset-free app smoke, v96 unchanged rejection and source/inventory checks are
-recorded in [PROGRESS](../../PROGRESS.md). Local execution is Intel macOS with
+recorded in [historical slice log](../STATUS.md#historical-checks). Local execution is Intel macOS with
 AppleClang only. CI configuration adds installed script/example checks; hosted
 Linux/GCC, Windows/MSVC and macOS jobs were not run for this slice.
 

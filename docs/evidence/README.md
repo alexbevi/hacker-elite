@@ -15,6 +15,9 @@ The [pack guide](../CONTENT_PACKS.md) owns public APIs; the
 [runtime inventory](../runtime-inventory.md) identifies their current owners.
 Git retains the removed migration bookkeeping. Source imports remain documented
 in [migration-source.md](../migration-source.md) and its dated comparisons.
+Historical next-slice and acceptance statements apply to their recorded revision;
+[STATUS](../STATUS.md) owns the current open checks. Links to the historical slice
+log explain how to retrieve its exact commands and results from Git.
 
 Independent text expectations used by tests remain in
 [login-strings.json](login-strings.json) and the

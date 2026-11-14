@@ -103,7 +103,7 @@ missing feature and incompatible export signatures. Duplicate IDs, late missing
 image and cancellation check preparation/ownership.
 
 Exact builds, suites, installed-content/renderer checks and platform limits are
-recorded in [PROGRESS.md](../../PROGRESS.md). CI configures the built toolbar
+recorded in [historical slice log](../STATUS.md#historical-checks). CI configures the built toolbar
 harness against installed base/ICU on its existing three platforms; remote jobs
 were not run. Public checks use authored images/fonts/data, no retail assets or
 personal saves. Native raster/timing/audio/gameplay parity, notification rows,

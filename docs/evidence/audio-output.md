@@ -117,7 +117,7 @@ A long track can validly report music_finished=false when the preview expires.
 This is a bounded preview, not a promise to play every file to completion.
 CLI backend failure returns an error; the engine does not substitute dummy audio.
 
-[Progress](../../PROGRESS.md) records exact build/install/check results. Only Intel
+[historical slice log](../STATUS.md#historical-checks) records exact build/install/check results. Only Intel
 macOS with SDL dummy audio is tested locally. Configured Linux/Windows/macOS CI
 is not a recorded remote run. No physical device, listening, native resampler,
 clipping/mix parity, hotplug, callback timing, underrun recovery or full M10

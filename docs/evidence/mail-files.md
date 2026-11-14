@@ -120,6 +120,6 @@ identity. See the [pack API](../CONTENT_PACKS.md#implemented-m13c2-file-picker).
 movement, empty/toggle behavior, current/captured lookup, retained fields and
 metadata, sibling pickers/reveals, custom/translated outcomes and staged failures.
 Existing address/composer/reader/Desktop checks cover shared owners. Fixtures
-use no retail assets. [Progress](../../PROGRESS.md) records actual build/test/install
+use no retail assets. [historical slice log](../STATUS.md#historical-checks) records actual build/test/install
 results. Native file-index/copy semantics, visual/audio parity, OS-level IME
 usability, retail playthrough and other-platform execution remain acceptance gaps.

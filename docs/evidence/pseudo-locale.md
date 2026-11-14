@@ -56,7 +56,7 @@ English, expanded text, default-locale fallback and every marked-caption reveal
 prefix reach real upload/present/close events. Incomplete font coverage fails.
 Installed CI uses the same script with installed probes/app/data.
 
-[PROGRESS.md](../../PROGRESS.md) records exact local presets, software/Metal,
+[historical slice log](../STATUS.md#historical-checks) records exact local presets, software/Metal,
 installed checks and source integrity. This is an LTR pseudo-locale mechanism
 check. It does not establish complete language/RTL support, readable typography,
 native frame/caption timing parity, catalog-driven login or production translation

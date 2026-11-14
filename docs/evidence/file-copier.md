@@ -261,7 +261,7 @@ file. Gateway-memory source selection, destination publication, attachments and
 access logs remain T9c/T10 or separately queued work. Base/runtime v111, thirteen
 providers, Lua hosts and body 6 are unchanged. Transient copying is not L3's
 recurring-world-rule/save/restart proof. Focused check results and remaining
-physical/listening/platform gates are recorded in PROGRESS.md.
+physical/listening/platform gates are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 ## T9c1 bank placement, 2026-11-12
 

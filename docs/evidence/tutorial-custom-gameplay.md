@@ -51,4 +51,4 @@ This is one mission result, not persistent Lua-provider state or recurring
 simulation. L3's uninterrupted-versus-restored recurring-gameplay proof is still
 required. Physical input/listening, missing-row diagnosis, native runtime/raster,
 hosted CI and other-OS acceptance remain separate gates. Exact checks are in
-[progress](../../PROGRESS.md#t13b-custom-mission-consequences-2026-11-12).
+[historical slice log](../STATUS.md#historical-checks).

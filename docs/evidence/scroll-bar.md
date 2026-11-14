@@ -91,7 +91,7 @@ release paging and exact edge, drag/clamp, scaled coordinate copies, focus/windo
 button routing, empty/short/large lists, invalid inputs, six image states, pixel
 palettes/border, caller renderer state, conflicting registrations, callback errors
 and callback/press-time destruction. Software and Cocoa/Metal runs are recorded
-separately in [progress](../../PROGRESS.md), alongside unchanged-content restore.
+separately in [historical slice log](../STATUS.md#historical-checks), alongside unchanged-content restore.
 No retail assets, fonts, native execution or personal profiles are required.
 
 Live long Links/filtering, other list types, keyboard/wheel/repeat policies, native

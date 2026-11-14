@@ -132,7 +132,7 @@ Frozen combining translations check grapheme reveal during pause and raw-ID Dele
 
 [The driver](../../tests/mail_reader.py) also checks built/installed startup/close
 and retired-target rejection with/without the legacy navigation flag, preserving
-disposable profiles/preferences. [PROGRESS](../../PROGRESS.md) records actual
+disposable profiles/preferences. [historical slice log](../STATUS.md#historical-checks) records actual
 build/render/install, prior-v85 compatibility and static checks. Synthetic checks
 do not establish native interactive/full-retail, all-font/resolution/GL, physical
 input/IME, audible or whole-language parity. Linux/GCC, Windows/MSVC and hosted

@@ -89,7 +89,7 @@ providers. They retain custom navigation/connection checks through that separate
 API, including completion redial. Runtime ownership loss and missing-keypad assets
 exercise genuine failures. Bank/finance checks retain their destination consumers.
 
-[PROGRESS](../../PROGRESS.md) records exact builds, contracts, install/lifecycle
+[historical slice log](../STATUS.md#historical-checks) records exact builds, contracts, install/lifecycle
 and old-session checks. Authored SDL events/pixels do not establish native runtime,
 physical input/IME, audible output, full GL/font/fractional-time, whole-language
 or other-platform parity. Recurring custom gameplay/save/reload acceptance remains

@@ -6818,9 +6818,10 @@ under base 0.57.0/runtime v57 without saved schema/wire changes.
 
 ## Standalone M14a migration audit
 
-[The acceptance record](docs/migration-result.md) maps the supported source
-families and all 43 current base behaviors to their standalone owners, scripts
-and checks. It inventories all 486 English IDs, 305 pseudo entries and explicit
+[The historical acceptance record](docs/STATUS.md#historical-checks) maps the
+supported source families and all 43 base behaviors at that revision to their
+standalone owners, scripts and checks. It inventories all 486 English IDs,
+305 pseudo entries and explicit
 raw-value/developer-text exceptions. This is a source/implementation audit, not
 new native recovery or an executable parity result.
 
@@ -7402,7 +7403,7 @@ localization/failure checks and remaining native-model limits.
 
 ## Standalone tutorial recovery, 2026-11-09
 
-The standalone [tutorial plan](docs/TUTORIAL_PLAN.md) adds gameplay beyond the
+The completed [standalone tutorial work](docs/STATUS.md) adds gameplay beyond the
 ScummVM migration. [The initial evidence](docs/evidence/tutorial.md) re-verifies
 retail Linux identity and traces Tutorial::RunTutorial1/2/3 at
 0x080e14f0/0x080e03d0/0x080dfd10, HasCompletedCurrentSection at 0x080ddd40 and
@@ -8345,7 +8346,7 @@ reproduce NewGame generation; the custom example supplies authored offers and
 changed permission separately. The C++ page/session-bound live permission,
 Accept/Contact and native generation remain future work.
 
-T12a1c adds the [authenticated C++ board](docs/evidence/mission-board.md#t12a1c-authenticated-cpp-page).
+T12a1c adds the [authenticated C++ board](docs/evidence/mission-board.md#t12a1c-authenticated-c-page).
 GameSession owns live selected visibility; MissionBoardPage owns native rows,
 dates/colors, scrolling, public-details reveal and same-computer menu return.
 Fresh Escape/keyboard/IsRunning reads prove the positive-speed Escape gate.

@@ -90,7 +90,7 @@ identity. Historical layout-unavailable strings remain unused catalog entries.
 image order, occupancy/tooltips, pointer feedback, read-only state, map/local/
 remote handoff, repeated entry, hidden-provider suspension, failure rollback,
 replacement providers, translation and cancellation. Hardware and frontend tests
-now traverse the real layout handoff. [PROGRESS.md](../../PROGRESS.md) records
+now traverse the real layout handoff. [historical slice log](../STATUS.md#historical-checks) records
 builds, sanitizer checks and installed-content validation. These checks do not
 establish native visual/audio parity, original save compatibility, purchases,
 memory/task behavior or runtime success on untested platforms.

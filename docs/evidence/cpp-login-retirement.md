@@ -77,7 +77,7 @@ full current Name through C++ instead of the former dry-run provider.
 opaque-profile smoke contracts, replacing provider initialization with explicit
 retired feature/target rejection. All retired files are checked absent at install.
 
-[PROGRESS](../../PROGRESS.md) records commands, terminal results, compatibility and
+[historical slice log](../STATUS.md#historical-checks) records commands, terminal results, compatibility and
 installed-input comparisons. Tests use disposable synthetic data. Cocoa/Metal
 and dummy/software checks do not establish native interactive/full-retail parity.
 Linux/GCC, Windows/MSVC and hosted CI remain unexecuted for this slice. Physical

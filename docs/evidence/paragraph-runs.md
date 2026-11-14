@@ -81,7 +81,7 @@ text that preserve order with different levels. They do not exercise the separat
 `BidiTest.txt` class-based suite or prove shaping/layout conformance. The vectors
 remain in the fetched dependency and are not installed as game data.
 
-[PROGRESS.md](../../PROGRESS.md) records actual build, sanitizer, installed and
+[historical slice log](../STATUS.md#historical-checks) records actual build, sanitizer, installed and
 platform checks. Next is measured wrapping with paragraph-derived line bidi,
 whitespace resets and line reshaping. Existing unwrapped order cannot stand in
 for per-line order. Explicit fallback fonts, positioned drawing, pseudo-locales,

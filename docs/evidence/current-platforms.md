@@ -20,7 +20,7 @@ recurring interest, session/process restarts, storage failures, localization and
 callback lifetime contracts. Passing those contracts does not establish every
 displayed frame or native executable parity. Subsequent installed X11 journeys
 now cover localized onboarding/Desktop, all default chapters and custom mail;
-see [the current ledger](../tutorial-acceptance.md). The initial suspected
+see [the current ledger](../STATUS.md). The initial suspected
 rendering failure was an inspection error, as established below.
 
 ## Linux inputs and setup
@@ -117,5 +117,5 @@ onboarding/Desktop and all three default chapters with both asset layouts,
 catalog changes/removal and a selected custom mail consequence with fresh
 restoration. These run on Linux/X11 with generated input and dummy audio.
 L4b/M14b5 and T13c/T5b retain their Cocoa/physical/IME/listening and missing-row
-gates in [the current ledger](../tutorial-acceptance.md). Windows/MSVC, hosted CI
+gates in [the current ledger](../STATUS.md). Windows/MSVC, hosted CI
 and Apple Silicon remain unverified. Keep both plans and progress records.

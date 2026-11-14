@@ -101,7 +101,7 @@ The combining-mark translation check traverses each revealed UTF-8 prefix and
 renders it, while retaining the base gameplay identity. The frontend driver also
 opens hardware and reports the deferred layout action.
 
-[PROGRESS.md](../../PROGRESS.md) records exact builds, focused checks and install
+[historical slice log](../STATUS.md#historical-checks) records exact builds, focused checks and install
 results. Fixtures are authored. Local SDL drivers are not an interactive retail
 playthrough or proof of native pixels/audio. Retail data parsing was checked in
 M12a1a; this slice does not claim a retail hardware screenshot comparison.

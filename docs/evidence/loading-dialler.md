@@ -112,7 +112,7 @@ accepted-state retention after failed hide, missing/corrupt art, highlighted art
 key releases without editing, visible redial, hide/show identity replacement and diagonal pixels/
 clipping. The pseudo acknowledgement passes catalog/reveal/layout/drawing. Existing
 caption, source snapshot, glyph/layout and cancellation checks remain in the driver.
-Installed/native results and captures are recorded in [PROGRESS.md](../../PROGRESS.md).
+Installed/native results and captures are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 No digit/click/ring/pickup audio is implemented or audibly checked. Native world
 creation and public-server handoff, persistence, whole-language typography,

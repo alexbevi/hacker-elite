@@ -1,0 +1,102 @@
+# Development status
+
+The ScummVM migration implementation is complete. The standalone application,
+resource/text/audio mechanisms, profiles and saves, onboarding, Desktop and mail
+are implemented. The C++/Lua ownership correction is complete, as are all three
+tutorial chapters and their supported gameplay mechanics. The former M0–M13,
+L1/L2 and tutorial implementation checklists no longer schedule development.
+
+Migration acceptance still has the open checks below. Retiring the temporary
+plans does not mark those checks as passed or declare the full game complete.
+Use this page for outstanding work, [ARCHITECTURE.md](../ARCHITECTURE.md) for
+decisions and [runtime-inventory.md](runtime-inventory.md) for active owners,
+exports, hosts and saved state. Update this page when status changes; keep
+per-change results in Git rather than adding another progress diary.
+
+## Verified scope
+
+- Selected default/custom Lua rules drive the supported tutorial hack, software
+  purchases, authentication, tracing, copying and deferred mission-mail results.
+  C++ owns their controls, navigation, presentation and validated publication.
+  [Combined sequence](evidence/tutorial-sequence.md) and
+  [custom gameplay](evidence/tutorial-custom-gameplay.md) record the checks.
+- A recurring loan-interest replacement changes saved consequences across due
+  boundaries and session/process restarts, displayed by the existing bank/mail
+  UI. This completes the bounded gameplay/save/reload/UI acceptance, separately
+  from a one-shot tutorial reward. See [the proof](evidence/recurring-interest.md).
+- Historical installed Linux journeys cover both retail layouts: localized
+  [onboarding/chapter one](evidence/installed-localized-journey.md),
+  [Desktop and draft restoration](evidence/installed-localized-desktop.md),
+  [chapter two](evidence/installed-second-tutorial.md),
+  [chapter three](evidence/installed-third-tutorial.md) and
+  [a custom mission result](evidence/installed-custom-gameplay.md).
+- [Platform checks](evidence/current-platforms.md) record 177/177 Dev contracts
+  on Intel macOS and Linux at `0101351`, plus focused caption checks at `0559bcc`.
+  These are revision-scoped results, not a claim that every later commit ran
+  that suite. [Installed content/notices](evidence/installed-content-audit.md)
+  and the [runtime packaging decision](../ARCHITECTURE.md#pack-attribution-and-development-evidence)
+  record distribution scope. Only English ships; regression packs stay in tests.
+
+## Open acceptance and reported defects
+
+| Item | What remains |
+| --- | --- |
+| Installed Cocoa walkthrough | Check default/custom views, focus, daemon movement, cleanup and saved restoration with disposable state. Window observation and F12 shutdown work, but generated pointer coordinates miss controls even after activation. Resolve delivery or use physical input; do not infer a native dispatch defect. [Cocoa record](evidence/cocoa-input-readiness.md). |
+| Physical input and IME | Check typing, composition, cancellation, candidate selection and focus. Generated Tab/Option+E/E entered Café; generated Escape did not deliver the game keydown needed to check cancellation. Physical input and CJK remain unverified. [Event-delivery record](evidence/cocoa-input-readiness.md#composition-event-delivery-2026-11-13). |
+| Missing Tutorial CPU row | Reproduce the user's original launch/session path at the CPU/Finance lesson. Synthetic/software and macOS Metal checks show the row with Software open and closed. The reported failure remains unexplained; no production fix is claimed. [Row checks](evidence/hud-cpu.md) and [sequence](evidence/tutorial-sequence.md). |
+| Intro stutter and audible output | Listen to new-agent intro/music continuity and tutorial/UI cues on a real audio device. Decoder/refill tests and dummy audio do not resolve the reported stutter. [Audio mechanism](evidence/audio-output.md). |
+
+These carry forward the unfinished M14/L4 and T13c/T5b acceptance work. Native
+full-flow visual, audio and gameplay parity is still unverified. Do not replace
+missing observations with a successful build, a screenshot or a synthetic test.
+Start with the Cocoa input/walkthrough item when resuming acceptance; obtain
+physical-input/listening observations separately.
+
+During development, test only on the local macOS host. Windows/Linux execution,
+other architectures, test VMs/containers and hosted CI require a new explicit
+request. Existing CI configuration remains; deferred platforms do not block
+development or retirement of migration paperwork. See
+[verification policy](../ARCHITECTURE.md#development-verification) and
+[check selection](TESTING.md).
+
+## Further game development
+
+These are future features, not unfinished ports of the original ScummVM engine:
+
+- General mission generation/acceptance, later mission families and campaign
+  simulation. The supported mission board is empty by default. Keep the active
+  [ordinary-missions plan](MISSIONS_PLAN.md): its first code slice, MS1, adds
+  automatic Accept through selected Lua policy and checked C++ publication.
+- General-purpose tool coverage and mutable remote log banks.
+- Gateway purchasing/exchange and dynamic definition discovery.
+- Full multi-account simulation, charging, overdraft and legal consequences.
+- Original retail-save import and arbitrary persistent Lua-provider state.
+- Online pack distribution and release signing/notarization/installers.
+
+[AUDIT.md](../AUDIT.md) tracks broader game capabilities. Keep it and the active
+missions plan; neither is a completed migration checklist.
+
+Recover each new behavior through Ghidra and implement a bounded slice using
+[the development workflow](../.agents/skills/development-slice/SKILL.md).
+Do not add UX Lua APIs or invent a successful action to satisfy tutorial narration.
+
+## Historical checks
+
+Git retains the retired plans, migration result, source-check diary and progress
+log. The pre-cleanup snapshot is `1c37442a9bf77e85195d16f8be408c078cc8d89e`.
+For exact historical commands, counts, revisions and limitations:
+
+```sh
+git show 1c37442:PROGRESS.md
+git show 1c37442:PLAN.md
+git show 1c37442:docs/TUTORIAL_PLAN.md
+git show 1c37442:docs/migration-result.md
+git show 1c37442:docs/migration-source.md
+git show 1c37442:README.md
+```
+
+Older evidence links to the historical slice log lead here for retrieval. Their
+results and pending-work statements apply to their recorded revisions. Current
+status is above; native findings stay in the linked evidence and
+[UPLINK-ARCHITECTURE.md](../UPLINK-ARCHITECTURE.md), and copied-code attribution
+stays in [migration-source.md](migration-source.md), its inventories and NOTICE.

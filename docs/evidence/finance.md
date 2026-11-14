@@ -93,7 +93,7 @@ host, typed-result, budget and rollback checks. They compare session bytes and
 profile bytes/mtimes. A failed close keeps the accepted pane and discards its
 attempted cue. Scoped dialogs retire with their owner; unrelated overlays survive.
 [Frontend checks](../../tests/desktop.cpp) exercise real input/polling/close delivery.
-Commands and final platform/install results are recorded in [progress](../../PROGRESS.md).
+Commands and final platform/install results are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 Synthetic checks and read-only control flow are not native interactive, visual,
 audible or gameplay parity. Physical audio, exact legacy font/GL rendering,

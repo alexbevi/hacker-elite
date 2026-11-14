@@ -90,7 +90,7 @@ loose-file removal alone would correctly fall back to its archived copy.
 products, mute/disable, independent effect state, saved controls and strict retry.
 Retired custom gain/suppression/VM error cases are removed.
 
-PROGRESS.md records exact checks and observed backends. Dummy PCM and bounded
+[historical slice log](../STATUS.md#historical-checks) records exact checks and observed backends. Dummy PCM and bounded
 fixtures do not prove physical playback/listening, native song/loop-seam/mix timing,
 hotplug, every retail variant or other-platform parity. No general playlist/fade
 registry, arbitrary music pack API or persistent gameplay state is introduced.

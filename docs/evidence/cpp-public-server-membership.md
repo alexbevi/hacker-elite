@@ -79,7 +79,7 @@ through actual pointer dispatch. [Desktop checks](../../tests/desktop_connection
 retain default unavailable-registration feedback, shared control/dialog lifetimes
 and owned feedback teardown without a custom membership provider.
 
-[PROGRESS](../../PROGRESS.md) records exact commands/results, installed inputs and
+[historical slice log](../STATUS.md#historical-checks) records exact commands/results, installed inputs and
 older-session rejection. Synthetic Cocoa/Metal and dummy/software contracts do
 not prove native interactive/full-retail parity, physical input/audio or full
 localized journeys. Linux/GCC, Windows/MSVC and hosted CI are configured but

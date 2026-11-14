@@ -116,7 +116,7 @@ rendering; the failure box dismisses back to the original frame.
 message lifecycle, suppression without default fallback, failure after a request
 and missing capability. Synthetic fixtures contain no retail assets.
 
-Executed presets, installed checks and limitations are in [PROGRESS.md](../../PROGRESS.md).
+Executed presets, installed checks and limitations are in [historical slice log](../STATUS.md#historical-checks).
 Window/queued-event tests do not prove OS input injection, native interactive
 parity or other-platform execution. No gameplay save, audio shutdown or remaining
 login action has migrated in this slice.

@@ -85,7 +85,7 @@ publish a partial menu. The app driver checks lazy module/art access during logi
 Loading and About controller checks now reach the real menu, reenter About and
 report pending membership. Disposable profile bytes and retirement stay unchanged.
 
-Installed/runtime results are recorded in [PROGRESS.md](../../PROGRESS.md).
+Installed/runtime results are recorded in [historical slice log](../STATUS.md#historical-checks).
 These checks do not establish original-executable raster/timing or audible parity,
 whole-language typography, membership/registration completion, world generation,
 persistence or other-platform execution. Retail assets/captures remain outside Git.

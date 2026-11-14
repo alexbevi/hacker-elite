@@ -70,7 +70,7 @@ obsolete custom UI-routing tests. The Desktop integration uses fixed header
 controls and its shared pause dialog rather than a Lua counter. The separate
 selected game-clock invocation check remains.
 
-[PROGRESS](../../PROGRESS.md) records exact builds, test results, install and
+[historical slice log](../STATUS.md#historical-checks) records exact builds, test results, install and
 old-session checks. Synthetic SDL checks do not establish native interactive/
 full-retail, physical input/IME/audio, whole-language or other-platform parity.
 Recurring custom gameplay/save/reload acceptance remains separate and open.

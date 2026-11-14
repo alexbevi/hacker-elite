@@ -87,8 +87,8 @@ outcome/text, while C++ retains navigation, Send, views and checked publication.
 Default tutorial narration still describes the default zero-payment/two-message
 outcome; this example replaces world.mail, not tutorial.progression.
 
-The [acceptance ledger](../tutorial-acceptance.md) and
-[execution queue](../WORK_QUEUE.md) now distinguish completed installed Linux
+The [acceptance ledger](../STATUS.md) and
+[execution queue](../STATUS.md) now distinguish completed installed Linux
 journeys from remaining Cocoa/input/IME, listening, missing-row and
 Windows/MSVC/hosted checks. Full native raster/audio parity is unverified.
 No second retail layout or additional OS is claimed for this custom case.

@@ -1,35 +1,20 @@
 # Current rules, hosts and saved state
 
-## Debug-host extension, 2026-11-13
+## Runtime checkpoint
 
-D2 advances base to 0.125.0 and the runtime contract to
-org.hackerelite.lua-5.5.1.v124. All VMs receive the common bounded host.debug
-binding in addition to the domain hosts below. Eighteen game-rule/data behaviors,
-38 exports, null state schemas, numeric patches and body 9 are unchanged. The
-base selection SHA-256 after tutorial/mission instrumentation is
-64e499c80ce445cdd898f2aec4b425690c63217db02b5301366d3f0cafc8c7f6.
-Logging configuration is absent from content identity and saves. See
-[the contract](CONTENT_PACKS.md#script-debug-logging). The earlier audit remains
-the provenance of the domain inventory; later rule-source logging changes retain
-normal content identity.
-
-## Audit checkpoint
-
-L4a audits runtime commit `8fb1244` on 2026-11-12. It changes documentation only.
-The base is 0.124.0, with runtime contract `org.hackerelite.lua-5.5.1.v123`,
-18 Lua modules, 18 declared behaviors and 38 exports. Every behavior has a null
-state schema. The resolved base gameplay SHA-256 is
-`0e54ea5804bab651882b16fc48d32f77250f4d9a10504e1134d25bc835d56de6`.
-The catalog totals below include L4b4b's Tutorial CPU caption on 2026-11-13;
-that presentation change leaves this runtime contract and gameplay digest fixed.
+The base manifest is 0.125.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v124`, 18 Lua modules/behaviors and 38 exports.
+All state schemas are null. Every VM has the bounded common `host.debug` binding
+in addition to its domain hosts. Numeric patches and record body 9 are unchanged
+by logging; logging configuration is absent from content identity and saves.
+See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
-features and budgets. The [behavior registry](migration-result.md#selected-behavior-registry)
-maps each module to its C++ owner, focused checks and native evidence. The
-[ownership decision](script-boundary.md#accepted-ownership) applies to new work.
-Its L0 inventory and the versioned sections in [the pack guide](CONTENT_PACKS.md)
-are history, not additional active APIs. Update this checkpoint when contracts
-change; a provenance file's landed version need not equal the current base.
+features and budgets. [Ownership](script-boundary.md) governs new work; versioned
+sections of [the pack guide](CONTENT_PACKS.md) describing retired UI providers
+are historical, not additional active APIs. The inventory originated in the L4a
+audit at `8fb1244`; this checkpoint includes subsequent debug-host instrumentation.
+Use [STATUS](STATUS.md) for verified scope and remaining acceptance.
 
 ## Active exports
 
@@ -140,7 +125,7 @@ C++ owns UI lookup; game-authored SessionText retains producer authority and nam
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).
 
-The [native evidence index](../UPLINK-ARCHITECTURE.md), behavior registry and
+The [native evidence index](../UPLINK-ARCHITECTURE.md), [behavior registry](#selected-behavior-registry) and
 [consolidated content origins](evidence/content-origins.json) link recovered
 rules and text to the pinned Linux reference. The recovery notes cover computer
 names and tutorial/mail/banking additions, including deliberate adaptations.
@@ -153,24 +138,43 @@ display ordering still uses the documented byte-sort adapter. General account
 banks, overdraft/legal effects, mutable logs and gateway exchange remain separate
 unsupported operations.
 
-## Remaining acceptance
+## Selected behavior registry
 
-L4a closes the current inventory/documentation audit only. Keep both plans.
-The [local-only development policy](../ARCHITECTURE.md#development-verification)
-supersedes historical cross-platform gates: validate natively on macOS and defer
-Windows/Linux, other architectures and hosted execution unless explicitly requested.
+Each host activates its target through ContentSet::activate and resolves the
+selected provider. No consumer loads a default script after a provider error.
+These are current source/check mappings; a listed contract does not imply native
+runtime parity. IDs have prefix `org.hackerelite.base:`.
 
-| Next work | Required evidence |
-| --- | --- |
-| L4b / M14b5 localization | [Installed Linux journeys](tutorial-acceptance.md) now cover onboarding/Desktop, all default chapters, custom catalogs/mail and retained facts. Cocoa/physical/IME acceptance remains. The 179 fallback entries are explicit limits, not proof of arbitrary translated fit. |
-| T13c / T5b interactive and missing row | Generated OS-input default/custom journeys pass on Linux. [Cocoa observation](evidence/cocoa-input-readiness.md) works but pointer releases arrive at different positions; its walkthrough is incomplete. Physical checks and the absent Tutorial row's original launch/session remain open. |
-| Listening | Hear intro/music continuity and tutorial/UI cues on a real audio device, including the reported stutter. Dummy audio is insufficient. |
-| Local platform/input | [Current checks](evidence/current-platforms.md) record Intel macOS results and historical Linux coverage. Local physical/IME and Cocoa walkthrough remain unchecked; Windows/Linux, hosted jobs and other architectures are deferred, not blockers. |
-| Installed content/notices | [M14b6](evidence/installed-content-audit.md) verifies existing Linux/Intel macOS file sets, a fresh macOS install, notices, default/fifteen example selections, dependency listings and retail/save exclusion. Further other-platform checks are deferred; publication is separate. |
-| Retirement | Audit every original and tutorial acceptance requirement after these checks. Move durable results, then remove PLAN/PROGRESS and their guidance dependencies in a separate final slice. |
+| Behavior and Lua source | C++ host owner | Focused contract and recovery |
+| --- | --- | --- |
+| [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
+| [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
+| [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp), [missing-file preparation](../src/game/session_files.cpp) and raw identity queries | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
+| [bank.loan-interest](../packs/org.hackerelite.base/scripts/bank_loan_interest.lua) | [bank_loan_interest.cpp](../src/game/bank_loan_interest.cpp), candidate/seed preparation and [shared world publication](../src/game/session_security.cpp) | [bank-loan-interest-contract](../tests/bank_loan_interest.py), [session-interest-contract](../tests/session_interest.py), [recurring-interest-contract](../tests/recurring_interest.py), [evidence](evidence/loan-interest.md) |
+| [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
+| [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
+| [world.authentication](../packs/org.hackerelite.base/scripts/world_authentication.lua) | [world_authentication.cpp](../src/game/world_authentication.cpp), GameSession | [world-authentication-contract](../tests/world_authentication.py), [evidence](evidence/internal-services-entry.md#session-owned-authentication) |
+| [tutorial.progression](../packs/org.hackerelite.base/scripts/tutorial.lua) | [tutorial_progression.cpp](../src/game/tutorial_progression.cpp), independent GameSession task context | [tutorial-progression-contract](../tests/tutorial_progression.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
+| [tasks.password-breaker](../packs/org.hackerelite.base/scripts/password_breaker.lua) | [password_breaker.cpp](../src/game/password_breaker.cpp), candidate evaluation, session-owned task and C++ [window](../src/ui/password_breaker_window.cpp) | [password-breaker-contract](../tests/password_breaker.py), [evidence](evidence/password-breaker.md) |
+| [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
+| [bank.loan-terms](../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) | [bank_loan_terms.cpp](../src/game/bank_loan_terms.cpp), GameSession | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
+| [world.security](../packs/org.hackerelite.base/scripts/world_security.lua) | [world_security.cpp](../src/game/world_security.cpp), GameSession | [world-security-contract](../tests/world_security.py), [evidence](evidence/connection-tracing.md) |
+| [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
+| [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
+| [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
+| [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and GameSession-owned visibility; [MissionBoardPage](../src/app/mission_board_page.cpp) | [mission-board-contract](../tests/mission_board.py), [mission-board-page-contract](../tests/mission_board_page.py), [evidence](evidence/mission-board.md#t12a1c-authenticated-c-page) |
+| [software.market](../packs/org.hackerelite.base/scripts/software_market.lua) | [software_market.cpp](../src/game/software_market.cpp), GameSession-owned catalogue/purchase rule and [SoftwareMarketPage](../src/app/software_market_page.cpp) | [software-market-contract](../tests/software_market.py), [software-market-page-contract](../tests/software_market_page.py), [evidence](evidence/software-market.md) |
+| [gateway.catalogue](../packs/org.hackerelite.base/scripts/gateway_catalogue.lua) | [gateway_catalogue.cpp](../src/game/gateway_catalogue.cpp), frozen resource snapshot, selected declarations/quotes and reference integrity; [C++ view](../src/app/gateway_catalogue_page.cpp) consumes this read-only data | [gateway-catalogue-contract](../tests/gateway_catalogue.py), [page contract](../tests/gateway_catalogue_page.py), [evidence](evidence/gateway-catalogue.md#t12a3b2-selected-catalogue-and-quotes) |
 
-L4b1 subsequently records [installed font/startup preparation](evidence/installed-localization.md).
-It does not complete the remaining journey or visual/input/audio gates.
-Only the inventory/install checks recorded in L4a's progress entry belong to this audit.
-Earlier focused tests retain their exact revision/scope. A registry entry, a
-manifest count or a successful build cannot close any remaining acceptance gate.
+Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
+[quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),
+[map handoff](../tests/map_handoff.py) and [mail](../tests/mail_composer.py) drivers.
+Notification cues additionally use [notification-sounds-contract](../tests/notification_sounds.cpp)
+and [recovery](evidence/notification-sounds.md), including Frontend publication,
+retry, restoration and dummy-device PCM. Legacy component harnesses explicitly
+consume checked startup cues before inspecting other pane/map/dialler commands.
+Composer coverage includes [editing/reply](../tests/mail_composer.cpp) and
+[address selection](../tests/mail_address_book.cpp), alongside file selection.
+The [provider resolver](../src/content/content_set.cpp) and
+[restricted VM](../src/scripts/detail/context.c) have independent conflict,
+typed-result, resource-budget and cancellation checks.

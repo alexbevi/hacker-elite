@@ -101,7 +101,7 @@ explicit login override preserves its bytes/timestamps. All profiles/settings ar
 disposable; no retail assets or personal configuration are used.
 
 Exact build, installed-content/backend and CI results are in
-[PROGRESS.md](../../PROGRESS.md). Default OS directory lookup is compiled but not
+[historical slice log](../STATUS.md#historical-checks). Default OS directory lookup is compiled but not
 executed against personal configuration during local checks. Injected SDL events,
 synthetic art and authored text do not establish native executable, audible,
 interactive OS or visual parity. Linux/Windows jobs are configured separately from

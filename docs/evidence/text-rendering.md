@@ -106,7 +106,7 @@ restores the caller's viewport, because SDL limits ReadPixels to that viewport.
 real app's upload/present/close path, empty/NUL text, invalid options and corrupt
 fonts. Installed CI repeats this script; configured jobs are not evidence of
 execution. The inspected source checksum, local backends, installed bundle and
-Cocoa lifecycle checks are recorded in [PROGRESS.md](../../PROGRESS.md).
+Cocoa lifecycle checks are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 Original FreeType hinting/rasterization, original OpenGL frames, locale shaping,
 font-set reload, theme and login composition remain unverified or unimplemented.

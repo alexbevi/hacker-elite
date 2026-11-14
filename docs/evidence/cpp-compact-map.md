@@ -75,7 +75,7 @@ French/pseudo catalogs, failed caption/tooltips and retired-API rejection replac
 obsolete custom compact UI cases. Map-mode and gateway-layout checks preserve
 phase/boundary, hidden/resumed pacing and retained control identity.
 
-[PROGRESS](../../PROGRESS.md) records builds, focused tests, install/app lifecycle
+[historical slice log](../STATUS.md#historical-checks) records builds, focused tests, install/app lifecycle
 and old-session checks. Synthetic SDL events/pixels do not establish native
 interactive/full-retail, diagonal GL raster/all-resolution, physical input/IME/
 audio, fractional-time, whole-language or other-platform parity. Recurring custom

@@ -96,7 +96,7 @@ values and gameplay identity, and Close through translated labels. Legitimate
 remaining Desktop navigation suppression/errors retain separate checks.
 [The driver](../../tests/finance.py) also checks app startup/close and retired
 feature/target rejection while preserving disposable profiles/preferences.
-[PROGRESS](../../PROGRESS.md) records actual build, renderer, installed-content,
+[historical slice log](../STATUS.md#historical-checks) records actual build, renderer, installed-content,
 compatibility and static results. Synthetic checks do not establish native
 interactive/full-retail, all-font/resolution/GL, physical input/IME, audible or
 whole-language parity. Linux/GCC, Windows/MSVC and hosted CI need separate runs.

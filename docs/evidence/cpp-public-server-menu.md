@@ -78,7 +78,7 @@ cached images work without resources. Profile bytes remain untouched.
 
 The app checks login without menu art and retired API startup rejection. These
 contracts use synthetic fonts/images, including deliberately limited glyph
-coverage. [PROGRESS](../../PROGRESS.md) records exact commands, results, installed
+coverage. [historical slice log](../STATUS.md#historical-checks) records exact commands, results, installed
 inputs and old-session rejection. Cocoa/Metal and dummy/software checks do not
 prove native interactive/full-retail parity, physical input/audio or complete
 localized journeys. Linux/GCC, Windows/MSVC and hosted CI are configured but

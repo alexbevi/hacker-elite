@@ -81,7 +81,7 @@ single-face compatibility and numeric results outliving the cascade.
 failure output. Four [original font profiles](../../tests/fixtures/README.md)
 make coverage/metric differences reproducible without retail fonts.
 
-[PROGRESS.md](../../PROGRESS.md) records build/sanitizer, installed probe and
+[historical slice log](../STATUS.md#historical-checks) records build/sanitizer, installed probe and
 source-integrity results and the platforms actually tested. Synthetic rectangles
 do not prove useful typography or native-frame parity. Next is positioned Unicode
 drawing, then pseudo-locales and native base-catalog/preview integration. Visual

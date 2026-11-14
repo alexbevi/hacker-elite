@@ -93,7 +93,7 @@ local pane, software, mail/composer, ownership, resource and rollback tests rema
 obsolete suppression/redirection/module/budget tests for the removed VM retire.
 Combining characters and translated disconnect text keep canonical control IDs.
 
-PROGRESS.md records exact builds, focused/installed checks, save rejection and
+[historical slice log](../STATUS.md#historical-checks) records exact builds, focused/installed checks, save rejection and
 observed backends. These synthetic tests do not prove native interactive,
 full-retail, font/OpenGL, audible, physical-device or other-platform parity.
 Final allocation/GPU failure injection, full native authentication/world state

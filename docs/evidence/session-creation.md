@@ -131,6 +131,6 @@ The map contract separately checks a custom shared coordinate provider.
 
 The installed probe prints inspection JSON with catalog references and rendered
 text, omitting password/access-code values. That JSON is not a save schema. See
-[PROGRESS.md](../../PROGRESS.md) for exact final build/install/retail checks and
+[historical slice log](../STATUS.md#historical-checks) for exact final build/install/retail checks and
 tested platforms. Persistence, live ownership/publication, clock advancement,
 boot/startup, tutorial/tasks, mail sending and mission execution remain pending.

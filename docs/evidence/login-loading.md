@@ -94,7 +94,7 @@ The app driver checks provider startup failures and unchanged disposable profile
 files during smoke. Smoke still selects a row and exits without activating Proceed.
 It does not establish an end-to-end app load click. Native installed contract
 execution exercises that input/consumer path separately. Exact commands, results
-and platform boundaries are in [PROGRESS.md](../../PROGRESS.md).
+and platform boundaries are in [historical slice log](../STATUS.md#historical-checks).
 
 No native world-save import, loading timer/presentation parity, gameplay identity
 validation, actual restoration, concurrent file access or interactive native

@@ -184,7 +184,7 @@ failures, selected 17% terms, the public five-credit cap, explicit waivers,
 catalog-only/pseudo/fallback text, stale numeric handles, provider errors,
 budget, cancellation and latched no-fallback lifetime. The temporary experiment
 above remains independent native-arithmetic evidence rather than a Lua test.
-Exact build/install/check results are in [progress](../../PROGRESS.md).
+Exact build/install/check results are in [historical slice log](../STATUS.md#historical-checks).
 
 This owner is not yet activated by session opening or dispatched by the
 application. L3b2/L3b3 must persist the pending schedule and atomically publish
@@ -222,7 +222,7 @@ before/at/after midnight, February 30, year carry and end-of-range rejection.
 Codec checks reject missing/null/zero/mistyped/out-of-range current values and
 preserve overdue/max/custom values. Selected/error/host/budget/cancellation and
 read-only older-opening checks distinguish initialization from inspection.
-See [progress](../../PROGRESS.md) for exact build/install results. Live charging
+See [historical slice log](../STATUS.md#historical-checks) for exact build/install results. Live charging
 and multiple-boundary default/custom restart/UI acceptance remain L3b3/L3c.
 
 ## L3b3a canonical computer data
@@ -304,4 +304,4 @@ mail-only audio, notification collision retry and missing-glyph rejection.
 These are synthetic contract checks. L3c must still establish recurring
 uninterrupted/restart equivalence and existing-view consequences across multiple
 default/custom boundaries; native runtime/physical/listening/platform gates stay
-open. Exact checks and limitations are recorded in PROGRESS.md.
+open. Exact checks and limitations are recorded in [historical slice log](../STATUS.md#historical-checks).

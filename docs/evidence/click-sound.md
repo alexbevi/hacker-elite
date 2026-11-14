@@ -100,7 +100,7 @@ Control checks cover repeated presses, callback order, stale identity, clear,
 passive controls, New User/Return routing and accepted-close cancellation. The
 real app checks selected startup, one unavailable diagnostic and sanitized errors.
 
-[Progress](../../PROGRESS.md) records current build/install results and prior-save
+[historical slice log](../STATUS.md#historical-checks) records current build/install results and prior-save
 rejection. CI configuration is distinct from executed platform checks. No retail
 assets, personal data, physical playback/listening or native executable runs are
 used. Native sample/mix/latency parity, other platforms, onboarding effects and

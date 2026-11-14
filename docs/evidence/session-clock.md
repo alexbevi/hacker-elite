@@ -86,7 +86,7 @@ read-only clock updates and reset. Synthetic profile bytes/timestamps verify sto
 preservation. No retail data, native World streams or personal saves are used.
 
 Exact build, test and installed-content results are recorded in
-[PROGRESS.md](../../PROGRESS.md). Configured Linux/GCC, Windows/MSVC and
+[historical slice log](../STATUS.md#historical-checks). Configured Linux/GCC, Windows/MSVC and
 macOS/AppleClang CI include this contract against installed base/ICU; remote jobs
 were not run. Local checks do not establish other OS/minimum-compiler execution,
 native runtime timing, full scheduler/gameplay, audible or raster parity. Desktop,

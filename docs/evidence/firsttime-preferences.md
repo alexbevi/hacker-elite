@@ -79,6 +79,6 @@ and hard-linked paths, untouched unrelated retail-like options and no stale stag
 POSIX additionally exercises symlinks, real partial writes, read-only no-op and
 blocked staging. Partial-write checks also cover correction/retry. Windows
 configures portable checks only.
-Build/install and exact local results are in [PROGRESS.md](../../PROGRESS.md).
+Build/install and exact local results are in [historical slice log](../STATUS.md#historical-checks).
 No frontend routing, OS path defaults, native options compatibility, audible or
 interactive runtime parity is claimed.

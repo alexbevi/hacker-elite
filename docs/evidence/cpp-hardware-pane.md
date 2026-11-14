@@ -80,7 +80,7 @@ native-style large-font baseline, rather than a native screenshot.
 
 [The driver](../../tests/hardware.py) also checks rejected retired features/targets
 and accepts an app path for startup/close and storage-preserving rejection.
-[PROGRESS](../../PROGRESS.md) records exact local build, driver, install, prior-v81
+[historical slice log](../STATUS.md#historical-checks) records exact local build, driver, install, prior-v81
 compatibility and static checks. Synthetic SDL results do not establish native
 interactive/full-retail, full GL/font/resolution, physical input/IME, audible or
 whole-language parity. Linux/GCC, Windows/MSVC and hosted jobs require separate

@@ -70,7 +70,7 @@ pane, expanded-map lifetime, drawn heading and account-overview handoff. Every
 read-only flow preserves profile/session bytes and mtimes. Installed checks use
 the installed catalogs, ICU and application; no retail assets are required.
 
-PROGRESS.md records exact commands and observed platforms. These checks do not
+[historical slice log](../STATUS.md#historical-checks) records exact commands and observed platforms. These checks do not
 prove native interactive, font/OpenGL, audible, physical-input or other-platform
 parity. General RecordBank/security simulation, additional accounts, bank
 transactions and allocation/GPU failure injection remain outside this slice.

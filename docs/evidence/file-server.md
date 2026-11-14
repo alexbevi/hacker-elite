@@ -103,7 +103,7 @@ future page/target slice must retain that limit explicitly rather than reuse
 purchase logs or fabricate entries. Projection checks cover native default
 intervals, sparse/reversed file order, free-run merging, duplicate titles,
 replacement IDs, formatting, zero-sized entries and maximum capacity, without
-retail assets or a window. PROGRESS.md records executed builds/checks. No
+retail assets or a window. [historical slice log](../STATUS.md#historical-checks) records executed builds/checks. No
 file-server UI, task targeting, visual/audio or native runtime parity is claimed.
 
 ## T9a2a selected file-target permission
@@ -143,7 +143,7 @@ Custom checks prove replacement and immutable input access, plus wrong types,
 forbidden hosts, bad extents/declarations, retired-v3 feature rejection, script
 errors, exhausted budget and cancellation. Existing trace/account/work vectors
 remain regressions, not native execution or visual/gameplay parity. Executed
-checks and older-save inspection are recorded in PROGRESS.md.
+checks and older-save inspection are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 ## T9a2b authorized page and targeting
 
@@ -199,4 +199,4 @@ reconnect/grant epochs and failed page/modal preparation. Real market rules
 purchase the ignored tools used by its target checks. Disposable profile bytes
 and times stay unchanged. Renderer captures/checks establish the implemented
 layout only; native execution/raster, physical input and listening remain
-unverified. PROGRESS.md records exact executed checks and platform scope.
+unverified. [historical slice log](../STATUS.md#historical-checks) records exact executed checks and platform scope.

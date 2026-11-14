@@ -120,7 +120,7 @@ It verifies bounds and rounded width across the three native sizes. It does
 with the original library. Baseline placement is checked against fixture geometry
 and the recovered projection, not an original frame replay.
 
-Retail font hashes and execution results are in [PROGRESS.md](../../PROGRESS.md).
+Retail font hashes and execution results are in [historical slice log](../STATUS.md#historical-checks).
 Tests used default FreeType properties (`FREETYPE_PROPERTIES` unset). The modern
 FreeType version, other native variants, unsupported glyph coverage, shaping,
 UI clipping/frames and unexecuted platforms remain separate acceptance work.

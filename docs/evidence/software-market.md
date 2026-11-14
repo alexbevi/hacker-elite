@@ -250,7 +250,7 @@ with default failure order and custom prices/text. It rejects unsupported
 overdraft effects, invalid storage and stale authorization. The native
 multi-account/fine and mutable-log contracts remain unimplemented. T7b3 still
 owns real market entry, presentation/feedback and launcher label integration;
-no visual or runnable-tool result is claimed here. PROGRESS.md records checks.
+no visual or runnable-tool result is claimed here. [historical slice log](../STATUS.md#historical-checks) records checks.
 
 ## T7b3 C++ market
 
@@ -310,6 +310,6 @@ The public UI contract uses synthetic assets and disposable profiles. It covers
 real login/permission/menu entry, native geometry, selected and offscreen versions,
 default/custom purchases, live Memory/Finance, selected launcher names, no fake
 tool task, decline sound, stale access, failed entry/feedback/rule publication,
-explicit save/restart and absence of implicit storage writes. PROGRESS.md records
+explicit save/restart and absence of implicit storage writes. [historical slice log](../STATUS.md#historical-checks) records
 executed builds, installed-content/resource checks and their limits. This does
 not close the missing CPU-row physical-window report or listening acceptance.

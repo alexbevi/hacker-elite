@@ -103,5 +103,5 @@ successful reloads, discovery boundaries, current file contents, relative-root
 lifetime, removed overrides and caller-owned bytes through the public API.
 
 Actual builds, optional retail comparisons and remaining platform limits are
-recorded in [PROGRESS.md](../../PROGRESS.md). These checks do not establish native
+recorded in [historical slice log](../STATUS.md#historical-checks). These checks do not establish native
 executable replay, image/font decoding, UI, audio or gameplay parity.

@@ -59,7 +59,7 @@ public groups from another working directory; its omitted lifecycle helper is
 an explicit skip. Existing plain/parser/path/selection and formatter tests remain
 part of CTest.
 
-[PROGRESS.md](../../PROGRESS.md) records actual builds, sanitizers, installation,
+[historical slice log](../STATUS.md#historical-checks) records actual builds, sanitizers, installation,
 documentation examples and source integrity. Configured CI is not proof of OS
 execution. These checks establish formatted content resolution and ownership;
 they do not establish native strings, gameplay, Lua replacement, save compatibility,

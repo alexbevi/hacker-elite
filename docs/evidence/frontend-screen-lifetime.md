@@ -79,7 +79,7 @@ the same window, checks fresh state/roster and safe old-row identity handling,
 rejects a selected-provider constructor without damaging the current screen,
 and repeats successful construction/drawing/teardown.
 
-[PROGRESS.md](../../PROGRESS.md) records regression, installed/native and platform
+[historical slice log](../STATUS.md#historical-checks) records regression, installed/native and platform
 results. This is a lifetime/ownership check, not a working New User destination,
 timer parity, full onboarding implementation, native interactive comparison,
 audible result or save-restoration acceptance.

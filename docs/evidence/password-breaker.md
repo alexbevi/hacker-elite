@@ -3,7 +3,7 @@
 T8a1 recovers the native tool and adds the binary32 storage primitive its Lua
 rule needs. T8a2 now implements that selected rule and a shared credential query.
 T8a3 now adds live task/discovery publication. T8a4 supplies the C++ tool in
-[the tutorial plan](../TUTORIAL_PLAN.md); tracing remains T8b.
+[the tutorial plan](../STATUS.md); tracing remains T8b.
 
 ## Reference
 
@@ -249,7 +249,7 @@ host FPU mode. Four additional unmodified sources from the same pinned 3e archiv
 bring the subset to 47 C files; licenses and toolchain floors stay unchanged.
 No Lua binding, default rule, gameplay digest, runtime version or save schema
 changes in this slice. The exact rational and x87 checks are in
-[extended_float](../../tests/extended_float.cpp); PROGRESS.md records executed
+[extended_float](../../tests/extended_float.cpp); [historical slice log](../STATUS.md#historical-checks) records executed
 checks and remaining platform/runtime limits.
 
 ## T8a2 implementation and checks
@@ -283,7 +283,7 @@ retirement. A late-quantum failure preserves caller progress/RNG. VM heap rollba
 is not promised; providers keep authoritative progress in supplied values, and
 failed or abandoned custom contexts cannot be retried as if they never ran.
 The two-unit custom example deliberately changes cracking speed and consumes
-no random values. Executed checks and installation limits are in PROGRESS.md.
+no random values. Executed checks and installation limits are in [historical slice log](../STATUS.md#historical-checks).
 
 ## T8a3b task ownership and checked discovery
 
@@ -372,7 +372,7 @@ and rules, three target controls, retained waiting text, Code reveal timing,
 Close, visible body glyphs/bitmap pixels, prepared-input failure/lifetime and
 mixed task stacking. The pixel check catches a title clip left active across
 body/Close drawing. The missing-art route verifies failed-window cleanup and
-retry. PROGRESS.md records executed
+retry. [historical slice log](../STATUS.md#historical-checks) records executed
 runs and their resource/platform limits. Shared trace/security remains T8b;
 password-only screens, mutable account banks and native raster/audio parity stay
 unsupported or unverified. No Lua UI host or VM/save identity change is added.

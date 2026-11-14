@@ -73,7 +73,7 @@ The built contract also consumes installed base/ICU content from a directory wit
 spaces and non-ASCII characters, using dummy/software and Cocoa/Metal. Installed
 CLI checks restore a preceding v30 record unchanged before missing-mask/invalid-
 seed work, verify the gameplay fingerprint and compare installed packs/notices.
-Exact results are recorded in [PROGRESS.md](../../PROGRESS.md).
+Exact results are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 These are local Intel macOS checks and injected SDL events, not interactive OS quit
 traces, native world-save compatibility, full gameplay or native visual parity.

@@ -110,7 +110,7 @@ preserve pickup across About handoff and discard a queued cue on Return. The
 installed app checks automatic first-time startup, custom/silent/unavailable
 providers and sanitized failures. The shared login fixture now supplies these
 authored sounds; cloned default-number fixtures explicitly declare the new feature.
-[Progress](../../PROGRESS.md) records exact builds, installation and old-save checks.
+[historical slice log](../STATUS.md#historical-checks) records exact builds, installation and old-save checks.
 
 Runtime checks use synthetic resources and disposable storage. Physical playback,
 listening, native sample/mix/latency parity, long scheduling stalls and other

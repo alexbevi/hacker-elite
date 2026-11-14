@@ -90,7 +90,7 @@ scoped lifetime. [Bank flow](../../tests/bank.cpp) retains dial/menu/overview,
 OK/Escape/dialog guards, immediate/strict/paused polls, all APR boundaries and
 English/en-xa painting. Public fixtures contain no retail assets.
 
-PROGRESS.md records exact build/install, focused regression, save rejection and
+[historical slice log](../STATUS.md#historical-checks) records exact build/install, focused regression, save rejection and
 observed platform checks. Synthetic rules/UI checks do not prove native world
 simulation, interest accrual, native save import, persistent recurring custom
 rules, physical input/IME, listening or cross-platform parity. L3 and the tutorial

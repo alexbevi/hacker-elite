@@ -97,7 +97,7 @@ queued SDL mouse/Return routing under a message box, custom Name policy/suppress
 module-time and late-module failures, invalid UTF-8/NUL, bad result, duplicate
 requests, budget, cancellation and stale/dead callbacks. A failed provider leaves
 other actions active. Installed/native and sanitizer results are recorded in
-[PROGRESS.md](../../PROGRESS.md).
+[historical slice log](../STATUS.md#historical-checks).
 
 Actual SDL windows present custom messages and temporary feedback in English
 and the pseudo-locale. These checks do not establish OS input injection, native

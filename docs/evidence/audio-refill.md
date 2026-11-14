@@ -49,7 +49,7 @@ deadline. Native physical-buffer, resampler and audible parity remain separate.
 
 ## Verification
 
-[PROGRESS.md](../../PROGRESS.md) records the exact local commands and results.
+[historical slice log](../STATUS.md#historical-checks) records the exact local commands and results.
 The existing audio contract also retains overlap/resampling/gain, paused pool,
 replacement/failure, mute/drain, stale handle and repeated teardown checks.
 Frontend music, selected playlist policy, preferences, intro/boot and default

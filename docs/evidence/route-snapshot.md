@@ -76,7 +76,7 @@ errors. The Desktop
 handoff contract checks the actual Save callback, selected caption, no new cue and
 unchanged files/RNG through the composed owner. Existing persistence checks cover
 the savedRoute field; this slice changes neither its wire representation nor its
-storage trigger. Exact commands and results are recorded in PROGRESS.md.
+storage trigger. Exact commands and results are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 These tests are separate from native execution, physical mouse/listening checks,
 full GL/font/random parity and other-platform acceptance. Allocation failure is

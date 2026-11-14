@@ -65,6 +65,6 @@ outside the checkout; its omitted lifecycle helper is an explicit skip.
 
 M4a's parser/path tests remain relevant and run unchanged. Filesystem-conditional
 case/symlink skips and local/CI platform distinctions are recorded in
-[PROGRESS.md](../../PROGRESS.md). These checks establish text resolution, not
+[historical slice log](../STATUS.md#historical-checks). These checks establish text resolution, not
 formatted plurals, Unicode UI layout, script replacement, save compatibility or
 original-game parity. M4 remains in progress.

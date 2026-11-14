@@ -93,7 +93,7 @@ replacement controls, pseudo-locale drawing and unchanged storage cover ownershi
 The shared gradient extraction also runs existing UI regressions.
 
 Exact builds, suites, installed-content/renderer and preceding-v26 restore checks
-are recorded in [PROGRESS.md](../../PROGRESS.md). Public checks use authored fonts
+are recorded in [historical slice log](../STATUS.md#historical-checks). Public checks use authored fonts
 and data, without retail assets/personal saves. CI adds the CPU harness against
 installed content; remote jobs were not run. Task execution/utilization, map/Links,
 real desktop entry and native runtime/raster/audio/gameplay parity remain pending
@@ -138,7 +138,7 @@ retail checks pass; the inspected Metal frame shows Tutorial below the meter.
 Other cases preserve the open-menu comparison. No CPU production code changes.
 A fresh exact-path desktop attachment timed out, and bundle-ID selection was
 ambiguous across four build/install copies. The app remained running, but no
-interactive game state was observed. See [the acceptance audit](../tutorial-acceptance.md).
+interactive game state was observed. See [the acceptance audit](../STATUS.md).
 The original missing-row report and physical/listening gate remain open.
 
 ## Tutorial task caption localization, 2026-11-13
@@ -167,7 +167,7 @@ The [provenance](content-origins.json)
 separates native wording from the localization extension. Base 0.124.0/runtime
 v123, gameplay digest, eighteen providers, numeric patches and body 9 stay fixed.
 Focused default/custom, invalid-caption rollback and real pseudo-locale replay
-checks are recorded in [progress](../../PROGRESS.md). The earlier missing-row
+checks are recorded in [historical slice log](../STATUS.md#historical-checks). The earlier missing-row
 report and full platform/input/listening acceptance remain open.
 
 The installed Linux/X11 application also reopens a previous body-9 agent with

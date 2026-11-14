@@ -86,7 +86,7 @@ native English formatting, all month names, pseudo text, reordered selected
 French patterns, missing-month fallback and host-locale/timezone independence.
 `message-probe` checks ungrouped/padded styles, explicit Arabic numbering-system
 digits, nontruncation and continued rejection of unsupported styles. See
-[PROGRESS.md](../../PROGRESS.md)
+[historical slice log](../STATUS.md#historical-checks)
 for final build/install counts and actual platforms tested.
 
 The installed probe needs no retail files. Raw encode/decode needs no ICU data

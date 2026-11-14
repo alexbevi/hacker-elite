@@ -73,7 +73,7 @@ checks clear earlier voices immediately before completion so publication/retry
 cues remain observable. Default cue order/gain and cancellation are checked
 separately. No runtime shortcut or test-only boot API is introduced.
 
-[PROGRESS](../../PROGRESS.md) records actual build/test/install/compatibility
+[historical slice log](../STATUS.md#historical-checks) records actual build/test/install/compatibility
 commands and results. Synthetic SDL checks do not prove native interactive/full-
 retail, physical input/IME/audio or whole-language acceptance. Linux/Windows/
 hosted CI and recurring custom gameplay/save/reload remain separate gates.

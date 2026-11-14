@@ -80,4 +80,4 @@ through a window and the selected platform renderer.
 the application's upload/present/close path plus malformed-image failure. It
 needs no retail assets. Installed CI repeats this path using the installed app.
 Actual software/native backends, build configurations, installation checks and
-remaining platform coverage are recorded in [PROGRESS.md](../../PROGRESS.md).
+remaining platform coverage are recorded in [historical slice log](../STATUS.md#historical-checks).

@@ -65,4 +65,4 @@ reject instead of copying native integer overflow. For the bounded route size
 2..256, native percentage operands are exact binary32 integers and truncation
 agrees with bounded integer division. These are transport/rendering decisions,
 not new game timing rules. Native raster, audible and physical-input parity
-remain separate acceptance gates. PROGRESS.md records executed checks.
+remain separate acceptance gates. [historical slice log](../STATUS.md#historical-checks) records executed checks.

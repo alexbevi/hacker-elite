@@ -98,5 +98,5 @@ separate offsets, filtered saved identity, deletion/shrink order, translation
 identity and actual failed-name preparation rollback. Obsolete custom UX/filter
 VM tests are retired. [The driver](../../tests/links.py) also checks live startup
 and old-feature/target rejection without profile/preferences writes.
-PROGRESS.md records exact local/build/install/backend checks. No retail assets,
+[historical slice log](../STATUS.md#historical-checks) records exact local/build/install/backend checks. No retail assets,
 native runtime, physical input/IME, listening or cross-platform parity is claimed.

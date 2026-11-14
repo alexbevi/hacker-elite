@@ -73,7 +73,7 @@ and face lifetimes are exercised through repeated construction and teardown.
 
 [unicode_preview.py](../../tests/unicode_preview.py) exercises actual upload,
 present and queued-close events without retail assets, including marks, Arabic,
-wrapping, blank input and malformed text/font/layout errors. [PROGRESS.md](../../PROGRESS.md)
+wrapping, blank input and malformed text/font/layout errors. [historical slice log](../STATUS.md#historical-checks)
 records software/Metal, installed and sanitizer results and platform limits.
 These are RGB/geometry checks, not destination-alpha or native-frame comparisons.
 Readable typography, full language/variation/emoji support, visual carets/IME,

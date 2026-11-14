@@ -80,7 +80,7 @@ French/pseudo text, failed generic tooltips and late mission-text preflight repl
 obsolete custom UI/audio cases. Late failure checks no partial row/cue publication,
 no storage/state change, pending-request discard and accepted movement completion.
 
-[PROGRESS](../../PROGRESS.md) records exact builds, focused checks, install/app
+[historical slice log](../STATUS.md#historical-checks) records exact builds, focused checks, install/app
 lifecycle and old-session rejection. These checks do not establish native
 interactive/full-retail, physical input/IME/audible output, fractional-time,
 whole-language or other-platform parity. Recurring custom gameplay/save/reload

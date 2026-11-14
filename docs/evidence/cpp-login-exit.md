@@ -64,7 +64,7 @@ window. [The application driver](../../tests/login_exit.py) checks queued-releas
 termination, isolated empty state directories, English/pseudo/French catalogs
 and retired feature/target rejection through the real app.
 
-[Progress](../../PROGRESS.md) records exact commands and terminal results for the
+[historical slice log](../STATUS.md#historical-checks) records exact commands and terminal results for the
 Debug build, focused login/content/session regressions, Cocoa execution, fresh
 install and v59 compatibility probe. Tests use synthetic fixtures. Configured CI
 checks installed absence of the module and reminder pack. Other-platform

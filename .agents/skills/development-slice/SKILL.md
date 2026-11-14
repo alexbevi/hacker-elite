@@ -1,16 +1,18 @@
 ---
-name: migration-slice
-description: Implement and locally commit one Hacker Elite migration slice with source provenance, focused checks and an updated progress checkpoint.
+name: development-slice
+description: Implement, verify and locally commit one bounded Hacker Elite change with focused checks and current contracts.
 ---
 
-# Complete one migration slice
+# Complete one development slice
 
 Read [AGENTS.md](../../../AGENTS.md), [ARCHITECTURE.md](../../../ARCHITECTURE.md)
-and the active `PLAN.md`/`PROGRESS.md` at repository root. State one observable
-acceptance condition. A milestone may need several slices; choose the smallest
-one with an outcome the user can review.
+and [STATUS.md](../../../docs/STATUS.md). Follow the user's requested scope and
+state one observable acceptance condition. Choose the smallest change with an
+outcome the user can review. Completed migration plans are historical context,
+not a standing instruction to resume old queues.
 
-Inspect Git status here and in the source checkout. Use
+Inspect Git status and preserve unrelated work. For source imports, inspect the
+read-only source checkout and use
 [migration-source.md](../../../docs/migration-source.md) and its manifest to
 detect source drift. Read pending source files as well as committed code. Keep
 the original checkout unchanged and preserve copied-file notices/provenance.
@@ -50,15 +52,16 @@ Windows/Linux testing, host provisioning and CI require a new explicit user
 request. Missing cross-platform results do not block slices or plan retirement.
 Preserve existing build/CI configuration.
 
-Update `PROGRESS.md` with status, result, exact checks, evidence location, limits
-and the next slice. Update architecture decisions or native mappings when they
-changed. Record durable findings in tracked docs; temporary debugger output can
-stay local, but must not be the only explanation of the behavior.
+Update architecture decisions, native mappings and public contracts when they
+change. Update STATUS.md when scope, an open check or a reported defect changes.
+Keep exact per-slice checks and limitations in the commit body when needed or
+the final report; do not recreate a progress diary. Record durable recovery
+findings in tracked evidence; temporary output must not be their only source.
 
 Stage only this slice and inspect `git diff --cached --check` and the staged
 diff. Auto-commit locally using a short Conventional Commit subject. A body is
-optional and explains only a non-obvious reason. Do not include a commit's own
-hash in its progress entry; the Git history identifies that checkpoint.
+optional and explains only a non-obvious reason. Git identifies the checkpoint;
+do not add a duplicate release ledger.
 
 Report the commit, outcome, checks and limits, then stop unless more slices were
 requested. If a relevant check still fails, leave the slice incomplete and

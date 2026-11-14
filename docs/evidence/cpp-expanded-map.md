@@ -87,7 +87,7 @@ pending cues. Map handoff retains phase/camera/control identity and failed expan
 preparation now uses a real catalog error. The remaining disconnect-provider checks
 keep their separate extension surface; expanded-provider-local tests retire.
 
-[PROGRESS](../../PROGRESS.md) records exact build, focused contracts, old-session,
+[historical slice log](../STATUS.md#historical-checks) records exact build, focused contracts, old-session,
 install and app/backend checks. Synthetic SDL events/pixels do not prove native
 interactive/full-retail, all-resolution OpenGL, physical input/IME, audible,
 whole-language, fractional-time or other-platform parity. Recurring custom gameplay

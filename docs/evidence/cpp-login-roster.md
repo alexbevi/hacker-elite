@@ -75,7 +75,7 @@ private unrenderable-name diagnostics. The filename uses U+E000 because macOS
 rejects U+10FFFF at the filesystem boundary before the application can read it.
 The in-memory contract can still check U+10FFFF glyph rejection.
 
-[PROGRESS](../../PROGRESS.md) records exact commands, terminal results and installed
+[historical slice log](../STATUS.md#historical-checks) records exact commands, terminal results and installed
 input comparisons. Cocoa/Metal checks use synthetic assets; they do not prove
 native interactive/full-retail parity. Linux/GCC, Windows/MSVC and hosted CI are
 configured but not executed for this slice. Physical input/audio, full localized

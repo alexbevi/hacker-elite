@@ -77,7 +77,7 @@ retired UI provider. It is a compatibility fixture, not recurring-gameplay
 acceptance. One-shot/cancel/modal checks now call C++ directly and verify that a
 failed later read clears pending restoration.
 
-[PROGRESS](../../PROGRESS.md) records terminal commands/results, installation and
+[historical slice log](../STATUS.md#historical-checks) records terminal commands/results, installation and
 older-session rejection. Synthetic Cocoa/Metal and dummy/software checks do not
 prove native interactive/full-retail parity. Linux/GCC, Windows/MSVC and hosted
 CI are configured but unexecuted for this slice. Physical input/audio, full

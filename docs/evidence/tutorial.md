@@ -17,7 +17,7 @@ identity above; this diagnostic mismatch did not prevent decompilation.
 
 The standalone baseline is `50dcd14`. The ScummVM reference is clean at
 `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`; its tutorial is also unsupported.
-Nothing is imported from it. These findings support [the plan](../TUTORIAL_PLAN.md),
+Nothing is imported from it. These findings support [the plan](../STATUS.md),
 not an assertion that tutorial/task gameplay is implemented or matches all builds.
 
 ## Recovered entry and control flow

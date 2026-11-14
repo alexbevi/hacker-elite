@@ -88,4 +88,4 @@ restoration. It also rejects drawing an unprepared camera while the preceding
 camera remains usable. Allocation failure is handled by ownership/order but is
 not fault-injected. CTest runs this driver under the existing platform CI jobs;
 configuration is not a remote result. Exact local builds/renderers and check
-counts are in [PROGRESS.md](../../PROGRESS.md).
+counts are in [historical slice log](../STATUS.md#historical-checks).

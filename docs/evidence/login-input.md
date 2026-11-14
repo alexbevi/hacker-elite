@@ -113,4 +113,4 @@ rollback, modal keyboard routing, foreign-window/focus handling and callback
 destruction. Synthetic fonts/resources come from the existing window runner.
 Queued SDL commits and renderer readbacks do not establish OS keyboard injection,
 live IME behavior, caret timing, full language support or native interactive parity.
-Executed preset/backend/install checks are recorded in [PROGRESS.md](../../PROGRESS.md).
+Executed preset/backend/install checks are recorded in [historical slice log](../STATUS.md#historical-checks).

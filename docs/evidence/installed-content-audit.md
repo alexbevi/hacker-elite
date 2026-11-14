@@ -97,6 +97,6 @@ Recovered strings remain covered by NOTICE's explicit provenance/publication
 boundary. This local audit does not publish a build, certify a complete release
 package, test Windows/MSVC or establish signing/notarization. Fresh source
 acquisition, other architectures and minimum-version combinations are not rerun.
-The [acceptance ledger](../tutorial-acceptance.md) still requires usable Cocoa
+The [acceptance ledger](../STATUS.md) still requires usable Cocoa
 input/walkthrough, physical/IME checks, listening/intro, the supplied missing-row
 investigation and actual Windows/MSVC/hosted results. Keep both plans active.

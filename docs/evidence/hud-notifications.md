@@ -108,7 +108,7 @@ range/type, module/duration host scope, missing feature, wrong signature and fai
 reflow preflight. Duplicate IDs and late missing assets exercise preparation.
 
 Exact builds, suites, installed-content/renderer checks and platform limits are
-recorded in [PROGRESS.md](../../PROGRESS.md). CI adds the built notification harness
+recorded in [historical slice log](../STATUS.md#historical-checks). CI adds the built notification harness
 against installed base/ICU on the existing three platforms; remote jobs were not
 run. Authored fixtures use no retail assets or personal saves. Native runtime,
 raster/timing/audio/gameplay parity, CPU/tasks, readers, mission execution, map,

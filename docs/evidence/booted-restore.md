@@ -76,7 +76,7 @@ now uses the existing calendar-fallback fixture font, covering the accented mont
 characters absent from pseudo-fallback. No font bytes or text engine changes are
 needed. Both fonts are authored geometry fixtures, not native typography.
 
-[PROGRESS.md](../../PROGRESS.md) records exact builds, tests and installed execution.
+[historical slice log](../STATUS.md#historical-checks) records exact builds, tests and installed execution.
 Linux/Windows CI configuration is not execution. Native world import, special native
 load flags, autosave/quit-time saving, audio, persistent Lua state and native raster/
 timing/gameplay parity remain outside this slice. Public tests use authored assets

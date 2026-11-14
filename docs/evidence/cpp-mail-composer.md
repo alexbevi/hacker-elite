@@ -107,7 +107,7 @@ recipient or attachment-label preparation retains accepted rows and state.
 
 [The composer driver](../../tests/mail_composer.py) also checks app startup/close
 and retired-target rejection with/without the legacy navigation flag, preserving
-disposable profiles/preferences. [PROGRESS](../../PROGRESS.md) records actual
+disposable profiles/preferences. [historical slice log](../STATUS.md#historical-checks) records actual
 build, renderer, install, compatibility and static results. Synthetic checks do
 not establish native interactive/full-retail, all-font/resolution/GL, physical
 input/IME, audible or whole-language parity. Linux/GCC, Windows/MSVC and hosted

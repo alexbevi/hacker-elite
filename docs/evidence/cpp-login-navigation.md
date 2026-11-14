@@ -73,7 +73,7 @@ Field-caption checks retain live edited-prefix Proceed. Login-loading checks
 retain record decoding/feedback. Initial-loading checks retain default New User
 entry and failed destination preparation keeping the old login/input. Session
 and provider/catalog regressions cover their unchanged mechanisms.
-[Progress](../../PROGRESS.md) records exact commands/results, fresh installed
+[historical slice log](../STATUS.md#historical-checks) records exact commands/results, fresh installed
 inputs, compatibility rejection and actual platform scope.
 
 Synthetic fixtures contain no retail assets. Cocoa/Metal harness checks are

@@ -66,7 +66,7 @@ No game rule or persistent provider state is added.
 
 ## Verification boundary
 
-[PROGRESS](../../PROGRESS.md) records build, focused tests, install/lifecycle and
+[historical slice log](../STATUS.md#historical-checks) records build, focused tests, install/lifecycle and
 old-session checks. Synthetic SDL events/pixels check the current C++ contract;
 they do not establish native interactive/full-retail, physical input/IME/audio,
 fractional-time, whole-language or other-platform parity. Recurring custom

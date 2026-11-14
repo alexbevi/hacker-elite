@@ -103,7 +103,7 @@ Fonts/resources are synthetic; the Arabic outlines establish geometry, not
 readable Arabic typography. Existing lifetime, byte-limit and clipped-rendering
 checks remain in the same executable.
 
-Executed presets/backends/install checks are in [PROGRESS.md](../../PROGRESS.md).
+Executed presets/backends/install checks are in [historical slice log](../STATUS.md#historical-checks).
 Queued SDL events and renderer readbacks do not prove OS key injection, native
 IME candidate selection on every platform, readable coverage for every language,
 or native interactive parity. Native evidence here covers Linux retail only.

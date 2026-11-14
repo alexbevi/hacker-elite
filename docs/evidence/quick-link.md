@@ -65,7 +65,7 @@ paused dialing, row deletion, live route edits, localhost, supported/unsupported
 replacement and map/quick mode replacement. Separate custom cases cover suppression,
 results/budgets/scope/features, constructor/control conflict, completion failure and
 redial. Frontend integration consumes the same intents and command queues.
-PROGRESS.md records actual build/test/install results and platforms.
+[historical slice log](../STATUS.md#historical-checks) records actual build/test/install results and platforms.
 
 Account/bank routing, native world effects and remote metadata/restrictions remain
 unsupported. These checks do not establish native execution, physical input/listening,

@@ -157,7 +157,7 @@ Evidence comes from the reachable decompilation, MissionCompleted payment/index
 disassembly, native setter cross-checks and raw table/string reads. Source
 HEAD/status and all 153 guarded source hashes are unchanged. No runtime code,
 catalog, installed build or save is changed by this slice. Documentation links
-and staged diff checks are recorded in PROGRESS.md. There is no new test suite
+and staged diff checks are recorded in [historical slice log](../STATUS.md#historical-checks). There is no new test suite
 for a documentation-only recovery. Native execution, audible/raster parity,
 other-platform behavior and T10b dispatch remain unverified or unimplemented.
 
@@ -186,7 +186,7 @@ does not have. No reward, message, queue or file mutation is exposed. The
 thirteen arguments, semantic results and failure lifetime. Base/runtime v112
 adds the fourteenth provider; body 6/catalogs and source inventory are unchanged.
 Focused checks cover default acceptance/order, UTF-8 capture, custom metadata
-and invalid/provider/cancellation failures. Exact results belong to PROGRESS.md;
+and invalid/provider/cancellation failures. Exact results belong to [historical slice log](../STATUS.md#historical-checks);
 candidate success is not mission execution or native runtime parity.
 
 ## T10b2b routing and result candidates
@@ -361,7 +361,7 @@ exercise retained callbacks plus retry after removing a foreign control.
 Queues are authored fixtures. Send/admission, raw-sender reply routing and claim
 capture remain T10b4. These checks do not establish original-game raster/audio
 parity, physical input/listening, other OS execution, full chapters 2/3 or L3.
-Exact local runs and installed checks are recorded in PROGRESS.md.
+Exact local runs and installed checks are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 ## T10b4a composed mission claims
 
@@ -509,7 +509,7 @@ activation, features, hosts, schemas, numeric patches, body 7 and base/runtime
 v115 are unchanged. Default/custom admitted submissions, restart/gate ordering,
 immediate delivery/bounce, failed-save retry, duplicate/stale/move/reset/cancel,
 capacity and provider-error checks pass locally. Installed-content and sanitizer
-results are recorded in PROGRESS.md.
+results are recorded in [historical slice log](../STATUS.md#historical-checks).
 
 T10b4c is split at this publication boundary. T10b4c2 must connect actual visible
 click capture, notification/UI preflight and composer retirement without storing

@@ -106,6 +106,6 @@ retail executable or image bytes. Python/Unicorn/pyelftools are optional validat
 dependencies only.
 
 Executed configurations, native comparison counts and remaining platform limits
-are recorded in [PROGRESS.md](../../PROGRESS.md). These checks do not establish
+are recorded in [historical slice log](../STATUS.md#historical-checks). These checks do not establish
 original OpenGL output, live process behavior, every scaling ratio, large-image
 roundoff, other native versions, font/layout or gameplay parity.

@@ -114,7 +114,7 @@ with active voices and a removed music file, default disable/reset and custom
 provider behavior, rejected writes, invalid startup/read retry and nullable
 first-time bootstrap. [Audio output checks](../../tests/audio_output.cpp) also
 cover invalid track-gain replacement. Existing startup/save consumers remain
-part of regression checks. [Progress](../../PROGRESS.md) records exact executed
+part of regression checks. [historical slice log](../STATUS.md#historical-checks) records exact executed
 build/install/compatibility checks and tested platforms.
 
 Runtime fixtures are authored WAVs, UN05, catalogs and artwork with disposable

@@ -116,4 +116,4 @@ These checks do not establish retirement/profile behavior, keyboard integration,
 tooltip animation, audio, arbitrary-language font coverage or native-executable
 interactive parity. M6a supplies general controls and SDL pointer integration; M7 owns
 profile/retirement policy. Executed build/backend coverage is recorded in
-[PROGRESS.md](../../PROGRESS.md).
+[historical slice log](../STATUS.md#historical-checks).

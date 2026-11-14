@@ -99,6 +99,6 @@ grouped outlines, caption alpha/baselines, scroll continuation/state restoration
 pause/clamping, rollback, custom palettes/suppression, translation, bounded maximum
 inventory, cancellation and stale controls. The frontend driver traverses the
 pane. Formatter checks cover padding, non-truncation, half-even rounding and a
-decimal-comma locale. [PROGRESS.md](../../PROGRESS.md) records exact commands and
+decimal-comma locale. [historical slice log](../STATUS.md#historical-checks) records exact commands and
 installed-content checks. These do not establish native pixel/audio parity,
 task targeting, arbitrary file types, original save import or untested platforms.

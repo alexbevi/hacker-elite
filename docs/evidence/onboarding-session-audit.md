@@ -90,7 +90,7 @@ native executable parity, audio, power-loss recovery or unsupported save import.
   publish separately; a failed settings write never rolls back a committed world.
 
 Current build/install/backend checks and exact commands are recorded in
-[PROGRESS.md](../../PROGRESS.md). The earlier full suite at a407aaf and its final
+[historical slice log](../STATUS.md#historical-checks). The earlier full suite at a407aaf and its final
 focused checks remain evidence for unchanged production behavior. This test-only
 audit reruns the affected startup/record/storage/open/restore contracts. It adds
 no runtime/base version or gameplay fingerprint change.

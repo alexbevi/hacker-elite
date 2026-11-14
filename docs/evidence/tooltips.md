@@ -100,5 +100,5 @@ teardown, clear/recreation, disabled completion, native frame pixels and clipped
 overflow. Localized cases check catalog selection, complete grapheme prefixes,
 full-target geometry, rejection rollback, growing bars and foreground stacking.
 Fixtures are original synthetic assets. Preset/backend/install results are in
-[PROGRESS.md](../../PROGRESS.md); these checks do not establish OS mouse injection,
+[historical slice log](../STATUS.md#historical-checks); these checks do not establish OS mouse injection,
 readable typography in every language, audio or native interactive parity.
