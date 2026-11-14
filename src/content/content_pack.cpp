@@ -378,11 +378,12 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
             const auto entry = label + " key '" + key + "'";
             if (!identifier(key, false))
                 fail(entry, "invalid local string id");
-            fields(message, {"format", "text", "context"}, entry, {"arguments"});
-            const auto kind = text(message.at("format"), entry + " format", 32);
+            if (!message.is_string())
+                fields(message, {"text"}, entry, {"format", "arguments"});
+            const auto kind = message.is_object() && message.contains("format")
+                ? text(message.at("format"), entry + " format", 32) : "plain";
             Entry value;
-            value.context = text(message.at("context"), entry + " context", 4096);
-            const auto pattern = text(message.at("text"), entry + " text", 65536, true);
+            const auto pattern = text(message.is_string() ? message : message.at("text"), entry + " text", 65536, true);
             if (kind == "plain") {
                 if (message.contains("arguments"))
                     fail(entry, "plain entries cannot declare arguments");
@@ -527,7 +528,7 @@ CatalogText ContentPack::lookupOwned(std::string_view locale, std::string_view q
         fail(context, "plain entry does not accept arguments");
     try {
         auto rendered = entry->formatter ? entry->formatter->format(*arguments) : entry->text;
-        return {std::move(rendered), entry->context, selectedLocale, locale != selectedLocale};
+        return {std::move(rendered), selectedLocale, locale != selectedLocale};
     } catch (const std::exception &error) {
         fail(context + " locale '" + selectedLocale + "'", error.what());
     }

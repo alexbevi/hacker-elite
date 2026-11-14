@@ -8,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import write_json
+from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as desktop_fixtures
 from links import scroll_images
@@ -52,7 +52,7 @@ def fixtures(root, base):
     ]:
         messages = {key: copy.deepcopy(original[key]) for key in entries}
         for key, value in entries.items():
-            messages[key]["text"] = value
+            messages[key] = replace_text(messages[key], value)
         directory = root / name
         pack, _ = translation_fixture(
             directory,

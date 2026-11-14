@@ -2,10 +2,6 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
-    "definition.alpha.description": {
-      "format": "plain",
-      "text": "This catalogue credits 80 percent of your current gateway's cost.",
-      "context": "Authored ALPHA description identifying the custom trade-in policy."
-    }
+    "definition.alpha.description": "This catalogue credits 80 percent of your current gateway's cost."
   }
 }

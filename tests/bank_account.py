@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from bank import fixtures as bank_fixtures
-from catalog_fixture import write_json
+from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import gameplay_pack
 
@@ -65,7 +65,7 @@ def fixtures(root, base):
         messages = {"desktop.bank.account." + key: copy.deepcopy(original["desktop.bank.account." + key])
                     for key in entries}
         for key, value in entries.items():
-            messages["desktop.bank.account." + key]["text"] = value
+            messages["desktop.bank.account." + key] = replace_text(messages["desktop.bank.account." + key], value)
         folder = root / ("account-" + name)
         manifest, _ = translation_fixture(folder, "org.example.account", "org.hackerelite.base", "en",
                                            messages, list(messages))

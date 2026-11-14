@@ -54,6 +54,15 @@ project license/notices; it excludes README files, recovery records and test
 inventories. Existing development installs can retain old copied files; remove
 the former base-pack `provenance/` and README when refreshing such an install.
 
+## Catalog authoring
+
+The C++ catalog loader accepts plain messages as JSON strings or objects with
+`text`. Object `format` defaults to `plain`; formatted messages retain explicit
+`icu-mf1` and named `arguments`. Catalog entries and lookup results no longer
+carry `context`. The [catalog contract](docs/CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
+defines validation and migration. This changes catalog authoring only; Lua,
+gameplay selection and saved state retain their existing contracts.
+
 ## Debug diagnostics
 
 The approved [debug logging design](docs/DEBUG_LOGGING.md) uses a small

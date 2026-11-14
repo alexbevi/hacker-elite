@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import write_json
+from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as desktop_fixtures
 from links import scroll_images
@@ -22,8 +22,8 @@ def fixtures(root, base, example):
     originals = json.loads((base / "locales/en.json").read_text())["messages"]
     keys = ["session.host.bank", "loan-interest.subject", "loan-interest.body"]
     messages = {key: copy.deepcopy(originals[key]) for key in keys}
-    for entry in messages.values():
-        entry["text"] = "Localized " + entry["text"]
+    for key, entry in messages.items():
+        messages[key] = replace_text(entry, "Localized " + (entry if isinstance(entry, str) else entry["text"]))
     pack, _ = translation_fixture(
         root / "translation-default",
         namespace="org.hackerelite.base",
@@ -35,8 +35,8 @@ def fixtures(root, base, example):
     pack["dependencies"]["org.hackerelite.base"] = manifest["version"]
     write_json(root / "translation-default/manifest.json", pack)
     custom = json.loads((example / "locales/en.json").read_text())["messages"]
-    for entry in custom.values():
-        entry["text"] = "Localized " + entry["text"]
+    for key, entry in custom.items():
+        custom[key] = replace_text(entry, "Localized " + (entry if isinstance(entry, str) else entry["text"]))
     directory = root / "translation-custom"
     shutil.copytree(root / "translation-default", directory)
     pack = copy.deepcopy(pack)

@@ -2,20 +2,11 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
-    "employer": {
-      "format": "plain",
-      "text": "Training team",
-      "context": "Authored training board example"
-    },
-    "description": {
-      "format": "plain",
-      "text": "Copy a training file",
-      "context": "Authored training board example"
-    },
+    "employer": "Training team",
+    "description": "Copy a training file",
     "public": {
       "format": "icu-mf1",
       "text": "A {label} offer pays {payment,number,::precision-integer group-off} credits at {rank}.",
-      "context": "Authored training board example",
       "arguments": {
         "payment": "integer",
         "label": "string",
@@ -25,16 +16,11 @@
     "assigned": {
       "format": "icu-mf1",
       "text": "Send {target_file} to {contact}.",
-      "context": "Authored training board example",
       "arguments": {
         "target_file": "string",
         "contact": "string"
       }
     },
-    "rank": {
-      "format": "plain",
-      "text": "Training rank",
-      "context": "Authored rank reference in a training offer"
-    }
+    "rank": "Training rank"
   }
 }

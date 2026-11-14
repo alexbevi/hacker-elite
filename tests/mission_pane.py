@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import write_json
+from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop import fixtures
 
@@ -29,7 +29,7 @@ def mission_fixtures(root, base):
     ]:
         selected = {key: copy.deepcopy(messages[key]) for key in replacements}
         for key, text in replacements.items():
-            selected[key]["text"] = text
+            selected[key] = replace_text(selected[key], text)
         path = root / ("mission-" + name)
         manifest, _ = translation_fixture(
             path, namespace="org.hackerelite.base", locale="en",

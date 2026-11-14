@@ -33,22 +33,21 @@ def variants(root, base, test_machine=False):
     (folder / "scripts/flow.lua").write_text(practice)
     for name, messages in [
         ("translated", {"remote.internal.userid.known-code": {
-            "format": "icu-mf1", "text": "Display 'only': {code}", "arguments": {"code": "string"},
-            "context": "Changed display quotes must not affect credential parsing."}}),
+            "format": "icu-mf1", "text": "Display 'only': {code}", "arguments": {"code": "string"}}}),
         ("menu-failure", {site + "menu.subtitle": message("Too many lines\n" * 20)}),
         ("welcome-failure", {"remote.test.welcome.subtitle": message("Too many lines\n" * 20)}),
         ("password-trace-view-failure", {"desktop.gateway.disconnected.remote.body": message("")}),
         ("tracker-caption-failure", {"trace-tracker.ui.status.percentage": {
             "format": "icu-mf1", "text": "{percentage,number,::precision-integer group-off}\ninvalid",
-            "arguments": {"percentage": "integer"}, "context": "Reject before publishing the tool."}}),
+            "arguments": {"percentage": "integer"}}}),
         ("tracker-update-failure", {"trace-tracker.ui.status.percentage": {
             "format": "icu-mf1", "text": "{percentage,plural, =50{invalid\ncaption} other{Trace: # %}}",
-            "arguments": {"percentage": "integer"}, "context": "Reject an update without publishing its beep."}}),
+            "arguments": {"percentage": "integer"}}}),
     ]:
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
                                            messages=messages, replaces=list(messages))
         manifest["dependencies"]["org.hackerelite.base"] = "0.125.0"
-        if any(value["format"] == "icu-mf1" for value in messages.values()):
+        if any(value.get("format", "plain") == "icu-mf1" for value in messages.values()):
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "permission-error"

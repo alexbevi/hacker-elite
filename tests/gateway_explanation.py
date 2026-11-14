@@ -76,7 +76,7 @@ if __name__ == "__main__":
     contract, data, base = [str(path.resolve()) for path in (args.contract, args.data, args.base)]
     body = json.loads((Path(base) / "locales/en.json").read_text())["messages"][
         "gateway.explanation.body"
-    ]["text"]
+    ]
     assert len(body.encode()) == 601
     assert hashlib.sha256(body.encode()).hexdigest() == (
         "88668083cc1d93727cf8a72d19f2d0813830535fad096a4b5d05e9388f85d8fa"

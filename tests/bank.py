@@ -8,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import replace_text, message, write_json
 from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images
@@ -30,7 +30,7 @@ def fixtures(root, base):
         messages = {"desktop.bank.menu." + key: copy.deepcopy(originals["desktop.bank.menu." + key])
                     for key in entries}
         for key, value in entries.items():
-            messages["desktop.bank.menu." + key]["text"] = value
+            messages["desktop.bank.menu." + key] = replace_text(messages["desktop.bank.menu." + key], value)
         manifest, _ = translation_fixture(root / ("bank-" + name), "org.example.bank",
                                            "org.hackerelite.base", "en", messages, list(messages))
         manifest["requires"].append("messageformat-v1")

@@ -41,8 +41,8 @@ def translation(root):
     write_json(root / "manifest.json", manifest)
     write_json(root / "locales/fr.json", {"format_version": 1, "locale": "fr", "messages": {
         "login.retire.title": message("Retirer"),
-        "login.retire.confirm": {"format": "icu-mf1", "text": "Retirer {agent} ?", "arguments": {"agent": "string"}, "context": "Synthetic confirmation translation."},
-        "login.retire.impossible": {"format": "icu-mf1", "text": "Agent absent : {agent}.", "arguments": {"agent": "string"}, "context": "Synthetic rejection translation."},
+        "login.retire.confirm": {"format": "icu-mf1", "text": "Retirer {agent} ?", "arguments": {"agent": "string"}},
+        "login.retire.impossible": {"format": "icu-mf1", "text": "Agent absent : {agent}.", "arguments": {"agent": "string"}},
     }})
 
 

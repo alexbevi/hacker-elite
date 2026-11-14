@@ -3634,11 +3634,7 @@ The corresponding `locales/en.json`:
   "format_version": 1,
   "locale": "en",
   "messages": {
-    "training.greeting": {
-      "format": "plain",
-      "text": "Welcome, pilot!",
-      "context": "Greeting at the start of the author's training exercise."
-    }
+    "training.greeting": "Welcome, pilot!"
   }
 }
 ```
@@ -3656,22 +3652,25 @@ The declared `locales/fr.json` can translate that entry:
   "format_version": 1,
   "locale": "fr",
   "messages": {
-    "training.greeting": {
-      "format": "plain",
-      "text": "Bienvenue, pilote !",
-      "context": "Greeting at the start of the author's training exercise."
-    }
+    "training.greeting": "Bienvenue, pilote !"
   }
 }
 ```
 
-Plain messages require exactly `format`, `text` and `context`. Braces and `%`
-sequences remain literal text; no interpolation or plural selection happens in
-this kind. M4c2 adds the explicitly formatted kind below. Text allows 65,536 UTF-8 bytes, including empty text;
-context is nonempty and allows 4,096. NUL is rejected in strings. A catalog can
-contain at most 65,536 messages. The default catalog must contain at least one;
-other locales may contain any subset of its IDs, but may not introduce IDs
-absent from the default. Keep translator context with each translation entry.
+Plain messages may be JSON strings, as shown above, or objects with required
+`text` and optional `format`. The default format is `plain`, so `"Welcome!"`,
+`{"text": "Welcome!"}` and `{"format": "plain", "text": "Welcome!"}` are equivalent.
+Objects remain useful for formatted messages with named arguments below.
+`context` is no longer supported; remove it from existing catalogs. Unknown
+object fields fail validation. These forms apply to owned catalogs and
+translation contributions under `format_version: 1` and `catalogs-v1`.
+
+Braces and `%` sequences remain literal in plain text. Plain entries cannot
+declare `arguments`. Text allows 65,536 UTF-8 bytes, including empty text;
+NUL is rejected. A catalog can contain at most 65,536 messages. The default
+catalog must contain at least one; other locales may contain any subset of its
+IDs, but may not introduce IDs absent from the default. String and object
+spellings do not affect format/signature compatibility or provider selection.
 
 Lookup tries the exact requested locale/key, then the owner's declared default
 locale/key. There is no implicit parent-locale search: requesting `fr-ca` does
@@ -3700,9 +3699,9 @@ a lookup as UTF-8 JSON:
 hacker-elite-catalog-probe /path/to/training-pack fr org.example.training:training.greeting
 ```
 
-Its output includes pack/version, requested/selected locale, key, fallback,
-text and translator context. Exit 0 means the selected pack validated and the
-lookup succeeded; errors exit 1 and usage errors exit 2. A missing or broken
+Its output includes pack/version, requested/selected locale, key, fallback
+and text. Exit 0 means the selected pack validated and the lookup succeeded;
+errors exit 1 and usage errors exit 2. A missing or broken
 declared catalog fails even when the requested locale would not need it.
 
 M4b adds translation contributions, explicit catalog replacement/conflicts and
@@ -3717,8 +3716,8 @@ dependency choice and validation limits.
 Enable packs by passing an explicit list of directories to CatalogSet or the
 probe. The engine does not scan folders or automatically enable dependencies.
 The single-directory probe syntax also resolves a selection, so it reports
-missing dependencies instead of ignoring declarations. Its M4a output stays
-compatible. The additional mode reports the supplying pack and resolved order:
+missing dependencies instead of ignoring declarations. The additional mode
+reports the supplying pack and resolved order:
 
 ```sh
 hacker-elite-catalog-probe --selection fr org.example.training:training.greeting /path/to/training /path/to/training-fr
@@ -3759,11 +3758,7 @@ The declared `locales/training.fr.json` uses the same catalog schema:
   "format_version": 1,
   "locale": "fr",
   "messages": {
-    "training.greeting": {
-      "format": "plain",
-      "text": "Salut à bord !",
-      "context": "Greeting at the start of the author's training exercise."
-    }
+    "training.greeting": "Salut à bord !"
   }
 }
 ```
@@ -3881,7 +3876,7 @@ appear in any order, once each; `catalogs-v1` remains required. For an owner:
 ["catalogs-v1", "messageformat-v1"]
 ```
 
-An `icu-mf1` message requires exactly `format`, `text`, `context` and `arguments`.
+An `icu-mf1` message requires exactly `format`, `text` and `arguments`.
 The last field maps named arguments to `string`, `integer` or `number`. It is
 required even when empty. All other fields, UTF-8/path/input limits and qualified
 IDs keep their existing meaning. For example, `training.queue` in the English
@@ -3891,7 +3886,6 @@ catalog may contain this entry:
 {
   "format": "icu-mf1",
   "text": "{user}: {count,plural,one {# request} other {# requests}}",
-  "context": "Original example: pending requests for the named operator.",
   "arguments": {"user": "string", "count": "integer"}
 }
 ```
@@ -3902,7 +3896,6 @@ The French entry may reorder the arguments and choose its own plural branches:
 {
   "format": "icu-mf1",
   "text": "{count,plural,one {# requête pour {user}} other {# requêtes pour {user}}}",
-  "context": "Original example: pending requests for the named operator.",
   "arguments": {"count": "integer", "user": "string"}
 }
 ```
@@ -3913,7 +3906,7 @@ not matter. A translator cannot add/drop/rename an argument, change integer to
 number, or replace plain with formatted text, even with zero arguments. Existing
 replacement/provider conflict rules still apply. The original owner default
 remains the contract even if another provider replaces its default-locale text.
-Context and pattern wording may differ. Malformed patterns, unsupported formats,
+Pattern wording may differ. Malformed patterns, unsupported formats,
 unknown formatted-entry languages and incompatible signatures fail the whole
 load before publication, including content that was not queried.
 
@@ -3924,7 +3917,7 @@ loads continue without data initialization. No catalog field controls the engine
 data file or host locale. Patterns compile with their declared catalog locale;
 exact/requested then owner-default selection runs before formatting. There is
 still no implicit parent-locale lookup, and no retry after a formatter error.
-Results own text/context and retain selected locale/fallback/provider reporting.
+Results own text and retain selected locale/fallback/provider reporting.
 
 `lookup(locale, id)` accepts plain entries and rejects formatted ones, preventing
 raw patterns from reaching a screen. `format(locale, id, arguments)` requires the
@@ -5491,8 +5484,8 @@ and native world mutation remain pending.
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to
-the content that defines those IDs. Preserve translator context and validate
-placeholder types. A replacement uses its provider's strings unless it
+the content that defines those IDs. Validate placeholder types. A replacement
+uses its provider's strings unless it
 deliberately references a declared dependency's IDs.
 
 Resolve the requested locale for that owner, then its declared default locale.
@@ -6518,7 +6511,7 @@ a linked `docs/evidence/` record:
 | Native contract | Exact binary identity, qualified functions/addresses, trigger, branches, state reads/writes, timing, resource use and error paths. |
 | Ownership | Policy in the default pack, mechanism/validation in C++, declarative data in the pack, display text in its catalogs. Explain temporary C++ policy. |
 | Public identity | Pack ID, behavior/mission ID, script entry/module, host operations/events and persistent-state schema if applicable. |
-| Text | Qualified string IDs, original use/encoding, named arguments and translator context. Keep resource paths and protocol constants separate. |
+| Text | Qualified string IDs, original use/encoding and named arguments. Keep resource paths and protocol constants separate. |
 | Verification | Checks and revision, default-pack native comparison, extension checks, intentional differences and unresolved evidence. |
 
 There need not be one Lua function per native function. Choose a complete

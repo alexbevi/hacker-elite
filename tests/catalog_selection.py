@@ -67,6 +67,9 @@ class CatalogSelection(unittest.TestCase):
         )
         self.assertEqual(result["packs"], ["org.example.fixture", "org.example.french"])
         self.assertEqual(self.selected([self.french, self.owner]), result)
+        self.translation["messages"]["sample.greeting"] = "Traduction externe é 👩🏽‍💻"
+        write_json(self.french / "locales/fr.json", self.translation)
+        self.assertEqual(self.selected(), result)
         self.translation_manifest["requires"].reverse()
         write_json(self.french / "manifest.json", self.translation_manifest)
         self.assertEqual(self.selected(), result)

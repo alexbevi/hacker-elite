@@ -2,10 +2,6 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
-    "charge.description": {
-      "format": "plain",
-      "text": "Custom software purchase",
-      "context": "The custom market owns its persisted charge description."
-    }
+    "charge.description": "Custom software purchase"
   }
 }

@@ -3,8 +3,12 @@
 import json
 
 
-def message(text, context="Synthetic catalog fixture"):
-    return {"format": "plain", "text": text, "context": context}
+def message(text):
+    return {"text": text}
+
+
+def replace_text(entry, text):
+    return {**entry, "text": text} if isinstance(entry, dict) else text
 
 
 def catalog_fixture(root):

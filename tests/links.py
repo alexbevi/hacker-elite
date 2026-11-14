@@ -29,7 +29,7 @@ def fixtures(root, base):
     native_catalog = json.loads(
         (native_names / "locales/en.json").read_text(encoding="utf-8")
     )
-    native_catalog["messages"]["session.host.test"]["text"] = "X" * 70 + "Needle"
+    native_catalog["messages"]["session.host.test"] = "X" * 70 + "Needle"
     write_json(native_names / "locales/en.json", native_catalog)
     scroll_images(root)
     for kind, stem in enumerate(["close", "link", "add"]):

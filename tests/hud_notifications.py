@@ -28,7 +28,6 @@ def fixtures(root, base):
             "hud.notification.message.hover": {
                 "format": "icu-mf1", "text": "De {sender} : {subject}",
                 "arguments": {"subject": "string", "sender": "string"},
-                "context": "Synthetic localized notification hover",
             },
         }),
         ("bad-tip", "en", {"hud.notification.mission.tooltip": message("\U0010ffff")}),

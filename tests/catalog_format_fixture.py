@@ -8,7 +8,6 @@ def formatted(text, arguments=None):
     return {
         "format": "icu-mf1",
         "text": text,
-        "context": "Original formatter integration fixture",
         "arguments": arguments if arguments is not None else {"count": "integer"},
     }
 

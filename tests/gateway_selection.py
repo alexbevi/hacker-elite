@@ -42,7 +42,7 @@ def fixtures(root, base):
     translation(root / "gateway-translation", {"gateway.title": "Choix local", "gateway.city.new-york": "Nouvelle York", "gateway.help": "Choisissez votre ville."})
     path = root / "gateway-translation/locales/fr.json"
     catalog = json.loads(path.read_text())
-    catalog["messages"]["gateway.location-tooltip"] = {"format": "icu-mf1", "text": "Choisir {city}", "arguments": {"city": "string"}, "context": "Localized city selection."}
+    catalog["messages"]["gateway.location-tooltip"] = {"format": "icu-mf1", "text": "Choisir {city}", "arguments": {"city": "string"}}
     write_json(path, catalog)
     path = root / "gateway-translation/manifest.json"
     manifest = json.loads(path.read_text())

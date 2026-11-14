@@ -17,7 +17,7 @@ def fixtures(root, base):
     shutil.copytree(base, broken_feedback)
     catalog_path = broken_feedback / "locales/en.json"
     catalog = json.loads(catalog_path.read_text())
-    catalog["messages"]["preferences.update.failed"]["text"] = "\U0010ffff"
+    catalog["messages"]["preferences.update.failed"] = "\U0010ffff"
     write_json(catalog_path, catalog)
 
     for name, feature in [("retired-feature", True), ("retired-target", False)]:
@@ -38,7 +38,7 @@ def fixtures(root, base):
     shutil.copytree(base, broken_loading)
     path = broken_loading / "locales/en.json"
     catalog = json.loads(path.read_text())
-    catalog["messages"]["onboarding.return.label"]["text"] = "\U0010ffff"
+    catalog["messages"]["onboarding.return.label"] = "\U0010ffff"
     write_json(path, catalog)
 
 

@@ -74,7 +74,7 @@ def fixtures(root, base):
         if name == "formatted-text":
             manifest["requires"].append("messageformat-v1")
             write_json(folder / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {
-                "formatted": {"format": "icu-mf1", "text": "{value}", "arguments": {"value": "string"}, "context": "Requires an argument"}}})
+                "formatted": {"format": "icu-mf1", "text": "{value}", "arguments": {"value": "string"}}}})
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script, encoding="utf-8")
 

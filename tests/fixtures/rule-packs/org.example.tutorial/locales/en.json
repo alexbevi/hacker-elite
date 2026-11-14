@@ -2,10 +2,6 @@
   "format_version": 1,
   "locale": "en",
   "messages": {
-    "finance.prompt": {
-      "format": "plain",
-      "text": "Inspect Finance to finish this custom lesson.",
-      "context": "A custom objective; the engine reports the pane without opening it for the rule."
-    }
+    "finance.prompt": "Inspect Finance to finish this custom lesson."
   }
 }

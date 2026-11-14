@@ -8,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import replace_text, message, write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import gameplay_pack
@@ -37,7 +37,7 @@ def fixtures(root, base):
     ]:
         translated = {key: copy.deepcopy(messages[key]) for key in entries}
         for key, value in entries.items():
-            translated[key]["text"] = value
+            translated[key] = replace_text(translated[key], value)
         directory = root / ("layout-" + name)
         model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=translated, replaces=list(entries))

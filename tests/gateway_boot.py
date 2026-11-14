@@ -28,7 +28,7 @@ def fixtures(root):
     translation(root/"custom",{"boot.download":"Écran","boot.check.cpu":"Vérification"},"fr")
     french=root/"custom"
     catalog=json.loads((french/"locales/fr.json").read_text())
-    catalog["messages"]["boot.percent"]={"format":"icu-mf1","text":"{percent}%","arguments":{"percent":"integer"},"context":"Translated percentage spacing."}
+    catalog["messages"]["boot.percent"]={"format":"icu-mf1","text":"{percent}%","arguments":{"percent":"integer"}}
     write_json(french/"locales/fr.json",catalog)
     manifest=json.loads((french/"manifest.json").read_text());manifest["requires"].append("messageformat-v1")
     write_json(french/"manifest.json",manifest)
@@ -47,7 +47,7 @@ def verify_native_strings(base):
     messages = json.loads((Path(base) / "locales/en.json").read_text())["messages"]
     inventory = json.loads((Path(__file__).parent / "fixtures/gateway-boot-strings.json").read_text())
     for key, native in inventory["strings"].items():
-        assert messages[key]["text"] == native, key
+        assert messages[key] == native, key
 
 
 def app_checks(app, root, data, base):

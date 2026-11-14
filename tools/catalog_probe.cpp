@@ -78,7 +78,7 @@ int main(int argc, char *argv[]) {
         nlohmann::json output{
             {"pack", selected.owner}, {"version", catalogs.identity(selected.owner).version}, {"key", key},
             {"requested_locale", requested}, {"locale", message.locale}, {"fallback", message.usedFallback},
-            {"text", message.text}, {"context", message.context}
+            {"text", message.text}
         };
         if (selectionMode || formatMode) {
             output["provider"] = selected.provider;

@@ -87,7 +87,6 @@ class GameplayPack(unittest.TestCase):
                 "sample.text": {
                     "format": "plain",
                     "text": "Autre texte",
-                    "context": "Translation",
                 }
             },
         }

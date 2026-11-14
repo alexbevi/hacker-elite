@@ -53,7 +53,6 @@ class CatalogProbe(unittest.TestCase):
                 "locale": "fr",
                 "fallback": False,
                 "text": "Salut, opérateur 👩🏽‍💻",
-                "context": "Synthetic catalog fixture",
             },
         )
         selected = self.selected("fr", "org.example.fixture:sample.fallback")
@@ -108,6 +107,23 @@ class CatalogProbe(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["text"], "Salut, opérateur 👩🏽‍💻")
         self.assertEqual(self.invoke().returncode, 1)
+
+    def test_plain_string_and_object_forms_are_interchangeable(self):
+        for english in ["Hello, pilot!", {"text": "Hello, pilot!"},
+                        {"format": "plain", "text": "Hello, pilot!"}]:
+            for french in ["Salut, opérateur 👩🏽‍💻", {"text": "Salut, opérateur 👩🏽‍💻"},
+                           {"format": "plain", "text": "Salut, opérateur 👩🏽‍💻"}]:
+                with self.subTest(english=english, french=french):
+                    self.english["messages"]["sample.greeting"] = english
+                    self.french["messages"]["sample.greeting"] = french
+                    write_json(self.pack / "locales/en.json", self.english)
+                    write_json(self.pack / "locales/fr.json", self.french)
+                    self.assertEqual(self.selected()["text"], "Salut, opérateur 👩🏽‍💻")
+                    self.assertEqual(self.selected("fr-ca")["text"], "Hello, pilot!")
+        for value in ["", "Literal {name} and %s", "e\u0301"]:
+            self.french["messages"]["sample.greeting"] = value
+            write_json(self.pack / "locales/fr.json", self.french)
+            self.assertEqual(self.selected()["text"], value)
 
     def test_manifest_versions_features_types_and_provenance(self):
         for field, value in [
@@ -170,8 +186,17 @@ class CatalogProbe(unittest.TestCase):
             ),
             (
                 lambda d: d["messages"]["sample.greeting"].update(context=""),
-                "invalid string size",
+                "unsupported field 'context'",
             ),
+            (lambda d: d["messages"].update({"sample.greeting": 12}), "expected object"),
+            (lambda d: d["messages"].update({"sample.greeting": None}), "expected object"),
+            (lambda d: d["messages"].update({"sample.greeting": []}), "expected object"),
+            (lambda d: d["messages"].update({"sample.greeting": True}), "expected object"),
+            (lambda d: d["messages"].update({"sample.greeting": {}}), "missing field 'text'"),
+            (lambda d: d["messages"]["sample.greeting"].update(format=None), "expected string"),
+            (lambda d: d["messages"]["sample.greeting"].update(arguments={}), "plain entries cannot"),
+            (lambda d: d["messages"].update({"sample.greeting": "x\0y"}), "embedded NUL"),
+            (lambda d: d["messages"].update({"sample.greeting": "x" * 65537}), "invalid string size"),
         ]:
             with self.subTest(diagnostic=diagnostic):
                 data = copy.deepcopy(self.french)

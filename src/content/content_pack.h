@@ -22,7 +22,7 @@ struct PackIdentity {
 };
 
 struct CatalogText {
-    std::string text, context, locale;
+    std::string text, locale;
     bool usedFallback;
 };
 
@@ -44,7 +44,7 @@ private:
     friend class ContentSet;
     ContentPack() = default;
     struct Entry {
-        std::string text, context;
+        std::string text;
         MessageSignature signature;
         std::optional<Message> formatter;
         bool compatible(const Entry &other) const {

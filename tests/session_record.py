@@ -109,7 +109,6 @@ def custom(root, state_schema=None):
         catalog["messages"]["typed"] = {
             "format": "icu-mf1",
             "text": "{count,number,::precision-integer group-off} / {ratio,number} / {label}",
-            "context": "Synthetic typed persistence fixture",
             "arguments": {"count": "integer", "ratio": "number", "label": "string"},
         }
         write_json(path, catalog)
@@ -384,7 +383,7 @@ class SessionRecord(unittest.TestCase):
         shutil.copytree(BASE, changed)
         path = changed / "locales/en.json"
         catalog = json.loads(path.read_text(encoding="utf-8"))
-        catalog["messages"]["session.mail.welcome.subject"]["text"] = (
+        catalog["messages"]["session.mail.welcome.subject"] = (
             "Translated welcome"
         )
         write_json(path, catalog)

@@ -44,7 +44,7 @@ void run(const std::filesystem::path &root) {
         const auto temporary = original;
         return temporary.lookup("fr", "org.example.fixture:sample.greeting");
     }();
-    require(ownedResult.text == translated.text && ownedResult.context == translated.context,
+    require(ownedResult.text == translated.text && ownedResult.locale == translated.locale,
             "Lookup result borrowed storage from its destroyed pack");
 }
 

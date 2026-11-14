@@ -1,5 +1,10 @@
 # Pack-owned plain catalog loading
 
+The [current catalog schema](../CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
+accepts plain JSON strings and defaults an object's omitted `format` to `plain`.
+It removes `context` from entries and lookup results. The original M4a findings
+below describe the earlier schema.
+
 M4a adds a directory manifest reader, immutable UTF-8 catalog snapshot and
 installed lookup probe. It implements a new content mechanism; it recovers no
 native behavior or strings. No Ghidra session, retail input, script rule, UI flow

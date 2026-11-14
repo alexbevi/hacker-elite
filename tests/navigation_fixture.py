@@ -2,7 +2,7 @@
 """Catalog failures and retired Desktop navigation declarations."""
 import copy
 import json
-from catalog_fixture import write_json
+from catalog_fixture import replace_text, write_json
 from catalog_selection_fixture import translation_fixture
 from gameplay_pack_fixture import gameplay_pack
 
@@ -19,7 +19,7 @@ def translations(root, base, prefix, cases, locale="en"):
     for name, entries in cases:
         messages = {key: copy.deepcopy(original[key]) for key in entries}
         for key, value in entries.items():
-            messages[key]["text"] = value
+            messages[key] = replace_text(messages[key], value)
         directory = root / (prefix + name)
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale=locale,
                                        messages=messages, replaces=list(entries) if locale == "en" else [])
