@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/file_server_page.h"
+#include "app/remote_computer.h"
 #include "ui/file_server_rows.h"
 #include "ui/public_server_controls.h"
 #include "ui/remote_text.h"
@@ -59,6 +60,8 @@ struct FileServerPage::State {
     std::uint32_t now;
     std::optional<std::string> error;
     bool started = false, failed = false, returning = false, preparing = false;
+    RemoteComputerKind kind;
+    std::string company;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
           std::uint32_t time)
         : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
@@ -68,12 +71,17 @@ struct FileServerPage::State {
           rowBackgrounds{
               {{r, makeButtonBackground(400, 14, {8.f / 255, 20.f / 255, 0}, {8.f / 255, 20.f / 255, 80.f / 255})},
                {r, makeButtonBackground(400, 14, {8.f / 255, 20.f / 255, 80.f / 255}, {8.f / 255, 20.f / 255, 0})}}},
-          revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
+          revision(game.revision()), access(game.remoteAccessEpoch()), now(time), kind(RemoteComputerKind::TestMachine) {
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(*s.content) || !state->connected ||
-            state->route.size() < 2 || state->route.back() != "128.185.0.4" ||
+            state->route.size() < 2 ||
             !game.permitsRemote(RemoteOperation::ListFiles))
-            throw std::logic_error("File server requires current test-machine access");
+            throw std::logic_error("File server requires current remote access");
+        const auto selected = remoteComputerKind(*state, state->route.back());
+        if (!selected || *selected == RemoteComputerKind::Uplink)
+            throw std::logic_error("Remote computer has no supported file-server screen");
+        kind = *selected;
+        if (kind == RemoteComputerKind::CompanyInternal) company = state->findComputer(state->route.back())->company;
         const auto *active = game.remotePrincipal();
         if (!active) throw std::logic_error("File-server access was cancelled");
         principal = *active;
@@ -227,7 +235,7 @@ struct FileServerPage::State {
                 constexpr std::array names{"Uplink test data", "Random file", "Sample program"};
                 constexpr std::array keys{"name.test-data", "name.random-file", "name.sample-program"};
                 const auto alias = std::ranges::find(names, file->data.title);
-                if (alias != names.end()) name = catalog(keys[alias - names.begin()]);
+                if (kind == RemoteComputerKind::TestMachine && alias != names.end()) name = catalog(keys[alias - names.begin()]);
                 else name.message.text = file->data.title;
             }
             auto encrypted = catalog("level", {{"level", std::int64_t(file ? file->data.encrypted : 0)}});
@@ -346,7 +354,10 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
     constexpr std::array titleBounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20}};
     for (unsigned i = 0; i < 2; ++i) {
         auto control = s.controls.add(titleIds[i], titleBounds[i]);
-        const auto label = s.catalog(titleKeys[i]);
+        const auto label = s.kind == RemoteComputerKind::CompanyInternal
+            ? (i ? shared.content->catalogs().lookup(shared.locale, "org.hackerelite.base:remote.company.files.subtitle")
+                 : shared.content->catalogs().format(shared.locale, "org.hackerelite.base:remote.company.title", {{"company", s.company}}))
+            : s.catalog(titleKeys[i]);
         control->caption = label.message.text;
         s.titles[i] = prepareRemoteText(shared.data, shared.assets->fonts, label,
                                         i ? RemoteTextStyle::Subtitle : RemoteTextStyle::Title, titleBounds[i],
@@ -366,7 +377,8 @@ FileServerPage::FileServerPage(SDL_Renderer &renderer, const CatalogLoginData &s
         s.headers.emplace_back(control, s.line(label, boxes[i], true));
         s.action(control, {});
     }
-    s.close = s.controls.add("fileserverscreen_click 2 128.185.0.4", {421, 121, 13, 13});
+    s.close = s.controls.add("fileserverscreen_click " +
+        std::to_string(s.kind == RemoteComputerKind::CompanyInternal ? 1 : 2) + " " + s.route.back(), {421, 121, 13, 13});
     s.close->tooltip = s.catalog("close.tooltip").message.text;
     buttons.validateTooltip(s.close->tooltip);
     s.action(s.close, [weak = s.self](Button &) {

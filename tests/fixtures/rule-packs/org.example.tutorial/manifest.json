@@ -11,7 +11,7 @@
   "requires": ["catalogs-v1", "behaviors-v1", "tutorial-progression-v6"],
   "default_locale": "en",
   "catalogs": {"en": "locales/en.json"},
-  "dependencies": {"org.hackerelite.base": "0.129.0"},
+  "dependencies": {"org.hackerelite.base": "0.130.0"},
   "script_api": 1,
   "lua": "5.5",
   "behaviors": {

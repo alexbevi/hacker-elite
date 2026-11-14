@@ -2,7 +2,7 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.129.0 with runtime contract
+The base manifest is 0.130.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v128`, 19 Lua modules/behaviors and 41 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
@@ -176,6 +176,9 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),
 [map handoff](../tests/map_handoff.py) and [mail](../tests/mail_composer.py) drivers.
+The [ordinary-target journey](../tests/ordinary_target.py) covers selected Lua
+company population, canonical UserID/menu/file screens, HUD password discovery,
+copy/Memory placement, return/disconnect and reopened data with synthetic assets.
 Notification cues additionally use [notification-sounds-contract](../tests/notification_sounds.cpp)
 and [recovery](evidence/notification-sounds.md), including Frontend publication,
 retry, restoration and dummy-device PCM. Legacy component harnesses explicitly

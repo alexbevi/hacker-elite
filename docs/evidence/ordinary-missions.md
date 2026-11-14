@@ -244,6 +244,55 @@ rollback without save writes. Captures with synthetic assets were inspected for
 layout; they are not retail pixel comparisons. Arbitrary ordinary target routing
 and its UserID/menu/file-server journey remain MS2b2b.
 
+### Ordinary target interface
+
+MS2b2b read-only recovery at standalone baseline `df5e446` confirms the same exact
+project/program/imported SHA-256, analyzed x86/gcc metadata, base and saved
+revision above. Manager status/instances and MCP agree on PID 9614. Doctor's
+basename/path mismatch remains; exact MCP inventory confirms the program path.
+No Ghidra or retail executable mutations/execution occurred.
+
+GenerateInternalServicesMachine `0x08159230` supplies company-name main titles,
+UserID's Log in subtitle and next page 1, and Internal Services Main Menu with
+File Server/page 2, View records/page 4, View links/page 6 and Admin/page 7.
+The first three have security 10, Admin security 1. Tooltips are Access the file
+server, View the records stored on this system, View all links available on this
+system and Enter administrative mode. File Server uses subtype 6, subtitle File
+server and next page 1. These are computer screen facts, not choices made by the
+authentication provider.
+
+Fresh MenuScreenInterface::Create `0x080a4830` confirms threshold comparison,
+dimmed/no-callback denial, native icon/text identities and movement. Four rows
+use accumulated 1000/count durations, hence 250/500/750/1000ms; final icon/text
+positions are 100,130+30i and 140,125+30i. FileServerScreenInterface::CloseClick
+`0x0809b360` parses the screen's next page and computer address and calls
+RunScreen. It contains no test-machine IP. Existing [UserID recovery](internal-services-entry.md)
+and [file-bank recovery](file-server.md) retain the shared form, task, row,
+firewall, scrolling and lifetime contracts.
+
+[RemoteComputer](../../src/app/remote_computer.cpp) maps canonical type 2 to a
+company screen before considering initialized IP adapters; other canonical
+types remain unsupported destinations. [Desktop](../../src/app/desktop.cpp)
+preflights selected permissions, navigation and screen/header/map replacement.
+[FileServerPage](../../src/app/file_server_page.cpp) uses the route's actual bank,
+company title and next page 1, retaining initialized-test captions/aliases only
+for that adapter. [The pack contract](../CONTENT_PACKS.md#ordinary-target-interface)
+owns the catalog IDs. This adds no Lua UX behavior, host or persisted field;
+base 0.130.0 retains runtime v128, nineteen behaviors and forty-one exports.
+
+The focused local macOS journey creates targets through a selected Lua company
+provider, discovers the canonical admin password through the real HUD tool and
+UserID target, logs in, opens the four-entry menu, downloads Data from its bank,
+places it in Memory, returns/disconnects and reopens the saved session. Distinct
+cases cover reader/limited security, selected file denial, raw file-name
+collisions with test aliases, private direct/trusted-map routes, offline rejection
+and menu/file text or missing-bank rollback. It asserts exact four-row arrival
+boundaries. This is a synthetic target journey, not ordinary offer generation or
+the paid/restart milestone. Public type-1 destination screens, record/link/admin
+page mechanisms, remote logs and broader caught consequences remain unsupported.
+UserID/menu/file captures with synthetic fonts/art were inspected for placement;
+they do not establish retail visual or audible parity.
+
 ### Single-file theft
 
 MissionGenerator::Generate_StealSingleFile `0x0813cfb0` rejects an employer whose

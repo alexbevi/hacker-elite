@@ -8357,7 +8357,7 @@ Password Breaker, remembered-code validation, tracing and file permission use
 owned saved facts. Known record banks do not fall back to initialized credentials.
 Fresh GetRecordFromName recovery also corrects credential lookup's semicolon
 sanitization while preserving the requested name. Body 10 is unchanged;
-ordinary target navigation remains MS2b2b.
+ordinary target navigation is implemented for canonical type-2 computers.
 
 MS2b2a [recovers connection admission and gateway error screens](docs/evidence/ordinary-missions.md#connection-admission-and-error-screens).
 Selected authentication-v4 supplies running/private-company decisions under base
@@ -8365,6 +8365,14 @@ Selected authentication-v4 supplies running/private-company decisions under base
 Connect security first, then admission, route reset and offline/private screen
 publication. Raw companies of initialized adapter hosts remain unknown; canonical
 public computers provide ordinary company relays. Body 10 is unchanged.
+
+MS2b2b [maps ordinary target screens](docs/evidence/ordinary-missions.md#ordinary-target-interface)
+under base 0.130.0 with unchanged runtime v128/body 10. Canonical type-2 targets
+open UserID and the four native menu entries, with the company title, native
+page identities and selected permissions. File Server reuses the actual bank,
+password/copier tasks and Memory placement; return uses ordinary page 1.
+Public type-1 destination screens and record/link/admin mechanics remain
+unsupported. Ordinary employer delivery is next at MS2c.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

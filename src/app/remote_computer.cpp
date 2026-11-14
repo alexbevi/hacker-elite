@@ -9,6 +9,7 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view prefix = "org.hackerelite.base:remote.internal.";
 constexpr std::string_view testPrefix = "org.hackerelite.base:remote.test.";
+constexpr std::string_view companyPrefix = "org.hackerelite.base:remote.company.";
 constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
 constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gateway", "rankings", "help", "admin"};
 constexpr std::array internalOperations{RemoteOperation::ReadNews,         RemoteOperation::ListMissions,
@@ -17,6 +18,8 @@ constexpr std::array internalOperations{RemoteOperation::ReadNews,         Remot
                                         RemoteOperation::ReadHelp,         RemoteOperation::AdministerHost};
 constexpr std::array testOperations{RemoteOperation::ListFiles, RemoteOperation::ReadLogs,
                                     RemoteOperation::OpenConsole};
+constexpr std::array companyOperations{RemoteOperation::ListFiles, RemoteOperation::ReadRecords,
+                                       RemoteOperation::ListLinks, RemoteOperation::AdministerHost};
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
@@ -31,9 +34,18 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
     return text;
 }
 } // namespace
-std::span<const RemoteOperation> remoteComputerOperations(std::string_view address) {
-    if (address == "128.185.0.8") return internalOperations;
-    if (address == "128.185.0.4") return testOperations;
+std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
+    if (!state.findHost(address)) return {};
+    if (const auto *computer = state.findComputer(address))
+        return computer->security.type == 2 ? std::optional(RemoteComputerKind::CompanyInternal) : std::nullopt;
+    if (address == "128.185.0.8") return RemoteComputerKind::Uplink;
+    if (address == "128.185.0.4") return RemoteComputerKind::TestMachine;
+    return {};
+}
+std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind) {
+    if (kind == RemoteComputerKind::Uplink) return internalOperations;
+    if (kind == RemoteComputerKind::TestMachine) return testOperations;
+    if (kind == RemoteComputerKind::CompanyInternal) return companyOperations;
     throw std::invalid_argument("Unsupported remote computer");
 }
 struct RemoteComputerPage::State : PasswordTargetPresentation {
@@ -49,7 +61,9 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     std::uint64_t revision;
     std::uint32_t now, startedAt;
     bool started = false, failed = false, reference;
-    bool testMachine, welcome;
+    RemoteComputerKind kind;
+    bool welcome;
+    std::string company;
     std::optional<RemoteMenuAccess> access;
     std::vector<RemoteText> text;
     std::vector<std::shared_ptr<Button>> rows, icons;
@@ -70,13 +84,15 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
           painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme), route(snapshot.route),
           revision(game.revision()), now(time), startedAt(time), reference(!s.localized && s.locale == "en"),
-          testMachine(!route.empty() && route.back() == "128.185.0.4"), welcome(entry == Entry::Welcome),
+          kind(remoteComputerKind(snapshot, route.empty() ? "" : route.back()).value_or(RemoteComputerKind::Uplink)),
+          welcome(entry == Entry::Welcome),
           access(std::move(menu)) {
-        if (!snapshot.connected || route.size() < 2 || (!testMachine && route.back() != "128.185.0.8") ||
-            (welcome && (!testMachine || access)))
+        if (!snapshot.connected || route.size() < 2 || !remoteComputerKind(snapshot, route.back()) ||
+            (welcome && (kind != RemoteComputerKind::TestMachine || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
-        if (access && access->permitted.size() != remoteComputerOperations(route.back()).size())
+        if (access && access->permitted.size() != remoteComputerOperations(kind).size())
             throw std::logic_error("Remote menu permissions do not match its operations");
+        if (kind == RemoteComputerKind::CompanyInternal) company = snapshot.findComputer(route.back())->company;
     }
     bool registered() const {
         return std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons->contains(b); });
@@ -124,8 +140,15 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
     }
     CatalogSelection siteLookup(std::string_view key) const {
+        if (key == "title") {
+            if (kind == RemoteComputerKind::CompanyInternal)
+                return shared->content->catalogs().format(shared->locale, std::string(companyPrefix) + "title",
+                                                         {{"company", company}});
+            return lookup(key);
+        }
         return shared->content->catalogs().lookup(shared->locale,
-                                                  std::string(testMachine ? testPrefix : prefix) + std::string(key));
+            std::string(kind == RemoteComputerKind::CompanyInternal ? companyPrefix :
+                        kind == RemoteComputerKind::TestMachine ? testPrefix : prefix) + std::string(key));
     }
     RemoteText siteText(std::string_view key, RemoteTextStyle style, SDL_Rect bounds) const {
         return prepareRemoteText(shared->data, shared->assets->fonts, siteLookup(key), style, bounds, reference);
@@ -161,7 +184,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         textures[index] = std::make_unique<ImageTexture>(*renderer, image);
     }
     void opening() {
-        label("messagescreen_maintitle", prepare("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
+        label("messagescreen_maintitle", siteText("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
         label("messagescreen_subtitle", siteText("welcome.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
         welcomeBody = siteLookup("welcome.body");
         // Validate the full caption before starting its two-second reveal.
@@ -187,7 +210,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             const auto selected = lookup(key);
             reference = reference && selected.provider == "org.hackerelite.base" && selected.message.locale == "en";
         }
-        label("useridscreen_maintitle", prepare("title", RemoteTextStyle::Title, {130, 90, 320, 25}));
+        label("useridscreen_maintitle", siteText("title", RemoteTextStyle::Title, {130, 90, 320, 25}));
         label("useridscreen_subtitle", siteText("userid.subtitle", RemoteTextStyle::Subtitle, {130, 110, 320, 20}));
         auto image = controls.add("useridscreen_image", {168, 155, 220, 120});
         action(image, [weak = self](Button &) {
@@ -276,17 +299,20 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             }
     }
     void menu() {
-        label("menuscreen_maintitle", prepare("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
+        label("menuscreen_maintitle", siteText("title", RemoteTextStyle::Title, {80, 60, 350, 25}));
         label("menuscreen_subtitle", siteText("menu.subtitle", RemoteTextStyle::Subtitle, {80, 80, 350, 20}));
         texture(0, "menuscreenoption.tif", .85f);
         texture(1, "menuscreenoption_h.tif", .85f);
         texture(2, "menuscreenoption_c.tif", .85f);
         texture(3, "menuscreenoption.tif", .5f);
-        const auto operations = remoteComputerOperations(route.back());
+        const auto operations = remoteComputerOperations(kind);
         for (unsigned i = 0; i < operations.size(); ++i) {
-            const auto page = testMachine ? std::array{4, 3, 5}[i] : std::array{11, 4, 6, 7, 8, 12, 20, 13}[i];
+            const auto page = kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
+                              kind == RemoteComputerKind::TestMachine ? std::array{4, 3, 5}[i] :
+                              std::array{11, 4, 6, 7, 8, 12, 20, 13}[i];
             const auto suffix = std::to_string(i) + " " + std::to_string(page) + " " + route.back();
-            const auto key = "menu." + (testMachine ? std::string(std::array{"files", "logs", "console"}[i])
+            const auto key = "menu." + (kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
+                                       kind == RemoteComputerKind::TestMachine ? std::string(std::array{"files", "logs", "console"}[i])
                                                     : std::string(menuKeys[i]));
             auto icon = controls.add("menuscreenimage " + suffix, {-350, 120 + 30 * static_cast<int>(i), 16, 16});
             auto row =
@@ -294,9 +320,10 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                       siteText(key + ".label",
                                access->permitted[i] ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption,
                                {-300, 115 + 30 * static_cast<int>(i), 300, 32}));
-            if (!testMachine) {
-                tip(icon, key + ".tooltip");
-                tip(row, key + ".tooltip");
+            if (kind != RemoteComputerKind::TestMachine) {
+                const auto tooltip = siteLookup(key + ".tooltip").message.text;
+                buttons->validateTooltip(tooltip);
+                icon->tooltip = row->tooltip = tooltip;
             }
             if (access->permitted[i])
                 for (const auto &button : {icon, row})

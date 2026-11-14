@@ -431,9 +431,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             if (kind == "unavailable")
                 stageMessage("desktop.destination.unavailable");
             else {
-                prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" ? "userid" :
+                prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" ? "userid" :
                                   kind == "test-machine" ? "test-welcome" : "about");
-                if (_nextConnection->candidate.connected && (kind == "internal-services" || kind == "test-machine"))
+                if (_nextConnection->candidate.connected &&
+                    (kind == "internal-services" || kind == "company-internal" || kind == "test-machine"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
                 _effect = Effect::Connect;
             }
@@ -441,7 +442,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             throw std::runtime_error("Connection completion mode changed");
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
-            (destination() != "internal-services" && destination() != "test-machine"))
+            (destination() != "internal-services" && destination() != "company-internal" && destination() != "test-machine"))
             throw std::runtime_error("Remote page requires its current connection");
         if (action == "userid" && _computer->isWelcome()) _effect = Effect::RemoteUserId;
         else if (action == "login" && _computer->isUserId() && _remoteCredentials) {
@@ -449,7 +450,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             if (!authentication) _effect = Effect::RemoteDenied;
             else {
                 RemoteMenuAccess access{authentication->principal(),{}};
-                for (const auto operation : remoteComputerOperations(_session->state()->route.back()))
+                for (const auto operation : remoteComputerOperations(
+                         *remoteComputerKind(*_session->state(), _session->state()->route.back())))
                     access.permitted.push_back(_session->permitsRemote(*authentication,operation));
                 _nextRemoteAccess=std::move(access);
                 _nextAuthentication.emplace(std::move(*authentication));
@@ -457,7 +459,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect=Effect::Remote;
             }
         } else if (action == "page" && !_computer->isUserId() && _remoteOperation) {
-            const auto prefix = destination() == "test-machine" ? "remote.test." : "remote.internal.";
+            const auto prefix = destination() == "company-internal" ? "remote.company." :
+                                destination() == "test-machine" ? "remote.test." : "remote.internal.";
             const bool permitted=_session->permitsRemote(*_remoteOperation);
             if (permitted && *_remoteOperation==RemoteOperation::PurchaseSoftware && destination()=="internal-services")
                 _effect=Effect::Market;
@@ -468,7 +471,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else if (permitted && *_remoteOperation == RemoteOperation::ExchangeGateway &&
                      destination() == "internal-services")
                 _effect = Effect::Gateways;
-            else if (permitted && *_remoteOperation == RemoteOperation::ListFiles && destination() == "test-machine")
+            else if (permitted && *_remoteOperation == RemoteOperation::ListFiles &&
+                     (destination() == "test-machine" || destination() == "company-internal"))
                 _effect = Effect::Files;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
@@ -480,11 +484,12 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
              : source == "help"            ? (!_help || destination() != "internal-services")
              : source == "mission-board"   ? (!_board || destination() != "internal-services")
              : source == "software-market" ? (!_market || destination() != "internal-services")
-                                           : (!_files || destination() != "test-machine")))
+                                           : (!_files || (destination() != "test-machine" && destination() != "company-internal"))))
             throw std::runtime_error("Remote menu return requires its current connection");
         if (const auto *principal=_session->remotePrincipal()) {
             RemoteMenuAccess access{*principal,{}};
-            for (const auto operation:remoteComputerOperations(_session->state()->route.back()))
+            for (const auto operation:remoteComputerOperations(
+                     *remoteComputerKind(*_session->state(), _session->state()->route.back())))
                 access.permitted.push_back(_session->permitsRemote(operation));
             _nextRemoteAccess=std::move(access);
         }
@@ -807,8 +812,11 @@ std::string Desktop::destination(std::string_view address) const {
         return "unavailable";
     if (address == "127.0.0.1")
         return "gateway";
-    if (address == "128.185.0.8") return "internal-services";
-    if (address == "128.185.0.4") return "test-machine";
+    if (const auto kind = remoteComputerKind(*model, address)) {
+        if (*kind == RemoteComputerKind::Uplink) return "internal-services";
+        if (*kind == RemoteComputerKind::TestMachine) return "test-machine";
+        return "company-internal";
+    }
     return address == "234.773.0.666" ? "public-server" : "unavailable";
 }
 std::string Desktop::linkAddress() const {
@@ -847,6 +855,7 @@ void Desktop::prepareConnection(std::string page) {
     if ((kind == "gateway" && page != "links") ||
         (kind == "public-server" && page != "about" && page != "menu" && page != "membership") ||
         (kind == "internal-services" && page != "userid") ||
+        (kind == "company-internal" && page != "userid") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
         throw std::runtime_error("Connection page does not belong to the supported destination");
     candidate.connected = kind != "gateway";

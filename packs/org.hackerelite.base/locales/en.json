@@ -1689,6 +1689,28 @@
     "desktop.gateway.connection.offline.body": "The IP address you specified did not \nhave a valid computer host.\n\nThe system may be temporarily out of action\nand may return shortly.",
     "desktop.gateway.connection.private.title": "Failed to establish connection",
     "desktop.gateway.connection.private.subtitle": "External connections not permitted",
-    "desktop.gateway.connection.private.body": "The computer you tried to access will not accept external connections.\nOnly connections from trusted internal systems will be allowed to connect.\n\nIf you wish to establish a connection to this system,\nyou must first route your connection through a trusted system owned by the same company."
+    "desktop.gateway.connection.private.body": "The computer you tried to access will not accept external connections.\nOnly connections from trusted internal systems will be allowed to connect.\n\nIf you wish to establish a connection to this system,\nyou must first route your connection through a trusted system owned by the same company.",
+    "remote.company.title": {
+      "text": "{company}",
+      "format": "icu-mf1",
+      "arguments": {
+        "company": "string"
+      }
+    },
+    "remote.company.userid.subtitle": "Log in",
+    "remote.company.menu.subtitle": "Internal Services Main Menu",
+    "remote.company.menu.files.label": "File Server",
+    "remote.company.menu.files.tooltip": "Access the file server",
+    "remote.company.menu.records.label": "View records",
+    "remote.company.menu.records.tooltip": "View the records stored on this system",
+    "remote.company.menu.links.label": "View links",
+    "remote.company.menu.links.tooltip": "View all links available on this system",
+    "remote.company.menu.admin.label": "Admin",
+    "remote.company.menu.admin.tooltip": "Enter administrative mode",
+    "remote.company.files.subtitle": "File server",
+    "remote.company.unavailable.title": "Page unavailable",
+    "remote.company.unavailable.body": "This computer page is not implemented yet.",
+    "remote.company.denied.title": "Access denied",
+    "remote.company.denied.body": "Your current account cannot use this service."
   }
 }

@@ -68,7 +68,7 @@ Development verification follows the [local macOS policy](../ARCHITECTURE.md#dev
 Windows/Linux and hosted execution are deferred unless explicitly requested;
 they are not required to complete a pack-contract or migration slice.
 
-Base 0.129.0/runtime v128 declares nineteen game rules/data providers. All mixed/UI
+Base 0.130.0/runtime v128 declares nineteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -970,7 +970,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v5 under current base 0.129.0/runtime v128, with null state_schema.
+world-security-v5 under current base 0.130.0/runtime v128, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -1442,8 +1442,43 @@ two-second UTF-8 caption reveal and mouse/Enter return to gateway links. The
 catalog IDs are `desktop.gateway.connection.offline.{title,subtitle,body}` and
 `desktop.gateway.connection.private.{title,subtitle,body}`. C++ owns those screens,
 controls and timing. Screen preparation failure keeps the preceding UI/model.
-This supplies connection restrictions on existing routes. Ordinary destination,
-UserID/menu/file-server routing remains MS2b2b.
+This supplies connection restrictions for initialized and ordinary type-2
+target routes. C++ presents the accepted canonical target as described below.
+
+### Ordinary target interface
+
+Base 0.130.0 adds the C++ type-2 target controller mapping and English captions.
+Runtime v128, authentication-v4/security-v5, nineteen behaviors/forty-one exports
+and saved body 10 are unchanged. No Lua UX behavior or presentation host is added.
+
+Desktop and RemoteComputer select a canonical type-2 computer before considering
+initialized IP adapters. Other canonical types do not acquire a type-2 screen
+through an address match. Public type-1 computers can be route hops; their own
+public/company-info screens are not implemented yet. Display names and raw company
+identities do not select capabilities.
+
+An accepted type-2 connection opens UserID directly with the canonical company
+title and Log in subtitle. The selected credential/authentication/permission
+owner remains authoritative. Password Breaker uses the same C++ field targeting,
+work and discovery flow. Successful login preflights a four-entry menu before
+publishing the grant. File Server, View records, View links and Admin retain native
+page identities 2/4/6/7 and 250/500/750/1000ms row arrivals. Selected denial dims
+an entry and removes its callbacks. Record/link/admin page mechanics remain
+unsupported and show explicit unavailable feedback when an allowed entry is used.
+
+File Server reuses the actual SessionHost FileBank, row generation, firewall/tool
+permissions, File Copier and Memory placement. Its company title, File server
+subtitle and Close-to-page-1 identity replace the test-machine adapter's headers
+and next page. Test-file display aliases apply only to the initialized test
+screen; an ordinary file with the same raw title keeps its own name. Return and
+disconnect preserve the existing grant/route/cancellation checks. Missing banks
+or failed text/renderer preparation retain the preceding page and world state.
+
+C++ owns `remote.company.title` with a named company string, the UserID/menu/file
+subtitles, menu labels/tooltips and unavailable/denied messages in the English
+catalog. Lua owns the raw company name and stored account/security facts. The
+[native and source mapping](evidence/ordinary-missions.md#ordinary-target-interface)
+records delivered scope and the generated-target UI/copy check.
 
 ### Canonical account observations
 
@@ -1484,7 +1519,7 @@ Changed facts invalidate access/password work; disconnect remains available.
 Restore prepares fresh owners from the saved facts.
 There is no live account/security editing API yet. Private/offline connection
 outcomes and their C++ screens are implemented. Ordinary C++ destination routing
-and actual target UI remain MS2b2b. Native warning-mail,
+and type-2 target UI are implemented. Native warning-mail,
 code-change/fine/legal effects for caught actions beyond 0/1 remain unsupported;
 canonical action values are preserved rather than weakened to disconnect-only.
 
@@ -6371,7 +6406,7 @@ files/logs, stock history, other people/agents and native warm-up are not genera
 Internal banks begin empty for later mission placement. Omitted native draws mean
 this supported population has its own deterministic sequence, not full native
 startup RNG parity. MS2b1 implements canonical authentication/security. Ordinary
-host UI routing and employer-mail dispatch remain MS2b2b/MS2c.
+type-2 host UI routing is implemented; employer-mail dispatch remains MS2c.
 The [evidence](evidence/ordinary-missions.md#selected-company-population)
 records these differences and the independent arithmetic/name-order vectors.
 

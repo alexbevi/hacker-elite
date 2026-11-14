@@ -119,7 +119,10 @@ route account checks and Password Breaker share that authority. Changed facts
 invalidate grants, pending security/login results and password targets rather
 than retaining an earlier account table. There is no live account/security
 editing API yet. [The contract](docs/CONTENT_PACKS.md#canonical-account-observations)
-defines the readonly observations. General target UI remains MS2b2b.
+defines the readonly observations. C++ now maps canonical type-2 targets to
+UserID, their four-entry menu and the shared File Server. Company titles use
+raw Lua-owned identities through named catalog arguments. Other canonical types
+do not inherit a type-2 screen. No new Lua UI host is involved.
 
 Connection admission also runs through selected authentication policy. Lua reads
 copied endpoint/company/running/open facts and returns allowed, offline or private.

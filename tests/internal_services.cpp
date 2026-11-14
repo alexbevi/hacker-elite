@@ -307,7 +307,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (connectionCase) {
             const auto name = std::string_view(scenario);
             if (name == "connection-bounced" || name == "connection-custom") {
-                require(session.state()->connected && desktop.buttons().get("messagescreen_click 1 128.185.0.4") &&
+                require(session.state()->connected && desktop.buttons().get("useridscreen_name") &&
                             !session.remotePrincipal() && !desktop.messages().visible(),
                         "Selected connection policy or trusted preceding hop was ignored");
                 require(session.state()->route.size() == (name == "connection-bounced" ? 3u : 2u),

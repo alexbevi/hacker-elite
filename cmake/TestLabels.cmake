@@ -47,6 +47,7 @@ label_test_domain(security
     test-machine-contract)
 
 label_test_domain(files
+    ordinary-target-contract
     file-server-rows-contract
     file-copier-contract
     file-copier-task-contract
