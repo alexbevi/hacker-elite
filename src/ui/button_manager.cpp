@@ -21,6 +21,7 @@
 
 #include "ui/button_manager.h"
 #include "ui/tooltip.h"
+#include "debug/log.h"
 
 #include <algorithm>
 #include <cmath>
@@ -103,6 +104,8 @@ void ButtonManager::Replacement::commit(Interaction interaction) noexcept {
         if (!_manager->contains(_manager->_pressed.lock())) _manager->_pressed.reset();
     }
     _committed = true;
+    HE_DEBUG(3, Debug::Component::Ui, "Controls replaced previous=%zu current=%zu interaction=%u",
+             _previous.size(), _manager->_buttons.size(), static_cast<unsigned>(interaction));
 }
 void ButtonManager::resetInteraction() noexcept {
     _pointer.reset();
@@ -190,6 +193,7 @@ bool ButtonManager::tooltipAnimating() const { return _tooltipBar && _tooltipBar
 void ButtonManager::activate(std::string_view id) {
     const auto button = get(id);
     if (!button) return;
+    HE_DEBUG(3, Debug::Component::Input, "Control activated id=%s", button->id().c_str());
     const auto callback = button->_callbacks[static_cast<std::size_t>(PointerAction::Up)];
     if (callback) (*callback)(*button);
 }
@@ -197,6 +201,9 @@ bool ButtonManager::pointer(PointerAction action, int x, int y) {
     _pointer = SDL_Point{x, y};
     if (action == PointerAction::Up) _pressed.reset();
     const auto selected = findAt({x, y});
+    if (action != PointerAction::Move)
+        HE_DEBUG(3, Debug::Component::Input, "Pointer action=%u logical=%d,%d control=%s",
+                 static_cast<unsigned>(action), x, y, selected ? selected->id().c_str() : "none");
     if (!selected) {
         const auto result = pointerOutside(action);
         _pointer = SDL_Point{x, y};
@@ -239,6 +246,8 @@ bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event, PointerRoutin
         window = event.button.windowID;
     } else return false;
     if (window != SDL_GetWindowID(SDL_GetRenderWindow(&renderer))) return false;
+    const float windowX = action == PointerAction::Move ? event.motion.x : event.button.x;
+    const float windowY = action == PointerAction::Move ? event.motion.y : event.button.y;
     if (!SDL_ConvertEventToRenderCoordinates(&renderer, &event)) throw std::runtime_error(SDL_GetError());
     const auto coordinate = [](float value) {
         const double result = std::floor(value);
@@ -249,6 +258,9 @@ bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event, PointerRoutin
     const float x = action == PointerAction::Move ? event.motion.x : event.button.x;
     const float y = action == PointerAction::Move ? event.motion.y : event.button.y;
     const int pixelX = coordinate(x), pixelY = coordinate(y);
+    if (action != PointerAction::Move)
+        HE_DEBUG(3, Debug::Component::Input, "Pointer mapping window=%.2f,%.2f logical=%d,%d routing=%u",
+                 windowX, windowY, pixelX, pixelY, static_cast<unsigned>(routing));
     int width = 0, height = 0;
     SDL_RendererLogicalPresentation mode;
     if (!SDL_GetRenderLogicalPresentation(&renderer, &width, &height, &mode)) throw std::runtime_error(SDL_GetError());

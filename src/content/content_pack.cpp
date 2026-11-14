@@ -4,6 +4,7 @@
 #include "content/json_detail.h"
 #include "content/sha256.h"
 #include "resources/detail.h"
+#include "debug/log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -292,13 +293,14 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v5" && feature != "session-clock-v1" && feature != "bank-loan-terms-v1" && feature != "bank-loan-interest-v2" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v1" && feature != "file-copier-v1" && feature != "file-mission-v1" && feature != "mission-board-v1" && feature != "gateway-catalogue-v1" && feature != "world-mail-v2" && feature != "world-security-v4" && feature != "world-authentication-v2" && feature != "tutorial-progression-v6" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
+        if ((feature != "debug-log-v1" && feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v5" && feature != "session-clock-v1" && feature != "bank-loan-terms-v1" && feature != "bank-loan-interest-v2" && feature != "world-link-policy-v1" && feature != "software-market-v1" && feature != "password-breaker-v1" && feature != "file-copier-v1" && feature != "file-mission-v1" && feature != "mission-board-v1" && feature != "gateway-catalogue-v1" && feature != "world-mail-v2" && feature != "world-security-v4" && feature != "world-authentication-v2" && feature != "tutorial-progression-v6" && feature != "task-cpu-policy-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
         fail(context, "requires must include catalogs-v1");
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
+    if (features.contains("debug-log-v1") && !gameplay) fail(context, "debug-log-v1 requires behaviors-v1");
     for (const auto feature : {"gateway-locations-v1", "session-initialize-v5"})
         if (features.contains(feature) && !gameplay) fail(context, std::string(feature) + " requires behaviors-v1");
     if (features.contains("bank-loan-interest-v2") && !gameplay) fail(context, "bank-loan-interest-v2 requires behaviors-v1");
@@ -471,6 +473,8 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     }
     if (gameplay) pack._gameplay = readGameplay(manifest, root, identity, pack._dependencies, features, paths, total);
     pack._inputBytes = total;
+    HE_DEBUG(2, Debug::Component::Content, "Loaded pack=%s version=%s catalogs=%zu gameplay=%d bytes=%zu",
+             identity.id.c_str(), identity.version.c_str(), pack._catalogs.size(), gameplay, total);
     return pack;
 }
 

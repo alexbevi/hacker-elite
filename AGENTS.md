@@ -108,6 +108,12 @@ modding API. Define that API explicitly from the recovered use case.
 
 ## Verification
 
+Debug instrumentation follows [DEBUG_LOGGING.md](docs/DEBUG_LOGGING.md). Register
+components centrally in src/debug/components.def and use HE_DEBUG with the typed
+component enum. Prefer levels 1..3 and stable transitions over repeated polls.
+Label candidates separately from committed outcomes. Do not log entered text,
+credentials, message bodies, save payloads or real-time audio callbacks.
+
 During development, test only on the local macOS host. Local build/install and
 focused checks are sufficient for development slices and migration/tutorial
 checkpoints. Do not run Windows/Linux tests, start test containers or VMs,

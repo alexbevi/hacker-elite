@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/file_mission.h"
+#include "debug/log.h"
 #include <algorithm>
 #include <array>
 #include <nlohmann/json.hpp>
@@ -75,6 +76,8 @@ FileMissionOutcome FileMissionRule::evaluate(const SessionMission &mission, cons
         const auto result = std::get<std::string>(_instance->invoke("evaluate", args, _cancellation));
         const auto found = std::ranges::find(outcomes, result);
         require(found != outcomes.end() && checkActive());
+        HE_DEBUG(result == "unmatched" ? 3 : 2, Debug::Component::Mission, "File claim evaluated candidate mission=%u outcome=%s provider=%s",
+                 mission.id, result.c_str(), _instance->provider().c_str());
         return static_cast<FileMissionOutcome>(found - outcomes.begin());
     } catch (...) {
         fail();

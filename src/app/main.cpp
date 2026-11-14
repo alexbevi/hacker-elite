@@ -10,6 +10,7 @@
 #include "ui/text_renderer.h"
 #include "app/frontend.h"
 #include "app/default_launch.h"
+#include "debug/log.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -59,7 +60,10 @@ int runApp(int argc, char *argv[]) {
                    "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
                    "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--world-map defcon|original] [--profiles ACTIVE_DIRECTORY] [--retired-profiles RETIRED_DIRECTORY] [--preferences DIRECTORY] [--startup login] [--run-tutorial]\n"
                    "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
-        return 2;
+        std::fputs("Debug: -v through -vvvvv; --debug [NAME,NAME] selects components.\nComponents:\n", stderr);
+        for (const auto &entry : HackerElite::Debug::registry())
+            std::fprintf(stderr, "  %-12s %s\n", entry.name.data(), entry.description.data());
+        return remaining == 1 && std::string_view(argv[first]) == "--help" ? 0 : 2;
     }
 
     std::optional<HackerElite::Image> preview;
@@ -100,6 +104,8 @@ int runApp(int argc, char *argv[]) {
         SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
     if (!renderer)
         return fail("Create renderer");
+    HE_DEBUG(1, HackerElite::Debug::Component::Graphics, "Runtime video=%s renderer=%s",
+             SDL_GetCurrentVideoDriver(), SDL_GetRendererName(renderer.get()));
     std::optional<HackerElite::ImageTexture> texture;
     std::optional<HackerElite::TextRenderer> textRenderer;
     std::optional<HackerElite::CatalogLoginPreview> loginPreview;
@@ -107,6 +113,7 @@ int runApp(int argc, char *argv[]) {
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
+        HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Logical canvas=1024x768 presentation=letterbox");
         if (preview) {
             texture.emplace(*renderer, *preview);
             preview.reset();
@@ -197,6 +204,8 @@ int runApp(int argc, char *argv[]) {
             if (!received) return fail("Wait for event");
         }
         while (received && running) {
+            if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == SDL_GetWindowID(window.get()))
+                HE_DEBUG(2, HackerElite::Debug::Component::Graphics, "Window pixel size=%dx%d", event.window.data1, event.window.data2);
             if (frontend)
                 frontend->event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
             else if (event.type == SDL_EVENT_QUIT
@@ -214,10 +223,11 @@ int runApp(int argc, char *argv[]) {
 
 } // namespace
 
-int main(int argc, char *argv[]) {
+static int launchApp(int argc, char *argv[]) {
     const bool smoke = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
     const int first = smoke ? 2 : 1;
     const bool play = argc == 1 || (first < argc && (std::string_view(argv[first]) == "--play" || std::string_view(argv[first]) == "--run-tutorial"));
+    HE_DEBUG(1, HackerElite::Debug::Component::General, "Starting application play=%d smoke=%d", play, smoke);
     try {
         if (play) {
             const auto base = SDL_GetBasePath();
@@ -246,5 +256,21 @@ int main(int argc, char *argv[]) {
     } catch (const std::exception &error) {
         std::fprintf(stderr, "Hacker Elite: %s\n", error.what());
         return play ? HackerElite::showStartupError(error.what()) : 1;
+    }
+}
+
+int main(int argc, char *argv[]) {
+    try {
+        const std::vector<std::string> original(argv, argv + argc);
+        auto logging = HackerElite::Debug::parseArguments(original);
+        HackerElite::Debug::configure(logging.configuration);
+        std::vector<char *> command;
+        for (auto &argument : logging.remaining) command.push_back(argument.data());
+        const auto status = launchApp(static_cast<int>(command.size()), command.data());
+        HE_DEBUG(1, HackerElite::Debug::Component::General, "Application exited status=%d", status);
+        return status;
+    } catch (const std::exception &error) {
+        std::fprintf(stderr, "Hacker Elite: %s\n", error.what());
+        return 1;
     }
 }

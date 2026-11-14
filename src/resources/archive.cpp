@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "resources/archive.h"
+#include "debug/log.h"
 #include "resources/detail.h"
 
 #include <miniz.h>
@@ -35,6 +36,7 @@ struct ResourceArchive::Impl {
     }
 
     [[noreturn]] void fail(const std::string &reason) const {
+        HE_DEBUG(1, Debug::Component::Resources, "Archive rejected source=%s reason=%s", label.c_str(), reason.c_str());
         throw std::runtime_error(label + ": " + reason);
     }
 

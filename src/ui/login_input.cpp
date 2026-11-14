@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_input.h"
+#include "debug/log.h"
 #include "ui/legacy_text.h"
 
 #include <algorithm>
@@ -333,6 +334,7 @@ void LoginInput::updateCaptions(std::uint32_t now, bool enabled) {
 
 void LoginInput::cancelComposition() {
     if (_composition) {
+        HE_DEBUG(2, Debug::Component::Input, "Composition cancelled field=%s", _composition->button->id().c_str());
         _textInput.clearComposition();
         _composition.reset();
     }
@@ -340,9 +342,11 @@ void LoginInput::cancelComposition() {
 
 void LoginInput::composition(const SDL_TextEditingEvent &event, const Field &field) {
     if (!event.text || !*event.text) {
+        if (_composition) HE_DEBUG(2, Debug::Component::Input, "Composition ended field=%s", field.button->id().c_str());
         _composition.reset();
         return;
     }
+    if (!_composition) HE_DEBUG(2, Debug::Component::Input, "Composition started field=%s", field.button->id().c_str());
     _composition = Composition{field.button, {}};
     try {
         const TextBuffer preedit(_data, event.text);
@@ -442,6 +446,7 @@ void LoginInput::synchronize() {
         if (_active) {
             _textInput.stop();
             _active.reset();
+            HE_DEBUG(2, Debug::Component::Input, "Editable focus released");
         }
         if (desired) {
             struct Properties {
@@ -459,6 +464,7 @@ void LoginInput::synchronize() {
             check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false));
             _textInput.start(properties.id);
             _active = desired;
+            HE_DEBUG(2, Debug::Component::Input, "Editable focus acquired field=%s", _active->c_str());
         }
     }
     if (field) {
@@ -507,6 +513,7 @@ bool LoginInput::event(const SDL_Event &event) {
     }
     if (event.type == SDL_EVENT_TEXT_INPUT && event.text.windowID == window && _windowFocused) {
         if (const auto field = focused()) {
+            if (_composition) HE_DEBUG(2, Debug::Component::Input, "Composition committed field=%s", field->button->id().c_str());
             _composition.reset(); // SDL sends the committed replacement after preedit.
             if (event.text.text) {
                 try {

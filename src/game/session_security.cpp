@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_security.h"
+#include "debug/log.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
 #include "game/session_creation.h"
@@ -261,6 +262,13 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         _state->creditRating = d.after->creditRating;
         for (std::size_t i = 0; i < _state->hosts.size(); ++i) _state->hosts[i].display = d.after->hosts[i].display;
     }
+    if (d.world && _state->loanInterestNext != d.before->loanInterestNext)
+        HE_DEBUG(2, Debug::Component::World, "Loan interest published previous-loan=%d loan=%d next-deadline=%u",
+                 d.before->account.loan, _state->account.loan, _state->loanInterestNext.value_or(0));
+    if (d.world && _state->mail && d.before->mail && (_state->messages.size() != d.before->messages.size() ||
+                    _state->mail->pending.size() != d.before->mail->pending.size()))
+        HE_DEBUG(2, Debug::Component::World, "Mail dispatch published inbox=%zu pending=%zu balance=%d",
+                 _state->messages.size(), _state->mail->pending.size(), _state->account.balance);
     _state->randomSeed = d.after->randomSeed;
     if (d.target) _state->hosts[*d.target].recentHacks = d.after->hosts[*d.target].recentHacks;
     _security->_connection = std::move(d.connection);
@@ -270,6 +278,17 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         _state->route.swap(d.after->route);
         _state->connected = false;
         revokeAuthentication();
+    }
+    if (d.event != SecurityEvent::Update || d.caught)
+        HE_DEBUG(2, Debug::Component::Connections, "Security event committed event=%u caught=%u outcome=%u",
+                 static_cast<unsigned>(d.event), static_cast<unsigned>(d.caught), static_cast<unsigned>(d.outcome));
+    if (d.completed) {
+        for (const auto &mission : d.before->missions)
+            if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end())
+                HE_DEBUG(1, Debug::Component::Mission, "Mission completed id=%u", mission.id);
+        HE_DEBUG(1, Debug::Component::Mission, "Mission outcomes committed completed=%u remaining=%zu uplink-score=%d neuromancer-score=%d rank=%u credit=%u",
+                 d.completed, _state->missions.size(), _state->mail ? _state->mail->uplinkScore : 0,
+                 _state->mail ? _state->mail->neuromancerScore : 0, _state->uplinkRating, _state->creditRating);
     }
     change._data.reset();
 }

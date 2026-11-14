@@ -88,6 +88,11 @@ void isolation() {
 }
 
 void failures() {
+    rejects([] { ScriptProgram reserved("return {}", "reserved.lua", {echo("debug", ScriptKind::Integer)}); }, "reserved");
+    std::vector<ScriptHostFunction> maximum;
+    for (unsigned i = 0; i < 64; ++i) maximum.push_back(echo("binding" + std::to_string(i), ScriptKind::Integer));
+    ScriptProgram full("return {run=function() return host.binding63(7) end}", "full.lua", std::move(maximum));
+    require(std::get<std::int64_t>(full.invoke("run")) == 7, "Reserved debug host reduced the existing host capacity");
     rejects([] { ScriptProgram bad("this is not Lua", "syntax.lua"); }, "syntax.lua");
     rejects([] { ScriptProgram bad(std::string_view("\x1bLua", 4), "bytecode.lua"); }, "binary");
     rejects([] { ScriptProgram bad("return 1", "module.lua"); }, "exports table");

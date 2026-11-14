@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "debug/log.h"
 #include "profiles/onboarding_identity.h"
 #include "game/session_creation.h"
 #include <cstdio>
@@ -190,6 +191,7 @@ void Frontend::enterLoading(std::uint32_t now) {
         _login.reset();
         _loading = std::move(next);
         _loadingView = std::move(view);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=loading");
         persistPreference(StartupTransition::NewUser);
         servicePreferences(now);
     } catch (const std::exception &) {
@@ -213,6 +215,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         _registration.reset(); _registrationDraft.reset(); _onboardingProfile.reset();
         _loadingView.reset(); _loading.reset(); _aboutView.reset(); _about.reset(); _menuView.reset(); _menu.reset();
         _membershipView.reset(); _membership.reset(); _menuImages.reset(); _login = std::move(next);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=login");
         persistPreference(StartupTransition::ReturnToLogin);
         servicePreferences(now);
     } catch (const std::exception &) {
@@ -228,6 +231,7 @@ void Frontend::enterAbout(std::uint32_t now) {
         if(next->takeError())throw std::runtime_error("About preparation failed");
         auto view=std::make_unique<PublicServerAboutView>(*_renderer,_shared->assets->fonts,_shared->assets->theme);
         _loadingView.reset();_loading.reset();_menuView.reset();_menu.reset();_about=std::move(next);_aboutView=std::move(view);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=about");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: About page could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
@@ -247,6 +251,7 @@ void Frontend::enterMenu(std::uint32_t now) {
         auto view=std::make_unique<PublicServerMenuView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
         _menuImages=next->images();
         _aboutView.reset();_about.reset();_membershipView.reset();_membership.reset();_menu=std::move(next);_menuView=std::move(view);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=menu");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Menu page could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
@@ -296,6 +301,7 @@ void Frontend::enterMembership(std::uint32_t now) {
         if(next->takeError())throw std::runtime_error("Membership preparation failed");
         auto view=std::make_unique<PublicServerMembershipView>(*_renderer,_shared->assets->fonts,_shared->assets->theme);
         _menuView.reset();_menu.reset();_membership=std::move(next);_membershipView=std::move(view);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=membership");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: Membership page could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
@@ -315,6 +321,7 @@ void Frontend::enterRegistration(std::uint32_t now) {
         auto next=std::make_unique<RegistrationScreen>(*_window,*_renderer,*_shared,bool(_registrationDraft),now);
         if(next->takeError())throw std::runtime_error("Registration preparation failed");
         _membershipView.reset(); _membership.reset(); _registration=std::move(next);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=registration");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Registration form could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
@@ -337,6 +344,7 @@ void Frontend::enterGateway(std::uint32_t now) {
         if(next->takeError())throw std::runtime_error("Gateway preparation failed");
         auto view=std::make_unique<NearestGatewayView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
         _registration.reset(); _gateway=std::move(next); _gatewayView=std::move(view); _gatewayPending=false;
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Gateway map could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
@@ -387,6 +395,7 @@ void Frontend::enterExplanation(std::uint32_t now) {
         if(next->takeError())throw std::runtime_error("Gateway explanation preparation failed");
         auto view=std::make_unique<GatewayExplanationView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
         _gatewayView.reset(); _gateway.reset(); _explanation=std::move(next); _explanationView=std::move(view);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=explanation");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Gateway explanation could not initialize\n",stderr);
         _gateway->reportExplanationFailure(now);
@@ -407,6 +416,7 @@ void Frontend::enterConnection(std::uint32_t now) {
         if(next->takeError())throw std::runtime_error("Gateway connection preparation failed");
         auto view=std::make_unique<LoadingSequenceView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,next.get());
         _explanationView.reset();_explanation.reset();_connection=std::move(next);_connectionView=std::move(view);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=connection");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: Gateway connection could not initialize\n",stderr);
         _explanation->messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
@@ -487,10 +497,12 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         if (desktop) {
             desktop->start(entered);
             _desktop = std::move(desktop);
+            HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=desktop-restored");
             runRequestedTutorial(entered);
         } else {
             boot->rebaseClock(entered);
             _boot = std::move(boot);
+            HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway-boot");
             _bootView = std::move(view);
         }
         const bool restored = _restoreProfile.has_value();
@@ -542,6 +554,7 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
             || !sameCheckpoint(*_restoreProfile, current)) throw std::runtime_error("Restored checkpoint changed during preparation");
         _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset();
         _login.reset(); _explanation=std::move(next); _explanationView=std::move(view);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=explanation");
         persistPreference(StartupTransition::Resume);
         servicePreferences(now);
         return;
@@ -586,6 +599,7 @@ void Frontend::enterDesktop(std::uint32_t now) {
         const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
         _pendingDesktop->start(entered);
         _desktop = std::move(_pendingDesktop);
+        HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=desktop");
         runRequestedTutorial(entered);
         _completion.reset();
         _retryDesktop = false;
@@ -611,7 +625,10 @@ void Frontend::enterDesktop(std::uint32_t now) {
     }
 }
 void Frontend::runRequestedTutorial(std::uint32_t now) {
-    if (_desktop && std::exchange(_runTutorialPending, false)) _desktop->runTutorial(now);
+    if (_desktop && std::exchange(_runTutorialPending, false)) {
+        HE_DEBUG(1, Debug::Component::Tutorial, "Command-line tutorial replay requested");
+        _desktop->runTutorial(now);
+    }
 }
 void Frontend::consumeDesktop(std::uint32_t now) {
     serviceSounds(_desktop->takeSoundCommands());
@@ -655,6 +672,7 @@ void Frontend::serviceAutosave(std::uint32_t now) {
         std::fputs("Hacker Elite: Autosave scheduler stopped; automatic saving disabled\n", stderr);
     }
     if (due) {
+        HE_DEBUG(2, Debug::Component::SaveLoad, "Autosave attempt started");
         const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
         try {
             if (!_shared->sessions)
@@ -662,11 +680,13 @@ void Frontend::serviceAutosave(std::uint32_t now) {
             if (_desktop) _desktop->storeState();
             const auto result = _session.save(*_shared->sessions, *_shared->content);
             _autosaveNotice.reset();
+            HE_DEBUG(1, Debug::Component::SaveLoad, "Autosave published cleanup-error=%d", result.cleanup.value());
             if (result.cleanup)
                 std::fputs("Hacker Elite: Autosave published; staging cleanup needs attention\n", stderr);
         } catch (const std::exception &) {
             _failed = true;
             _autosaveNotice = "org.hackerelite.base:session.autosave.failed";
+            HE_DEBUG(1, Debug::Component::SaveLoad, "Autosave failed; live state retained");
             std::fputs("Hacker Elite: Autosave failed; live state retained\n", stderr);
         }
         _session.autosaveAttempted(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));

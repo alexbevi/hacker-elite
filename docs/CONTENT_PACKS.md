@@ -6,6 +6,46 @@ The project ships only the English catalog. Custom-provider packs used by tests
 live under `tests/fixtures/rule-packs` and are not installed. Historical evidence
 records retain the content and locales used at their recorded revisions.
 
+## Script debug logging
+
+Runtime org.hackerelite.lua-5.5.1.v124 adds the common host function
+`host.debug(component, level, message) -> nil`. Packs using it declare
+`debug-log-v1` alongside `behaviors-v1`. Base 0.125.0 declares this capability;
+exact test/replacement dependencies advance with it. There is no new behavior,
+export or saved field.
+
+Component is a name from [the central registry](../src/debug/components.def).
+Level must be an integer 1..5 without coercion, and message must contain 1..1024
+bytes. Validation applies even when output is disabled. Messages share the C++
+verbosity/component filter and stderr stream, with host-owned behavior, provider,
+script and export fields. Control bytes are escaped. The host does not parse a
+Lua message as a format string and does not expose file/console libraries.
+
+The debug name is reserved. Each VM retains capacity for 64 caller bindings plus
+this common binding. Calls are allowed only during exported invocations, consume
+the usual host-call/instruction budgets and preserve cancellation checks. A bad
+call fails the selected provider through the existing host-error path, without
+default fallback. Diagnostic formatting/output uses bounded stack storage and
+cannot unwind a valid operation. Default and custom providers use the same API.
+
+Logging options are not saved, hashed or passed into rules. Adding this host
+surface advances the runtime contract and therefore gameplay identity; adding
+calls to a rule changes its normal source identity. Saved gameplay fingerprints
+remain diagnostic under the existing save contract. No state schema changes.
+See [logging policy](DEBUG_LOGGING.md) for the level/component inventory and
+the ban on entered text, credentials, payloads and repeated per-tick output.
+
+Base tutorial diagnostics report candidate lesson/suspend outcomes through
+`host.debug("tutorial", 2, ...)`. The C++ progression owner logs accepted publication
+separately. Diagnostic messages contain semantic IDs, not localized narrative.
+They do not change lesson IDs, exports or persistent state.
+
+Base file-mission diagnostics use the `mission` component for bounded candidate
+reasons. C++ adds the mission ID to validated evaluation records and reports
+completion IDs, remaining missions and scores only after world publication.
+Offers prepared during initialization are labeled candidates. Registration does
+not add mission acceptance, generation or campaign progression.
+
 ## Ownership decision and current API
 
 Lua packs own game rules/data, gameplay timing and semantic outcomes. C++ owns
@@ -19,7 +59,7 @@ Development verification follows the [local macOS policy](../ARCHITECTURE.md#dev
 Windows/Linux and hosted execution are deferred unless explicitly requested;
 they are not required to complete a pack-contract or migration slice.
 
-Base 0.124.0/runtime v123 declares eighteen game rules/data providers. All mixed/UI
+Base 0.125.0/runtime v124 declares eighteen game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -2137,7 +2177,7 @@ requires positive finite versions up to 1000. T11b does not broaden that format
 or claim negative-version file support. Existing valid metadata is transported
 without rounding or filtering beyond the owning model's validation.
 
-Current replacements require v6 and the exact base 0.124.0 dependency.
+Current replacements require v6 and the exact base 0.125.0 dependency.
 T11b added no chapter-two event/hint/catalog or persisted field. Fifteen
 providers and body 7 remain. Saved gameplay fingerprints stay diagnostic; restore
 binds fresh current providers and drops transient tasks as before.

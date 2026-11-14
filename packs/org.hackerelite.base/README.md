@@ -1,10 +1,14 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.124.0`, runtime contract v123, contains eighteen
+`org.hackerelite.base` version `0.125.0`, runtime contract v124, contains eighteen
 selected game rules/data providers and an English catalog. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions. Provenance records
 retain the catalogs checked at those revisions; only English is maintained.
+
+`debug-log-v1` supplies the common `host.debug(component, level, message)` binding.
+Tutorial and file-mission rules emit bounded candidate diagnostics; C++ records
+accepted publication. See [the contract](../../docs/CONTENT_PACKS.md#script-debug-logging).
 
 bank.loan-interest computes a checked candidate using the selected bank.loan-terms
 rate, native extended arithmetic, producer-owned notices and a monthly successor.

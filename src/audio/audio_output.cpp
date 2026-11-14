@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/audio_output.h"
 #include "audio/un05_decoder.h"
+#include "debug/log.h"
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_init.h>
 #include <algorithm>
@@ -16,8 +17,10 @@
 namespace HackerElite {
 namespace {
 void check(bool ok, const char *message) {
-    if (!ok)
+    if (!ok) {
+        HE_DEBUG(1, Debug::Component::Sound, "Audio operation failed stage=%s", message);
         throw std::runtime_error(message);
+    }
 }
 void validateGain(float gain) {
     if (!std::isfinite(gain) || gain < 0 || gain > 1)
@@ -217,37 +220,49 @@ AudioOutput::AudioOutput(AudioOutputOptions options) {
     if (options.rate < 8000 || options.rate > 65535)
         throw std::invalid_argument("Audio output rate must be 8000..65535 Hz");
     _state = std::make_unique<State>(options);
+    HE_DEBUG(1, Debug::Component::Sound, "Playback output ready rate=%u channels=2", options.rate);
 }
 AudioOutput::~AudioOutput() = default;
 void AudioOutput::start() {
-    std::lock_guard lock(_state->mutex);
+    std::unique_lock lock(_state->mutex);
     _state->rethrowFailure();
     check(SDL_ResumeAudioDevice(_state->device.id), "Audio device resume failed");
+    const bool changed = !_state->running;
     _state->running = true;
     _state->wake.notify_one();
+    lock.unlock();
+    if (changed) HE_DEBUG(2, Debug::Component::Sound, "Playback output resumed");
 }
 void AudioOutput::pause() {
-    std::lock_guard lock(_state->mutex);
+    std::unique_lock lock(_state->mutex);
     check(SDL_PauseAudioDevice(_state->device.id), "Audio device pause failed");
+    const bool changed = _state->running;
     _state->running = false;
     _state->wake.notify_one();
+    lock.unlock();
+    if (changed) HE_DEBUG(2, Debug::Component::Sound, "Playback output paused");
 }
 void AudioOutput::loadEffect(std::string name, std::span<const std::uint8_t> wav) {
-    std::lock_guard lock(_state->mutex);
-    _state->effects.load(std::move(name), wav);
+    std::unique_lock lock(_state->mutex);
+    _state->effects.load(name, wav);
     _state->pruneEffects();
+    lock.unlock();
+    HE_DEBUG(2, Debug::Component::Sound, "Effect cached id=%s bytes=%zu", name.c_str(), wav.size());
 }
 bool AudioOutput::hasEffect(std::string_view name) const {
     std::lock_guard lock(_state->mutex);
     return _state->effects.hasSample(name);
 }
 std::optional<EffectVoice> AudioOutput::playEffect(std::string_view name, float sampleGain) {
-    std::lock_guard lock(_state->mutex);
+    std::unique_lock lock(_state->mutex);
     validateGain(sampleGain);
     _state->pruneEffects();
     const auto handle = _state->effects.play(name);
-    if (!handle)
+    if (!handle) {
+        lock.unlock();
+        HE_DEBUG(2, Debug::Component::Sound, "Effect not admitted id=%.*s", static_cast<int>(name.size()), name.data());
         return std::nullopt;
+    }
     try {
         const auto info = *_state->effects.info(*handle);
         auto stream = std::make_unique<Stream>(info.rate, info.channels, _state->rate, _state->effectGain * sampleGain);
@@ -259,6 +274,9 @@ std::optional<EffectVoice> AudioOutput::playEffect(std::string_view name, float 
         _state->effects.stop(*handle);
         throw;
     }
+    lock.unlock();
+    HE_DEBUG(3, Debug::Component::Sound, "Effect started id=%.*s slot=%u gain=%.3f",
+             static_cast<int>(name.size()), name.data(), static_cast<unsigned>(handle->slot), sampleGain);
     return handle;
 }
 bool AudioOutput::effectActive(EffectVoice handle) const {
@@ -279,7 +297,7 @@ void AudioOutput::stopEffects() {
     _state->effects.stopAll();
 }
 void AudioOutput::playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat, float trackGain) {
-    std::lock_guard lock(_state->mutex);
+    std::unique_lock lock(_state->mutex);
     _state->stopMusic();
     try {
         validateGain(trackGain);
@@ -292,16 +310,23 @@ void AudioOutput::playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat, f
         _state->musicStream = std::move(stream);
     } catch (...) {
         _state->stopMusic();
+        lock.unlock();
+        HE_DEBUG(1, Debug::Component::Sound, "Music preparation failed");
         throw;
     }
+    lock.unlock();
+    HE_DEBUG(2, Debug::Component::Sound, "Music started repeat=%u gain=%.3f", static_cast<unsigned>(repeat), trackGain);
 }
 bool AudioOutput::musicFinished() const {
     std::lock_guard lock(_state->mutex);
     return !_state->musicStream;
 }
 void AudioOutput::stopMusic() {
-    std::lock_guard lock(_state->mutex);
+    std::unique_lock lock(_state->mutex);
+    const bool changed = static_cast<bool>(_state->musicStream);
     _state->stopMusic();
+    lock.unlock();
+    if (changed) HE_DEBUG(2, Debug::Component::Sound, "Music stopped");
 }
 void AudioOutput::update() {
     std::lock_guard lock(_state->mutex);

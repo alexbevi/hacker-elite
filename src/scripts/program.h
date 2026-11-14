@@ -28,12 +28,14 @@ struct ScriptHostFunction {
     std::function<ScriptValue(std::span<const ScriptValue>)> call;
 };
 
+struct ScriptLogIdentity { std::string behavior, provider; };
+
 class ScriptProgram {
 public:
     // Thread confined. One independent VM per owner; bindings receive primitive values, no Lua state.
     ScriptProgram(std::string_view source, std::string name,
                   std::vector<ScriptHostFunction> host = {}, ScriptLimits limits = {},
-                  ScriptCancellation cancellation = {});
+                  ScriptCancellation cancellation = {}, ScriptLogIdentity identity = {});
     ~ScriptProgram();
     ScriptProgram(const ScriptProgram &) = delete;
     ScriptProgram &operator=(const ScriptProgram &) = delete;

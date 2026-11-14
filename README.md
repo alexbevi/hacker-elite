@@ -3,6 +3,12 @@
 The bundled content is English-only. Regression packs under
 `tests/fixtures/rule-packs` are test inputs and are not installed.
 
+Debug logging is off by default. Use `-v` through `-vvvvv` for cumulative numeric
+verbosity. `--debug` enables all components at level 1; combine a component list
+with a verbosity, for example `./hacker-elite -vv --debug graphics,sound`.
+Output goes to stderr, so `2>debug.log` captures it. `--help` lists the registered
+components. See [debug logging](docs/DEBUG_LOGGING.md) for policy and Lua support.
+
 A standalone C++ reimplementation of Uplink for Linux, Windows and macOS,
 grounded in the original executable through Ghidra. Recovered rules run through
 replaceable Lua providers, with display text in separately localizable catalogs.
@@ -29,7 +35,7 @@ checkpoints. Keep the cross-platform build configuration. See the
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.124.0/v123 runtime runs login help, navigation, profile UI,
+The current base 0.125.0/v124 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software

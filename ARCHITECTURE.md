@@ -40,6 +40,20 @@ The [current install audit](docs/evidence/installed-content-audit.md) verifies
 Linux/Intel macOS content, notices, example selection and loader dependencies,
 including a fresh macOS install. It changes no build or runtime contract.
 
+## Debug diagnostics
+
+The approved [debug logging design](docs/DEBUG_LOGGING.md) uses a small
+standard-library core, fourteen registered components and numeric verbosity
+1..5, off by default. C++ and a bounded Lua host share filtering/output. Runtime
+v124/base 0.125.0 add host.debug under debug-log-v1; host-owned attribution,
+validation and the existing invocation budgets preserve the sandbox. No saved
+field or numeric semantic changes. The
+[implementation slices](docs/DEBUG_LOGGING_PLAN.md) keep instrumentation separate
+from gameplay policy and the existing migration acceptance. Logs go to stderr;
+there is no extra logging dependency or file manager. C++ uses the typed registry
+and lazy `HE_DEBUG` guard; Lua receives host-owned provider/behavior attribution.
+Candidate evaluations and committed world outcomes are recorded separately.
+
 ## Development verification
 
 User decision, 2026-11-13: native local macOS testing is sufficient during

@@ -2,6 +2,7 @@
 
 #include "content/content_set.h"
 #include "content/sha256.h"
+#include "debug/log.h"
 
 #include <nlohmann/json.hpp>
 #include <stdexcept>
@@ -57,11 +58,16 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
     for (const auto &[target, provider] : replacements) {
         if (replacements.contains(provider)) fail("replacement chain '" + target + "' -> '" + provider + "' -> '" + replacements.at(provider) + "'");
         result._providers.at(target) = provider;
+        HE_DEBUG(2, Debug::Component::Content, "Replacement target=%s provider=%s", target.c_str(), provider.c_str());
     }
     const nlohmann::json record{{"kind", "hacker-elite.gameplay-selection.v1"}, {"runtime_contract", scriptRuntimeContract},
                                {"packs", std::move(packs)}, {"providers", result._providers}};
     result._canonical = record.dump();
     result._sha256 = ContentDetail::sha256(result._canonical);
+    HE_DEBUG(1, Debug::Component::Content, "Gameplay selection ready targets=%zu replacements=%zu",
+             result._providers.size(), replacements.size());
+    HE_DEBUG(3, Debug::Component::Content, "Gameplay identity runtime=%.*s sha256=%s",
+             static_cast<int>(scriptRuntimeContract.size()), scriptRuntimeContract.data(), result._sha256.c_str());
     return result;
 }
 
@@ -110,7 +116,8 @@ BehaviorInstance::BehaviorInstance(std::string target, std::string provider, con
     : _provider(std::move(provider)), _label("Behavior '" + target + "', provider '" + _provider + "', script '" + declaration.script + "'"),
       _exports(declaration.exports) {
     try {
-        _program = std::make_unique<ScriptProgram>(source.source, declaration.script, std::move(host), declaration.limits, std::move(cancellation));
+        _program = std::make_unique<ScriptProgram>(source.source, declaration.script, std::move(host), declaration.limits,
+                                                  std::move(cancellation), ScriptLogIdentity{target, _provider});
         std::vector<std::string> names;
         for (const auto &[name, operation] : _exports) { (void)name; names.push_back(operation.function); }
         _program->requireExports(names);

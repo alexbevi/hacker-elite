@@ -15897,3 +15897,229 @@ Validation on the local Intel macOS host:
 No physical walkthrough, native raster/audio parity or broader platform result
 is claimed. The next requested work is a read-only test-performance and selection
 review; test tiers, selection policy and coverage pruning remain proposals.
+
+### D0 debug logging design, 2026-11-13
+
+Recorded the user-approved five-level/CLI design, fourteen components including
+mission, shared Lua attribution and sparse instrumentation policy in
+docs/DEBUG_LOGGING.md. docs/DEBUG_LOGGING_PLAN.md orders the foundation, Lua
+bridge and one component per slice. No runtime or dependency changes. Checked
+document targets and whitespace. Work is isolated from the primary checkout's
+pending English-catalog/test-fixture cleanup. Next: D1 registry, output and CLI.
+
+### D1 shared debug core and CLI, 2026-11-13
+
+Complete. One compile-time checked registry defines fourteen component names and
+C++ identifiers. The standard-library logger writes bounded, escaped, complete
+stderr records with elapsed time/component/level. HE_DEBUG skips disabled argument
+evaluation. Verbosity is cumulative 1..5, default off; --debug selects all or a
+validated comma-separated union. Debug flags are removed before existing launch
+parsers, and --help lists the registry. Essential error reporting is unchanged.
+
+Native AppleClang 21 builds the application and debug-log-contract. Both new CTest
+contracts pass in 2.76 seconds, covering CLI failures/filters, default silence,
+lazy arguments, bounded UTF-8/control-byte output, concurrent record boundaries,
+asset-free application startup/shutdown and help. A separate -Werror compile also
+passes. The isolated configure reuses pinned dependency sources, with no new
+dependency or toolchain floor. The original ScummVM checkout stays clean.
+Reviewed the complete diff and whitespace. No other-OS/hosted or gameplay result
+is claimed. Next: D2 bounded, attributed Lua output and runtime contract versioning.
+
+### D2 shared Lua diagnostics, 2026-11-13
+
+Complete. Every VM receives reserved host.debug(component, integer level, message),
+with registered component names, levels 1..5 and 1..1024-byte messages. The normal
+host/instruction/cancellation checks apply even with output off. C++ supplies the
+selected behavior/provider, script and export fields and uses bounded stack
+storage for output. There is no Lua console/file library, alternate game-state
+publication or default fallback. Existing capacity for 64 caller hosts remains.
+
+Base 0.125.0/runtime v124 and debug-log-v1 version the new VM surface. Exact
+replacement/test dependencies advance; eighteen behaviors/38 exports, null state
+schemas, numeric patches and body 9 remain. Base selection is
+c78231b833f252f5bdc4bd62c7a65d434084e7c990435b477c0c3947a6eb9753.
+Off/on/filter runs retain identical selected digests and results. Custom-provider
+attribution, escaped record boundaries, invalid names/levels/types/arity/length,
+module-load denial, host budgets and the reserved-name/capacity boundary pass.
+
+Native builds and six focused CTest contracts pass in 4.72 seconds: debug core,
+Lua debug, CLI, behavior lifetime, gameplay snapshots and script-program. The
+base selection also resolves through the real probe with ICU. Reviewed source,
+mechanical exact-pin changes, documentation links and whitespace. No other OS,
+hosted or physical gameplay result is claimed. Next: D3 general lifecycle logs.
+
+### D3 general lifecycle diagnostics, 2026-11-13
+
+Complete. general records launch mode/smoke intent and final exit status at level
+1, with selected video/renderer at level 2. No argv, profile or input contents
+are logged. The Dev application builds; debug-cli-contract passes in 1.26 s,
+checking enabled general records, excluded-component silence and default silence
+through real bounded startup/shutdown. Reviewed diff and whitespace. Next: D4
+resource mount, precedence and origin diagnostics.
+
+### D1a non-throwing diagnostic arguments, 2026-11-13
+
+Complete. HE_DEBUG now isolates exceptions from enabled argument construction
+as well as output. The focused regression throws from a diagnostic argument and
+verifies that the caller continues; disabled arguments still remain unevaluated.
+Native application/core builds and both debug core/CLI contracts pass. Reviewed
+diff and whitespace. This closes a safety gap exposed while adding resource
+path diagnostics. Next: D4 resources.
+
+### D4 resource diagnostics, 2026-11-13
+
+Complete. resources reports dataset readiness at level 1, mount order at 2 and
+actual loose/archive read origin and byte count at 3. Missing keys and rejected
+archives carry resource context; extraction and precedence are unchanged. Native
+builds and resources-probe/resources-lifecycle pass in 1.97 s. An optional local
+macOS retail logo preview exits zero: default and mission-only output stay empty,
+while resources at -vvv emits nine resource records including graphics.dat origin.
+No retail data is tracked. Reviewed diff/whitespace. Next: D5 content selection.
+
+### D5 content selection diagnostics, 2026-11-13
+
+Complete. content records loaded pack IDs/versions and dependency/replacement
+resolution at level 2, completed catalog/gameplay selections at 1 and the runtime
+identity/digest at 3. Catalog lookups and script invocations do not emit repeated
+success records. No catalog text or arguments are logged. Native builds and four
+focused checks pass in 6.31 s: shared script logging, behavior lifetime, gameplay
+snapshots and catalog selection. The custom-provider check proves filtered content
+records retain identical results/digests. Reviewed diff/whitespace. Next: D6 graphics.
+
+### D6 graphics diagnostics, 2026-11-13
+
+Complete. graphics reports renderer/video selection, logical canvas and window
+pixel-size changes, prepared textures/fonts and failed texture/font/layout stages.
+Draw calls and caption updates do not produce success records. Native application,
+rendering and font targets build. CLI and image-rendering checks pass; font-contract
+passes after building its initially missing probe. No visual parity is claimed.
+Reviewed the full diff and whitespace. Next: D7 sound.
+
+### D7 sound diagnostics, 2026-11-13
+
+Complete. sound records output readiness, actual resume/pause/music transitions,
+cached effects and effect admission at levels 1..3. Normal refill/loop activity
+stays silent. Playback logs run outside the audio mutex where practical; errors
+retain existing propagation. Native builds and menu-music/audio-output contracts
+pass in 13.24 s, including bounded dummy-audio lifecycle and refill coverage.
+These checks do not establish audible parity. Reviewed diff/whitespace. Next: D8
+scripts.
+
+### D8 script diagnostics, 2026-11-13
+
+Complete. scripts records VM preparation and configured budgets, failed
+loads/exports/contracts and cancellation with selected provider/behavior
+identity. It omits successful invocations, host argument values, source and raw
+errors. Runtime semantics remain v124. Native builds and
+script-program/script-debug contracts pass in 2.26 s. Reviewed diff/whitespace.
+Next: D9 UI ownership.
+
+### D9 UI diagnostics, 2026-11-13
+
+Complete. ui reports published frontend views, modal open/close and control-set
+replacement counts, without captions or animation-frame records. Existing
+callback ownership and release routing remain unchanged. Native application and
+modal/pointer builds pass; message-box and login-pointer contracts pass.
+Reviewed diff/whitespace. No physical UI parity is claimed. Next: D10 input.
+
+### D10 input diagnostics, 2026-11-13
+
+Complete. input records click coordinate conversion/routing and selected control
+IDs at level 3, with editable-focus and IME start/commit/cancel boundaries at 2.
+Mouse movement, key values and entered/preedit contents stay absent. Logs
+precede callbacks that can destroy their owner. Native builds and
+login-input/login-pointer contracts pass in 4.23 s. Reviewed diff/whitespace.
+Next: D11 storage.
+
+### D11 storage diagnostics, 2026-11-13
+
+Complete. saveload records discovery counts, load/save stages, selected
+slot/generation/recovery, storage failure codes and actual autosave
+attempts/results. It omits names, credentials and record payloads;
+discovery/polling contents remain private. Native builds and storage/autosave
+contracts pass in 13.76 s, including stale generations, recovery and failed
+publication. Reviewed diff/whitespace. Next: D12 connections.
+
+### D12 connection diagnostics, 2026-11-13
+
+Complete. connections records committed in-game routes, rejected/committed
+authentication, revoked grants and non-poll security/caught outcomes. It omits
+names/passwords and routine trace updates. Native builds and
+session-security/world-authentication contracts pass in 12.00 s, including route
+ownership, stale grants and selected-rule failures. Reviewed diff/whitespace.
+Next: D13 tasks.
+
+### D13 task diagnostics, 2026-11-13
+
+Complete. tasks records task add/remove/cancel, committed priority changes,
+completed targets and failed work with registry/instance identities. CPU-cycle
+calculations and progress ticks stay silent. Removal logs precede cancellation
+callbacks. Native builds and CPU policy/registry contracts pass; the final
+registry rerun covers the last publication-site change. Reviewed
+diff/whitespace. Next: D14 tutorial.
+
+### D14 tutorial diagnostics, 2026-11-13
+
+Complete. tutorial reports accepted lesson/suspend outcomes, hints/continue
+eligibility and relevant actions that retain an objective; ordinary predicate
+polls stay quiet. Base Lua emits candidate IDs through host.debug, with C++
+publication recorded separately. CLI replay logs its request once. No
+lesson/export/state schema changes. Native builds and progression/replay
+contracts pass in 48.73 s, covering default chapter branches, replacement
+failures and restored frontend replay. Reviewed diff/whitespace. No physical
+tutorial tour is claimed. Next: D15 world.
+
+### D15 world diagnostics, 2026-11-13
+
+Complete. world records published session summaries, software purchases, user
+speed changes, mail admission/dispatch and recurring interest schedule/loan
+changes. Logs follow accepted state publication and exclude tick/RNG chatter or
+message contents. Native builds and recurring-interest, world-mail and
+HUD-header contracts pass in 79.41 s; world-mail passes again after the
+optional-state diagnostic guard. Default/custom recurring saves and process
+restarts remain covered. Reviewed diff/whitespace. Next: D16 mission.
+
+### D16 mission diagnostics, 2026-11-13
+
+Complete. mission records candidate board offers and file-claim outcomes,
+published assigned/offered counts and committed completion IDs/scores/ranks.
+Base Lua reports bounded reasons; C++ supplies validated mission IDs and
+publication context. No assignment/generation/progress mechanics were invented.
+Native builds and board/world-mail/file-mission checks pass in 26.57 s. The
+file-mission contract runs off/on with identical results and verifies
+registered-only mixed C++/Lua output, base/custom attribution and no private
+marker leaks. Reviewed diff/whitespace. Next: integration and installed
+acceptance.
+
+### D17 integrated debug logging, 2026-11-13
+
+Complete. Merge the eighteen logging commits with the separately committed
+English-only cleanup. Preserve its removed public examples/catalogs and the
+fourteen internal rule fixtures; advance their exact base pins to 0.125.0.
+Current docs describe the implemented sites and limits. Base/runtime are
+0.125.0/v124, with eighteen rules, 38 exports and unchanged body 9/state schemas.
+The resolved base selection after Lua instrumentation is
+64e499c80ce445cdd898f2aec4b425690c63217db02b5301366d3f0cafc8c7f6.
+
+Local Intel macOS verification:
+
+- cmake --preset dev and the full Dev build pass. Existing test u8path
+  deprecations and duplicate-library warnings remain.
+- Sixteen integration CTest checks pass in 60.26 s: debug core/CLI/Lua, script
+  program, behavior lifetime, gameplay pack, catalog selection, resources,
+  storage, window/default startup, board/file-mission/world-mail and tutorial
+  progression/replay. Per-component checks are recorded above.
+- cmake --install build/dev updates out/dev. The installed CLI check passes;
+  default startup passes with synthetic fixtures for both retail resource
+  layouts on this macOS host. Missing-data failure and bounded shutdown pass.
+  The root launcher smoke check passes. Installed/build executable hashes match.
+- The installed pack probe resolves the same selection hash. Only English ships;
+  regression providers remain outside the install. JSON/Python syntax, all
+  fourteen fixture pins, logging links and staged diff/whitespace are checked.
+  Eighty-two test-file changes are dependency-version replacements only.
+  The original ScummVM reference checkout remains clean.
+
+No Windows/Linux/hosted run, physical gameplay tour, native raster parity or
+listening result is claimed. Sound starvation counters and future mission
+assignment/progress mechanics remain unimplemented. The debug plan is complete;
+the existing migration/tutorial acceptance queue is unchanged.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "profiles/profile_directory.h"
+#include "debug/log.h"
 #include "profiles/profile_name.h"
 
 #include <utility>
@@ -16,7 +17,10 @@ ProfileListing ProfileDirectory::list() const {
     ProfileListing result;
     try {
         std::filesystem::directory_iterator current(_activeDirectory, result.error), end;
-        if (result.error) return result;
+        if (result.error) {
+            HE_DEBUG(1, Debug::Component::SaveLoad, "Profile discovery failed system=%d", result.error.value());
+            return result;
+        }
         for (; current != end; current.increment(result.error)) {
             if (result.error) break;
             const auto filename = current->path().filename();
@@ -30,6 +34,7 @@ ProfileListing ProfileDirectory::list() const {
         result.error = failure.code();
     }
     if (result.error) result.entries.clear();
+    HE_DEBUG(2, Debug::Component::SaveLoad, "Profile discovery entries=%zu system=%d", result.entries.size(), result.error.value());
     return result;
 }
 
