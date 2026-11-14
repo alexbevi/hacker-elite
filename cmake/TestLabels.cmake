@@ -11,6 +11,7 @@ label_test_domain(debug
 
 label_test_domain(missions
     company-world-contract
+    mission-generation-contract
     mission-board-contract
     file-mission-contract
     mission-board-page-contract

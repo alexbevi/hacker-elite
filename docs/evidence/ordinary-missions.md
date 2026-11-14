@@ -367,8 +367,105 @@ accumulation and a bounded result, rather than a standard-library Gaussian.
 Disassembly confirms the float stores and lower/upper comparisons. The current
 SessionRandom uses its own deterministic integer stream. This recovery does not
 establish seed-for-seed native RNG parity, complete float-to-integer vectors,
-probability-table bytes or name-generation equivalence. Recover those before
-claiming exact default generation arithmetic or draw order.
+probability-table bytes or name-generation equivalence at the planning checkpoint.
+The bounded MS3 recovery below establishes the delivered expressions and inputs;
+it does not establish complete native-world or seed parity.
+
+### MS3 initial supported offers
+
+Recovery uses the same exact project/program/hash above. The current MCP project
+is Uplink, open program `/Linux/uplink.bin.x86`, gcc/x86:LE:32:default, base
+08048000, 6710 functions, analyzed true, revision 1792877132011:770c9b27:3,
+unsaved false. Manager reports Ghidra 12.2/MCP 7.0.0 and live PID 9614; its doctor
+still compares the exact program path with a basename response and reports that
+check as false. Exact-path metadata/function/options reads succeed and confirm
+the imported SHA-256. No native program annotations or repairs were made.
+
+Initialise `0813f020` addresses eleven 17-int32 tables at `081b8580 + type*0x60`.
+Their little-endian bytes were read and mapped to the default Lua weights.
+Probability::GetValue `08055f30` performs signed-integer load, extended multiply
+by binary32 2^-31 and 100, then truncates with x87 control word 0x0c. It selects
+the first cumulative half-open interval, falling back to type 0. There is no
+binary32 store of that product. Type choice precedes random employer choice;
+the employer draw still occurs for unsupported types. StealFile `0813ed20`
+then draws RandomNumber(2); zero selects low-security single-file theft, one
+selects ALL-files. Matching raw employer/target ownership returns no job.
+
+GetRandomCompany `08154c80` samples the full company index array until it finds
+a nonzero-type company outside Player/Government/Uplink/Sample Company and the
+plot companies. PlotGenerator::IsPlotCompany `08144680` names ARC, Arunmor and
+Darwin Research Associates. GetRandomComputer `0815a0d0` filters by type mask,
+targetable/running and non-Government ownership before drawing. LowSecurity
+`0815a400` repeatedly chooses from that pool until neither proxy nor firewall is
+enabled and trace action is at most 7. It does not test trace speed or openness.
+The delivered default preserves rejection draws over the available ordered
+company/type-2 pool. No eligible pool returns no supported job rather than
+inventing the native fallback's new computer.
+
+StealSingleFile `0813cfb0` and its disassembly establish this order:
+
+1. Truncate extended normal(2,2), clamp difficulty to at least 2. The native
+   minimum viewing rank is min(difficulty,10).
+2. Mean payment is difficulty*900; variation is its extended product with double
+   0.3, stored to binary32. normal(mean,variation) is stored to binary32, truncated
+   to int and divided/multiplied by 100 with truncation toward zero.
+3. Draw acceptance increment RandomNumber(2), cap difficulty+increment at 10.
+   Draw file size normal(difficulty, float(difficulty/3)), store to binary32,
+   add 1 in extended precision and truncate. The difficulty-below-2 branch uses
+   fixed mean 1800, variation 540, size mean 2 and binary32 variation 0.6666667.
+4. GenerateDataName `0813fae0` uses the first three bytes of the **computer name**
+   plus `-data-` and RandomNumber(99999), giving suffixes 0..99998. These are
+   identity bytes, not formatted catalog text. Difficulty 2 has encryption 0;
+   other difficulties draw/truncate normal(difficulty,float(difficulty>>1)),
+   capping at 7. Data is type 1, compression 0, version 1 and software type 0.
+5. If FindValidPlacement `08111b80` fails, grow by file size+2. InsertData
+   `08112a50` chooses a random entry index for a nonempty bank, moves an occupied
+   entry to the end and fixes its memory indices, then installs the new file.
+   Empty-bank insertion consumes no index draw. RandomizeDataPlacement `08112720`
+   first compacts live files into a temporary array; DArray<Data*>::DArray
+   `08112fb0` starts with growth step 1, and PutData `08113210` grows by that step.
+   It performs two index draws per live file, swaps valid differing indices,
+   then packs Data contiguously from zero. A currently connected target skips
+   this shuffle; the delivered generator runs only in a disconnected new world.
+6. Draw one of three descriptions, then backdate by RandomNumber(96) hours and
+   RandomNumber(60) minutes. Backdating draws occur even when a running game's
+   publication uses the current date. This slice only publishes startup dates.
+   Native maximum negotiated payment truncates double payment*1.1; Contact
+   terms and their persistence remain MS7, outside this API's initial unpaid job.
+
+Default `missions.generate` is game policy, including naming, 17-rank weights,
+20 attempts, eligibility, numeric choices, file growth/insertion/shuffle choices,
+templates and newest-first/stable-equal-date insertion. C++ owns bounded copied
+observations, indexed file mutation/relayout, stable IDs, text authority and
+atomic opening publication/persistence. Catalog IDs are
+`missions.theft.description.rival/remote/research`, `missions.theft.public`,
+`missions.theft.details`, plus existing company/rank recipes. The module is
+activated through ContentSet; replacements have the same hosts and no fallback.
+No new save schema or UX host is added. Assigned text now permits extra named
+arguments while retaining exact target_file/contact facts.
+
+Deliberate subset differences: only unencrypted named-file theft is executable;
+encrypted jobs, ALL-files and other families produce no supported offer and no
+target Data. They do not get a reroll or redistributed type weight. Their native
+downstream mutations/draws are omitted, so later standalone draws cannot match
+the full native sequence. Bankless targets are also skipped; private targets
+remain eligible, using the delivered same-company relay admission. Company
+and computer ordering is the saved provider order, without the omitted native
+tree/population. Initial background files, banks/NPC/plot population, native
+calendar warm-up and probabilistic simple starter A/B calls remain omitted.
+The 20-attempt subset can legitimately leave an empty board; it guarantees no
+fixed mission count. SessionRandom remains the documented standalone sequence.
+This recovery proves supported control flow and numeric stores, not native seed
+parity or full startup distribution.
+
+The synthetic contract compares five seeds against an independent rational/
+binary32 model for filenames, payment, size, ranks, dates, file IDs, capacity,
+placement, ordering and final standalone RNG. Separate custom generation changes
+title, terms and capacity, with late error/budget/cancellation/invalid output
+rollback. New opening and record/reopen checks retain generated file/offer facts
+and preserve saved empty boards even under a newly failing generator. These are
+kernel/API checks; the generated paid mission's actual UI and fresh-process
+journey remain MS4.
 
 ## Admission and negotiation
 

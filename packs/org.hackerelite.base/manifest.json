@@ -23,10 +23,11 @@
     "gateway-catalogue-v1",
     "bank-loan-interest-v2",
     "debug-log-v1",
-    "company-world-v1"
+    "company-world-v1",
+    "mission-generation-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.131.0",
+  "version": "0.132.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -569,6 +570,25 @@
       "limits": {
         "heap_bytes": 8388608,
         "instructions": 3000000,
+        "host_calls": 65536
+      }
+    },
+    "missions.generate": {
+      "script": "scripts/mission_generation.lua",
+      "state_schema": null,
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
         "host_calls": 65536
       }
     }

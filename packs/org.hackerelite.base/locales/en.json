@@ -1711,6 +1711,31 @@
     "remote.company.unavailable.title": "Page unavailable",
     "remote.company.unavailable.body": "This computer page is not implemented yet.",
     "remote.company.denied.title": "Access denied",
-    "remote.company.denied.body": "Your current account cannot use this service."
+    "remote.company.denied.body": "Your current account cannot use this service.",
+    "missions.theft.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment,number,::precision-integer group-off} credits.\nYou will require {storage,number,::precision-integer group-off} GigaQuads of storage space.\nThis job has been assigned an Uplink difficulty of {difficulty,number,::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n",
+      "arguments": {
+        "payment": "integer",
+        "storage": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    },
+    "missions.theft.details": {
+      "format": "icu-mf1",
+      "text": "Thankyou for working for {employer}.\n\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n   FILENAME: {target_file}\n   FILESIZE: {storage,number,::precision-integer group-off} GigaQuads\n\n\nReturn the file via email to\n{contact}\n\nEND",
+      "arguments": {
+        "employer": "string",
+        "location": "string",
+        "address": "string",
+        "target_file": "string",
+        "storage": "integer",
+        "contact": "string"
+      }
+    },
+    "missions.theft.description.rival": "Steal important data from a rival company's file server",
+    "missions.theft.description.remote": "Access a remote system and copy important data files",
+    "missions.theft.description.research": "Gain access to a rival system and steal research files"
   }
 }

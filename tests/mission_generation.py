@@ -1,0 +1,147 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check selected generation, rollback, opening and independent numeric vectors."""
+from fractions import Fraction as F
+from pathlib import Path
+import json
+import struct
+import subprocess
+import sys
+import tempfile
+
+
+def binary32(value):
+    return F(struct.unpack('<f', struct.pack('<f', float(value)))[0])
+
+
+def expected(seed, date):
+    # Rational arithmetic plus explicit binary32 stores independently model the
+    # recovered x87 expressions. These vectors do not compare native libc seeds.
+    state = seed
+
+    def draw(low, high):
+        nonlocal state
+        state ^= state >> 13
+        state ^= (state << 21) & 0xffffffff
+        state ^= state >> 11
+        return low + ((state * 0xDEADBF03) & 0xffffffff) % (high - low + 1)
+
+    def normal(mean, variation):
+        total = F(0)
+        for _ in range(12):
+            last = total + F(draw(0, 0x7fffffff), 1 << 31)
+            total = binary32(last)
+        return max(mean - variation, min(mean + variation, mean + F(variation, 3) * (last - 6)))
+
+    banks = [{'address': address, 'capacity': 0, 'files': []}
+             for address in ['10.20.30.41', '10.20.30.43']]
+    offers, next_id = [], 2
+    descriptions = ["Steal important data from a rival company's file server",
+                    'Access a remote system and copy important data files',
+                    'Gain access to a rival system and steal research files']
+    for _ in range(20):
+        kind = draw(0, 0x7fffffff) * 100 // (1 << 31)
+        employer = draw(1, 2)
+        # Rank 1's native weights are 40/40/5/15 for types 1/2/3/4.
+        if kind >= 40 or draw(0, 1) != 0:
+            continue
+        target = draw(1, 2)
+        if target == employer:
+            continue
+        difficulty = max(2, int(normal(2, 2)))
+        payment = int(binary32(normal(difficulty * 900, binary32(F(difficulty * 900) * F(0.3)))))
+        payment = int(F(payment, 100)) * 100
+        acceptance = min(10, difficulty + draw(0, 1))
+        size = int(binary32(normal(difficulty, binary32(F(difficulty, 3)))) + 1)
+        title = ['Fix', 'Ano'][target - 1] + '-data-' + str(draw(0, 99998))
+        encrypted = 0 if difficulty == 2 else min(7, int(normal(difficulty, difficulty // 2)))
+        if encrypted > 0:
+            continue
+        bank = banks[target - 1]
+        files = bank['files']
+        if bank['capacity'] - sum(file['size'] for file in files) < size:
+            bank['capacity'] += size + 2
+        index = 0 if not files else draw(0, len(files) - 1)
+        new_file = {'id': len(files) + 1, 'title': title, 'size': size}
+        if files:
+            files.append(files[index])
+            files[index] = new_file
+        else:
+            files.append(new_file)
+        for _ in range(len(files)):
+            left, right = draw(0, len(files) - 1), draw(0, len(files) - 1)
+            files[left], files[right] = files[right], files[left]
+        start = 0
+        for file in files:
+            file['start'] = start
+            start += file['size']
+        description = descriptions[draw(0, 2)]
+        created = date - draw(0, 95) * 3600 - draw(0, 59) * 60
+        offers.append({'id': next_id, 'target': bank['address'], 'title': title,
+                       'contact': ['internal@Fixture Company.net', 'jobs@Another'][employer - 1],
+                       'payment': payment, 'difficulty': difficulty, 'minimum': min(10, difficulty),
+                       'accept': acceptance, 'date': created, 'description': description})
+        next_id += 1
+    offers.sort(key=lambda offer: -offer['date'])
+    return {'seed': state, 'next': next_id, 'offers': offers, 'banks': banks}
+
+
+if __name__ == '__main__':
+    binary, data, base = map(lambda x: Path(x).resolve(), sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix='hacker élite missions ') as directory:
+        root = Path(directory)
+        source = '''return {initialize=function(date, rank)
+  host.random(0, 99)
+  host.bank_resize(4, 8)
+  local id = host.file_offer(1, 4, "Lua-owned-brief", 3, 0, 2, 777, 0, 0, date,
+    "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
+    "org.example.generation:public", "org.example.generation:details")
+  host.offer_text(id, "employer", "company", host.company_name(1))
+  return nil
+end}'''
+        variants = {
+            'custom': source,
+            'late-error': source.replace('return nil', 'error("failed after file and offer")'),
+            'budget': source.replace('return nil', 'while true do end'),
+            'module-host': 'host.company_count()\n' + source,
+            'bad-title': source.replace('"Lua-owned-brief"', '"ALL"'),
+            'bad-bank': source.replace('host.bank_resize(4, 8)', 'host.bank_resize(4, 0)'),
+            'bad-target': source.replace('host.file_offer(1, 4,', 'host.file_offer(1, 3,'),
+            'bad-date': source.replace('0, 0, date,', '0, 0, 0,'),
+            'bad-catalog': source.replace(':public"', ':missing"'),
+            'bad-signature': source,
+            'no-feature': source,
+            'bad-move': source.replace('return nil', 'host.offer_move(1, 1); return nil'),
+        }
+        for name, script in variants.items():
+            folder = root / name
+            (folder / 'scripts').mkdir(parents=True)
+            (folder / 'locales').mkdir()
+            (folder / 'scripts/generation.lua').write_text(script)
+            manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
+                        'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
+                        'behaviors-v1', 'mission-generation-v1'], 'default_locale': 'en',
+                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.132.0'},
+                        'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
+                        'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
+                        'arguments': ['integer', 'integer'], 'result': 'nil'}},
+                        'limits': {'heap_bytes': 1048576, 'instructions': 100000, 'host_calls': 4096}}},
+                        'replacements': {'org.hackerelite.base:missions.generate': 'generate'},
+                        'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
+                                       'source': 'Synthetic replacement for atomic generation checks.'}}
+            if name == 'bad-signature':
+                manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
+            if name == 'no-feature':
+                manifest['requires'].remove('mission-generation-v1')
+            (folder / 'manifest.json').write_text(json.dumps(manifest))
+            (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
+                'public': 'Custom terms', 'details': {'format': 'icu-mf1',
+                'text': 'Send {target_file} to {contact}.', 'arguments': {'target_file': 'string', 'contact': 'string'}}}}))
+        result = subprocess.run([str(binary), str(data), str(base), str(root)], capture_output=True,
+                                text=True, check=False, timeout=90)
+        assert 'generation-private-key' not in result.stdout + result.stderr
+        assert result.returncode == 0, result.stderr
+        vectors = [json.loads(line) for line in result.stdout.splitlines()]
+        assert [v['input'] for v in vectors] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
+        for vector in vectors:
+            assert vector['result'] == expected(vector['input'], vector['date']), vector
+        print('Five independent generation vectors, custom terms/files, rollback, opening and saved-board preservation passed')

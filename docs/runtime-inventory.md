@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.131.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v129`, 19 Lua modules/behaviors and 41 exports.
+The base manifest is 0.132.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v130`, 20 Lua modules/behaviors and 42 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 10
@@ -40,7 +40,8 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, score/payment/log/narrative candidates and targetability. |
-| missions.board | initialize, visible, admit | Initial offer bank, viewing/admission policy and upfront payment candidates. The default bank is empty. |
+| missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
+| missions.generate | initialize | New-world initial file/offer population, terms and placement choices. Existing saved boards are preserved. |
 | gateway.catalogue | catalogue, quote | Admitted/sorted gateway offers, text references and quote. Exchange is unavailable. |
 | bank.loan-interest | evaluate, initialize | Recurring charge/notice/deadline and missing-deadline seeding. |
 | world.companies | initialize | Company names/pools, population, ownership/mailbox/target facts, security and credentials. |
@@ -71,6 +72,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
 | [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference |
+| [Initial mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, system_enabled, bank_capacity, bank_count, bank_fits, bank_resize, file_offer, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; runs on new-world opening. |
 | [MissionBoardRule admission](../src/game/mission_board.cpp) | pay. Forbidden outside admit; stages an account/log candidate only. |
 | [GatewayCatalogue](../src/game/gateway_catalogue.cpp) | count, name, description, value, offer |
 | [BankLoanInterest](../src/game/bank_loan_interest.cpp) | annual_rate, schedule, charge. initialize uses a separate host-free activation. |
@@ -86,10 +88,10 @@ failure to investigate, not permission to invent a tutorial-only task list.
 
 [ScriptExtendedMath](../src/scripts/extended_math.cpp) supplies ten hosts to
 TaskCpuPolicy, PasswordBreaker, WorldSecurity, FileCopier, BankLoanInterest and
-company generation:
+company and initial mission generation:
 ext_number, ext_integer, ext_add, ext_sub, ext_mul, ext_div, ext_neg, ext_compare,
 ext_store and ext_truncate. PasswordBreaker, WorldSecurity, FileCopier and company
-generation also receive ext_store_float. These implement recovered binary80/binary32 stores
+generation, including initial missions, also receive ext_store_float. These implement recovered binary80/binary32 stores
 where ordinary Lua arithmetic differs. Handles last one invocation and cannot be
 saved. Game rules choose when to draw from the supplied session RNG; there is
 no general wall-clock or RNG host in the VM.
@@ -108,7 +110,7 @@ and numeric patches are part of gameplay identity.
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
 | Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, interest deadline and optional company/computer facts. Current [record body 10](../src/game/session_record.cpp) requires a nonzero deadline. Bodies 1..9 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; company population needs the explicit dataset/mask source supplied by the application. |
-| Rule instances | All 19 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
+| Rule instances | All 20 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
 | Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. Changed canonical data invalidates cached authority, prepared login/security operations and password targets; a fresh opening rebuilds the owners. No live account/security editing API exists. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and due interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |
@@ -170,6 +172,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |
 | [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
 | [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and GameSession-owned visibility; [MissionBoardPage](../src/app/mission_board_page.cpp) | [mission-board-contract](../tests/mission_board.py), [mission-board-page-contract](../tests/mission_board_page.py), [evidence](evidence/mission-board.md#t12a1c-authenticated-c-page) |
+| [missions.generate](../packs/org.hackerelite.base/scripts/mission_generation.lua) | [mission_generation.cpp](../src/game/mission_generation.cpp), new-world preparation in GameSession | [mission-generation-contract](../tests/mission_generation.py), [evidence](evidence/ordinary-missions.md#ms3-initial-supported-offers) |
 | [software.market](../packs/org.hackerelite.base/scripts/software_market.lua) | [software_market.cpp](../src/game/software_market.cpp), GameSession-owned catalogue/purchase rule and [SoftwareMarketPage](../src/app/software_market_page.cpp) | [software-market-contract](../tests/software_market.py), [software-market-page-contract](../tests/software_market_page.py), [evidence](evidence/software-market.md) |
 | [gateway.catalogue](../packs/org.hackerelite.base/scripts/gateway_catalogue.lua) | [gateway_catalogue.cpp](../src/game/gateway_catalogue.cpp), frozen resource snapshot, selected declarations/quotes and reference integrity; [C++ view](../src/app/gateway_catalogue_page.cpp) consumes this read-only data | [gateway-catalogue-contract](../tests/gateway_catalogue.py), [page contract](../tests/gateway_catalogue_page.py), [evidence](evidence/gateway-catalogue.md#t12a3b2-selected-catalogue-and-quotes) |
 

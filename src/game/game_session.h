@@ -65,6 +65,8 @@ private:
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. A supplied world source also prepares missing
 // company facts. Tools without a dataset may leave that domain unknown.
+// New worlds with known company facts stage selected initial offers and files.
+// Restore never replays the initial mission generator.
 // Preparation never saves or changes live state; callbacks are not retained.
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation = {},

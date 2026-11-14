@@ -633,6 +633,115 @@ signature, feature, provider/schema, runtime/base version, numeric patch or
 body-7 field changes. Fifteen providers remain. Incoming player attachments,
 plot recipients and other mission families remain explicitly unsupported.
 
+## Initial ordinary mission generation
+
+Base 0.132.0/runtime v130 add selected `org.hackerelite.base:missions.generate`
+under mission-generation-v1 and behaviors-v1, API 1/Lua 5.5. Its sole export is
+`initialize(world_date: integer, uplink_rank: integer) -> nil`, with null
+state_schema. There are twenty providers and 42 exports. Numeric patches and
+record body 10 are unchanged.
+
+[prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
+selected provider on a copied, validated world and RNG. `prepareSession` invokes
+it only for a newly created, disconnected session with known company facts,
+after company, mail and board preparation, before the opening is saved or published. The
+existing board initializer declares the bank; this provider owns world-aware
+initial offers. Restoring any record never replays initial generation, including
+when its saved board is empty or its company facts need preparation. Tools
+without a company source may still create an unknown world and empty board.
+This adds no recurring schedule or missing-fact migration. MS5 owns that work.
+
+All domain hosts require the active initialize invocation. Inputs are copied
+facts; no credentials, filesystem, UI or live containers are exposed:
+
+```text
+company_count() -> integer
+company_name(index: integer) -> string
+company_type(index: integer) -> integer
+computer_count() -> integer
+computer_text(index: integer, field: string) -> string
+computer_integer(index: integer, field: string) -> integer
+computer_flag(index: integer, field: string) -> boolean
+system_enabled(index, system_type: integer) -> boolean
+bank_capacity(target: integer) -> integer
+bank_count(target: integer) -> integer
+bank_fits(target, size: integer) -> boolean
+bank_resize(target, capacity: integer) -> nil
+file_offer(employer, target: integer, title: string,
+           size, insertion_index, difficulty, payment, minimum_rating,
+           accept_rating, created_date: integer,
+           employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
+bank_swap(target, left, right: integer) -> nil
+bank_pack(target: integer) -> nil
+offer_count() -> integer
+offer_date(index: integer) -> integer
+offer_move(offer_id, index: integer) -> nil
+offer_text(offer_id: integer, field, argument, value: string) -> nil
+offer_integer(offer_id: integer, field, argument: string, value: integer) -> nil
+offer_reference(offer_id: integer, field, argument, qualified_string_id: string) -> nil
+random(minimum, maximum: integer) -> integer
+random31() -> integer
+```
+
+Company/computer/offer indices are one-based in their saved provider/emission
+order. File entry indices are zero-based, independently of stable FileIds and
+memory slots. Computer text fields are name/company/address; integer fields
+are type/trace-action; flags are running/open/targetable/bank. Unknown fields or
+indices reject. system_enabled reads actual canonical enabled systems. Unknown
+company state has count zero. The existing ten extended-math hosts plus
+ext_store_float preserve the recovered binary80 expressions/binary32 stores.
+RNG bounds are inclusive int32; random31 draws 0..INT32_MAX, including fixed
+ranges consuming a draw, from the candidate's SessionRandom stream.
+
+file_offer creates a type-1, unencrypted/uncompressed Data object, version 1,
+software type 0, and its named-file offer together. Target must be canonical
+type 2 with a bank. Title is nonempty valid UTF-8, at most 63 bytes and cannot
+be ALL; size is 1..65536 and must fit. C++ allocates monotonic FileId and mission
+ID values. With an empty bank the insertion index is zero. Otherwise it selects
+an existing entry: a live entry moves to the end, its memory references are
+updated, and the new file takes its index and first valid memory placement.
+The bank and board remain bounded to 256 entries/offers; exhausted identities
+reject. There is no implicit growth, payment or upfront award in this host.
+Lua decides terms, eligibility and whether to request generation at all.
+
+bank_resize only grows, up to 65536 slots, preserving files/IDs and existing
+placement. bank_swap swaps entries and their memory references; bank_pack
+compacts live entries and places their Data contiguously from slot zero,
+preserving IDs/metadata/capacity/counter. Lua chooses all random indices, growth
+and relayout policy. C++ validates each resulting bank before replacing it in
+the opening candidate. These hosts do not mutate canonical computer security.
+
+Generated offers retain the canonical employer mailbox, target address/file and
+target link independently of captions. Payment is int32; difficulty/minimum are
+0..65535, acceptance is -1..65535 and creation date is 1..UINT32_MAX. As with the
+board API, catalog IDs are qualified; the producer is missions.generate. Text
+argument hosts allow fields employer/description/public-details/details, unique
+literal/reference names and at most 64 arguments per recipe. Assigned details
+start with exact string arguments target_file/contact; further named arguments
+are supported and validated by the selected catalog. offer_move changes only an
+offer created in this invocation, using a one-based board position; the argument
+hosts likewise cannot edit preexisting offers. C++ does not impose date sorting.
+
+The default Lua module retains the native 17-rank/11-type weights and makes 20
+attempts, without renormalizing or guaranteeing a nonempty board. Only the
+single-file theft branch is delivered. It chooses raw employer/target identities,
+native terms/name/description/backdating and file insertion/shuffle order;
+unencrypted jobs receive newest-first, stable equal-date ordering. Encrypted,
+ALL-files and other unsupported families are skipped without creating a file or
+offer or rerolling. Missing-bank targets cannot produce a job. Private targets
+retain native eligibility and use the existing same-company relay admission. The
+[evidence](evidence/ordinary-missions.md#ms3-initial-supported-offers) records
+the exact numeric conversions, selection differences, omitted draws/population
+and warm-up. This is a supported startup subset, not native world/RNG parity.
+
+Custom providers use the same activation and hosts to choose names, templates,
+terms, placement and initial population. A provider may emit no offers; that is
+distinct from failure. Invalid references/data, module/export errors, budgets or
+cancellation discard all file, capacity, placement, offer, ID and RNG changes.
+No default is invoked after custom failure. Saved file/offer facts and text
+recipes use the existing codec; no generator closure or VM local is persisted.
+Catalog-only edits keep canonical terms and raw references intact.
+
 ## Mission board data and visibility
 
 `org.hackerelite.base:missions.board` uses mission-board-v2, behaviors-v1,

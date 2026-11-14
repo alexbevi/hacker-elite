@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Native startup generation needs companies/targets outside the current world subset.
+-- World-aware initial jobs belong to the selected missions.generate provider.
 return {
   initialize = function(next_id, date) host.bank(); return nil end,
   visible = function(rank, minimum) return rank >= minimum end,

@@ -10,7 +10,8 @@ addresses, observed behavior and remaining evidence work.
 ## Current implementation
 
 The Internal Services mission-board page is implemented. The selected
-`org.hackerelite.base:missions.board` initializer explicitly emits an empty bank.
+`org.hackerelite.base:missions.board` initializer declares an empty bank, followed
+in a new company world by selected `missions.generate` initial supported offers.
 Automatic Accept supports named-file offers; Contact remains unsupported. The tutorial instead
 delivers an already-assigned mission, so completing it proves neither ordinary
 offer generation nor acceptance.
@@ -19,7 +20,8 @@ offer generation nor acceptance.
 | --- | --- | --- |
 | [MissionBoardPage](../src/app/mission_board_page.cpp) | Authenticated listing, stable selection, details, scrolling, Accept publication and Exit. | Contact controller. |
 | [SessionState](../src/game/session_state.h) | Separate offers/assignments, terms, owned text/raw target data, monotonic IDs and selected canonical company/computer facts. | Additional required objective/term fields and scheduled work. |
-| [MissionBoardRule](../src/game/mission_board.cpp) | Selected initialization, visibility and admission/upfront-payment policy. | World-aware generation and Contact terms. |
+| [MissionBoardRule](../src/game/mission_board.cpp) | Selected initialization, visibility and admission/upfront-payment policy. | Contact terms. |
+| [Initial generation](../src/game/mission_generation.cpp) | Selected Lua population, real file/offer staging and new-session publication. | Recurring generation and further families. |
 | [FileMissionRule](../src/game/file_mission.cpp) | Selected named-file attachment acceptance. | ALL-files, deletion and other objective mechanisms. |
 | [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Broader people and plot hooks. Default routing recognizes player/Uplink and canonical company recipients. |
 | [Prepared world update](../src/game/session_security.cpp) | Security, mail and interest share checked publication. | Commit currently omits board and full host/file mutations. Generation must extend it. |
@@ -27,7 +29,8 @@ offer generation nor acceptance.
 Session validation currently admits only type 1, and its ALL marker remains
 unsupported. Selected company generation supplies canonical ordinary facts and
 type-2 target access and canonical employer delivery are implemented. Initial
-ordinary offer generation remains MS3.
+unencrypted single-file offers are implemented in MS3. The generated
+paid UI/restart acceptance remains MS4.
 
 Canonical type-2 computers now have ordinary-host UI routing in
 [Desktop](../src/app/desktop.cpp), with company UserID/menu capabilities in
@@ -61,9 +64,8 @@ Proposed boundaries below are design direction, not frozen public signatures:
 - Keep completion in the existing selected `missions.file-copy` and `world.mail`
   path for the first family. Do not add a second completion callback that can
   award the same mission.
-- Add a selected generation behavior, provisionally
-  `org.hackerelite.base:missions.generate`, only when world-aware generation is
-  implemented. Its module-owned templates describe real supported objectives;
+- Selected `org.hackerelite.base:missions.generate` now owns initial generation.
+  Its module-owned templates describe real supported objectives;
   its candidates include required target Data changes and offers together.
   Existing board initialization declares missing bank state, not a competing
   active job generator. Defaults and replacements use ContentSet::activate.
@@ -122,7 +124,7 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 and MS2 are implemented; MS3 is next.
+planning recovery. MS1 through MS3 are implemented; MS4 is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
@@ -133,7 +135,7 @@ planning recovery. MS1 and MS2 are implemented; MS3 is next.
 | MS2b2a connection admission, complete | MS2b1 | Selected authentication-v4 evaluates running/private-company access from canonical endpoint facts. C++ prepares connection security before admission, publishes rejection as a local route with no transient security, and preflights the native offline/private screens. Default/custom, trusted preceding hop, stale/result/error and screen-failure checks cover existing Desktop routes. Raw ownership of initialized adapter hosts remains unknown. |
 | MS2b2b playable ordinary target, complete | MS2b2a | Canonical type-2 targets use C++ destination/remote-page routing, UserID, the native four-entry menu, selected permissions and the actual FileBank. The focused generated-target journey covers HUD password discovery, login, copied-file/Memory placement, return/disconnect and session reopen. Denial, trusted/private/offline routes and page-preflight failures retain checked publication. Public type-1 destination screens and record/link/admin execution remain unsupported. |
 | MS2c employer delivery, complete | MS2a | world-mail-v3 reads canonical company mailbox IDs independently of assignments and captions. Default/custom, exact-case/UTF-8, stale/error/scope, payment-status, duplicate/post-removal and changed-display reload checks pass. Desktop Reply/attachment/Send reaches the existing deferred evaluator for a synthetic ordinary assignment. Per-recipient scan order is retained; cross-recipient raw-key order remains an explicit standalone adaptation. |
-| MS3 initial named-file offers | MS2a/b/c plus numeric/name recovery | Selected generation stages target Data, capacity/placement and offer insertion as one candidate. The default exposes the delivered native-backed single-file subset; custom templates use the same interface. Preserve supported numeric/draw/order behavior. No default samples or fake success. Publish no offer whose required gameplay cannot execute. |
+| MS3 initial named-file offers, complete | MS2a/b/c plus numeric/name recovery | Selected missions.generate stages real target Data, capacity/index/placement and offers/RNG in one new-session candidate. Default 20 attempts retain rank weights, supported unencrypted single-file terms/name/backdating/order without rerolling unsupported families. Five independent numeric/placement vectors, custom terms/files, late rollback, record/opening/reopen and saved-empty preservation are checked. Omitted family draws, native population/tree order, warm-up and starter A/B remain explicit subset differences. Actual paid UI/restart acceptance follows in MS4. |
 | MS4 first paid ordinary mission | MS1, MS3 | List, accept, hack, copy, reply/attach/Send, deferred completion, cash/log/rating/reply/removal and fresh-process save/reload through actual C++ UI. Separately run a custom Lua replacement changing generation/terms/outcome through that same runtime. Compare expected effects independently of UI captions. |
 | MS5a scheduled generation | MS4 plus scheduler/clock recovery | New supported jobs arrive on selected game-time deadlines, including pause/fast-time/large jumps/reload. Persist ordering/deadline facts. Extend the prepared-world candidate and commit for board plus generated world objects. Preserve C++ borrowers or invalidate them explicitly. No independent UI timer or unlimited catch-up loop. |
 | MS5b offer ageing | MS5a | Lua selects expiry outcomes on scheduled events; C++ removes only the captured live offers. Check exact age boundary and saved/reloaded phase. Explicitly decide whether to retain the native index-0 exception before changing it. |

@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/mission_generation.h"
+#include "game/session_random.h"
+#include "scripts/extended_math.h"
+#include "debug/log.h"
+#include <algorithm>
+#include <array>
+#include <limits>
+
+namespace HackerElite {
+namespace {
+void require(bool value, const char *reason) {
+    if (!value) throw std::runtime_error(reason);
+}
+std::int32_t integer(const ScriptValue &value, std::int32_t minimum = INT32_MIN,
+                     std::int32_t maximum = INT32_MAX) {
+    const auto n = std::get<std::int64_t>(value);
+    require(n >= minimum && n <= maximum, "Mission generation argument is out of range");
+    return static_cast<std::int32_t>(n);
+}
+const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+// Rebuilding preserves FileIds and validates every memory reference before the
+// candidate bank replaces its predecessor. Scripts only choose indices/order.
+FileBank bankWith(const FileBank &bank, std::vector<std::optional<FileInstance>> files,
+                  std::vector<std::int32_t> memory, FileId next) {
+    return FileBank::restore(std::move(files), std::move(memory), bank.formatted(), next);
+}
+} // namespace
+SessionState prepareInitialMissionOffers(const ContentSet &content, const SessionState &state,
+                                        ScriptCancellation cancellation) {
+    const auto stopped = [&] {
+        if (cancellation && cancellation->load()) throw std::runtime_error("Mission generation cancelled");
+    };
+    stopped();
+    state.validate(content);
+    require(!state.connected, "Initial mission generation requires a disconnected world");
+    require(state.missionBoard.has_value(), "Mission generation requires a prepared board");
+    const auto selected = content.behavior(missionGenerationTarget);
+    const auto operation = selected.declaration.exports.find("initialize");
+    require(selected.requirements.contains("mission-generation-v1") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 1 && operation != selected.declaration.exports.end() &&
+                operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
+                operation->second.result == ScriptKind::Nil,
+            "Mission generation requires mission-generation-v1 and stateless initialize(date, rank) -> nil");
+    auto candidate = state;
+    auto &board = *candidate.missionBoard;
+    const auto firstGeneratedId = board.nextMissionId;
+    SessionRandom random(state.randomSeed);
+    ScriptExtendedMath math;
+    bool invoking = false;
+    const auto active = [&] {
+        stopped();
+        require(invoking, "Mission generation hosts require initialize");
+    };
+    const auto company = [&](const ScriptValue &index) -> const SessionCompany & {
+        active();
+        require(candidate.companyWorld.has_value(), "Unknown company world");
+        const auto i = integer(index, 1, static_cast<std::int32_t>(candidate.companyWorld->companies.size()));
+        return candidate.companyWorld->companies[i - 1];
+    };
+    const auto computer = [&](const ScriptValue &index) -> const SessionComputer & {
+        active();
+        require(candidate.companyWorld.has_value(), "Unknown computer world");
+        const auto i = integer(index, 1, static_cast<std::int32_t>(candidate.companyWorld->computers.size()));
+        return candidate.companyWorld->computers[i - 1];
+    };
+    const auto bank = [&](const ScriptValue &index) -> FileBank & {
+        const auto &value = computer(index);
+        const auto found = std::ranges::find(candidate.hosts, value.address, &SessionHost::address);
+        require(found != candidate.hosts.end() && found->files.has_value(), "Target has no file bank");
+        return *found->files;
+    };
+    const auto text = [](const ScriptValue &key) {
+        return SessionText{std::string(missionGenerationTarget), string(key), {}};
+    };
+    const auto offerText = [&](std::span<const ScriptValue> a) -> SessionText & {
+        active();
+        const auto id = std::get<std::int64_t>(a[0]);
+        const auto found = std::ranges::find_if(board.offers, [&](const auto &o) { return o.mission.id == id; });
+        require(id >= 0 && static_cast<std::uint64_t>(id) >= firstGeneratedId && found != board.offers.end() &&
+                    found->mission.description.behavior == missionGenerationTarget,
+                "Unknown generated offer");
+        const auto &field = string(a[1]);
+        if (field == "public-details") return found->publicDetails;
+        if (field == "details") return found->mission.details;
+        if (field == "description") return found->mission.description;
+        if (field == "employer") return found->mission.employer;
+        throw std::runtime_error("Unsupported generated offer text field");
+    };
+    const auto argument = [](const SessionText &value, const std::string &name) {
+        require(!name.empty() && name.size() <= 64 && value.arguments.size() + value.references.size() < 64 &&
+                    !value.arguments.contains(name) && !value.references.contains(name),
+                "Invalid/duplicate generated offer argument");
+    };
+    auto hosts = math.bindings();
+    hosts.push_back(math.binary32StoreBinding());
+    std::vector<ScriptHostFunction> domain{
+        {"offer_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active(); return std::int64_t(board.offers.size());
+        }},
+        {"offer_date", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active();
+                const auto index = integer(a[0], 1, static_cast<std::int32_t>(board.offers.size()));
+                return std::int64_t(board.offers[index - 1].date);
+            }},
+        {"offer_move", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                (void)offerText(std::array<ScriptValue, 2>{a[0], std::string("description")});
+                const auto id = std::get<std::int64_t>(a[0]);
+                const auto index = integer(a[1], 1, static_cast<std::int32_t>(board.offers.size())) - 1;
+                const auto from = std::ranges::find_if(board.offers, [&](const auto &o) { return o.mission.id == id; });
+                const auto to = board.offers.begin() + index;
+                if (to < from) std::rotate(to, from, from + 1);
+                else if (to > from) std::rotate(from, from + 1, to + 1);
+                return {};
+            }},
+        {"random", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
+            }},
+        {"random31", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active(); return std::int64_t(random.draw(0, INT32_MAX));
+        }},
+        {"company_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active(); return std::int64_t(candidate.companyWorld ? candidate.companyWorld->companies.size() : 0);
+        }},
+        {"company_name", {ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return company(a[0]).name; }},
+        {"company_type", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(company(a[0]).type); }},
+        {"computer_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active(); return std::int64_t(candidate.companyWorld ? candidate.companyWorld->computers.size() : 0);
+        }},
+        {"computer_text", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = computer(a[0]);
+                if (string(a[1]) == "name") return value.name;
+                if (string(a[1]) == "company") return value.company;
+                if (string(a[1]) == "address") return value.address;
+                throw std::runtime_error("Unknown generation computer text field");
+            }},
+        {"computer_integer", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = computer(a[0]);
+                if (string(a[1]) == "type") return std::int64_t(value.security.type);
+                if (string(a[1]) == "trace-action") return std::int64_t(value.security.action);
+                throw std::runtime_error("Unknown generation computer integer field");
+            }},
+        {"computer_flag", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = computer(a[0]);
+                if (string(a[1]) == "running") return value.running;
+                if (string(a[1]) == "open") return value.externallyOpen;
+                if (string(a[1]) == "targetable") return candidate.findHost(value.address)->targetable.value_or(false);
+                if (string(a[1]) == "bank") return candidate.findHost(value.address)->files.has_value();
+                throw std::runtime_error("Unknown generation computer flag");
+            }},
+        {"system_enabled", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &value = computer(a[0]);
+                const auto type = integer(a[1], 0);
+                return std::ranges::any_of(value.security.systems,
+                    [&](const auto &system) { return system.type == type && system.enabled; });
+            }},
+        {"bank_capacity", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(bank(a[0]).memory().size()); }},
+        {"bank_count", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(bank(a[0]).entries().size()); }},
+        {"bank_fits", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                return bank(a[0]).findPlacement(FileData{"placement", 1, integer(a[1], 1, FileBank::maxCapacity)}).has_value();
+            }},
+        {"bank_resize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = bank(a[0]);
+                auto memory = value.memory();
+                const auto capacity = integer(a[1], static_cast<std::int32_t>(memory.size()), FileBank::maxCapacity);
+                memory.resize(capacity, -1);
+                value = bankWith(value, value.entries(), std::move(memory), value.nextId()); return {};
+            }},
+        {"file_offer", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String,
+            ScriptKind::String},
+            ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &employer = company(a[0]);
+                const auto &target = computer(a[1]);
+                require(target.security.type == 2, "Generated objective requires a supported type-2 target");
+                auto &value = bank(a[1]);
+                require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX &&
+                            value.entries().size() < FileBank::maxFiles && value.nextId() != UINT64_MAX,
+                        "Generated file/offer capacity or identity exhausted");
+                FileData data{string(a[2]), 1, integer(a[3], 1, FileBank::maxCapacity)};
+                data.validate();
+                require(data.title != "ALL", "Generated objective cannot use ALL");
+                const auto start = value.findPlacement(data);
+                require(start.has_value(), "Generated file does not fit target bank");
+                auto files = value.entries();
+                auto memory = value.memory();
+                const auto index = integer(a[4], 0, files.empty() ? 0 : static_cast<std::int32_t>(files.size() - 1));
+                if (files.empty()) files.emplace_back();
+                if (files[index]) {
+                    const auto displaced = static_cast<std::int32_t>(files.size());
+                    files.push_back(files[index]);
+                    for (auto &slot : memory) if (slot == index) slot = displaced;
+                }
+                files[index] = FileInstance{value.nextId(), data};
+                for (std::int32_t slot = *start; slot < *start + data.size; ++slot) memory[slot] = index;
+                auto nextBank = bankWith(value, std::move(files), std::move(memory), value.nextId() + 1);
+                const auto id = static_cast<std::uint32_t>(board.nextMissionId);
+                auto details = text(a[13]);
+                details.arguments = {{"target_file", data.title}, {"contact", employer.mailbox}};
+                SessionMission mission{id, 1, static_cast<std::uint32_t>(integer(a[5], 0, 65535)), integer(a[6]),
+                    text(a[10]), text(a[11]), std::move(details),
+                    employer.mailbox, target.address, data.title, data.title, {target.address}};
+                const auto date = std::get<std::int64_t>(a[9]);
+                require(date > 0 && date <= UINT32_MAX, "Generated offer date is out of range");
+                board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date),
+                    text(a[12]), integer(a[7], 0, 65535), integer(a[8], -1, 65535)});
+                ++board.nextMissionId;
+                value = std::move(nextBank);
+                return std::int64_t(id);
+            }},
+        {"bank_swap", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = bank(a[0]);
+                auto files = value.entries();
+                auto memory = value.memory();
+                const auto maximum = static_cast<std::int32_t>(files.size()) - 1;
+                const auto left = integer(a[1], 0, maximum), right = integer(a[2], 0, maximum);
+                std::swap(files[left], files[right]);
+                for (auto &slot : memory) {
+                    if (slot == left) slot = right;
+                    else if (slot == right) slot = left;
+                }
+                value = bankWith(value, std::move(files), std::move(memory), value.nextId()); return {};
+            }},
+        {"bank_pack", {ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = bank(a[0]);
+                std::vector<std::optional<FileInstance>> files;
+                std::vector<std::int32_t> memory(value.memory().size(), -1);
+                std::size_t start = 0;
+                for (const auto &file : value.entries()) if (file) {
+                    require(start + file->data.size <= memory.size(), "Packed bank exceeds capacity");
+                    std::fill_n(memory.begin() + start, file->data.size, static_cast<std::int32_t>(files.size()));
+                    start += file->data.size;
+                    files.push_back(file);
+                }
+                value = bankWith(value, std::move(files), std::move(memory), value.nextId()); return {};
+            }},
+        {"offer_text", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = offerText(a); argument(value, string(a[2]));
+                value.arguments.emplace(string(a[2]), string(a[3])); return {};
+            }},
+        {"offer_integer", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = offerText(a); argument(value, string(a[2]));
+                value.arguments.emplace(string(a[2]), std::get<std::int64_t>(a[3])); return {};
+            }},
+        {"offer_reference", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = offerText(a); argument(value, string(a[2]));
+                value.references.emplace(string(a[2]), text(a[3])); return {};
+            }}
+    };
+    hosts.insert(hosts.end(), std::make_move_iterator(domain.begin()), std::make_move_iterator(domain.end()));
+    auto instance = content.activate(missionGenerationTarget, std::move(hosts), cancellation);
+    math.begin();
+    invoking = true;
+    const std::array<ScriptValue, 2> arguments{std::int64_t(state.date), std::int64_t(state.uplinkRating)};
+    instance->invoke("initialize", arguments, cancellation);
+    invoking = false;
+    math.end();
+    stopped();
+    candidate.randomSeed = random.state();
+    candidate.validate(content);
+    stopped();
+    HE_DEBUG(2, Debug::Component::Mission, "Initial mission candidate offers=%zu provider=%s",
+             board.offers.size(), instance->provider().c_str());
+    return candidate;
+}
+} // namespace HackerElite

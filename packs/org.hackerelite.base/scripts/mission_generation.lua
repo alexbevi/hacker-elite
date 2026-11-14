@@ -1,0 +1,131 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Supported subset and omitted startup work: docs/evidence/ordinary-missions.md.
+local prefix = "org.hackerelite.base:missions.theft."
+local number, integer = host.ext_number, host.ext_integer
+local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
+local truncate, compare = host.ext_truncate, host.ext_compare
+local function stored(value) return host.ext_store_float(value) end
+local function normal(mean, variation)
+    local sum, last = 0.0
+    for _ = 1, 12 do
+        last = add(mul(integer(host.random31()), number(0x1p-31)), number(sum))
+        sum = stored(last)
+    end
+    mean, variation = number(mean + 0.0), number(variation + 0.0)
+    local result = add(mul(div(variation, integer(3)), sub(last, integer(6))), mean)
+    local low, high = sub(mean, variation), add(mean, variation)
+    if compare(result, low) < 0 then result = low end
+    if compare(result, high) > 0 then result = high end
+    return result
+end
+
+-- Rows are native types 0..10; columns are Uplink ranks 0..16.
+local weights = {
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {30,40,30,15,5,30,15,10,0,0,0,5,5,5,5,5,5},
+    {30,40,30,15,40,10,15,5,0,0,0,5,5,5,5,5,5},
+    {15,5,15,10,15,30,15,15,5,0,0,5,5,5,5,5,5},
+    {25,15,25,60,40,30,20,15,15,5,0,5,5,5,5,5,5},
+    {0,0,0,0,0,0,0,0,0,40,30,20,20,20,20,20,20},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,30,20,25,30,20,20,20,20,20,20},
+    {0,0,0,0,0,0,35,25,20,5,10,20,20,20,20,20,20},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,40,25,30,20,20,20,20,20,20}
+}
+local ranks = {"unregistered", "registered", "beginner", "novice", "confident", "intermediate",
+    "skilled", "experienced", "knowledgeable", "uber_skilled", "professional", "elite",
+    "mage", "expert", "veteran", "techno_mage", "terminal"}
+local excluded = {Player=true, Government=true, Uplink=true, ["Sample Company"]=true,
+    ARC=true, Arunmor=true, ["Darwin Research Associates"]=true}
+
+local function mission_type(rank)
+    local draw = truncate(mul(mul(integer(host.random31()), number(0x1p-31)), integer(100)))
+    local total = 0
+    for kind, row in ipairs(weights) do
+        total = total + row[rank + 1]
+        if draw < total then return kind - 1 end
+    end
+    return 0
+end
+
+local function single_file(date, employer, target)
+    local owner = host.computer_text(target, "company")
+    if host.company_name(employer) == owner or not host.computer_flag(target, "bank") then return end
+    local difficulty = math.max(2, truncate(normal(2.0, 2.0)))
+    local mean = difficulty * 900
+    local variation = stored(mul(integer(mean), number(0.3)))
+    local payment = truncate(number(stored(normal(mean, variation))))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    local size = stored(normal(difficulty, stored(div(integer(difficulty), integer(3)))))
+    size = truncate(add(number(size), integer(1)))
+    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)
+    local encrypted = difficulty == 2 and 0 or math.min(7, truncate(normal(difficulty, difficulty // 2)))
+    -- Decryption is not delivered. Do not turn an encrypted native objective into
+    -- an unencrypted job or reroll it to manufacture an executable result.
+    if encrypted > 0 then return end
+    if not host.bank_fits(target, size) then
+        host.bank_resize(target, host.bank_capacity(target) + size + 2)
+    end
+    local count = host.bank_count(target)
+    local insertion = count == 0 and 0 or host.random(0, count - 1)
+    local swaps = {}
+    for _ = 1, count + 1 do
+        swaps[#swaps + 1] = {host.random(0, count), host.random(0, count)}
+    end
+    local descriptions = {"rival", "remote", "research"}
+    local description = descriptions[host.random(0, 2) + 1]
+    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local id = host.file_offer(employer, target, title, size, insertion, difficulty, payment,
+        math.min(10, difficulty), acceptance, created,
+        "org.hackerelite.base:world.company.name", prefix .. "description." .. description,
+        prefix .. "public", prefix .. "details")
+    for _, swap in ipairs(swaps) do host.bank_swap(target, swap[1], swap[2]) end
+    host.bank_pack(target)
+    host.offer_text(id, "employer", "company", host.company_name(employer))
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "storage", size)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "employer", host.company_name(employer))
+    host.offer_text(id, "details", "location", host.computer_text(target, "name"))
+    host.offer_text(id, "details", "address", host.computer_text(target, "address"))
+    host.offer_integer(id, "details", "storage", size)
+    for index = 1, host.offer_count() do
+        if host.offer_date(index) < created then host.offer_move(id, index); break end
+    end
+end
+
+local function initialize(date, rank)
+    if rank < 0 or rank > 16 then error("Unsupported generation rank") end
+    local companies, targets, eligible = {}, {}, {}
+    local any_company, any_target = false, false
+    for i = 1, host.company_count() do
+        companies[i] = not excluded[host.company_name(i)] and host.company_type(i) ~= 0
+        any_company = any_company or companies[i]
+    end
+    for i = 1, host.computer_count() do
+        if host.computer_integer(i, "type") == 2 and host.computer_flag(i, "targetable") and
+            host.computer_flag(i, "running") and host.computer_text(i, "company") ~= "Government" then
+            targets[#targets + 1] = i
+            eligible[i] = not host.system_enabled(i, 1) and not host.system_enabled(i, 2) and
+                host.computer_integer(i, "trace-action") <= 7
+            any_target = any_target or eligible[i]
+        end
+    end
+    if not any_company then return nil end
+    for _ = 1, 20 do
+        local kind = mission_type(rank)
+        local employer
+        repeat employer = host.random(1, #companies) until companies[employer]
+        if kind == 1 and host.random(0, 1) == 0 and any_target then
+            local target
+            repeat target = targets[host.random(1, #targets)] until eligible[target]
+            single_file(date, employer, target)
+        end
+    end
+    return nil
+end
+return {initialize=initialize}

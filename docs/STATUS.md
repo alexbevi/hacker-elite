@@ -65,13 +65,15 @@ These are future features, not unfinished ports of the original ScummVM engine:
 
 - General mission generation, Contact, later mission families and campaign
   simulation. Automatic Accept for supported named-file offers is implemented
-  through selected Lua policy and checked C++ publication; the default board
-  stays empty. MS2a stores and generates the supported ordinary company facts
+  through selected Lua policy and checked C++ publication. MS3 now generates
+  initial unencrypted single-file theft offers and real target Data through
+  selected Lua policy, preserving existing saved boards. MS2a stores and
+  generates the supported ordinary company facts
   through selected Lua policy, including configurable name pools, security and
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS3, initial ordinary offers.
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS4, the generated paid UI/restart journey.
   MS2c connects saved company mailbox IDs to selected routing and the existing
   deferred evaluator, including post-removal delivery and changed-display reload.
   MS2b2b connects canonical type-2 targets to company UserID/menu/file screens,

@@ -165,7 +165,7 @@ void SessionState::validate(const ContentSet &content) const {
             const auto value = found == mission.details.arguments.end() ? nullptr : std::get_if<std::string>(&found->second);
             return value && *value == expected;
         };
-        require(mission.details.arguments.size() == 2 && argumentMatches("target_file", mission.displayFile)
+        require(mission.details.arguments.size() >= 2 && argumentMatches("target_file", mission.displayFile)
             && argumentMatches("contact", mission.contact));
         display(mission.employer); display(mission.description); display(mission.details); addresses(mission.links);
     };

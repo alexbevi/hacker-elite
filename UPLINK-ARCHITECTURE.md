@@ -8380,7 +8380,18 @@ saved IDs independently of missions and display text. Send queues the owned
 claim/Data; the existing world gate and evaluator publish payment, mail, target
 hiding and removal once. Body 10 is unchanged. Cross-recipient raw-key ordering
 remains a standalone adaptation to the omitted native people tree. Ordinary
-offer generation remains MS3.
+offer generation is mapped in MS3 below.
+
+MS3 [recovers initial supported offers](docs/evidence/ordinary-missions.md#ms3-initial-supported-offers),
+including the eleven rank-weight tables, x87 conversions, name generation,
+DataBank insertion/shuffle and backdating. Selected missions.generate owns those
+choices under base 0.132.0/runtime v130, mission-generation-v1. C++ validates and
+stages actual Data, capacity/indices/placement, offers/IDs/text and RNG before
+new-world opening publication. Existing saved boards never regenerate. The
+default retains 20 attempts and enables unencrypted named-file theft without
+rerolling unsupported branches. Omitted population/tree order, other family
+draws, warm-up and starter A/B generation remain explicit differences. Body 10
+and numeric patches are unchanged; the generated paid UI/restart milestone is MS4.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

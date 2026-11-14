@@ -139,6 +139,15 @@ deferred evaluator handles payment/completion once, with captured claims and
 atomic queue/world publication. [The routing contract](docs/CONTENT_PACKS.md#canonical-employer-routing)
 records the new observations and retained cross-recipient ordering adaptation.
 
+Selected `missions.generate` now owns the supported new-world initial offers,
+including actual target Data, terms, names, dates and placement choices. C++
+stages and validates file/capacity/order changes, stable IDs, offers and RNG
+together before opening publication. Restoring an existing world never replays
+its initial generator. The default retains native type weights for 20 attempts
+and exposes only executable unencrypted named-file theft; omitted families,
+population and warm-up remain explicit differences in the
+[evidence](docs/evidence/ordinary-missions.md#ms3-initial-supported-offers).
+
 This section records T10's implementation sequence. Current Send/world dispatch
 is implemented; see the [runtime inventory](docs/runtime-inventory.md#state-and-publication).
 Pending-work statements below apply at the named checkpoints.
