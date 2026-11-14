@@ -21,10 +21,11 @@
     "world-mail-v2",
     "mission-board-v1",
     "gateway-catalogue-v1",
-    "bank-loan-interest-v2"
+    "bank-loan-interest-v2",
+    "debug-log-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.124.0",
+  "version": "0.125.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

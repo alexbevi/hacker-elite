@@ -110,7 +110,8 @@ BehaviorInstance::BehaviorInstance(std::string target, std::string provider, con
     : _provider(std::move(provider)), _label("Behavior '" + target + "', provider '" + _provider + "', script '" + declaration.script + "'"),
       _exports(declaration.exports) {
     try {
-        _program = std::make_unique<ScriptProgram>(source.source, declaration.script, std::move(host), declaration.limits, std::move(cancellation));
+        _program = std::make_unique<ScriptProgram>(source.source, declaration.script, std::move(host), declaration.limits,
+                                                  std::move(cancellation), ScriptLogIdentity{target, _provider});
         std::vector<std::string> names;
         for (const auto &[name, operation] : _exports) { (void)name; names.push_back(operation.function); }
         _program->requireExports(names);

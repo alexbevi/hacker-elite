@@ -38,7 +38,10 @@ including a fresh macOS install. It changes no build or runtime contract.
 
 The approved [debug logging design](docs/DEBUG_LOGGING.md) uses a small
 standard-library core, fourteen registered components and numeric verbosity
-1..5, off by default. C++ and a bounded Lua host share filtering/output. The
+1..5, off by default. C++ and a bounded Lua host share filtering/output. Runtime
+v124/base 0.125.0 add host.debug under debug-log-v1; host-owned attribution,
+validation and the existing invocation budgets preserve the sandbox. No saved
+field or numeric semantic changes. The
 [implementation slices](docs/DEBUG_LOGGING_PLAN.md) keep instrumentation separate
 from gameplay policy and the existing migration acceptance.
 

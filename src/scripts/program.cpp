@@ -2,10 +2,12 @@
 
 #include "scripts/program.h"
 #include "scripts/detail/context.h"
+#include "debug/log.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <set>
 #include <stdexcept>
@@ -44,6 +46,8 @@ ScriptValue value(const HeLuaValue &raw) {
 
 struct ScriptProgram::Impl {
     std::string name;
+    ScriptLogIdentity identity;
+    std::string currentExport;
     std::vector<ScriptHostFunction> host;
     std::vector<const char *> names;
     ScriptValue scratch;
@@ -85,7 +89,8 @@ struct ScriptProgram::Impl {
 };
 
 ScriptProgram::ScriptProgram(std::string_view source, std::string name,
-                             std::vector<ScriptHostFunction> host, ScriptLimits limits, ScriptCancellation cancellation)
+                             std::vector<ScriptHostFunction> host, ScriptLimits limits, ScriptCancellation cancellation,
+                             ScriptLogIdentity identity)
     : _impl(std::make_unique<Impl>()) {
     if (source.size() > maxScriptSourceBytes) throw std::invalid_argument("Script source exceeds 1 MiB");
     if (name.empty() || name.size() > 256 || name.find_first_of(std::string_view("\0\r\n", 3)) != name.npos)
@@ -95,13 +100,39 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
     if (host.size() > 64) throw std::invalid_argument("Script context exceeds 64 host functions");
     std::set<std::string> names;
     for (const auto &binding : host) {
-        if (!scriptIdentifier(binding.name) || !names.insert(binding.name).second || !binding.call || binding.arguments.size() > 16)
-            throw std::invalid_argument("Invalid/duplicate script host binding or too many arguments");
+        if (!scriptIdentifier(binding.name) || binding.name == "debug" || !names.insert(binding.name).second || !binding.call || binding.arguments.size() > 16)
+            throw std::invalid_argument("Invalid/duplicate script host binding, reserved name or too many arguments");
         const auto valid = [](ScriptKind kind) { return kind >= ScriptKind::Nil && kind <= ScriptKind::String; };
         if (!valid(binding.result)) throw std::invalid_argument("Invalid host result kind");
         for (const auto kind : binding.arguments) if (!valid(kind)) throw std::invalid_argument("Invalid host argument kind");
     }
-    _impl->name = std::move(name); _impl->host = std::move(host); _impl->cancellation = std::move(cancellation);
+    for (const auto *part : {&identity.behavior, &identity.provider})
+        if (part->size() > 257 || part->find_first_of(std::string_view("\0\r\n", 3)) != part->npos)
+            throw std::invalid_argument("Invalid script log identity");
+    _impl->name = std::move(name);
+    _impl->identity = std::move(identity);
+    host.push_back({"debug", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
+        [owner = _impl.get()](std::span<const ScriptValue> arguments) -> ScriptValue {
+            const auto component = Debug::findComponent(std::get<std::string>(arguments[0]));
+            const auto level = std::get<std::int64_t>(arguments[1]);
+            const auto &message = std::get<std::string>(arguments[2]);
+            if (!component) throw std::invalid_argument("Unregistered debug component");
+            if (level < 1 || level > Debug::maxLevel) throw std::invalid_argument("Debug level must be an integer from 1 through 5");
+            if (message.empty() || message.size() > 1024) throw std::invalid_argument("Debug message must contain 1..1024 bytes");
+            if (Debug::enabled(*component, static_cast<unsigned>(level))) {
+                std::array<char, Debug::maxMessageBytes + 1> record{};
+                const int prefix = std::snprintf(record.data(), record.size(),
+                    "provider=%s behavior=%s script=%s export=%s message=", owner->identity.provider.c_str(),
+                    owner->identity.behavior.c_str(), owner->name.c_str(), owner->currentExport.c_str());
+                if (prefix >= 0 && static_cast<std::size_t>(prefix) + message.size() <= Debug::maxMessageBytes) {
+                    std::memcpy(record.data() + prefix, message.data(), message.size());
+                    Debug::writeText(*component, static_cast<unsigned>(level),
+                                     std::string_view(record.data(), static_cast<std::size_t>(prefix) + message.size()));
+                }
+            }
+            return {};
+        }});
+    _impl->host = std::move(host); _impl->cancellation = std::move(cancellation);
     for (const auto &binding : _impl->host) _impl->names.push_back(binding.name.c_str());
     const HeLuaHost bridge{_impl.get(), _impl->names.size(), _impl->names.data(), Impl::dispatch, Impl::stopped};
     const auto chunk = "@" + _impl->name;
@@ -121,6 +152,7 @@ ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const Script
     const std::string name(entry);
     std::array<HeLuaValue, 16> converted;
     for (std::size_t i = 0; i < arguments.size(); ++i) converted[i] = raw(arguments[i]);
+    _impl->currentExport = name;
     _impl->cancellation = std::move(cancellation); _impl->active = true;
     try {
         char error[1024];
@@ -130,12 +162,12 @@ ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const Script
         auto output = value(result);
         he_lua_clear(_impl->context.get());
         _impl->scratch = {};
-        _impl->active = false; _impl->cancellation.reset();
+        _impl->active = false; _impl->cancellation.reset(); _impl->currentExport.clear();
         return output;
     } catch (...) {
         _impl->context.reset();
         _impl->scratch = {};
-        _impl->active = false; _impl->cancellation.reset();
+        _impl->active = false; _impl->cancellation.reset(); _impl->currentExport.clear();
         throw;
     }
 }

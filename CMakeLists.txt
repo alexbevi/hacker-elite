@@ -45,7 +45,6 @@ target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE ha
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
 add_library(hacker-elite-debug STATIC src/debug/log.cpp)
 target_include_directories(hacker-elite-debug PUBLIC src)
-target_link_libraries(hacker-elite PRIVATE hacker-elite-debug)
 add_library(hacker-elite-launch STATIC src/app/default_launch.cpp)
 target_include_directories(hacker-elite-launch PUBLIC src)
 target_link_libraries(hacker-elite-launch PUBLIC hacker-elite-resources SDL3::SDL3-static)
@@ -108,7 +107,7 @@ target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-eli
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime hacker-elite-session)
 add_library(hacker-elite-scripts STATIC src/scripts/extended_math.cpp src/scripts/program.cpp src/scripts/detail/context.c)
 target_include_directories(hacker-elite-scripts PUBLIC src)
-target_link_libraries(hacker-elite-scripts PRIVATE he-lua hacker-elite-math)
+target_link_libraries(hacker-elite-scripts PRIVATE he-lua hacker-elite-math hacker-elite-debug)
 set_target_properties(hacker-elite-scripts PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
 add_executable(hacker-elite-pack-probe tools/pack_probe.cpp)
 add_library(hacker-elite-content-runtime STATIC src/content/content_set.cpp)
@@ -186,6 +185,12 @@ if(BUILD_TESTING)
     add_test(NAME debug-log-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/debug_log.py"
         "$<TARGET_FILE:debug-log-contract>")
     set_tests_properties(debug-log-contract PROPERTIES TIMEOUT 30)
+    add_executable(script-debug-contract tests/script_debug.cpp)
+    target_link_libraries(script-debug-contract PRIVATE hacker-elite-content-runtime)
+    list(APPEND project_targets script-debug-contract)
+    add_test(NAME script-debug-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/script_debug.py"
+        "$<TARGET_FILE:script-debug-contract>")
+    set_tests_properties(script-debug-contract PROPERTIES TIMEOUT 60)
     add_test(NAME debug-cli-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/debug_cli.py"
         "$<TARGET_FILE:hacker-elite>")
     set_tests_properties(debug-cli-contract PROPERTIES TIMEOUT 90

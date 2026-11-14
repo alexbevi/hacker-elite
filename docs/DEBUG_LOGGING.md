@@ -1,6 +1,7 @@
 # Debug logging
 
-Approved design, 2026-11-13. The C++ core and CLI are implemented. Remaining work is tracked in
+Approved design, 2026-11-13. The C++ core, CLI and Lua bridge are implemented.
+Component instrumentation is tracked in
 [the slice plan](DEBUG_LOGGING_PLAN.md).
 
 Debug output is off by default. Numeric verbosity is cumulative, from 1 through
@@ -71,7 +72,7 @@ and control bytes so a script cannot forge another log record.
 
 ## Lua contract
 
-The planned binding is host.debug(component, level, message), returning nil.
+The binding is host.debug(component, level, message), returning nil.
 It uses the registered names and integer levels 1..5, with bounded messages and
 the existing host-call/instruction limits. It is available to selected custom
 providers through the same path as base rules. The host adds provider/behavior

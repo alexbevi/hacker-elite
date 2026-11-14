@@ -1,5 +1,34 @@
 # Content packs
 
+## Script debug logging
+
+Runtime org.hackerelite.lua-5.5.1.v124 adds the common host function
+`host.debug(component, level, message) -> nil`. Packs using it declare
+`debug-log-v1` alongside `behaviors-v1`. Base 0.125.0 declares this capability;
+exact test/replacement dependencies advance with it. There is no new behavior,
+export or saved field.
+
+Component is a name from [the central registry](../src/debug/components.def).
+Level must be an integer 1..5 without coercion, and message must contain 1..1024
+bytes. Validation applies even when output is disabled. Messages share the C++
+verbosity/component filter and stderr stream, with host-owned behavior, provider,
+script and export fields. Control bytes are escaped. The host does not parse a
+Lua message as a format string and does not expose file/console libraries.
+
+The debug name is reserved. Each VM retains capacity for 64 caller bindings plus
+this common binding. Calls are allowed only during exported invocations, consume
+the usual host-call/instruction budgets and preserve cancellation checks. A bad
+call fails the selected provider through the existing host-error path, without
+default fallback. Diagnostic formatting/output uses bounded stack storage and
+cannot unwind a valid operation. Default and custom providers use the same API.
+
+Logging options are not saved, hashed or passed into rules. Adding this host
+surface advances the runtime contract and therefore gameplay identity; adding
+calls to a rule changes its normal source identity. Saved gameplay fingerprints
+remain diagnostic under the existing save contract. No state schema changes.
+See [logging policy](DEBUG_LOGGING.md) for the level/component inventory and
+the ban on entered text, credentials, payloads and repeated per-tick output.
+
 ## Ownership decision and current API
 
 Lua packs own game rules/data, gameplay timing and semantic outcomes. C++ owns

@@ -15879,3 +15879,26 @@ passes. The isolated configure reuses pinned dependency sources, with no new
 dependency or toolchain floor. The original ScummVM checkout stays clean.
 Reviewed the complete diff and whitespace. No other-OS/hosted or gameplay result
 is claimed. Next: D2 bounded, attributed Lua output and runtime contract versioning.
+
+### D2 shared Lua diagnostics, 2026-11-13
+
+Complete. Every VM receives reserved host.debug(component, integer level, message),
+with registered component names, levels 1..5 and 1..1024-byte messages. The normal
+host/instruction/cancellation checks apply even with output off. C++ supplies the
+selected behavior/provider, script and export fields and uses bounded stack
+storage for output. There is no Lua console/file library, alternate game-state
+publication or default fallback. Existing capacity for 64 caller hosts remains.
+
+Base 0.125.0/runtime v124 and debug-log-v1 version the new VM surface. Exact
+replacement/test dependencies advance; eighteen behaviors/38 exports, null state
+schemas, numeric patches and body 9 remain. Base selection is
+c78231b833f252f5bdc4bd62c7a65d434084e7c990435b477c0c3947a6eb9753.
+Off/on/filter runs retain identical selected digests and results. Custom-provider
+attribution, escaped record boundaries, invalid names/levels/types/arity/length,
+module-load denial, host budgets and the reserved-name/capacity boundary pass.
+
+Native builds and six focused CTest contracts pass in 4.72 seconds: debug core,
+Lua debug, CLI, behavior lifetime, gameplay snapshots and script-program. The
+base selection also resolves through the real probe with ICU. Reviewed source,
+mechanical exact-pin changes, documentation links and whitespace. No other OS,
+hosted or physical gameplay result is claimed. Next: D3 general lifecycle logs.

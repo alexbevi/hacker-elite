@@ -1,5 +1,18 @@
 # Current rules, hosts and saved state
 
+## Debug-host extension, 2026-11-13
+
+D2 advances base to 0.125.0 and the runtime contract to
+org.hackerelite.lua-5.5.1.v124. All VMs receive the common bounded host.debug
+binding in addition to the domain hosts below. Eighteen game-rule/data behaviors,
+38 exports, null state schemas, numeric patches and body 9 are unchanged. The
+base selection SHA-256 at this extension is
+c78231b833f252f5bdc4bd62c7a65d434084e7c990435b477c0c3947a6eb9753.
+Logging configuration is absent from content identity and saves. See
+[the contract](CONTENT_PACKS.md#script-debug-logging). The earlier audit remains
+the provenance of the domain inventory; later rule-source logging changes retain
+normal content identity.
+
 ## Audit checkpoint
 
 L4a audits runtime commit `8fb1244` on 2026-11-12. It changes documentation only.
