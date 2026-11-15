@@ -81,9 +81,9 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-17 standalone records
-decode structurally in memory without Lua or writes. Current records use body 18
-and persist the canonical ordered generation/expiry/interest queue when known.
+supports stateless providers only. Version-1 through version-18 standalone records
+decode structurally in memory without Lua or writes. Current records use body 19
+and persist the canonical ordered generation/reset/expiry/interest queue when known.
 The interest compatibility view derives from that queue; unprepared worlds retain
 a nonzero interest deadline without a queue. Optional company/computer facts retain
 raw ownership, mailbox, credentials and security independently of display text.
@@ -231,11 +231,28 @@ codes remain and are revalidated against the new bank. Read-only initialized
 adapters permit confirmed no-ops, including unknown raw names that are never
 fabricated by name getters. Actual adapter mutation stays unsupported.
 
-The integration retains base 0.157.0/runtime v151, body 18 and catalogs. It adds
-no Lua host or second reset policy. Saved breach scheduling/restore/order and
-recurring acceptance remain next; lost-login addresses are semantic preview data
-for C++ presentation. [API](docs/CONTENT_PACKS.md#checked-reset-publication) and
+The publication integration retained base 0.157.0/runtime v151, body 18 and
+catalogs. Saved breach scheduling now uses the same mechanism below. Lost-login
+addresses remain semantic preview data for C++ presentation.
+[API](docs/CONTENT_PACKS.md#checked-reset-publication) and
 [evidence](docs/evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration).
+
+## Saved breach recurrence
+
+Body 19 adds security-reset to the ordered queue. Older bodies decode without it;
+selected preparation supplies only a missing phase. Supported initial order is
+generation/reset/expiry/interest. Known dates and insertion IDs survive provider
+changes. Default missing restore uses current date plus eight hours through Lua,
+without a sweep, password read or RNG draw.
+
+SessionSecurity dispatches selected sweeps and prior-event successor dates under
+the strict prefix/two-pass gate. Bank/flag/derived authentication, RNG and recipient/
+queue effects share one guarded publication. Trace update precedes events.
+Sweep/cadence/downstream errors leave the original world unpublished, with
+sanitized callback diagnostics and no fallback. An existing complete-world guard
+is reused. No VM host, numeric, catalog or pack/runtime identity changes accompany
+this storage/event integration. [Contract](docs/CONTENT_PACKS.md#scheduled-security-resets)
+and [evidence](docs/evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
 
 ## Generated-person identity storage
 

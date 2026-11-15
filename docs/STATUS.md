@@ -168,8 +168,13 @@ These are future features, not unfinished ports of the original ScummVM engine:
   authentication and RNG together for sweep/disconnect/redial/caught/logoff.
   Seven core checks and all four affected paid Desktop journeys pass locally,
   including bank/ID preservation, old cracking retirement, failures and exact
-  normalized fresh-process records. Selected saved reset recurrence still
-  precedes the playable tool/UI and paid social journey.
+  normalized fresh-process records. MS8d3a3c now saves selected breach recurrence
+  under body 19 in native supported event order, preserving known phases and
+  preparing only missing ones. Eleven core checks, all four paid journeys and
+  repeated default/custom stale-code/crack/login UI with fresh-process continuation
+  pass locally. The next slice is the playable Proxy Disable task/window, followed
+  by social search/edit and generated paid jobs. Lost-login presentation remains
+  separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
   No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live

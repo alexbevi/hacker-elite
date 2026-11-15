@@ -25,6 +25,10 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
         MissionGeneration generation(content, cancellation);
         result.worldSchedule->insert(WorldEventKind::MissionGeneration, generation.nextDeadline(state.date, newWorld));
     }
+    if (!has(WorldEventKind::SecurityReset)) {
+        SecurityResetRule reset(content,cancellation);
+        result.worldSchedule->insert(WorldEventKind::SecurityReset,reset.nextDeadline(state.date,newWorld));
+    }
     if (!has(WorldEventKind::OfferExpiry)) {
         MissionExpiry expiry(content, cancellation);
         result.worldSchedule->insert(WorldEventKind::OfferExpiry, expiry.nextDeadline(state.date, newWorld));
@@ -163,32 +167,42 @@ void SessionSecurity::prepareInterest(SessionState &after) {
         throw;
     }
 }
-void SessionSecurity::prepareEvents(SessionState &after) {
+bool SessionSecurity::prepareEvents(SessionState &after) {
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
     // Pending callbacks see a valid candidate without a half-detached queue.
     // The complete queue is validated and published with all of their effects.
     auto schedule = std::move(*after.worldSchedule);
     after.worldSchedule.reset();
+    bool reset = false;
     for (unsigned pass = 0; pass < 2; ++pass) {
         const auto oldCount = schedule.events.size();
         const auto due = schedule.detachDue(after.date);
         for (const auto &event : due) {
-            if (event.kind == WorldEventKind::LoanInterest) {
-                after.loanInterestNext = event.date;
-                prepareInterest(after);
-                schedule.insert(event.kind, *after.loanInterestNext);
-            } else if (event.kind == WorldEventKind::MissionGeneration) {
-                after = _generation.generate(after);
-                schedule.insert(event.kind, _generation.nextDeadline(event.date));
-            } else {
-                after = _expiry.expire(after);
-                schedule.insert(event.kind, _expiry.nextDeadline(event.date));
+            try {
+                if (event.kind == WorldEventKind::LoanInterest) {
+                    after.loanInterestNext = event.date;
+                    prepareInterest(after);
+                    schedule.insert(event.kind, *after.loanInterestNext);
+                } else if (event.kind == WorldEventKind::MissionGeneration) {
+                    after = _generation.generate(after);
+                    schedule.insert(event.kind, _generation.nextDeadline(event.date));
+                } else if (event.kind == WorldEventKind::SecurityReset) {
+                    (void)prepareReset(after,std::nullopt);
+                    schedule.insert(event.kind,_reset.nextDeadline(event.date));
+                    reset = true;
+                } else {
+                    after = _expiry.expire(after);
+                    schedule.insert(event.kind, _expiry.nextDeadline(event.date));
+                }
+            } catch (...) {
+                throw std::runtime_error("Scheduled world event evaluation failed");
             }
         }
         if (oldCount - due.size() == schedule.events.size()) break;
     }
     after.worldSchedule = std::move(schedule);
     after.validate(*_content);
+    return reset;
 }
 SessionSecurityChange::SessionSecurityChange(std::unique_ptr<Data> data) : _data(std::move(data)) {}
 void SessionSecurity::connectionChanged() noexcept {
@@ -348,7 +362,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             if (records && d.before->connected && before.address == d.before->route.back()) publication.revokeAccess = true;
         }
     }
-    d.original = encodeSessionRecord(*d.before,*_security->_content);
+    if (d.original.empty()) d.original = encodeSessionRecord(*d.before,*_security->_content);
     d.computers = std::move(publication);
 }
 SessionSecurityChange GameSession::prepareSecurityReset(ScriptCancellation cancellation) {
@@ -520,6 +534,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->before = std::make_unique<SessionState>(*_state);
     data->after = std::make_unique<SessionState>(source);
     data->dispatchAllowed = world;
+    bool scheduledReset = false;
+    std::optional<std::vector<std::string>> lost;
     const auto recipients = [&] {
         if (!world || data->after->worldNextUpdate == source.worldNextUpdate) return;
         // Idle frames observe only security. Encode the complete-world guard when
@@ -531,14 +547,23 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         auto delivered = owner->_mail.prepare(*data->after);
         data->completed = delivered.completed;
         *data->after = std::move(delivered.state);
-        owner->prepareEvents(*data->after);
+        scheduledReset = owner->prepareEvents(*data->after);
+    };
+    const auto finish = [&] {
+        SessionSecurityChange change(std::move(data));
+        if (scheduledReset || lost) {
+            prepareComputerPublication(change,{},true);
+            if (lost) change._data->computers->lostLogins = std::move(*lost);
+        }
+        if (!currentSecurity(change)) throw std::runtime_error("Security context changed during preparation");
+        return change;
     };
     const auto &before = source;
     if (!source.connected) {
         if (event != SecurityEvent::Update) throw std::logic_error("Security event requires a connected target");
         data->after->worldNextUpdate = owner->_rule.idle(source.date, source.worldNextUpdate);
         recipients();
-        return SessionSecurityChange(std::move(data));
+        return finish();
     }
     if (source.route.size() < 2) throw std::logic_error("Security route requires a remote target");
     const auto computer = owner->_computers.find(before.route.back());
@@ -564,7 +589,6 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->outcome = caught.outcome;
         data->after->hosts[*data->target].recentHacks = caught.counters;
     }
-    std::optional<std::vector<std::string>> lost;
     if (data->outcome == SecurityCaughtOutcome::Disconnect) {
         data->after->randomSeed = result.random.state();
         data->after->worldNextUpdate = result.state.nextUpdate;
@@ -580,13 +604,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->after->worldNextUpdate = result.state.nextUpdate;
     data->after->randomSeed = result.random.state();
     recipients();
-    SessionSecurityChange change(std::move(data));
-    if (lost) {
-        prepareComputerPublication(change,{},true);
-        change._data->computers->lostLogins = std::move(*lost);
-    }
-    if (!currentSecurity(change)) throw std::runtime_error("Security context changed during preparation");
-    return change;
+    return finish();
 }
 void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||

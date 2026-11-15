@@ -678,6 +678,57 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
     require(!output.fail(),"Cannot save academic journey expectations");
     std::cout<<scenario<<" board/Contact/hack/search/retry/edit/mail/payment passed reward="<<reward<<'\n';
 }
+std::string resetTarget(const SessionState &state) {
+    const auto target=std::ranges::find_if(state.companyWorld->computers,[](const auto &c){
+        return c.security.type==2&&std::ranges::any_of(c.security.systems,[](const auto &s){return s.type==1;});
+    });
+    require(target!=state.companyWorld->computers.end(),"Reset journey has no canonical internal host");
+    return target->address;
+}
+void resetJourney(Tour &t,const fs::path &home,bool custom,bool restart,const std::string &restoredHash) {
+    auto &session=t.session;auto &state=*session.state();const auto &content=*t.shared.content;
+    const auto address=resetTarget(state);
+    const auto password=[&]{return session.state()->findComputer(address)->accounts()[0].password;};
+    const auto event=[&] {
+        const auto &events=session.state()->worldSchedule->events;
+        const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+        require(found!=events.end(),"Reset journey lost its saved event");return *found;
+    };
+    if(restart) {
+        Json expected;std::ifstream(home/"expected.json")>>expected;
+        require(restoredHash==expected.at("record_sha256").get<std::string>()&&password()==expected.at("password").get<std::string>()&&
+                    event().date==expected.at("deadline"),"Fresh process changed reset fields/RNG/phase");
+    } else {t.starter();t.hack(address,true);}
+    const auto dirty=[&] {
+        const auto &systems=session.securityComputer()->systems;
+        const auto found=std::ranges::find(systems,1,&SecuritySystemState::type);
+        require(found!=systems.end(),"Reset journey target has no Proxy");
+        const std::array<std::size_t,1> indices{std::size_t(found-systems.begin())};
+        auto change=session.prepareSystemDisable({indices,false});session.commitSecurity(change);
+    };
+    const unsigned count=restart?1:2;
+    for(unsigned boundary=0;boundary<count;++boundary) {
+        if(state.connected) {dirty();t.disconnect();}
+        const auto old=password();const auto before=event();
+        state.date=before.date+1;t.frame(1001);
+        const auto next=password();
+        require(next!=old&&event().date==before.date+(custom?14400:28800),"Periodic rule did not change the credential/cadence");
+        t.connect(address,true);t.click("useridscreen_code 0");t.wait(12);
+        require(t.button("useridscreen_code")->caption==old,"Saved stale code was discarded instead of retained");
+        t.click("useridscreen_proceed");t.wait(12);
+        require(!session.remotePrincipal()&&t.desktop.buttons().get("useridscreen_image"),"Stale periodic credential still logged in");
+        const auto task=t.launch("Password_Breaker",4);t.click("useridscreen_image");
+        t.until([&]{return t.button("useridscreen_code")->caption==next;},"Password UI did not reveal the periodic credential");
+        if(session.passwordBreaker(task))t.click("passwordbreaker_close "+std::to_string(task.instance));
+        t.click("useridscreen_proceed");t.wait(12);
+        require(session.remotePrincipal()&&session.permitsRemote(RemoteOperation::ListFiles),"Periodic credential failed through the existing login UI");
+        if(restart) {t.disconnect();return;}
+    }
+    dirty();t.disconnect();t.desktop.storeState();session.save(*t.shared.sessions,content);
+    Json expected{{"record_sha256",recordHash(state,content)},{"password",password()},{"deadline",event().date}};
+    std::ofstream(home/"expected.json")<<expected.dump(2);
+    std::cout<<(custom?"custom":"default")<<" repeated reset/stale-code/crack/login UI and saved phase passed\n";
+}
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          std::string scenario, bool restart, std::string variant, const fs::path &retail) {
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -686,6 +737,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool deletion = scenario.starts_with("deletion-");
     const bool encrypted = scenario.starts_with("encrypted-");
     const bool academic = scenario.starts_with("academic-");
+    const bool reset = scenario.starts_with("reset-");
     const auto home = root / (scenario + "-profiles");
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
@@ -724,7 +776,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto capture = std::getenv("HE_MISSION_CAPTURE");
     const auto restoredHash = restart ? recordHash(*session.state(), *shared->content) : std::string{};
+    // This isolated reset scenario supplies a known target link before the UI opens.
+    if(reset&&!restart) session.state()->links.push_back(resetTarget(*session.state()));
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
+    if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if (academic) { academicJourney(t,scenario,custom,home,restart,restoredHash);return; }
     if (restart) {
         std::ifstream input(home / "expected.json"); const auto expected = Json::parse(input);

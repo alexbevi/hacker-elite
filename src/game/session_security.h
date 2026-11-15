@@ -37,7 +37,7 @@ class SessionSecurity {
     friend class SessionSecurityChange;
     void connectionChanged() noexcept;
     void prepareInterest(SessionState &after);
-    void prepareEvents(SessionState &after);
+    bool prepareEvents(SessionState &after);
     std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                         std::span<const std::int32_t> accounts = {});
     struct Connection;

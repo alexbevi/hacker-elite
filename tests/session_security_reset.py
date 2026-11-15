@@ -32,6 +32,15 @@ next_deadline=function(d,i)return d+7 end}'''
         'paths': ('world.security-reset', 'security-reset-v1', reset.replace('data/wordlist.txt', 'data/lua-reset.txt')),
         'reset-error': ('world.security-reset', 'security-reset-v1', reset.replace('host.enable_all(i)', 'host.enable_all(i);error("reset-publication-private-marker")')),
         'module': ('world.security-reset', 'security-reset-v1', 'error("reset-publication-private-marker")'),
+        'recurring': ('world.security-reset', 'security-reset-v1', '''local function f()
+host.password(1,host.account_index(1,"admin"),"Lua "..host.random(1,100000));host.enable_all(1);return nil end
+return {sweep=f,disconnect=function(c)
+if c-(host.route_count()-1)//2<0 then return nil end;return f()end,
+next_deadline=function(d,i)return d+(i and 3 or 9)end}'''),
+        'cadence-error': ('world.security-reset', 'security-reset-v1', reset.replace(
+            'return initial and date or date + 480 * 60', 'if not initial then error("reset-publication-private-marker") end;return date')),
+        'later-error': ('missions.expire', 'mission-expiry-v1', '''return {expire=function()
+error("reset-publication-private-marker") end,next_deadline=function(d,i)return d+99999 end}'''),
         'bypass': ('world.security', 'world-security-v6', 'local saw_disabled=false\n' + security.replace(
             'if host.has_computer() then', 'if host.has_computer() then\nif host.system_count()>0 and not host.system_enabled(0) then saw_disabled=true end').replace(
             'host.system_bypassed(i))', 'host.system_bypassed(i) or (i==2 and not saw_disabled))')),
@@ -50,6 +59,7 @@ end''')
             source = source.replace('host.trace_speed(), host.trace_action())',
                 'host.trace_speed()+(saw_disabled and host.system_count()>0 and host.system_enabled(0) and 1 or 0), host.trace_action())')
         scripts[name] = ('world.security', 'world-security-v6', source)
+    scripts['recurring-new'] = ('world.security-reset', 'security-reset-v1', scripts['recurring'][2].replace('or 9', 'or 17'))
     for name, (target, feature, source) in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -74,6 +84,19 @@ end''')
         'multiple': reference([computer(0, name='Fixture Public', type=1, systems=[]),
                                computer(1, name='Fixture Internal'), computer(2, name='A Peer', type=4)], 12345),
     })
+    schedule = {'default': [], 'recurring': []}
+    seed = 12345
+    for _ in range(5):
+        value = reference([computer()], seed)
+        seed = value['after']
+        schedule['default'].append({'password': value['passwords'][0][2], 'seed': seed})
+    seed = 12345
+    for _ in range(5):
+        seed ^= seed >> 13
+        seed ^= (seed << 21) & 0xffffffff
+        seed ^= seed >> 11
+        schedule['recurring'].append({'password': 'Lua ' + str(1 + ((seed * 0xDEADBF03) & 0xffffffff) % 100000), 'seed': seed})
+    write_json(root / 'schedule-expected.json', schedule)
 
 
 def run(command):
@@ -89,10 +112,21 @@ if __name__ == '__main__':
         root = Path(directory)
         fixtures(root, base)
         command = [str(binary), str(data), str(base), str(root)]
-        run(command)
+        schedule = '--schedule' in sys.argv
+        run([*command, 'schedule'] if schedule else command)
+        if schedule:
+            import struct
+            import zlib
+            folder = root / 'periodic-legacy-saved'
+            for path in folder.glob('Agent.state[01]'):
+                body = json.loads(path.read_bytes()[8:-4])
+                body['version'] = 18
+                body['state']['world_schedule']['events'] = [e for e in body['state']['world_schedule']['events'] if e['kind'] != 'security-reset']
+                payload = b'HESESS01' + json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode()
+                path.write_bytes(payload + struct.pack('<I', zlib.crc32(payload)))
         before = {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)
                   for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}
         assert before
-        run([*command, 'restart'])
+        run([*command, 'schedule-restart' if schedule else 'restart'])
         assert before == {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)
                           for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}, 'Reset restore saved implicitly'

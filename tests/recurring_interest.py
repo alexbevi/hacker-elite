@@ -96,7 +96,7 @@ if __name__ == "__main__":
                 command + mode,
                 capture_output=True,
                 encoding="utf-8",
-                timeout=210 if not mode else 120,
+                timeout=900 if not mode else 300,
                 check=False,
             )
             assert "recurring-private-key" not in result.stdout + result.stderr

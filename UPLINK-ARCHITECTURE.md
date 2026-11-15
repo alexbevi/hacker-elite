@@ -8800,6 +8800,15 @@ resource mount have C++ owners. Endpoint credential changes retire standalone
 access/password-target scopes; native forced-logout UI is not inferred.
 [Mapping and checks](docs/evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration).
 
+MS8d3a3c adds saved security resets. ScheduleStartingEvents 0x0816b5a0 registers
+type 3 after type 2 and before types 8/9 at the current date. The rechecked
+CheckForSecurityBreaches 0x0816cd70 visits the converted computer tree and
+reschedules from its prior event date plus 480 minutes. C++ retains strict prefix/
+equal-date order, the fast-clock head alias and two-pass bound. Lua owns sweep,
+account/password and cadence decisions. Body 19 admits the new tag; body 18
+rejects it. Opening supplies only a missing phase; pure decoding changes no
+fields/RNG. [Contract and checks](docs/evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

@@ -456,7 +456,8 @@ Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events)
         events.push_back({{"kind", event.kind == WorldEventKind::LoanInterest ? "loan-interest" :
-                                  event.kind == WorldEventKind::MissionGeneration ? "mission-generation" : "offer-expiry"},
+                                  event.kind == WorldEventKind::MissionGeneration ? "mission-generation" :
+                                  event.kind == WorldEventKind::SecurityReset ? "security-reset" : "offer-expiry"},
                           {"date", event.date}, {"sequence", event.sequence}});
     return {{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
 }
@@ -468,9 +469,11 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
             fields(item, {"kind", "date", "sequence"});
             const auto kind = string(item.at("kind"));
             require((kind == "loan-interest" || kind == "mission-generation" ||
-                     (version >= 12 && kind == "offer-expiry")) && item.at("sequence").is_number_unsigned());
+                     (version >= 12 && kind == "offer-expiry") ||
+                     (version >= 19 && kind == "security-reset")) && item.at("sequence").is_number_unsigned());
             return WorldEvent{kind == "loan-interest" ? WorldEventKind::LoanInterest :
-                              kind == "mission-generation" ? WorldEventKind::MissionGeneration : WorldEventKind::OfferExpiry,
+                              kind == "mission-generation" ? WorldEventKind::MissionGeneration :
+                              kind == "security-reset" ? WorldEventKind::SecurityReset : WorldEventKind::OfferExpiry,
                               unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
         })};
     result.validate();
@@ -647,7 +650,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 18}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 19}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -668,7 +671,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 18))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 19))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

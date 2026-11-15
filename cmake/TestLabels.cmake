@@ -58,6 +58,8 @@ label_test_domain(security
     session-security-contract
     session-system-security-contract
     session-security-reset-contract
+    security-reset-schedule-contract
+    security-reset-journey-contract
     world-security-contract
     password-breaker-contract
     world-authentication-contract
@@ -259,6 +261,7 @@ set_property(TEST
     encrypted-mission-journey-contract
     tutorial-replay-contract
     academic-mission-journey-contract
+    security-reset-journey-contract
     test-machine-contract
     help-page-contract
     desktop-world-contract

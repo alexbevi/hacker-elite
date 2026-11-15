@@ -14,6 +14,8 @@ using namespace HackerElite;
 namespace {
 namespace fs = std::filesystem;
 constexpr std::uint32_t period = 2592000;
+// Fast clock steps now stop at each eight-hour sweep before monthly interest.
+constexpr unsigned framesPerMonth = period / 28800 + period / 604800 + 8;
 constexpr std::array nativeLoans{3050, 3151, 3256, 3364, 3476, 3591};
 constexpr std::array cappedLoans{3005, 3010, 3015, 3020, 3025, 3030};
 void require(bool value, std::string_view why) {
@@ -135,7 +137,7 @@ void compareRuns(Fixture &continuous, Fixture &restarted, const fs::path &transl
     const auto random = continuous.session->state()->randomSeed;
     unsigned charges = 0;
     same(continuous, restarted);
-    for (unsigned frame = 0; frame < 160 && charges < 4; ++frame) {
+    for (unsigned frame = 0; frame < 4 * framesPerMonth && charges < 4; ++frame) {
         continuous.clock();
         restarted.clock();
         same(continuous, restarted);
@@ -179,7 +181,7 @@ void nextBoundary(Fixture &f, bool custom, unsigned count) {
     require(f.session->state()->messages.size() == count, "Process checkpoint has the wrong number of notices");
     const auto first = *f.session->state()->loanInterestNext - (count - 1) * (period + 1);
     const auto random = f.session->state()->randomSeed;
-    for (unsigned frame = 0; frame < 40; ++frame) {
+    for (unsigned frame = 0; frame < framesPerMonth; ++frame) {
         f.clock();
         const bool due = f.session->state()->date > *f.session->state()->loanInterestNext;
         if (due)
@@ -223,8 +225,14 @@ void failedReplacement(Fixture &f, const fs::path &base, const fs::path &broken)
     GameSession failed;
     failed.publish(opening, selected);
     std::uint32_t wall = 0;
-    while (failed.state()->date <= *failed.state()->loanInterestNext)
+    for (unsigned frame=0;frame<framesPerMonth*2&&failed.state()->date<=*failed.state()->loanInterestNext;++frame) {
         failed.updateClock(wall += 151);
+        if (failed.state()->date <= *failed.state()->loanInterestNext) {
+            auto otherEvents = failed.prepareWorldUpdate();
+            failed.commitSecurity(otherEvents);
+        }
+    }
+    require(failed.state()->date>*failed.state()->loanInterestNext,"Failed-provider scenario did not reach interest after other events");
     const auto pending = encodeSessionRecord(*failed.state(), selected);
     rejects([&] { failed.prepareWorldUpdate(); });
     rejects([&] { failed.prepareWorldUpdate(); });
@@ -275,7 +283,7 @@ void view(SDL_Renderer &renderer, Fixture &f, bool custom, bool live) {
             "Existing account view did not display the retained custom/default loan and rate");
     if (live) {
         desktop.takeSoundCommands();
-        for (unsigned i = 0; i < 40 && s.messages.size() == 5; ++i) {
+        for (unsigned i = 0; i < framesPerMonth && s.messages.size() == 5; ++i) {
             f.session->updateClock(now += 151);
             desktop.update(now);
         }

@@ -108,8 +108,9 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     Test::addCompanyWorld(seeded);
     const auto schedule = prepareWorldSchedule(content, seeded, true);
     require(schedule.worldSchedule->events == std::vector<WorldEvent>{
-                {WorldEventKind::MissionGeneration, seeded.date, 1}, {WorldEventKind::OfferExpiry, seeded.date, 2},
-                {WorldEventKind::LoanInterest, seeded.date, 3}}, "Opening event order differs from types 2/8/9");
+                {WorldEventKind::MissionGeneration, seeded.date, 1}, {WorldEventKind::SecurityReset, seeded.date, 2},
+                {WorldEventKind::OfferExpiry, seeded.date, 3}, {WorldEventKind::LoanInterest, seeded.date, 4}},
+            "Opening event order differs from types 2/3/8/9");
     auto older = seeded;
     older.worldSchedule.emplace();
     older.worldSchedule->insert(WorldEventKind::LoanInterest, older.date);
@@ -117,7 +118,8 @@ void boundaries(const IcuData &data, const fs::path &base, const fs::path &root)
     const auto upgraded = prepareWorldSchedule(content, older, false);
     require(upgraded.worldSchedule->events == std::vector<WorldEvent>{
                 {WorldEventKind::LoanInterest, older.date, 1}, {WorldEventKind::MissionGeneration, older.date + 3600, 2},
-                {WorldEventKind::OfferExpiry, older.date + week, 3}} && upgraded.randomSeed == older.randomSeed &&
+                {WorldEventKind::SecurityReset, older.date + 28800, 3}, {WorldEventKind::OfferExpiry, older.date + week, 4}} &&
+                upgraded.randomSeed == older.randomSeed &&
                 upgraded.missionBoard == older.missionBoard, "Missing expiry reseeded known events or changed world facts");
 }
 void joint(const IcuData &data, const fs::path &base, const fs::path &root) {
@@ -207,6 +209,7 @@ void process(const IcuData &data, const fs::path &base, const fs::path &root, st
         state.worldSchedule.emplace();
         state.worldSchedule->insert(WorldEventKind::OfferExpiry, first);
         state.worldSchedule->insert(WorldEventKind::LoanInterest, *state.loanInterestNext);
+        state.worldSchedule->insert(WorldEventKind::SecurityReset, first + 100 * week);
         state.speed = 0;
         const auto paused = encodeSessionRecord(state, content);
         session.updateClock(100000);

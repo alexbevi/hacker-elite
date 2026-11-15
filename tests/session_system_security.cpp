@@ -61,6 +61,10 @@ struct Fixture {
             return state;
         });
         session.publish(opening,content);session.state()->bootComplete=true;
+        // Keep periodic resets outside this flag-only transaction scenario.
+        auto &schedule=*session.state()->worldSchedule;
+        std::erase_if(schedule.events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
+        schedule.insert(WorldEventKind::SecurityReset,session.state()->date+86400);
     }
     void connect(std::string target=Test::companyInternal) {
         auto change=session.prepareConnection({"127.0.0.1","234.773.0.666",Test::companyPublic,std::move(target)},true,content);

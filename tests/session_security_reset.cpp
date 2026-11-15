@@ -17,7 +17,7 @@ namespace {
 using namespace HackerElite;
 namespace fs=std::filesystem;
 using Json=nlohmann::json;
-void require(bool value,const char *why) { if(!value)throw std::runtime_error(why); }
+void require(bool value,std::string_view why) { if(!value)throw std::runtime_error(std::string(why)); }
 template<class F> void rejects(F operation,std::source_location at=std::source_location::current()) {
     try { operation(); }
     catch(const std::exception &e) {
@@ -75,6 +75,7 @@ struct Fixture {
         session.publish(opening,content);session.state()->bootComplete=true;session.state()->randomSeed=12345;
         auto &state=*session.state();state.worldSchedule=WorldSchedule{};
         state.worldSchedule->insert(WorldEventKind::MissionGeneration,state.date+1000);
+        state.worldSchedule->insert(WorldEventKind::SecurityReset,state.date+1000);
         state.worldSchedule->insert(WorldEventKind::OfferExpiry,state.date+1000);
         state.worldSchedule->insert(WorldEventKind::LoanInterest,state.date+1000);
         state.loanInterestNext=state.date+1000;
@@ -98,6 +99,127 @@ void expectedReset(SessionState &state,const Json &expected,bool social=false) {
     if(social) {value.records.setField(6,"Password",password(expected,1));value.records.setField(7,"Password",password(expected,2));}
     for(auto &s:value.security.systems)s.enabled=true;
     state.randomSeed=expected.at("after").get<std::uint32_t>();
+}
+const WorldEvent &resetEvent(const SessionState &state) {
+    const auto &events=state.worldSchedule->events;
+    const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+    require(found!=events.end(),"Reset event is absent");return *found;
+}
+void resetCalendar(SessionState &state,std::uint32_t first) {
+    state.worldSchedule=WorldSchedule{};
+    state.worldSchedule->insert(WorldEventKind::SecurityReset,first);
+    for(const auto kind:{WorldEventKind::MissionGeneration,WorldEventKind::OfferExpiry,WorldEventKind::LoanInterest})
+        state.worldSchedule->insert(kind,first+100*28800);
+    state.loanInterestNext=first+100*28800;state.worldNextUpdate=state.date;
+}
+void quietConnection(GameSession &session,const ContentSet &content) {
+    auto connection=session.prepareConnection({"127.0.0.1","234.773.0.666",Test::companyPublic,Test::companyInternal},true,content);
+    session.commitConnection(connection);auto stop=session.prepareSecurity(SecurityEvent::EndTrace);session.commitSecurity(stop);
+}
+void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {
+    const IcuData data(dataPath);const auto content=ContentSet::load({base},&data);
+    Json expected;std::ifstream(root/"schedule-expected.json")>>expected;
+    const auto selected=[&](const char *name){return ContentSet::load({base,root/name},&data);};
+    if(restart) {
+        for(const auto name:{"default","recurring","legacy"}) {
+            const bool custom=std::string_view(name)=="recurring",legacy=std::string_view(name)=="legacy";
+            const auto chosen=custom?selected("recurring-new"):ContentSet::load({base},&data);
+            const auto home=root/(std::string("periodic-")+name+"-saved");OnboardingProfile profile;
+            require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Periodic saved profile is absent");
+            SessionStorage storage(home);const auto stored=storage.load(profile,chosen);require(bool(stored),"Periodic save is absent");
+            auto after=stored->state;
+            if(legacy) {
+                require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;}),
+                        "Body-18 decode executed a reset rule");
+                after.worldSchedule->insert(WorldEventKind::SecurityReset,after.date+28800);
+            }
+            auto opening=prepareSession(storage,chosen,profile,{}, {},nullptr,reader(root));GameSession session;session.publish(opening,chosen);
+            require(encodeSessionRecord(*session.state(),chosen)==encodeSessionRecord(after,chosen),"Restore reseeded a known event or changed banks/RNG");
+            const auto event=resetEvent(*session.state());session.state()->date=event.date+1;session.state()->worldNextUpdate=event.date;
+            const auto &result=expected.at(custom?"recurring":"default")[legacy?0:3];
+            auto change=session.prepareWorldUpdate();
+            require(computer(change.state()).records.find(1)->fields.at("Password")==result.at("password").get<std::string>()&&
+                        change.state().randomSeed==result.at("seed")&&resetEvent(change.state()).date==event.date+(custom?17:28800),
+                    "Fresh process did not continue saved RNG/deadline through the active provider");
+            session.commitSecurity(change);
+            require(session.state()->generation==stored->state.generation,"Periodic continuation saved implicitly");
+        }
+        std::cout<<"Known and body-18 missing reset phases restored without writes; active-rule fresh-process consequences passed\n";return;
+    }
+    for(const auto name:{"default","recurring"}) {
+        const bool custom=std::string_view(name)=="recurring";const auto chosen=custom?selected("recurring"):ContentSet::load({base},&data);
+        Fixture f(chosen,root/(std::string("periodic-")+name+"-saved"),root);auto &s=f.session;
+        auto seed=*s.state();seed.worldSchedule.reset();seed.loanInterestNext=seed.date;
+        const auto initial=prepareWorldSchedule(chosen,seed,true);
+        require(initial.randomSeed==seed.randomSeed&&initial.companyWorld==seed.companyWorld&&
+                    resetEvent(initial).date==seed.date+(custom?3:0),"Selected initial reset phase mutated banks/RNG or ignored Lua");
+        if(!custom) require(initial.worldSchedule->events==std::vector<WorldEvent>{
+            {WorldEventKind::MissionGeneration,seed.date,1},{WorldEventKind::SecurityReset,seed.date,2},
+            {WorldEventKind::OfferExpiry,seed.date,3},{WorldEventKind::LoanInterest,seed.date,4}},"Native supported opening order differs");
+        auto missing=*s.state();std::erase_if(missing.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
+        const auto sequence=missing.worldSchedule->nextSequence;const auto added=prepareWorldSchedule(chosen,missing,false);
+        require(resetEvent(added).date==missing.date+(custom?9:28800)&&resetEvent(added).sequence==sequence&&
+                    added.randomSeed==missing.randomSeed&&added.companyWorld==missing.companyWorld,
+                "Missing-event migration ran a sweep or reseeded existing fields");
+        const auto broken=selected("module");
+        require(prepareWorldSchedule(broken,initial,false).worldSchedule==initial.worldSchedule,"Known reset phase activated a broken replacement");
+        const auto first=s.state()->date+100;resetCalendar(*s.state(),first);
+        const auto *bank=&computer(*s.state()).records;const auto period=custom?9u:28800u;
+        for(unsigned i=0;i<3;++i) {
+            quietConnection(s,chosen);const std::array<std::size_t,2> indices{0,2};
+            auto disable=s.prepareSystemDisable({indices,false});s.commitSecurity(disable);
+            const auto deadline=resetEvent(*s.state()).date;
+            s.state()->date=deadline;s.state()->worldNextUpdate=deadline-1;
+            const auto beforeBank=computer(*s.state()).records;const auto rng=s.state()->randomSeed;const auto queue=s.state()->worldSchedule;
+            auto equal=s.prepareWorldUpdate();s.commitSecurity(equal);
+            require(computer(*s.state()).records==beforeBank&&s.state()->randomSeed==rng&&s.state()->worldSchedule==queue,
+                    "Equality executed the reset event");
+            s.state()->date=deadline+1;auto gated=s.prepareWorldUpdate();
+            require(!gated.dispatchesWorld()&&gated.state().randomSeed==rng,"Reset bypassed the shared world gate");s.commitSecurity(gated);
+            s.state()->date=deadline+3;const auto original=f.record();auto discarded=s.prepareWorldUpdate();auto change=s.prepareWorldUpdate();
+            const auto &value=expected.at(name)[i];
+            require(change.dispatchesWorld()&&f.record()==original&&change.state().randomSeed==value.at("seed")&&
+                        computer(change.state()).records.find(1)->fields.at("Password")==value.at("password").get<std::string>()&&
+                        resetEvent(change.state()).date==deadline+period,
+                    "Periodic reset/cadence/RNG candidate differs: "+std::string(name)+" at "+std::to_string(i));
+            auto expectedWorld=*s.state();computer(expectedWorld).records.setField(1,"Password",value.at("password").get<std::string>());
+            for(auto &system:computer(expectedWorld).security.systems)system.enabled=true;
+            expectedWorld.randomSeed=value.at("seed").get<std::uint32_t>();expectedWorld.worldNextUpdate=deadline+5;
+            const auto oldSequence=expectedWorld.worldSchedule->nextSequence;
+            std::erase_if(expectedWorld.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});
+            expectedWorld.worldSchedule->insert(WorldEventKind::SecurityReset,deadline+period);
+            require(resetEvent(change.state()).sequence==oldSequence&&encodeSessionRecord(change.state(),chosen)==encodeSessionRecord(expectedWorld,chosen),
+                    "Periodic publication changed unrelated records, queue order or sequence");
+            s.commitSecurity(change);rejects([&]{s.commitSecurity(discarded);});
+            require(&computer(*s.state()).records==bank&&s.security()&&!s.security()->progress.tracing&&
+                        s.securityComputer()->systems[0].enabled,"Periodic publication detached bank or retained stale descriptions");
+        }
+        const std::array<std::size_t,2> indices{0,2};auto disable=s.prepareSystemDisable({indices,false});s.commitSecurity(disable);
+        auto home=s.prepareConnection({"127.0.0.1"},false,chosen);s.commitConnection(home);f.save();
+    }
+    {
+        Fixture f(content,root/"periodic-legacy-saved",root,{.disabled=true});auto &state=*f.session.state();
+        resetCalendar(state,state.date+100);std::erase_if(state.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;});f.save();
+    }
+    for(const auto name:{"default","recurring"}) {
+        const bool custom=std::string_view(name)=="recurring";const auto chosen=custom?selected("recurring"):ContentSet::load({base},&data);
+        Fixture f(chosen,root/(std::string("jump-")+name),root,{.disabled=true});auto &s=f.session;
+        const auto first=s.state()->date+100;resetCalendar(*s.state(),first);s.state()->date=first+10*(custom?9:28800);
+        auto change=s.prepareWorldUpdate();
+        require(resetEvent(change.state()).date==first+2*(custom?9:28800)&&change.state().randomSeed==expected.at(name)[custom?1:0].at("seed"),
+                "Large jump exceeded two passes, used frame-time cadence or rerolled an enabled default computer");s.commitSecurity(change);
+    }
+    for(const auto name:{"reset-error","cadence-error","later-error"}) {
+        const auto chosen=selected(name);Fixture f(chosen,root/(std::string("periodic-")+name),root,{.disabled=true});
+        auto &s=f.session;const auto first=s.state()->date+1;resetCalendar(*s.state(),first);
+        if(std::string_view(name)=="later-error") {
+            std::erase_if(s.state()->worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::OfferExpiry;});
+            s.state()->worldSchedule->insert(WorldEventKind::OfferExpiry,first);
+        }
+        s.state()->date=first+1;const auto original=f.record();rejects([&]{s.prepareWorldUpdate();});
+        require(f.record()==original,"Failed sweep/cadence/later recipient published partial bank/RNG/queue state");
+    }
+    std::cout<<"Initial/missing/known phases, strict gate/order, repeated default/custom resets, bounded jumps and rollback passed\n";
 }
 void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {
     const IcuData data(dataPath);const auto content=ContentSet::load({base},&data);
@@ -255,6 +377,12 @@ int wmain(int argc,wchar_t **argv) {
 #else
 int main(int argc,char **argv) {
 #endif
-    try {if(argc!=4&&argc!=5)return 2;run(argv[1],argv[2],argv[3],argc==5);return 0;}
+    try {
+        if(argc!=4&&argc!=5)return 2;
+        const auto mode=argc==5?fs::path(argv[4]).string():std::string{};
+        if(mode=="schedule"||mode=="schedule-restart")runSchedule(argv[1],argv[2],argv[3],mode=="schedule-restart");
+        else run(argv[1],argv[2],argv[3],argc==5);
+        return 0;
+    }
     catch(const std::exception &e){std::cerr<<e.what()<<'\n';return 1;}
 }

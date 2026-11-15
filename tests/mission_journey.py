@@ -13,7 +13,7 @@ from catalog_selection_fixture import translation_fixture
 from catalog_fixture import write_json
 
 
-def prepare(root, base, academic=False):
+def prepare(root, base, academic=False, reset_schedule=False):
     fixtures(root, base)
     (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
@@ -25,6 +25,9 @@ def prepare(root, base, academic=False):
     behaviors = {}
     targets = [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua'),
                ('tasks.file-deleter', 'deleter.lua'), ('tasks.decrypter', 'decrypter.lua')]
+    if reset_schedule:
+        targets = [('world.security-reset', 'reset.lua')]
+        (root / 'data/wordlist.txt').write_text(''.join(f'pw{i:06}\n' for i in range(256)))
     if academic:
         targets.append(('world.population', 'population.lua'))
         (root / 'photos').mkdir()
@@ -34,7 +37,23 @@ def prepare(root, base, academic=False):
         declaration = copy.deepcopy(manifest['behaviors'][target])
         original = (base / declaration['script']).read_text()
         declaration['script'] = 'scripts/' + file
-        if target == 'missions.generate':
+        if target == 'world.security-reset':
+            original = '''return {
+sweep=function()
+ for i=0,host.computer_count()-1 do
+  if host.computer_type(i)==2 then
+   for s=0,host.system_count(i)-1 do
+    if host.system_type(i,s)==1 then
+     host.password(i,host.account_index(i,"admin"),"Lua "..host.random(1000,9999));host.enable_all(i);return nil
+    end
+   end
+  end
+ end
+ return nil
+end,
+disconnect=function(c)return nil end,
+next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
+        elif target == 'missions.generate':
             original = original.replace('initial and date or date + 720 * 60', 'initial and date or date + 1800')
             original = original.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
                                         '    local acceptance = 2; host.random(0, 1)')
@@ -85,6 +104,8 @@ def prepare(root, base, academic=False):
                              'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
     if academic:
         custom['requires'].append('world-population-v2')
+    if reset_schedule:
+        custom['requires'].append('security-reset-v1')
     (folder / 'manifest.json').write_text(json.dumps(custom))
     if academic:
         messages = json.loads((base/'locales/en.json').read_text())['messages']
@@ -108,10 +129,11 @@ if __name__ == '__main__':
         retail = [sys.argv[index + 1], str(Path(sys.argv[index + 2]).resolve(strict=True))]
     with tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
-        prepare(root, base, '--academic' in sys.argv)
-        scenarios = ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
+        prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv)
+        scenarios = ['reset-default', 'reset-custom'] if '--reset-schedule' in sys.argv else (
+            ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
             ['encrypted-default', 'encrypted-custom'] if '--encrypted' in sys.argv else (
-            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom']))
+            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom'])))
         if '--scenario' in sys.argv:
             scenario = sys.argv[sys.argv.index('--scenario') + 1]
             assert scenario in scenarios, scenario
@@ -119,13 +141,13 @@ if __name__ == '__main__':
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
             result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True,
-                                    timeout=1000 if '--encrypted' in sys.argv or '--academic' in sys.argv else 360)
+                                    timeout=1000 if '--encrypted' in sys.argv or '--academic' in sys.argv or '--reset-schedule' in sys.argv else 360)
             print(result.stdout, end='', flush=True)
             assert 'mission-journey-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
             before = snapshots(root / (scenario + '-profiles'))
             result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
-                                    timeout=300 if '--academic' in sys.argv else 90)
+                                    timeout=300 if '--academic' in sys.argv or '--reset-schedule' in sys.argv else 90)
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'

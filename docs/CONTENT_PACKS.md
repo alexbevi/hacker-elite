@@ -1221,10 +1221,11 @@ This covers initial jobs. The following contract adds recurring attempts.
 Body 11 introduced optional `world_schedule`, containing `next_sequence` and ordered
 `events` with `kind`, `date` and `sequence`. Bodies 12/13 support `mission-generation`,
 `offer-expiry` and `loan-interest`; body 11 accepts only generation/interest.
+Body 19 also supports [security-reset](#scheduled-security-resets).
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
 below next_sequence. The queue holds at most 256 events, with exactly one interest
-event, at most one generation event and at most one expiry event. Generation
+event, at most one generation event, one reset event and one expiry event. Generation
 requires known company/board facts; expiry requires a known board. There are no
 placeholder events for unsupported native simulation.
 
@@ -1391,7 +1392,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 18, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 19, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -1403,7 +1404,7 @@ inventing an available job. Acceptance transfers the same identity.
 
 Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
 Session preparation fills only that missing state; normal explicit saves write
-body 18. A changed provider cannot refill an already known-empty bank. These are
+body 19. A changed provider cannot refill an already known-empty bank. These are
 canonical world values, not persistent provider state; non-null state_schema
 remains unsupported. The HESESS01 envelope/checksum is unchanged.
 
@@ -2316,11 +2317,53 @@ stale through authentication checks. C++ owns any resulting UI flow and text.
 
 There is no Lua binding/signature, numeric, catalog, pack/runtime identity or
 body-18 schema change in this integration. Existing records already store the
-accepted bank/security/RNG fields. The saved breach queue, its migration/order
-and recurring reset/save/reload/UI acceptance remain the next slice. Offline
-repair/news/Revelation and general legal/log effects remain unsupported.
+accepted bank/security/RNG fields. The saved breach queue and migration/order
+are described below. Offline repair/news/Revelation and general legal/log effects remain unsupported.
 [Native mapping and checks](evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration)
 record the supported transaction separately from recurrence and lost-login UI.
+
+### Scheduled security resets
+
+WorldSchedule admits one `security-reset` event. Body 19 adds this tag to the
+existing kind/date/sequence shape, without another deadline, callback, heap or
+provider-state field. Body 18 rejects it. Bodies 1..18 decode structurally without
+rules or writes, leaving a missing reset phase unprepared. loan_interest_next
+still derives only from the canonical interest event when the queue is known.
+
+prepareWorldSchedule calls selected world.security-reset next_deadline only when
+this kind is absent. New worlds pass initial=true. Supported initial order is
+generation/reset/expiry/interest, matching native types 2/3/8/9. Missing restored
+phases pass initial=false, preserving existing dates, sequences, banks and RNG.
+The default first event uses the current date; missing restore uses current date
+plus 480 minutes. Known dates, including overdue ones, survive provider changes.
+An absent kind is unprepared, not a persistent request to suppress scheduling.
+
+World admission processes mail before the strictly due event prefix in saved
+order. A reset sees preceding callbacks' candidate facts/RNG, stages a selected
+sweep and inserts its successor with next_deadline(event.date,false). Cadence
+uses the prior event date, including the existing fast-clock head alias. Stable
+equal-date insertion and the two-pass bound remain; large jumps leave overdue
+successors queued for later admission.
+
+Bank/flag/description/authentication, trace/RNG, recipient results and the complete
+queue publish together for connected and disconnected updates. Trace processing
+precedes events, so a reset cannot retroactively prevent a caught hack. Current
+trace/monitor progress remains for later observation. Target credential changes
+retire old access/password scopes; unrelated grants survive. Default enabled
+computers consume no reset RNG; replacements can choose other valid effects.
+
+Sweep, cadence or later callback failures publish none of the staged effects.
+The failing domain retains its retirement semantics. The scheduler sanitizes
+script error bodies without default fallback. Reset publication reuses an existing
+complete-world guard rather than encoding it twice for one candidate.
+
+Explicit saves retain phases/effects under body 19. Restore fills only missing
+preparation and adds no implicit save. The active rule owns later outcomes after
+the preserved pending date. Base 0.157.0/runtime v151, 33 behaviors/68 exports,
+null schemas, bindings, numeric semantics and English catalogs remain unchanged.
+Offline repair, general legal/log effects and lost-login presentation remain
+unsupported. [Evidence and checks](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence)
+separate kernel/codec behavior from the live UI acceptance.
 
 ### File-target permission
 
@@ -3810,11 +3853,11 @@ cannot be used as a substitute for persisted game state.
 ## L3b2 persisted loan-interest schedule
 
 Bodies 9 and 10 store the pending type-9 deadline in loanInterestNext. Current
-body 13 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
+body 19 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 18.
+The normal encoder rejects an unprepared unknown deadline and writes body 19.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -7559,7 +7602,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..17 and normal saves emit body 18. Bodies 9/10 require
+conversion accepts bodies 1..18 and normal saves emit body 19. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -7576,6 +7619,9 @@ permits explicitly absent company services.
 Body 17 adds [typed record-change objectives](#record-change-objective-storage)
 for type-4 assignments/offers; it retains the other body-16 fields.
 Body 18 adds the independent [social-security preparation fact](#social-security-role-storage).
+Body 19 adds the typed [security-reset event](#scheduled-security-resets).
+Body 18 rejects the tag. Pure older decoding does not seed its phase or change
+credentials/RNG; selected opening preparation supplies only missing scheduling.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -7797,7 +7843,7 @@ Bodies 1..17 retain unknown social preparation without examining raw computer
 names or generating records. The new field under an older body, a missing field
 in body 18, wrong object/key/value types, unknown or localhost-only references,
 an academic-role alias and extra keys reject. Decoding runs no Lua, reads no
-resources and writes nothing. Normal saves write body 18 under the unchanged
+resources and writes nothing. Normal saves write body 19 under the unchanged
 HESESS01 envelope/checksum; older engines reject that body version.
 
 The read-only session/storage probes expose social_security with the same three
@@ -8002,7 +8048,7 @@ must handle unavailable facts explicitly rather than silently reporting success.
 
 Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
 inspection leaves recordChange absent and preserves known state/RNG without
-invoking Lua or writing files. Subsequent explicit saves use body 18. Malformed,
+invoking Lua or writing files. Subsequent explicit saves use body 19. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
 state publication. Required provider state remains unsupported.
 

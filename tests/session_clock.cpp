@@ -166,6 +166,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     require(snapshot(home) == files && active->generation == 1 && active->messages.size() == 1,
             "Clock saved or redelivered content");
     active->speed = 3;
+    auto startup = session.prepareWorldUpdate(); session.commitSecurity(startup);
     storage.save(*active, content);
     files = snapshot(home);
     auto restored = prepareSession(storage, content, profile, create);

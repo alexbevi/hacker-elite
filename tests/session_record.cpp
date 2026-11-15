@@ -125,7 +125,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 18, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 19, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
@@ -352,7 +352,7 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == encoded,
             "Social role, canonical bank identity/fields or unrelated world facts changed");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 18 && body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
+    require(body["version"] == 19 && body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
             "Social role used an old body or duplicate bank representation");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -389,7 +389,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 18 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 19 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -419,6 +419,22 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     require(converted.worldSchedule->events.size() == 1 && converted.loanInterestNext == state.loanInterestNext &&
                 converted.randomSeed == state.randomSeed && converted.date == state.date,
             "Body-11 decode seeded expiry or changed existing deadlines/RNG");
+    auto body18 = body; body18["version"] = 18;
+    require(decodeSessionRecord(wireFrame(body18),state.profile,content).worldSchedule == state.worldSchedule,
+            "Body-18 structural decode seeded a reset event");
+    auto resetState = state;
+    resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
+    const auto resetBytes = encodeSessionRecord(resetState,content);
+    auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
+    require(resetBody["version"] == 19 && resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
+                decodeSessionRecord(resetBytes,state.profile,content).worldSchedule == resetState.worldSchedule,
+            "Body-19 reset kind or queue order did not round trip");
+    auto oldReset = resetBody; oldReset["version"] = 18; reject(oldReset);
+    auto duplicateReset = resetBody;
+    auto resetEvent = duplicateReset["state"]["world_schedule"]["events"][2];
+    resetEvent["sequence"] = 4; resetEvent["date"] = resetEvent["date"].get<std::uint32_t>() + 1;
+    duplicateReset["state"]["world_schedule"]["events"].push_back(resetEvent);
+    duplicateReset["state"]["world_schedule"]["next_sequence"] = 5; reject(duplicateReset);
     auto repeated = body;
     auto expiry = repeated["state"]["world_schedule"]["events"][1]; expiry["sequence"] = 3;
     repeated["state"]["world_schedule"]["next_sequence"] = 4;

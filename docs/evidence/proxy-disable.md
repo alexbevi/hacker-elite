@@ -611,3 +611,109 @@ Seven unique core checks and all four paid journey checks pass. Changed Python
 syntax, unchanged pack/runtime/catalog inputs, local documentation links/anchors
 and the complete diff are checked. No saved breach event or lost-login screen is
 claimed by this transaction checkpoint.
+
+## MS8d3a3c saved breach recurrence
+
+### Native contract and ownership
+
+Read-only recovery again identifies project Uplink, program
+`/Linux/uplink.bin.x86`, x86:LE:32:default, revision
+`1792877132011:770c9b27:4`, without unsaved changes. The imported executable
+identity is recorded at the start of this evidence record. No native execution,
+annotation or program mutation was performed.
+
+NotificationEvent::ScheduleStartingEvents 0x0816b5a0 registers types 1, 2, 3, 4,
+5 monthly, 6, 7 monthly, 8 and 9 in that order. The supported subset starts
+generation, breach checking, expiry and interest at the current date, in types
+2/3/8/9 order. NotificationEvent::CheckForSecurityBreaches 0x0816cd70 visits the
+converted computer tree and inserts type 3 at its prior event date plus 480
+minutes. These are native recovery results, not claims about omitted callbacks
+or whole-world startup equivalence.
+
+The existing selected `org.hackerelite.base:world.security-reset` exports own
+sweep/account/password/resource/RNG decisions and next_deadline. C++
+SessionSecurity owns admission, persistence, stable insertion order, atomic
+publication and access lifetime. No new Lua binding or UX behavior is added.
+Body 19 admits security-reset in the existing saved kind/date/sequence shape;
+body 18 rejects that tag. There is no second deadline or provider-state field.
+
+Pure bodies 1..18 decoding executes no rule and changes no RNG or storage.
+prepareWorldSchedule fills only absent kinds. New worlds pass initial=true in
+the supported native order. Missing restored reset phases pass initial=false,
+giving current date plus eight hours under the default. Known pending/overdue
+dates retain their insertion IDs across provider changes, even if the selected
+reset module cannot activate. Missing phases are unprepared, not an opt-out.
+
+The existing shared gate processes trace before mail and events. Reset callbacks
+see preceding callbacks' candidate facts/RNG and recur from event.date, including
+the fast-clock head alias. Strictly due prefix, stable equal-date insertion and
+the two-pass bound remain. Large jumps leave overdue successors for later
+admission. Connected and home updates publish banks, flags, descriptions,
+authentication, trace/RNG, recipient effects and queue together. The publication
+reuses the existing complete-world guard. Failed sweeps, cadence or later
+callbacks publish nothing; callback diagnostics omit private script bodies and
+retain the failing rule owner's retirement semantics, without fallback.
+
+### Focused verification
+
+The selected local macOS commands cover the changed codec, queue and security
+owners, plus consumers of the shared clock and callback transaction:
+
+```sh
+cmake --build --preset dev --target session-record-contract hacker-elite-session-probe hacker-elite-pack-probe session-clock-contract mission-generation-contract mission-expiry-contract recurring-interest-contract session-system-security-contract session-security-reset-contract -j4
+ctest --preset dev -R '^(session-record-contract|session-record-probe|session-clock-contract|mission-generation-contract|mission-expiry-contract|recurring-interest-contract|session-system-security-contract|session-security-reset-contract|security-reset-schedule-contract)$' --output-on-failure -j2
+cmake --build --preset dev --target session-storage-contract hacker-elite-session-storage-probe -j4
+ctest --preset dev -R '^(session-storage-contract|session-storage-probe)$' --output-on-failure -j1
+```
+
+All nine checks pass after fixture and callback-diagnostic corrections. Existing
+generation/expiry transaction fixtures now explicitly retain a distant known
+reset phase. The clock fixture admits startup callbacks before testing later
+fast steps. Monthly-interest checks still cross all six default/custom saved
+loan boundaries and the live UI boundary; their step budgets now include each
+eight-hour head. They also dispatch intervening callbacks before reaching the
+failed-interest boundary. This preserves their assertions rather than omitting
+the new event. The recurring-interest check passes in 450.03 seconds.
+
+The reset schedule owner compares three repeated default/custom outcomes against
+independent Python password/RNG expectations and complete expected records. It
+checks startup order, missing/known phases, broken-module nonactivation, equality,
+the shared gate, discard/stale publication, bank identity, derived flags, two-pass
+large jumps and sweep/cadence/downstream rollback. A separate process continues
+known saved phases under changed active cadence and seeds a genuinely framed
+body-18 partial queue without writing storage. Codec checks cover the new tag,
+duplicate kinds, body-18 rejection and unchanged old decoding.
+Storage verification also updates current-body assertions and the unsupported
+version to 20, retaining authored body-18 migration inputs and slot-recovery
+checks. Both storage checks pass, including the CLI matrix in 144.33 seconds,
+for eleven unique core checks.
+
+The application and journey driver build. Desktop journeys are checked separately
+because reset events share clock/security/connection owners with paid missions:
+
+```sh
+cmake --build --preset dev --target hacker-elite mission-journey-contract -j4
+ctest --preset dev -R '^(security-reset-journey-contract|mission-journey-contract|deletion-mission-journey-contract|encrypted-mission-journey-contract|academic-mission-journey-contract)$' --output-on-failure -j2
+ctest --preset dev -R '^security-reset-journey-contract$' --output-on-failure
+```
+
+All four affected paid checks pass: encrypted 962.00 s, academic 1077.55 s,
+deletion 328.00 s and basic file 297.84 s. Each includes default/custom and
+fresh-process cases. Their passing paths are unchanged by the reset-only fixture
+correction below.
+
+The first new reset journey lacked a saved target link, so its map control did
+not exist. The corrected fixture supplies that known link before opening Desktop.
+The corrected reset check passes in 222.04 seconds. The scenario uses the link
+and a synthetic canonical disable as setup, then observes repeated selected
+resets through real saved-code, rejected-login, Password Breaker and accepted-login
+controls. Default and custom providers each cross two live boundaries, save the
+complete record, reopen without phase/RNG changes and cross a third boundary
+through the same controls without writing storage. The custom rule changes both
+password policy and cadence; the default uses the recovered reset algorithm with
+a synthetic 256-word resource. This completes sixteen unique focused checks.
+The playable Proxy Disable tool remains separate. Native execution, physical input,
+retail-font/audio, full startup/RNG and other-OS/hosted-CI parity remain unchecked.
+Changed Python syntax, local documentation links/anchors, unchanged pack/catalog/VM
+inputs and the complete diff are checked. Lost-login presentation, offline repair
+and general legal/log effects remain unsupported.
