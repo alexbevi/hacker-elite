@@ -177,9 +177,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
   lifetime, caption rollback, same-endpoint resets, saved reconnect and Desktop
   launch/Close pass with the shared software/CPU checks and app build. MS8d3b2a
   recovers the six-host initialization and separate admin/member/customer records,
-  fixed-service re-enablement and local zero-system work. The next b2b/b2c slices
-  must persist those facts and connect their authority before the parent tool slice
-  closes. Current read-only adapters and the local gateway reject Go explicitly.
+  fixed-service re-enablement and local zero-system work. MS8d3b2b1 now persists
+  independent initialized roles in body 20, retaining one canonical bank/security
+  owner and pure legacy decoding. Selected b2b2 candidates and b2c authority/tool
+  integration remain required before the parent tool slice closes. Current
+  read-only adapters and the local gateway reject Go explicitly.
   Social search/edit and generated paid jobs follow that work. Lost-login
   presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
   No social generator is enabled yet.

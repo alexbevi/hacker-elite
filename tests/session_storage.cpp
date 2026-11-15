@@ -51,6 +51,7 @@ void run(const ContentSet &content, const fs::path &root) {
     require(!storage.load(profile, content), "Absent slots created a session");
     auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     state.socialSecurity.emplace();
+    state.initializedWorld.emplace();
     const auto random = state.randomSeed, date = state.date;
 #if defined(__unix__) || defined(__APPLE__)
     {
@@ -58,7 +59,7 @@ void run(const ContentSet &content, const fs::path &root) {
         rejects([&] { storage.save(state, content); }, SessionStorageCode::Io);
     }
     require(state.generation == 0 && state.randomSeed == random && state.date == date &&
-        state.socialSecurity && !state.socialSecurity->host
+        state.socialSecurity && !state.socialSecurity->host && state.initializedWorld && state.initializedWorld->roles.empty()
         && !storage.load(profile, content), "Failed first save changed or published the candidate");
 #endif
     auto first = storage.save(state, content);
@@ -74,7 +75,8 @@ void run(const ContentSet &content, const fs::path &root) {
     auto restored = storage.load(profile, content);
     require(restored && restored->slot == 1 && !restored->recovered && restored->state.account.balance == 4567
         && restored->state.bootComplete && restored->state.draft.body == state.draft.body &&
-        restored->state.socialSecurity == state.socialSecurity, "Restart lost saved changes");
+        restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld,
+        "Restart lost saved changes");
     state.draft.body += " retained across failure";
 #if defined(__unix__) || defined(__APPLE__)
     const auto pending = encodeSessionRecord(state, content);

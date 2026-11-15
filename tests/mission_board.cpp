@@ -210,6 +210,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     legacy["version"] = 8; Test::stripContactFacts(legacy);
     legacy["state"].erase("population");
     legacy["state"].erase("social_security");
+    legacy["state"].erase("initialized_world");
     legacy["state"].erase("loan_interest_next");
     legacy["state"].erase("company_world");
     legacy["state"].erase("world_schedule");

@@ -6,7 +6,7 @@ The base manifest is 0.157.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v151`, 33 Lua modules/behaviors and 68 exports.
 The English catalogue has 1289 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 19
+logging configuration is absent from content identity and saves. Record body 20
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction data and type-1/2/4 missions. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
@@ -16,6 +16,9 @@ presents the selected Contact runtime without Lua UI exports.
 Body 18 also retains an independent social preparation fact: unknown, prepared
 absence or a canonical computer role. Selected world preparation fills only
 missing social facts, preserving existing people and academic records.
+Body 20 adds independent initialized-computer preparation and canonical role
+references. Storage preserves unknown/empty/known roles without generation;
+the selected initializer and live authority/tool integration remain pending.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
@@ -145,7 +148,7 @@ and numeric patches are part of gameplay identity.
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
 | Mounted data reader | [Resources::Reader](../src/resources/resources.h) retains one mount's archive owners, absolute root and loose index across owner reload/destruction. Loose bytes are still read on demand. SessionSecurity binds it by value for selected reset reads; opening callbacks remain synchronous and unretained. No mount, callback or resource byte payload is saved. |
-| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social facts and Contact/conviction facts. Current [record body 19](../src/game/session_record.cpp) retains these canonical facts and typed type-4 objectives. Bodies 1..18 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; world preparation needs the explicit dataset/mask source supplied by the application. |
+| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social/initialized facts and Contact/conviction facts. Current [record body 20](../src/game/session_record.cpp) retains these canonical facts and typed type-4 objectives. Bodies 1..19 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; world preparation needs the explicit dataset/mask source supplied by the application. |
 | Rule instances | All 33 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 17. |
 | Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 17. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |

@@ -38,6 +38,24 @@ bool text(std::string_view value, std::size_t limit) {
     catch (const nlohmann::json::exception &) { return false; }
 }
 }
+std::string_view initializedComputerRoleName(InitializedComputerRole role) {
+    switch (role) {
+    case InitializedComputerRole::Gateway: return "gateway";
+    case InitializedComputerRole::InterNic: return "internic";
+    case InitializedComputerRole::UplinkPublic: return "uplink-public";
+    case InitializedComputerRole::UplinkInternal: return "uplink-internal";
+    case InitializedComputerRole::UplinkTest: return "uplink-test";
+    case InitializedComputerRole::PlayerBank: return "player-bank";
+    }
+    return {};
+}
+std::optional<InitializedComputerRole> initializedComputerRole(std::string_view name) {
+    for (auto role : {InitializedComputerRole::Gateway, InitializedComputerRole::InterNic,
+                     InitializedComputerRole::UplinkPublic, InitializedComputerRole::UplinkInternal,
+                     InitializedComputerRole::UplinkTest, InitializedComputerRole::PlayerBank})
+        if (initializedComputerRoleName(role) == name) return role;
+    return {};
+}
 std::vector<SessionComputerAccount> SessionComputer::accounts() const {
     records.validate();
     std::vector<SessionComputerAccount> result;
@@ -149,6 +167,22 @@ void SessionState::validate(const ContentSet &content) const {
             host.files->validate();
         }
     }
+    const auto hasRole = [&](InitializedComputerRole role, std::string_view address) {
+        if (!initializedWorld) return false;
+        const auto found = initializedWorld->roles.find(role);
+        return found != initializedWorld->roles.end() && found->second == address;
+    };
+    if (initializedWorld) {
+        std::set<std::string_view> roleAddresses;
+        for (const auto &[role, address] : initializedWorld->roles) {
+            require(!initializedComputerRoleName(role).empty() && findComputer(address) &&
+                    roleAddresses.emplace(address).second &&
+                    ((role == InitializedComputerRole::Gateway) == (address == "127.0.0.1")) &&
+                    (role != InitializedComputerRole::PlayerBank || address == account.bank) &&
+                    (!population || population->academicHost != address) &&
+                    (!socialSecurity || socialSecurity->host != address));
+        }
+    }
     if (companyWorld) {
         require(companyWorld->companies.size() <= 256 && companyWorld->computers.size() <= hosts.size());
         std::set<std::string_view> companies, mailboxes, addresses, names;
@@ -162,7 +196,8 @@ void SessionState::validate(const ContentSet &content) const {
         }
         for (const auto &computer : companyWorld->computers) {
             const auto *host = findHost(computer.address);
-            require(host && computer.address != "127.0.0.1" && host->targetable.has_value() &&
+            require(host && host->targetable.has_value() &&
+                    (computer.address != "127.0.0.1" || hasRole(InitializedComputerRole::Gateway, computer.address)) &&
                     addresses.emplace(computer.address).second && !computer.name.empty() && text(computer.name, 63) &&
                     names.emplace(computer.name).second && companies.contains(computer.company) &&
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
@@ -175,7 +210,7 @@ void SessionState::validate(const ContentSet &content) const {
             if (company.publicHost.empty()) continue;
             const auto publicHost = std::ranges::find(companyWorld->computers, company.publicHost, &SessionComputer::address);
             require(publicHost != companyWorld->computers.end() && publicHost->company == company.name &&
-                    publicHost->security.type == 1);
+                    (publicHost->security.type == 1 || hasRole(InitializedComputerRole::UplinkPublic, publicHost->address)));
         }
     }
     if (population) {

@@ -192,6 +192,48 @@ periodic re-enablement and authenticated UI behavior after a fresh process. Loca
 zero-system Go, built-in remote partial disables and changed active providers
 must use the real task/window before MS8d3b2 can close.
 
+## MS8d3b2b1 role storage
+
+The [storage contract](../CONTENT_PACKS.md#initialized-computer-role-storage)
+implements only the independent preparation/reference portion of this mapping.
+Body 20 stores null, prepared-empty or sparse initialized roles. Each reference
+uses the existing canonical SessionComputer/RecordBank; no second security,
+account, physical-file or financial owner is introduced. Localhost requires the
+gateway role. The player's bank role must reference the existing financial bank
+address, and initialized roles cannot alias each other or academic/social roles.
+These reference checks are standalone integrity decisions, not recovered native
+Lua APIs or hardcoded names. Role spellings are independent of raw/display names.
+
+The recovered public TYPE-0 server needs an explicit exception to the older
+company public-host TYPE-1 restriction. Body 20 permits the same-owner canonical
+computer referenced as uplink-public, without granting that status to other
+TYPE-0 computers. Physical local files stay with SessionGateway. Existing host
+metadata, bank IDs/fields, credentials, flags and RNG remain ordinary saved data.
+The codec never inserts a missing Created field or runs an initializer.
+
+Bodies 1..19 leave this phase unknown on pure inspection. Current output uses
+body 20; missing fields, unsupported role keys/shapes/types, duplicate keys or
+addresses, dangling references and role conflicts reject. The selected initializer
+is still pending under MS8d3b2b2, followed by b2c authentication/reset/UI roles and
+real local/built-in tool integration. No pack/VM/catalog change is needed for
+this storage-only step. Existing Lua company naming remains configurable through
+resource paths or replacement tables, with no C++ token pool or fallback.
+
+All six selected local checks passed: session-record-contract, session-record-probe,
+session-storage-contract, session-storage-probe, mission-board-contract and
+company-world-contract. The focused targets built successfully. Changed Markdown
+links/anchors and Python syntax also passed validation.
+
+The codec checks cover unknown/empty/sparse/six-role round trips, canonical bank
+IDs and deleted-ID gaps, credentials and raw fields, missing Created, preserved
+RNG/date/files/finances and malformed/legacy boundaries. Storage checks cover
+failure/stale-save rollback and repeated fresh-process inspection/saves, retaining
+the private original slot. The company-world check also exercises alternate name
+resource paths and Lua-authored names. These checks establish storage and existing
+configuration behavior, not live initialized authority, native startup/RNG or
+UI/tool parity. The pinned Ghidra recovery above is reused; this step adds no new
+native behavior claim or analysis mutation.
+
 ## Verification limits
 
 Qualified initializers, constructors/setters, registration/bank insertion paths,

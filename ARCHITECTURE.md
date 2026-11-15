@@ -81,8 +81,8 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-18 standalone records
-decode structurally in memory without Lua or writes. Current records use body 19
+supports stateless providers only. Version-1 through version-19 standalone records
+decode structurally in memory without Lua or writes. Current records use body 20
 and persist the canonical ordered generation/reset/expiry/interest queue when known.
 The interest compatibility view derives from that queue; unprepared worlds retain
 a nonzero interest deadline without a queue. Optional company/computer facts retain
@@ -107,6 +107,19 @@ the pending deadline, are preserved. A saved board,
 including an empty one, is preserved. Its domain state is not a serialized Lua VM.
 Original retail records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
+
+## Initialized-computer preparation storage
+
+SessionState retains an independent optional initialized-world role map under
+body 20. Each role references one canonical SessionComputer; it duplicates no
+records, security, physical files or finances. Unknown, prepared-empty and sparse
+role facts survive pure inspection and explicit saves. A local canonical computer
+requires the gateway role; the selected public role can identify the native TYPE-0
+server without treating all TYPE-0 machines as public. C++ checks references and
+role separation. Lua will choose names, initial fields and role declarations.
+The initializer and live authentication/reset/UI-role integration remain pending;
+this storage checkpoint changes no opening or tool flow. [Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
+and [native mapping](docs/evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
 ## Canonical computer records
 
@@ -277,9 +290,9 @@ hardware/files. Internal Services has a generated admin record and a separate
 security-5 registered member; the bank stores the account-number login at
 security 3. These fixed TYPE-0/8 reset paths re-enable systems without rotating
 those passwords. PasswordScreen secrets are separate from RecordBank accounts.
-The next selected preparation must retain one canonical computer/bank and an
-independent role/preparation fact, preserving existing world/financial owners.
-No storage or VM change is made by this recovery.
+The independent role/preparation fact is now stored separately under body 20.
+The next selected preparation must retain canonical computer/bank and existing
+world/financial owners. Live authority/tool integration remains pending.
 [Native constraints and mapping](docs/evidence/initialized-computers.md).
 
 ## Generated-person identity storage

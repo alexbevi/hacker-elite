@@ -125,13 +125,13 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 19, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 20, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
     for (unsigned version = 10; version <= 14; ++version) {
         auto previous = value;
-        previous["version"] = version; previous["state"].erase("social_security");
+        previous["version"] = version; previous["state"].erase("initialized_world"); previous["state"].erase("social_security");
         previous["state"].erase("population");
         if (version < 13) Test::stripContactFacts(previous);
         if (version == 10) previous["state"].erase("world_schedule");
@@ -150,7 +150,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
         rejects([&] { decodeSessionRecord(wireFrame(previous), state.profile, content); }, SessionRecordCode::InvalidFields);
     }
     auto legacy = value;
-    legacy["version"] = 9; legacy["state"].erase("social_security"); Test::stripContactFacts(legacy);
+    legacy["version"] = 9; legacy["state"].erase("initialized_world"); legacy["state"].erase("social_security"); Test::stripContactFacts(legacy);
     legacy["state"].erase("population");
     legacy["state"].erase("company_world");
     legacy["state"].erase("world_schedule");
@@ -240,7 +240,7 @@ void populationRecords(SessionState state, const ContentSet &content) {
                 !emptyState.population->academicHost && emptyState.population->nextPersonId == 1,
             "Unknown and known-empty population facts were conflated");
     auto previous = Json::parse(unknown.begin() + 8, unknown.end() - 4);
-    previous["version"] = 15; previous["state"].erase("social_security");
+    previous["version"] = 15; previous["state"].erase("initialized_world"); previous["state"].erase("social_security");
     previous["state"].erase("population");
     const auto old = decodeSessionRecord(wireFrame(previous), state.profile, content);
     require(!old.population && old.companyWorld == state.companyWorld && old.randomSeed == state.randomSeed &&
@@ -320,7 +320,7 @@ void populationRecords(SessionState state, const ContentSet &content) {
     auto exhausted = body; exhausted["state"]["population"]["next_person_id"] = UINT32_MAX;
     require(decodeSessionRecord(wireFrame(exhausted), state.profile, content).population->nextPersonId == UINT32_MAX,
             "Inspection wrapped or reset an exhausted person counter");
-    auto legacy = body; legacy["version"] = 15; legacy["state"].erase("social_security"); reject(legacy);
+    auto legacy = body; legacy["version"] = 15; legacy["state"].erase("initialized_world"); legacy["state"].erase("social_security"); reject(legacy);
     legacy["state"].erase("population"); reject(legacy);
     auto invalidUtf8 = state; invalidUtf8.population->people[0].name = std::string(1, char(0xff));
     rejects([&] { encodeSessionRecord(invalidUtf8, content); }, SessionRecordCode::InvalidFields);
@@ -352,7 +352,7 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == encoded,
             "Social role, canonical bank identity/fields or unrelated world facts changed");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 19 && body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
+    require(body["version"] == 20 && body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
             "Social role used an old body or duplicate bank representation");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -370,7 +370,7 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
     auto missing = body; missing["state"].erase("social_security"); reject(missing);
     missing = body; missing["state"]["social_security"].erase("host"); reject(missing);
     for (const auto version : {16, 17}) {
-        auto previous = body; previous["version"] = version;
+        auto previous = body; previous["version"] = version; previous["state"].erase("initialized_world");
         reject(previous);
         previous["state"].erase("social_security");
         const auto old = decodeSessionRecord(wireFrame(previous), state.profile, content);
@@ -382,6 +382,99 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
     std::cout << "Social unknown/absent/role, canonical banks, malformed references and legacy boundaries passed\n";
 }
+void initializedWorldRecords(SessionState state, const ContentSet &content) {
+    using Role = InitializedComputerRole;
+    state.generation = 1;
+    const auto unknown = encodeSessionRecord(state, content);
+    require(!decodeSessionRecord(unknown, state.profile, content).initializedWorld,
+            "Unknown initialized preparation became known");
+    state.initializedWorld.emplace();
+    const auto empty = encodeSessionRecord(state, content);
+    auto restored = decodeSessionRecord(empty, state.profile, content);
+    require(empty != unknown && restored.initializedWorld && restored.initializedWorld->roles.empty() &&
+                !restored.companyWorld && restored.randomSeed == state.randomSeed,
+            "Known-empty initialized preparation generated a company world or RNG");
+    auto sparse = restored;
+    Test::addCompanyWorld(sparse);
+    sparse.initializedWorld->roles.emplace(Role::InterNic, Test::companyInternal);
+    const auto sparseBytes = encodeSessionRecord(sparse, content);
+    require(decodeSessionRecord(sparseBytes, state.profile, content).initializedWorld == sparse.initializedWorld,
+            "Custom sparse roles inferred missing roles, addresses or computer types");
+    Test::addCompanyWorld(state);
+    state.population.emplace(); state.socialSecurity.emplace();
+    const std::vector<std::pair<Role, std::string>> roles{
+        {Role::Gateway, "127.0.0.1"}, {Role::InterNic, "458.615.48.651"},
+        {Role::UplinkPublic, "234.773.0.666"}, {Role::UplinkInternal, "128.185.0.8"},
+        {Role::UplinkTest, "128.185.0.4"}, {Role::PlayerBank, state.account.bank}};
+    for (const auto &[role, address] : roles) {
+        auto host = std::ranges::find(state.hosts, address, &SessionHost::address);
+        require(host != state.hosts.end(), "Missing initialized fixture host");
+        host->targetable = false;
+        const auto name = std::string(initializedComputerRoleName(role));
+        require(initializedComputerRole(name) == role, "Unstable initialized role spelling");
+        state.initializedWorld->roles.emplace(role, address);
+        state.companyWorld->computers.push_back({address, "Lua " + name, "Fixture Company",
+            {role == Role::PlayerBank ? 8 : 0, 5, 9, {{1, 5, false, false}, {4, 5, true, false}}},
+            300, true, true, {}});
+    }
+    state.companyWorld->companies.front().publicHost = "234.773.0.666";
+    auto &bank = state.companyWorld->computers[5].records;
+    const auto retired = bank.append({{"Name", "retired"}}); bank.erase(retired);
+    bank.append({{"Name", state.profile.registration.name}, {"Password", "fixture-only"},
+                 {"Security", "5"}, {"Account Number", std::to_string(state.account.number)}});
+    const auto encoded = encodeSessionRecord(state, content);
+    restored = decodeSessionRecord(encoded, state.profile, content);
+    require(restored.initializedWorld == state.initializedWorld && restored.companyWorld == state.companyWorld &&
+                restored.population == state.population && restored.socialSecurity == state.socialSecurity &&
+                restored.gateway == state.gateway && restored.account == state.account &&
+                restored.randomSeed == state.randomSeed && restored.date == state.date &&
+                restored.codes == state.codes && restored.missions == state.missions &&
+                restored.worldSchedule == state.worldSchedule && encodeSessionRecord(restored, content) == encoded,
+            "Initialized roles changed canonical banks, missing Created, identities, flags or existing world data");
+    const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
+    require(body["version"] == 20 && body["state"]["initialized_world"]["roles"].size() == 6 &&
+                body["state"]["initialized_world"]["roles"]["gateway"] == "127.0.0.1",
+            "Initialized facts were duplicated or written under an old body");
+    const auto reject = [&](const Json &value) {
+        rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    for (const auto &[path, value] : std::vector<std::pair<const char *, Json>>{
+        {"/state/initialized_world", false}, {"/state/initialized_world", Json::array()},
+        {"/state/initialized_world/extra", "unsupported"}, {"/state/initialized_world/roles", nullptr},
+        {"/state/initialized_world/roles", Json::array()}, {"/state/initialized_world/roles/unknown", "127.0.0.1"},
+        {"/state/initialized_world/roles/gateway", ""}, {"/state/initialized_world/roles/gateway", false},
+        {"/state/initialized_world/roles/gateway", "missing"},
+        {"/state/initialized_world/roles/gateway", std::string("bad\0role", 8)},
+        {"/state/initialized_world/roles/gateway", Test::companyInternal},
+        {"/state/initialized_world/roles/internic", "127.0.0.1"},
+        {"/state/initialized_world/roles/internic", "128.185.0.4"},
+        {"/state/initialized_world/roles/player-bank", Test::companyInternal},
+        {"/state/population/academic_host", "128.185.0.4"},
+        {"/state/social_security", {{"host", "128.185.0.8"}}},
+        {"/state/hosts/0/files", body["state"]["gateway"]["files"]}}) {
+        auto invalid = body; invalid[Json::json_pointer(path)] = value; reject(invalid);
+    }
+    auto invalid = body; invalid["state"].erase("initialized_world"); reject(invalid);
+    invalid = body; invalid["state"]["initialized_world"].erase("roles"); reject(invalid);
+    invalid = body; invalid["state"]["initialized_world"]["roles"].erase("gateway"); reject(invalid);
+    invalid = body; invalid["state"]["initialized_world"]["roles"].erase("uplink-public"); reject(invalid);
+    for (const auto version : {18, 19}) {
+        // Historical inspection leaves independent preparation unknown.
+        auto previous = Json::parse(unknown.begin() + 8, unknown.end() - 4);
+        previous["version"] = version;
+        reject(previous);
+        previous["state"].erase("initialized_world");
+        const auto old = decodeSessionRecord(wireFrame(previous), state.profile, content);
+        require(!old.initializedWorld && encodeSessionRecord(old, content) == unknown,
+                "Legacy decode inferred initialized roles or changed existing facts");
+        previous = body; previous["version"] = version; previous["state"].erase("initialized_world");
+        reject(previous);
+    }
+    auto badRole = state;
+    badRole.initializedWorld->roles.emplace(static_cast<Role>(99), "unused");
+    rejects([&] { encodeSessionRecord(badRole, content); }, SessionRecordCode::InvalidFields);
+    std::cout << "Initialized unknown/empty/roles, canonical owners and legacy/malformed boundaries passed\n";
+}
 void scheduleRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.worldSchedule.emplace();
@@ -389,7 +482,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 19 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 20 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -412,24 +505,24 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     duplicate["state"]["world_schedule"]["events"].push_back(duplicate["state"]["world_schedule"]["events"][0]);
     reject(duplicate);
     auto missing = body; missing["state"].erase("world_schedule"); reject(missing);
-    auto previous = body; previous["version"] = 11; previous["state"].erase("social_security"); Test::stripContactFacts(previous);
+    auto previous = body; previous["version"] = 11; previous["state"].erase("initialized_world"); previous["state"].erase("social_security"); Test::stripContactFacts(previous);
     previous["state"].erase("population"); reject(previous);
     previous["state"]["world_schedule"]["events"].erase(1);
     const auto converted = decodeSessionRecord(wireFrame(previous), state.profile, content);
     require(converted.worldSchedule->events.size() == 1 && converted.loanInterestNext == state.loanInterestNext &&
                 converted.randomSeed == state.randomSeed && converted.date == state.date,
             "Body-11 decode seeded expiry or changed existing deadlines/RNG");
-    auto body18 = body; body18["version"] = 18;
+    auto body18 = body; body18["version"] = 18; body18["state"].erase("initialized_world");
     require(decodeSessionRecord(wireFrame(body18),state.profile,content).worldSchedule == state.worldSchedule,
             "Body-18 structural decode seeded a reset event");
     auto resetState = state;
     resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
     const auto resetBytes = encodeSessionRecord(resetState,content);
     auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
-    require(resetBody["version"] == 19 && resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
+    require(resetBody["version"] == 20 && resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
                 decodeSessionRecord(resetBytes,state.profile,content).worldSchedule == resetState.worldSchedule,
             "Body-19 reset kind or queue order did not round trip");
-    auto oldReset = resetBody; oldReset["version"] = 18; reject(oldReset);
+    auto oldReset = resetBody; oldReset["version"] = 18; oldReset["state"].erase("initialized_world"); reject(oldReset);
     auto duplicateReset = resetBody;
     auto resetEvent = duplicateReset["state"]["world_schedule"]["events"][2];
     resetEvent["sequence"] = 4; resetEvent["date"] = resetEvent["date"].get<std::uint32_t>() + 1;
@@ -440,7 +533,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     repeated["state"]["world_schedule"]["next_sequence"] = 4;
     repeated["state"]["world_schedule"]["events"].push_back(expiry);
     reject(repeated);
-    auto legacy = body; legacy["version"] = 10; legacy["state"].erase("social_security"); Test::stripContactFacts(legacy); legacy["state"].erase("world_schedule");
+    auto legacy = body; legacy["version"] = 10; legacy["state"].erase("initialized_world"); legacy["state"].erase("social_security"); Test::stripContactFacts(legacy); legacy["state"].erase("world_schedule");
     legacy["state"].erase("population");
     legacy["state"]["loan_interest_next"] = *state.loanInterestNext;
     const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
@@ -466,7 +559,7 @@ void deletionRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == bytes,
             "Deletion assignments/offers or Contact terms changed during record round trip");
     auto legacy = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    legacy["version"] = 13; legacy["state"].erase("social_security");
+    legacy["version"] = 13; legacy["state"].erase("initialized_world"); legacy["state"].erase("social_security");
     legacy["state"].erase("population");
     rejects([&] { decodeSessionRecord(wireFrame(legacy), state.profile, content); }, SessionRecordCode::InvalidFields);
     legacy["state"]["missions"][0]["type"] = 1;
@@ -483,7 +576,7 @@ void recordChangeObjectives(SessionState state, const ContentSet &content) {
     state.generation = 1;
     const auto ordinary = encodeSessionRecord(state, content);
     auto previous = Json::parse(ordinary.begin() + 8, ordinary.end() - 4);
-    previous["version"] = 16; previous["state"].erase("social_security");
+    previous["version"] = 16; previous["state"].erase("initialized_world"); previous["state"].erase("social_security");
     const auto old = decodeSessionRecord(wireFrame(previous), state.profile, content);
     require(old.missions == state.missions && old.missionBoard == state.missionBoard &&
                 old.randomSeed == state.randomSeed && old.date == state.date,
@@ -525,7 +618,9 @@ void recordChangeObjectives(SessionState state, const ContentSet &content) {
         {"/state/missions/0/type", 1}, {"/state/missions/0/type", 2},
         {"/state/mission_board/offers/0/mission/record_change", Json::object()}}) {
         auto changed = body; changed[Json::json_pointer(path)] = value;
-        if (std::string_view(path) == "/version") changed["state"].erase("social_security");
+        if (std::string_view(path) == "/version") {
+            changed["state"].erase("social_security"); changed["state"].erase("initialized_world");
+        }
         reject(changed);
     }
     for (const auto field : {"record", "field", "first_fragment", "second_fragment"}) {
@@ -608,7 +703,7 @@ void contactRecords(SessionState state, const ContentSet &content) {
     auto missing = body; missing["state"].erase("player_convictions"); reject(missing);
     missing = body; missing["state"]["missions"][0].erase("contact_terms"); reject(missing);
     missing = body; missing["state"]["mission_board"]["offers"][0]["mission"].erase("contact_terms"); reject(missing);
-    auto legacy = body; legacy["version"] = 12; legacy["state"].erase("social_security"); legacy["state"].erase("population"); reject(legacy);
+    auto legacy = body; legacy["version"] = 12; legacy["state"].erase("initialized_world"); legacy["state"].erase("social_security"); legacy["state"].erase("population"); reject(legacy);
     Test::stripContactFacts(legacy);
     const auto restored = decodeSessionRecord(wireFrame(legacy),state.profile,content);
     auto expected = state; expected.playerConvictions.reset(); expected.missions.front().contactTerms.reset();
@@ -626,6 +721,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     companyWorldRecords(state, content);
     populationRecords(state, content);
     socialSecurityRecords(state, content);
+    initializedWorldRecords(state, content);
     contactRecords(state, content);
     deletionRecords(state, content);
     recordChangeObjectives(state, content);

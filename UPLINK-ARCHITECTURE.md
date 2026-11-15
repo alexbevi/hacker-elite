@@ -8831,7 +8831,12 @@ a security-5 Internal member separately from the generated admin. Bank insertion
 ChangeSecurityCodes re-enables these fixed services without rotating those
 credentials. PasswordScreen secrets remain separate. The recovery also records
 native specifics/player/random-world order and the unknown historical Created
-field on old saves. No initializer, codec field or additional target is active yet.
+field on old saves. MS8d3b2b1 now persists independent initialized roles in body 20,
+referencing the same canonical banks/security and preserving unknown historical
+fields. Its local gateway/public-host exceptions are explicit role checks, not
+raw-name/type inference. [Storage mapping](docs/evidence/initialized-computers.md#ms8d3b2b1-role-storage)
+records the standalone integrity choices. The initializer, authority/reset/UI-role
+integration and additional tool targets remain pending.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

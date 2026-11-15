@@ -84,6 +84,15 @@ struct SessionCompanyWorld {
     std::vector<SessionComputer> computers;
     bool operator==(const SessionCompanyWorld &) const = default;
 };
+enum class InitializedComputerRole { Gateway, InterNic, UplinkPublic, UplinkInternal, UplinkTest, PlayerBank };
+std::string_view initializedComputerRoleName(InitializedComputerRole role);
+std::optional<InitializedComputerRole> initializedComputerRole(std::string_view name);
+struct SessionInitializedWorld {
+    // Roles reference canonical computers, never copies of their banks/security.
+    // An omitted role in a prepared world is known absent.
+    std::map<InitializedComputerRole, std::string> roles;
+    bool operator==(const SessionInitializedWorld &) const = default;
+};
 using PersonId = std::uint32_t;
 struct SessionAgentFacts {
     std::string handle;
@@ -236,6 +245,8 @@ struct SessionState {
     // Unknown until selected social preparation, independently of older people
     // and academic facts. Known absence must survive save/reload without refill.
     std::optional<SessionSocialSecurity> socialSecurity;
+    // Independent preparation phase. Null is unknown; an empty map is prepared.
+    std::optional<SessionInitializedWorld> initializedWorld;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.

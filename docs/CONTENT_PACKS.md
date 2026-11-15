@@ -1392,7 +1392,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 19, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 20, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -1404,7 +1404,7 @@ inventing an available job. Acceptance transfers the same identity.
 
 Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
 Session preparation fills only that missing state; normal explicit saves write
-body 19. A changed provider cannot refill an already known-empty bank. These are
+body 20. A changed provider cannot refill an already known-empty bank. These are
 canonical world values, not persistent provider state; non-null state_schema
 remains unsupported. The HESESS01 envelope/checksum is unchanged.
 
@@ -2357,7 +2357,7 @@ The failing domain retains its retirement semantics. The scheduler sanitizes
 script error bodies without default fallback. Reset publication reuses an existing
 complete-world guard rather than encoding it twice for one candidate.
 
-Explicit saves retain phases/effects under body 19. Restore fills only missing
+Explicit saves retain phases/effects under body 20. Restore fills only missing
 preparation and adds no implicit save. The active rule owns later outcomes after
 the preserved pending date. Base 0.157.0/runtime v151, 33 behaviors/68 exports,
 null schemas, bindings, numeric semantics and English catalogs remain unchanged.
@@ -2404,7 +2404,7 @@ canonical facts, selected descriptions and authentication consistent. A failed,
 stale, cancelled or unrenderable preparation publishes no candidate effects and
 retires the failed task. Successful existing disables survive failure of later
 work. Tool/view/clock state is transient; explicit saves retain only the accepted
-canonical world effects under body 19. Reopen does not recreate a task.
+canonical world effects under body 20. Reopen does not recreate a task.
 
 The C++ window uses proxydisable_title/border/progress/close identities plus task
 instance, independently of text. Seven English IDs add proxy-disable.ui.title,
@@ -2438,11 +2438,11 @@ customer credentials and financial account have separate native owners. The
 fixed services' reset paths re-enable without rotating these passwords, and
 PasswordScreen secrets are not RecordBank admin records.
 
-The planned world.initialized-computers behavior and initialized_world
-preparation/role fact are inactive. Implementation must define their actual
-exports/hosts, schema, provider/runtime changes and known/missing restore
-semantics in the same slice. It must preserve one canonical computer/bank,
-existing physical/financial owners and unknown historical Created data. Raw
+The [initialized_world storage contract](#initialized-computer-role-storage) is
+implemented separately from the planned world.initialized-computers behavior.
+The initializer remains inactive. Its implementation must define actual hosts,
+exports and provider/runtime changes, preserve known preparation and canonical
+banks, and retain unknown historical Created data. Raw
 names, initial accounts, resources/password draws and role decisions belong in
 Lua; controller dispatch, local observation and atomic publication belong in
 C++. No new UX Lua behavior or hardcoded fallback is authorized by this recovery.
@@ -3935,11 +3935,11 @@ cannot be used as a substitute for persisted game state.
 ## L3b2 persisted loan-interest schedule
 
 Bodies 9 and 10 store the pending type-9 deadline in loanInterestNext. Current
-body 19 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
+body 20 uses the [ordered schedule](#scheduled-world-events) when prepared. Body 9 requires loan_interest_next as a nonzero unsigned-32-bit
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 19.
+The normal encoder rejects an unprepared unknown deadline and writes body 20.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -7684,7 +7684,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..18 and normal saves emit body 19. Bodies 9/10 require
+conversion accepts bodies 1..19 and normal saves emit body 20. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -7704,6 +7704,7 @@ Body 18 adds the independent [social-security preparation fact](#social-security
 Body 19 adds the typed [security-reset event](#scheduled-security-resets).
 Body 18 rejects the tag. Pure older decoding does not seed its phase or change
 credentials/RNG; selected opening preparation supplies only missing scheduling.
+Body 20 adds the independent [initialized-computer preparation fact](#initialized-computer-role-storage).
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -7784,9 +7785,12 @@ must be known for every computer. File banks remain owned by SessionHost.
 
 C++ validates UTF-8/NUL exclusion, identities, references and bounds on both
 encode and decode. Companies are limited to 256; computers must reference
-distinct existing non-localhost hosts and have unique raw names/addresses.
-Every owner must exist; a present company public host must be its own type-1
-computer. Body 16 permits an empty public_host or mailbox as explicit absence.
+distinct existing hosts and have unique raw names/addresses. Localhost requires
+the explicit initialized gateway role under body 20. Every owner must exist; a
+present company public host must be its own type-1 computer or the explicitly
+referenced initialized uplink-public computer. The exception follows the role,
+not an inferred computer type. Body 16 permits an empty public_host or mailbox
+as explicit absence.
 An empty mailbox requires mailbox_targetable=false and contributes no routing
 entry; multiple personal owners can have absent services. Bodies 10..15 still
 require nonempty service identities. Company/computer names and passwords are
@@ -7796,6 +7800,43 @@ PLAYER or the current agent. Accounts are unique per computer and limited to
 company size/type and account security are nonnegative. These are standalone
 integrity limits, not recovered population or generation policy. Credentials
 belong in the private record and must not appear in diagnostics.
+
+### Initialized-computer role storage
+
+HESESS01 body 20 requires `state.initialized_world`. Null means that this
+preparation is unknown. An object with exactly `roles` means prepared; roles is
+an object mapping these stable identities to existing canonical computer addresses:
+`gateway`, `internic`, `uplink-public`, `uplink-internal`, `uplink-test`,
+`player-bank`. An empty roles object is prepared-empty; an omitted individual role
+is known absent. This phase is independent of company/population/social generation.
+Prepared-empty can coexist with an unknown company world. Nonempty roles require
+canonical computers in company_world and never create or mark that world generated.
+
+C++ rejects unknown role keys, wrong shapes/types, duplicate keys or addresses,
+missing canonical references and aliases with academic/social database roles.
+Only gateway can reference 127.0.0.1, and gateway must reference that local address.
+A local canonical computer requires that reference. player-bank must reference the
+existing SessionAccount bank address. Other remote addresses and all raw names,
+owners, types, systems and record fields remain selected game data. A company
+public_host may reference its own uplink-public role even when its TYPE is not 1.
+No other TYPE-0 computer gains that exception merely from its type or raw name.
+
+The map owns no credentials, banks, systems, files or financial data. Each address
+retains its single SessionComputer/RecordBank; local physical files remain in
+SessionGateway, with no localhost SessionHost file bank. Existing stable record
+IDs, deleted-ID gaps, field order/bytes, flags and RNG survive unchanged. Storage
+never creates a missing Created field or substitutes the restore date.
+
+Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
+RNG or writes. The new field under an older body and a missing field under body 20
+reject. Normal saves emit body 20 with the existing envelope/checksum; older
+engines reject this version. Read-only probes expose only the preparation/role
+references, without record/password payloads. No provider, VM host, catalog entry
+or gameplay fingerprint changes in this storage-only checkpoint.
+
+The selected initializer and authority/reset/UI-role publication are subsequent
+slices. Opening does not populate these roles yet, and their persistence alone
+does not enable initialized Proxy targets. [Native mapping and checks](evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
 ### Computer record banks
 
@@ -7925,7 +7966,7 @@ Bodies 1..17 retain unknown social preparation without examining raw computer
 names or generating records. The new field under an older body, a missing field
 in body 18, wrong object/key/value types, unknown or localhost-only references,
 an academic-role alias and extra keys reject. Decoding runs no Lua, reads no
-resources and writes nothing. Normal saves write body 19 under the unchanged
+resources and writes nothing. Normal saves write body 20 under the unchanged
 HESESS01 envelope/checksum; older engines reject that body version.
 
 The read-only session/storage probes expose social_security with the same three
@@ -8130,7 +8171,7 @@ must handle unavailable facts explicitly rather than silently reporting success.
 
 Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
 inspection leaves recordChange absent and preserves known state/RNG without
-invoking Lua or writing files. Subsequent explicit saves use body 19. Malformed,
+invoking Lua or writing files. Subsequent explicit saves use body 20. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
 state publication. Required provider state remains unsupported.
 
