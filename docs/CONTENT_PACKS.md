@@ -1992,9 +1992,9 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 ## Security rule
 
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
-account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
-implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v6 under base 0.156.0/runtime v150, with null state_schema.
+account-delay arithmetic, caught actions and Trace Tracker presentation. The
+current `org.hackerelite.base:world.security` requires behaviors-v1 and
+world-security-v7 under base 0.159.0/runtime v153, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -2047,6 +2047,7 @@ or consumes RNG by default. Replacements may choose other valid state/RNG result
 | system(type, level: integer, enabled, bypassed: boolean) -> nil | describe only, after computer, in native order; at most 64. |
 | unavailable() -> nil | describe only; unknown host, without fabricated metadata. |
 | has_computer() -> boolean | describe only; whether C++ supplied canonical computer facts. Unknown differs from an empty system list. |
+| initialized_known() -> boolean; computer_role() -> string | describe only; captured preparation and role. A supplied role requires known preparation and canonical facts. Empty role is distinguished by initialized_known. These observations are unavailable during evaluation/file checks/module load. |
 | computer_type(), trace_speed(), trace_action(), system_count() -> integer | describe with known canonical facts, evaluate or file_target_allowed; immutable captured computer. |
 | route_size() -> integer | evaluate only; captured route length. |
 | system_type(index), system_level(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | describe with known canonical facts, evaluate or file_target_allowed; zero-based bounds-checked system lookup. |
@@ -2182,7 +2183,10 @@ addresses of at most 23 UTF-8 bytes. Known raw names are nonempty and at most
 63 bytes; equal names are allowed. Read-only disconnect adapters may have an
 unknown raw name, represented by an empty captured field. computer_name and
 name_compare reject an unknown observation; sweep still requires known names.
-Role is at most 63 bytes. Type and system type/level are
+Role is at most 63 bytes. Runtime publication now supplies the six initialized
+role strings alongside academic/social-security, with an empty string for no role.
+Default reset decisions retain native type/address semantics; custom rules can
+observe these roles without a second bank/security owner. Type and system type/level are
 nonnegative signed-32 values; there are at most 64 systems per computer. At most
 256 accounts have positive unique bank-local uint64 IDs and unique nonempty
 UTF-8 names of at most 127 bytes. Passwords are never observations. C++ resolves
@@ -2741,7 +2745,7 @@ window/listening acceptance.
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,
-world-authentication-v4 and null state_schema. It exports exactly:
+world-authentication-v5 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
@@ -2760,8 +2764,9 @@ MS2b1 supplies an owned snapshot of SessionState.companyWorld to the same owner.
 The default reads known canonical accounts before considering the initializer's
 registered-agent/test-machine adapter. An existing canonical computer with no
 matching account denies; it cannot fall back to a fixed address's credentials.
-The adapter remains for initialized hosts without canonical computer records.
-There is one selected authentication/credential authority.
+The adapter remains only while initialized_world is unknown and no canonical
+computer exists. A prepared phase, including an empty role map, disables that
+fallback. There is one selected authentication/credential authority.
 
 Authentication must emit exactly one outcome through these hosts, then return
 explicit nil:
@@ -2799,9 +2804,60 @@ outcomes retire it; errors omit credentials and never fall back. This component
 query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
 publication. The initialized account adapter still does not support mutable
-remote record banks. world-authentication-v1/v2/v3 are rejected; examples and
-checks use v4. Existing standalone saves remain structurally compatible
+remote record banks. world-authentication-v1/v2/v3/v4 are rejected; examples and
+checks use v5. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
+
+### Initialized authority and known absence
+
+Base 0.159.0/runtime v153 advance authentication to world-authentication-v5 and
+security to world-security-v7, retaining all export signatures. The former v4/v6
+feature tags reject. There are 34 behaviors/modules, 69 exports, 36 runtime files,
+null schemas and 1289 English messages; body 20 is unchanged. Numeric/RNG semantics
+are unchanged. The resolved gameplay SHA-256 is
+`8e19d8513499a4174814b1790f468f1b5061ab823082bd9ca84e65729fb2355f`.
+
+WorldAuthentication copies initialized_world with its canonical computer/account
+snapshot. Its initialized_known and computer_role hosts observe only captured
+facts during authenticate/credential/permits/connection, never module load.
+computer_type is now available during connection as well; account hosts and
+outcome grants remain forbidden there. The target role comes from the selected
+address, independently of raw name, display text or TYPE. Role/preparation edits
+invalidate cached authority, accepted/pending grants, password scopes and security
+observations. Checked flag/password publication replaces the canonical snapshot
+while retaining the unchanged role authority. It does not duplicate credentials
+or create a mutable role host.
+
+Default Lua still reads the one canonical RecordBank for authentication and tool
+credentials. Internal Services' uplink-internal role uses its service thresholds;
+uplink-test retains test file/log/console thresholds even when TYPE is zero.
+Other initialized roles do not inherit generic TYPE-0 record permissions. This
+keeps the registered member at Security 5, the bank customer at 3 and the generated
+Internal admin separate. Guest is not a record or remembered account. HasAccount
+route observations revalidate saved codes through this same selected authority;
+a bank credential string alone creates no grant.
+
+WorldSecurity::describe receives InitializedSecurityFacts with canonical metadata.
+Both description preparation and later flag/reset refreshes use the same captured
+phase/role. The role is borrowed for that synchronous call, nonempty only with known
+preparation and canonical facts, and bounded to 31 UTF-8/NUL-free bytes. Default
+Lua emits canonical security when supplied. Otherwise known preparation returns
+unavailable, suppressing all legacy fixed-address descriptions. Only an unknown
+phase can use the existing read-only adapters. Trace/caught/RNG rules are unchanged.
+
+Security reset snapshots now include initialized role strings and canonical bank
+IDs. Default resets for the six fixed computers re-enable without rotating
+admin/member/customer credentials, consuming password RNG or reporting lost-login. Changed flags,
+derived descriptions/trace and authentication publish through the existing checked
+transaction, preserving RecordBank addresses/IDs and valid grants. Selected custom
+reset rules may distinguish roles and choose different outcomes through the same
+hosts. Account, finance, files and scheduling retain their existing owners.
+
+This is core authority/publication integration. Session opening still does not
+activate world.initialized-computers. C++ UI dispatch by role, local endpoint
+observation, real local/built-in Proxy work and their playable default/custom
+acceptance remain MS8d3b2c2/c3. The headless checks do not establish those
+UI/tool flows. [Native mapping and checks](evidence/initialized-computers.md#ms8d3b2c1-core-initialized-authority).
 
 ### Connection admission
 
@@ -2884,7 +2940,8 @@ lists, are explicit data. They do not trigger an initializer fallback.
 
 | Authentication host | Scope and result |
 | --- | --- |
-| computer_type() -> integer | authenticate, credential or permits; stored type, or -1 when no canonical computer was supplied for this address. |
+| computer_type() -> integer | All four exports; stored target type, or -1 when no canonical computer was supplied for this address. |
+| initialized_known() -> boolean; computer_role() -> string | All four exports; captured initialized preparation and target role. Empty role means unknown or known absence, distinguished by initialized_known. Role strings use the six stored identities. No account or mutation capability. |
 | account_count() -> integer | authenticate or credential; count of canonical accounts, zero for an absent record. |
 | account_name(index), account_code(index: integer) -> string | authenticate or credential; raw name/password at a zero-based checked index. |
 | account_security(index: integer) -> integer | authenticate or credential; that account's nonnegative security level. |

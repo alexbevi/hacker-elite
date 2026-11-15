@@ -54,6 +54,8 @@ class SessionSecurity {
     SecurityResetRule _reset;
     Resources::Reader _resources;
     std::string _bank;
+    std::optional<SessionInitializedWorld> _initializedWorld;
+    InitializedSecurityFacts initializedFacts(std::string_view address) const;
     std::map<std::string, std::optional<SecurityComputer>, std::less<>> _computers;
     std::unique_ptr<Connection> _connection;
     std::uint64_t _epoch = 0;

@@ -16,6 +16,11 @@ struct SecurityComputer {
     std::vector<SecuritySystemState> systems;
     bool operator==(const SecurityComputer &) const = default;
 };
+struct InitializedSecurityFacts {
+    bool known = false;
+    // Borrowed only for synchronous describe. Empty means no selected role.
+    std::string_view role;
+};
 struct SecurityState {
     bool tracing = false;
     std::int32_t cursor = 0;
@@ -55,7 +60,7 @@ class WorldSecurity {
     WorldSecurity(const WorldSecurity &) = delete;
     WorldSecurity &operator=(const WorldSecurity &) = delete;
     std::optional<SecurityComputer> describe(std::string_view address, std::string_view bank,
-                                             const SecurityComputer *facts = nullptr);
+                                             const SecurityComputer *facts = nullptr, InitializedSecurityFacts initialized = {});
     bool fileTargetAllowed(const SecurityComputer &computer);
     SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
                                 SessionRandom random);
@@ -77,5 +82,6 @@ class WorldSecurity {
     std::optional<SessionRandom> _random;
     Phase _phase = Phase::Idle;
     bool _described = false, _failed = false;
+    InitializedSecurityFacts _initialized;
 };
 } // namespace HackerElite

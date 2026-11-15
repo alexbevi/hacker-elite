@@ -51,6 +51,7 @@ label_test_domain(gateway
     gateway-definitions-probe)
 
 label_test_domain(security
+    initialized-authority-contract
     access-code-contract
     proxy-disable-contract
     security-reset-contract

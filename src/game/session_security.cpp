@@ -75,13 +75,18 @@ SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
       _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation),
-      _resources(std::move(resources)), _bank(state.account.bank) {
+      _resources(std::move(resources)), _bank(state.account.bank), _initializedWorld(state.initializedWorld) {
     for (const auto &host : state.hosts) {
         const auto *facts = state.findComputer(host.address);
-        _computers.emplace(host.address, _rule.describe(host.address, _bank, facts ? &facts->security : nullptr));
+        _computers.emplace(host.address, _rule.describe(host.address, _bank, facts ? &facts->security : nullptr, initializedFacts(host.address)));
     }
 }
 SessionSecurity::~SessionSecurity() = default;
+InitializedSecurityFacts SessionSecurity::initializedFacts(std::string_view address) const {
+    std::string_view role;
+    if (_initializedWorld) if (const auto value = _initializedWorld->role(address)) role = initializedComputerRoleName(*value);
+    return {_initializedWorld.has_value(), role};
+}
 std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
                                                       std::span<const std::int32_t> accounts) {
     std::vector<SecurityResetComputer> facts;
@@ -90,6 +95,8 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
             std::string role;
             if (after.population && after.population->academicHost == c.address) role = "academic";
             if (after.socialSecurity && after.socialSecurity->host == c.address) role = "social-security";
+            if (after.initializedWorld) if (const auto value = after.initializedWorld->role(c.address))
+                role = initializedComputerRoleName(*value);
             SecurityResetComputer value{c.address,c.name,std::move(role),c.security.type,c.running,true,c.security.systems,{}};
             for (const auto &record : c.records.entries())
                 if (record.field("Password")) value.accounts.push_back({record.id,*record.field("Name")});
@@ -248,7 +255,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     if (computers && computers->cancellation && computers->cancellation->load()) computers->cancelled = true;
     if (computers && computers->cancelled) return false;
     const auto &d = *change._data;
-    if (!_state || !_authentication || !_authentication->matchesWorld(_state->companyWorld) ||
+    if (!_state || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
         !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
         d.epoch != _security->_epoch || d.access != _accessEpoch || _state->connected != d.before->connected ||
         _state->route != d.before->route || _state->profile.registration != d.before->profile.registration ||
@@ -272,7 +279,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
                          _state->hosts[*d.target].recentHacks == d.before->hosts[*d.target].recentHacks);
 }
 const SessionSecuritySnapshot *GameSession::security() {
-    if (!_state || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld) ||
+    if (!_state || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
         !_state->connected || !_security->_connection || !_security->_rule.checkActive())
         return nullptr;
     const auto &binding = *_security->_connection;
@@ -343,7 +350,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             if (existing == _security->_computers.end()) throw std::runtime_error("Reset computer description is missing");
             auto description = existing->second;
             if (before.security != after.security) {
-                description = _security->_rule.describe(before.address,_security->_bank,&after.security);
+                description = _security->_rule.describe(before.address,_security->_bank,&after.security, _security->initializedFacts(before.address));
                 if (!description || !existing->second || description->type != existing->second->type ||
                     description->speed != existing->second->speed || description->action != existing->second->action ||
                     description->systems.size() != after.security.systems.size() ||
@@ -370,7 +377,7 @@ SessionSecurityChange GameSession::prepareSecurityReset(ScriptCancellation cance
 }
 SessionSecurityChange GameSession::prepareSecurityReset(std::optional<std::int32_t> cursor, ScriptCancellation cancellation) {
     if ((cancellation && cancellation->load()) || !_state || !_state->bootComplete || !_security || !_authentication ||
-        !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld) ||
+        !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
         !_security->_rule.checkActive() || !_security->_reset.checkActive() || _security->_epoch == UINT64_MAX ||
         _accessEpoch == UINT64_MAX || (_state->connected && !security()) || (cursor && !_state->connected))
         throw std::logic_error("Security reset requires a live consistent session");
@@ -414,7 +421,8 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
                 if (candidate.companyWorld->computers[value.computer].address == candidate.route.back())
                     description = value.description;
             WorldAuthentication authority(content,_security->_cancellation,
-                candidate.companyWorld ? &*candidate.companyWorld : nullptr);
+                candidate.companyWorld ? &*candidate.companyWorld : nullptr,
+                candidate.initializedWorld ? &*candidate.initializedWorld : nullptr);
             d.accounts = securityAccounts(candidate,authority);
             SecurityState progress; progress.nextUpdate = candidate.worldNextUpdate;
             const SecurityContext context{*description,d.accounts,candidate.date,{}};
@@ -486,7 +494,7 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
     for (const auto index : request.systems) after.security.systems[index].enabled = false;
     auto description = existing->second;
     if (after.security != computer->security) {
-        description = _security->_rule.describe(address, _security->_bank, &after.security);
+        description = _security->_rule.describe(address, _security->_bank, &after.security, _security->initializedFacts(address));
         if (!description || !mapped(*description, after.security) || description->type != existing->second->type ||
             description->speed != existing->second->speed || description->action != existing->second->action)
             throw std::runtime_error("System disable changed selected system identity or description metadata");
@@ -512,7 +520,7 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
 SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const SessionState &source, std::string login, bool world) {
     if (!_state || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX ||
-        source.account.bank != _security->_bank || !_authentication->matchesWorld(source.companyWorld))
+        source.account.bank != _security->_bank || !_authentication->matchesWorld(source.companyWorld, source.initializedWorld))
         throw std::logic_error("Security preparation requires a live supported session");
     if (event == SecurityEvent::Disconnect)
         throw std::invalid_argument("Disconnect security teardown follows connection publication");

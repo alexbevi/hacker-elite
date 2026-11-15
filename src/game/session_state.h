@@ -91,6 +91,7 @@ struct SessionInitializedWorld {
     // Roles reference canonical computers, never copies of their banks/security.
     // An omitted role in a prepared world is known absent.
     std::map<InitializedComputerRole, std::string> roles;
+    std::optional<InitializedComputerRole> role(std::string_view address) const;
     bool operator==(const SessionInitializedWorld &) const = default;
 };
 using PersonId = std::uint32_t;

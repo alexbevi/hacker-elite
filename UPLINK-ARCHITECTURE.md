@@ -8841,8 +8841,12 @@ Date::GetMonthName 0x081215b0 and its twelve-byte full-English month table suppl
 raw new-world Created formatting; restored historical dates stay unknown.
 [Candidate mapping](docs/evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates)
 records default fields, supported order/draws and replacement checks. Opening
-activation, authority/reset/UI-role integration and additional tool targets remain
-pending.
+activation, C++ UI-role dispatch and additional tool targets remain pending.
+MS8d3b2c1 now copies initialized phase/roles into canonical authentication/security,
+suppresses known-absent compatibility adapters, retains TYPE-0 service permissions
+and forwards initialized roles through reset publication. HasAccount and
+ChangeSecurityCodes were rechecked at 0x08101b70/0x0810ac40. [Core mapping and checks](docs/evidence/initialized-computers.md#ms8d3b2c1-core-initialized-authority)
+distinguish this authority integration from the remaining playable UI/tool paths.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

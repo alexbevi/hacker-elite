@@ -297,6 +297,66 @@ timestamps. Existing pack checks cover resolution/feature/runtime identity, whil
 the codec check retains legacy/malformed/storage boundaries. No native execution,
 live opening, visual/audio/tool parity, other OS or hosted CI is claimed.
 
+## MS8d3b2c1 core initialized authority
+
+The [core contract](../CONTENT_PACKS.md#initialized-authority-and-known-absence)
+now connects the saved initialized phase/roles to WorldAuthentication and
+WorldSecurity. Authentication copies the role map beside its canonical computer/
+account snapshot. initialized_known/computer_role observe that captured target
+during all four authentication exports. Description-only security observations
+carry the same known phase/role with canonical facts and are cleared after the
+synchronous call. Module-time and out-of-phase hosts still reject.
+
+Default Lua reads canonical credentials before any compatibility adapter. A known
+phase disables profile/test-IP fallback even when empty, and known absence without
+canonical facts emits no legacy security description. uplink-internal/uplink-test
+permissions follow their roles before generic TYPE dispatch, retaining the native
+TYPE-0 services. Raw names/display text and fixed IPs do not select those canonical
+permissions. Unknown older phases retain the existing compatibility path until
+selected opening preparation is activated. Custom authentication/connection and
+security providers can inspect the same phase/roles and choose different outcomes.
+
+This step rechecked /Linux/uplink.bin.x86, x86/gcc/base 0x08048000, 6710 functions,
+analyzed state and the pinned SHA-256 above. Read-only function responses retain
+revision 1792877132011:770c9b27:4 with no unsaved changes. Agent::HasAccount
+0x08101b70 rereads remembered codes against the live RecordBank and chooses minimum
+valid Security; this confirms customer/member route observations at 3/5, with no
+gateway/Guest record inferred. Computer::ChangeSecurityCodes 0x0810ac40 again
+confirms fixed supported TYPE-0/8 re-enablement without password rotation or a true
+lost-login result. No binary mutation or native execution was performed.
+
+Session security/reset preparation now forwards all six initialized role strings.
+Canonical records, derived descriptions/trace and copied authentication authority
+continue through the existing checked transaction. Flag/reset publication preserves
+RecordBank addresses/IDs and valid fixed-service grants. External role/preparation
+changes fail the authority comparison used by authentication, credential tools and
+security commands. Restoring edited bytes cannot revive a grant after observation
+has revoked its epoch. No mutable role operation or second credential table is added.
+
+Base 0.159.0/runtime v153 introduce authentication-v5/security-v7 host semantics
+with unchanged exports, 34 providers/modules, 69 exports, 36 runtime files, null
+schemas, body 20 and 1289 English messages. The former v4/v6 feature tags reject;
+saved gameplay metadata remains diagnostic and structural decoding is unchanged.
+The pack guide records the new resolved selection fingerprint. This core change
+does not activate the initializer during opening or route the C++ service pages.
+
+Focused macOS targets built, and eight selected checks passed:
+initialized-authority-contract, world-authentication-contract, world-security-contract,
+session-system-security-contract, session-security-reset-contract, behavior-selection,
+gameplay-pack-contract and gameplay-pack-probe. The new scenario exercises default
+canonical login/credentials, fixed-service permissions and relocated role references,
+known-empty adapter suppression, selected auth/connection/description/reset roles,
+HasAccount {-1,3,5}, atomic flags/description/access, saved breach recurrence,
+exposed-route disconnect, stable banks/credentials/RNG and stale role scopes.
+A second process reopens under a broken changed initializer and retains exact
+saved bytes/timestamps while canonical login/permissions still work.
+
+The scenario invokes validated disable/publication mechanisms directly; it is not
+a Proxy task/window acceptance result. Opening activation, role-based C++ domain/
+page routing, local observation without a fake connection and real default/custom
+local/built-in tool/UI/saved continuation remain MS8d3b2c2/c3. Native startup/RNG,
+visual/audio/physical parity, other OS and hosted CI remain unverified.
+
 ## Verification limits
 
 Qualified initializers, constructors/setters, registration/bank insertion paths,

@@ -15,6 +15,7 @@ local function describe(address, bank)
         for i = 0, host.system_count() - 1 do
             host.system(host.system_type(i), host.system_level(i), host.system_enabled(i), host.system_bypassed(i))
         end
+    elseif host.initialized_known() then host.unavailable()
     elseif address == "128.185.0.4" then
         host.computer(0, 30, 1)
         host.system(4, 1, true, false)

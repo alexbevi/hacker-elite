@@ -360,7 +360,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(encodeSessionRecord(*invalid.session.state(), selected) == original && files(invalid.home) == savedFiles, "Provider failure changed world/storage");
         require(invalid.session.tasks()->active(), "Authentication failure retired unrelated task policy");
     }
-    for (const auto variant : {"feature", "schema", "signature", "requires", "retired-v3"})
+    for (const auto variant : {"feature", "schema", "signature", "requires", "retired-v3", "retired-v4"})
         rejects([&] { const auto invalid = ContentSet::load({base,root/variant}, &data); WorldAuthentication broken(invalid); });
     const auto cancellation = std::make_shared<std::atomic_bool>(false);
     Fixture cancelled(content, root / "cancelled", cancellation);

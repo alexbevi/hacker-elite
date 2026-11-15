@@ -106,8 +106,8 @@ def fixtures(root, base):
     for name, body in bad.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v6")
-        manifest["dependencies"] = {"org.hackerelite.base":"0.158.0"}
+        manifest["requires"].append("world-security-v7")
+        manifest["dependencies"] = {"org.hackerelite.base":"0.159.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -151,7 +151,7 @@ def fixtures(root, base):
                   'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, caught=function() return nil end, idle=function(t,w) ' + idle + ' end, file_target_allowed=function() ' + permission + ' end}')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
-    for feature in ["world-security-v3", "world-security-v4", "world-security-v5"]:
+    for feature in ["world-security-v3", "world-security-v4", "world-security-v5", "world-security-v6"]:
         retired = root / ("retired-" + feature.rsplit("-", 1)[1])
         manifest = gameplay_pack(retired)
         manifest["requires"].append(feature)
@@ -164,8 +164,8 @@ def fixtures(root, base):
     }.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v6")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.158.0"}
+        manifest["requires"].append("world-security-v7")
+        manifest["dependencies"] = {"org.hackerelite.base": "0.159.0"}
         manifest["behaviors"] = {"rule": copy.deepcopy(declaration)}
         manifest["behaviors"]["rule"]["script"] = "scripts/flow.lua"
         manifest["replacements"] = {"org.hackerelite.base:world.security": "rule"}

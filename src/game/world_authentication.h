@@ -31,13 +31,14 @@ struct RemoteCredential {
     std::int32_t security, difficulty;
     bool operator==(const RemoteCredential &) const = default;
 };
-// Selected connection/account/permission policy. Canonical facts are copied;
-// the initializer's registered-agent adapter still uses the actual saved profile.
+// Selected connection/account/permission policy. Canonical facts and initialized
+// roles are copied. Legacy profile adapters apply only to an unknown phase.
 // Neither display text nor known-code convenience strings supply account records.
 class WorldAuthentication {
   public:
     explicit WorldAuthentication(const ContentSet &content, ScriptCancellation cancellation = {},
-                                 const SessionCompanyWorld *world = nullptr);
+                                 const SessionCompanyWorld *world = nullptr,
+                                 const SessionInitializedWorld *initialized = nullptr);
     WorldAuthentication(const WorldAuthentication &) = delete;
     WorldAuthentication &operator=(const WorldAuthentication &) = delete;
     std::optional<RemotePrincipal> authenticate(std::string_view address, std::string_view name, std::string_view code,
@@ -49,8 +50,9 @@ class WorldAuthentication {
     ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
     bool checkActive();
     // Capture account/security authority, excluding mutable data-record content.
-    // External account/metadata/security changes still invalidate this authority.
-    bool matchesWorld(const std::optional<SessionCompanyWorld> &world) const;
+    // External account/metadata/security/role changes invalidate this authority.
+    bool matchesWorld(const std::optional<SessionCompanyWorld> &world,
+                      const std::optional<SessionInitializedWorld> &initialized = {}) const;
 
   private:
     friend class GameSession;
@@ -63,10 +65,12 @@ class WorldAuthentication {
     std::optional<RemotePrincipal> _pending;
     std::optional<RemoteCredential> _credential;
     std::optional<SessionCompanyWorld> _world;
+    std::optional<SessionInitializedWorld> _initialized;
+    std::string_view _role;
     const SessionComputer *_computer = nullptr;
     std::vector<SessionComputerAccount> _accounts;
     void selectComputer(std::string_view address);
-    enum class Phase { Idle, Authenticate, Credential, Permits };
+    enum class Phase { Idle, Authenticate, Credential, Permits, Connection };
     Phase _phase = Phase::Idle;
     bool _failed = false, _emitted = false;
 };

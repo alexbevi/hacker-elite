@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.158.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v152`, 34 Lua modules/behaviors and 69 exports.
+The base manifest is 0.159.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v153`, 34 Lua modules/behaviors and 69 exports.
 The English catalogue has 1289 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 20
@@ -18,8 +18,9 @@ absence or a canonical computer role. Selected world preparation fills only
 missing social facts, preserving existing people and academic records.
 Body 20 adds independent initialized-computer preparation and canonical role
 references. Storage preserves unknown/empty/known roles without generation;
-selected initialization now prepares candidates. Opening activation and live
-authority/tool integration remain pending.
+selected initialization now prepares candidates and core authority/reset owners
+consume their roles. Opening activation, C++ role routing and playable tool
+acceptance remain pending.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
@@ -46,7 +47,7 @@ none owns a screen, input focus, animation or UI audio.
 | tutorial.progression | advance | Three-chapter objectives, retries, lesson IDs and semantic hints. |
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |
 | world.initialized-computers | initialize | Initial metadata/accounts/roles for existing fixed hosts, selected password sources and new-world Created fields. Pure candidates only; opening activation follows authority/tool integration. |
-| world.authentication | authenticate, permits, credential, connection | Canonical account observations, initialized-host adapter, authentication, operation permissions and connection admission. |
+| world.authentication | authenticate, permits, credential, connection | Canonical account/role observations, unknown-phase initialized adapter, authentication, operation permissions and connection admission. |
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |
@@ -91,10 +92,10 @@ arguments, phase restrictions, outcomes and failure semantics.
 | session.initialize raw sender/computer-name queries, separate activations | None. C++ validates returned bytes and producer-authorized name references. |
 | [TaskCpuPolicy](../src/game/task_cpu_policy.cpp) | priority, publish_priority, publish_work, publish_cycle |
 | [TutorialProgression](../src/game/tutorial_progression.cpp) | is_connected, remote_host, remote_page, software_menu_open, attachment_title, route_count, route_host, file_count, file_title, file_version, task_count, task_title, task_phase, selected_task, lesson, hint, suspend |
-| [WorldAuthentication](../src/game/world_authentication.cpp) | grant, deny, credential, computer_type, account_count, account_name, account_code, account_security, login_difficulty |
+| [WorldAuthentication](../src/game/world_authentication.cpp) | grant, deny, credential, computer_type, initialized_known, computer_role, account_count, account_name, account_code, account_security, login_difficulty |
 | [SoftwareMarket](../src/game/software_market.cpp) | product, version, charge_description |
 | [PasswordBreaker](../src/game/password_breaker.cpp) | random31, publish |
-| [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, has_computer, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_level, system_enabled, system_bypassed, random31, publish, caught |
+| [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, has_computer, initialized_known, computer_role, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_level, system_enabled, system_bypassed, random31, publish, caught |
 | [DecrypterRule](../src/game/decrypter.cpp) | publish. One work/outcome candidate during advance; required has no domain hosts. |
 | [ProxyDisableRule](../src/game/proxy_disable.cpp) | system_count, system_type, system_level, system_enabled, system_bypassed, disable, publish. Captured-list reads/indices and one work/outcome/trace candidate during advance; required has no domain hosts. No live mutation. |
 | [SecurityResetRule](../src/game/security_reset.cpp) | computer_count, computer_name, computer_address, computer_role, computer_type, computer_running, computer_writable, name_compare, system_count, system_type, system_level, system_enabled, system_bypassed, account_count, account_name, account_index, resource, random, password, enable, enable_all, lost_login; disconnect additionally exposes route_count, route_computer, route_account. Invocation-only captured reads/staged outcomes; lost_login rejects in sweep and deadlines have no domain hosts. |
@@ -162,7 +163,7 @@ and numeric patches are part of gameplay identity.
 | Social preparation | SessionState owns optional SessionSocialSecurity under body 18, independently of existing population. Unknown differs from known absence; a known role references one canonical computer, distinct from the academic role. Its accounts/records/security remain in their existing owners. Bodies 1..17 decode unknown without generation. Selected world.population.social_security prepares missing facts after the academic population, before initial offers. Known facts skip changed providers/resources; restoring or publishing adds no implicit save. [Schema](CONTENT_PACKS.md#social-security-role-storage), [API](CONTENT_PACKS.md#selected-social-world-preparation). |
 | Academic UI | [AcademicPage](../src/app/academic_page.h) owns the dialog, bank-order scan, retained presentation tick, photos and transient field edits. RemoteComputerPage owns welcome/login/menu and Desktop owns replacement/cleanup. LoginInput TextArea owns multiline focus/IME/rendering. No UI Lua provider or persisted scan/input state exists. |
 | Computer records | SessionComputer owns one [RecordBank](../src/game/record_bank.h), shared by login/data records. Stable bank-local IDs, ordered fields and next ID persist once. Account hosts project Password-bearing records; bodies 10..14 convert the old typed accounts without Lua/RNG/writes. Selected preparation inserts academic and social records only into the corresponding new canonical banks. GameSession stages atomic College/University/Other changes by stable record ID. AcademicPage preflights result presentation before checked bank publication. |
-| Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. External changes invalidate cached authority. Checked system/reset publication updates canonical flags/records, descriptions/trace and authentication atomically, preserving bank object addresses. Target credential changes retire access/password scopes; unrelated computers and flag-only changes preserve valid grants. Older preparations retire through complete-world/epoch guards. General credential/metadata editing remains unsupported. [Reset contract](CONTENT_PACKS.md#checked-reset-publication). |
+| Canonical target authority | Authentication owns a preparation-time copy of company/computer and initialized-role facts. Security derives descriptions from the same facts/phase. Known absence suppresses legacy adapters; external account/security/role changes invalidate authority. Checked system/reset publication updates canonical flags/records, descriptions/trace and authentication atomically, preserving bank object addresses. Target credential changes retire access/password scopes; unrelated computers and flag-only changes preserve valid grants. Older preparations retire through complete-world/epoch guards. General credential/metadata editing remains unsupported. [Reset contract](CONTENT_PACKS.md#checked-reset-publication). |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and interleaved due generation/reset/expiry/interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |
 
 Saved gameplay fingerprints are diagnostic. The active selection owns live
@@ -216,7 +217,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [bank.loan-interest](../packs/org.hackerelite.base/scripts/bank_loan_interest.lua) | [bank_loan_interest.cpp](../src/game/bank_loan_interest.cpp), candidate/seed preparation and [shared world publication](../src/game/session_security.cpp) | [bank-loan-interest-contract](../tests/bank_loan_interest.py), [session-interest-contract](../tests/session_interest.py), [recurring-interest-contract](../tests/recurring_interest.py), [evidence](evidence/loan-interest.md) |
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
 | [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
-| [world.authentication](../packs/org.hackerelite.base/scripts/world_authentication.lua) | [world_authentication.cpp](../src/game/world_authentication.cpp), GameSession | [world-authentication-contract](../tests/world_authentication.py), [evidence](evidence/internal-services-entry.md#session-owned-authentication) |
+| [world.authentication](../packs/org.hackerelite.base/scripts/world_authentication.lua) | [world_authentication.cpp](../src/game/world_authentication.cpp), GameSession | [world-authentication-contract](../tests/world_authentication.py), [initialized-authority-contract](../tests/initialized_authority.py), [evidence](evidence/internal-services-entry.md#session-owned-authentication) |
 | [tutorial.progression](../packs/org.hackerelite.base/scripts/tutorial.lua) | [tutorial_progression.cpp](../src/game/tutorial_progression.cpp), independent GameSession task context | [tutorial-progression-contract](../tests/tutorial_progression.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
 | [tasks.password-breaker](../packs/org.hackerelite.base/scripts/password_breaker.lua) | [password_breaker.cpp](../src/game/password_breaker.cpp), candidate evaluation, session-owned task and C++ [window](../src/ui/password_breaker_window.cpp) | [password-breaker-contract](../tests/password_breaker.py), [evidence](evidence/password-breaker.md) |
 | [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |

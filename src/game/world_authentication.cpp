@@ -30,7 +30,7 @@ std::string_view remoteOperationName(RemoteOperation operation) {
     return names[index];
 }
 WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancellation cancellation,
-                                         const SessionCompanyWorld *world)
+                                         const SessionCompanyWorld *world, const SessionInitializedWorld *initialized)
     : _cancellation(std::move(cancellation)) {
     if (world) {
         if (world->computers.size() > 256) throw std::invalid_argument("Invalid authentication world");
@@ -44,12 +44,21 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
         }
         _world = *world;
     }
+    if (initialized) {
+        std::set<std::string_view> addresses;
+        for (const auto &[role, address] : initialized->roles) {
+            if (initializedComputerRoleName(role).empty() || !addresses.emplace(address).second || !world ||
+                std::ranges::none_of(world->computers, [&](const auto &value) { return value.address == address; }))
+                throw std::invalid_argument("Invalid initialized authentication roles");
+        }
+        _initialized = *initialized;
+    }
     const auto selected = content.behavior(target);
     const auto login = selected.declaration.exports.find("authenticate");
     const auto permission = selected.declaration.exports.find("permits");
     const auto credential = selected.declaration.exports.find("credential");
     const auto connection = selected.declaration.exports.find("connection");
-    if (!selected.requirements.contains("world-authentication-v4") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains("world-authentication-v5") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 4 || login == selected.declaration.exports.end() ||
         permission == selected.declaration.exports.end() ||
         login->second.arguments != std::vector(5, ScriptKind::String) || login->second.result != ScriptKind::Nil ||
@@ -62,7 +71,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                                                    ScriptKind::String, ScriptKind::Boolean, ScriptKind::Boolean} ||
         connection->second.result != ScriptKind::String)
         throw std::runtime_error(
-            "Authentication requires world-authentication-v4 with authenticate, permits, credential and connection");
+            "Authentication requires world-authentication-v5 with authenticate, permits, credential and connection");
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"grant",
                      {ScriptKind::String, ScriptKind::Integer},
@@ -105,6 +114,14 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
         if (_phase == Phase::Idle) throw std::runtime_error("Computer facts require an authentication query");
         return std::int64_t(_computer ? _computer->security.type : -1);
     }});
+    hosts.push_back({"initialized_known", {}, ScriptKind::Boolean, [this](auto) -> ScriptValue {
+        if (_phase == Phase::Idle) throw std::runtime_error("Initialized facts require an authentication query");
+        return _initialized.has_value();
+    }});
+    hosts.push_back({"computer_role", {}, ScriptKind::String, [this](auto) -> ScriptValue {
+        if (_phase == Phase::Idle) throw std::runtime_error("Initialized roles require an authentication query");
+        return std::string(_role);
+    }});
     hosts.push_back({"account_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
         if (_phase != Phase::Authenticate && _phase != Phase::Credential)
             throw std::runtime_error("Account facts require an account query");
@@ -131,7 +148,9 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
             [](const SessionComputerAccount &a) -> ScriptValue { return std::int64_t(a.security); });
     _instance = content.activate(target, std::move(hosts), _cancellation);
 }
-bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> &world) const {
+bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> &world,
+                                       const std::optional<SessionInitializedWorld> &initialized) const {
+    if (_initialized != initialized) return false;
     if (!_world || !world) return bool(_world) == bool(world);
     if (_world->companies != world->companies || _world->computers.size() != world->computers.size()) return false;
     try {
@@ -147,12 +166,15 @@ bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> 
 }
 void WorldAuthentication::commitWorld(std::optional<SessionCompanyWorld> &world) noexcept {
     _computer = nullptr;
+    _role = {};
     _accounts.clear();
     _world.swap(world);
 }
 void WorldAuthentication::selectComputer(std::string_view address) {
     _computer = nullptr;
     _accounts.clear();
+    _role = {};
+    if (_initialized) if (const auto role = _initialized->role(address)) _role = initializedComputerRoleName(*role);
     if (!_world) return;
     const auto found = std::ranges::find(_world->computers, address, &SessionComputer::address);
     if (found != _world->computers.end()) {
@@ -175,7 +197,9 @@ ConnectionOutcome WorldAuthentication::connection(std::string_view address, std:
         const std::array<ScriptValue, 6> arguments{std::string(address), std::string(sourceAddress),
             _computer ? _computer->company : std::string{}, sourceCompany,
             !_computer || _computer->running, !_computer || _computer->externallyOpen};
+        _phase = Phase::Connection;
         const auto result = std::get<std::string>(_instance->invoke("connection", arguments, _cancellation));
+        _phase = Phase::Idle;
         if (!checkActive()) throw std::runtime_error("Connection evaluation cancelled");
         if (result == "allowed") return ConnectionOutcome::Allowed;
         if (result == "offline") return ConnectionOutcome::Offline;
@@ -190,6 +214,7 @@ void WorldAuthentication::fail() {
     _failed = true;
     _phase = Phase::Idle;
     _computer = nullptr;
+    _role = {};
     _accounts.clear();
     _pending.reset();
     _credential.reset();

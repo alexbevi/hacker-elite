@@ -181,8 +181,12 @@ These are future features, not unfinished ports of the original ScummVM engine:
   independent initialized roles in body 20, retaining one canonical bank/security
   owner and pure legacy decoding. Selected b2b2 now prepares Lua initial metadata,
   roles and account candidates, preserving known data and unknown historical Created.
-  Base 0.158.0/runtime v152 add the provider. Opening activation and b2c authority/tool
-  integration remain required before the parent tool slice closes. Current
+  Base 0.158.0/runtime v152 add the provider. MS8d3b2c1 now connects canonical
+  initialized authentication, HasAccount, description/reset role observations and
+  checked flag/bank publication. Base 0.159.0/runtime v153 suppress known-absent
+  legacy adapters and preserve fixed TYPE-0 permissions. Role edits invalidate
+  cached authority. Opening activation, role-aware UI and local/built-in tool
+  acceptance remain required before the parent tool slice closes. Current
   read-only adapters and the local gateway reject Go explicitly.
   Social search/edit and generated paid jobs follow that work. Lost-login
   presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).

@@ -56,6 +56,10 @@ std::optional<InitializedComputerRole> initializedComputerRole(std::string_view 
         if (initializedComputerRoleName(role) == name) return role;
     return {};
 }
+std::optional<InitializedComputerRole> SessionInitializedWorld::role(std::string_view address) const {
+    for (const auto &[role, reference] : roles) if (reference == address) return role;
+    return {};
+}
 std::vector<SessionComputerAccount> SessionComputer::accounts() const {
     records.validate();
     std::vector<SessionComputerAccount> result;

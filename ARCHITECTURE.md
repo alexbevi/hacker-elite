@@ -121,8 +121,12 @@ Selected world.initialized-computers now prepares missing metadata/accounts/role
 through Lua and checked C++ declarations. Known phases skip activation/resources;
 existing computers/banks remain unchanged and restored Created stays unknown.
 Base 0.158.0/runtime v152 add the provider without changing body 20 or catalogs.
-Opening activation and live authentication/reset/UI-role integration remain pending;
-this checkpoint changes no opening or tool flow. [Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
+Core authentication/security/reset owners now copy the initialized phase/roles,
+suppress known-absent legacy adapters and retain fixed TYPE-0 permissions through
+selected rules. Canonical credentials and route account observations share that
+authority; role changes invalidate grants/work. Base 0.159.0/runtime v153 add the
+observations without changing saved fields. Opening activation, C++ UI-role
+routing and local/built-in Proxy acceptance remain pending. [Core contract](docs/CONTENT_PACKS.md#initialized-authority-and-known-absence). [Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
 and [native mapping](docs/evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
 ## Canonical computer records

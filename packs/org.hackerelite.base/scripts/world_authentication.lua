@@ -30,6 +30,7 @@ local function account(address, name, registered_name, registered_code)
         end
         return nil
     end
+    if host.initialized_known() then return nil end
     if address == internal and name == registered_name then
         return registered_code, 5, 300
     elseif address == test_machine and name == "admin" then
@@ -57,13 +58,19 @@ return {
     end,
     permits = function(address, name, security, operation)
         local threshold
-        if host.computer_type() >= 0 then
+        local role = host.computer_role()
+        if role == "uplink-internal" then threshold = thresholds[operation]
+        elseif role == "uplink-test" then threshold = test_thresholds[operation]
+        elseif role ~= "" then threshold = nil
+        elseif host.computer_type() >= 0 then
             if host.computer_type() == 2 then threshold = company_thresholds[operation]
             elseif host.computer_type() == 0 then
                 threshold = ({["records.read"]=3, ["logs.read"]=1})[operation]
             end
-        elseif address == internal then threshold = thresholds[operation]
-        elseif address == test_machine then threshold = test_thresholds[operation] end
+        elseif not host.initialized_known() then
+            if address == internal then threshold = thresholds[operation]
+            elseif address == test_machine then threshold = test_thresholds[operation] end
+        end
         return threshold ~= nil and security <= threshold
     end,
 }

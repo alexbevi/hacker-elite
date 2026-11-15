@@ -44,6 +44,9 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     badCanonical.systems[0].bypassed = true;
     rejects([&] { rule.describe("10.20.30.41", "bank", &badCanonical); });
     require(rule.checkActive(), "Invalid saved security facts retired an otherwise valid rule");
+    rejects([&] { rule.describe("128.185.0.8", "bank", &canonical, {false,"uplink-internal"}); });
+    rejects([&] { rule.describe("128.185.0.8", "bank", nullptr, {true,"uplink-internal"}); });
+    require(rule.checkActive(), "Invalid initialized description input retired a valid rule");
     const auto shifted = ContentSet::load({base, root / "saved-custom"}, &data);
     WorldSecurity shiftedRule(shifted);
     auto expectedCanonical = canonical;
@@ -276,7 +279,7 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         rejects([&] { broken.fileTargetAllowed(*test); }, "org.example.flow");
         require(!broken.checkActive(), "Failed file permission retained an active provider");
     }
-    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5"})
+    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5", "retired-v6"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &data);
             WorldSecurity broken(selected);

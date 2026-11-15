@@ -51,7 +51,7 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
                evaluate = selected.declaration.exports.find("evaluate"),
                caught = selected.declaration.exports.find("caught"), idle = selected.declaration.exports.find("idle"),
                fileTarget = selected.declaration.exports.find("file_target_allowed");
-    require(selected.requirements.contains("world-security-v6") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("world-security-v7") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == 5 && describe != selected.declaration.exports.end() &&
             fileTarget != selected.declaration.exports.end() && fileTarget->second.arguments.empty() &&
             fileTarget->second.result == ScriptKind::Boolean && idle != selected.declaration.exports.end() &&
@@ -71,6 +71,12 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     hosts.push_back({"has_computer", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
         require(_phase == Phase::Describe);
         return _context != nullptr;
+    }});
+    hosts.push_back({"initialized_known", {}, ScriptKind::Boolean, [this](auto) -> ScriptValue {
+        require(_phase == Phase::Describe); return _initialized.known;
+    }});
+    hosts.push_back({"computer_role", {}, ScriptKind::String, [this](auto) -> ScriptValue {
+        require(_phase == Phase::Describe); return std::string(_initialized.role);
     }});
     hosts.push_back({"computer",
                      {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer},
@@ -178,6 +184,7 @@ void WorldSecurity::fail() noexcept {
     _failed = true;
     _phase = Phase::Idle;
     _context = nullptr;
+    _initialized = {};
     _computer.reset();
     _pending.reset();
     _caught.reset();
@@ -191,8 +198,9 @@ bool WorldSecurity::checkActive() {
     return !_failed;
 }
 std::optional<SecurityComputer> WorldSecurity::describe(std::string_view address, std::string_view bank,
-                                                       const SecurityComputer *facts) {
-    if (address.empty() || !text(address, 23) || !text(bank, 23))
+                                                       const SecurityComputer *facts, InitializedSecurityFacts initialized) {
+    if (address.empty() || !text(address, 23) || !text(bank, 23) || !text(initialized.role, 31) ||
+        (!initialized.role.empty() && (!initialized.known || !facts)))
         throw std::invalid_argument("Invalid security host input");
     if (!checkActive()) throw std::runtime_error("Security rule is inactive");
     SecurityContext context{};
@@ -206,11 +214,13 @@ std::optional<SecurityComputer> WorldSecurity::describe(std::string_view address
         _computer.reset();
         _described = false;
         _context = facts ? &context : nullptr;
+        _initialized = initialized;
         _phase = Phase::Describe;
         const std::array<ScriptValue, 2> arguments{std::string(address), std::string(bank)};
         (void)_instance->invoke("describe", arguments, _cancellation);
         require(_described && checkActive());
         _context = nullptr;
+        _initialized = {};
         _phase = Phase::Idle;
         return std::exchange(_computer, {});
     } catch (...) {
