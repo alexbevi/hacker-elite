@@ -1,0 +1,197 @@
+# Proxy Disable and security resets
+
+## MS8d3a1 native recovery
+
+This read-only checkpoint completes the task, scheduler and reset recovery needed
+before implementing Proxy Disable. It installs no rule, host API, task or screen.
+The canonical social world exists after MS8d2b2; social jobs remain gated.
+
+The responding project is `/Users/alex/Uplink.gpr`, exact program
+`/Linux/uplink.bin.x86`, imported GOG Linux retail, x86:LE:32:default/gcc,
+base 0x08048000, 6710 functions. Program Information reports SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Analysis is complete and idle. Read-only function responses retain revision
+`1792877132011:770c9b27:4`, without unsaved changes. Manager doctor again reports
+the basename/full-path mismatch; project info independently returns the exact
+program path, and metadata/hash identify the executable. No native execution,
+Ghidra mutation or transfer from another binary is involved.
+
+### Task lifecycle and work
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| ProxyDisable::ProxyDisable / Initialise | 0x080d7fe0 / 0x080d7230 | Construct idle phase 0; Initialise performs no additional work. |
+| ProxyDisable::GoClick | 0x080d8080 | Capture the current endpoint, reset phase/work and calculate the first budget. |
+| ProxyDisable::Tick | 0x080d7b20 | Visible-only work, endpoint retirement, two phases, partial disable and terminal delay. |
+| ProxyDisable::CreateInterface / RemoveInterface / IsInterfaceVisible | 0x080d7780 / 0x080d7560 / 0x080d72b0 | Register/remove controls; title-button presence defines visibility. Removing controls changes no work or system state. |
+| ProxyDisable::CloseClick / ProgressDraw | 0x080d8040 / 0x080d8290 | Remove the task; draw progress/caption. |
+| TaskManager::Update / SvbCycle | 0x080dbbf0 / 0x0817b060 | Admit scheduler cycles after the existing strict timing/priority boundaries. |
+| Security::NumSystems / GetSystem | 0x0811e0e0 / 0x0811e490 | Return array size and a nullable indexed system. |
+| Security::IsRunning / IsRunning_Monitor | 0x0811e310 / 0x0811e3a0 | Any matching type with enabled true and bypassed false is running. Monitor is type 4. |
+| SecuritySystem::Disable / Enable | 0x0811f630 / 0x0811f620 | Change enabled only; bypassed is separate. |
+
+Go is available throughout the task. Clicking it enters phase 1, captures the
+player's current remote-host bytes, clears work and sets required work to
+NumSystems*50. It does not immediately change the existing caption or bar width.
+This restarts a working or terminal task; it does not undo previously disabled
+systems. Missing location/computer state asserts rather than inventing a target.
+
+Tick returns before checking the endpoint or terminal deadline when its controls
+are hidden. While visible, any phase greater than zero first compares the current
+endpoint with the captured endpoint. A mismatch removes the task. Idle phase 0
+does no work. This is an endpoint check, not an authentication requirement.
+
+TaskManager uses the existing [CPU contract](task-cpu-policy.md)'s strict
+greater-than-99-ms admission and CPU/10
+cycle input. SvbCycle accumulates priority-weighted work and invokes Tick only
+when accumulated work is strictly greater than one, passing its admitted units.
+ProxyDisable ignores that units argument: each admitted visible phase-1/2 call
+increments work by exactly one, not by units. The existing shared CPU policy
+still controls admission; the new rule must not multiply this tool's work by the
+CPU allocation a second time.
+
+Phase 1 updates the bar to trunc(work/required*40). When work
+is at least required, it enters phase 2, clears work and recomputes required as
+the current NumSystems*100. It requests BeginTrace only if a Monitor is running.
+No phase-2 work occurs in that same Tick. Phase 2 similarly advances one unit,
+draws trunc(work/required*80+40), then on reaching the budget
+visits every system in index order. Eligible systems are nonnull type 1, enabled
+and unbypassed. A level no greater than the float tool version is disabled.
+Higher levels set failure while preserving every successful disable. Non-Proxy,
+already-disabled and bypassed systems are unchanged. No eligible Proxy is Success.
+The budget includes all array slots, not only eligible Proxies. Standalone uses
+a dense bounded vector; sparse native holes are not represented by that format.
+
+Terminal phases are 3 Failed and 4 Success. They replace the progress caption and
+store time(NULL)+2. A later visible Tick removes the task only when wall time is
+strictly greater than that stored value. Close removes the task immediately in
+any phase. Neither Close nor terminal removal calls ChangeSecurityCodes or
+re-enables a system. Zero-system progress division and malformed native state
+are not a portable rendering contract; semantic zero-budget handling and any
+presentation guard must be stated explicitly by implementation.
+
+Bar arithmetic loads integer work/required directly into x87, divides and
+multiplies by the binary32 40/80 constants without an intervening binary32 store.
+Phase 2 adds 40 before conversion. Control-word changes at 0x080d7c76 and
+0x080d7d60 select truncation for the FISTP stores at 0x080d7c7c/0x080d7d66.
+The decompiler's float casts and ROUND spelling do not establish float-only
+arithmetic or round-to-nearest rendering.
+
+Connection::BeginTrace 0x0811fe60 acts only if not already tracing and the target's
+trace action is positive. It sets active/cursor without resetting the existing
+connection trace deadline. Proxy work consumes no RNG and does not reset an
+already active trace. The existing [trace/monitor contract](connection-tracing.md)
+owns later scan, caught and action-mask behavior.
+
+### Re-enablement and credentials
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| Connection::Disconnect | 0x0811fff0 | End monitors, inspect exposed route accounts, invoke security-code changes and return home. |
+| Agent::HasAccount | 0x08101b70 | Validate remembered Name/Password codes against the live bank and choose the lowest valid Security value. |
+| Computer::ChangeSecurityCodes | 0x0810ac40 | Conditionally rotate accounts, then enable every nonnull system on all paths. |
+| Computer::CheckForSecurityBreaches | 0x0810aec0 | Reset credentials/security when running-computer inspection finds disabled systems or supported breach evidence. |
+| NotificationEvent::ScheduleStartingEvents / CheckForSecurityBreaches | 0x0816b5a0 / 0x0816cd70 | Initially register type 3 at the current date; sweep computers and recur from the prior event date +480 minutes. |
+| Security::IsAnythingDisabled | 0x0811e230 | Any nonnull system with enabled false triggers the predicate, independently of bypassed. |
+| NameGenerator::GenerateComplexPassword / GeneratePassword | 0x0813fe10 / 0x0813fd80 | Ordered password-pool and mutation draws. |
+
+Disconnect's player path stops both monitors and computes
+`counter = trace_cursor - trunc((route_size - 1) / 2)`. For counters from that
+value down to zero it examines `route[route_size - counter - 1]`. Each valid
+HasAccount result invokes ChangeSecurityCodes. The decrement at 0x08120352 is
+confirmed in disassembly; the decompiler's increment is wrong. A negative initial
+counter performs no account changes. An inactive trace alone does not suppress
+the loop. A successful account-rotation return adds that address to the
+Disconnected screen's lost-login list. Remembered code strings are not deleted;
+they become stale when checked against the changed bank. Access-log mutation
+and other disconnect consequences remain separate recovered mechanisms.
+
+ChangeSecurityCodes handles TYPE 2 and TYPE 4 by replacing admin's Password.
+For TYPE 0 it rotates admin, readwrite and readonly, in that order, only for the
+social, criminal and academic fixed addresses. Bytes read at 0x081ae924 confirm
+`653.76.235.432`, `785.234.87.124` and `443.65.765.2`. Each affected account must
+exist or native asserts. It returns true for these account changes. All other
+computer types/addresses return false, but still enable all nonnull systems.
+Account names, security fields, IDs, personal data and bank order remain intact.
+Enable does not clear bypassed. A standalone role-based mapping for custom
+database addresses must be defined as an extension choice, not attributed to
+these native literal comparisons.
+
+For normal valid password pools, GenerateComplexPassword draws one pool word
+for a length check and discards it, then draws another for the copied value.
+The first length must be at most eight or native asserts. The copy is padded/
+truncated through a nine-byte buffer with byte eight forced to zero. It draws
+R(5), then that many pairs of R(8), R(26), writing 'a'+the second draw at the
+first draw's byte index. The result ends at the first zero byte. Short words
+therefore require the padded-buffer semantics; mutations after an earlier zero
+may be invisible. Disassembly confirms both normal pool calls at 0x0813fe19 and
+0x0813fe31, then the count/index/character calls at 0x0813fe58/6f/7d. Pool order,
+the discarded draw and per-account generation order all affect later RNG.
+The exceptional extra draw used by an assertion diagnostic is not a success path.
+
+The breach sweep visits the native computer tree's converted array in order.
+World::CreateComputer at 0x08170b00/0x08170c80 inserts by raw computer name,
+not address. BTree<Computer*>::PutData 0x08172aa0 uses strcmp, taking the left
+branch for less-than-or-equal keys. RecursiveConvertToDArray 0x0816d7e0 appends
+the current node, then left subtree, then right subtree. This is tree preorder,
+not alphabetic sorting. Saved standalone computer creation order can reconstruct
+the supported tree; omitted native computers and different startup order still
+prevent a full-world RNG equivalence claim. Reset iteration order must be
+explicit because every changed account consumes password draws.
+For a running computer, any disabled system triggers ChangeSecurityCodes even
+without a suspicious log. Other branches inspect logs, deleted files, damage,
+Revelation and consequences; they do not justify fabricating those world domains.
+The callback schedules type 3 from its own prior run date plus eight game hours,
+not from the frame's current date or tool completion. The existing scheduler's
+strict due boundary, ordering and bounded passes apply. Connecting to a still
+disabled target calls BeginTrace; Connection::Connect 0x08120520 does not
+re-enable it. There is no universal immediate reset on reconnect.
+
+### Standalone mapping and remaining implementation
+
+This contract is mixed. Planned `org.hackerelite.base:tasks.proxy-disable` owns
+work requirements, one-unit default advancement, version/eligibility checks,
+semantic partial outcomes and trace requests. C++ owns the registry/task,
+endpoint lifetime, visibility, controls, bar/caption preparation and terminal
+presentation delay. English captions/tooltips belong in catalogs. No Lua UI
+behavior or wall-clock gameplay API is needed.
+
+Selected reset policy must own affected accounts, complex-password sources/
+draws and breach cadence. C++ owns canonical RecordBank/security writes,
+validated route-account observations and saved ordered event publication. The
+existing world source is synchronous and captures opening-local references;
+it cannot simply be retained for later password reads. Runtime resource access
+needs an explicit lifetime-safe source. Paths and token parsing remain Lua-owned.
+No alternate hardcoded C++ password pool or remembered-code deletion can supply
+the missing bank changes.
+
+Publication must keep SessionComputer security, SessionSecurity's derived
+descriptions/active snapshot and WorldAuthentication's copied authority
+consistent. Current matchesWorld deliberately rejects changed security/accounts.
+Updating a detached description or only the canonical enabled flag is incomplete.
+The mechanism must validate the captured computer/system identity, preflight
+derived state and preserve current grants only when their authority remains valid.
+Credential rotation must invalidate stale grants/candidates while preserving raw
+personal records and durable IDs. Failed/stale/cancelled preparation must publish
+neither partial flags, account values, RNG nor event phase. Successful partial
+disable is a valid outcome and must not be rolled back as a script failure.
+
+The implementation is split into selected work/system publication and selected
+reset/schedule publication before the playable task. The latter needs a persisted
+breach event in the existing ordered queue, known/missing restoration semantics,
+default/custom recurring continuation and fresh-process/UI acceptance. The task,
+UX timer and scan state remain transient. The exact public exports/hosts and any
+schema/runtime version changes will be specified with those implementations;
+none is active at this checkpoint. Broad legal/log/recovery consequences and
+the current unsupported caught-action branches remain explicit work.
+
+### Verification limits
+
+Qualified native control flow, callers/callees, the disconnect decrement,
+complex-password draw sites and special-address bytes were read from the pinned
+program. Current C++ source was checked for authority copies, transaction owners,
+saved security fields and the synchronous source lifetime. Documentation links,
+anchors and diff checks validate this recovery-only slice. No build or gameplay
+suite is needed because no implementation changed. Native task execution,
+full startup/RNG, visual/audio, physical-input, other-OS and hosted-CI parity
+remain unverified.

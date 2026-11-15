@@ -8738,6 +8738,21 @@ preserve saved facts. Native earlier fixed-service creation, interleaved record
 families and warm-up remain omitted, so seeded full-startup parity is not claimed.
 Proxy task, social UI and mission generation remain pending.
 
+MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
+ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per
+visible call, with separate NumSystems*50/*100 phases. It starts monitored tracing
+at the phase boundary and retains successful disables even when a higher-level
+Proxy fails. Close/terminal retirement does not re-enable systems. The normal
+reset paths are exposed-account Connection::Disconnect 0x0811fff0 and the
+NotificationEvent::CheckForSecurityBreaches 0x0816cd70 sweep. The latter recurs
+from its prior event date +480 minutes and resets any running computer with a
+disabled system. ChangeSecurityCodes 0x0810ac40 enables all systems on every
+path and rotates the recovered account sets where applicable. Complex-password
+generation consumes a discarded pool draw before the copied word and byte
+mutations. The planned selected work and reset rules need canonical/derived
+security, copied authentication and saved queue publication before the task UI.
+No implementation, runtime/pack version or schema changes in this recovery slice.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

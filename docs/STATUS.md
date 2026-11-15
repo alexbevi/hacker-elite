@@ -152,8 +152,10 @@ These are future features, not unfinished ports of the original ScummVM engine:
   fields pass independent ordering/RNG, rollback and fresh-process no-write checks.
   Known people/academic data are preserved; all four affected default/custom paid
   file/encrypted/academic journeys pass with the expanded world. Full native
-  startup ordering/warm-up remain omitted. Proxy work/publication and UI, then
-  the paid social journey follow. No social generator is enabled yet.
+  startup ordering/warm-up remain omitted. MS8d3a1 recovers visible-only Proxy work,
+  partial disables, trace requests and both disconnect/eight-hour credential
+  reset paths. Selected system publication and saved reset recurrence precede
+  the playable tool/UI and paid social journey. No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.

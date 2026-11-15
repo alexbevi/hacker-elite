@@ -174,8 +174,9 @@ Terminal captions are Failed/Success. The native task stores wall time+2 and
 removes itself only after a strict later-time comparison. C++ owns the terminal
 presentation delay, controls and visibility; Lua must own work budgets, version
 eligibility, trace request and semantic disable outcomes. The task's complete
-scheduler/tick, restart, close and publication contract still needs recovery in
-MS8d3 before implementation. No wall-clock gameplay API is proposed here.
+scheduler/tick, restart, close and reset contract is now recorded in the
+[Proxy Disable recovery](proxy-disable.md). Publication remains unimplemented.
+No wall-clock gameplay API is proposed here.
 
 SecuritySystem::Disable at 0x0811f630 clears enabled, separately from bypassed.
 This state cannot be emulated by changing only a task caption or detached

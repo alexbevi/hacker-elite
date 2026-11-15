@@ -161,6 +161,14 @@ native service ordering, interleaved person records and warm-up remain omitted.
 [API](docs/CONTENT_PACKS.md#selected-social-world-preparation) and
 [evidence](docs/evidence/social-security.md#ms8d2b2-selected-world-preparation).
 
+The [Proxy Disable recovery](docs/evidence/proxy-disable.md) identifies two
+publication prerequisites before a playable tool: selected partial disable work
+must update canonical and derived security together; selected credential/reset
+policy must cover exposed-account disconnects and the saved eight-hour breach
+event. WorldAuthentication's copied authority must stay consistent with those
+changes. The opening-only resource callback cannot be retained for runtime
+password reads. These are planned dependencies; no Proxy/reset API is active yet.
+
 ## Generated-person identity storage
 
 SessionState owns optional SessionPopulation separately from account/security
