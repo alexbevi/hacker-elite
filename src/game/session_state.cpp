@@ -152,9 +152,11 @@ void SessionState::validate(const ContentSet &content) const {
         std::set<std::string_view> companies, mailboxes, addresses, names;
         for (const auto &company : companyWorld->companies) {
             require(!company.name.empty() && text(company.name, 63) && companies.emplace(company.name).second &&
-                    !company.mailbox.empty() && text(company.mailbox, 127) && mailboxes.emplace(company.mailbox).second &&
+                    text(company.mailbox, 127) &&
+                    (company.mailbox.empty() ? !company.mailboxTargetable : mailboxes.emplace(company.mailbox).second) &&
                     company.mailbox != "PLAYER" && company.mailbox != profile.registration.name &&
-                    company.type >= 0 && company.size >= 0 && findHost(company.publicHost));
+                    company.type >= 0 && company.size >= 0 && text(company.publicHost, 23) &&
+                    (company.publicHost.empty() || findHost(company.publicHost)));
         }
         for (const auto &computer : companyWorld->computers) {
             const auto *host = findHost(computer.address);
@@ -168,9 +170,24 @@ void SessionState::validate(const ContentSet &content) const {
             (void)computer.accounts();
         }
         for (const auto &company : companyWorld->companies) {
+            if (company.publicHost.empty()) continue;
             const auto publicHost = std::ranges::find(companyWorld->computers, company.publicHost, &SessionComputer::address);
             require(publicHost != companyWorld->computers.end() && publicHost->company == company.name &&
                     publicHost->security.type == 1);
+        }
+    }
+    if (population) {
+        require(population->nextPersonId != 0 && population->people.size() <= 256);
+        if (population->academicHost) require(findComputer(*population->academicHost));
+        std::set<PersonId> ids;
+        std::set<std::string_view> names;
+        for (const auto &person : population->people) {
+            require(person.id != 0 && person.id < population->nextPersonId && ids.emplace(person.id).second &&
+                    !person.name.empty() && person.name != "PLAYER" && text(person.name, 127) &&
+                    names.emplace(person.name).second && findHost(person.localHost) && findHost(person.remoteHost) &&
+                    findHost(person.phone) && person.age >= 0 && person.age <= 150 && person.photo >= 0 && person.voice >= 0);
+            if (person.agent)
+                require(!person.agent->handle.empty() && text(person.agent->handle, 63) && person.agent->uplinkRating >= 0);
         }
     }
     require(!gateway.definition.empty() && text(gateway.definition, 127) && !gateway.cpus.empty() && gateway.cpus.size() <= 32

@@ -190,7 +190,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
             "Known or known-empty state reactivated generation");
     const auto cancelled = std::make_shared<std::atomic_bool>(true);
     rejects([&] { prepareCompanyWorld(content, legacy, source, cancelled); });
-    for (const auto name : {"missing-world", "double-world", "module-host", "bad-owner", "bad-public", "bad-password",
+    for (const auto name : {"missing-world", "double-world", "module-host", "bad-owner", "missing-mailbox", "missing-public", "bad-public", "bad-password",
         "bad-text", "bad-system", "bad-key", "outside-key", "big-resource", "late-error", "budget", "bad-signature",
         "no-feature", "module-error"}) {
         const auto readCount = reads.size();

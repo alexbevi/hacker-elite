@@ -8586,6 +8586,17 @@ validation. Base 0.146.0/runtime v141 add two exports, for 27 behaviors/57 expor
 with null schemas and unchanged catalogs/body 15. This is record preparation;
 world population, record UI and type-4 jobs remain separate unfinished work.
 
+MS8c2b1 [recovers person and personal-owner references](docs/evidence/academic-records.md#ms8c2b1-person-and-owner-storage).
+Personal computers create plain owner companies without service endpoints.
+People retain independent local/remote/phone VLocation identities. Body 16 now
+preserves the generated-human cohort, stable standalone IDs/counter, optional
+agent facts and an academic-host role. Present services still validate; absent
+company mailboxes do not become routing entries. Existing company-world-v1
+requirements, Lua runtime/base and catalogs remain unchanged. Script33 confirms
+that registration's academic record is named by the entered handle, correcting
+the earlier real-name wording. Selected population production/opening, academic
+screens and type-4 jobs remain unfinished.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

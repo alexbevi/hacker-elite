@@ -24,6 +24,8 @@ if __name__ == "__main__":
             "double-world": original.replace("host.world()", "host.world(); host.world()"),
             "module-host": "host.world()\n" + original,
             "bad-owner": original.replace("host.company(name,", 'host.company("Missing",'),
+            "missing-mailbox": original.replace('"mail@" .. name', '""'),
+            "missing-public": original.replace('"mail@" .. name, public,', '"mail@" .. name, "",'),
             "bad-public": original.replace('local public, internal = "192.1.1." .. i, "192.2.1." .. i', 'local public, internal = "192.1.1." .. i, "192.1.1." .. i'),
             "bad-password": original.replace('"fixture-password"', '""'),
             "bad-text": original.replace('prefix .. "computer.public"', 'prefix .. "missing"'),

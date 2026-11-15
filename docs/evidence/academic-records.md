@@ -154,8 +154,9 @@ are record data consumed by mission predicates, not independent UI captions.
 
 Registration writes IQ 172, the four fixed College lines without a final newline,
 Computer Science, Class 1 and Registered Uplink Agent. Name remains the supplied
-registered real identity. The standalone candidate API takes that identity from
-its caller; it does not infer a real name from a login handle.
+registered handle. ScriptLibrary::Script33 0x08060ea0 passes its entered
+username directly after Agent::SetHandle. There is no separate real-name input
+on that path. The standalone candidate API takes the caller-supplied identity.
 
 [AcademicRecordRule](../../src/game/academic_record.cpp) activates selected
 org.hackerelite.base:records.academic for each generate/registered query. Lua owns
@@ -216,3 +217,100 @@ existing owners. They do not prove an initialized academic population, its live
 storage/publication, record screens, a paid ChangeData mission or full recurring
 custom gameplay acceptance. No native executable, other OS, container, remote
 host or hosted CI was run; no new visual/audio parity is claimed.
+
+## MS8c2b1 person and owner storage
+
+Read-only recovery retains the reference identity above and revision
+1792877132011:770c9b27:4. The native person/device path reveals two distinct
+ownership requirements before population can be published.
+
+| Qualified function | Address | Recovered contract |
+| --- | --- | --- |
+| WorldGenerator::GeneratePersonalComputer | 0x081565f0 | Generates a location, marks it unlisted, creates a company named after the person, and creates a type-16 computer with that owner, speed 0/action 1 and targetability false. The personal owner is not generated through GenerateCompany's service-producing path. |
+| WorldGenerator::GenerateVoicePhoneSystem | 0x08156190 | Generates a map position and ten digits in reverse argument-evaluation order, composes `(0dddd)dddddd`, marks the location unlisted and creates a type-32 computer with the same owner, speed 0/action 1 and targetability false. |
+| World::CreateCompany(char*) / Company::Company | 0x08170d70 / 0x081030d0 | Creates/name-registers a plain company, with zero numeric defaults. It creates no public computer, internal service or employer-mail person. |
+| Company::SetName / Computer::SetName | 0x08102fb0 / 0x0810b400 | Both enforce 63-byte raw names. The standalone bounds remain unchanged. A larger temporary name-generator buffer does not establish a larger stored name. |
+| NameGenerator::GeneratePersonalComputerName / GenerateVoicePhoneSystemName | 0x0813f660 / 0x0813f5e0 | Compose person name plus `'s Personal Computer` or `'s Voice Phone System` in a 128-byte temporary buffer. The downstream Computer name bound still applies. |
+| Person::SetLocalHost / SetRemoteHost / SetPhoneNumber | 0x08164c60 / 0x08164b50 / 0x08164a40 | Store distinct NUL-terminated 23-byte location identities and require the referenced VLocation to exist. They do not parse all three as IPv4 addresses. |
+| Person::Person / SetAge / SetPhotoIndex / SetVoiceIndex | 0x081650b0 / 0x081637e0 / 0x08163800 / 0x08163820 | Constructor starts with age -1 and targetability true. The three setters assign integer facts without bounds checks. Generated people supply explicit values; the standalone storage limits below are adaptations. |
+| Person::Save | 0x08163d60 | Saves name, three independent location strings, age/photo/voice and further person state. This slice does not claim to implement the complete native Person serialization. |
+| ScriptLibrary::Script33 | 0x08060ea0 | Reads the registration username, calls Agent::SetHandle and passes that same value to GenerateRecords_Player. This corrects the preceding wording about a separately supplied real identity: the academic record uses the registered handle. |
+
+[SessionState](../../src/game/session_state.h) now owns optional SessionPopulation
+for generated humans, outside the frozen account/security world. Each human has
+a standalone uint32 stable ID, raw name, local/remote/phone references, age,
+photo/voice indices, targetability and optional agent handle/Uplink rank. The
+registered player and canonical employer-mail adapters retain their current
+owners. These entries do not duplicate player or account state. An optional
+academic-host role references the canonical computer independently of its caption
+or fixed retail address. The [schema](../CONTENT_PACKS.md#generated-person-and-service-storage)
+defines known-empty/unknown, reference checks and explicit bounds.
+
+Stable IDs/counters, 256 generated humans, age 0..150, nonnegative int32 indices
+and agent rank, reserved PLAYER and UTF-8 validation are standalone integrity
+choices. They are not inferred native setter restrictions or a new C++ person
+policy. Gaps/order and a counter at UINT32_MAX persist. The future population
+producer must reject exhaustion rather than reuse a retired ID. Local and remote
+locations may differ; aliases need not be unique and are never the stable ID.
+
+Body 16 also permits known-absent public_host/mailbox values on personal-owner
+companies. Multiple owners may lack services. Present values retain their
+reference/uniqueness checks; an absent mailbox has targetability false and adds
+no mail-routing observation. No public server or mailbox is invented. Bodies
+10..15 retain their original nonempty-service requirement on decode, so malformed
+older records are not reinterpreted as personal owners. company-world-v1 still
+requires both services during declaration. Its default/custom outputs and VM
+contract are unchanged; the separate person-population API is still pending.
+
+Pure bodies 1..15 decoding leaves population unknown and runs no rules, RNG or
+writes. Body 16 requires its population key and validates the owned references.
+Whole-world/mail publication captures the encoded population, preventing a
+changed person's location from being replaced by an older prepared candidate.
+The separate population owner does not make a human's movement an account edit.
+
+The current opening path still creates no people, personal devices or academic
+host. Selected population production must add these together, call selected
+records.academic for the actual canonical person/age or registered handle, and
+publish records/RNG only with the complete candidate. Social/criminal/financial
+predecessors, full native startup order and NPC simulation remain explicit
+unfinished work. This storage slice enables no academic UI or mission family.
+Base 0.146.0/runtime v141, 27 behaviors/57 exports, null schemas and the English
+catalog remain unchanged.
+
+### MS8c2b1 local checks
+
+The local macOS app and owning record, storage, mail, company and authentication
+targets build. Selected checks:
+
+```sh
+cmake --build --preset dev --target session-record-contract hacker-elite-session-probe hacker-elite-pack-probe hacker-elite-session-storage-probe session-mail-contract company-world-contract world-authentication-contract hacker-elite
+ctest --preset dev -R '^(session-record-contract|session-record-probe|session-storage-probe|session-mail-contract|company-world-contract|world-authentication-contract)$' --output-on-failure
+python3 tests/session_storage.py build/dev/hacker-elite-session-storage-probe build/dev/hacker-elite-session-probe build/dev/hacker-elite-pack-probe build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base SessionStorage.test_population_survives_fresh_process_saves
+```
+
+All six selected owner/CLI checks pass. Record checks distinguish unknown/empty,
+retain raw Unicode names, ID order/gaps/counter, independent local/remote/phone
+identities, targetability and present/absent agent/academic facts. Forged wire
+cases reject invalid types, duplicate/reserved names, IDs/counters, bounds,
+missing/extra keys and dangling references. Current personal-owner records
+round-trip without invented services; body 15 rejects that new layout and leaves
+population unknown when its original layout is valid. Existing legacy conversion
+checks remove the new field explicitly so their older event/Contact/type rejection
+assertions still exercise the intended contracts.
+
+Mail checks complete canonical employer jobs with two personal owners present,
+retain post-removal delivery/reload behavior, reject a world update captured before
+a person's remote-host change, and preserve population through a valid publication.
+Company checks retain Lua-owned naming/default numeric vectors and reject absent
+services under company-world-v1. Authentication's existing canonical tests pass.
+The record CLI matrix passes eleven cases; the existing storage matrix passes
+nine. The additional targeted storage case then hand-authors population facts and
+runs separate load/save processes, checking retained people/counter and unchanged
+read-only files across both alternating slots. Its addition does not alter the
+previous nine scenarios.
+
+Changed Python syntax, local documentation targets and diff checks pass. No
+unresolved selected failure remains. These checks do not establish native seeded
+population, live person creation, academic insertion/search/edit, paid type-4
+missions or NPC simulation. No other OS, container, remote host, hosted CI or
+native executable was run. No new visual or audible parity is claimed.

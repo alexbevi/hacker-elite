@@ -145,6 +145,34 @@ class SessionStorage(unittest.TestCase):
                     0o600,
                 )
 
+    def test_population_survives_fresh_process_saves(self):
+        body = records.version7(self.body)
+        body["version"] = 16
+        state = body["state"]
+        addresses = [host["address"] for host in state["hosts"]]
+        population = {"next_person_id": 8, "academic_host": None, "people": [
+            {"id": 7, "name": "Zoë Human", "local_host": addresses[0],
+             "remote_host": addresses[1], "phone": addresses[2], "age": 21,
+             "photo": 2, "voice": 3, "targetable": True,
+             "agent": {"handle": "Alias {name}", "uplink_rating": 7}}]}
+        state.update(population=population, company_world=None, mission_board=None,
+                     world_schedule=None, loan_interest_next=state["date"] + 1, player_convictions=None)
+        for mission in state["missions"]:
+            mission["contact_terms"] = None
+        original = self.write(0, 5, body).read_bytes()
+        loaded = self.invoke(readonly=True)
+        saved = self.invoke("--save-current", 5)
+        self.assertEqual(saved["random_state"], loaded["random_state"])
+        self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
+        for slot, generation in [(1, 6), (0, 7)]:
+            wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
+            self.assertEqual(wire["version"], 16)
+            self.assertEqual(wire["state"]["population"], population)
+            self.assertEqual(wire["state"]["generation"], generation)
+            self.assertEqual(self.invoke(readonly=True)["generation"], generation)
+            if slot == 1:
+                self.invoke("--save-current", generation)
+
     def test_explicit_save_persists_custom_schedule_without_reseeding_on_load(self):
         from bank_loan_interest import fixtures as interest_fixtures
 
@@ -160,7 +188,7 @@ class SessionStorage(unittest.TestCase):
         restored = self.invoke(readonly=True)
         self.assertEqual(restored["loan_interest_next"], saved["loan_interest_next"])
         body = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
-        self.assertEqual(body["version"], 15)
+        self.assertEqual(body["version"], 16)
         self.assertEqual(body["state"]["loan_interest_next"], saved["loan_interest_next"])
 
     def test_recognized_damage_recovers_but_load_never_repairs(self):
@@ -192,7 +220,7 @@ class SessionStorage(unittest.TestCase):
         self.write(0, 1)
         changes = []
         body = copy.deepcopy(self.body)
-        body["version"] = 16
+        body["version"] = 17
         changes.append((records.record(body), "version"))
         body = copy.deepcopy(self.body)
         body["profile"]["registration"]["password"] = "another code"

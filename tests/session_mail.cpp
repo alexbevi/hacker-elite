@@ -39,7 +39,8 @@ struct Fixture {
     fs::path home;
     OnboardingProfile profile;
     GameSession session;
-    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {}, bool company = false)
+    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {}, bool company = false,
+            std::function<void(SessionState &)> configure = {})
         : content(selected), home(std::move(directory)), profile{{"Agent", "mail-private-marker"},
                                                                  {3, true},
                                                                  OnboardingProfile::Stage::GatewaySelected,
@@ -54,6 +55,7 @@ struct Fixture {
                 auto state = createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                                      SessionRandom(12345), token);
                 if (company) { Test::addCompanyWorld(state); Test::useCompanyMission(state); }
+                if (configure) configure(state);
                 return state;
             },
             cancellation);
@@ -243,7 +245,10 @@ void deletionDelivery(const ContentSet &content, const IcuData &icu, const fs::p
 }
 void companyDelivery(const ContentSet &content, const ContentSet &translated, const fs::path &root) {
     for (const auto status : {0, 1, 2}) {
-        Fixture fixture(content, root / ("company-" + std::to_string(status)), {}, true);
+        Fixture fixture(content, root / ("company-" + std::to_string(status)), {}, true, [](SessionState &state) {
+            state.companyWorld->companies.push_back({"Personal Owner", "", "", 0, 0, 0, 0, false});
+            state.companyWorld->companies.push_back({"Another Owner", "", "", 0, 0, 0, 0, false});
+        });
         auto &session = fixture.session;
         auto &state = *session.state();
         state.missions[0].paymentStatus = status;
@@ -304,10 +309,16 @@ void failures(const ContentSet &content, const fs::path &base, const IcuData &ic
     Fixture f(content, root / "stale");
     f.enqueue();
     auto &s = f.session;
+    s.state()->population = SessionPopulation{2,
+        {{1, "Human", "127.0.0.1", "127.0.0.1", "128.185.0.4", 21, 0, 1, true, {}}}, {}};
     const auto before = *s.state();
     auto queued = s.prepareWorldUpdate();
     s.state()->mail->pending[0].draft.body += " edited";
     rejects([&] { s.commitSecurity(queued); });
+    *s.state() = before;
+    auto movedPerson = s.prepareWorldUpdate();
+    s.state()->population->people[0].remoteHost = "128.185.0.8";
+    rejects([&] { s.commitSecurity(movedPerson); });
     *s.state() = before;
     auto balance = s.prepareWorldUpdate();
     ++s.state()->account.balance;
@@ -317,7 +328,7 @@ void failures(const ContentSet &content, const fs::path &base, const IcuData &ic
     s.save(SessionStorage(f.home), content);
     const auto generation = s.state()->generation;
     s.commitSecurity(saved);
-    require(s.state()->generation == generation && s.state()->missions.empty(),
+    require(s.state()->generation == generation && s.state()->missions.empty() && s.state()->population == before.population,
             "Transport save generation invalidated a current world preparation");
     for (const auto variant : {"error", "missing-argument", "foreign-key", "budget"}) {
         const auto selected = ContentSet::load({base, root / variant}, &icu);

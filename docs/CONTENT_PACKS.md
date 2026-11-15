@@ -1105,7 +1105,7 @@ v4 inserts required encrypted after size. The three behavior exports and all
 other hosts are unchanged. Replacements must update their host calls and declare
 v4 explicitly. A retired feature rejects at load; an old-arity call under v4
 fails without publishing its candidate or falling back. Base 0.146.0/runtime v141 have 27 behaviors/
-57 exports, all null schemas, and body 15. Known saved offers, Data, IDs, RNG and
+57 exports, all null schemas, and body 16. Known saved offers, Data, IDs, RNG and
 schedules restore without replaying initialization; selected live attempts use
 the current rules. No new provider state or save field is introduced.
 
@@ -3402,7 +3402,7 @@ body 13 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 15.
+The normal encoder rejects an unprepared unknown deadline and writes body 16.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -7147,7 +7147,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..14 and normal saves emit body 15. Bodies 9/10 require
+conversion accepts bodies 1..15 and normal saves emit body 16. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -7159,6 +7159,8 @@ and player-conviction facts as described below; older records leave them unknown
 Body 14 admits types 1/2 on assignments/offers without new fields. Bodies 1..13
 remain type-1-only; see [named deletion storage](#named-file-deletion-missions).
 Body 15 replaces typed computer accounts with [record banks](#computer-record-banks).
+Body 16 adds [generated-person facts](#generated-person-and-service-storage) and
+permits explicitly absent company services.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -7224,7 +7226,7 @@ Body 10 requires `company_world`, either null for unknown/not generated or an
 object with ordered `companies` and `computers` arrays. A known-empty object is
 distinct from null. Bodies 1..9 retain unknown state without generation, RNG
 draws, Lua calls or writes. The selected generation API below prepares missing
-facts separately from decoding. The same company fields remain in bodies 11..15.
+facts separately from decoding. The same company fields remain in bodies 11..16.
 
 Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
 `size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer
@@ -7240,9 +7242,12 @@ must be known for every computer. File banks remain owned by SessionHost.
 C++ validates UTF-8/NUL exclusion, identities, references and bounds on both
 encode and decode. Companies are limited to 256; computers must reference
 distinct existing non-localhost hosts and have unique raw names/addresses.
-Every owner must exist; each company's public host must be its own type-1
-computer. Company/computer names and passwords are at most 63 bytes; mailbox
-and account names are at most 127 bytes. Mailboxes are unique and cannot shadow
+Every owner must exist; a present company public host must be its own type-1
+computer. Body 16 permits an empty public_host or mailbox as explicit absence.
+An empty mailbox requires mailbox_targetable=false and contributes no routing
+entry; multiple personal owners can have absent services. Bodies 10..15 still
+require nonempty service identities. Company/computer names and passwords are
+at most 63 bytes; mailbox and account names are at most 127 bytes. Mailboxes are unique and cannot shadow
 PLAYER or the current agent. Accounts are unique per computer and limited to
 256. Security allows at most 64 systems and action bits 0..31; types, levels,
 company size/type and account security are nonnegative. These are standalone
@@ -7298,6 +7303,66 @@ The selected academic candidate API below adds no live bank host, academic
 population, edit UI or type-4 mission rule.
 See [native evidence and remaining work](evidence/academic-records.md).
 
+### Generated-person and service storage
+
+Body 16 requires `state.population`, null for unknown or an object with exactly
+`next_person_id`, `people` and `academic_host`. A known empty people list differs
+from unknown. academic_host is null for no academic role or a nonempty address
+of an existing canonical SessionComputer. The role is independent of a display
+caption or fixed retail address. This storage slice supplies no role-driven UI.
+
+Each ordered person entry has exactly:
+
+```text
+id: uint32
+name, local_host, remote_host, phone: string
+age, photo, voice: int32
+targetable: boolean
+agent: {handle: string, uplink_rating: int32} | null
+```
+
+IDs are nonzero, unique and below nonzero uint32 next_person_id. Order, retired
+ID gaps and the counter persist; decoding never fills gaps or resets an exhausted
+counter. The future C++ population producer must allocate monotonically and
+reject exhaustion. Raw names are nonempty UTF-8/NUL-free, unique in this generated
+cohort and at most 127 bytes. PLAYER is reserved for the existing player owner.
+All three address fields must reference existing SessionHosts; local and remote
+may differ, and a phone identifier is not parsed as an IPv4 address. The existing
+host bounds provide their 23-byte UTF-8/NUL limits. A known agent has a nonempty
+UTF-8/NUL-free handle of at most 63 bytes. Aliases are facts, not stable IDs; C++
+does not require distinct handles. Null agent denotes an ordinary generated
+person, without inventing an alias or rank.
+
+Standalone integrity bounds are 256 generated people, age 0..150 and nonnegative
+photo, voice and agent rank within int32. These are supported storage limits,
+not recovered qualification, lifespan or picture-selection rules. Lua must supply
+population counts, names/resources, ages, indices, ranks and targetability. C++
+contains no person generator. The registered player's profile/ratings and the
+employer-mail adapters retain their existing owners. Population entries do not
+create a second player or duplicate canonical credentials.
+
+Company mailbox/public_host fields keep their existing wire keys. Body 16 allows
+either to be empty for known absence; no dummy host or recipient is generated.
+Present services retain uniqueness/reference checks. The existing company-world-v1
+API still requires both services, with unchanged default/custom behavior. A
+separate selected population API must declare personal owners. This does not
+expand the current Lua host contract, change runtime v141/base 0.146.0, add a
+provider or introduce persistent Lua state.
+
+Bodies 1..15 decode population as unknown without generation, RNG or writes.
+Their company-service requirements remain unchanged. New population fields under
+an older version, absent body-16 population, invalid IDs/counters/types, broken
+host/academic references and malformed agent facts reject. The normal envelope
+still has its 4-MiB bound. Mail transport omits absent company mailboxes and keeps
+canonical employer routing; it does not activate personal-human mail delivery.
+Checked world/mail publication includes population in its captured record, so a
+changed person cannot be overwritten by an older prepared candidate.
+
+Opening still prepares no people or academic host. Native person/host production,
+selected academic record insertion and fresh-process missing-state preparation
+remain MS8c2b. No academic edit screen, type-4 mission or NPC simulation is enabled.
+See [native references and limits](evidence/academic-records.md#ms8c2b1-person-and-owner-storage).
+
 ### Selected academic record generation
 
 `org.hackerelite.base:records.academic` uses academic-record-v1, behaviors-v1,
@@ -7340,7 +7405,7 @@ It does not insert into a bank, mutate a session, allocate a durable ID or save.
 Population preparation must stage these fields and RNG together with the host,
 person and other records, then publish that complete candidate. Known records
 must not be regenerated on reopening. That integration is still pending. Body
-15 is unchanged and can already persist the resulting fields once inserted;
+16 can persist the resulting fields once inserted;
 there is no serialized Lua heap or provider state.
 
 The default generate retains the recovered ability draw, age/ability gates,

@@ -81,8 +81,8 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-14 standalone records
-decode structurally in memory without Lua or writes. Current records use body 15
+supports stateless providers only. Version-1 through version-15 standalone records
+decode structurally in memory without Lua or writes. Current records use body 16
 and persist the canonical ordered generation/expiry/interest queue when known.
 The interest compatibility view derives from that queue; unprepared worlds retain
 a nonzero interest deadline without a queue. Optional company/computer facts retain
@@ -120,6 +120,21 @@ writes. [The storage contract](docs/CONTENT_PACKS.md#computer-record-banks) defi
 limits and [the evidence](docs/evidence/academic-records.md) distinguishes native
 semantics from stable-ID adaptations. Academic world generation, editing and
 mission evaluation remain separate unfinished work.
+
+## Generated-person identity storage
+
+SessionState owns optional SessionPopulation separately from account/security
+facts. It preserves generated human IDs, names, local/remote/phone references,
+indices, targetability and optional agent facts, plus an optional academic-host
+role. Null differs from a known empty population. The registered player and
+employer-mail adapters retain their current owners. Body 16 adds these facts
+without generating them during decode or opening. It also permits personal-owner
+companies without fabricated public servers/mailboxes. The current Lua company
+API still requires both services. Mail transport skips absent recipients, and
+world/mail publication checks population with the rest of its captured world.
+[The schema](docs/CONTENT_PACKS.md#generated-person-and-service-storage) and
+[native findings](docs/evidence/academic-records.md#ms8c2b1-person-and-owner-storage)
+record the limits and remaining selected population work.
 
 ## Selected academic record rules
 

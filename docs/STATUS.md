@@ -108,7 +108,8 @@ These are future features, not unfinished ports of the original ScummVM engine:
   jobs remain open; see [record evidence](evidence/academic-records.md).
   MS8c2a prepares Lua-owned ordinary and registered academic record candidates,
   checked against 180 independent field/RNG vectors and custom/failure cases.
-  Population integration remains MS8c2b; no academic jobs are enabled yet.
+  MS8c2b1 adds body-16 generated-person references and personal-owner storage.
+  Selected production/opening remains MS8c2b; no academic jobs are enabled yet.
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing

@@ -2,6 +2,7 @@
 #include "file_bank_fixture.h"
 #include "contact_record_fixture.h"
 #include "record_bank_fixture.h"
+#include "company_world_fixture.h"
 #include "game/session_record.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -10,6 +11,7 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <iostream>
+#include <tuple>
 
 using namespace HackerElite;
 namespace {
@@ -122,13 +124,14 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 15, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 16, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
     for (unsigned version = 10; version <= 14; ++version) {
         auto previous = value;
         previous["version"] = version;
+        previous["state"].erase("population");
         if (version < 13) Test::stripContactFacts(previous);
         if (version == 10) previous["state"].erase("world_schedule");
         auto &computers = previous["state"]["company_world"]["computers"];
@@ -147,6 +150,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
     }
     auto legacy = value;
     legacy["version"] = 9; Test::stripContactFacts(legacy);
+    legacy["state"].erase("population");
     legacy["state"].erase("company_world");
     legacy["state"].erase("world_schedule");
     const auto old = wireFrame(legacy);
@@ -224,6 +228,103 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(bypassed, content); }, SessionRecordCode::InvalidFields);
     std::cout << "Company/computer facts roundtrip and malformed-reference/credential checks passed\n";
 }
+void populationRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    Test::addCompanyWorld(state);
+    const auto unknown = encodeSessionRecord(state, content);
+    state.population.emplace();
+    const auto empty = encodeSessionRecord(state, content);
+    const auto emptyState = decodeSessionRecord(empty, state.profile, content);
+    require(unknown != empty && emptyState.population && emptyState.population->people.empty() &&
+                !emptyState.population->academicHost && emptyState.population->nextPersonId == 1,
+            "Unknown and known-empty population facts were conflated");
+    auto previous = Json::parse(unknown.begin() + 8, unknown.end() - 4);
+    previous["version"] = 15;
+    previous["state"].erase("population");
+    const auto old = decodeSessionRecord(wireFrame(previous), state.profile, content);
+    require(!old.population && old.companyWorld == state.companyWorld && old.randomSeed == state.randomSeed &&
+                old.date == state.date && old.missions == state.missions,
+            "Body-15 inspection generated people/records or changed known world facts");
+
+    state.companyWorld->companies.push_back({"Zoë Smith", "", "", 0, 0, 0, 0, false});
+    state.companyWorld->companies.push_back({"Other Owner", "", "", 0, 0, 0, 0, false});
+    for (const auto &[address, name, type] : {
+            std::tuple{"10.9.8.7", "Zoë Smith's Personal Computer", 16},
+            std::tuple{"(01234)567890", "Zoë Smith's Voice Phone System", 32}}) {
+        auto host = state.hosts.back();
+        host.address = address; host.files.reset(); host.targetable = false; host.listed = false;
+        host.name.arguments["company"] = host.owner.arguments["company"] = std::string("Zoë Smith");
+        state.hosts.push_back(std::move(host));
+        state.companyWorld->computers.push_back({address, name, "Zoë Smith", {type, 0, 1, {}}, 0, true, true, {}});
+    }
+    state.population = SessionPopulation{12, {
+        {9, "Zoë Smith", "10.9.8.7", Test::companyInternal, "(01234)567890", 21, 2, 3, true,
+            SessionAgentFacts{"Alias % {name}", 7}},
+        {3, "Another Human", "127.0.0.1", "10.9.8.7", "(01234)567890", 16, 0, 0, false, {}}}, Test::companyInternal};
+    const auto bytes = encodeSessionRecord(state, content);
+    const auto restored = decodeSessionRecord(bytes, state.profile, content);
+    require(restored.population == state.population && restored.companyWorld == state.companyWorld &&
+                restored.randomSeed == state.randomSeed && restored.date == state.date &&
+                encodeSessionRecord(restored, content) == bytes,
+            "Personal owners, ordered people, IDs, independent host references or agent facts changed on reload");
+    const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    const auto reject = [&](const Json &changed) {
+        rejects([&] { decodeSessionRecord(wireFrame(changed), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    for (const auto &[path, value] : std::vector<std::pair<const char *, Json>>{
+        {"/state/population/next_person_id", 0},
+        {"/state/population/next_person_id", 9},
+        {"/state/population/next_person_id", 12.0},
+        {"/state/population/next_person_id", std::uint64_t(UINT32_MAX) + 1},
+        {"/state/population/academic_host", "missing"},
+        {"/state/population/academic_host", "127.0.0.1"},
+        {"/state/population/academic_host", ""},
+        {"/state/population/academic_host", false},
+        {"/state/population/people", Json::object()},
+        {"/state/population/people/0/id", 0},
+        {"/state/population/people/0/id", 12},
+        {"/state/population/people/0/id", 9.0},
+        {"/state/population/people/1/id", 9},
+        {"/state/population/people/0/name", ""},
+        {"/state/population/people/0/name", "PLAYER"},
+        {"/state/population/people/0/name", std::string(128, 'N')},
+        {"/state/population/people/0/name", std::string("bad\0name", 8)},
+        {"/state/population/people/1/name", "Zoë Smith"},
+        {"/state/population/people/0/local_host", "missing"},
+        {"/state/population/people/0/remote_host", "missing"},
+        {"/state/population/people/0/phone", "missing"},
+        {"/state/population/people/0/age", -1},
+        {"/state/population/people/0/age", 151},
+        {"/state/population/people/0/age", 21.0},
+        {"/state/population/people/0/photo", -1},
+        {"/state/population/people/0/voice", -1},
+        {"/state/population/people/0/targetable", 1},
+        {"/state/population/people/0/agent", false},
+        {"/state/population/people/0/agent/handle", ""},
+        {"/state/population/people/0/agent/handle", std::string(64, 'H')},
+        {"/state/population/people/0/agent/uplink_rating", -1},
+        {"/state/population/people/0/agent/uplink_rating", 2147483648LL},
+        {"/state/population/people/0/agent/extra", 1},
+        {"/state/population/people/0/extra", 1},
+        {"/state/population/extra", 1},
+        {"/state/company_world/companies/1/mailbox_targetable", true}}) {
+        auto invalid = body; invalid[Json::json_pointer(path)] = value; reject(invalid);
+    }
+    auto missing = body; missing["state"].erase("population"); reject(missing);
+    missing = body; missing["state"]["population"].erase("academic_host"); reject(missing);
+    missing = body; missing["state"]["population"]["people"][0].erase("agent"); reject(missing);
+    auto tooMany = body;
+    tooMany["state"]["population"]["people"] = std::vector<Json>(257, body["state"]["population"]["people"][0]);
+    reject(tooMany);
+    auto exhausted = body; exhausted["state"]["population"]["next_person_id"] = UINT32_MAX;
+    require(decodeSessionRecord(wireFrame(exhausted), state.profile, content).population->nextPersonId == UINT32_MAX,
+            "Inspection wrapped or reset an exhausted person counter");
+    auto legacy = body; legacy["version"] = 15; reject(legacy);
+    legacy["state"].erase("population"); reject(legacy);
+    auto invalidUtf8 = state; invalidUtf8.population->people[0].name = std::string(1, char(0xff));
+    rejects([&] { encodeSessionRecord(invalidUtf8, content); }, SessionRecordCode::InvalidFields);
+    std::cout << "Population identities/host references, personal owners and body-15 boundaries passed\n";
+}
 void scheduleRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.worldSchedule.emplace();
@@ -231,7 +332,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 15 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 16 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -254,7 +355,8 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     duplicate["state"]["world_schedule"]["events"].push_back(duplicate["state"]["world_schedule"]["events"][0]);
     reject(duplicate);
     auto missing = body; missing["state"].erase("world_schedule"); reject(missing);
-    auto previous = body; previous["version"] = 11; Test::stripContactFacts(previous); reject(previous);
+    auto previous = body; previous["version"] = 11; Test::stripContactFacts(previous);
+    previous["state"].erase("population"); reject(previous);
     previous["state"]["world_schedule"]["events"].erase(1);
     const auto converted = decodeSessionRecord(wireFrame(previous), state.profile, content);
     require(converted.worldSchedule->events.size() == 1 && converted.loanInterestNext == state.loanInterestNext &&
@@ -266,6 +368,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     repeated["state"]["world_schedule"]["events"].push_back(expiry);
     reject(repeated);
     auto legacy = body; legacy["version"] = 10; Test::stripContactFacts(legacy); legacy["state"].erase("world_schedule");
+    legacy["state"].erase("population");
     legacy["state"]["loan_interest_next"] = *state.loanInterestNext;
     const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
     require(!old.worldSchedule && old.loanInterestNext == state.loanInterestNext && old.randomSeed == state.randomSeed &&
@@ -291,6 +394,7 @@ void deletionRecords(SessionState state, const ContentSet &content) {
             "Deletion assignments/offers or Contact terms changed during record round trip");
     auto legacy = Json::parse(bytes.begin() + 8, bytes.end() - 4);
     legacy["version"] = 13;
+    legacy["state"].erase("population");
     rejects([&] { decodeSessionRecord(wireFrame(legacy), state.profile, content); }, SessionRecordCode::InvalidFields);
     legacy["state"]["missions"][0]["type"] = 1;
     rejects([&] { decodeSessionRecord(wireFrame(legacy), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -361,7 +465,7 @@ void contactRecords(SessionState state, const ContentSet &content) {
     auto missing = body; missing["state"].erase("player_convictions"); reject(missing);
     missing = body; missing["state"]["missions"][0].erase("contact_terms"); reject(missing);
     missing = body; missing["state"]["mission_board"]["offers"][0]["mission"].erase("contact_terms"); reject(missing);
-    auto legacy = body; legacy["version"] = 12; reject(legacy);
+    auto legacy = body; legacy["version"] = 12; legacy["state"].erase("population"); reject(legacy);
     Test::stripContactFacts(legacy);
     const auto restored = decodeSessionRecord(wireFrame(legacy),state.profile,content);
     auto expected = state; expected.playerConvictions.reset(); expected.missions.front().contactTerms.reset();
@@ -377,6 +481,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     scheduleRecords(state, content);
     wireRejections(state, content);
     companyWorldRecords(state, content);
+    populationRecords(state, content);
     contactRecords(state, content);
     deletionRecords(state, content);
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);

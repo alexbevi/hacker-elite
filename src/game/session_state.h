@@ -55,6 +55,7 @@ struct SessionHost {
     std::optional<bool> targetable{};
 };
 struct SessionCompany {
+    // Empty service identities mean known absence, as on a personal owner.
     std::string name, mailbox, publicHost;
     std::int32_t type = 0, size = 0, growth = 0, alignment = 0;
     bool mailboxTargetable = false;
@@ -82,6 +83,28 @@ struct SessionCompanyWorld {
     std::vector<SessionCompany> companies;
     std::vector<SessionComputer> computers;
     bool operator==(const SessionCompanyWorld &) const = default;
+};
+using PersonId = std::uint32_t;
+struct SessionAgentFacts {
+    std::string handle;
+    std::int32_t uplinkRating = 0;
+    bool operator==(const SessionAgentFacts &) const = default;
+};
+struct SessionPerson {
+    PersonId id;
+    std::string name, localHost, remoteHost, phone;
+    std::int32_t age = 0, photo = 0, voice = 0;
+    bool targetable = false;
+    std::optional<SessionAgentFacts> agent;
+    bool operator==(const SessionPerson &) const = default;
+};
+// Generated human identities. The registered player and employer-mail adapters
+// keep their existing owners; this does not create a second player/mailbox.
+struct SessionPopulation {
+    PersonId nextPersonId = 1;
+    std::vector<SessionPerson> people;
+    std::optional<std::string> academicHost;
+    bool operator==(const SessionPopulation &) const = default;
 };
 struct SessionCode {
     std::string address, value;
@@ -197,6 +220,8 @@ struct SessionState {
     std::optional<SessionMissionBoard> missionBoard;
     // Unknown in older or not-yet-generated worlds, distinct from known empty.
     std::optional<SessionCompanyWorld> companyWorld;
+    // Unknown until selected population preparation. Known empty is preserved.
+    std::optional<SessionPopulation> population;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.

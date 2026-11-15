@@ -112,6 +112,7 @@ SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &
             ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 writing(); require(world.companies.size() < 256, "Company-world company limit exceeded");
+                require(!string(a[1]).empty() && !string(a[2]).empty(), "Company-world services must be declared");
                 world.companies.push_back({string(a[0]), string(a[1]), string(a[2]), integer(a[3], 0),
                     integer(a[4], 0), integer(a[5]), integer(a[6]), std::get<bool>(a[7])});
                 return {};

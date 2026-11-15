@@ -13,7 +13,8 @@ namespace {
 std::vector<std::string> companyMailboxes(const SessionState &state) {
     std::vector<std::string> result;
     if (state.companyWorld)
-        for (const auto &company : state.companyWorld->companies) result.push_back(company.mailbox);
+        for (const auto &company : state.companyWorld->companies)
+            if (!company.mailbox.empty()) result.push_back(company.mailbox);
     return result;
 }
 MailMission failureFacts(const SessionState &state, const SessionMission &mission) {
