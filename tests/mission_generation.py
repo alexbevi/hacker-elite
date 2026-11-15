@@ -47,6 +47,9 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
         kind = draw(0, 0x7fffffff) * 100 // (1 << 31)
         employer = draw(1, 2)
         # Rank 1's native weights are 40/40/5/15 for types 1/2/3/4.
+        if kind >= 85:
+            draw(0, 2)  # Record family; this fixture has no academic role.
+            continue
         if kind >= 80 or draw(0, 1) != 0:
             continue
         kind = 1 if kind < 40 else 2
@@ -160,8 +163,8 @@ return {initialize=function() return nil end, generate=generate,
             (folder / 'scripts/generation.lua').write_text(script)
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
-                        'behaviors-v1', 'mission-generation-v4'], 'default_locale': 'en',
-                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.151.0'},
+                        'behaviors-v1', 'mission-generation-v5'], 'default_locale': 'en',
+                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.152.0'},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
                         'arguments': ['integer', 'integer'], 'result': 'nil'}},
@@ -187,9 +190,9 @@ end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':
-                manifest['requires'].remove('mission-generation-v4')
+                manifest['requires'].remove('mission-generation-v5')
             if name == 'old-feature':
-                manifest['requires'] = ['mission-generation-v3' if value == 'mission-generation-v4' else value
+                manifest['requires'] = ['mission-generation-v4' if value == 'mission-generation-v5' else value
                                         for value in manifest['requires']]
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
@@ -200,7 +203,7 @@ end}''')
         assert 'generation-private-key' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
         vectors = [json.loads(line) for line in result.stdout.splitlines()]
-        assert len(vectors) == 34
+        assert len(vectors) == 35
         assert [v['input'] for v in vectors[:5]] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
         for vector in vectors:
             assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False)), vector
@@ -208,4 +211,4 @@ end}''')
         assert any(v.get('live') and any(o['type'] == 2 for o in v['result']['offers']) for v in vectors)
         assert any(f and f['encrypted'] >= 5 for v in vectors for b in v['result']['banks'] for f in b['files'])
         assert any(v.get('live') and any(f and f['encrypted'] > 0 for b in v['result']['banks'] for f in b['files']) for v in vectors)
-        print('34 initial/live/sparse-bank vectors, encryption/heavy briefs, custom metadata, event order, rollback, opening and saved continuation passed')
+        print('35 initial/live/sparse-bank vectors, encryption/heavy briefs, custom metadata, event order, rollback, opening and saved continuation passed')

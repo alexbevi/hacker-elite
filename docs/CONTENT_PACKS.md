@@ -400,6 +400,18 @@ publication is in memory; existing checked save/retry publishes its complete
 record without rerunning the rule. Tests compare uninterrupted and restarted
 processing, duplicate submissions and saved custom effects.
 
+An unchanged selected dispatch cursor produces a security-only candidate. It
+uses the existing connection/date/RNG/access guards and publishes no mail,
+board, record, account or other world collection. Unrelated draft edits remain
+untouched. C++ defers complete-world encoding until the cursor changes, before
+recipient/event processing begins; those dispatch candidates retain the complete
+captured-world guard above. SessionSecurityChange::dispatchesWorld identifies
+which preview may be used for world presentation. Desktop refreshes world views
+and notifications only for that preview, while retaining normal trace/UI updates
+on idle frames. Dispatch permission and owner-liveness checks remain in effect
+for every prepareWorldUpdate command. This avoids repeated save encoding on
+idle frames with a populated world and does not move scheduling policy into C++.
+
 T10b3b2 adopts prepareWorldUpdate in Desktop. The selected provider's candidate
 must pass C++ notification/control/tooltip/render preparation, prospective text
 checks for open Finance/Status views, cue capacity and any caught-disconnect
@@ -964,8 +976,8 @@ or writes. Body 13's shape is unchanged by this provider. See
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v4,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.151.0/runtime v145.
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v5,
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.152.0/runtime v146.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
@@ -973,10 +985,9 @@ and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
 cursor. The thirty providers now declare 60 exports.
 
-Academic generation is not exposed or enabled by this version. Its recovered
-[family/subtype and numeric contract](evidence/academic-records.md#ms8c5a-academic-generator-recovery)
-is the prerequisite for MS8c5b's generation API; existing typed objectives and
-authored terms alone do not generate academic offers.
+This version adds academic offers using the recovered
+[family/subtype and numeric contract](evidence/academic-records.md#ms8c5a-academic-generator-recovery).
+Generation v4 and earlier reject at load; no compatibility fallback remains.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -988,14 +999,22 @@ when its saved board is empty or its company facts need preparation. Tools
 without a company source may still create an unknown world and empty board.
 The saved schedule below supplies subsequent attempts without replaying startup.
 
-All domain hosts require an active initialize or generate invocation. Inputs are copied
-facts; no credentials, filesystem, UI or live containers are exposed:
+All domain hosts require an active initialize or generate invocation. They expose
+canonical observations and candidate operations, without filesystem, UI or live
+container access:
 
 ```text
 company_count() -> integer
 company_name(index: integer) -> string
 company_type(index: integer) -> integer
 computer_count() -> integer
+academic_computer() -> integer
+player_name() -> string
+person_known(name: string) -> boolean
+record_count(target: integer) -> integer
+record_has(target, record_index: integer, field: string) -> boolean
+record_value(target, record_index: integer, field: string) -> string
+contains(value, fragment: string) -> boolean
 computer_text(index: integer, field: string) -> string
 computer_integer(index: integer, field: string) -> integer
 computer_flag(index: integer, field: string) -> boolean
@@ -1009,6 +1028,11 @@ file_offer(kind, employer, target: integer, title: string,
            size, encrypted, insertion_index, difficulty, payment, minimum_rating,
            accept_rating, created_date: integer,
            employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
+record_offer(employer, target: integer, record, field, first, second: string,
+             difficulty, payment, minimum_rating, accept_rating, created_date: integer,
+             employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
+offer_contact(offer_id, maximum_payment: integer,
+              money_reason_id, target_information_id, security_information_id: string) -> nil
 bank_swap(target, left, right: integer) -> nil
 bank_pack(target: integer) -> nil
 offer_count() -> integer
@@ -1044,6 +1068,40 @@ The bank and board remain bounded to 256 entries/offers; exhausted identities
 reject. There is no implicit growth, payment or upfront award in this host.
 Lua decides terms, eligibility and whether to request generation at all.
 
+academic_computer returns the canonical computer's one-based index from the saved
+academic role, or zero when that role is unknown. It does not match English names
+or create a computer. player_name returns the registered raw name. person_known
+checks exact generated person names, independently of captions and agent handles;
+its nonempty input is at most 127 bytes. The registered player is not part of that
+generated collection; default Lua excludes that name before checking the person.
+
+record_count observes a canonical computer's complete ordered RecordBank, including
+accounts. Record indices are one-based bank positions for this invocation, not
+stable IDs. record_has distinguishes missing fields from present empty values;
+record_value rejects a missing field. Field keys are nonempty and at most 127
+bytes. No filtering, name sanitation or case folding occurs in C++. contains
+performs a case-sensitive byte substring check on two strings of at most 32768
+bytes; an empty fragment matches. There is no record mutation host. Lua chooses
+which fields to read and which records match before drawing an index.
+
+record_offer creates one type-4 offer with its record/field/two-fragment objective,
+empty file identities and target link. Both indices must identify canonical
+employer/computer facts; the target need not be type 2 or have a file bank.
+The objective has the existing body-17 constraints: each string is at most 63
+bytes, record/field are nonempty, and fragments may be empty. The host does not
+require an existing person, matching record or particular field value: those are
+selected generation policy. Default Lua requires the selected record and person.
+Assigned details start with contact only. Identity, date, rating, payment,
+producer and final text validation use the same bounds as file_offer.
+
+offer_contact attaches terms once to an offer created in this invocation,
+including a file offer. Maximum payment is signed int32. Empty information IDs
+mean known absence; other IDs create zero-argument recipes owned by
+missions.generate. Known terms bypass missing-fact preparation. Unknown terms
+retain that existing preparation path; there is no fallback after its failure.
+Both hosts only stage changes. Any later error, bad objective/text, budget
+exhaustion or cancellation discards offers, terms, IDs, banks and RNG together.
+
 bank_count returns the sparse entry-array extent; bank_live_count counts its live
 files. Default shuffle compacts after insertion before applying its chosen swaps,
 so holes consume neither file swaps nor extra RNG draws. Connected targets retain
@@ -1062,14 +1120,15 @@ target link independently of captions. Payment is int32; difficulty/minimum are
 board API, catalog IDs are qualified; the producer is missions.generate. Text
 argument hosts allow fields employer/description/public-details/details, unique
 literal/reference names and at most 64 arguments per recipe. Assigned details
-start with exact string arguments target_file/contact; further named arguments
+start with exact string arguments target_file/contact for file offers and contact
+for record offers; further named arguments
 are supported and validated by the selected catalog. offer_move changes only an
 offer created in this invocation, using a one-based board position; the argument
 hosts likewise cannot edit preexisting offers. C++ does not impose date sorting.
 
 The default Lua module retains the native 17-rank/11-type weights and makes 20
-attempts, without renormalizing or guaranteeing a nonempty board. Only the
-single-file theft and deletion branches are delivered. They choose raw employer/target identities,
+attempts, without renormalizing or guaranteeing a nonempty board. The
+single-file theft/deletion and academic branches are delivered. They choose raw employer/target identities,
 native terms/name/description/backdating and file insertion/shuffle order;
 jobs receive newest-first, stable equal-date ordering. Named-file theft now
 includes its native encrypted branch. ALL-files and other unsupported families are skipped without creating a file or
@@ -1089,6 +1148,24 @@ The native mainframe bonus is outside these ordinary type-2 targets; mainframe
 and ALL mechanisms remain unsupported. Starter B, full population and native
 startup warm-up are still separate work.
 
+For type 4, Lua consumes the native three-way record-family draw. Only academic
+is supported; social/criminal choices return no offer without retry. An unknown
+academic role also returns no offer, before difficulty draws. This is an explicit
+adapter-world difference from native's required named computer/assertion. With a
+known role, Lua preserves the four subtype filters, conditional subject/qualification
+selection, registered-player exclusion, payment conversions and date-draw order.
+It uses the canonical employer mailbox; default world.companies supplies the native
+internal@<company>.net value. Custom world providers retain their own mailbox.
+Live academic offers still consume both unused backdating draws. Empty match
+lists consume no record-selection draw; selecting the player ends the attempt.
+Subject/qualification pools, filtering and reuse belong to Lua, independently of
+the population rule's distinct qualification pool. C++ does not parse degree classes.
+English briefs and Contact answers use the missions.academic catalog family.
+Four descriptions, four reasons, one target answer and five formatted messages
+bring the catalog to 1282 entries, 1175 plain and 107 ICU. Runtime v146 changes
+host semantics; behavior/export counts, numeric patches and body 17 are unchanged.
+The default/custom generated academic paid UI/recurring journey remains MS8c5c.
+
 Three `missions.deletion.description.*` entries plus `missions.deletion.public`
 and `missions.deletion.details` preserve native wording. Public deletion
 terms have payment/difficulty/rank but no storage requirement; assigned details
@@ -1107,11 +1184,12 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v2/v3 are retired. v3 prepended required kind to file_offer;
-v4 inserts required encrypted after size. The three behavior exports and all
-other hosts are unchanged. Replacements must update their host calls and declare
-v4 explicitly. A retired feature rejects at load; an old-arity call under v4
-fails without publishing its candidate or falling back. Base 0.151.0/runtime v145 have 30 behaviors/
+mission-generation-v2/v3/v4 are retired. v3 prepended required kind to file_offer;
+v4 inserted required encrypted after size. v5 adds the canonical record
+observations and typed record-offer/Contact operations above, retaining the
+three behavior export signatures. Replacements must update their host calls and
+declare v5 explicitly. A retired feature rejects at load; an old-arity call under
+v5 fails without publishing its candidate or falling back. Base 0.152.0/runtime v146 have 30 behaviors/
 60 exports, all null schemas, and body 17. Known saved offers, Data, IDs, RNG and
 schedules restore without replaying initialization; selected live attempts use
 the current rules. No new provider state or save field is introduced.
@@ -7595,7 +7673,8 @@ declared target host. Its details begin with the contact argument only. Declare
 exactly one record objective before the initializer returns. Validation rejects
 missing, duplicated, cross-family or malformed objectives and publishes no partial
 candidate. Unknown targets cannot name a host that will be generated later;
-academic generation after population preparation remains MS8c5.
+academic generation uses the separate world-aware missions.generate API after
+population preparation, as implemented in MS8c5b.
 
 Only session.initialize's deliver export receives these additional hosts:
 
@@ -7666,10 +7745,10 @@ objectives, terms and claims runs no authoring rule and resumes no connection or
 Contact conversation; deferred completion uses the current selected providers.
 
 The one new plain English key, mail.incomplete.not-changed, preserves the native
-incomplete sentence and automated-response suffix. The catalog now has 1268
+incomplete sentence and automated-response suffix. At this authoring checkpoint the catalog has 1268
 messages, 1166 plain and 102 ICU. There is no new UI controller, runtime module,
-export or saved field. Generated academic offers and their paid UI/recurring
-journey remain MS8c5. See [native and local evidence](evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims).
+export or saved field. MS8c5b adds generated academic offers; the paid
+UI/recurring journey remains MS8c5c. See [native and local evidence](evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims).
 
 ### Academic screens and text areas
 

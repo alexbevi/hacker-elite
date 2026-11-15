@@ -350,15 +350,18 @@ struct Tour {
         internal(); click("menuscreentext 1 4 128.185.0.8"); wait(12);
         const auto before = session.state()->missionBoard->offers;
         const auto previousNext = session.state()->missionBoard->nextMissionId;
+        const auto newVisible = [&](const auto &offer) {
+            return offer.mission.id >= previousNext && session.missionOfferVisible(offer.mission.id);
+        };
         session.state()->speed = 4;
-        until([&] { return session.state()->missionBoard->nextMissionId > previousNext; },
-              "Selected recurring generator produced no supported job", 2000);
+        until([&] { return std::ranges::any_of(session.state()->missionBoard->offers, newVisible); },
+              "Selected recurring generator produced no visible job", 2000);
         session.state()->speed = 1;
         const auto &offers = session.state()->missionBoard->offers;
         for (const auto &old : before)
             require(std::ranges::find(offers, old.mission.id, [](const auto &o) { return o.mission.id; }) != offers.end(),
                     "Recurring generation removed an earlier available offer");
-        const auto found = std::ranges::find_if(offers, [&](const auto &o) { return o.mission.id >= previousNext; });
+        const auto found = std::ranges::find_if(offers, newVisible);
         require(found != offers.end() && (!custom || found->mission.payment == 777),
                 "Recurring offer lost its selected Lua terms");
         const auto job = *found;
@@ -390,8 +393,9 @@ void verify(const SessionState &state, const Json &expected) {
     require(target && target->display == 0 &&
                 std::ranges::find(state.links, target->address) != state.links.end() && target->files,
             "Completed mission did not hide its target while retaining its link/Data");
-    require(state.companyWorld && state.companyWorld->companies.size() == 30 &&
-                state.companyWorld->computers.size() == 60 &&
+    require(state.companyWorld && state.companyWorld->companies.size() == 111 &&
+                state.companyWorld->computers.size() == 223 && state.population &&
+                state.population->people.size() == 80 && state.population->academicHost &&
                 std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == expected.at("id"); }),
             "Offer identity returned or generated world facts disappeared");
     if (expected.contains("scheduled_id")) {

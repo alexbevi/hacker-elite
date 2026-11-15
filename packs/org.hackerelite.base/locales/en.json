@@ -1936,6 +1936,66 @@
     "remote.academic.denied.body": "Access denied",
     "remote.academic.unavailable.title": "Unavailable",
     "remote.academic.unavailable.body": "This operation is not available yet.",
-    "mail.incomplete.not-changed": "You haven't changed the data yet\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
+    "mail.incomplete.not-changed": "You haven't changed the data yet\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
+    "missions.academic.description.degree": "Generate a University Degree for a friend",
+    "missions.academic.money.degree": "We really need this qualification",
+    "missions.academic.details.degree": {
+      "format": "icu-mf1",
+      "text": "Gain access to the {location}:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nProvide this person with the following University Degree:\nUNIVERSITY DEGREE :\n   SUBJECT : {subject}\n   CLASS   : 1\n\nTARGET INDIVIDUAL :\n   NAME    : {person}\n\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "contact": "string",
+        "subject": "string"
+      }
+    },
+    "missions.academic.description.improve": "Improve our associates' academic standing",
+    "missions.academic.money.improve": "This qualification will be very useful to us",
+    "missions.academic.details.improve": {
+      "format": "icu-mf1",
+      "text": "Gain access to the {location}:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nThis person requires a first class degree.\n\nTARGET INDIVIDUAL :\n   NAME    : {person}\n\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "contact": "string"
+      }
+    },
+    "missions.academic.description.downgrade": "Help us prove a fellow employee is over-rated",
+    "missions.academic.money.downgrade": "We really dont like the target",
+    "missions.academic.details.downgrade": {
+      "format": "icu-mf1",
+      "text": "Gain access to the {location}:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nWe feel this person scored slightly too highly at his degree.Give him a 3rd class replacement.\n\nTARGET INDIVIDUAL :\n   NAME    : {person}\n\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "contact": "string"
+      }
+    },
+    "missions.academic.description.qualification": "Qualifications required for wealthy professional",
+    "missions.academic.money.qualification": "This qualification is needed to gain entry",
+    "missions.academic.details.qualification": {
+      "format": "icu-mf1",
+      "text": "Gain access to the {location}:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nThis individual urgently requires a \n''{qualification}'' Qualification adding to his record.\nTARGET INDIVIDUAL :\n   NAME    : {person}\n\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "contact": "string",
+        "qualification": "string"
+      }
+    },
+    "missions.academic.target.friend": "He's just a friend of ours.",
+    "missions.academic.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment,number,::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty,number,::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    }
   }
 }

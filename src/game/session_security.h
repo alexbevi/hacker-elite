@@ -54,6 +54,8 @@ class SessionSecurityChange {
     SessionSecurityChange(const SessionSecurityChange &) = delete;
     SessionSecurityChange &operator=(const SessionSecurityChange &) = delete;
     const SessionState &state() const;
+    // World views may use the preview only when complete-world guards apply.
+    bool dispatchesWorld() const;
     bool caught() const;
     std::uint32_t completedMissions() const;
     SecurityCaughtOutcome outcome() const;

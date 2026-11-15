@@ -2198,7 +2198,7 @@ void Desktop::serviceSecurity() {
     try {
         auto change = _session->prepareWorldUpdate();
         const auto &after = change.state();
-        auto notifications = prepareWorldPresentation(after);
+        auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(after) : std::nullopt;
         for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
             _sounds.stage(PlaySound{"sounds/success.wav", .25f});
         _sounds.preparePublication();
@@ -2207,8 +2207,8 @@ void Desktop::serviceSecurity() {
             installDisconnection(&change);
         } else {
             const auto publish = [&] { _session->commitSecurity(change); };
-            if (_board) _board->publishWorld(after, publish);
-            else if (_files) _files->publishWorld(after, publish);
+            if (change.dispatchesWorld() && _board) _board->publishWorld(after, publish);
+            else if (change.dispatchesWorld() && _files) _files->publishWorld(after, publish);
             else publish();
         }
         if (notifications) _notifications->publishChange(*notifications);

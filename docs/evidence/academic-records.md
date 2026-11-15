@@ -1079,3 +1079,134 @@ check confirms the user's company-name configurability requirement; it does
 not validate an academic generator. No production script/API, catalog, runtime
 identity, saved record or gameplay behavior changes here. Native execution,
 generated academic gameplay and visual/audio parity remain unverified.
+
+## MS8c5b selected academic generation
+
+The preceding read-only recovery supplies the native contract. Base 0.152.0 and
+runtime v146 add generation v5, retaining the existing missions.generate target,
+three exports, null state schema, numeric patches and body 17. The public
+[generation API](../CONTENT_PACKS.md#initial-ordinary-mission-generation) defines
+the new observation and candidate operations independently of native layouts.
+
+[mission_generation.lua](../../packs/org.hackerelite.base/scripts/mission_generation.lua)
+owns the outer record-family draw, all four academic subtypes, case-sensitive
+bank-order filters, player exclusion, subject/qualification pools, native
+extended/binary32 conversions, Contact terms and date/order policy. It does not
+reuse the population qualification table. It consumes no selection draw for an
+empty qualifying cohort, and never retries a selected player or unsupported
+family. Live offers still consume the two unused backdating draws.
+
+[mission_generation.cpp](../../src/game/mission_generation.cpp) exposes the saved
+academic role, exact raw player/person and ordered record observations, and byte
+substring matching. Candidate record_offer and offer_contact operations retain
+the existing canonical employer mailbox, allocated mission ID, target address,
+typed objective, producer-authorized text and known terms. They do not change
+record or file banks. C++ validates the combined candidate and publishes no
+partial offers, terms, IDs or RNG after a failure. Default/replacement providers
+use ContentSet::activate; retired generation APIs reject rather than fall back.
+
+The fourteen missions.academic catalog keys map the recovered four descriptions,
+four money reasons, friend answer, public terms and four subtype briefs. Raw
+subjects and qualifications remain Lua game data. The formatted qualification
+brief doubles ICU apostrophes so the displayed quotes match native bytes.
+The English catalog has 1282 messages, 1175 plain and 107 ICU. Other existing
+message values are unchanged. There are still 30 behaviors, 60 exports and
+32 declared runtime pack files.
+
+The saved academic role replaces native's fixed English target lookup, supporting
+custom raw names/addresses. An unknown role returns no academic offer before
+difficulty draws instead of native's required-computer assertion. The three-way
+family draw still occurs. A known selected record without Name or a matching
+person fails the complete candidate instead of crashing; there is no reroll.
+The canonical mailbox equals native internal@<company>.net under default
+world.companies, while custom company providers retain their authored mailbox.
+Native libc seeded-world parity remains outside the portable RNG/startup subset.
+
+### Populated-world update cost
+
+The existing paid journeys exposed full save encoding/validation on every idle
+Desktop frame after the earlier 80-person population extension. A local stack
+sample during a single journey reached currentSecurity -> encodeSessionRecord
+-> decodeSessionRecord during a connection animation. Two concurrent journeys
+hit their 360-second driver limits. No result from that failed batch is counted
+as acceptance.
+
+C++ now encodes the complete-world guard only when the selected security rule changes
+the dispatch cursor, before recipients/events run. Those candidates retain the
+complete-world guard and existing combined publication. Idle candidates use the
+existing security guards and publish no world collections; unrelated edits
+remain untouched. Owner-liveness checks remain on every world-update command.
+Desktop uses dispatchesWorld to preflight/publish world views only for a captured
+dispatch preview. Security/trace updates continue on idle frames. Scheduling
+policy and the strict selected clock boundary remain in Lua.
+
+The security check distinguishes preserving an unrelated draft edit on an idle
+candidate from rejecting the same edit after actual dispatch preparation. The
+generation stale-queue check now advances to a selected dispatch before testing
+its full-world guard. Existing mail and record-claim checks retain their captured
+bank, pending queue, stale, failure, payment-once and fresh-process assertions.
+
+### Verification scope
+
+The academic generation check compares 218 independently expected initial/live
+cases, including empty qualifying cohorts, a selected player, maximum-length
+fields, case-sensitive digit/None filters, duplicate names, unknown role and
+rank-dependent family choices. The fixtures cover every degree subject,
+professional qualification and subtype, exact public/assigned/Contact text,
+payment/maximum/date/order, final RNG and codec round trips. The target has a
+custom UTF-8 name and a non-retail address. Canonical people/records/file banks,
+balances and the caller remain unchanged.
+
+Separate replacement checks author different fragments, difficulty, payment,
+Contact ceiling/answer and catalog text. Fourteen invalid-provider cases cover
+phase, index, field, bounds, foreign IDs, duplicate terms, missing catalogs,
+late errors and cadence-host access. Retired feature, exhausted/full board,
+cancellation and missing Name/person checks retain the complete input state;
+failed retained owners reject subsequent commands. Thirty-five ordinary
+initial/live/sparse vectors preserve theft/deletion/encryption coverage after
+the added family draw, including an independently selected heavy-encryption seed.
+
+Passing local macOS results are retained for academic-mission-generation-contract,
+mission-generation-contract, session-security-contract, session-mail-contract,
+record-mission-contract, behavior-selection, behavior-lifecycle,
+gameplay-pack-contract and base-catalog-contract. The app and required focused
+targets build. The ordinary vector check was rerun after making its stale-queue
+case an actual dispatch. The other shared publication checks retain their
+passing results with unchanged behavior inputs.
+
+The plain/deletion CTest journeys pass under their original time limits for
+default/custom play, full saved-record hashes, fresh-process UI, profile bytes/
+mtimes and recurring continuation. Their world assertions now check the earlier
+population extension's 111 companies, 223 computers and 80 people. Recurrence
+waits for a selected-visible offer rather than treating any new identity as a
+clickable row. The encrypted default scenario passed decryption, its 3100-credit
+reward, complete record/UI restore and recurring continuation. Its custom case
+was rerun separately after moving the custom payment override after academic
+rounding; it passes with 794 credits through the same restart checks. No default
+encrypted rerun is claimed for that custom-only fixture change.
+
+The final plain/deletion command was:
+
+```sh
+ctest --preset dev -R '^(mission-journey-contract|deletion-mission-journey-contract)$' --output-on-failure -j 1
+```
+
+The corrected encrypted custom scenario used:
+
+```sh
+env SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/mission_journey.py build/dev/mission-journey-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --encrypted --scenario encrypted-custom
+```
+
+Across existing tests, 85 files contain only exact dependency/feature revisions.
+Other existing test changes update the ordinary vectors and stale dispatch,
+populated-world/visibility assertions, custom payment injection and idle versus
+dispatch guards. Changed Python/JSON parse and local documentation links resolve.
+All 32 declared runtime pack files match staged source bytes. The resolved
+gameplay SHA-256 under v146 is
+`f5504ec300ee64535dac7d7f55478107ff5f68bad06aa3c050aee95d88ec97b4`.
+
+These checks prove generated candidates and their contracts, not the new paid
+academic UI journey. MS8c5c still owns default/custom actual
+board/hack/edit/mail/Finance/Status, fresh-process and recurring acceptance.
+Native executable, physical-input, visual/audio parity and other OS results are
+not claimed.

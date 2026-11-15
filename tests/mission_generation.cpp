@@ -6,6 +6,7 @@
 #include "company_world_fixture.h"
 #include <algorithm>
 #include <iostream>
+#include <source_location>
 #include <nlohmann/json.hpp>
 
 namespace {
@@ -13,9 +14,9 @@ using namespace HackerElite;
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
-template<class F> void rejects(F operation) {
+template<class F> void rejects(F operation, std::source_location at = std::source_location::current()) {
     try { operation(); } catch (const std::exception &) { return; }
-    throw std::runtime_error("Expected generation rejection");
+    throw std::runtime_error("Expected generation rejection at line " + std::to_string(at.line()));
 }
 SessionState world(const ContentSet &content, const OnboardingProfile &profile) {
     const Image mask{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)};
@@ -197,11 +198,14 @@ void scheduled(const IcuData &data, const fs::path &base, const fs::path &root) 
         session.commitSecurity(pending);
         require(&*state.findHost("10.20.30.43")->files == borrowed && borrowed->entries().size() == 2,
                 "World publication replaced a borrowed target bank");
+        const auto savedDate = state.date;
+        state.date = state.worldNextUpdate + 1;
         auto stale = session.prepareWorldUpdate();
         ++state.worldSchedule->nextSequence;
         const auto changed = encodeSessionRecord(state, content);
         rejects([&] { session.commitSecurity(stale); });
         require(encodeSessionRecord(state, content) == changed, "Stale queue candidate overwrote live changes");
+        state.date = savedDate;
         storage.save(state, content);
         const auto saved = encodeSessionRecord(state, content);
         const auto changedProvider = ContentSet::load({base, root / "cadence-error"}, &data);
@@ -240,7 +244,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     }
     clockSchedule(content, initial);
     scheduled(data, base, root);
-    for (const auto seed : {1u, 12345u, UINT32_MAX, 0xabcdef01u, 314159u, 1450u}) {
+    for (const auto seed : {1u, 12345u, UINT32_MAX, 0xabcdef01u, 314159u, 1450u, 2022u}) {
         auto input = initial; input.randomSeed = seed;
         const auto before = encodeSessionRecord(input, content);
         const auto generated = prepareInitialMissionOffers(content, input);

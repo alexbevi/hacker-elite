@@ -142,6 +142,22 @@ void savedWorldGate(const ContentSet &content, const fs::path &root) {
     require(s.state()->worldNextUpdate == 0 && pending.state().worldNextUpdate == now + 2,
             "Preparing an idle update changed the shared cursor");
     s.commitSecurity(pending);
+    auto idle = s.prepareWorldUpdate();
+    s.state()->draft = SessionDraft{"someone","Subject","Preserved while idle",{}, {}};
+    s.commitSecurity(idle);
+    require(s.state()->draft.body == "Preserved while idle" &&
+                s.state()->worldNextUpdate == now + 2,
+            "Idle security publication replaced unrelated state or advanced dispatch");
+    s.state()->draft = {};
+    s.state()->date = now + 3;
+    auto dispatch = s.prepareWorldUpdate();
+    s.state()->draft = SessionDraft{"someone","Subject","Changed after dispatch",{}, {}};
+    rejects([&] { s.commitSecurity(dispatch); });
+    require(s.state()->draft.body == "Changed after dispatch" &&
+                s.state()->worldNextUpdate == now + 2,
+            "World dispatch ignored its complete captured state");
+    s.state()->draft = {};
+    s.state()->date = now;
     auto stale = s.prepareSecurity(SecurityEvent::Update);
     ++s.state()->worldNextUpdate;
     rejects([&] { s.commitSecurity(stale); });

@@ -206,9 +206,29 @@ saved objectives/terms/claims restore without rerunning authoring. Base
 0.151.0/runtime v145 require initializer v6, board v3 and mail v6; older API
 requirements reject rather than receive hidden compatibility behavior. The 30
 behaviors/60 exports and body 17 are unchanged. One English incomplete reply
-brings the catalog to 1268 messages. Generated academic jobs and their paid UI
-journey remain MS8c5. [Authoring/delivery contract](docs/CONTENT_PACKS.md#authored-and-delivered-record-missions)
+brings the catalog to 1268 messages at that authoring checkpoint. MS8c5b adds
+generation below; its paid UI journey remains MS8c5c. [Authoring/delivery contract](docs/CONTENT_PACKS.md#authored-and-delivered-record-missions)
 and [native evidence](docs/evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims).
+
+MS8c5b enables selected academic generation after population preparation.
+missions.generate Lua owns the record-family/subtype draws, bank-order filters,
+subject/qualification data, person exclusion, terms and backdating. C++ reads
+canonical records/persons and the saved academic role, allocates typed offers,
+validates references/text/terms and returns the complete candidate with its RNG.
+No record or file bank is edited by academic generation. The role supports
+custom computer names/addresses; company naming remains selected world.companies
+policy. Unknown roles and unsupported record families produce no offer. Base
+0.152.0/runtime v146 require generation v5; body 17 and behavior/export counts
+are unchanged. The paid academic UI/recurring journey remains MS8c5c.
+[Generation API](docs/CONTENT_PACKS.md#initial-ordinary-mission-generation) and
+[evidence](docs/evidence/academic-records.md#ms8c5b-selected-academic-generation).
+
+Populated-world Desktop checks exposed complete save encoding on idle security
+updates. C++ now encodes that guard when the selected dispatch cursor changes,
+before recipients/events run. Actual dispatch retains complete-world validation;
+idle publication uses the existing security scope and preserves unrelated state.
+Desktop uses the dispatch marker to reserve world-view preflight/publication for
+the complete guarded preview. Lua still owns the cursor and gameplay schedule.
 
 ## Mission mail prerequisites
 

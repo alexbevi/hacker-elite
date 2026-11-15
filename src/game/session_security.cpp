@@ -46,7 +46,7 @@ struct SessionSecurityChange::Data {
     std::unique_ptr<SessionState> before, after;
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
-    bool world = false, caught = false;
+    bool world = false, dispatchAllowed = false, caught = false;
     std::uint32_t completed = 0;
     std::vector<std::uint8_t> original;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
@@ -137,6 +137,10 @@ const SessionState &SessionSecurityChange::state() const {
     return *_data->after;
 }
 bool SessionSecurityChange::caught() const { return _data && _data->caught; }
+bool SessionSecurityChange::dispatchesWorld() const {
+    if (!_data) throw std::logic_error("Consumed world preparation");
+    return _data->world;
+}
 std::uint32_t SessionSecurityChange::completedMissions() const {
     if (!_data) throw std::logic_error("Consumed world preparation");
     return _data->completed;
@@ -165,7 +169,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         current.generation = d.before->generation;
         if (encodeSessionRecord(current, *d.owner->_content) != d.original) return false;
     }
-    if (!d.world && d.event == SecurityEvent::Update &&
+    if (!d.dispatchAllowed && d.event == SecurityEvent::Update &&
         ((_state->mail && !_state->mail->pending.empty()) ||
          (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
           _state->date > _state->worldSchedule->events.front().date))) return false;
@@ -225,10 +229,13 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->access = _accessEpoch;
     data->before = std::make_unique<SessionState>(*_state);
     data->after = std::make_unique<SessionState>(source);
-    data->world = world;
-    if (world) data->original = encodeSessionRecord(*_state, *owner->_content);
+    data->dispatchAllowed = world;
     const auto recipients = [&] {
         if (!world || data->after->worldNextUpdate == source.worldNextUpdate) return;
+        // Idle frames observe only security. Encode the complete-world guard when
+        // the selected rule advances its dispatch cursor, before recipients run.
+        data->world = true;
+        data->original = encodeSessionRecord(*data->before, *owner->_content);
         if (!owner->_generation.checkActive() || !owner->_interest.checkActive() || !owner->_expiry.checkActive())
             throw std::runtime_error("World event rules are inactive");
         auto delivered = owner->_mail.prepare(*data->after);
@@ -303,7 +310,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
 void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() ||
-        (change._data->world && (!_security->_mail.active() || !_security->_interest.checkActive() ||
+        (change._data->dispatchAllowed && (!_security->_mail.active() || !_security->_interest.checkActive() ||
                                 !_security->_generation.checkActive() || !_security->_expiry.checkActive())))
         throw std::logic_error("Security preparation is stale, consumed or inactive");
     auto &d = *change._data;

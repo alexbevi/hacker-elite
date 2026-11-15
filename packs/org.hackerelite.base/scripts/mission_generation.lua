@@ -112,6 +112,73 @@ local function single_file(kind, date, employer, target, initial, connected)
     end
 end
 
+local function academic(date, employer, initial)
+    local target = host.academic_computer()
+    if target == 0 then return end
+    local difficulty = math.max(3, truncate(normal(3.0, 2.0)))
+    local mean = difficulty * 1000
+    local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
+    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local subtype = host.random(0, 3)
+    local qualification
+    if subtype == 3 then
+        local qualifications = {"Diploma in Computing", "IEEE Accreditation", "Certified systems engineer",
+            "Btec in IT", "Registered Uplink Agent"}
+        qualification = qualifications[host.random(1, #qualifications)]
+    end
+    local field = subtype == 3 and "Other" or "University"
+    local matches = {}
+    for index = 1, host.record_count(target) do
+        if host.record_has(target, index, field) then
+            local value = host.record_value(target, index, field)
+            if (subtype == 0 and value == "None") or
+                (subtype == 1 and value ~= "None" and not host.contains(value, "1")) or
+                (subtype == 2 and value ~= "None" and host.contains(value, "1")) or
+                (subtype == 3 and not host.contains(value, qualification)) then
+                matches[#matches + 1] = index
+            end
+        end
+    end
+    if #matches == 0 then return end
+    local index = matches[host.random(1, #matches)]
+    local person = host.record_value(target, index, "Name")
+    if person == host.player_name() then return end
+    if not host.person_known(person) then error("Academic mission person is unknown") end
+    local first, second
+    if subtype == 0 then
+        local subjects = {"Computing", "Physics", "Electrical Engineering", "Mechanical Engineering",
+            "Software Engineering", "Systems Engineering", "Management", "Artificial Intelligence",
+            "Philosophy", "Media studies"}
+        first, second = subjects[host.random(1, #subjects)], "1"
+    elseif subtype == 1 then first, second = "1", "1"
+    elseif subtype == 2 then first, second = "3", "3"
+    else first, second = qualification, qualification end
+    local variants = {"degree", "improve", "downgrade", "qualification"}
+    local prefix = "org.hackerelite.base:missions.academic."
+    local variant = variants[subtype + 1]
+    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    if not initial then created = date end
+    local id = host.record_offer(employer, target, person, field, first, second, difficulty, payment,
+        math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
+        prefix .. "description." .. variant, prefix .. "public", prefix .. "details." .. variant)
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
+        prefix .. "money." .. variant, prefix .. "target.friend", "")
+    host.offer_text(id, "employer", "company", host.company_name(employer))
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "location", host.computer_text(target, "name"))
+    host.offer_text(id, "details", "address", host.computer_text(target, "address"))
+    host.offer_text(id, "details", "person", person)
+    if subtype == 0 then host.offer_text(id, "details", "subject", first) end
+    if subtype == 3 then host.offer_text(id, "details", "qualification", qualification) end
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < created then host.offer_move(id, position); break end
+    end
+end
+
 local function attempts(date, rank, count, initial, connected)
     if rank < 0 or rank > 16 then error("Unsupported generation rank") end
     local companies, targets, eligible = {}, {}, {}
@@ -138,6 +205,8 @@ local function attempts(date, rank, count, initial, connected)
             local target
             repeat target = targets[host.random(1, #targets)] until eligible[target]
             single_file(kind, date, employer, target, initial, connected)
+        elseif kind == 4 and host.random(0, 2) == 0 then
+            academic(date, employer, initial)
         end
     end
     return nil

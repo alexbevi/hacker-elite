@@ -38,11 +38,11 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
     require(state.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("mission-generation-v4") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v5") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 3 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v4 and stateless commands");
+            "Mission generation requires mission-generation-v5 and stateless commands");
     auto candidate = state;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -74,19 +74,30 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
     const auto text = [](const ScriptValue &key) {
         return SessionText{std::string(missionGenerationTarget), string(key), {}};
     };
-    const auto offerText = [&](std::span<const ScriptValue> a) -> SessionText & {
+    const auto generatedOffer = [&](const ScriptValue &value) -> SessionMissionOffer & {
         active();
-        const auto id = std::get<std::int64_t>(a[0]);
+        const auto id = std::get<std::int64_t>(value);
         const auto found = std::ranges::find_if(board.offers, [&](const auto &o) { return o.mission.id == id; });
         require(id >= 0 && static_cast<std::uint64_t>(id) >= firstGeneratedId && found != board.offers.end() &&
                     found->mission.description.behavior == missionGenerationTarget,
                 "Unknown generated offer");
+        return *found;
+    };
+    const auto offerText = [&](std::span<const ScriptValue> a) -> SessionText & {
+        auto &offer = generatedOffer(a[0]);
         const auto &field = string(a[1]);
-        if (field == "public-details") return found->publicDetails;
-        if (field == "details") return found->mission.details;
-        if (field == "description") return found->mission.description;
-        if (field == "employer") return found->mission.employer;
+        if (field == "public-details") return offer.publicDetails;
+        if (field == "details") return offer.mission.details;
+        if (field == "description") return offer.mission.description;
+        if (field == "employer") return offer.mission.employer;
         throw std::runtime_error("Unsupported generated offer text field");
+    };
+    const auto recordField = [&](std::span<const ScriptValue> a) -> const std::string * {
+        const auto &records = computer(a[0]).records.entries();
+        const auto index = integer(a[1], 1, static_cast<std::int32_t>(records.size()));
+        require(!string(a[2]).empty() && string(a[2]).size() <= RecordBank::maxKeyBytes,
+                "Invalid generation record field");
+        return records[index - 1].field(string(a[2]));
     };
     const auto argument = [](const SessionText &value, const std::string &name) {
         require(!name.empty() && name.size() <= 64 && value.arguments.size() + value.references.size() < 64 &&
@@ -133,6 +144,43 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
         {"computer_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
             active(); return std::int64_t(candidate.companyWorld ? candidate.companyWorld->computers.size() : 0);
         }},
+        {"academic_computer", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active();
+            if (!candidate.population || !candidate.population->academicHost) return std::int64_t(0);
+            const auto &computers = candidate.companyWorld->computers;
+            const auto found = std::ranges::find(computers, *candidate.population->academicHost, &SessionComputer::address);
+            require(found != computers.end(), "Unknown academic computer");
+            return std::int64_t(found - computers.begin() + 1);
+        }},
+        {"player_name", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active(); return candidate.profile.registration.name;
+        }},
+        {"person_known", {ScriptKind::String}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active();
+                require(!string(a[0]).empty() && string(a[0]).size() <= 127, "Invalid generation person name");
+                return candidate.population && std::ranges::any_of(candidate.population->people,
+                    [&](const auto &person) { return person.name == string(a[0]); });
+            }},
+        {"record_count", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                return std::int64_t(computer(a[0]).records.entries().size());
+            }},
+        {"record_has", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return recordField(a) != nullptr; }},
+        {"record_value", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto *value = recordField(a);
+                require(value, "Generation record field is absent");
+                return *value;
+            }},
+        {"contains", {ScriptKind::String, ScriptKind::String}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active();
+                require(string(a[0]).size() <= RecordBank::maxValueBytes && string(a[1]).size() <= RecordBank::maxValueBytes,
+                        "Generation substring input is too long");
+                return string(a[0]).find(string(a[1])) != std::string::npos;
+            }},
         {"computer_text", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::String,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto &value = computer(a[0]);
@@ -228,6 +276,37 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
                 value = std::move(nextBank);
                 return std::int64_t(id);
             }},
+        {"record_offer", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String,
+            ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String,
+            ScriptKind::String}, ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &employer = company(a[0]);
+                const auto &target = computer(a[1]);
+                require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX,
+                        "Generated offer capacity or identity exhausted");
+                const auto date = std::get<std::int64_t>(a[10]);
+                require(date > 0 && date <= UINT32_MAX, "Generated offer date is out of range");
+                const auto id = static_cast<std::uint32_t>(board.nextMissionId);
+                auto details = text(a[14]);
+                details.arguments = {{"contact", employer.mailbox}};
+                SessionMission mission{id, 4, static_cast<std::uint32_t>(integer(a[6], 0, 65535)), integer(a[7]),
+                    text(a[11]), text(a[12]), std::move(details), employer.mailbox, target.address, {}, {}, {target.address}};
+                mission.recordChange = SessionRecordChange{string(a[2]), string(a[3]), string(a[4]), string(a[5])};
+                board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date), text(a[13]),
+                    integer(a[8], 0, 65535), integer(a[9], -1, 65535)});
+                ++board.nextMissionId;
+                return std::int64_t(id);
+            }},
+        {"offer_contact", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String},
+            ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &mission = generatedOffer(a[0]).mission;
+                require(!mission.contactTerms, "Duplicate generated Contact terms");
+                const auto answer = [&](const ScriptValue &value) -> std::optional<SessionText> {
+                    return string(value).empty() ? std::nullopt : std::optional(text(value));
+                };
+                mission.contactTerms = SessionMissionContact{integer(a[1]), answer(a[2]), answer(a[3]), answer(a[4])};
+                return {};
+            }},
         {"bank_swap", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = bank(a[0]);
@@ -301,11 +380,11 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("mission-generation-v4") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v5") && !selected.declaration.stateSchema &&
             exports.size() == 3 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
-            "Invalid mission-generation-v4 provider");
+            "Invalid mission-generation-v5 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();

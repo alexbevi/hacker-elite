@@ -8675,6 +8675,17 @@ backdating draws. These rules belong in missions.generate Lua; C++ retains
 canonical observations, validation and publication. No runtime/API or generator
 changes are made by this recovery checkpoint.
 
+MS8c5b maps the [academic generation contract](docs/evidence/academic-records.md#ms8c5b-selected-academic-generation)
+to generation v5 under base 0.152.0/runtime v146. Lua owns all four academic
+subtypes, native record-family gating, case-sensitive bank filters, person
+exclusion, distinct subject/qualification pools, numeric conversions, terms
+and insertion order. C++ exposes bounded canonical observations and candidate
+record offers/Contact terms. The saved academic role replaces native's fixed
+English computer lookup; unknown roles skip the academic branch before normal
+draws, and unsupported social/criminal family choices produce no offer. No
+bank, body-17 field or export is added. Paid academic UI/recurring acceptance
+remains MS8c5c.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

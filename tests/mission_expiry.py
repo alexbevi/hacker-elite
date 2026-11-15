@@ -59,7 +59,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
             (folder / generate['script']).write_text(live)
             behaviors['generate'] = generate
             replacements['org.hackerelite.base:missions.generate'] = 'generate'
-            requires.append('mission-generation-v4')
+            requires.append('mission-generation-v5')
         if name == 'feature':
             requires.remove('mission-expiry-v1')
         if name == 'signature':
