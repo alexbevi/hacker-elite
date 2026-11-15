@@ -2210,6 +2210,15 @@ source. C++ has no retail path or fallback pool. random draws inclusive signed-3
 bounds from staged nonzero session RNG, including fixed-range draws. Neither
 resource nor RNG is available during deadline evaluation.
 
+The resource owner offers Resources::reader for runtime binding. A C++ source
+captures that Reader by value and calls read(key), retaining the selected mount
+across owner destruction/reload. This retains archive bytes and the loose index,
+not loose contents; read failures still reject through the rule. It does not
+retain opening callbacks that capture local mask/error state. The mechanism is
+available, but live reset publication and event dispatch are not connected yet.
+It adds no Lua host, pack/runtime identity change or saved field. See
+[retained-reader checks](evidence/resource-mounts.md#retained-dataset-readers).
+
 next_deadline accepts a nonzero uint32 date and requires a nonzero uint32 result,
 at least the date for initial scheduling and strictly later otherwise. Invalid
 caller facts reject before activation without retiring a healthy rule. Provider

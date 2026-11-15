@@ -162,8 +162,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   rollback/cancellation and fresh-process flag retention pass, alongside eight
   affected owner/selection checks. MS8d3a3a adds selected reset account/password,
   resource/RNG, tree/route-order, enable/lost-login and cadence candidates with
-  independent default vectors and custom/error/lifetime checks. Live bank/
-  authentication publication, owned runtime resources and selected saved reset
+  independent default vectors and custom/error/lifetime checks. MS8d3a3b1 adds a
+  retained dataset reader with reload/destruction and unchanged lookup checks.
+  Live bank/authentication publication, session reader binding and selected saved reset
   recurrence still precede the playable tool/UI and paid social journey.
   No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).

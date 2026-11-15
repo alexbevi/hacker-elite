@@ -1917,6 +1917,16 @@ member; errors do not fall through. The resource library and probe share file
 reading and name normalization internally, without exposing a compatibility
 layer for ScummVM streams.
 
+Resources::reader returns a value retaining that mount's archive owners, canonical
+root and loose-file index. It survives Resources destruction, successful reload
+and failed reload without changing its selected dataset. Resource bytes retain
+their existing semantics: archived bytes stay in memory; indexed loose contents
+are read on demand and can change or fail. Readers release their shared mount
+when the final owner goes away. No global mount or copy of archive bytes is added.
+This C++ ownership mechanism supports runtime script resource callbacks without
+retaining session-opening stack captures. Reset integration must bind a reader
+by value; neither the callback nor a dataset is serialized.
+
 The canonical absolute root and indexed native paths survive working-directory
 changes. Loose contents are read on demand; new paths require reload. The index
 covers root files and three nested directory levels with ASCII/slash keys.

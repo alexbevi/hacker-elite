@@ -1256,7 +1256,8 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/tiff_probe.py"
             "$<TARGET_FILE:hacker-elite-probe>")
     set_tests_properties(tiff-probe PROPERTIES TIMEOUT 30)
-    add_test(NAME resources-lifecycle COMMAND resources-lifecycle "${CMAKE_CURRENT_BINARY_DIR}")
+    add_test(NAME resources-lifecycle COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/resources_lifecycle.py"
+        "$<TARGET_FILE:resources-lifecycle>")
     set_tests_properties(resources-lifecycle PROPERTIES TIMEOUT 10)
     add_test(NAME image-rendering COMMAND image-rendering)
     set_tests_properties(image-rendering PROPERTIES TIMEOUT 10)

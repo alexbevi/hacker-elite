@@ -2,17 +2,29 @@
 
 #pragma once
 
-#include "resources/archive.h"
-
-#include <map>
-#include <string>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace HackerElite {
 
 enum class ResourceVariant { WindowsLinux, MacOS };
 
 class Resources {
+    struct Dataset;
 public:
+    class Reader {
+    public:
+        Reader() = default;
+        std::vector<std::uint8_t> read(std::string_view name) const;
+    private:
+        friend class Resources;
+        explicit Reader(std::shared_ptr<const Dataset> dataset) : _dataset(std::move(dataset)) {}
+        std::shared_ptr<const Dataset> _dataset;
+    };
     Resources() = default;
     Resources(const Resources &) = delete;
     Resources &operator=(const Resources &) = delete;
@@ -20,11 +32,11 @@ public:
     // A failed load leaves no active dataset. The variant describes the assets, not the host OS.
     void load(const std::filesystem::path &directory, ResourceVariant variant);
     std::vector<std::uint8_t> read(std::string_view name) const;
+    // Retains this mount across reload/destruction. Loose bytes remain on-demand.
+    Reader reader() const { return Reader(_dataset); }
 
 private:
-    std::filesystem::path _directory;
-    std::map<std::string, std::filesystem::path> _looseFiles;
-    std::vector<std::unique_ptr<ResourceArchive>> _archives;
+    std::shared_ptr<const Dataset> _dataset;
 };
 
 } // namespace HackerElite

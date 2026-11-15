@@ -105,3 +105,47 @@ lifetime, removed overrides and caller-owned bytes through the public API.
 Actual builds, optional retail comparisons and remaining platform limits are
 recorded in [historical slice log](../STATUS.md#historical-checks). These checks do not establish native
 executable replay, image/font decoding, UI, audio or gameplay parity.
+
+## Retained dataset readers
+
+The mission reset runtime needs password resources after session opening returns.
+Its existing CompanyWorldSource captures local mask/failure variables, so retaining
+that callback would leave references to destroyed stack values. This is a C++
+lifetime requirement; the native resource lookup contract above is unchanged.
+
+Resources::reader now returns a copyable Reader bound to the currently loaded
+mount. Shared ownership retains the archive readers, canonical root and fixed
+loose index. Resources remains noncopyable and a failed load still clears its
+active dataset. Existing readers survive both successful/failed replacement and
+Resources destruction, including when their archive files have since disappeared.
+The last reader releases the retained mount. An empty reader rejects reads.
+
+Archive bytes are retained in memory, with earlier-archive precedence and no
+fallback after a selected error. Loose contents remain on-demand: edits are read,
+new paths remain absent until a new mount, and a disappeared indexed file fails.
+Retaining a reader does not freeze loose bytes or change resource limits, names,
+filesystem choices or pack selection. Reads use the existing synchronous resource
+mechanism; this change adds no parallel-read contract.
+
+Runtime C++ callbacks can capture a Reader by value rather than borrowing the
+Resources object or a session-opening closure. There is no Lua host, game rule,
+pack/runtime identity or save change here. Session binding, credential/security/
+authentication publication and saved reset recurrence remain separate work.
+
+Selected local macOS commands:
+
+```sh
+cmake --build --preset dev --target resources-lifecycle hacker-elite-probe -j4
+ctest --preset dev -R '^(resources-lifecycle|resources-probe)$' --output-on-failure -j2
+```
+
+Both checks pass. The lifecycle owner uses Python's existing independent ZIP
+fixture builder and checks retained archive precedence, normalized keys,
+on-demand loose changes, fixed discovery, empty readers and survival after
+reload/failure/owner teardown/archive removal. A copied reader remains usable
+after the other copy is cleared. Existing dataset-probe cases retain required
+archive/manifests, corruption/no-fallback, loose overrides, path/depth limits and
+filesystem errors. A first test fixture attempted the disabled Miniz writer API;
+the final fixture uses the existing Python builder without enabling writer code.
+Docs/links, Python syntax and the complete diff are checked. No installed UI,
+retail executable, audio, live reset/save recurrence, other-OS or CI result is claimed.
