@@ -74,7 +74,7 @@ struct SoftwareMarketPage::State {
                                                      s.assets->theme.color("PanelHighlightA"))),
           revision(game.revision()), now(time) {
         if (!game.state() || !game.state()->bootComplete || !game.usesGameplay(*s.content) ||
-            !game.state()->connected || game.state()->route.size() < 2 || game.state()->route.back() != "128.185.0.8" ||
+            !game.state()->connected || game.state()->route.size() < 2 || !game.state()->isInternalServices(game.state()->route.back()) ||
             !game.permitsRemote(RemoteOperation::PurchaseSoftware))
             throw std::logic_error("Software market requires current Internal Services access");
         route = game.state()->route;

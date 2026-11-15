@@ -357,6 +357,65 @@ page routing, local observation without a fake connection and real default/custo
 local/built-in tool/UI/saved continuation remain MS8d3b2c2/c3. Native startup/RNG,
 visual/audio/physical parity, other OS and hosted CI remain unverified.
 
+## MS8d3b2c2 role routing, local tool and opening
+
+The [opening/tool contract](../CONTENT_PACKS.md#initialized-opening-and-local-tool-routing)
+now activates selected initialized preparation after company/population/social
+preparation when the application supplies its world source. New worlds receive
+new_world=true. Restored missing phases preserve unknown historical Created data;
+known phases skip selected execution/resources, including changed broken providers.
+Preparation/publication remains atomic and restore does not save implicitly.
+Tools with no world source may retain unknown initialized facts.
+
+The responding project/program identity, pinned SHA-256, x86/gcc/base, analysis
+state and revision were rechecked without mutation or native execution.
+ProxyDisable::GoClick/Tick 0x080d8080/0x080d7b20 again resolve the current endpoint's
+real computer and NumSystems, then BeginTrace, terminal Success and timer handling.
+The local zero-system result comes from this real computer, not an unavailable
+endpoint or synthetic remote route. Full native startup order/draws remain outside
+the supported subset.
+
+C++ now binds Internal Services/test/public pages through initialized roles before
+TYPE dispatch. Internal Services board/Contact/Help/market/gateway-catalogue guards
+use the same role binding, while selected Lua still owns permissions. Known absence
+suppresses fixed-IP routing; only an unknown phase retains compatibility dispatch.
+Help control IDs use the captured actual address. The physical gateway remains
+the owner of files/hardware, separately from its canonical local computer.
+
+GameSession::securityComputer observes the known canonical gateway at the sole
+localhost route with live matching authentication/security authority. It creates
+no SessionSecurity::Connection. Checked local flag changes use the existing copied
+world, selected description/evaluation and atomic authentication publication.
+Base 0.160.0/runtime v154/security-v8 extend evaluation to a singleton route only
+for trace-request/systems-changed. Other events still require remote routes.
+Local publication rejects caught outcomes, nonzero remaining time or remote
+trace/monitor progress; custom next_update/RNG remain selected candidates. The
+default action-zero computer stays quiescent. No selected error silently invokes
+a default provider. Provider/export/file counts, null schemas, body 20 and English
+message count remain unchanged.
+
+Focused macOS targets and the app built successfully. Eighteen selected checks
+passed. CTest covered initialized-computers-contract, initialized-authority-contract,
+proxy-disable-task-contract, company-world-contract, world-population-contract,
+social-security-world-contract, world-security-contract, behavior-selection,
+gameplay-pack-contract, gameplay-pack-probe, mission-board-page-contract,
+help-page-contract, software-market-page-contract, gateway-catalogue-page-contract,
+startup-routing-contract and session-startup-contract. The Internal Services
+and test-machine drivers also passed their named default Desktop scenarios.
+
+The added checks cover missing/new/known/known-empty opening and rollback;
+unchanged saves and unknown historical Created; real local default/custom Proxy
+windows and flags without a grant/connection; local custom trace/RNG rejection;
+canonical Internal remote work; and relocated Internal login, mission visibility
+and Help control identities. Existing Proxy restart checks retain saved flags
+without a transient task. The selection probe confirms the v154 fingerprint in
+the pack guide. Mechanical fixture edits only update base/security requirements.
+
+Full default/custom initialized Desktop login, credential/tool work, exposed
+disconnect, saved restart continuation and periodic re-enablement remain c3.
+The parent initialized/tool slices stay open. Native execution, full startup/RNG,
+retail visual/audio/physical parity and other-OS/hosted-CI results are not claimed.
+
 ## Verification limits
 
 Qualified initializers, constructors/setters, registration/bank insertion paths,

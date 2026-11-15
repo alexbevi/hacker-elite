@@ -38,12 +38,19 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
 } // namespace
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
     if (!state.findHost(address)) return {};
+    if (state.initializedWorld) if (const auto role = state.initializedWorld->role(address)) {
+        if (*role == InitializedComputerRole::UplinkInternal) return RemoteComputerKind::Uplink;
+        if (*role == InitializedComputerRole::UplinkTest) return RemoteComputerKind::TestMachine;
+        return {};
+    }
     if (const auto *computer = state.findComputer(address)) {
         if (state.population && state.population->academicHost == address) return RemoteComputerKind::Academic;
         return computer->security.type == 2 ? std::optional(RemoteComputerKind::CompanyInternal) : std::nullopt;
     }
-    if (address == "128.185.0.8") return RemoteComputerKind::Uplink;
-    if (address == "128.185.0.4") return RemoteComputerKind::TestMachine;
+    if (!state.initializedWorld) {
+        if (state.isInternalServices(address)) return RemoteComputerKind::Uplink;
+        if (address == "128.185.0.4") return RemoteComputerKind::TestMachine;
+    }
     return {};
 }
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind) {

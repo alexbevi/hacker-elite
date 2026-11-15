@@ -252,6 +252,9 @@ struct SessionState {
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.
     const SessionComputer *findComputer(std::string_view address) const;
+    // C++ service/controller binding. Only an unknown phase retains the legacy
+    // fixed-address screen binding; known absence never revives it.
+    bool isInternalServices(std::string_view address) const;
     // Storage mechanism for a prepared world candidate. Lua decides when a
     // discovery occurs; live publication belongs to the session/task owner.
     bool rememberCode(SessionCode code);

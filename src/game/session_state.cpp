@@ -102,6 +102,10 @@ const SessionComputer *SessionState::findComputer(std::string_view address) cons
     const auto found = std::ranges::find(companyWorld->computers, address, &SessionComputer::address);
     return found == companyWorld->computers.end() ? nullptr : &*found;
 }
+bool SessionState::isInternalServices(std::string_view address) const {
+    if (initializedWorld) return initializedWorld->role(address) == InitializedComputerRole::UplinkInternal;
+    return address == "128.185.0.8";
+}
 CatalogSelection formatSessionTextSelection(const ContentSet &content, std::string_view locale, const SessionText &value) {
     require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
     require(value.arguments.size() + value.references.size() <= 64);

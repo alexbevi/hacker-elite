@@ -289,7 +289,14 @@ const SessionSecuritySnapshot *GameSession::security() {
     return &binding.snapshot;
 }
 const SecurityComputer *GameSession::securityComputer() {
-    if (!security()) return nullptr;
+    if (!_state || !_security) return nullptr;
+    if (_state->connected) {
+        if (!security()) return nullptr;
+    } else if (!_state->bootComplete || _state->route.size() != 1 || _state->route.front() != "127.0.0.1" ||
+               !_state->initializedWorld || _state->initializedWorld->role("127.0.0.1") != InitializedComputerRole::Gateway ||
+               !_state->findComputer("127.0.0.1") || !_authentication || !_authentication->checkActive() ||
+               !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) || !_security->_rule.checkActive())
+        return nullptr;
     const auto found = _security->_computers.find(_state->route.back());
     return found != _security->_computers.end() && found->second ? &*found->second : nullptr;
 }
@@ -454,9 +461,10 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
 }
 SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation) {
     if ((cancellation && cancellation->load()) || !_state || !_state->bootComplete || !_authentication ||
-        !_authentication->checkActive() || !_state->connected || !security() ||
+        !_authentication->checkActive() || !securityComputer() ||
         _security->_epoch == UINT64_MAX)
-        throw std::logic_error("System disable requires a live supported connection");
+        throw std::logic_error("System disable requires a live supported endpoint");
+    const bool local = !_state->connected;
     const auto &address = _state->route.back();
     const auto *computer = _state->findComputer(address);
     const auto existing = _security->_computers.find(address);
@@ -502,11 +510,15 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
             description->systems[i].bypassed = existing->second->systems[i].bypassed;
     }
     SecurityContext context{*description, data->accounts, data->before->date, {}};
-    auto progress = _security->_connection->snapshot.progress;
+    auto progress = local ? SecurityState{} : _security->_connection->snapshot.progress;
     progress.nextUpdate = data->before->worldNextUpdate;
     auto result = _security->_rule.evaluate(data->event, context, progress, SessionRandom(data->before->randomSeed));
     if (result.caught) throw std::runtime_error("System disable cannot publish caught-hack consequences");
-    data->connection = std::make_unique<SessionSecurity::Connection>(SessionSecurity::Connection{
+    if (local) {
+        auto quiet = result.state; quiet.nextUpdate = progress.nextUpdate;
+        if (quiet != progress || result.remaining != 0)
+            throw std::runtime_error("Local system changes cannot publish remote tracing or monitor state");
+    } else data->connection = std::make_unique<SessionSecurity::Connection>(SessionSecurity::Connection{
         data->before->route, data->before->profile.registration, {result.state, result.remaining}});
     data->after->randomSeed = result.random.state();
     data->after->worldNextUpdate = result.state.nextUpdate;

@@ -169,7 +169,7 @@ MissionContactOutcome SessionContactChange::outcome() const { if (!_data) throw 
 const std::vector<SessionText> &SessionContactChange::replies() const { if (!_data) throw std::logic_error("Consumed Contact change"); return _data->result.replies; }
 bool GameSession::contactAccess(const ContentSet &content) {
     return _state && _state->bootComplete && usesGameplay(content) && _state->connected && _state->route.size() >= 2 &&
-        _state->route.back() == "128.185.0.8" && permitsRemote(RemoteOperation::ListMissions);
+        _state->isInternalServices(_state->route.back()) && permitsRemote(RemoteOperation::ListMissions);
 }
 SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const ContentSet &content,
                                                        ScriptCancellation cancellation) {

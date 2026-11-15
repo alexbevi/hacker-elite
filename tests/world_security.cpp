@@ -78,6 +78,16 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     require(rule.fileTargetAllowed({0, 30, 1, {}}), "A computer without systems blocked targeting");
     rejects([&] { rule.fileTargetAllowed({-1, 30, 1, {}}); });
     require(rule.checkActive(), "Invalid caller input retired the selected rule");
+    const SecurityContext local{{0,0,0,{{1,1,true,false},{4,1,true,false}}},{-1},100,{}};
+    for (const auto event : {SecurityEvent::TraceRequest, SecurityEvent::SystemsChanged}) {
+        const auto result = rule.evaluate(event, local, {}, SessionRandom(12345));
+        require(result.state == SecurityState{} && !result.caught && result.remaining == 0 && result.random.state() == 12345,
+                "Local system evaluation invented trace/monitor progress or consumed RNG");
+    }
+    for (const auto event : {SecurityEvent::Connect, SecurityEvent::Update, SecurityEvent::Login, SecurityEvent::PasswordTarget,
+                            SecurityEvent::Disconnect, SecurityEvent::EndTrace})
+        rejects([&] { rule.evaluate(event, local, {}, SessionRandom(12345)); });
+    require(rule.checkActive(), "Rejected singleton-route remote events retired the valid rule");
     const auto internal = rule.describe("128.185.0.8", "bank");
     require(internal &&
                 *internal == SecurityComputer{0, 5, 9, {{1, 5, true, false}, {2, 5, true, false}, {4, 5, true, false}}},
@@ -279,7 +289,7 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         rejects([&] { broken.fileTargetAllowed(*test); }, "org.example.flow");
         require(!broken.checkActive(), "Failed file permission retained an active provider");
     }
-    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5", "retired-v6"})
+    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5", "retired-v6", "retired-v7"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &data);
             WorldSecurity broken(selected);

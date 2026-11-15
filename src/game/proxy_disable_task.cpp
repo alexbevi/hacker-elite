@@ -46,7 +46,7 @@ class GameSession::ProxyDisableTask final : public Task {
         if (!retire) {
             const auto *description = _session.securityComputer();
             require(description && _session._state->findComputer(endpoint),
-                "Proxy Disable requires a canonical connected target; adapter mutation is unsupported");
+                "Proxy Disable requires a canonical endpoint; adapter mutation is unsupported");
             computer = *description;
         }
         auto next = _state;

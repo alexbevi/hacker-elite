@@ -108,8 +108,8 @@ The shared Frontend fixture supplies synthetic company/person/alias/password
 token resources and dense land masks. Native company generation draws grid points until they are
 land; the four-point masks used by isolated creation vectors exhaust its host-call
 budget. Keep those vector masks separate. Restore-only Frontend fixtures prepare
-known company/population/offer/schedule facts before checking that an absent mask is never
-read. Missing-fact migration has separate owner checks.
+known company/population/social/initialized/offer/schedule facts before checking
+that an absent mask is never read. Missing-fact migration has separate owner checks.
 
 ## Controller assertion ownership
 

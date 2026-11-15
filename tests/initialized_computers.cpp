@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "company_world_fixture.h"
 #include "game/initialized_computers.h"
+#include "game/company_world.h"
+#include "game/game_session.h"
 #include "game/game_date.h"
 #include "game/session_creation.h"
 #include "game/session_storage.h"
@@ -32,6 +34,11 @@ template<class F> void rejects(F operation) {
 std::vector<std::uint8_t> bytes(const fs::path &path) {
     std::ifstream input(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(input), {}};
+}
+void checkpoint(const fs::path &root, OnboardingProfile profile) {
+    fs::create_directory(root); profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    OnboardingProfiles profiles(root);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot save initialized checkpoint");
 }
 void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
     IcuData icu(data); const auto content = ContentSet::load({base}, &icu);
@@ -176,12 +183,45 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     cancel->store(false);
     rejects([&] { prepareInitializedComputers(content, state, [&](auto) { cancel->store(true); return pool; }, false, cancel); });
     require(encodeSessionRecord(state, content) == original, "Failed/cancelled initializer published partial state");
-    fs::create_directory(root / "saved");
     phase = "saved candidate";
-    auto checkpoint = profile; checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
-    OnboardingProfiles profiles(root / "saved");
-    require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(), "Cannot save initialized checkpoint");
+    checkpoint(root / "saved", profile);
     known.generation = 0; SessionStorage(root / "saved").save(known, content);
+    phase = "opening activation";
+    checkpoint(root / "opening", profile); const SessionStorage storage(root / "opening");
+    auto older = state; older.generation = 0; storage.save(older, content);
+    const auto prior = storage.load(profile, content)->record;
+    const CompanyWorldSource openingSource{
+        []() -> Image { throw std::runtime_error("Known phases read a map"); }, source};
+    auto opening = prepareSession(storage, content, profile, {}, {}, &openingSource);
+    require(opening.state()->initializedWorld == restored.initializedWorld &&
+                opening.state()->companyWorld == restored.companyWorld &&
+                storage.load(profile, content)->record == prior,
+            "Restored opening omitted selected initialized facts, fabricated Created or saved implicitly");
+    GameSession game; game.publish(opening, content);
+    require(storage.load(profile, content)->record == prior, "Restored initialized publication saved implicitly");
+    game.save(storage, content);
+    const auto accepted = storage.load(profile, content)->record;
+    const CompanyWorldSource noReads{openingSource.mask, unavailable};
+    auto retained = prepareSession(storage, changed, profile, {}, {}, &noReads);
+    require(encodeSessionRecord(*retained.state(), changed) == accepted,
+            "Known opening reran a changed initializer or changed canonical state");
+    checkpoint(root / "opening-failed", profile); const SessionStorage failed(root / "opening-failed");
+    older.generation = 0; failed.save(older, content); const auto beforeFailure = failed.load(profile, content)->record;
+    rejects([&] { prepareSession(failed, selected("late-error"), profile, {}, {}, &openingSource); });
+    require(failed.load(profile, content)->record == beforeFailure, "Failed initialized opening published partial state");
+    auto absentOpening = prepareSession(failed, selected("empty"), profile, {}, {}, &noReads);
+    require(absentOpening.state()->initializedWorld && absentOpening.state()->initializedWorld->roles.empty() &&
+                absentOpening.state()->companyWorld == state.companyWorld,
+            "Selected empty opening fell back to default initialized facts");
+    checkpoint(root / "opening-new", profile); const SessionStorage fresh(root / "opening-new");
+    auto createdOpening = prepareSession(fresh, content, profile, [&](ScriptCancellation) {
+        auto initial = state; initial.generation = 0; return initial;
+    }, {}, &openingSource);
+    require(createdOpening.state()->findComputer("128.185.0.8")->records.entries()[1].field("Created"),
+            "Genuine new opening omitted registration Created");
+    GameSession createdGame; createdGame.publish(createdOpening, content);
+    require(fresh.load(profile, content)->state.initializedWorld == createdGame.state()->initializedWorld,
+            "First save omitted initialized preparation");
     std::cout << "104 independent password/RNG vectors, native fields/order, Lua replacement/scoping, preservation and rollback passed\n";
 }
 }

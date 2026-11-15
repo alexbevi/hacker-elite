@@ -20,6 +20,8 @@ if __name__ == '__main__':
         root = Path(directory)
         fixtures(root, base)
         (root/'graphics/software/go.tif').write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
+        for name, width, height in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
+            (root/f'graphics/{name}.tif').write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         model = json.loads((base/'manifest.json').read_text())
         scripts = {
             'custom': '''return {
@@ -28,7 +30,7 @@ advance=function(s,r,c,u,v)
  local n=c+2
  if n<r then host.publish(n,"progress",false)
  elseif s=="analyze" then host.publish(n,"ready",false)
- else host.disable(1);host.publish(n,"succeeded",false) end
+ else if host.system_count()>1 then host.disable(1) end;host.publish(n,"succeeded",false) end
  return nil
 end}''',
             'late-error': '''return {required=function(s,n)return 1 end,
@@ -47,6 +49,22 @@ advance=function(s,r,c,u,v)
             manifest['replacements'] = {'org.hackerelite.base:tasks.proxy-disable': 'rule'}
             write_json(folder/'manifest.json', manifest)
             (folder/'scripts/flow.lua').write_text(source)
+        folder = root/'initialized-local-trace'
+        manifest = gameplay_pack(folder)
+        manifest['requires'].append('world-security-v8')
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        declaration = copy.deepcopy(model['behaviors']['world.security'])
+        declaration['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'rule': declaration}
+        manifest['replacements'] = {'org.hackerelite.base:world.security': 'rule'}
+        source = (base/'scripts/world_security.lua').read_text()
+        marker = 'local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)\n'
+        assert source.count(marker) == 1
+        source = source.replace(marker, marker + ''' if host.route_size()==1 then
+ host.random31();host.publish(true,0,deadline,monitor,index,scan_due,flagged,next_update,false,1);return nil end
+''')
+        write_json(folder/'manifest.json', manifest)
+        (folder/'scripts/flow.lua').write_text(source)
         manifest, _ = translation_fixture(root/'bad-caption', namespace='org.hackerelite.base', locale='en',
             messages={'proxy-disable.ui.status.failed': message('\U0010ffff')}, replaces=['proxy-disable.ui.status.failed'])
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}

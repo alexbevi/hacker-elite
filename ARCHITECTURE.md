@@ -124,9 +124,14 @@ Base 0.158.0/runtime v152 add the provider without changing body 20 or catalogs.
 Core authentication/security/reset owners now copy the initialized phase/roles,
 suppress known-absent legacy adapters and retain fixed TYPE-0 permissions through
 selected rules. Canonical credentials and route account observations share that
-authority; role changes invalidate grants/work. Base 0.159.0/runtime v153 add the
-observations without changing saved fields. Opening activation, C++ UI-role
-routing and local/built-in Proxy acceptance remain pending. [Core contract](docs/CONTENT_PACKS.md#initialized-authority-and-known-absence). [Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
+authority; role changes invalidate grants/work. Base 0.160.0/runtime v154 add the
+singleton local security input. Session opening activates selected initialized
+preparation after the other world phases. C++ binds service pages/domain guards
+through saved roles, using fixed-address compatibility only for unknown phases.
+Local canonical observation/flag publication creates no remote connection and
+rejects nonquiescent trace/monitor outcomes. Full default/custom saved Desktop
+continuation remains the final initialized-tool acceptance gate. [Opening/tool contract](docs/CONTENT_PACKS.md#initialized-opening-and-local-tool-routing).
+[Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
 and [native mapping](docs/evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
 ## Canonical computer records
@@ -188,7 +193,8 @@ must update canonical and derived security together; selected credential/reset
 policy must cover exposed-account disconnects and the saved eight-hour breach
 event. WorldAuthentication's copied authority must stay consistent with those
 changes. The opening-only resource callback cannot be retained for runtime
-password reads. Canonical flag publication is implemented below; resets remain pending.
+password reads. Canonical flag publication, selected resets and saved recurrence
+are implemented below.
 
 [ProxyDisableRule](src/game/proxy_disable.h) now prepares owned work/outcome,
 trace-request and captured-system-index candidates through selected
@@ -281,15 +287,15 @@ The installed Proxy_Disable tool uses selected work candidates and the checked
 SessionSecurityChange transaction. ProxyDisableTask owns transient phases,
 endpoint/view lifetime and the two-second terminal presentation deadline;
 ProxyDisableWindow owns Go/Close, progress math and catalogue captions. Desktop
-tracks, raises and retires the window through its existing task lifecycle. No
-Lua UX behavior or VM API is added. Saved canonical effects survive process
+tracks, raises and retires the window through its existing task lifecycle. Tool
+and window flow stays in C++. Saved canonical effects survive process
 restart; task and timer state do not.
 
-Canonical connected targets are supported without an authentication requirement.
-Read-only initialized adapters and the local gateway still lack mutable canonical
-facts. Go rejects them before work, and MS8d3b remains incomplete until that state,
-authority and reset mapping exists. This limitation must not become a detached
-description override or a successful no-op. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
+Canonical connected targets and the known local gateway are supported without
+an authentication grant. Unknown-phase read-only initialized adapters still reject
+mutation. Known local observation uses the real canonical computer and requires
+matching authority, without creating a remote connection. MS8d3b remains incomplete
+until the full initialized saved Desktop acceptance passes. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
 and [evidence](docs/evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window).
 
 Initialized-computer recovery now establishes the missing facts. The local
@@ -299,8 +305,9 @@ security-5 registered member; the bank stores the account-number login at
 security 3. These fixed TYPE-0/8 reset paths re-enable systems without rotating
 those passwords. PasswordScreen secrets are separate from RecordBank accounts.
 The independent role/preparation fact is now stored separately under body 20.
-The next selected preparation must retain canonical computer/bank and existing
-world/financial owners. Live authority/tool integration remains pending.
+Selected preparation retains canonical computer/bank and existing world/financial
+owners. Opening, authority/reset and role-routing integration now consume these
+facts; full saved Desktop tool continuation remains the final acceptance gate.
 [Native constraints and mapping](docs/evidence/initialized-computers.md).
 
 ## Generated-person identity storage

@@ -826,7 +826,10 @@ std::string Desktop::destination(std::string_view address) const {
         if (*kind == RemoteComputerKind::Academic) return "academic";
         return "company-internal";
     }
-    return address == "234.773.0.666" ? "public-server" : "unavailable";
+    const bool publicServer = model->initializedWorld
+        ? model->initializedWorld->role(address) == InitializedComputerRole::UplinkPublic
+        : address == "234.773.0.666";
+    return publicServer ? "public-server" : "unavailable";
 }
 std::string Desktop::linkAddress() const {
     if (!_dispatching || _candidate || !live())

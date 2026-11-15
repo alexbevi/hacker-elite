@@ -1994,7 +1994,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. The
 current `org.hackerelite.base:world.security` requires behaviors-v1 and
-world-security-v7 under base 0.159.0/runtime v153, with null state_schema.
+world-security-v8 under base 0.160.0/runtime v154, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -2017,15 +2017,17 @@ validated account Security per route entry, including gateway and target. -1
 means no valid account. Credential validity must come from the existing account
 authority; this rule receives no secrets and must not maintain another account
 table. now/deadlines/next_update use uint32 game seconds. Cursor indexes the
-captured route of 2..256 entries. Computers allow nonnegative int32 TYPE,
+captured route of 2..256 entries for remote events. v8 also admits one local entry
+for trace-request and systems-changed only. Its account observation remains -1
+when the canonical local bank has no valid account. Computers allow nonnegative int32 TYPE,
 signed-int32 speed, action mask 0..31 and up to 64 systems with nonnegative
 int32 type/level and separate enabled/bypassed flags.
 
 Events are connect, password-target, login, update, end-trace, disconnect,
 trace-request and systems-changed. The latter two accompany checked system
-publication below. v6 retains the five exports and existing hosts; the retired
-world-security-v5 requirement rejects. Replacements must declare v6 and handle
-the new events explicitly or choose their own no-op policy.
+publication below. The five export signatures are unchanged. Replacements must
+declare world-security-v8 and handle both remote and singleton local contexts.
+Earlier security feature tags reject; the default uses the same policy for both.
 The session prepares login only for a validated authentication outcome and target
 only for validated Password Breaker setup. Each trigger publishes with its grant
 or task after presentation preflight. Denial, failed preparation and immediate
@@ -2049,7 +2051,7 @@ or consumes RNG by default. Replacements may choose other valid state/RNG result
 | has_computer() -> boolean | describe only; whether C++ supplied canonical computer facts. Unknown differs from an empty system list. |
 | initialized_known() -> boolean; computer_role() -> string | describe only; captured preparation and role. A supplied role requires known preparation and canonical facts. Empty role is distinguished by initialized_known. These observations are unavailable during evaluation/file checks/module load. |
 | computer_type(), trace_speed(), trace_action(), system_count() -> integer | describe with known canonical facts, evaluate or file_target_allowed; immutable captured computer. |
-| route_size() -> integer | evaluate only; captured route length. |
+| route_size() -> integer | evaluate only; captured route length, including one for local trace-request/systems-changed. |
 | system_type(index), system_level(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | describe with known canonical facts, evaluate or file_target_allowed; zero-based bounds-checked system lookup. |
 | account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
 | random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
@@ -2422,14 +2424,14 @@ The border and progress controls retain native null pointer callbacks. They do
 not acquire hover/press feedback or request tooltips through pointer movement.
 Their draw branches still accept an explicit programmatic highlight.
 
-Built-in read-only adapters and the unmodeled local gateway remain unsupported
-Go targets. They reject before work starts, without inventing flags or success.
-MS8d3b2 must establish durable initialized-computer state and its authority/reset
-mapping before the parent playable-tool slice can be complete. The default
-social generator remains gated. Base 0.157.0/runtime v151, 33 providers/68 exports,
-35 runtime files, null schemas and gameplay identity are unchanged; English now
-has 1289 messages. [Native mapping and checks](evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
-record this bounded integration and the adapter gap.
+Known initialized roles now supply canonical local and built-in remote targets.
+Local Go observes the saved gateway computer, including its native zero systems,
+and uses the same selected two-stage work. Local flag publication does not create
+a remote connection, grant or trace. Unknown-phase read-only adapters still reject
+mutation. Default/custom saved Desktop continuation remains the final MS8d3b2c3
+acceptance gate before the parent tool slice closes. The social generator remains
+gated. See the [initial task mapping](evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
+and [initialized routing integration](#initialized-opening-and-local-tool-routing).
 
 ### Initialized-computer recovery boundary
 
@@ -2444,9 +2446,9 @@ PasswordScreen secrets are not RecordBank admin records.
 
 The [initialized_world storage contract](#initialized-computer-role-storage) is
 implemented separately from selected world.initialized-computers preparation.
-Selected candidate preparation is implemented below. Opening activation remains
-pending until authentication/reset/UI-role integration can consume the same facts. Raw
-names, initial accounts, resources/password draws and role decisions belong in
+Selected candidate preparation and opening activation are implemented below,
+with authentication/reset/UI-role owners consuming the same facts. Raw names,
+initial accounts, resources/password draws and role decisions belong in
 Lua; controller dispatch, local observation and atomic publication belong in
 C++. No new UX Lua behavior or hardcoded fallback is authorized by this recovery.
 
@@ -2803,9 +2805,9 @@ records deny without retiring the rule. Malformed, missing, duplicate or errored
 outcomes retire it; errors omit credentials and never fall back. This component
 query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
-publication. The initialized account adapter still does not support mutable
-remote record banks. world-authentication-v1/v2/v3/v4 are rejected; examples and
-checks use v5. Existing standalone saves remain structurally compatible
+publication. The unknown-phase initialized account adapter does not support mutable
+remote record banks. Known phases use canonical records and role authority below.
+world-authentication-v1/v2/v3/v4 are rejected; examples and checks use v5. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
 
 ### Initialized authority and known absence
@@ -2853,11 +2855,50 @@ transaction, preserving RecordBank addresses/IDs and valid grants. Selected cust
 reset rules may distinguish roles and choose different outcomes through the same
 hosts. Account, finance, files and scheduling retain their existing owners.
 
-This is core authority/publication integration. Session opening still does not
-activate world.initialized-computers. C++ UI dispatch by role, local endpoint
-observation, real local/built-in Proxy work and their playable default/custom
-acceptance remain MS8d3b2c2/c3. The headless checks do not establish those
-UI/tool flows. [Native mapping and checks](evidence/initialized-computers.md#ms8d3b2c1-core-initialized-authority).
+This records the MS8d3b2c1 core authority/publication integration. The subsequent
+[opening and local tool integration](#initialized-opening-and-local-tool-routing)
+activates these facts and routes the C++ pages. [Core native mapping and checks](evidence/initialized-computers.md#ms8d3b2c1-core-initialized-authority)
+remain distinct from full saved Desktop acceptance.
+
+### Initialized opening and local tool routing
+
+Base 0.160.0/runtime v154 advance security to world-security-v8 for the singleton
+local evaluation input. Authentication remains v5. Provider/module/export/runtime
+file counts, null schemas, body 20 and 1289 English messages are unchanged. The
+resolved gameplay SHA-256 is
+`b0e2b77ea77be489d273c364d30086380b994c53d8232941bd7b25aff21a11af`.
+
+prepareSession now prepares initialized facts after ordinary company, population
+and social preparation when supplied the application's world source. Creation
+passes new_world=true; restoring a missing phase passes false, preserving unknown
+historical Created fields. Known phases skip selected activation/resources. All
+preparation remains a copied candidate; later failure writes nothing and does not
+publish a partial opening. Tools without a world source may retain an unknown
+phase. A selected empty initializer remains known-empty without default fallback.
+
+C++ binds Internal Services/test/public controllers through saved roles. Internal
+Services board, Contact, Help, software-market and gateway-catalogue domain guards
+use that same service binding. Known absence suppresses fixed-address dispatch;
+only unknown phases retain the old routing. Help button identities use the live
+address. This binding chooses a controller, while selected authentication still
+owns operation permissions. Physical gateway files/hardware and financial accounts
+retain their separate owners.
+
+GameSession::securityComputer observes a disconnected canonical local computer
+only for the known gateway role at the sole localhost route, with live matching
+authentication and security authority. It creates no remote connection. Checked
+local disables use the existing canonical flag/description/authentication transaction
+and the one-entry security evaluation context. Local results may change RNG or
+next_update, but must leave remote trace/monitor state quiescent, with no caught
+outcome and zero remaining time. Invalid local outcomes reject before publication;
+they are not discarded or replaced by another rule. Default local action zero
+leaves those fields and RNG unchanged. Default zero-system work reaches Success
+through the same two admitted task phases and real C++ window.
+
+[Evidence and checks](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening)
+cover local default/custom work, real flags, built-in remote work, relocated Help
+and missing/known opening. Full default/custom initialized Desktop login/tool/
+disconnect/reopen/periodic continuation remains MS8d3b2c3.
 
 ### Connection admission
 
@@ -7983,11 +8024,12 @@ owners; local files and customer finances retain their existing owners.
 
 The supported declaration order appends fixed computers after existing ordinary/
 population facts and consumes only included rule draws. This is deterministic
-standalone generation, not full native startup/RNG parity. Opening does not call
-this initializer yet. Authentication, permissions, credential observations,
-security/reset traversal and local/built-in Proxy integration must adopt these
-roles together in MS8d3b2c before activating it in live sessions. [Evidence and
-checks](evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates).
+standalone generation, not full native startup/RNG parity. Session opening now
+calls this initializer after the other world phases, with canonical authentication,
+security/reset authority and C++ role routing enabled. Known phases remain unchanged
+under selected-provider replacement. [Candidate evidence and checks](evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates)
+and [opening integration](#initialized-opening-and-local-tool-routing) describe
+the separate preparation and live-use boundaries.
 
 ### Computer record banks
 

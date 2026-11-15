@@ -185,9 +185,14 @@ These are future features, not unfinished ports of the original ScummVM engine:
   initialized authentication, HasAccount, description/reset role observations and
   checked flag/bank publication. Base 0.159.0/runtime v153 suppress known-absent
   legacy adapters and preserve fixed TYPE-0 permissions. Role edits invalidate
-  cached authority. Opening activation, role-aware UI and local/built-in tool
-  acceptance remain required before the parent tool slice closes. Current
-  read-only adapters and the local gateway reject Go explicitly.
+  cached authority. MS8d3b2c2 now activates selected preparation during new/missing
+  opening, binds C++ service pages/domain guards by saved roles and supports local/
+  built-in Proxy work. Local canonical flag publication creates no remote connection
+  and rejects trace/monitor outcomes. Base 0.160.0/runtime v154/security-v8 version
+  the singleton local evaluation input. Eighteen focused macOS checks and the app
+  build pass. Full default/custom saved Desktop continuation remains MS8d3b2c3
+  before the parent tool slice closes. Unknown read-only adapters still reject Go.
+  [Opening/tool evidence](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening).
   Social search/edit and generated paid jobs follow that work. Lost-login
   presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
   No social generator is enabled yet.

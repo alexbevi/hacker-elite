@@ -130,7 +130,7 @@ struct HelpPage::State {
           access(game.remoteAccessEpoch()), now(time) {
         const auto *state = game.state();
         if (!state || !state->bootComplete || !game.usesGameplay(*s.content) || !state->connected ||
-            state->route.size() < 2 || state->route.back() != "128.185.0.8" ||
+            state->route.size() < 2 || !state->isInternalServices(state->route.back()) ||
             !game.permitsRemote(RemoteOperation::ReadHelp))
             throw std::logic_error("Help requires current Internal Services access");
         const auto *active = game.remotePrincipal();
@@ -257,7 +257,7 @@ struct HelpPage::State {
         if (menu) {
             add(*next, "menuscreeninterface", {0, 0, 0, 0});
             for (std::size_t i = 0; i < options.size(); ++i) {
-                const auto suffix = std::to_string(i) + " " + std::to_string(spec.options[i]) + " 128.185.0.8";
+                const auto suffix = std::to_string(i) + " " + std::to_string(spec.options[i]) + " " + route.back();
                 auto icon = add(*next, "menuscreenimage " + suffix, {-350, 120 + 30 * int(i), 16, 16});
                 auto part =
                     text(options[i].first, Style::MenuOption, {140, 125 + 30 * int(i), local ? 560 : 300, 32}, local);
@@ -293,7 +293,7 @@ struct HelpPage::State {
             const int left = std::clamp(320 - backWidth / 2 - (spec.mail ? mailWidth + 20 : 0), 50, 700 - total);
             const int y = bounds.y + bounds.h + 5;
             const SDL_Rect backBounds{left + (spec.mail ? mailWidth + 20 : 0), y, backWidth, 20};
-            const auto backId = "messagescreen_click " + std::to_string(spec.parent) + " 128.185.0.8";
+            const auto backId = "messagescreen_click " + std::to_string(spec.parent) + " " + route.back();
             label(*next, backId, text(back, Style::Button, backBounds, local), true);
             auto backControl = buttons->get(backId);
             backControl->tooltip = back.message.text;

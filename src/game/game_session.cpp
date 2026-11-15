@@ -22,6 +22,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
 #include "game/world_population.h"
+#include "game/initialized_computers.h"
 #include "game/mission_generation.h"
 #include "game/mission_contact_facts.h"
 #include "debug/log.h"
@@ -112,6 +113,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
         *state = preparePopulation(content, *state, *worldSource, cancellation);
         *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
+        *state = prepareInitializedComputers(content, *state, worldSource->read, origin == SessionOrigin::Created, cancellation);
     }
     *state = prepareMailState(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
@@ -379,7 +381,7 @@ SessionCompletion GameSession::prepareCompletion(const ContentSet &content) cons
 }
 bool GameSession::missionOfferVisible(std::uint32_t id, const SessionState *preview) {
     if (!_state || !_state->bootComplete || !_state->missionBoard || !_board ||
-        !_state->connected || _state->route.size() < 2 || _state->route.back() != "128.185.0.8" ||
+        !_state->connected || _state->route.size() < 2 || !_state->isInternalServices(_state->route.back()) ||
         !permitsRemote(RemoteOperation::ListMissions))
         throw std::logic_error("Mission visibility requires current Internal Services access");
     const auto &source = preview ? *preview : *_state;

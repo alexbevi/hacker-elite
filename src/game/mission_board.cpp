@@ -328,7 +328,7 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
     // the viewing threshold or grant authority from the page's cached row.
     if (!_state || !_state->bootComplete || !_state->missionBoard || !_board || !_board->checkActive() ||
         !usesGameplay(content) || !_state->connected || _state->route.size() < 2 ||
-        _state->route.back() != "128.185.0.8" || !permitsRemote(RemoteOperation::ListMissions))
+        !_state->isInternalServices(_state->route.back()) || !permitsRemote(RemoteOperation::ListMissions))
         throw std::logic_error("Mission admission requires current Internal Services access");
     auto original = encodeSessionRecord(*_state, content);
     const auto &offers = _state->missionBoard->offers;

@@ -71,6 +71,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
         return;
     }
     auto legacy = createSession(content, profile, mask(), SessionRandom(12345));
+    // This company-only source deliberately uses long plain-password words.
+    // Initialized-computer preparation is exercised with its own source/contract.
+    legacy.initializedWorld.emplace();
     legacy.population.emplace();
     legacy.socialSecurity.emplace();
     legacy.generation = 1;

@@ -81,7 +81,7 @@ struct MissionBoardPage::State {
           revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
         const auto *state = game.state();
         if (!state || !state->bootComplete || !state->missionBoard || !game.usesGameplay(*s.content) ||
-            !state->connected || state->route.size() < 2 || state->route.back() != "128.185.0.8" ||
+            !state->connected || state->route.size() < 2 || !state->isInternalServices(state->route.back()) ||
             !game.permitsRemote(RemoteOperation::ListMissions))
             throw std::logic_error("Mission board requires current Internal Services access");
         const auto *active = game.remotePrincipal();

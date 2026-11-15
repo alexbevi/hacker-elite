@@ -70,7 +70,8 @@ private:
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. A supplied world source also prepares missing
-// company and person/academic facts. Tools without a dataset may leave them unknown.
+// company, person/academic/social and initialized-computer facts. Tools without a
+// dataset may leave them unknown.
 // New worlds with known company facts stage selected initial offers and files.
 // Restore never replays the initial mission generator.
 // Preparation never saves or changes live state; callbacks are not retained.
@@ -269,6 +270,7 @@ public:
     void commitMailSend(SessionMailSend &change);
     // Borrowed until security/connection publication or session replacement.
     const SessionSecuritySnapshot *security();
+    // Canonical local observation does not create a remote security connection.
     const SecurityComputer *securityComputer();
     // Borrowed until reset/publication; callbacks should resolve current handles
     // through this session instead of retaining a registry pointer.

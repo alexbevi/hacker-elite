@@ -8840,13 +8840,19 @@ preparation for initial metadata/accounts/roles, using the same canonical owners
 Date::GetMonthName 0x081215b0 and its twelve-byte full-English month table supply
 raw new-world Created formatting; restored historical dates stay unknown.
 [Candidate mapping](docs/evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates)
-records default fields, supported order/draws and replacement checks. Opening
-activation, C++ UI-role dispatch and additional tool targets remain pending.
+records default fields, supported order/draws and replacement checks.
 MS8d3b2c1 now copies initialized phase/roles into canonical authentication/security,
 suppresses known-absent compatibility adapters, retains TYPE-0 service permissions
 and forwards initialized roles through reset publication. HasAccount and
 ChangeSecurityCodes were rechecked at 0x08101b70/0x0810ac40. [Core mapping and checks](docs/evidence/initialized-computers.md#ms8d3b2c1-core-initialized-authority)
-distinguish this authority integration from the remaining playable UI/tool paths.
+distinguish that authority integration from the playable UI/tool paths.
+MS8d3b2c2 now binds C++ service pages/domain guards through saved roles and runs
+selected initialized preparation during new/missing-state opening. Local canonical
+Proxy observation/publication retains the separate gateway owner and creates no
+remote connection. GoClick/Tick 0x080d8080/0x080d7b20 were rechecked for current-
+endpoint lookup and zero-system work. [Opening/tool mapping and checks](docs/evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening)
+record default/custom local windows, built-in remote work, relocated Help and
+opening rollback/preservation. Full saved Desktop continuation remains c3.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

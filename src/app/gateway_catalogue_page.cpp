@@ -92,7 +92,7 @@ struct GatewayCataloguePage::State {
           access(game.remoteAccessEpoch()), now(time), localized(s.localized || s.locale != "en") {
         const auto *world = game.state();
         if (!world || !world->bootComplete || !game.usesGameplay(*s.content) || !world->connected ||
-            world->route.size() < 2 || world->route.back() != "128.185.0.8" ||
+            world->route.size() < 2 || !world->isInternalServices(world->route.back()) ||
             !game.permitsRemote(RemoteOperation::ExchangeGateway))
             throw std::logic_error("Gateway catalogue requires current Internal Services access");
         const auto *active = game.remotePrincipal();

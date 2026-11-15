@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "app/remote_computer.h"
+#include "game/access_codes.h"
 #include "company_world_fixture.h"
 #include "game/session_creation.h"
+#include "game/initialized_computers.h"
 #include "profiles/onboarding_identity.h"
 #include "ui/proxy_disable_window.h"
 #include "resources/detail.h"
@@ -16,8 +19,11 @@ using namespace HackerElite;
 namespace fs = std::filesystem;
 void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
-template<class F> void rejects(F operation) {
-    try {operation();} catch (const std::exception &) {return;}
+template<class F> void rejects(F operation, std::string_view reason = {}) {
+    try {operation();} catch (const std::exception &error) {
+        require(std::string_view(error.what()).find(reason) != std::string_view::npos, "Unexpected Proxy Disable rejection");
+        return;
+    }
     throw std::runtime_error("Expected Proxy Disable rejection");
 }
 std::string path(const fs::path &p) {const auto value=p.u8string(); return {value.begin(),value.end()};}
@@ -48,8 +54,9 @@ struct Fixture {
         std::string name,float version=1,bool restart=false) : home(root/(name+"-saved")) {
         fs::create_directories(home);
         std::vector<std::string> args{"test","--login","macos",path(root),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
-        if(name=="custom"||name=="ui-custom")args.insert(args.end(),{"--pack",path(root/"custom")});
+        if(name=="custom"||name=="ui-custom"||name=="initialized-local-custom")args.insert(args.end(),{"--pack",path(root/"custom")});
         if(name=="late-error"||name=="bad-caption")args.insert(args.end(),{"--pack",path(root/name)});
+        if(name=="initialized-local-trace")args.insert(args.end(),{"--pack",path(root/name)});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1,true);
         if(restart)require(shared->onboarding->load("Agent",profile).succeeded(),"Proxy saved profile missing");
@@ -61,6 +68,21 @@ struct Fixture {
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](ScriptCancellation token){
             auto state=createSession(*shared->content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
             Test::addCompanyWorld(state);
+            if (name.starts_with("initialized-")) {
+                state = prepareInitializedComputers(*shared->content, state,
+                    [](auto) { return std::vector<std::uint8_t>{'a','l','p','h','a','\n'}; }, true, token);
+                if (name == "initialized-local-systems" || name == "initialized-local-trace") {
+                    auto &local = state.companyWorld->computers[2];
+                    require(local.address == "127.0.0.1", "Local fixture order changed");
+                    local.security.systems = {{1,1},{4,1}};
+                }
+                if (name == "initialized-routed") {
+                    state.initializedWorld->roles[InitializedComputerRole::UplinkInternal] = Test::companyInternal;
+                    state.codes.push_back({Test::companyInternal,userIdAccessCode("admin","ordinary-private-key")});
+                    auto offer=state.missions.front();offer.id=2;
+                    state.missionBoard=SessionMissionBoard{3,{{offer,state.date,offer.description,0,10}}};
+                }
+            }
             state.companyWorld->computers[1].security={2,15,1,{{1,1},{1,3},{4,1},{2,2}}};
             if(name=="zero")state.companyWorld->computers[1].security.systems.clear();
             state.links.push_back(Test::companyInternal);
@@ -99,6 +121,65 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             f.connect();require(f.session.security()->progress.tracing,"Reconnect ignored persisted disabled system");
         }
         std::cout<<"Fresh-process flags and reconnect tracing passed without restoring a task\n";return;
+    }
+    for (const auto name : {"initialized-local", "initialized-local-custom", "initialized-local-systems", "initialized-remote"}) {
+        Fixture f(root,data,base,font,name,5);
+        const bool remote = std::string_view(name)=="initialized-remote";
+        if (remote) f.connect("128.185.0.8");
+        const auto task=f.launch(); ButtonManager buttons;
+        auto view=std::make_unique<ProxyDisableWindow>(*renderer,f.shared->data,*f.shared->content,"en",f.shared->assets->fonts,
+            *f.shared->resources,buttons,f.session,task,0,false,[](const auto &,const auto &publish){publish();});
+        const auto original=f.record(); const auto seed=f.session.state()->randomSeed;
+        const auto *bank=&f.session.state()->findComputer(remote?"128.185.0.8":"127.0.0.1")->records;
+        const auto records=*bank;
+        const auto suffix=" "+std::to_string(task.instance);
+        buttons.activate("proxydisable_title"+suffix);view->update(1,false);
+        f.until(task,ProxyDisablePhase::Success);view->update(f.now+1000,false);view->draw();check(SDL_RenderPresent(renderer.get()));
+        require(buttons.get("proxydisable_progress"+suffix)->caption=="Success" && *bank==records &&
+                    f.session.state()->randomSeed==seed && !f.session.remotePrincipal(), "Initialized tool changed records/RNG/access or failed its real window");
+        if (!remote) require(!f.session.state()->connected && f.session.state()->route==std::vector<std::string>{"127.0.0.1"} &&
+                    !f.session.security(), "Local Proxy work invented remote connection/trace state");
+        if (std::string_view(name)=="initialized-local-systems")
+            require(!f.session.securityComputer()->systems[0].enabled && f.session.securityComputer()->systems[1].enabled,
+                    "Local canonical Proxy flag publication failed");
+        else if (!remote) require(f.record()==original, "Zero-system local work changed world state");
+        if (remote) require(!f.session.securityComputer()->systems[0].enabled && f.session.security()->progress.tracing,
+                    "Initialized remote Proxy disable/monitor trace failed");
+        buttons.activate("proxydisable_close"+suffix);view->update(f.now+1001,false);
+        require(!f.session.proxyDisable(task) && buttons.drawing().empty(), "Initialized tool Close retained task/controls");
+    }
+    {
+        Fixture f(root,data,base,font,"initialized-local-trace");
+        const auto original=f.record();
+        const std::size_t disabled[]{0};
+        rejects([&]{f.session.prepareSystemDisable({disabled,false});}, "Local system changes cannot publish remote tracing");
+        require(f.record()==original && !f.session.security() && f.session.securityComputer()->systems[0].enabled,
+                "Rejected local trace published flags/RNG or invented a remote connection");
+    }
+    {
+        Fixture f(root,data,base,font,"initialized-routed");
+        require(remoteComputerKind(*f.session.state(),Test::companyInternal)==RemoteComputerKind::Uplink &&
+                    !remoteComputerKind(*f.session.state(),"128.185.0.8") &&
+                    remoteComputerKind(*f.session.state(),"128.185.0.4")==RemoteComputerKind::TestMachine,
+                "Known role routing fell back to TYPE or old Internal IP");
+        Desktop desktop(*renderer,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored);desktop.start(0);
+        const auto advance=[&]{for(unsigned i=0;i<20;++i)desktop.update(f.now+=100);};
+        const auto click=[&](std::string_view id){
+            if (!desktop.buttons().get(id)) throw std::runtime_error("Missing role-routed control: "+std::string(id));
+            desktop.buttons().activate(id);desktop.update(++f.now);
+            if (const auto error=desktop.takeError()) throw std::runtime_error(*error);
+        };
+        if (desktop.buttons().get("okbutton 0 0 127.0.0.1")) click("okbutton 0 0 127.0.0.1");
+        advance();
+        const auto link=std::ranges::find(f.session.state()->links,Test::companyInternal);
+        require(link!=f.session.state()->links.end(),"Relocated role has no saved link");
+        click("linksscreen_link "+std::to_string(link-f.session.state()->links.begin()));advance();
+        click("useridscreen_code 0");advance();click("useridscreen_proceed");advance();
+        require(f.session.remotePrincipal() && f.session.missionOfferVisible(2), "Relocated role lost real login/board access");
+        const std::string address=Test::companyInternal;
+        click("menuscreentext 6 20 "+address);advance();
+        require(bool(desktop.buttons().get("menuscreentext 0 40 "+address)), "Help used the legacy address in its control identities");
+        desktop.draw();check(SDL_RenderPresent(renderer.get()));
     }
     for(const auto name:{"default","custom"}) {
         Fixture f(root,data,base,font,name);auto &s=f.session;f.connect();

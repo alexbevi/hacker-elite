@@ -58,7 +58,7 @@ struct MissionContactPage::State {
     bool bound() const {
         return session->state() && session->revision()==revision && session->remoteAccessEpoch()==access &&
             session->missionContactEpoch()==epoch && session->missionContactId()==id &&
-            session->state()->connected && session->state()->route.size()>=2 && session->state()->route.back()=="128.185.0.8";
+            session->state()->connected && session->state()->route.size()>=2 && session->state()->isInternalServices(session->state()->route.back());
     }
     bool current() const { return bound() && std::ranges::all_of(controls.registrations(),[&](const auto &b) {return buttons->contains(b);}); }
     bool interactive() const { return started && !failed && current() && !messages->visible(); }
