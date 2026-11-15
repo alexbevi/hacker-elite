@@ -33,10 +33,11 @@
     "decrypter-v1",
     "academic-record-v1",
     "world-population-v1",
-    "academic-access-v1"
+    "academic-access-v1",
+    "record-change-mission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.149.0",
+  "version": "0.150.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -820,6 +821,31 @@
         "heap_bytes": 262144,
         "instructions": 4096,
         "host_calls": 8
+      },
+      "state_schema": null
+    },
+    "missions.record-change": {
+      "script": "scripts/record_change_mission.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "string",
+            "string",
+            "string",
+            "string"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 1000000,
+        "host_calls": 32
       },
       "state_schema": null
     }

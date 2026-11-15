@@ -735,3 +735,90 @@ container, remote host or hosted CI was used.
 
 Changed Python files parse, all 1659 local targets in changed documents resolve,
 pack sources are unchanged and staged diff checks pass.
+
+## MS8c4b1 selected record predicate
+
+Read-only Ghidra queries retain the exact project/program identity, imported
+hash and revision stated above. Additional reads of RecordBank::GetRecords
+0x0811cfe0 and GetRecord 0x0811d590 prove exact Name comparison without trimming
+and first-bank-order duplicate selection, including a first match missing the
+requested field. They supplement IsMissionComplete_ChangeData 0x08131810,
+GetRecordFromName 0x0811d8f0, MakeSafeField 0x0811ca20, LowerCaseString 0x0804fee0
+and Person::Update 0x08163a20 recovered in MS8c4a. No native execution or Ghidra
+mutation was performed.
+
+The new [missions.record-change provider](../../packs/org.hackerelite.base/scripts/record_change_mission.lua)
+owns exact recipient/contact admission, the case-sensitive captured-description
+substring, semicolon-to-period correction and ASCII-only field/fragment folding.
+It requires both substrings without imposing order, adjacency or non-overlap.
+Either fragment may be empty. Missing fields are unchanged, including when both
+fragments are empty; a present empty field matches two empty fragments. Missing
+computer/record returns unsupported as a deliberate replacement for native
+assert/abort paths. Names/field keys remain exact; no whitespace trimming,
+Unicode case folding or normalization is added.
+
+[evaluateRecordChange](../../src/game/record_change_mission.cpp) validates the
+typed objective and matching claim ID, then activates a fresh selected VM. Its
+five read-only domain hosts expose only one captured optional bank and the exact
+objective field, with bounded exact record queries and byte substring reads.
+No live session, edit, queue, response, payment, time or RNG host exists. The
+base provider and replacements use the same ContentSet::activate path. Module
+load cannot read the snapshot. Invalid contracts/queries/results, provider errors,
+budgets and cancellation reject without fallback or a published outcome.
+
+The [public contract](../CONTENT_PACKS.md#selected-record-change-predicate)
+defines record-change-mission-v1 and the eight-string evaluate signature. Each
+query uses a new VM, so there is no stored module counter or provider state.
+The optional snapshot distinguishes unavailable computers from known empty banks.
+Raw qualification values retain their 32768-byte record bound. The default's
+1 MiB heap, 1,000,000 instructions and 32 host calls are standalone limits, not
+native constants. Lua byte loops implement correction/folding inside the existing
+restricted VM; pattern functions remain removed. No library/VM policy was widened.
+
+Base 0.150.0/runtime v144 add one provider/export for 30 behaviors/60 exports,
+all null schemas. This versions the new VM host set and changes the resolved
+gameplay identity. Body 17, existing Lua APIs, numeric patches and English
+catalogs remain unchanged. The 1267 messages retain 1165 plain and 102 ICU entries.
+The new script is a declared runtime pack file. Mail dispatch still rejects
+type-4 jobs and the initializer/generator expose no type-4 authoring operation.
+MS8c4b2 must connect these rules to captured deferred observations and checked
+reply/reward/removal publication; MS8c5 remains the generated paid journey.
+
+### Local verification
+
+The macOS build passes for record-change-mission-contract, hacker-elite,
+hacker-elite-pack-probe, behavior-lifecycle and gameplay-pack-contract. These
+selected checks pass:
+
+```sh
+ctest --preset dev -R '^(record-change-mission-contract|behavior-selection|behavior-lifecycle|gameplay-pack-contract)$' --output-on-failure -j 2
+```
+
+The evaluator check was rerun after its Lua byte-loop correction; the other
+three checks retain passing results with unchanged inputs to their paths.
+Twenty independent expected record cases cover first duplicates, missing versus
+empty fields, exact/padded names, semicolon correction, case-sensitive keys, ASCII/UTF-8 differences,
+fragment ordering, overlap, empty fragments and CR/LF retention. Separate cases
+check exact recipient/description matching. A valid 32768-byte field also
+completes within the default budget. Later queries observe
+changed bank data instead of retaining an earlier value. Custom providers test
+different semantic outcomes and fresh locals, including deliberate acceptance
+with no bank, independently of the default native predicate.
+
+Failure cases cover missing feature, non-null schema, invalid/extra exports,
+wrong result, provider/module error, module-load reads, instruction/heap/host
+budgets, missing bank/record/field reads, wrong arity/computer requests, mutation
+attempts and malformed query names. A pre-cancelled token and invalid typed
+caller inputs reject. Provider error text stays out of reported failures.
+
+These checks establish the selected read-only query contract against recovered
+native branches. They do not compare results from an executed native binary or
+establish deferred mail, payment, Contact/abandonment, save/restart gameplay or UI
+parity. No other OS, container, remote host or hosted CI was used.
+
+The resolved gameplay SHA-256 is
+`9ee02938f110c04a7ae4b0c6442157cab93fd3e7b7468bb37efc788e224b0b89`
+under the current v144 pack probe. The 85 existing Python/manifest fixture changes
+are exact 0.149.0-to-0.150.0 dependency pins. Python/JSON syntax, local documentation
+targets and staged diff checks pass. All 32 declared runtime pack files match
+staged source and packaged bytes.

@@ -184,6 +184,17 @@ Lua authoring/evaluation and generated paid jobs remain unfinished. Base
 storage addition. [Storage contract](docs/CONTENT_PACKS.md#record-change-objective-storage)
 and [native evidence](docs/evidence/academic-records.md#ms8c4a-record-objective-storage).
 
+The selected missions.record-change Lua provider now evaluates a type-4 claim
+against a captured computer bank and objective field. C++ provides scoped exact
+reads and validates inputs/outcomes; Lua owns name correction, claim matching,
+ASCII folding and the two-fragment predicate. Each query activates a fresh VM
+through the public ContentSet API. It cannot edit records or publish rewards,
+responses or assignment removal. Base 0.150.0/runtime v144 add this provider and
+five read-only hosts for 30 behaviors/60 exports with null schemas. Body 17,
+catalogs and numeric patches are unchanged. Authoring and deferred publication
+remain MS8c4b2. [Public contract](docs/CONTENT_PACKS.md#selected-record-change-predicate)
+and [native evidence](docs/evidence/academic-records.md#ms8c4b1-selected-record-predicate).
+
 ## Mission mail prerequisites
 
 The [current admission contract](docs/CONTENT_PACKS.md#automatic-admission)

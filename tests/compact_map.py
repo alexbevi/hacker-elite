@@ -32,7 +32,7 @@ def fixtures(root, base):
         manifest.update({
             "id": "org.example.map-text", "requires": ["catalogs-v1", "translations-v1"],
             "default_locale": None, "catalogs": {},
-            "dependencies": {"org.hackerelite.base": "0.149.0"},
+            "dependencies": {"org.hackerelite.base": "0.150.0"},
             "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
                               "path": f"locales/{locale}.json",
                               "replaces": list(entries) if locale == "en" else []}],
@@ -45,7 +45,7 @@ def fixtures(root, base):
     for name, feature in [("feature", True), ("target", False)]:
         target = root / ("map-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.149.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.150.0"}
         if feature:
             manifest["requires"].append("desktop-compact-map-v1")
         manifest["behaviors"] = {"old.map": {

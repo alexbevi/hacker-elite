@@ -8641,6 +8641,16 @@ to file missions. Bodies 1..16 decode under their earlier type limits without
 lookup, rule invocation or state creation. Base 0.149.0/runtime v143 and catalogs
 are unchanged. Selected authoring/claims and generated paid jobs remain open.
 
+MS8c4b1 [adds the selected record predicate](docs/evidence/academic-records.md#ms8c4b1-selected-record-predicate).
+RecordBank::GetRecords 0x0811cfe0 retains exact Name bytes without trimming;
+GetRecord 0x0811d590 returns the first bank-order duplicate. Lua owns semicolon
+correction and ASCII folding before the two independent substring checks from
+IsMissionComplete_ChangeData 0x08131810. C++ scopes fresh read-only queries to a
+captured bank and objective field. Missing computer/record returns unsupported
+instead of reproducing native aborts; missing field returns unchanged. Base
+0.150.0/runtime v144 add one provider/export for 30 behaviors/60 exports, with
+unchanged body 17, catalogs and numeric patches. No mail/award path is enabled yet.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

@@ -124,6 +124,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   MS8c4a adds body-17 typed record-change objectives for assignments/offers.
   record/CLI, malformed/legacy input and fresh-process save checks pass locally.
   Default authoring, claim evaluation and generation remain MS8c4b/MS8c5.
+  MS8c4b1 adds selected Lua record predicates with scoped captured-bank reads.
+  Native comparison vectors, custom policy and failure/budget guards pass locally;
+  Lua authoring, deferred replies/rewards and paid jobs remain MS8c4b2/MS8c5.
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
