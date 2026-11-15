@@ -973,6 +973,11 @@ and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
 cursor. The thirty providers now declare 60 exports.
 
+Academic generation is not exposed or enabled by this version. Its recovered
+[family/subtype and numeric contract](evidence/academic-records.md#ms8c5a-academic-generator-recovery)
+is the prerequisite for MS8c5b's generation API; existing typed objectives and
+authored terms alone do not generate academic offers.
+
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
 it only for a newly created, disconnected session with known company facts,

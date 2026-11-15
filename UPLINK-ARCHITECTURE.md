@@ -8662,6 +8662,19 @@ v145 add initializer v6, board v3 and mail v6 host semantics, one English messag
 and no new exports, schemas or body-17 fields. Default/custom deferred rewards
 survive a fresh process; generated academic UI/recurring journeys remain MS8c5.
 
+MS8c5a [recovers academic generation](docs/evidence/academic-records.md#ms8c5a-academic-generator-recovery).
+Generate_ChangeData at 0x0813a850 selects one of three record families before
+Generate_ChangeData_AcademicRecord at 0x08138f10 chooses its four subtypes.
+Bank-order case-sensitive filters precede a single record draw; selecting the
+player ends the attempt. Degree subjects draw after person selection, while
+professional qualifications draw before it. The latter pool includes Registered
+Uplink Agent rather than the population generator's Systems Engineering diploma.
+Payment is stored as binary32 and truncated to hundreds; its maximum truncates
+an extended product with binary64 1.1. Live generation still consumes both
+backdating draws. These rules belong in missions.generate Lua; C++ retains
+canonical observations, validation and publication. No runtime/API or generator
+changes are made by this recovery checkpoint.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

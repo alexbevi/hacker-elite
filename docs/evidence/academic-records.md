@@ -42,9 +42,9 @@ computer, finds the named record, reads the named field, lowercases it and both
 required fragments, and requires both substrings. A failed comparison reports
 that the data has not yet changed; missing computers/records follow native
 assertion paths. ConsequenceGenerator::MissionCompleted 0x08123d90 has no
-type-4-specific consequence dispatch. Generate_ChangeData_AcademicRecord
-0x08138f10 still needs full numeric, person-selection and subtype recovery before
-its rules can be enabled.
+type-4-specific consequence dispatch. The [academic generator recovery](#ms8c5a-academic-generator-recovery)
+establishes its numeric, person-selection and subtype contract. Enabling that
+generator and checking its paid journey remain separate work.
 
 ## MS8c1 canonical storage
 
@@ -941,3 +941,141 @@ The other existing test changes are the body-8 fixture correction and the new
 mail vectors. Changed Python/JSON parse, local documentation targets resolve,
 and staged diff checks pass. All 32 declared runtime pack files match staged
 source and packaged bytes.
+
+## MS8c5a academic generator recovery
+
+Read-only recovery at standalone baseline dd60424 rechecked the responding Uplink
+project, exact /Linux/uplink.bin.x86 program, language/compiler/base, 6,710
+functions and imported-file SHA-256 against the reference above. Function reads
+retain revision 1792877132011:770c9b27:4, unsaved false. Manager reports the ready
+Uplink instance at PID 9614; its doctor still reports the basename/path mismatch.
+Exact-program MCP reads succeed. No native executable or Ghidra mutation was used.
+
+| Qualified native function | Address | Contract |
+| --- | --- | --- |
+| MissionGenerator::GenerateMission() / GenerateMission(int) / GenerateMission(int,Company*) | 0x0813ef70 / 0x0813ef50 / 0x0813ee60 | Draw the rank-weighted mission type, select an employer, then dispatch. Type 4 calls Generate_ChangeData. |
+| MissionGenerator::Generate_ChangeData | 0x0813a850 | Draw RandomNumber(3): 0 selects academic, 1 social security, 2 criminal records. No retry for an unsupported or null result. |
+| MissionGenerator::Generate_ChangeData_AcademicRecord | 0x08138f10 | Prepare common difficulty/payment, choose one academic subtype, select its person and construct the type-4 offer. |
+| RecordBank::GetRecords / GetRandomRecord | 0x0811cfe0 / 0x0811d4f0 | Filter in bank order, then draw one index only when the match list exists. Zero matches return null without a selection draw. A one-record list still draws. |
+| World::GetPerson | 0x08170870 | Resolve the selected raw name through the person tree, with a special registered-player-name lookup. The generator separately excludes the registered player first. |
+| NumberGenerator::RandomNormalNumber / RandomNumber | 0x08143d90 / 0x08143e80 | Existing extended/binary32 normal arithmetic and bounded integer selection. These are not a standard Gaussian or modulo selection. |
+| Mission::Mission / SetPayment | 0x08105ae0 / 0x081040e0 | Information pointers start null. Explicit maximum payment is retained; only a maximum of -1 substitutes the base payment. |
+| CompanyUplink::CreateMission | 0x08103920 | Replace the uninitialized creation date with the current world date, then insert before the first older offer. Equal dates retain earlier order. |
+
+### Numeric and draw order
+
+After requiring an employer, the academic generator performs these operations:
+
+1. Draw RandomNormalNumber(3,2), truncate its extended result toward zero and
+   clamp difficulty to at least 3. Minimum viewing rank is min(difficulty,10).
+2. Resolve the computer named International Academic Database. Missing target
+   asserts before payment or subtype draws. For difficulty below 3 before the
+   clamp, payment mean/variation are the binary32 constants 3000/900. Otherwise
+   mean is difficulty*1000 stored as binary32, and variation is that integer
+   product multiplied by binary64 0.3 and stored as binary32.
+3. Draw the payment normal, store its result as binary32, then draw
+   RandomNumber(2). Acceptance rank is min(difficulty+draw,10). Truncate the
+   stored payment toward zero, divide by signed 100 toward zero and multiply
+   by 100. There is no rounding to nearest hundred.
+4. Draw RandomNumber(4) for the subtype below. Selection and any qualification
+   draw occur in that subtype's order. Failed selection returns null.
+5. For a successful person, draw RandomNumber(96), then RandomNumber(60), and
+   subtract those hours/minutes from a copy of world time. Both draws happen
+   during live generation too. Only a non-running game installs the backdated
+   value; a live offer receives current time through CreateMission.
+6. Set base payment and truncate the extended product of the integer payment
+   and binary64 1.1 toward zero for its maximum. There is no intervening
+   binary32 store. Construct and insert exactly one offer.
+
+Disassembly at 0x08138f3b..0x08138f5d and 0x08139070..0x081390ba explicitly
+sets x87 truncation for difficulty/payment. The payment store is 0x08138fc8.
+Variation uses FMUL double at 0x0813968e followed by FSTP float at 0x0813969d.
+The raw double at 0x081b8988 is 333333333333d33f, or binary64 0.3. Maximum
+payment uses FMUL double at 0x081394d9 and FISTP under truncation at 0x081394fe;
+0x081b29c8 contains 9a9999999999f13f, or binary64 1.1. The normal helper stores
+each accumulated sum to binary32 but retains the final pre-store extended sum
+for its formula, as in the existing generation rules.
+
+### Subtypes and target selection
+
+GetRecords uses case-sensitive exact field keys and values. `!` means unequal,
+`+` means contains and `-` means does not contain. Conditions are ANDed; a
+missing field fails even an inequality. The literal digit checks below match
+any occurrence of `1`, not a parsed degree class. They perform no ASCII folding.
+
+| Draw | Native filter | Additional draw order | Objective field and fragments | Description | Money reason |
+| --- | --- | --- | --- | --- | --- |
+| 0 | University = None | Select record, exclude player, resolve person, then draw one of ten degree subjects. | University; chosen subject; 1 | Generate a University Degree for a friend | We really need this qualification |
+| 1 | University ! None ; University - 1 | Select record, exclude player, resolve person. | University; 1; 1 | Improve our associates' academic standing | This qualification will be very useful to us |
+| 2 | University ! None ; University + 1 | Select record, exclude player, resolve person. | University; 3; 3 | Help us prove a fellow employee is over-rated | We really dont like the target |
+| 3 | Other - chosen qualification | Draw one of five qualifications, then select record, exclude player and resolve person. | Other; chosen qualification twice | Qualifications required for wealthy professional | This qualification is needed to gain entry |
+
+The ten subjects in draw order are Computing, Physics, Electrical Engineering,
+Mechanical Engineering, Software Engineering, Systems Engineering, Management,
+Artificial Intelligence, Philosophy and Media studies. Subtype 0 requests class
+1. Subtype 1 requests a first-class degree; subtype 2 requests a third-class
+replacement. The subtype-2 narrative joins its two sentences without inserting
+a space after the first period.
+
+The five mission qualifications in draw order are Diploma in Computing, IEEE
+Accreditation, Certified systems engineer, Btec in IT and Registered Uplink
+Agent. They are recovered from the subtype switch's little-endian immediate
+stores. The fifth differs from the population rule's Systems Engineering
+diploma. Do not reuse that population list for mission generation.
+
+After selecting a record, missing Name asserts. An exact registered-player name
+returns null without selecting another record; subtype 0 then consumes no
+degree draw. A missing person asserts. The objective uses the resolved person's
+raw name, not a display caption. Native temporary name/address buffers and the
+existing 63-byte completion slots impose their separate capacity assertions.
+
+Within the academic function, a successful subtype 1/2 consumes 29 random draws;
+subtype 0/3 consumes 30. Each normal accounts for twelve draws. An empty match
+list consumes 26 for subtypes 0/1/2 and 27 for subtype 3. A selected player
+consumes one more selection draw, without successful-person date draws. These
+counts exclude the outer mission-type/employer/record-family draws.
+
+### Authored terms, ownership and implementation gates
+
+Every successful subtype uses raw internal@<employer>.net, the academic target
+address as its supplied link, and the target-information sentence "He's just a
+friend of ours." The full brief contains target name/address, subtype request,
+resolved person name and completion mailbox. Public details contain payment,
+difficulty and the acceptance-rating caption. There is no storage requirement
+or file identity. The generator sets no security-information answer; its
+constructor-initialized pointer remains null.
+
+This is a mixed contract. The existing selected missions.generate behavior
+must own family/subtype gates, record filters and selection, raw subject and
+qualification tables, numeric/RNG order, authored terms, backdating and ordered
+insertion requests. Display descriptions, briefs and Contact answers belong in
+English catalogs. C++ must expose bounded canonical computer/record/person
+observations and candidate offer/objective/Contact operations, validate the
+combined world and retain atomic ID/RNG publication. It must not choose names,
+qualifications, policy or success, and must not add a fallback generator.
+Company-name paths, pools, composition and reuse remain in selected
+[world.companies](../CONTENT_PACKS.md#selected-company-generation).
+
+The target mapping must use the saved academic role and canonical records,
+including custom target names/addresses, rather than add a second host with a
+hardcoded English identity. Existing body-17 objectives and authored Contact
+facts already cover persistence; no new saved subtype is required. New host
+semantics require an explicit generation feature/runtime revision and public
+contract in the implementation slice. This recovery does not define those APIs.
+
+MS8c5b must enable only the academic branch of the three-way record-family draw.
+Unsupported social/criminal choices return no offer, without rerolling. Check
+independent numeric/selection/draw-order vectors, custom generation and atomic
+failure separately. MS8c5c retains the default/custom actual
+board/hack/edit/mail/payment journey, exact fresh-process restoration and saved
+recurring continuation. Recovery alone does not complete MS8c5.
+
+### Verification scope
+
+This documentation-only checkpoint checks local links and diff consistency.
+The existing company-world-contract build and macOS test also pass, including
+custom resource paths, Lua-owned lists and fresh-process world retention. That
+check confirms the user's company-name configurability requirement; it does
+not validate an academic generator. No production script/API, catalog, runtime
+identity, saved record or gameplay behavior changes here. Native execution,
+generated academic gameplay and visual/audio parity remain unverified.

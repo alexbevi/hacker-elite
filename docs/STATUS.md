@@ -130,6 +130,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   signed-score/payment cases, Contact, abandonment, stale/failure rollback and
   fresh-process claims pass locally. Generated academic missions and their paid
   UI/recurring journey remain MS8c5.
+  MS8c5a recovers native academic family/subtype selection, payment conversions,
+  qualification pools, Contact terms and conditional draw order. MS8c5b/c still
+  own generation and the paid journey; no academic generator is enabled yet.
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
