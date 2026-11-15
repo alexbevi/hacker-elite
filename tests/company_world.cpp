@@ -72,6 +72,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     }
     auto legacy = createSession(content, profile, mask(), SessionRandom(12345));
     legacy.population.emplace();
+    legacy.socialSecurity.emplace();
     legacy.generation = 1;
     legacy.randomSeed = 12345;
     const auto original = encodeSessionRecord(legacy, content);

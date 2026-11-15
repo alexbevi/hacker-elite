@@ -506,7 +506,7 @@ void verify(const SessionState &state, const Json &expected) {
                 state.population->academicHost==target->address,"Academic completion/reload changed protected target or records");
     } else require(target->display==0 && target->files,"Completed file mission did not hide its target while retaining Data");
     require(state.companyWorld && state.companyWorld->companies.size() == 111 &&
-                state.companyWorld->computers.size() == 223 && state.population &&
+                state.companyWorld->computers.size() == 224 && state.population &&
                 state.population->people.size() == 80 && state.population->academicHost &&
                 std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == expected.at("id"); }),
             "Offer identity returned or generated world facts disappeared");
@@ -593,7 +593,7 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
         t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
         const auto eligibleFor=[&](unsigned kind) {
             return std::ranges::find_if(state.missionBoard->offers,[&](const auto &offer) {
-                return offer.mission.type==kind && offer.acceptRating==2 && session.missionOfferVisible(offer.mission.id);
+                return offer.mission.type==kind && offer.mission.difficulty==2 && offer.acceptRating==2 && session.missionOfferVisible(offer.mission.id);
             });
         };
         auto eligible=eligibleFor(1);
@@ -710,7 +710,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const CompanyWorldSource source{[] { return Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}; },
             [&](std::string_view key) { return shared->resources->read(key); }};
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
-            return createSession(*shared->content, profile, source.mask(), SessionRandom(12345), token);
+            // Covers the paid basic and encrypted objectives after social preparation.
+            return createSession(*shared->content, profile, source.mask(), SessionRandom(11), token);
         }, {}, &source);
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
@@ -738,7 +739,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     const auto &offers = session.state()->missionBoard->offers;
     const auto chosen = std::ranges::find_if(offers, [&](const auto &o) {
-        return o.mission.type == (deletion ? 2u : 1u) && o.minimumRating <= 2 && o.acceptRating == 2;
+        return o.mission.type == (deletion ? 2u : 1u) && o.mission.difficulty == 2 && o.minimumRating <= 2 && o.acceptRating == 2;
     });
     require(chosen != offers.end(), "Seed has no ordinary offer accepting the earned Beginner rank");
     const auto job = *chosen;

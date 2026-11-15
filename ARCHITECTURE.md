@@ -81,8 +81,8 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-16 standalone records
-decode structurally in memory without Lua or writes. Current records use body 17
+supports stateless providers only. Version-1 through version-17 standalone records
+decode structurally in memory without Lua or writes. Current records use body 18
 and persist the canonical ordered generation/expiry/interest queue when known.
 The interest compatibility view derives from that queue; unprepared worlds retain
 a nonzero interest deadline without a queue. Optional company/computer facts retain
@@ -130,8 +130,8 @@ generic field bounds. It shares PersonRecordRule's fresh-VM/cancellation mechani
 with academic records while exposing only field/random hosts. Academic numeric
 hosts remain unchanged. Base 0.153.0/runtime v147 add the provider with 31
 behaviors/62 exports. The separate social role storage now uses body 18.
-Canonical social world preparation, Proxy disabling, editing and generated jobs
-follow separately. [API](docs/CONTENT_PACKS.md#selected-social-security-record-generation)
+Selected world preparation now inserts these candidates. Proxy disabling,
+editing and generated jobs follow separately. [API](docs/CONTENT_PACKS.md#selected-social-security-record-generation)
 and [native evidence](docs/evidence/social-security.md#ms8d2a-selected-record-rules).
 
 ## Social-security preparation storage
@@ -141,9 +141,25 @@ population/academic facts. Unknown differs from a prepared absent role; a known
 role references one canonical computer and cannot alias the academic role.
 Records, accounts and security stay with that computer. Body 18 persists only
 the preparation fact/reference, while bodies 1..17 decode it as unknown without
-Lua, generation or writes. Base/runtime identity is unchanged. World preparation,
+Lua, generation or writes. The storage-only change retained base/runtime identity.
 Proxy work, screens and mission generation remain separate slices. [Schema](docs/CONTENT_PACKS.md#social-security-role-storage)
 and [evidence](docs/evidence/social-security.md#ms8d2b1-social-role-storage).
+
+Selected `world.population` v2 adds `social_security(registered_name)` alongside
+its existing academic/population initializer. Base 0.154.0/runtime v148 retain 31
+behaviors with 63 exports. Opening prepares companies, people/academic records,
+then missing social facts before initial missions. Each known domain, including
+known absence, skips activation and resource access independently. Lua owns the
+social endpoint, owner, credentials/security, source paths, person selection,
+record order and insertion keys. C++ scopes declarations to new computers and
+captured existing people, calls selected record rules with staged RNG and
+validates the whole opening before publication. Failures publish no partial
+population or social state; restore never saves implicitly. Existing people and
+academic banks are retained. No new record schema or catalog is needed.
+This supported startup appends social data after academic preparation; full
+native service ordering, interleaved person records and warm-up remain omitted.
+[API](docs/CONTENT_PACKS.md#selected-social-world-preparation) and
+[evidence](docs/evidence/social-security.md#ms8d2b2-selected-world-preparation).
 
 ## Generated-person identity storage
 
@@ -266,13 +282,14 @@ after board/notification preflight. It retains the SessionState allocation and
 publishes no partial payment or assignment. Contact and broader objectives
 follow the [mission plan](docs/MISSIONS_PLAN.md).
 
-Selected `world.population` appends the supported academic cohort after company
-preparation and before initial mission attempts. Lua owns names, resource paths,
-cohort/device declarations and qualification calls. C++ scopes new object writes,
+Selected `world.population.initialize` appends the supported academic cohort after
+company preparation, before social preparation and initial mission attempts.
+Lua owns names, resource paths, cohort/device declarations and qualification calls.
+C++ scopes new object writes,
 allocates human IDs and inserts selected academic fields with the staged RNG in
 one copied candidate. Known populations skip activation/resources, including
 known empty ones. Restore fills missing facts without implicit save. Full native
-population/draw order, other record families and NPC simulation remain unfinished.
+population/draw order, further record families and NPC simulation remain unfinished.
 [The contract](docs/CONTENT_PACKS.md#selected-academic-population) and
 [evidence](docs/evidence/academic-records.md#ms8c2b-selected-population) bound this subset.
 

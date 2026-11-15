@@ -213,6 +213,12 @@ if(BUILD_TESTING)
     add_test(NAME world-population-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world_population.py"
         "$<TARGET_FILE:world-population-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(world-population-contract PROPERTIES TIMEOUT 180)
+    add_executable(social-security-world-contract tests/social_security_world.cpp)
+    target_link_libraries(social-security-world-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets social-security-world-contract)
+    add_test(NAME social-security-world-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/social_security_world.py"
+        "$<TARGET_FILE:social-security-world-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(social-security-world-contract PROPERTIES TIMEOUT 300)
     add_executable(company-world-contract tests/company_world.cpp)
     target_link_libraries(company-world-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets company-world-contract)

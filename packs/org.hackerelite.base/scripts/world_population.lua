@@ -132,4 +132,22 @@ local function initialize(registered_name)
     host.registered_record()
     return nil
 end
-return {initialize=initialize}
+local function social_security(registered_name)
+    host.world()
+    if not host.company_exists("Government") then return nil end
+    local passwords = tokens("data/wordlist.txt", false)
+    local address, x, y = "653.76.235.432", position()
+    host.computer(address, "International Social Security Database", "Government", identity, identity,
+        x, y, true, 1, false, 0, 15, 5, 120, true, true)
+    host.system(address, 1, 1, true)
+    host.system(address, 4, 1, true)
+    for _, account in ipairs({{"admin", 1}, {"readwrite", 2}, {"readonly", 4}}) do
+        host.account(address, account[1], passwords[host.random(1, #passwords)], account[2])
+        host.account_field(address, account[1], "Social Security", "-1")
+    end
+    host.social(address)
+    for i = 0, host.person_count() - 1 do host.social_record(host.person_id(i), "Social Security") end
+    host.social_registered_record("Name")
+    return nil
+end
+return {initialize=initialize, social_security=social_security}

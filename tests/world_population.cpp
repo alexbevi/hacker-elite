@@ -155,9 +155,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                 empty.randomSeed == state.randomSeed, "Lua empty population was rejected or populated implicitly");
     require(preparePopulation(selected("module-error"), empty, unavailable).population == empty.population,
             "Known empty population accessed provider or source");
-    for (const auto name : {"module-error","missing-world","double-world","module-host","double-role","old-computer",
+    for (const auto name : {"module-error","missing-world","double-world","module-host","double-role","social-host","old-computer",
                            "unknown-person","duplicate-agent","bad-age","dangling","late-error","bad-key","budget",
-                           "feature","schema","signature","nested-error"}) {
+                           "feature","retired-feature","missing-export","schema","signature","nested-error"}) {
         rejects([&] { preparePopulation(selected(name), state, source); });
         require(encodeSessionRecord(state, content) == original, "Failed population changed caller/RNG");
     }
@@ -172,6 +172,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     const auto before = storage.load(profile, content)->record;
     auto opening = prepareSession(storage, content, profile, {}, {}, &source);
     require(opening.state()->population && opening.state()->population->people.size() == 80 &&
+                opening.state()->socialSecurity && opening.state()->socialSecurity->host &&
+                opening.state()->findComputer(*opening.state()->socialSecurity->host)->records.entries().size()==84 &&
                 opening.state()->missions == state.missions && opening.state()->date == state.date &&
                 opening.state()->links == state.links && storage.load(profile, content)->record == before,
             "Missing-population restore changed saved gameplay or wrote files");

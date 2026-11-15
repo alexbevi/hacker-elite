@@ -111,6 +111,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     if (worldSource) {
         *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
         *state = preparePopulation(content, *state, *worldSource, cancellation);
+        *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
     }
     *state = prepareMailState(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);

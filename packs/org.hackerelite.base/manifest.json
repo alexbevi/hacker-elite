@@ -32,13 +32,13 @@
     "file-delete-mission-v1",
     "decrypter-v1",
     "academic-record-v1",
-    "world-population-v1",
+    "world-population-v2",
     "academic-access-v1",
     "record-change-mission-v1",
     "social-security-record-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.153.0",
+  "version": "0.154.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -792,6 +792,13 @@
       "exports": {
         "initialize": {
           "function": "initialize",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        },
+        "social_security": {
+          "function": "social_security",
           "arguments": [
             "string"
           ],

@@ -14,6 +14,7 @@ label_test_domain(missions
     record-mission-contract
     record-change-mission-contract
     world-population-contract
+    social-security-world-contract
     company-world-contract
     mission-generation-contract
     mission-expiry-contract

@@ -119,28 +119,30 @@ for i=1,3 do host.computer('lua-'..i,'Lua Computer '..i,'Lua Academy',text,text,
 host.academic('lua-1')
 local id=host.person('Scripted Learner',88,'lua-2','lua-2','lua-3',7,8,true)
 host.agent(id,'LuaHandle',42);host.academic_record(id);host.registered_record();return nil
-end}"""
-    sources = {'custom': custom, 'empty': 'return {initialize=function(n) host.world();return nil end}',
+end,social_security=function(n) host.world();return nil end}"""
+    sources = {'custom': custom, 'empty': 'return {initialize=function(n) host.world();return nil end,social_security=function(n) host.world();return nil end}',
                'paths': default.replace('data/fornames.txt', 'data/custom-first.txt').replace('data/surnames.txt', 'data/custom-last.txt'),
                'module-error': 'error("population-private-marker")',
                'missing-world': custom.replace('host.world();', ''),
                'double-world': custom.replace('host.world();', 'host.world();host.world();'),
                'module-host': 'host.world();' + custom,
                'double-role': custom.replace("host.academic('lua-1')", "host.academic('lua-1');host.academic('lua-2')"),
+               'social-host': custom.replace("host.academic('lua-1')", "host.social('lua-1')"),
                'old-computer': custom.replace("host.academic('lua-1')", "host.academic('10.20.30.41')"),
                'unknown-person': custom.replace('host.academic_record(id)', 'host.academic_record(99)'),
                'duplicate-agent': custom.replace("host.agent(id,'LuaHandle',42)", "host.agent(id,'LuaHandle',42);host.agent(id,'Again',1)"),
                'bad-age': custom.replace('Learner\',88', 'Learner\',151'),
                'dangling': custom.replace("'lua-3',7,8", "'unknown',7,8"),
-               'late-error': custom.replace('return nil\nend}', 'error("population-private-marker")\nend}'),
+               'late-error': custom.replace('host.registered_record();return nil', 'host.registered_record();error("population-private-marker")'),
                'bad-key': custom.replace('host.world();', 'host.world();host.resource("data/../fornames.txt");'),
-               'budget': 'return {initialize=function(n) while true do end end}',
+               'budget': 'return {initialize=function(n) while true do end end,social_security=function(n) host.world();return nil end}',
+               'retired-feature': custom, 'missing-export': 'return {initialize=function(n) host.world();return nil end}',
                'feature': custom, 'schema': custom, 'signature': custom, 'nested-error': custom}
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        if name != 'feature': manifest['requires'].append('world-population-v1')
+        if name != 'feature': manifest['requires'].append('world-population-v1' if name == 'retired-feature' else 'world-population-v2')
         declaration = copy.deepcopy(model['behaviors']['world.population'])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema': declaration['state_schema'] = 1

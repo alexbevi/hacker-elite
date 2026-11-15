@@ -84,7 +84,7 @@ def prepare(root, base, academic=False):
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                              'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
     if academic:
-        custom['requires'].append('world-population-v1')
+        custom['requires'].append('world-population-v2')
     (folder / 'manifest.json').write_text(json.dumps(custom))
     if academic:
         messages = json.loads((base/'locales/en.json').read_text())['messages']

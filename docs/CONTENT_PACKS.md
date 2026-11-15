@@ -7594,10 +7594,11 @@ Success returns SocialSecurityRecordCandidate with owned fields and final
 randomSeed. [PersonRecordRule](../src/game/person_record.h) shares the name-bound
 validation, fresh export and failure/cancellation mechanism with AcademicRecordRule;
 the academic API and its numeric hosts are unchanged. Neither owner inserts a
-bank record, allocates a durable ID, mutates a session or saves. MS8d2b must stage
-social fields/RNG with the canonical role and the rest of world preparation.
-This slice adds no social computer, saved preparation marker, Proxy task, record
-screen or generated mission. See [native evidence and checks](evidence/social-security.md#ms8d2a-selected-record-rules).
+bank record, allocates a durable ID, mutates a session or saves. The selected
+[social preparation owner](#selected-social-world-preparation) now stages these
+fields/RNG with the canonical role and the rest of world preparation. Proxy work,
+record screens and generated social missions remain separate. See
+[native evidence and checks](evidence/social-security.md#ms8d2a-selected-record-rules).
 
 ### Academic edit permissions and publication
 
@@ -7897,19 +7898,22 @@ UI contract, scoped differences and verification.
 
 ### Selected academic population
 
-`org.hackerelite.base:world.population` uses world-population-v1, behaviors-v1,
-API 1/Lua 5.5 and null state_schema. Its sole export is
-`initialize(registered_name: string) -> nil`. Base 0.151.0/runtime v145 have
-30 behaviors and 60 exports. Numeric patches and the population/record fields are unchanged.
-The English catalog adds `org.hackerelite.base:world.population.identity`, an
+`org.hackerelite.base:world.population` uses world-population-v2, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Its exports are
+`initialize(registered_name: string) -> nil` for people/academic preparation and
+`social_security(registered_name: string) -> nil` for the independent social domain
+below. Base 0.154.0/runtime v148 have 31 behaviors and 63 exports. The retired
+world-population-v1 requirement rejects; replacements must declare both exports.
+Numeric patches and body 18 are unchanged.
+The English catalog retains `org.hackerelite.base:world.population.identity`, an
 ICU message with the named string argument value. It displays Lua-authored raw
 identity data without using a caption as that identity.
 
 [preparePopulation](../src/game/world_population.h) validates the input, requires
 known company facts and appends only when population is unknown. A known empty
 population skips activation and source reads. Application opening prepares company
-facts, then population, before initial mission attempts. Restores prepare missing
-population once, without rerunning initial offers or writing inspected files.
+facts, then population, then social data before initial mission attempts. Restores
+prepare missing population once, without rerunning initial offers or writing inspected files.
 Explicit save persists the prepared facts; new-world publication saves them with
 the existing first-save transaction. Pure decoding and tools without a dataset
 source still leave missing population unknown.
@@ -7925,7 +7929,7 @@ and bounds. Differences are explicit:
 - system, account and bank can modify only computers created by this invocation.
   Existing companies, hosts, files and computer banks are read-only.
 
-Additional population hosts are:
+Additional hosts during initialize are:
 
 ```text
 person(name: string, age: integer, local_host, remote_host, phone: string,
@@ -7964,11 +7968,80 @@ counts, attributes, owners and academic locations, or declare an empty populatio
 C++ contains none of these names, paths or cohort constants.
 
 This is the supported academic subset. Seven native banks, other fixed databases,
-central/LAN computers, social/criminal/financial predecessor records and RNG draws,
+central/LAN computers, criminal/financial predecessor records and RNG draws,
 full startup order, warm-up and active NPC simulation remain unfinished. Portable
 session RNG and those omissions preclude native seeded-world parity. Academic
 search/edit and type-4 missions follow separately. See
 [the native contract and checks](evidence/academic-records.md#ms8c2b-selected-population).
+
+### Selected social world preparation
+
+[prepareSocialSecurity](../src/game/world_population.h) invokes the same selected
+world.population provider's social_security export only when the body-18 fact is
+unknown. Missing preparation requires known company and population facts. Known
+roles and known absence skip activation and source reads. Opening invokes it after
+person preparation, before initial mission attempts and authentication/security
+construction. Tools without a world source leave the fact unknown. Restored
+preparation writes nothing until explicit save; a new world uses the existing
+first-save publication. A failed phase discards the whole opening candidate.
+
+The common company/population creation, resource, RNG and numeric hosts remain
+available. They can append companies/computers and modify only newly created
+computers. Existing people, academic records, credentials, hosts and files are
+read-only. A map is loaded/validated on the first land observation in this phase;
+an empty or fixed-coordinate provider needs no map read. Additional hosts are:
+
+```text
+company_exists(name: string) -> boolean
+person_count() -> integer
+person_id(index: integer) -> integer
+person_name(person_id: integer) -> string
+person_age(person_id: integer) -> integer
+social(address: string) -> nil
+account_field(address, account_name, key, value: string) -> nil
+social_record(person_id: integer, sort_field: string) -> nil
+social_registered_record(sort_field: string) -> nil
+```
+
+Queries observe captured existing company/person facts. person_id uses a zero-based
+index and returns the stable ID; name/age and record generation resolve that ID,
+not an index or caption. social binds one newly created canonical computer. The
+role is optional, so world() followed by nil explicitly prepares known absence.
+account_field writes a raw field on an existing Password-bearing account with
+that exact Name on a newly created computer. Personal records with the same Name
+are not accounts. RecordBank bounds and final account validation still apply.
+
+social_record invokes selected records.social-security.generate for the captured
+person name/age and current staged RNG. social_registered_record invokes its
+registered export for the registration handle. Both insert into the new social
+bank before the first greater caller-selected sort field and then advance only
+the candidate RNG. Missing sort fields reject; C++ supplies no native values or
+fallback record. Person/agent/academic creation hosts are unavailable in this
+phase, and the social hosts are unavailable during initialize. Module-time calls,
+stale/foreign object references, errors, budget exhaustion and cancellation reject
+the candidate. Existing world/population limits and private-error suppression apply.
+
+The default Lua export creates no role if Government is absent, consuming no RNG
+or source reads. Otherwise it chooses data/wordlist.txt, a valid map position,
+the native social name/address, type 0, trace 15/action 5, login difficulty 120,
+enabled level-1 Proxy/Monitor and admin/readwrite/readonly accounts at 1/2/4.
+It adds each account's Social Security=-1 field, binds the protected role, generates
+each captured person in saved order with Social Security sorting, then inserts
+the registered record using Name. A default 80-person world adds one host/computer
+and 84 bank records, with no company/person/academic replacement.
+
+Custom replacements may choose other identities, sources, systems/accounts,
+people/filters, sort keys and nested social record providers, including known
+absence. These declarations and data remain Lua policy. C++ validates references,
+identity/field integrity, ordering and atomic publication. No public sample pack,
+catalog entry, saved field or provider-state schema is added by this API slice.
+
+This supported sequence appends social generation after the known academic
+population; it does not replay existing academic draws on old worlds. Native full
+startup creates fixed services earlier and interleaves record families. Omitted
+families, warm-up and portable RNG still preclude native seeded-world parity.
+Social mission generation remains gated on Proxy/tool/edit mechanisms. See
+[native mapping and default/custom checks](evidence/social-security.md#ms8d2b2-selected-world-preparation).
 
 ### Selected company generation
 

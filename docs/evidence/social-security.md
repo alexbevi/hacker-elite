@@ -378,3 +378,128 @@ are checked. No application UI, native executable, complete startup RNG,
 physical-input, audible, other-OS or hosted-CI parity is established by this
 storage slice. Selected role/computer/accounts/social-field preparation is next;
 Proxy work, search/edit and paid recurring missions remain later checkpoints.
+
+## MS8d2b2 selected world preparation
+
+This checkpoint connects the stored social preparation fact to selected Lua
+world content. It reuses the MS8d1 database/record contracts above. The current
+Ghidra connection again reports project `/Users/alex/Uplink.gpr`, exact program
+`/Linux/uplink.bin.x86`, x86/gcc/base 0x08048000 and 6710 functions. Read-only
+decompilation of WorldGenerator::GenerateInternationalSocialSecurityDatabase
+0x0815dbe0 at revision `1792877132011:770c9b27:4` confirms placement, canonical
+name/address/owner, type 0, trace 15/action 5, protected link, Proxy/Monitor
+level 1, login difficulty 120 and ordered admin/readwrite/readonly records with
+security 1/2/4 and Social Security=-1. No native program or Ghidra mutation runs.
+The exact imported executable hash is recorded in MS8d1; metadata is not a
+native execution or full startup-parity check.
+
+### Selected contract and ownership
+
+The existing `org.hackerelite.base:world.population` provider now requires
+world-population-v2. It retains `initialize(registered_name)` for academic/person
+preparation and adds `social_security(registered_name)`. Both return explicit nil;
+replacements must declare both. The retired v1 requirement rejects. Every
+activation goes through ContentSet::activate, with no default fallback after
+replacement errors, invalid declarations, exhaustion or cancellation.
+
+C++ prepareSocialSecurity copies the session only when the independent social
+fact is unknown and requires known company/person facts. The selected provider
+may declare known absence or one new canonical computer. Known roles and absence
+skip provider activation and all source access, even with changed/broken rules.
+The existing company creation/resource/RNG/math mechanisms are reused. The map
+is loaded lazily on first land observation in this phase. Queries see captured
+existing companies and people; writes target newly created computers only.
+
+The nine additional hosts are company_exists, person_count, person_id, person_name,
+person_age, social, account_field, social_record and social_registered_record.
+The public [API](../CONTENT_PACKS.md#selected-social-world-preparation) defines
+their signatures, invocation phase and bounds. Person IDs are durable identities,
+not indices. account_field changes only an exact Name/Password-bearing account
+on a new computer. Nested social record calls resolve the selected
+records.social-security provider for the captured person's name/age or registered
+handle. They insert before the first greater caller-selected field, preserve IDs
+and equal-value order, then advance only candidate RNG. Missing sort fields reject.
+No native identity, source path, cohort/filter, status pool or insertion key is
+chosen in C++. People/academic creation hosts remain initialize-only; social
+hosts are unavailable from initialize and module-time host use rejects.
+
+The default Lua export first checks for Government. Its absence explicitly
+prepares no role, with no source read or RNG consumption. This custom-world case
+is a standalone policy; native startup supplies Government. Otherwise Lua reads
+data/wordlist.txt, chooses placement, declares the recovered computer/security/
+accounts and their sentinel fields, then visits existing people in saved order.
+It invokes selected ordinary fields with Social Security sorting and the selected
+registered fields with Name sorting. A default 80-person world gains one
+computer and 84 records. Lua may replace source paths, use embedded tables,
+choose different roles/accounts/security, filter/reorder people, choose other
+sort fields, replace nested records or declare absence. Existing company naming
+also remains selected Lua policy: the default chooses companya.txt/companyb.txt,
+while alternate paths and literal-name providers use the same host API.
+
+Opening prepares company, academic/person and social domains before mail/board/
+initial offers and authentication/security construction. A failure in a later
+phase discards earlier staged changes. Known academic banks and people are never
+regenerated to add social data. Restore prepares missing facts in memory without
+writing the inspected profile; explicit save persists them. New-world publication
+uses the existing checked first save. Body 18, HESESS01, provider-state schemas
+and English catalog bytes are unchanged. Base 0.154.0/runtime
+org.hackerelite.lua-5.5.1.v148 have 31 modules/behaviors, 63 exports, null schemas,
+33 declared runtime pack files and 1,282 English messages. Resolved gameplay SHA-256
+is `b8526b34d8cdae4b4fde8973278b5628a310e1947803faf147ddbe96580158db`.
+
+This supported startup appends social preparation after the existing academic
+population. Native startup creates fixed services earlier and interleaves social,
+criminal, academic and financial records per person. Those omitted families,
+full ordering, native RNG implementation and warm-up remain explicit differences.
+No full native seeded-world parity is claimed. Proxy work, social search/edit
+and generated social missions remain gated on their later mechanisms.
+
+### Local checks
+
+The changed contract is selected world.population v2 and its session-opening
+consumer. Selected macOS commands build only these owners and affected consumers:
+
+```sh
+cmake --build --preset dev --target social-security-world-contract world-population-contract company-world-contract social-security-record-contract academic-page-contract mission-journey-contract hacker-elite-pack-probe behavior-lifecycle gameplay-pack-contract -j 4
+ctest --preset dev -R '^(social-security-world-contract|world-population-contract|company-world-contract|social-security-record-contract|academic-page-contract|behavior-selection|behavior-lifecycle|gameplay-pack-contract)$' --output-on-failure -j 2
+ctest --preset dev -R '^social-security-world-contract$' --output-on-failure
+ctest --preset dev -R '^(mission-journey-contract|deletion-mission-journey-contract|encrypted-mission-journey-contract|academic-mission-journey-contract)$' --output-on-failure -j 2
+```
+
+All eight owner/consumer checks pass. The social owner passes again after adding
+cross-phase opening rollback. Its independent Python reference checks three
+position/password/field/insertion/RNG cases, including a high-bit seed and forced
+occupied-position retry. It compares every field, stable ID, order and final RNG.
+A separate custom world uses different identities/accounts/security, reverse
+person iteration, an age filter, equal Tag sorting and a replacement nested record
+provider. Alternate password resources reach only their Lua-selected path.
+Known absence, missing Government, fixed-coordinate and known-role cases need no
+source. Full-record comparisons preserve all existing people/academic/world data.
+
+Wrong feature/export/signature/schema, retired v1, module-time calls, wrong-phase
+hosts, foreign computers/accounts, invalid people/sort/resource keys, late/nested
+errors, exhaustion and cancellation all reject without partial state or private
+script messages. A sentinel source read proves a new/missing-state opening reaches
+the failure after academic population and all social records are staged; the saved
+record remains byte-identical. New opening saves the new role normally. Missing
+social restore and publication do not save until requested. A fresh process with
+broken world/record providers and unavailable sources preserves the complete
+saved record, profile bytes and modification times.
+
+Paid journeys cover initial-generation consumers because new social draws alter
+the RNG entering offer attempts. The old seed no longer supplied all required
+Beginner fixtures. The recovered startup makes 20 attempts rather than guaranteeing
+a particular job; the rule is unchanged. Fixture seed 11 supplies basic theft,
+deletion and encrypted cases. Basic selectors explicitly require difficulty 2,
+retaining independent score/rank assertions under custom acceptance policy.
+All four paid journey checks pass, each with default/custom execution and a
+fresh-process inspection: theft 158.47 s, deletion 158.96 s, encrypted 261.21 s
+and academic 312.75 s. Their existing independent reward/rank, bank/UI, exact
+record and recurring continuation assertions are retained.
+
+Changed Python/JSON syntax, local documentation links/anchors and the complete
+diff pass review. Eighty-five other test files change only exact base dependency
+pins; the academic/population/journey driver migrations are checked separately.
+
+No native executable, retail-font raster, physical-input, audible, other-OS or
+hosted-CI result is established by these local synthetic checks.

@@ -29,7 +29,7 @@ host.academic('ADDRESS')
 local a=host.person('Ada Example',30,'9.8.7.6','9.8.7.6','(01234)123456',PHOTO,1,true)
 local z=host.person('Zoë Exámple',35,'9.8.7.6','9.8.7.6','(01234)123456',2,1,true)
 host.academic_record(a);host.academic_record(z);host.registered_record();return nil
-end}'''
+end,social_security=function(n) host.world();return nil end}'''
     records = '''local function f(n,a)
 host.field('Name',n);host.field('IQ','172');host.field('College','Science      A\\nMaths      B\\n')
 host.field('University','None');host.field('Other','None');host.field('Extra','Preserve');return nil
@@ -39,7 +39,7 @@ return {generate=f,registered=f}'''
         folder = root / name
         m = gameplay_pack(folder)
         m['id'] = 'org.example.academic.' + name
-        m['requires'] += ['world-population-v1', 'academic-record-v1']
+        m['requires'] += ['world-population-v2', 'academic-record-v1']
         m['dependencies'] = {'org.hackerelite.base': model['version']}
         m['behaviors'], m['replacements'] = {}, {}
         for key, filename in [('world.population', 'flow'), ('records.academic', 'records')]:

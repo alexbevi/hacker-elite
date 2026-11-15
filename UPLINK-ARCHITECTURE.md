@@ -8721,6 +8721,23 @@ older bodies retain unknown state without native initialization. Role separation
 and the known/missing marker are standalone integrity/save choices, not native
 field-layout claims. No social initializer or mission branch is enabled here.
 
+MS8d2b2 [connects selected social preparation](docs/evidence/social-security.md#ms8d2b2-selected-world-preparation).
+The same world.population provider now requires world-population-v2 with separate
+initialize and social_security exports. The default social export maps
+GenerateInternationalSocialSecurityDatabase 0x0815dbe0 to the recovered endpoint,
+security, login accounts and Social Security=-1 account fields. It invokes selected
+records.social-security for captured people in saved order, inserting by Social
+Security, then inserts the registered record by Name. C++ validates new-computer
+writes, stable person references and nested records/RNG in the opening candidate.
+Known roles/absence skip providers and resources; failed later preparation leaves
+earlier staged academic/person changes unpublished. Custom sources, identities,
+accounts, cohort filters, sort keys and nested record rules have no default fallback.
+Base 0.154.0/runtime v148 have 31 providers/63 exports, unchanged body 18 and
+catalogs. The supported startup appends social after academic preparation to
+preserve saved facts. Native earlier fixed-service creation, interleaved record
+families and warm-up remain omitted, so seeded full-startup parity is not claimed.
+Proxy task, social UI and mission generation remain pending.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

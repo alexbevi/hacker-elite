@@ -8,4 +8,7 @@ inline constexpr std::string_view worldPopulationTarget = "org.hackerelite.base:
 // read-only; new people, hosts, academic records and RNG form one candidate.
 SessionState preparePopulation(const ContentSet &content, const SessionState &state,
                                const CompanyWorldSource &source, ScriptCancellation cancellation = {});
+// Appends social data only when its independent preparation fact is unknown.
+SessionState prepareSocialSecurity(const ContentSet &content, const SessionState &state,
+                                   const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 } // namespace HackerElite
