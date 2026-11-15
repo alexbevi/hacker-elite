@@ -804,6 +804,15 @@ saved worlds do not replay initialization. Five new English catalogs own native
 deletion terms. [Contract](docs/CONTENT_PACKS.md#initial-ordinary-mission-generation)
 and [numeric/native scope](docs/evidence/file-deleter.md#ms8a3b-generated-deletion-missions).
 
+MS8b1 adds [DecrypterRule](src/game/decrypter.h) as a selected work/outcome
+owner. Lua chooses required work, per-unit version arithmetic and level outcome;
+C++ validates scoped bounded candidates without bank, phase or UI mutation.
+Fresh VMs prevent hidden query state. Native crossing-unit overshoot and
+fractional zero increments are retained. Base 0.143.0/runtime v139 add one
+behavior/two exports, for 26/55 with null schemas; catalogs and body 14 remain.
+Task/window and encrypted theft integration are separate work. [Contract](docs/CONTENT_PACKS.md#decrypter-work-rule)
+and [evidence](docs/evidence/decrypter.md).
+
 T9b2b connects the rule to the session-owned
 [FileCopierTask](src/game/file_copier_task.cpp) and
 [FileToolWindow](src/ui/file_tool_window.h). Software admission copies the

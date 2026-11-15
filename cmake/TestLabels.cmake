@@ -58,6 +58,7 @@ label_test_domain(files
     file-server-rows-contract
     file-deleter-task-contract
     file-deleter-contract
+    decrypter-contract
     file-copier-contract
     file-copier-task-contract
     file-server-page-contract

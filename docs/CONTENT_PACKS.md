@@ -146,7 +146,7 @@ narration alone cannot prove success or satisfy recurring-rule acceptance.
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current base 0.142.0/runtime v138 requires world-mail-v5, behaviors-v1 and
+The current base 0.143.0/runtime v139 requires world-mail-v5, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
@@ -689,8 +689,8 @@ can retry before commit. Preparing/publishing does not itself save.
 
 world-mail-v3/v4 are retired. v4 added failure, employer_name and mission_description
 hosts; v5 extends file_result to the selected deletion predicate and its copied
-target-bank observation. Four exports remain. Runtime v138 includes these bindings,
-Contact facts and deletion work/claims. The 25 behaviors declare 53 exports with null
+target-bank observation. Four exports remain. Runtime v139 includes these bindings,
+Contact facts and deletion work/claims. The 26 behaviors declare 55 exports with null
 state schemas. These mail operations use the current [record layout](#saves-and-compatibility).
 Current selected rules own failure effects after reload; saved gameplay identity
 remains diagnostic. See [native mapping](evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
@@ -724,14 +724,14 @@ only its published world consequences persist.
 
 The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
 retired. The controller adds no VM, behavior, export, schema or saved field.
-Base 0.142.0/runtime v138 remain current. See
+Base 0.143.0/runtime v139 remain current. See
 [controller evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Contact eligibility and negotiation
 
 Selected `org.hackerelite.base:missions.contact` uses mission-contact-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.142.0/runtime v138 includes
-its bindings; 25 behaviors declare 53 exports. Its stateless commands are:
+behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.143.0/runtime v139 includes
+its bindings; 26 behaviors declare 55 exports. Its stateless commands are:
 
 ```text
 eligible(rank, minimum: integer, convictions_known: boolean, convictions: string) -> string
@@ -885,8 +885,8 @@ separate default behavior, custom outcomes and rendering limits.
 ## Contact fact preparation
 
 `org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
-behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.142.0/runtime v138
-includes this provider and its bindings; the 25 behaviors declare 53 exports.
+behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.143.0/runtime v139
+includes this provider and its bindings; the 26 behaviors declare 55 exports.
 It supplies durable game facts, separately from Contact eligibility, negotiation
 and C++ chat/navigation. Its stateless exports are:
 
@@ -963,13 +963,13 @@ or writes. Body 13's shape is unchanged by this provider. See
 ## Initial ordinary mission generation
 
 Selected `org.hackerelite.base:missions.generate` uses mission-generation-v3,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.142.0/runtime v138.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.143.0/runtime v139.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
-cursor. The twenty-five providers now declare 53 exports.
+cursor. The twenty-six providers now declare 55 exports.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -1090,8 +1090,8 @@ and explanation rule. See [numeric/text recovery](evidence/file-deleter.md#ms8a3
 
 mission-generation-v2 is retired. v3 prepends required kind to file_offer; the
 three behavior exports and other hosts are unchanged. Update replacement host
-calls and declare v3 explicitly. Base 0.142.0/runtime v138 still have 25 behaviors/
-53 exports, all null schemas, and body 14. Known saved offers, Data, IDs, RNG and
+calls and declare v3 explicitly. Base 0.143.0/runtime v139 have 26 behaviors/
+55 exports, all null schemas, and body 14. Known saved offers, Data, IDs, RNG and
 schedules restore without replaying initialization; selected live attempts use
 the current rules. No new provider state or save field is introduced.
 
@@ -1176,7 +1176,7 @@ NPC uptake and other scheduled native events remain unsupported.
 ## Offer ageing and expiry
 
 Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.142.0/runtime v138.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.143.0/runtime v139.
 It exports exactly `expire(now: integer) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
 fresh VM. The cadence query has no domain hosts; its result must be a nonzero
@@ -1458,11 +1458,61 @@ focused `file-mission-contract` checks that changed acceptance separately from
 native defaults, captured Unicode claims and failures. No new display strings
 are added; result names and file identities are protocol data.
 
+## Decrypter work rule
+
+MS8b1 adds selected `org.hackerelite.base:tasks.decrypter`, requiring decrypter-v1
+and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.143.0/runtime v139
+include this provider among 26 behaviors and 55 exports. Its two exports are:
+
+```text
+required(size: integer) -> integer
+advance(required, completed, units: integer, version: number, encrypted: integer) -> nil
+```
+
+DecrypterRule activates the selected provider with a fresh VM per call. Content
+outlives the owner. required receives size 0..65536 GQ and returns nonnegative
+signed-32 work. It has no domain hosts. advance receives nonnegative signed-32
+required/completed/units/encrypted values and the task's binary32 version as a
+number, finite and greater than zero through 1000, matching FileData bounds.
+It must return nil after exactly one scoped candidate declaration:
+
+```text
+publish(completed: integer, outcome: string) -> nil
+```
+
+Completed is 0..INT32_MAX. Outcome is exactly progress, decrypted or failed.
+Completed may exceed required: native work retains its crossing-unit overshoot,
+and replacements can choose a different completion predicate. C++ does not clamp
+counts, compare levels or infer completion. Missing/duplicate/out-of-phase
+publication, wrong types/results, unknown outcome, bounds, provider errors,
+budget exhaustion or cancellation retire the owner without fallback. Invalid
+caller inputs reject before invocation without retiring a healthy owner. VM
+locals do not survive calls. Default limits are 1 MiB heap, 100,000 instructions
+and sixteen host calls. The common bounded debug binding remains available;
+there is no file, bank, phase, UI, clock, RNG or storage host.
+
+The default chooses size*90 work. Zero units preserve count/progress. Each positive
+unit adds one, except that a higher version adds trunc(version-encrypted). The
+first count at or above required selects decrypted if version >= encrypted,
+otherwise failed. It stops at that unit, retains overshoot and discards surplus
+allocation. Fractional differences below one produce a zero increment; zero-size
+work still completes after the first positive allocation. Bulk arithmetic avoids
+iteration proportional to a large allocation while preserving those results.
+The default source costs stay below 5,898,241; an output outside the public
+nonnegative signed-32 counter range fails explicitly.
+
+These are candidates only. The future C++ task owns targeting, source/session
+identity, phases and checked encryption-field publication. Window captions,
+visibility, motion, selection and audio remain C++. No catalog, persisted field
+or record-body change is added. Default encrypted theft generation stays gated
+until the task and paid UI/restart checks are delivered. See
+[native work and source mapping](evidence/decrypter.md).
+
 ## File Deleter work rule
 
 MS8a1 adds selected org.hackerelite.base:tasks.file-deleter, requiring
 file-deleter-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base
-0.142.0/runtime v138 include this provider among 25 behaviors and 53 total exports.
+0.143.0/runtime v139 include this provider among 26 behaviors and 55 total exports.
 Its two stateless exports are:
 
 ```text
@@ -1558,7 +1608,7 @@ This UI-only slice left runtime/state unchanged. MS8a3a adds the
 
 MS8a3a adds selected `org.hackerelite.base:missions.file-delete`, requiring
 `file-delete-mission-v1`, `behaviors-v1`, API 1/Lua 5.5 and null state_schema.
-Base 0.142.0/runtime v138 declare 25 behaviors and 53 exports. Its one export is:
+Base 0.143.0/runtime v139 declare 26 behaviors and 55 exports. Its one export is:
 
 ```text
 evaluate(recipient, body, contact, description, filename: string,
@@ -7128,7 +7178,7 @@ MS7a1 adds storage/validation; [selected preparation](#contact-fact-preparation)
 now supplies new/missing Lua facts. [Selected negotiation](#contact-eligibility-and-negotiation)
 prepares game outcomes around checked C++ operations; the
 [C++ controller](#contact-presentation) presents them. Storage adds no competing rule or
-provider-state schema. Base 0.142.0/runtime v138 and the 25 behaviors/53 exports
+provider-state schema. Base 0.143.0/runtime v139 and the 26 behaviors/55 exports
 remain current. See
 [native facts and scope](evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
 

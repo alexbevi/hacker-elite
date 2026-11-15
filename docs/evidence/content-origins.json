@@ -4245,6 +4245,17 @@
         "missions.deletion.details": "Native target data plus destroy-data/backups and send-notice instructions."
       },
       "numeric": "Assembly confirms binary32 payment storage but direct extended size truncation before +1. The existing standalone RNG differs from native libc seeding."
+    },
+    "decrypter": {
+      "evidence": "docs/evidence/decrypter.md",
+      "native": {
+        "target": "Decrypter::SetTarget 0x080bb880",
+        "work": "Decrypter::Tick 0x080bafc0",
+        "reselection": "Decrypter_ReSetTargetProgram 0x080bad20",
+        "create": "Decrypter::CreateInterface 0x080ba9a0",
+        "remove": "Decrypter::RemoveInterface 0x080ba780"
+      },
+      "mapping": "Selected Lua owns work and version/encryption outcomes; C++ validates fresh-query candidates. Task/window and bank publication are separate mechanisms. No catalogs or saved fields are added by the work rule."
     }
   }
 }

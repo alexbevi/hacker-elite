@@ -82,7 +82,7 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS8b1, the Decrypter rule needed for encrypted theft.
+  [ordinary-missions plan](MISSIONS_PLAN.md) at MS8b2, the Decrypter task/window needed for encrypted theft.
   MS8a1/a2 add selected deletion work and the C++ File Deleter task/window, checked
   through Memory/File Server with rollback, cancellation and default/custom
   fresh-process bank/UI restoration. Local synthetic and retail-asset checks pass;
@@ -94,7 +94,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   MS8a3b checks 21 independent vectors and paid default/custom deletion through
   the board, tool and attachment-free mail, with Finance/Status/replies and exact
   saved records surviving fresh processes. ALL/news, mainframes, encrypted theft
-  and further families remain open. MS5a adds live
+  and further families remain open. MS8b1 adds selected Decrypter work/outcome
+  policy, checked against 1134 native per-unit vectors plus custom/failure cases.
+  Task/bank/UI integration remains pending. MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
   deferred evaluator, including post-removal delivery and changed-display reload.

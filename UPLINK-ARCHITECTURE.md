@@ -8534,6 +8534,16 @@ default/custom paid deletion UI/fresh-process restoration, migrated theft and
 expiry checks pass locally. These are synthetic automated checks, without native
 execution, retail-font layout or audible parity.
 
+MS8b1 [recovers Decrypter work and outcomes](docs/evidence/decrypter.md).
+SetTarget establishes size*90 work. Tick advances by one or the toward-zero
+version/encryption difference, keeps crossing-unit overshoot, and succeeds only
+when version meets the level. A weaker tool spends full work before failing.
+Selected tasks.decrypter owns that policy; C++ validates candidate bounds and
+lifetime without bank/UI access. Base 0.143.0/runtime v139 add two exports, for
+26 behaviors/55 exports with null schemas and unchanged catalogs/body 14. Local
+per-unit, fractional/zero/large, custom and failure/cancellation checks pass.
+Task/window and generated encrypted-theft acceptance remain MS8b2/3.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry
