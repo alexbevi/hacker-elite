@@ -8835,8 +8835,14 @@ field on old saves. MS8d3b2b1 now persists independent initialized roles in body
 referencing the same canonical banks/security and preserving unknown historical
 fields. Its local gateway/public-host exceptions are explicit role checks, not
 raw-name/type inference. [Storage mapping](docs/evidence/initialized-computers.md#ms8d3b2b1-role-storage)
-records the standalone integrity choices. The initializer, authority/reset/UI-role
-integration and additional tool targets remain pending.
+records the standalone integrity choices. MS8d3b2b2 now adds selected Lua candidate
+preparation for initial metadata/accounts/roles, using the same canonical owners.
+Date::GetMonthName 0x081215b0 and its twelve-byte full-English month table supply
+raw new-world Created formatting; restored historical dates stay unknown.
+[Candidate mapping](docs/evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates)
+records default fields, supported order/draws and replacement checks. Opening
+activation, authority/reset/UI-role integration and additional tool targets remain
+pending.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

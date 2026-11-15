@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/initialized_computers.h"
+#include "content/content_set.h"
+#include "game/game_date.h"
+#include "game/session_random.h"
+#include "resources/detail.h"
+#include <algorithm>
+#include <array>
+#include <set>
+
+namespace HackerElite {
+namespace {
+void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
+const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+std::int32_t integer(const ScriptValue &value, std::int32_t low = INT32_MIN, std::int32_t high = INT32_MAX) {
+    const auto number = std::get<std::int64_t>(value);
+    require(number >= low && number <= high, "Initialized-computer argument out of range");
+    return static_cast<std::int32_t>(number);
+}
+}
+SessionState prepareInitializedComputers(const ContentSet &content, const SessionState &state,
+                                        const InitializedComputerSource &source, bool newWorld,
+                                        ScriptCancellation cancellation) {
+    const auto stopped = [&] {
+        if (cancellation && cancellation->load()) throw std::runtime_error("Initialized-computer preparation cancelled");
+    };
+    stopped(); state.validate(content);
+    if (state.initializedWorld) return state;
+    const auto selected = content.behavior(initializedComputersTarget);
+    const auto operation = selected.declaration.exports.find("initialize");
+    require(selected.requirements.contains("initialized-computers-v1") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 1 && operation != selected.declaration.exports.end() &&
+                operation->second.arguments == std::vector{ScriptKind::Boolean} && operation->second.result == ScriptKind::Nil,
+            "Initialized computers require initialized-computers-v1 and stateless initialize(boolean) -> nil");
+    auto candidate = state;
+    candidate.initializedWorld.emplace();
+    SessionRandom random(state.randomSeed);
+    bool invoking = false;
+    std::set<std::string> created;
+    std::map<std::string, std::string> resources;
+    const auto active = [&] { stopped(); require(invoking, "Initialized-computer hosts require initialize"); };
+    const auto world = [&]() -> SessionCompanyWorld & {
+        active(); require(candidate.companyWorld.has_value(), "Initialized computers require known company facts");
+        return *candidate.companyWorld;
+    };
+    const auto computer = [&](const ScriptValue &address) -> SessionComputer & {
+        auto &values = world().computers;
+        const auto found = std::ranges::find(values, string(address), &SessionComputer::address);
+        require(created.contains(string(address)) && found != values.end(), "Computer was not created by this initializer");
+        return *found;
+    };
+    std::vector<ScriptHostFunction> hosts{
+        {"has_world", {}, ScriptKind::Boolean, [&](auto) -> ScriptValue { active(); return candidate.companyWorld.has_value(); }},
+        {"agent_name", {}, ScriptKind::String, [&](auto) -> ScriptValue { active(); return state.profile.registration.name; }},
+        {"agent_code", {}, ScriptKind::String, [&](auto) -> ScriptValue { active(); return state.profile.registration.password; }},
+        {"bank_address", {}, ScriptKind::String, [&](auto) -> ScriptValue { active(); return state.account.bank; }},
+        {"account_number", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { active(); return std::int64_t(state.account.number); }},
+        {"date_part", {ScriptKind::String}, ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            active(); const auto date = GameDate(state.date).fields();
+            const std::map<std::string_view, int> fields{{"year", date.year}, {"month", date.month}, {"day", date.day},
+                {"hour", date.hour}, {"minute", date.minute}, {"second", date.second}};
+            const auto found = fields.find(string(a[0]));
+            require(found != fields.end(), "Unknown date part"); return std::int64_t(found->second);
+        }},
+        {"host_exists", {ScriptKind::String}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            active(); return state.findHost(string(a[0])) != nullptr;
+        }},
+        {"has_computer", {ScriptKind::String}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            active(); return candidate.findComputer(string(a[0])) != nullptr;
+        }},
+        {"has_company", {ScriptKind::String}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            active(); return candidate.companyWorld && std::ranges::any_of(candidate.companyWorld->companies,
+                [&](const auto &value) { return value.name == string(a[0]); });
+        }},
+        {"random", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            active(); return std::int64_t(random.draw(integer(a[0]), integer(a[1])));
+        }},
+        {"random31", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { active(); return std::int64_t(random.draw(0, INT32_MAX)); }},
+        {"resource", {ScriptKind::String}, ScriptKind::String, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            active();
+            const auto key = Detail::normalizeResourceName(string(a[0]), "Initialized-computer resource");
+            require(key.starts_with("data/") && key.size() <= 127 && key.find(':') == key.npos &&
+                        key.find("//") == key.npos && key.back() != '/', "Invalid data resource key");
+            for (std::size_t start = 0; start < key.size();) {
+                const auto end = key.find('/', start);
+                const auto part = key.substr(start, end == key.npos ? key.size() - start : end - start);
+                require(!part.empty() && part != "." && part != "..", "Invalid data resource component");
+                if (end == key.npos) break;
+                start = end + 1;
+            }
+            const auto found = resources.find(key);
+            if (found != resources.end()) return found->second;
+            require(bool(source) && resources.size() < 8, "Resource reader or limit unavailable");
+            const auto bytes = source(key);
+            require(bytes.size() <= 65536, "Resource exceeds 65536 bytes");
+            return resources.emplace(key, std::string(bytes.begin(), bytes.end())).first->second;
+        }},
+        {"company", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &values = world().companies;
+                require(values.size() < 256 && std::ranges::none_of(values, [&](const auto &value) { return value.name == string(a[0]); }),
+                        "Duplicate company or company limit exceeded");
+                values.push_back({string(a[0]), string(a[1]), string(a[2]), integer(a[3], 0), integer(a[4], 0),
+                    integer(a[5]), integer(a[6]), std::get<bool>(a[7])}); return {};
+            }},
+        {"computer", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean,
+            ScriptKind::Boolean}, ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &values = world().computers;
+                const auto address = string(a[0]);
+                const auto host = std::ranges::find(candidate.hosts, address, &SessionHost::address);
+                require(host != candidate.hosts.end() && !candidate.findComputer(address), "Missing host or existing canonical computer");
+                const auto targetable = std::get<bool>(a[9]);
+                require(!host->targetable || *host->targetable == targetable, "Conflicting known host targetability");
+                host->targetable = targetable;
+                values.push_back({address, string(a[1]), string(a[2]),
+                    {integer(a[3], 0), integer(a[4]), integer(a[5], 0, 31), {}}, integer(a[6], 0),
+                    std::get<bool>(a[7]), std::get<bool>(a[8]), {}});
+                created.emplace(address); return {};
+            }},
+        {"system", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &values = computer(a[0]).security.systems;
+                require(values.size() < WorldSecurity::maxSystems, "Security system limit exceeded");
+                values.push_back({integer(a[1], 0), integer(a[2], 0), std::get<bool>(a[3]), false}); return {};
+            }},
+        {"account", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                computer(a[0]).addAccount({string(a[1]), string(a[2]), integer(a[3], 0)}); return {};
+            }},
+        {"account_field", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &bank = computer(a[0]).records;
+                const auto found = std::ranges::find_if(bank.entries(), [&](const auto &entry) {
+                    const auto *name = entry.field("Name");
+                    return name && *name == string(a[1]) && entry.field("Password");
+                });
+                require(found != bank.entries().end(), "Unknown new account");
+                bank.setField(found->id, string(a[2]), string(a[3])); return {};
+            }},
+        {"role", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
+            active(); const auto role = initializedComputerRole(string(a[0]));
+            require(role.has_value(), "Unknown initialized role");
+            require(candidate.initializedWorld->roles.emplace(*role, string(a[1])).second, "Role already declared"); return {};
+        }}
+    };
+    try {
+        auto instance = content.activate(initializedComputersTarget, std::move(hosts), cancellation);
+        invoking = true;
+        const std::array<ScriptValue, 1> arguments{newWorld};
+        instance->invoke("initialize", arguments, cancellation);
+        invoking = false; stopped(); candidate.randomSeed = random.state();
+        candidate.validate(content); stopped(); return candidate;
+    } catch (...) { throw std::runtime_error("Initialized-computer preparation failed: " + selected.provider); }
+}
+} // namespace HackerElite

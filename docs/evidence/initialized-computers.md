@@ -234,6 +234,69 @@ configuration behavior, not live initialized authority, native startup/RNG or
 UI/tool parity. The pinned Ghidra recovery above is reused; this step adds no new
 native behavior claim or analysis mutation.
 
+## MS8d3b2b2 selected initialized candidates
+
+The selected world.initialized-computers boundary now prepares owned candidates
+through initialize(new_world), with the [authoring API](../CONTENT_PACKS.md#selected-initialized-computer-candidates).
+Lua chooses raw identities, company/service metadata, computer/security fields,
+record-backed accounts, roles, resource keys, password parsing/draws and raw Created.
+C++ supplies captured facts, bounded source/RNG operations and declarations scoped
+to existing physical hosts/new canonical computers. It validates the whole copied
+state and returns it without live publication. Known phases skip activation and
+resources; changed providers do not refill known-empty preparation. Errors and
+cancellation publish nothing and do not resume an adapter/default provider.
+
+This slice rechecked the same exact project/program, x86/gcc metadata, image base,
+6710 functions, analyzed state and SHA-256 recorded above. Read-only responses keep
+revision 1792877132011:770c9b27:4 with no unsaved changes. Manager still reports the
+known basename/full-path doctor mismatch; exact MCP identity independently matches.
+Date::GetMonthName 0x081215b0 indexes twelve-byte rows from base 0x08205c94 plus
+one-based month times 12. Raw bytes 0x08205ca0..0x08205d2f contain January through
+December in full English. Lua uses those spellings with the recovered GetLongString
+format for newly declared registered accounts in new worlds. Restored unknown
+Created remains absent, and existing canonical records are never edited.
+
+GenerateCompanyUplink 0x081622c0 calls CompanyUplink::CompanyUplink 0x08103ca0,
+which invokes Company::Company 0x081031f0 and sets the raw name Uplink. The base
+constructor clears +0x178/+0x17c/+0x180/+0x184 metadata. Existing recovery maps size
+and TYPE to the first two offsets. Missing supported owners use zero metadata;
+the standalone mailbox/public-host references explicitly describe supported
+services rather than preserving native Unlisted sentinel strings. Known company
+metadata is retained. Internal/InterNIC generators were reread to confirm the
+UserID versus separate PasswordScreen distinction and the recorded systems/accounts.
+
+Default preparation declares Gateway, InterNIC, Uplink public/Internal/test and
+the existing player bank in that supported order. It preserves known canonical
+computers and creates missing ones only at existing hosts; ordinary/population/
+social phases, host locations/display recipes, records/IDs, physical banks,
+finances, saved codes, missions and schedules remain intact. The only included
+complex-password draw creates Internal admin. Member/customer passwords come from
+registration at Security 5/3 respectively, and test admin remains rosebud/1.
+Gateway/InterNIC/public have no RecordBank accounts. The bank gains no administrator
+record or duplicate financial account. Its and InterNIC's separate PasswordScreen
+secrets remain unmodeled, so UserID login_difficulty is zero for those nodes.
+
+Base 0.158.0/runtime v152 introduce initialized-computers-v1 with 34 behaviors/
+modules, 69 exports and 36 runtime files, all null schemas. Body 20 and English
+1289 messages remain unchanged; the pack guide records the changed selection SHA.
+The C++ host contract has no raw name/password path/pool or fallback. Alternate
+Lua paths and table-supplied custom names/owners/metadata/roles are checked.
+This adds candidate preparation only. Opening activation, authoritative login/
+credential/security/reset observations, role-aware UI and local/built-in Proxy
+work remain MS8d3b2c. Startup order and omitted native draws remain standalone
+adaptations, not full native RNG parity.
+
+Local macOS verification built the focused targets and passed
+initialized-computers-contract, company-world-contract, session-record-contract,
+behavior-selection, gameplay-pack-contract and gameplay-pack-probe. The new check
+uses 104 independent Python password/RNG vectors, exact native account/system/date
+expectations, all month names, custom metadata/RNG and source paths/cache, known/
+empty/existing-bank preservation, scoped failure/rollback/cancellation and a second
+process under a broken changed provider. Fresh inspection retains saved bytes and
+timestamps. Existing pack checks cover resolution/feature/runtime identity, while
+the codec check retains legacy/malformed/storage boundaries. No native execution,
+live opening, visual/audio/tool parity, other OS or hosted CI is claimed.
+
 ## Verification limits
 
 Qualified initializers, constructors/setters, registration/bank insertion paths,

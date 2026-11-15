@@ -179,7 +179,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   recovers the six-host initialization and separate admin/member/customer records,
   fixed-service re-enablement and local zero-system work. MS8d3b2b1 now persists
   independent initialized roles in body 20, retaining one canonical bank/security
-  owner and pure legacy decoding. Selected b2b2 candidates and b2c authority/tool
+  owner and pure legacy decoding. Selected b2b2 now prepares Lua initial metadata,
+  roles and account candidates, preserving known data and unknown historical Created.
+  Base 0.158.0/runtime v152 add the provider. Opening activation and b2c authority/tool
   integration remain required before the parent tool slice closes. Current
   read-only adapters and the local gateway reject Go explicitly.
   Social search/edit and generated paid jobs follow that work. Lost-login

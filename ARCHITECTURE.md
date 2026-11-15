@@ -116,9 +116,13 @@ records, security, physical files or finances. Unknown, prepared-empty and spars
 role facts survive pure inspection and explicit saves. A local canonical computer
 requires the gateway role; the selected public role can identify the native TYPE-0
 server without treating all TYPE-0 machines as public. C++ checks references and
-role separation. Lua will choose names, initial fields and role declarations.
-The initializer and live authentication/reset/UI-role integration remain pending;
-this storage checkpoint changes no opening or tool flow. [Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
+role separation. Lua chooses names, initial fields and role declarations.
+Selected world.initialized-computers now prepares missing metadata/accounts/roles
+through Lua and checked C++ declarations. Known phases skip activation/resources;
+existing computers/banks remain unchanged and restored Created stays unknown.
+Base 0.158.0/runtime v152 add the provider without changing body 20 or catalogs.
+Opening activation and live authentication/reset/UI-role integration remain pending;
+this checkpoint changes no opening or tool flow. [Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
 and [native mapping](docs/evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
 ## Canonical computer records

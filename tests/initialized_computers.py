@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Initialized facts, independent native password vectors and replacement isolation."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+from security_reset import WORDS, computer, reference
+
+
+def fixtures(root, base):
+    model = json.loads((base / "manifest.json").read_text())
+    default = (base / "scripts/initialized_computers.lua").read_text()
+    custom = """local function f(new_world)
+ host.company("Lua Company", "", "", 7, 3, -2, 4, false)
+ host.computer("127.0.0.1", "Lua Home", "Lua Company", 0, 0, 0, 0, true, true, false)
+ host.role("gateway", "127.0.0.1")
+ local address = "128.185.0.4"
+ host.computer(address, "Lua Server", "Lua Company", 12, 9, 3, 17, false, false, false)
+ host.system(address, 19, 2, false)
+ host.account(address, "Lua Member", "Lua Code", 7)
+ host.account_field(address, "Lua Member", "Tag", "Lua field")
+ host.role("uplink-test", address)
+ host.random(7, 7); host.random31()
+ return nil
+end
+return {initialize=f}"""
+    sources = {
+        "custom": custom,
+        "empty": "return {initialize=function(n) return nil end}",
+        "paths": default.replace("data/wordlist.txt", "data/custom-words.txt"),
+        "cached": default.replace("local pool = words()", 'host.resource("data/wordlist.txt"); local pool = words()'),
+        "module-error": 'error("initialized-private-marker")',
+        "module-host": "host.agent_code();" + default,
+        "late-error": custom.replace("return nil", 'error(host.agent_code() .. "initialized-private-marker")'),
+        "bad-resource": default.replace("data/wordlist.txt", "data/../words.txt"),
+        "outside-resource": default.replace("data/wordlist.txt", "graphics/words.txt"),
+        "double-company": custom.replace('host.random(7, 7)', 'host.company("Lua Company", "", "", 0, 0, 0, 0, false);host.random(7, 7)'),
+        "old-computer": custom.replace('host.system(address, 19, 2, false)', 'host.system("10.20.30.41", 19, 2, false)'),
+        "old-account": custom.replace('host.account_field(address,', 'host.account_field("10.20.30.41",'),
+        "missing-host": custom.replace('local address = "128.185.0.4"', 'local address = "absent"'),
+        "double-computer": custom.replace('host.random(7, 7)', 'host.computer(address,"Duplicate","Lua Company",0,0,0,0,true,true,false);host.random(7, 7)'),
+        "missing-owner": custom.replace('host.company("Lua Company",', 'host.company("Other Company",'),
+        "double-role": custom.replace('host.random(7, 7)', 'host.role("gateway","127.0.0.1");host.random(7, 7)'),
+        "unknown-role": custom.replace('"uplink-test"', '"unknown-role"'),
+        "duplicate-address": custom.replace('host.role("uplink-test", address)', 'host.role("uplink-test", "127.0.0.1")'),
+        "bad-password": custom.replace('"Lua Code"', '""'),
+        "bad-field": custom.replace('"Tag", "Lua field"', '"Security", "-1"'),
+        "missing-account": custom.replace('host.account_field(address, "Lua Member"', 'host.account_field(address, "absent"'),
+        "budget": "return {initialize=function(n) while true do end end}",
+        "return-type": "return {initialize=function(n) return 1 end}",
+        "feature": custom, "signature": custom, "schema": custom,
+    }
+    for name, source in sources.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        if name != "feature": manifest["requires"].append("initialized-computers-v1")
+        declaration = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
+        declaration["script"] = "scripts/flow.lua"
+        if name == "signature": declaration["exports"]["initialize"]["arguments"] = []
+        if name == "schema": declaration["state_schema"] = 1
+        manifest["behaviors"] = {"initialized": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:world.initialized-computers": "initialized"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(source)
+    vectors = []
+    for seed in [1, 2, 12345, 0xffffffff, *range(10, 110)]:
+        expected = reference([computer()], seed)
+        vectors.append({"seed": seed, "password": expected["passwords"][0][2], "after": expected["after"]})
+    write_json(root / "vectors.json", vectors)
+    (root / "words.bin").write_bytes(WORDS)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix="hacker élite initialized ") as directory:
+        root = Path(directory)
+        fixtures(root, base)
+        command = [str(binary), str(data), str(base), str(root)]
+        subprocess.run(command, check=True, timeout=120)
+        before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "saved").iterdir()}
+        subprocess.run([*command, "--restart"], check=True, timeout=60)
+        after = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "saved").iterdir()}
+        assert before == after, "Known initialized preparation rewrote stored facts"

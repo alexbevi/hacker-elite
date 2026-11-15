@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.157.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v151`, 33 Lua modules/behaviors and 68 exports.
+The base manifest is 0.158.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v152`, 34 Lua modules/behaviors and 69 exports.
 The English catalogue has 1289 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 20
@@ -18,7 +18,8 @@ absence or a canonical computer role. Selected world preparation fills only
 missing social facts, preserving existing people and academic records.
 Body 20 adds independent initialized-computer preparation and canonical role
 references. Storage preserves unknown/empty/known roles without generation;
-the selected initializer and live authority/tool integration remain pending.
+selected initialization now prepares candidates. Opening activation and live
+authority/tool integration remain pending.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
@@ -44,6 +45,7 @@ none owns a screen, input focus, animation or UI audio.
 | world.link-policy | can_remove | Protected-link permission. |
 | tutorial.progression | advance | Three-chapter objectives, retries, lesson IDs and semantic hints. |
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |
+| world.initialized-computers | initialize | Initial metadata/accounts/roles for existing fixed hosts, selected password sources and new-world Created fields. Pure candidates only; opening activation follows authority/tool integration. |
 | world.authentication | authenticate, permits, credential, connection | Canonical account observations, initialized-host adapter, authentication, operation permissions and connection admission. |
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
@@ -103,6 +105,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [Record-change evaluation](../src/game/record_change_mission.cpp) | computer_known, record_exists, field_present, field_value, contains. Read-only captured bank and objective-field scope; fresh VM per query. |
 | [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, record_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_contact |
+| [Initialized-computer preparation](../src/game/initialized_computers.cpp) | has_world, agent_name, agent_code, bank_address, account_number, date_part, host_exists, has_computer, has_company, resource, random, random31, company, computer, system, account, account_field, role. Captured facts and scoped candidate declarations only; known phases skip activation/resources. |
 | [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population initialize adds person, agent, academic, academic_record, registered_record. social_security instead adds company_exists, person_count, person_id, person_name, person_age, social, account_field, social_record, social_registered_record. Queries read captured facts; new-object writes and nested selected record RNG remain candidate-only. |
 | [Academic access](../src/game/academic_access.cpp) | No domain hosts. Semantic edit/commit permission outcomes. |
 | [Person record candidates](../src/game/person_record.cpp) | field, random. Academic records also expose random31 and the eleven math bindings; social records expose neither. One name-bound candidate per fresh export, with no live bank/session mutation. |
@@ -149,7 +152,7 @@ and numeric patches are part of gameplay identity.
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
 | Mounted data reader | [Resources::Reader](../src/resources/resources.h) retains one mount's archive owners, absolute root and loose index across owner reload/destruction. Loose bytes are still read on demand. SessionSecurity binds it by value for selected reset reads; opening callbacks remain synchronous and unretained. No mount, callback or resource byte payload is saved. |
 | Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social/initialized facts and Contact/conviction facts. Current [record body 20](../src/game/session_record.cpp) retains these canonical facts and typed type-4 objectives. Bodies 1..19 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; world preparation needs the explicit dataset/mask source supplied by the application. |
-| Rule instances | All 33 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
+| Rule instances | All 34 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 17. |
 | Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 17. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |
 | Contact presentation | [MissionContactPage](../src/app/mission_contact_page.cpp) owns transient FIFO/reveal, fourteen rows, choices and context-bound callbacks. [Desktop](../src/app/desktop.cpp) preflights text, board and notifications before publishing selected outcomes. No UI Lua behavior/host or implicit save exists. |
@@ -206,6 +209,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
 | [records.social-security](../packs/org.hackerelite.base/scripts/social_security_record.lua) | [social_security_record.cpp](../src/game/social_security_record.cpp), shared [PersonRecordRule](../src/game/person_record.cpp) candidate validation | [social-security-record-contract](../tests/social_security_record.py), affected [academic contract](../tests/academic_record.py), [evidence](evidence/social-security.md#ms8d2a-selected-record-rules) |
 | [tasks.proxy-disable](../packs/org.hackerelite.base/scripts/proxy_disable.lua) | [proxy_disable.cpp](../src/game/proxy_disable.cpp), captured candidates; [proxy_disable_task.cpp](../src/game/proxy_disable_task.cpp)/[window](../src/ui/proxy_disable_window.cpp), transient work/controls/timer; [session_security.cpp](../src/game/session_security.cpp), checked publication | [proxy-disable-contract](../tests/proxy_disable.py), [session-system-security-contract](../tests/session_system_security.py), [proxy-disable-task-contract](../tests/proxy_disable_task.py), [evidence](evidence/proxy-disable.md) |
+| [world.initialized-computers](../packs/org.hackerelite.base/scripts/initialized_computers.lua) | [initialized_computers.cpp](../src/game/initialized_computers.cpp) | [initialized-computers-contract](../tests/initialized_computers.py), [API](CONTENT_PACKS.md#selected-initialized-computer-candidates), [evidence](evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates) |
 | [world.population](../packs/org.hackerelite.base/scripts/world_population.lua) | [company_world.cpp](../src/game/company_world.cpp), [world_population.h](../src/game/world_population.h), [session opening](../src/game/game_session.cpp) | [world-population-contract](../tests/world_population.py), [social-security-world-contract](../tests/social_security_world.py), [academic evidence](evidence/academic-records.md#ms8c2b-selected-population), [social evidence](evidence/social-security.md#ms8d2b2-selected-world-preparation) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp), [missing-file preparation](../src/game/session_files.cpp) and raw identity queries | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |

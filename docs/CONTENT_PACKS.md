@@ -2439,10 +2439,9 @@ fixed services' reset paths re-enable without rotating these passwords, and
 PasswordScreen secrets are not RecordBank admin records.
 
 The [initialized_world storage contract](#initialized-computer-role-storage) is
-implemented separately from the planned world.initialized-computers behavior.
-The initializer remains inactive. Its implementation must define actual hosts,
-exports and provider/runtime changes, preserve known preparation and canonical
-banks, and retain unknown historical Created data. Raw
+implemented separately from selected world.initialized-computers preparation.
+Selected candidate preparation is implemented below. Opening activation remains
+pending until authentication/reset/UI-role integration can consume the same facts. Raw
 names, initial accounts, resources/password draws and role decisions belong in
 Lua; controller dispatch, local observation and atomic publication belong in
 C++. No new UX Lua behavior or hardcoded fallback is authorized by this recovery.
@@ -7834,9 +7833,104 @@ engines reject this version. Read-only probes expose only the preparation/role
 references, without record/password payloads. No provider, VM host, catalog entry
 or gameplay fingerprint changes in this storage-only checkpoint.
 
-The selected initializer and authority/reset/UI-role publication are subsequent
-slices. Opening does not populate these roles yet, and their persistence alone
-does not enable initialized Proxy targets. [Native mapping and checks](evidence/initialized-computers.md#ms8d3b2b1-role-storage).
+Selected initialization prepares these candidates through the API below.
+Opening activation and authority/reset/UI-role publication are subsequent work.
+Persistence alone does not enable initialized Proxy targets. [Native mapping and checks](evidence/initialized-computers.md#ms8d3b2b1-role-storage).
+
+### Selected initialized-computer candidates
+
+`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v1,
+behaviors-v1, API 1/Lua 5.5, null state_schema and the sole export
+`initialize(new_world: boolean) -> nil`. Base 0.158.0/runtime v152 add this provider
+and its host contract. The selection now has 34 behaviors/modules, 69 exports and
+36 runtime files. All state schemas remain null; body 20 and the 1289 English
+messages are unchanged. Numeric/RNG semantics are unchanged. The new selection
+has SHA-256 `d54d12413f913a306c1f940ba3398876e33fcfbf6617d838b4fdd6f896fcc963`.
+
+[prepareInitializedComputers](../src/game/initialized_computers.cpp) validates and
+copies captured session state, activates the selected provider through ContentSet,
+and returns a complete checked candidate plus staged RNG. It never publishes,
+saves or falls back after a provider failure. Known preparation, including an
+empty role map, skips activation and source access even under a changed provider.
+An observed cancellation rejects, including before a known-fact return. Module-time
+host calls reject; all domain hosts are scoped to the one initialize invocation.
+Private script errors are suppressed at this owner. Limits are the selected
+manifest's existing bounded VM/instruction/host-call budgets.
+
+```text
+has_world() -> boolean
+agent_name(), agent_code(), bank_address() -> string
+account_number() -> integer
+date_part(part: string) -> integer
+host_exists(address), has_computer(address), has_company(name: string) -> boolean
+resource(key: string) -> string
+random(minimum, maximum: integer), random31() -> integer
+company(name, mailbox, public_host: string, type, size, growth, alignment: integer,
+        mailbox_targetable: boolean) -> nil
+computer(address, raw_name, company: string, type, trace_speed, trace_action,
+         login_difficulty: integer, running, externally_open, targetable: boolean) -> nil
+system(address: string, type, level: integer, enabled: boolean) -> nil
+account(address, name, password: string, security: integer) -> nil
+account_field(address, account_name, key, value: string) -> nil
+role(role, address: string) -> nil
+```
+
+Profile/account/date observations read the captured state. date_part admits year,
+month, day, hour, minute and second using the existing game calendar. Exposing
+these values supplies no clock mutation or inferred registration date. Host
+existence reads captured physical hosts; company/computer existence includes
+candidate declarations. company requires known company_world and adds a distinct
+owner without replacing existing metadata. computer adds canonical metadata to an
+existing physical host, never creates a physical host or file bank, and rejects a duplicate
+canonical address or conflicting known targetability. It fills unknown
+targetability with the declared boolean while retaining all other host data.
+
+system/account/account_field can write only computers newly created in this
+invocation. account_field locates a Password-bearing record by exact Name;
+RecordBank field/identity bounds and final credential validation still apply.
+Existing computer banks, IDs, credentials, flags, companies, files, finances,
+missions and queue phases are preserved. role accepts only the six stored role
+identities, once each, and can reference a later declaration; the complete
+candidate must satisfy the role/storage constraints. Returning nil with no
+roles explicitly prepares known absence. A custom empty rule need not create a
+company world; declarations into an unknown company world reject.
+
+resource uses the caller's synchronous mounted-data reader. Lua chooses every
+relative data/ key, parses bytes and creates names/passwords. Absolute, traversal,
+dot, empty, colon-containing and over-127-byte keys reject; at most eight distinct
+keys of at most 65,536 bytes are cached for one invocation. C++ has no name/password
+pool, retail path or fallback. random uses inclusive signed-32 bounds and staged
+SessionRandom, drawing even for a fixed range. random31 draws 0..INT32_MAX.
+There are no physical-file, financial, navigation or presentation hosts.
+
+Default Lua requires known ordinary company preparation. It preserves existing
+Player/Government/Uplink companies and adds missing owners/service identities
+with zero type/size/growth/alignment. It declares the supported Gateway, InterNIC,
+Uplink public/Internal/test and player-bank roles in that order for existing
+hosts, retaining any already canonical computers without writes or RNG. New
+canonical fields/systems/accounts follow the recovered six-host table. Only the
+Internal admin requires the recovered complex-password draws from the selected
+Lua data/wordlist.txt path. The distinct member uses the registered name/password,
+Security 5 and existing account number; new_world=true adds native long-date
+Created, while older unknown historical data remains absent. The bank customer
+uses decimal account number as Name and Account Number, registered Password and
+Security 3. No Guest/admin bank account is invented.
+
+InterNIC and bank admin PasswordScreen secrets remain unmodeled, distinct from
+these record-backed accounts. Their canonical login_difficulty is zero because
+this field models UserID credentials; it does not substitute for the native
+PasswordScreen difficulties 70/300. The default adds no such screen or secret.
+Raw names/owners, password resources, initial metadata, role declarations and
+Created formatting are Lua policy. Display recipes remain the existing C++/catalog
+owners; local files and customer finances retain their existing owners.
+
+The supported declaration order appends fixed computers after existing ordinary/
+population facts and consumes only included rule draws. This is deterministic
+standalone generation, not full native startup/RNG parity. Opening does not call
+this initializer yet. Authentication, permissions, credential observations,
+security/reset traversal and local/built-in Proxy integration must adopt these
+roles together in MS8d3b2c before activating it in live sessions. [Evidence and
+checks](evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates).
 
 ### Computer record banks
 
