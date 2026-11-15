@@ -1164,7 +1164,15 @@ English briefs and Contact answers use the missions.academic catalog family.
 Four descriptions, four reasons, one target answer and five formatted messages
 bring the catalog to 1282 entries, 1175 plain and 107 ICU. Runtime v146 changes
 host semantics; behavior/export counts, numeric patches and body 17 are unchanged.
-The default/custom generated academic paid UI/recurring journey remains MS8c5c.
+The [MS8c5c paid journey](evidence/academic-records.md#ms8c5c-paid-academic-journey)
+checks default/custom generation through existing Desktop controllers, real
+qualification edits, incomplete retry, payment and Finance/Status. A test-only
+replacement changes the endpoint, live qualification selection, cadence and
+awards using these public providers. Exact saved records/fields and three
+controlled due boundaries match after process restart with catalog-only changes;
+later academic offers reach the board. This acceptance changes no public API,
+shipped content or runtime/save version. It does not establish native executable,
+physical-input, audible or retail pixel parity.
 
 Three `missions.deletion.description.*` entries plus `missions.deletion.public`
 and `missions.deletion.details` preserve native wording. Public deletion
@@ -2668,8 +2676,9 @@ becomes type 2, encryption/compression 0, category 1 for File_Copier/File_Delete
 slot becomes a copy; unused in-range slots become null. Invalid old fields reject.
 A normal checked save now writes version 7. Older engines reject that new format.
 
-Storage alone does not prove playable mission completion. The generated academic
-mission journey remains MS8c5.
+Storage alone does not prove playable mission completion. The
+[generated academic journey](evidence/academic-records.md#ms8c5c-paid-academic-journey)
+supplies the later UI/payment/restart check for that family.
 
 ## Remote banks and one-time file initialization
 
@@ -7748,7 +7757,8 @@ The one new plain English key, mail.incomplete.not-changed, preserves the native
 incomplete sentence and automated-response suffix. At this authoring checkpoint the catalog has 1268
 messages, 1166 plain and 102 ICU. There is no new UI controller, runtime module,
 export or saved field. MS8c5b adds generated academic offers; the paid
-UI/recurring journey remains MS8c5c. See [native and local evidence](evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims).
+UI/recurring journey is checked in MS8c5c. See [native and local evidence](evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims)
+and [paid acceptance](evidence/academic-records.md#ms8c5c-paid-academic-journey).
 
 ### Academic screens and text areas
 

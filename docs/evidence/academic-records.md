@@ -1210,3 +1210,90 @@ academic UI journey. MS8c5c still owns default/custom actual
 board/hack/edit/mail/Finance/Status, fresh-process and recurring acceptance.
 Native executable, physical-input, visual/audio parity and other OS results are
 not claimed.
+
+## MS8c5c paid academic journey
+
+The [paid journey harness](../../tests/mission_journey.cpp) and
+[fixture driver](../../tests/mission_journey.py) now cover default/custom generated
+academic missions through Desktop. They use the native contracts recovered above;
+this acceptance slice changes no shipped code, Lua provider, host API, catalog,
+runtime identity or save schema. Base 0.152.0/runtime v146, 30 behaviors/60 exports,
+body 17 and the preceding resolved gameplay digest remain unchanged.
+
+### Play, save and presentation
+
+Both scenarios buy Password Breaker through the shop, complete the real starter
+assignment and earn Novice access through paid ordinary work. No C++ fixture
+assigns their ratings or inserts an academic mission. The selected generated type-4 job
+uses its canonical academic role and person. Existing C++ controls present the
+board/public terms, Contact money/target answers and agreement, with no upfront
+award. Reply/Send carries the typed claim without an attachment. An unchanged
+record produces the native incomplete response and retains the assignment.
+
+The player then connects through the map with a relay route, discovers the actual
+academic admin password, uses Proceed, searches the generated person and edits
+the requested qualification through keyboard/text events. University class changes
+retain the subject; added Other qualifications retain earlier entries. Commit
+must show the exact success dialog. A complete expected-bank comparison checks
+the new field, untouched fields/records/accounts, stable IDs and next ID. Valid
+academic access survives the data edit.
+
+The next Reply/Send reaches deferred completion and removes the original
+assignment once. The default pays 3200 credits in this controlled world. The
+replacement pays 794, changes the Uplink award and uses +37 rather than native -5
+for the type-4 Neuromancer delta. Account logs, scores/ranks, notices and exact
+balances are checked; the existing Finance, Status and paid-response UI presents
+those outcomes. The protected academic target and its link remain available.
+
+The same clock/scheduler then generates a later visible academic job. The custom
+rule's live attempts choose the academic family and Other qualification with
+`Lua qualification é`, while retaining player exclusion. Its cadence is thirty
+minutes rather than the default twelve hours. That later job is accepted through
+Contact, and the existing Mission pane displays its complete authored brief,
+including the custom qualification. The explicit save contains that active typed
+assignment and the completed record edit; the accepted offer must stay removed.
+
+### Process and rule continuation
+
+A separate process first matches the complete saved record hash, including the
+active assignment, all banks, roles, RNG, counters and ordered schedule. It
+restores no principal, connection or running task. The new process selects an
+English catalog-only contributor that changes all four academic description
+captions, with no rule replacement. Saved gameplay identity and raw objectives
+remain unchanged. Finance/Status/reply views, remembered-code login, academic
+search and committed qualification captions reopen through the normal controls.
+The saved Mission description uses the changed catalog while its brief retains
+the authored objective. A further academic job reaches the board without replaying
+the completed payment or initialization.
+
+After the explicit save, the original live GameSession continues uninterrupted
+over three successive generation deadlines. A separate process restores that
+save and evaluates the same controlled date inputs. Each dispatch commits before
+the next boundary.
+Complete resulting record hashes must match, covering world, RNG, assignment,
+offer dates/IDs, successor deadlines and event insertion order. This is a
+controlled continuation check alongside the actual UI clock/board continuation;
+it does not substitute direct state edits for the paid journey. Existing
+generation/mail/record-owner checks supply the stale, failed-publication,
+unsupported and provider-error coverage rather than duplicating those matrices.
+
+### Local checks and limits
+
+The selected macOS commands are:
+
+```sh
+cmake --build --preset dev --target mission-journey-contract
+ctest --preset dev -R '^academic-mission-journey-contract$' --output-on-failure
+env SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/mission_journey.py build/dev/mission-journey-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --scenario default
+```
+
+The registered academic check covers both scenarios, their fresh processes and
+profile bytes/mtimes remaining unchanged during reopening and continuation. The
+representative file scenario covers the factored starter/offer helpers.
+
+Captured synthetic record/update/restart layouts were inspected outside the
+repository. Their placeholder fonts/artwork cannot establish retail readability
+or pixel parity; caption/state/render-preflight assertions supply the scoped UI
+evidence. No native executable, physical keyboard/IME, audible output, other OS,
+container, remote host or hosted CI check is claimed. MS8c5 closes the academic
+family; broader mission families and NPC/plot work remain in the mission plan.

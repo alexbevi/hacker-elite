@@ -9,9 +9,11 @@ import tempfile
 
 from desktop import fixtures
 from tiff_probe import tiff
+from catalog_selection_fixture import translation_fixture
+from catalog_fixture import write_json
 
 
-def prepare(root, base):
+def prepare(root, base, academic=False):
     fixtures(root, base)
     (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
@@ -21,8 +23,14 @@ def prepare(root, base):
     (folder / 'scripts').mkdir(parents=True)
     manifest = json.loads((base / 'manifest.json').read_text())
     behaviors = {}
-    for target, file in [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua'),
-                         ('tasks.file-deleter', 'deleter.lua'), ('tasks.decrypter', 'decrypter.lua')]:
+    targets = [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua'),
+               ('tasks.file-deleter', 'deleter.lua'), ('tasks.decrypter', 'decrypter.lua')]
+    if academic:
+        targets.append(('world.population', 'population.lua'))
+        (root / 'photos').mkdir()
+        for index in range(21):
+            (root / f'photos/image{index}.tif').write_bytes(tiff(128, 160, 3, bytes([40+index*8,50,100])*128*160))
+    for target, file in targets:
         declaration = copy.deepcopy(manifest['behaviors'][target])
         original = (base / declaration['script']).read_text()
         declaration['script'] = 'scripts/' + file
@@ -36,6 +44,16 @@ def prepare(root, base):
             original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
                                         '    size = 4\n    local title = "Lua-owned-brief-" .. host.random(0, 99998)')
             assert 'payment = 777' in original and 'size = 4' in original
+            if academic:
+                original = original.replace('        local kind = mission_type(rank)',
+                    '        local kind = mission_type(rank); if not initial then kind = 4 end')
+                original = original.replace('elseif kind == 4 and host.random(0, 2) == 0 then',
+                    'elseif kind == 4 and (host.random(0, 2) == 0 or not initial) then')
+                original = original.replace('    local subtype = host.random(0, 3)',
+                    '    local subtype = host.random(0, 3); if not initial then subtype = 3 end')
+                original = original.replace('        qualification = qualifications[host.random(1, #qualifications)]',
+                    '        qualification = qualifications[host.random(1, #qualifications)]\n'
+                    '        if not initial then qualification = "Lua qualification é" end')
         elif target == 'world.mail':
             original = original.replace('  local amount, body = payment, "completed.full"',
                                         '  local amount, body = payment, "completed.full"\n'
@@ -44,7 +62,12 @@ def prepare(root, base):
                                         '  local difficulty = host.mission(index, "difficulty")\n'
                                         '  if host.contact(index) ~= internal then difficulty = difficulty + 4 end')
             original = original.replace('neuro_score + 5 +', 'neuro_score + 37 +')
+            if academic:
+                original = original.replace('neuro_score - 5 +', 'neuro_score + 37 +')
             assert 'amount = amount + 17' in original and 'difficulty = difficulty + 4' in original
+        elif target == 'world.population':
+            original = original.replace('"443.65.765.2"', '"77.8.9.10"').replace(
+                '"International Academic Database"', '"Lua Academic Store"')
         elif target == 'tasks.file-deleter':
             original = original.replace('size * 9', 'size * 3')
             assert 'size * 3' in original
@@ -60,7 +83,16 @@ def prepare(root, base):
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                              'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
+    if academic:
+        custom['requires'].append('world-population-v1')
     (folder / 'manifest.json').write_text(json.dumps(custom))
+    if academic:
+        messages = json.loads((base/'locales/en.json').read_text())['messages']
+        keys = ['missions.academic.description.'+kind for kind in ['degree','improve','downgrade','qualification']]
+        catalog,_ = translation_fixture(root/'catalog-after-save', identity='org.example.saved-academic-catalog',
+            namespace='org.hackerelite.base',locale='en',messages={key:'Saved catalog : '+messages[key] for key in keys},replaces=keys)
+        catalog['dependencies']['org.hackerelite.base']=manifest['version']
+        write_json(root/'catalog-after-save/manifest.json',catalog)
 
 
 def snapshots(home):
@@ -76,9 +108,10 @@ if __name__ == '__main__':
         retail = [sys.argv[index + 1], str(Path(sys.argv[index + 2]).resolve(strict=True))]
     with tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
-        prepare(root, base)
-        scenarios = ['encrypted-default', 'encrypted-custom'] if '--encrypted' in sys.argv else (
-            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom'])
+        prepare(root, base, '--academic' in sys.argv)
+        scenarios = ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
+            ['encrypted-default', 'encrypted-custom'] if '--encrypted' in sys.argv else (
+            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom']))
         if '--scenario' in sys.argv:
             scenario = sys.argv[sys.argv.index('--scenario') + 1]
             assert scenario in scenarios, scenario
@@ -86,12 +119,13 @@ if __name__ == '__main__':
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
             result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True,
-                                    timeout=1000 if '--encrypted' in sys.argv else 360)
+                                    timeout=1000 if '--encrypted' in sys.argv or '--academic' in sys.argv else 360)
             print(result.stdout, end='', flush=True)
             assert 'mission-journey-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
             before = snapshots(root / (scenario + '-profiles'))
-            result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True, timeout=90)
+            result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
+                                    timeout=300 if '--academic' in sys.argv else 90)
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'

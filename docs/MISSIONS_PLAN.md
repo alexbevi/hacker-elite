@@ -30,12 +30,13 @@ offer generation nor acceptance.
 | [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Broader people and plot hooks. Default routing recognizes player/Uplink and canonical company recipients. |
 | [Prepared world update](../src/game/session_security.cpp) | Security, mail, generation, expiry and interest share checked board/host/file/queue publication. | Other native event kinds and world mechanisms. |
 
-Session validation admits types 1/2, and the ALL marker remains
+Session validation admits types 1/2/4, and the ALL marker remains
 unsupported. Selected company generation supplies canonical ordinary facts and
 type-2 target access and canonical employer delivery are implemented. Initial
 unencrypted single-file theft offers are implemented in MS3; MS8a3b adds named-file
 deletion through the same selected generator. Both have default/custom paid UI/
-restart checks.
+restart checks. MS8c5 adds generated academic record jobs with default/custom
+paid UI, saved assignment and recurring continuation checks.
 
 Canonical type-2 computers now have ordinary-host UI routing in
 [Desktop](../src/app/desktop.cpp), with company UserID/menu capabilities in
@@ -169,10 +170,10 @@ planning recovery. MS1 through MS7b and MS8a1/a2/MS8a3a/b and MS8b1/b2/b3 are im
 | MS8c4b selected ChangeData claims, complete | MS8c4a plus native evaluator/reply/reward recovery | Lua authoring and selected canonical-record evaluation connect incomplete retry and checked payment/removal. Default/custom rules, Contact/abandonment, stale/failed publication and restored claims pass locally. |
 | MS8c4b1 selected record predicate, complete | MS8c4a plus native exact-lookup/comparison recovery | Fresh selected Lua evaluates captured record/field facts without publication. Twenty independent lookup/ASCII/substring vectors, maximum-length fields, custom policy and scoped/failure/cancellation guards pass locally. Selection/lifecycle checks and the app build pass. [Evidence](evidence/academic-records.md#ms8c4b1-selected-record-predicate). |
 | MS8c4b2 authored and delivered ChangeData claims, complete | MS8c4b1 plus native reply/reward recovery | Lua-authored typed assignments/offers and Contact terms use deferred selected evaluation and shared mail publication. Incomplete retry, data changed after Send, default/custom rewards, fifteen signed-score vectors, full/half/already-paid handling, Contact, abandonment, failure/stale rollback and fresh-process claims pass. [Evidence](evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims). |
-| MS8c5 academic generation and paid journey | MS8c4 plus complete generator/subtype recovery | Enable only supported Lua-authored academic jobs. Check independent numeric/selection vectors and a default/custom board/hack/edit/mail/payment journey with fresh-process and recurring continuation. |
+| MS8c5 academic generation and paid journey, complete | MS8c4 plus complete generator/subtype recovery | Selected academic generation and independent vectors close in MS8c5a/b. MS8c5c checks default/custom earned access, board/Contact/hack/search/edit/retry/payment, saved fields and three-boundary continuation under catalog-only process restart. |
 | MS8c5a academic generator recovery, complete | MS8c4 | Native family/subtype filters, subject/qualification pools, person selection, payment conversions, Contact terms and conditional draw/date order are recovered. The mission qualification pool differs from population data. No generator is enabled by this documentation checkpoint. [Evidence](evidence/academic-records.md#ms8c5a-academic-generator-recovery). |
 | MS8c5b selected academic generation, complete | MS8c5a | Generation v5 adds canonical observations and atomic record offers/terms. Lua owns filters, names, numeric choices and draw order. 218 independent academic and 35 ordinary vectors, custom content, unsupported-family/no-reroll, failure rollback and affected default/custom paid file UI/restart checks pass. Populated idle updates defer full-world encoding until actual selected dispatch. [Evidence](evidence/academic-records.md#ms8c5b-selected-academic-generation). |
-| MS8c5c academic paid journey | MS8c5b | Complete default/custom board/hack/edit/mail/Finance/Status journeys, exact fresh-process state and recurring continuation. |
+| MS8c5c academic paid journey, complete | MS8c5b | Default/custom generated jobs pass through earned Novice access, Contact, password discovery, canonical record search/edit and retry/payment in Desktop. Actual 3200/794-credit rewards, saved fields, Finance/Status, exact saved records and three controlled due boundaries survive process restart with changed display catalogs. Later academic offers reach the board. The representative file journey also passes. [Evidence](evidence/academic-records.md#ms8c5c-paid-academic-journey). |
 | MS8 further mission families | MS8b3 plus each family's mechanisms/recovery | Add broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
 | MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |
 

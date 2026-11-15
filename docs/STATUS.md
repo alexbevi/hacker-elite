@@ -128,14 +128,18 @@ These are future features, not unfinished ports of the original ScummVM engine:
   MS8c4b2 now connects Lua-authored objectives/Contact terms to deferred canonical
   record observations and shared mail publication. Default/custom retries/rewards,
   signed-score/payment cases, Contact, abandonment, stale/failure rollback and
-  fresh-process claims pass locally. The generated academic paid UI/recurring
-  journey remains MS8c5c.
+  fresh-process claims pass locally. MS8c5c closes the generated academic paid
+  UI/recurring journey below.
   MS8c5a recovers native academic family/subtype selection, payment conversions,
   qualification pools, Contact terms and conditional draw order. MS8c5b enables
   selected Lua academic offers and terms with bounded canonical observations and
   atomic C++ publication. Independent initial/live vectors and custom/error
   checks pass. Populated idle updates avoid complete save encoding while retaining
-  full guards for actual dispatch. MS8c5c still owns the paid academic journey.
+  full guards for actual dispatch. MS8c5c checks default/custom earned access,
+  board/Contact/hack/search/edit/retry/payment and Finance/Status through Desktop.
+  Saved fields and exact records survive fresh processes with catalog-only
+  changes; three due boundaries match world/RNG/schedule, and later academic
+  offers reach the existing UI. Broader mission families and NPC/plot work remain.
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing

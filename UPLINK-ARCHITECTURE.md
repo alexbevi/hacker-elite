@@ -8686,6 +8686,15 @@ draws, and unsupported social/criminal family choices produce no offer. No
 bank, body-17 field or export is added. Paid academic UI/recurring acceptance
 remains MS8c5c.
 
+MS8c5c [checks paid academic play](docs/evidence/academic-records.md#ms8c5c-paid-academic-journey)
+through the existing C++ board, Contact, Password Breaker, academic record,
+mail, Finance and Status controllers. Default/custom jobs use the recovered
+contracts above. The custom fixture changes the academic endpoint, reward,
+live qualification selection and cadence through public Lua providers. Exact
+saved records, data edits and three controlled world/RNG/queue boundaries survive
+process restart with changed display catalogs. No shipped code, rule API,
+runtime/pack version, catalog or record schema changes in this acceptance slice.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

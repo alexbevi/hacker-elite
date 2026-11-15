@@ -207,7 +207,7 @@ saved objectives/terms/claims restore without rerunning authoring. Base
 requirements reject rather than receive hidden compatibility behavior. The 30
 behaviors/60 exports and body 17 are unchanged. One English incomplete reply
 brings the catalog to 1268 messages at that authoring checkpoint. MS8c5b adds
-generation below; its paid UI journey remains MS8c5c. [Authoring/delivery contract](docs/CONTENT_PACKS.md#authored-and-delivered-record-missions)
+generation below; MS8c5c verifies its paid UI journey. [Authoring/delivery contract](docs/CONTENT_PACKS.md#authored-and-delivered-record-missions)
 and [native evidence](docs/evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims).
 
 MS8c5b enables selected academic generation after population preparation.
@@ -219,7 +219,10 @@ No record or file bank is edited by academic generation. The role supports
 custom computer names/addresses; company naming remains selected world.companies
 policy. Unknown roles and unsupported record families produce no offer. Base
 0.152.0/runtime v146 require generation v5; body 17 and behavior/export counts
-are unchanged. The paid academic UI/recurring journey remains MS8c5c.
+are unchanged. MS8c5c verifies default/custom paid academic play in the existing
+Desktop controllers. UI edits retain canonical record identity and credentials;
+claims observe those edits at delivery. Saved world/RNG/queue consequences match
+across three controlled due boundaries after process/catalog-only restart.
 [Generation API](docs/CONTENT_PACKS.md#initial-ordinary-mission-generation) and
 [evidence](docs/evidence/academic-records.md#ms8c5b-selected-academic-generation).
 

@@ -23,6 +23,12 @@ std::string recordHash(const SessionState &state, const ContentSet &content) {
     const auto bytes = encodeSessionRecord(state, content);
     return ContentDetail::sha256({reinterpret_cast<const char *>(bytes.data()), bytes.size()});
 }
+std::string bankHash(const RecordBank &bank) {
+    Json records=Json::array();
+    for (const auto &record:bank.entries()) records.push_back({{"id",record.id},{"fields",record.fields}});
+    const auto value=Json{{"next",bank.nextId()},{"records",records}}.dump();
+    return ContentDetail::sha256(value);
+}
 struct Tour {
     SDL_Renderer &renderer;
     CatalogLoginData &shared;
@@ -59,7 +65,7 @@ struct Tour {
             desktop.event(e, ++now);
         }
     }
-    void frame(std::uint32_t elapsed = 101) {
+    void frame(std::uint32_t elapsed = 101,std::string_view expectedMessage = {}) {
         session.updateClock(now += elapsed);
         desktop.update(now);
         if (++frames % 5 == 0) { desktop.draw(); check(SDL_RenderPresent(&renderer)); }
@@ -72,9 +78,20 @@ struct Tour {
                         "/" + std::to_string(copy->required);
             throw std::runtime_error(context);
         }
-        require(!desktop.messages().visible(), "Mission journey opened an error dialog: " + std::string(desktop.messages().text()));
+        require(!desktop.messages().visible() || (!expectedMessage.empty() && expectedMessage.starts_with(desktop.messages().text())),
+                "Mission journey opened an error dialog: " + std::string(desktop.messages().text()));
     }
     void wait(unsigned count) { while (count--) frame(); }
+    void key(SDL_Keycode value) {
+        SDL_Event e{}; e.type=SDL_EVENT_KEY_DOWN;
+        e.key.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));e.key.key=value;
+        desktop.event(e,++now);
+    }
+    void text(const std::string &value) {
+        SDL_Event e{};e.type=SDL_EVENT_TEXT_INPUT;
+        e.text.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));e.text.text=value.c_str();
+        desktop.event(e,++now);
+    }
     template<class F> void until(F done, const char *why, unsigned limit = 2400) {
         for (unsigned i = 0; i < limit && !done(); ++i) frame();
         require(done(), why);
@@ -121,6 +138,20 @@ struct Tour {
         click("useridscreen_code 0"); wait(40);
         click("useridscreen_proceed"); wait(12);
         require(session.permitsRemote(RemoteOperation::ListMissions), "Internal Services login failed");
+    }
+    SessionMission starter() {
+        internal();click("menuscreentext 2 6 128.185.0.8");wait(10);
+        click("SWsale 22");click("swsales_accept");wait(12);
+        require(session.state()->account.balance==1500 && session.tasks()->first("Password_Breaker")==TaskHandle{},
+                "Shop did not purchase the installed Password Breaker at its native price");
+        disconnect();hack("128.185.0.4",false);
+        const auto mission=session.state()->missions.front();
+        const auto data=copy("128.185.0.4",mission.data);
+        disconnect();submit(mission.id,data);
+        require(session.state()->uplinkRating==2 && session.state()->mail->uplinkScore==2 &&
+                session.state()->account.balance==1500 && session.state()->account.logs.size()==2,
+                "Real starter assignment did not earn ordinary board access");
+        return mission;
     }
     TaskHandle launch(std::string_view title, unsigned category) {
         if (desktop.buttons().get("hud_swmenu 1")) click("hud_software");
@@ -267,18 +298,90 @@ struct Tour {
         require(!session.decrypter(task), "Decryption Close retained its task");
         data.encrypted = 0;return data;
     }
-    void accept(const SessionMissionOffer &job) {
-        internal();click("menuscreentext 1 4 128.185.0.8");wait(12);
+    void showOffer(const SessionMissionOffer &job) {
+        if (!session.state()->connected) internal();
+        require(session.state()->route.back()=="128.185.0.8" && session.permitsRemote(RemoteOperation::ListMissions),
+                "Offer selection requires current Internal Services access");
+        if (!desktop.buttons().get("bbs_date")) {click("menuscreentext 1 4 128.185.0.8");wait(12);}
         const auto &offers = session.state()->missionBoard->offers;
         const auto found = std::ranges::find(offers, job.mission.id, [](const auto &o) { return o.mission.id; });
         require(found != offers.end() && found - offers.begin() < 12, "Required journey offer is outside the board page");
-        const auto balance = session.state()->account.balance;
         click("BBmessage " + std::to_string(found - offers.begin()));
         until([&] { return button("bbs_details")->caption == formatSessionText(*shared.content, "en", job.publicDetails); }, "Job terms did not reveal");
-        click("bbs_accept");wait(12);
+    }
+    void accept(const SessionMissionOffer &job) {
+        showOffer(job);
+        const auto balance = session.state()->account.balance;
+        if (job.mission.type == 4) {
+            click("bbs_contact");
+            const auto transcript = [&] {
+                std::string value;
+                for (unsigned i=0;i<14;++i) value+=button("contact_text "+std::to_string(i))->caption+'\n';
+                return value;
+            };
+            click("contact_question 0");
+            until([&] { return transcript().find(formatSessionText(*shared.content,"en",*job.mission.contactTerms->moneyReason)) != std::string::npos; },
+                  "Academic Contact omitted its generated money reason");
+            click("contact_question 1");
+            until([&] { return transcript().find("He's just a friend of ours.") != std::string::npos; },
+                  "Academic Contact omitted its generated target answer");
+            capture("academic-contact");
+            click("contact_question 6");
+        } else {
+            click("bbs_accept");
+        }
+        wait(12);
         require(session.state()->missions.size() == 1 && session.state()->missions.front() == job.mission &&
                     session.state()->account.balance == balance, "Board acceptance changed terms or paid early");
         disconnect();
+    }
+    void academicRecord(const std::string &address,const std::string &person,bool discover) {
+        connect(address,true);
+        require(button("messagescreen_maintitle")->caption==session.state()->findComputer(address)->name,
+                "Academic welcome ignored the canonical role name");
+        click("messagescreen_click 1 "+address);
+        const auto password=session.state()->findComputer(address)->accounts().front().password;
+        if (discover) {
+            const auto task=launch("Password_Breaker",4);click("useridscreen_image");
+            until([&] {return button("useridscreen_code")->caption==password;},"Academic password discovery did not finish");
+            require(!session.remotePrincipal(),"Academic discovery granted access before Proceed");
+            if (session.passwordBreaker(task)) click("passwordbreaker_close "+std::to_string(task.instance));
+        } else {
+            click("useridscreen_code 0");
+            until([&] {return button("useridscreen_code")->caption==password;},"Saved academic code did not restore the field");
+        }
+        click("useridscreen_proceed");wait(12);
+        require(session.permitsRemote(RemoteOperation::ReadRecords),"Academic credentials did not grant search access");
+        click("menuscreentext 0 5 "+address);
+        click("name 0 0");key(SDLK_ESCAPE);text(person);key(SDLK_RETURN);
+        until([&] {return button("academic_name")->caption==person;},"Academic search did not find the mission's generated person");
+    }
+    void editAcademic(const SessionMission &mission,const std::string &value) {
+        const auto &objective=*mission.recordChange;
+        const auto field=objective.field=="University" ? "academic_uniquals" : "academic_otherquals";
+        click(field);key(SDLK_ESCAPE);text(value);
+        require(button(field)->caption==value,"Academic text input lost the authored objective value");
+        click("academic_commit");
+        constexpr std::string_view success="Academic record updated";
+        require(desktop.messages().visible(),"Academic Commit omitted its result dialog");
+        for (unsigned i=0;i<100 && desktop.messages().text()!=success;++i) frame(101,success);
+        require(desktop.messages().text()==success,"Academic Commit did not present success");
+        capture("academic-updated");click("msgbox_close");
+        require(session.remotePrincipal() && session.permitsRemote(RemoteOperation::ReadRecords),
+                "Academic data edit revoked valid credentials");
+    }
+    void assignedBrief(const SessionMission &mission,std::string_view captureName) {
+        const auto found=std::ranges::find(session.state()->missions,mission.id,&SessionMission::id);
+        require(found!=session.state()->missions.end(),"Assigned academic brief lost its mission");
+        click("hud_mission "+std::to_string(found-session.state()->missions.begin()));
+        const auto description=formatSessionText(*shared.content,"en",mission.description);
+        const auto details=formatSessionText(*shared.content,"en",mission.details);
+        until([&] {return button("mission_description")->caption==description &&
+            button("mission_details box")->caption.find(details)!=std::string::npos;},"Assigned academic terms did not reach the Mission UI");
+        if (mission.recordChange && mission.recordChange->firstFragment=="Lua qualification é")
+            require(button("mission_details box")->caption.find("Lua qualification é")!=std::string::npos,
+                    "Mission UI lost the custom recurring qualification");
+        capture(captureName);click("mission_close");
     }
     enum class Submission { Complete, Retry };
     void submit(std::uint32_t mission, std::optional<FileData> data = {}, Submission result = Submission::Complete) {
@@ -306,10 +409,10 @@ struct Tour {
                     std::ranges::find(session.state()->missions, mission, &SessionMission::id) != session.state()->missions.end(),
                 "Send lost owned Data/identity, or completed a mission before deferred dispatch");
         if (result == Submission::Retry) {
-            until([&] { return session.state()->mail->pending.empty(); }, "Encrypted submission was not processed");
+            until([&] { return session.state()->mail->pending.empty(); }, "Retry submission was not processed");
             require(session.state()->account.balance == balance &&
                     std::ranges::find(session.state()->missions, mission, &SessionMission::id) != session.state()->missions.end(),
-                    "Encrypted retry paid or removed the assignment");
+                    "Retry paid or removed the assignment");
             return;
         }
         until([&] { return std::ranges::find(session.state()->missions, mission, &SessionMission::id) == session.state()->missions.end(); },
@@ -346,12 +449,13 @@ struct Tour {
         capture(std::string(prefix) + "reply");
         click("email_close");
     }
-    SessionMissionOffer recurring(bool custom, std::string_view prefix) {
+    SessionMissionOffer recurring(bool custom, std::string_view prefix, std::optional<std::uint32_t> kind={}) {
         internal(); click("menuscreentext 1 4 128.185.0.8"); wait(12);
         const auto before = session.state()->missionBoard->offers;
         const auto previousNext = session.state()->missionBoard->nextMissionId;
         const auto newVisible = [&](const auto &offer) {
-            return offer.mission.id >= previousNext && session.missionOfferVisible(offer.mission.id);
+            return offer.mission.id >= previousNext && (!kind || offer.mission.type==*kind) &&
+                session.missionOfferVisible(offer.mission.id);
         };
         session.state()->speed = 4;
         until([&] { return std::ranges::any_of(session.state()->missionBoard->offers, newVisible); },
@@ -381,35 +485,52 @@ struct Tour {
     }
 };
 void verify(const SessionState &state, const Json &expected) {
+    const auto assigned=expected.value("assigned_id",std::uint32_t(0));
+    const bool assignments=assigned ? state.missions.size()==1 && state.missions.front().id==assigned &&
+        state.missions.front().type==4 && state.missions.front().recordChange.has_value() : state.missions.empty();
     require(state.account.balance == expected.at("balance") && state.account.logs.size() == expected.value("logs",std::size_t(3)) &&
                 state.mail->uplinkScore == expected.at("score") && state.uplinkRating == expected.at("rank") &&
                 state.neuromancerRating == expected.at("neuro_rank") && state.mail->neuromancerScore == expected.at("neuro_score") && state.creditRating == 10 &&
-                state.missions.empty() && state.mail->pending.empty() && state.messages.size() == expected.at("messages"),
+                assignments && state.mail->pending.empty() && state.messages.size() == expected.at("messages"),
             "Paid mission facts differ: " + Json{{"balance",state.account.balance},{"logs",state.account.logs.size()},
                 {"score",state.mail->uplinkScore},{"rank",state.uplinkRating},{"neuro_score",state.mail->neuromancerScore},
                 {"neuro_rank",state.neuromancerRating},{"credit",state.creditRating},{"messages",state.messages.size()},
                 {"missions",state.missions.size()},{"pending",state.mail->pending.size()},{"expected",expected}}.dump());
     const auto *target = state.findHost(expected.at("target").get<std::string>());
-    require(target && target->display == 0 &&
-                std::ranges::find(state.links, target->address) != state.links.end() && target->files,
-            "Completed mission did not hide its target while retaining its link/Data");
+    require(target && std::ranges::find(state.links, target->address) != state.links.end(),
+            "Completed mission lost its target link");
+    if (expected.at("type")==4) {
+        const auto *computer=state.findComputer(target->address);
+        require(target->display==expected.at("target_display") && !target->targetable.value_or(true) && computer &&
+                bankHash(computer->records)==expected.at("bank_hash").get<std::string>() && state.population &&
+                state.population->academicHost==target->address,"Academic completion/reload changed protected target or records");
+    } else require(target->display==0 && target->files,"Completed file mission did not hide its target while retaining Data");
     require(state.companyWorld && state.companyWorld->companies.size() == 111 &&
                 state.companyWorld->computers.size() == 223 && state.population &&
                 state.population->people.size() == 80 && state.population->academicHost &&
                 std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == expected.at("id"); }),
             "Offer identity returned or generated world facts disappeared");
     if (expected.contains("scheduled_id")) {
-        const auto found = std::ranges::find(state.missionBoard->offers, expected.at("scheduled_id").get<std::uint32_t>(),
+        const auto id=expected.at("scheduled_id").get<std::uint32_t>();
+        const auto found = std::ranges::find(state.missionBoard->offers,id,
                                              [](const auto &o) { return o.mission.id; });
-        require(found != state.missionBoard->offers.end() && found->mission.data == expected.at("scheduled_title").get<std::string>() &&
-                    found->mission.payment == expected.at("scheduled_payment") && found->date == expected.at("scheduled_date") &&
-                    state.account.loan == expected.at("loan"), "Reload lost scheduled offer consequences");
+        if (assigned) {
+            const auto &mission=state.missions.front();
+            require(assigned==id && found==state.missionBoard->offers.end() && mission.payment==expected.at("scheduled_payment") &&
+                    mission.target==expected.at("target").get<std::string>() &&
+                    mission.recordChange->firstFragment==expected.at("scheduled_fragment").get<std::string>(),
+                    "Reload lost the accepted recurring academic objective or returned its offer");
+        } else require(found != state.missionBoard->offers.end() && found->mission.data == expected.at("scheduled_title").get<std::string>() &&
+                    found->mission.payment == expected.at("scheduled_payment") && found->date == expected.at("scheduled_date"),
+                    "Reload lost scheduled offer consequences");
+        require(state.account.loan==expected.at("loan"),"Reload lost scheduled interest consequences");
     }
     for (std::size_t i = 1; i < state.account.logs.size(); ++i) {
         const auto &log = state.account.logs[i];
         require(log.source == "unknown" && log.owner == "Agent" && log.type == 1 && log.suspicious == 0,
                 "Mission payment bank-log metadata differs");
     }
+    if (expected.at("type")==4) return;
     const auto title = expected.at("title").get<std::string>();
     const FileData file{title, 1, expected.at("size").get<std::int32_t>(), 0, 0, 1, 0};
     if (expected.at("type") == 2) {
@@ -423,6 +544,140 @@ void verify(const SessionState &state, const Json &expected) {
                 "Completion or reload lost the copied Data/source");
     }
 }
+Json academicContinuation(GameSession &projection,const ContentSet &content) {
+    Json hashes=Json::array();
+    for (unsigned boundary=0;boundary<3;++boundary) {
+        auto &state=*projection.state();
+        const auto event=std::ranges::find(state.worldSchedule->events,WorldEventKind::MissionGeneration,&WorldEvent::kind);
+        require(event!=state.worldSchedule->events.end(),"Academic continuation lost its generation event");
+        const auto deadline=event->date;
+        state.date=std::max(state.date,deadline)+1;
+        auto pending=projection.prepareWorldUpdate();
+        const auto next=std::ranges::find(pending.state().worldSchedule->events,WorldEventKind::MissionGeneration,&WorldEvent::kind);
+        require(next!=pending.state().worldSchedule->events.end() && next->date>deadline,"Academic continuation did not pass its due boundary");
+        hashes.push_back(recordHash(pending.state(),content));
+        projection.commitSecurity(pending);
+    }
+    return hashes;
+}
+void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::path &home,bool restart,
+                     const std::string &restoredHash) {
+    auto &session=t.session;auto &state=*session.state();
+    if (restart) {
+        Json expected;std::ifstream(home/"expected.json")>>expected;
+        require(restoredHash==expected.at("record_sha256").get<std::string>(),"Academic restart changed the complete saved record");
+        verify(state,expected);
+        require(!state.connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),
+                "Academic restart retained transient authority or tasks");
+        GameSession continuation;
+        auto opening=prepareSession(*t.shared.sessions,*t.shared.content,state.profile,{});
+        continuation.publish(opening,*t.shared.content);continuation.state()->bootComplete=true;
+        require(academicContinuation(continuation,*t.shared.content)==expected.at("continuation_hashes"),
+                "Academic restart changed world/RNG/schedule across due boundaries");
+        t.views(expected,"restart-");
+        t.academicRecord(expected.at("target").get<std::string>(),expected.at("record").get<std::string>(),false);
+        require(t.button("academic_uniquals")->caption==expected.at("university").get<std::string>() &&
+                t.button("academic_otherquals")->caption==expected.at("other").get<std::string>(),"Academic restart UI lost committed qualifications");
+        t.capture("restart-academic-record");t.click("academic_close");t.wait(12);t.disconnect();
+        const auto saved=state.missions.front();t.assignedBrief(saved,"restart-academic-catalog");
+        require(formatSessionText(*t.shared.content,"en",saved.description).starts_with("Saved catalog"),
+                "Catalog-only restart did not change the saved academic description");
+        const auto next=t.recurring(custom,"restart-academic-",4);
+        require(next.mission.recordChange && (!custom || next.mission.recordChange->firstFragment=="Lua qualification é"),
+                "Restored academic recurrence lost selected objective policy");
+        std::cout<<scenario<<" fresh-process academic fields, catalog-only UI and recurring continuation passed\n";
+        return;
+    }
+    t.starter();
+    for (unsigned paid=0;state.uplinkRating<3 && paid<2;++paid) {
+        t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
+        const auto eligibleFor=[&](unsigned kind) {
+            return std::ranges::find_if(state.missionBoard->offers,[&](const auto &offer) {
+                return offer.mission.type==kind && offer.acceptRating==2 && session.missionOfferVisible(offer.mission.id);
+            });
+        };
+        auto eligible=eligibleFor(1);
+        if (eligible==state.missionBoard->offers.end()) eligible=eligibleFor(2);
+        require(eligible!=state.missionBoard->offers.end(),"Seed has no paid Beginner work for academic access");
+        const auto job=*eligible;t.accept(job);t.hack(job.mission.target,true);
+        const auto data=job.mission.type==2 ? t.erase(job.mission.target,job.mission.data,custom) : t.copy(job.mission.target,job.mission.data);
+        t.disconnect();
+        if (job.mission.type==2) t.submit(job.mission.id);else t.submit(job.mission.id,data);
+    }
+    require(state.uplinkRating==3,"Academic access was not earned at Novice through paid work");
+    t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
+    const auto chosen=std::ranges::find_if(state.missionBoard->offers,[&](const auto &offer) {
+        return offer.mission.type==4 && session.missionOfferVisible(offer.mission.id);
+    });
+    std::optional<SessionMissionOffer> selected;
+    if (chosen!=state.missionBoard->offers.end()) selected=*chosen;
+    else {t.disconnect();selected=t.recurring(custom,"academic-first-",4);}
+    const auto job=*selected;
+    require(job.mission.recordChange && job.mission.target==*state.population->academicHost,
+            "Generated academic job did not use the canonical role");
+    t.accept(job);
+    const auto targetDisplay=state.findHost(job.mission.target)->display;
+    const auto bankBefore=state.findComputer(job.mission.target)->records;
+    const auto &objective=*job.mission.recordChange;
+    const auto *person=bankBefore.first("Name",objective.record);
+    require(person,"Generated academic person is absent from the real bank");
+    const auto firstReply=state.mail->nextMessageId;
+    t.submit(job.mission.id,{},Tour::Submission::Retry);
+    require(state.findComputer(job.mission.target)->records==bankBefore,"Unchanged academic claim edited records");
+    const auto incomplete=std::ranges::find_if(state.messages,[&](const auto &message) {
+        return message.id>=firstReply && message.sender==job.mission.contact && message.body.key=="org.hackerelite.base:mail.incomplete.not-changed";
+    });
+    require(incomplete!=state.messages.end(),"Unchanged academic claim omitted its native reply");
+    t.click("hud_message "+std::to_string(incomplete-state.messages.begin()));
+    t.until([&]{return t.button("email_body box")->caption.find("You haven't changed the data yet")!=std::string::npos;},
+            "Academic retry reply did not reach the email UI");
+    t.capture("academic-retry");t.click("email_close");
+    t.academicRecord(job.mission.target,objective.record,true);t.capture("academic-before");
+    auto changed=person->fields.at(objective.field);
+    if (objective.field=="University") {
+        if (objective.firstFragment==objective.secondFragment) {
+            const auto at=changed.rfind(", Class ");require(at!=changed.npos,"Generated class-change record lost its subject");
+            changed=changed.substr(0,at)+", Class "+objective.firstFragment;
+        } else changed=objective.firstFragment+", Class "+objective.secondFragment;
+    } else changed=(changed=="None" || changed.empty() ? "" : changed+"\n")+objective.firstFragment;
+    t.editAcademic(job.mission,changed);
+    auto expectedBank=bankBefore;expectedBank.setField(person->id,objective.field,changed);
+    require(state.findComputer(job.mission.target)->records==expectedBank,"Academic UI changed unrelated fields, records, IDs or accounts");
+    t.click("academic_close");t.wait(12);t.disconnect();
+    const auto balance=state.account.balance,score=state.mail->uplinkScore,neuro=state.mail->neuromancerScore;
+    const auto messages=state.messages.size(),logs=state.account.logs.size();
+    const auto paidReply=state.mail->nextMessageId;
+    t.submit(job.mission.id);
+    const int reward=custom ? 794 : job.mission.payment;
+    require(score==(custom?8:6) && neuro>=0 && neuro<=5 && (!custom || neuro==0) && job.mission.difficulty==3,
+            "Academic journey did not retain the earned baseline and visible native difficulty");
+    const int nextScore=score+int(job.mission.difficulty)+(custom?4:0),nextNeuro=neuro+(custom?37:-5);
+    const int nextRank=nextScore>=15 ? 4 : 3,nextNeuroRank=nextNeuro>=32 ? 6 : nextNeuro<0 ? 4 : 5;
+    const auto *record=expectedBank.find(person->id);
+    Json expected{{"type",4},{"id",job.mission.id},{"target",job.mission.target},{"target_display",targetDisplay},
+        {"record",objective.record},{"bank_hash",bankHash(expectedBank)},{"university",record->fields.at("University")},
+        {"other",record->fields.at("Other")},{"contact",job.mission.contact},{"reward",reward},{"balance",balance+reward},
+        {"score",nextScore},{"rank",nextRank},{"rank_name",nextRank==4?"Confident":"Novice"},{"neuro_score",nextNeuro},
+        {"neuro_rank",nextNeuroRank},{"neuro_name",nextNeuroRank==6?"Aggressive":nextNeuroRank==4?"Untrustworthy":"Neutral"},
+        {"logs",logs+1},{"messages",messages+1+(nextRank>3)+(nextNeuroRank!=(neuro>=0?5:4))},{"reply_id",paidReply}};
+    verify(state,expected);t.views(expected,"");
+    const auto live=t.recurring(custom,"academic-",4);
+    require(live.mission.recordChange && (!custom || (live.mission.recordChange->field=="Other" &&
+            live.mission.recordChange->firstFragment=="Lua qualification é")),"Live academic offer lost selected qualification policy");
+    expected["scheduled_id"]=live.mission.id;expected["scheduled_title"]=live.mission.data;
+    expected["scheduled_payment"]=live.mission.payment;expected["scheduled_date"]=live.date;
+    expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;
+    verify(state,expected);
+    t.accept(live);t.assignedBrief(live.mission,"academic-recurring-assigned");
+    expected["assigned_id"]=live.mission.id;expected["scheduled_fragment"]=live.mission.recordChange->firstFragment;
+    expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;
+    verify(state,expected);t.desktop.storeState();session.save(*t.shared.sessions,*t.shared.content);
+    expected["record_sha256"]=recordHash(state,*t.shared.content);
+    expected["continuation_hashes"]=academicContinuation(session,*t.shared.content);
+    std::ofstream output(home/"expected.json");output<<expected.dump(2);output.close();
+    require(!output.fail(),"Cannot save academic journey expectations");
+    std::cout<<scenario<<" board/Contact/hack/search/retry/edit/mail/payment passed reward="<<reward<<'\n';
+}
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          std::string scenario, bool restart, std::string variant, const fs::path &retail) {
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -430,12 +685,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool custom = scenario.ends_with("custom");
     const bool deletion = scenario.starts_with("deletion-");
     const bool encrypted = scenario.starts_with("encrypted-");
+    const bool academic = scenario.starts_with("academic-");
     const auto home = root / (scenario + "-profiles");
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
     std::vector<std::string> args{"test", "--login", std::move(variant), utf8(retail.empty() ? root : retail), utf8(data), utf8(base),
         "--profiles", utf8(home), "--fallback", utf8(font)};
     if (custom) args.insert(args.end(), {"--pack", utf8(root / "custom")});
+    if (academic && restart) args.insert(args.end(), {"--pack",utf8(root/"catalog-after-save")});
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
     OnboardingProfile profile;
@@ -467,6 +724,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto capture = std::getenv("HE_MISSION_CAPTURE");
     const auto restoredHash = restart ? recordHash(*session.state(), *shared->content) : std::string{};
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
+    if (academic) { academicJourney(t,scenario,custom,home,restart,restoredHash);return; }
     if (restart) {
         std::ifstream input(home / "expected.json"); const auto expected = Json::parse(input);
         require(restoredHash == expected.at("record_sha256").get<std::string>(), "Fresh process changed the complete saved canonical record");
@@ -485,19 +743,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(chosen != offers.end(), "Seed has no ordinary offer accepting the earned Beginner rank");
     const auto job = *chosen;
     std::cout << scenario << " generated offers=" << offers.size() << " payment=" << job.mission.payment << std::endl;
-    t.internal();
-    t.click("menuscreentext 2 6 128.185.0.8"); t.wait(10);
-    t.click("SWsale 22"); t.click("swsales_accept"); t.wait(12);
-    require(session.state()->account.balance == 1500 && session.tasks()->first("Password_Breaker") == TaskHandle{},
-            "Shop did not purchase the installed Password Breaker at its native price");
-    t.disconnect();
-    t.hack("128.185.0.4", false);
-    const auto starter = session.state()->missions[0];
-    const auto testData = t.copy("128.185.0.4", starter.data);
-    t.disconnect(); t.submit(starter.id, testData);
-    require(session.state()->uplinkRating == 2 && session.state()->mail->uplinkScore == 2 &&
-                session.state()->account.balance == 1500 && session.state()->account.logs.size() == 2,
-            "Real starter assignment did not earn ordinary board access");
+    const auto starter=t.starter();
     auto remaining = offers;
     std::erase_if(remaining, [&](const auto &offer) { return offer.mission.id == job.mission.id; });
     t.internal(); t.click("menuscreentext 1 4 128.185.0.8"); t.wait(12);
