@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "content/content_set.h"
+#include "game/record_bank.h"
+
+namespace HackerElite {
+struct PersonRecordCandidate {
+    RecordFields fields;
+    std::uint32_t randomSeed;
+    bool operator==(const PersonRecordCandidate &) const = default;
+};
+
+// Content outlives the rule. World preparation owns bank insertion and publishes
+// these fields and RNG together with its complete candidate.
+class PersonRecordRule {
+  public:
+    PersonRecordRule(const PersonRecordRule &) = delete;
+    PersonRecordRule &operator=(const PersonRecordRule &) = delete;
+    PersonRecordCandidate generate(std::string_view name, std::int32_t age, std::uint32_t randomSeed);
+    PersonRecordCandidate registered(std::string_view name, std::uint32_t randomSeed);
+    bool checkActive();
+
+  protected:
+    struct Contract {
+        std::string_view target, feature;
+        bool extendedMath;
+    };
+    PersonRecordRule(const ContentSet &content, Contract contract, ScriptCancellation cancellation);
+
+  private:
+    PersonRecordCandidate prepare(std::string_view operation, std::span<const ScriptValue> arguments,
+                                  std::string_view name, std::uint32_t randomSeed);
+    const ContentSet *_content;
+    std::string _target, _provider;
+    ScriptCancellation _cancellation;
+    bool _extendedMath, _failed = false;
+};
+} // namespace HackerElite

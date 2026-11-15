@@ -8705,7 +8705,13 @@ objectives without rerolling the player. Existing type-4 evaluation/rewards appl
 and ConsequenceGenerator::MissionCompleted has no type-4 callback. Population,
 Proxy Disable, social UI and generation remain unimplemented. The mission plan
 splits those prerequisites before enabling playable jobs; no API or save change
-is introduced by this recovery.
+is introduced by this recovery. MS8d2a now adds selected ordinary/registered
+social field/RNG candidates under social-security-record-v1. The default follows
+RecordGenerator::GenerateRecord_SocialSecurity 0x08153260 and registration at
+0x08153720; C++ validates captured identity/field bounds through the shared
+PersonRecordRule mechanism. No bank insertion, social host, Proxy task or mission
+generation is enabled. [API and checks](docs/evidence/social-security.md#ms8d2a-selected-record-rules)
+record the bounded mapping.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

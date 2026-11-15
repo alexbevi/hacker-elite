@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.152.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v146`, 30 Lua modules/behaviors and 60 exports.
+The base manifest is 0.153.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v147`, 31 Lua modules/behaviors and 62 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 17
@@ -58,6 +58,7 @@ none owns a screen, input focus, animation or UI audio.
 | bank.loan-interest | evaluate, initialize | Recurring charge/notice/deadline and missing-deadline seeding. |
 | records.academic-access | permits | Edit eligibility and Proxy commit outcomes. Fresh query, no bank or UI hosts. |
 | records.academic | generate, registered | Raw academic field content and conditional qualification RNG. Candidate fields/RNG are inserted by selected population preparation. |
+| records.social-security | generate, registered | Raw social fields, status pools and five-draw RNG order. Returns candidates only; social world insertion is not connected yet. |
 | world.population | initialize | Human names/pools, devices, Government/academic declarations and selected qualification calls. |
 | world.companies | initialize | Company names/pools, population, ownership/mailbox/target facts, security and credentials. |
 
@@ -94,7 +95,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_contact |
 | [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population adds person, agent, academic, academic_record, registered_record. New-object writes and nested selected qualification RNG remain candidate-only. |
 | [Academic access](../src/game/academic_access.cpp) | No domain hosts. Semantic edit/commit permission outcomes. |
-| [Academic records](../src/game/academic_record.cpp) | field, random, random31 and the eleven math bindings. One name-bound candidate per fresh export, with no live bank/session mutation. |
+| [Person record candidates](../src/game/person_record.cpp) | field, random. Academic records also expose random31 and the eleven math bindings; social records expose neither. One name-bound candidate per fresh export, with no live bank/session mutation. |
 | [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, academic_computer, player_name, person_known, record_count, record_has, record_value, contains, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, record_offer, offer_contact, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled typed theft/deletion/academic attempts. next_deadline has no domain hosts. |
 | [MissionExpiry](../src/game/mission_expiry.cpp) | offer_count, offer_id, offer_date, remove. Captured offers and candidate-only removals; next_deadline has no domain hosts. |
 | [Contact fact preparation](../src/game/mission_contact_facts.cpp) | mission_integer, mission_text, terms, answer_text, answer_integer, answer_reference. Mission-only captured reads/declarations; convictions has no domain hosts. |
@@ -191,6 +192,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | Behavior and Lua source | C++ host owner | Focused contract and recovery |
 | --- | --- | --- |
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
+| [records.social-security](../packs/org.hackerelite.base/scripts/social_security_record.lua) | [social_security_record.cpp](../src/game/social_security_record.cpp), shared [PersonRecordRule](../src/game/person_record.cpp) candidate validation | [social-security-record-contract](../tests/social_security_record.py), affected [academic contract](../tests/academic_record.py), [evidence](evidence/social-security.md#ms8d2a-selected-record-rules) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp), [missing-file preparation](../src/game/session_files.cpp) and raw identity queries | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [bank.loan-interest](../packs/org.hackerelite.base/scripts/bank_loan_interest.lua) | [bank_loan_interest.cpp](../src/game/bank_loan_interest.cpp), candidate/seed preparation and [shared world publication](../src/game/session_security.cpp) | [bank-loan-interest-contract](../tests/bank_loan_interest.py), [session-interest-contract](../tests/session_interest.py), [recurring-interest-contract](../tests/recurring_interest.py), [evidence](evidence/loan-interest.md) |

@@ -149,6 +149,7 @@ label_test_domain(session
     record-bank-contract
     academic-edit-contract
     academic-record-contract
+    social-security-record-contract
     session-record-probe
     session-creation-contract
     session-creation-probe

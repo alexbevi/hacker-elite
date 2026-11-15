@@ -7515,6 +7515,57 @@ content, criteria and random consumption while preserving the input identity.
 C++ contains no second qualification generator. Default numeric checks and
 custom replacement checks are separate; see [the evidence](evidence/academic-records.md#ms8c2a-selected-record-rules).
 
+### Selected social-security record generation
+
+`org.hackerelite.base:records.social-security` uses social-security-record-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.153.0/runtime v147 add
+this provider for 31 modules/behaviors and 62 exports, with unchanged numeric
+patches, English catalog and record body 17. Its exports are:
+
+```text
+generate(name: string, age: integer) -> nil
+registered(name: string) -> nil
+```
+
+[SocialSecurityRecordRule](../src/game/social_security_record.h) accepts a captured
+name, age 0..150 for generate and a nonzero uint32 session RNG seed. Names use the
+same nonempty UTF-8/NUL-free 127-byte limit as academic records. Invalid caller
+inputs do not retire a healthy owner. Every query activates the selected target
+through ContentSet::activate with a fresh VM and requires an explicit nil return.
+There is no fallback after a provider, contract, budget or cancellation failure.
+
+The domain hosts, available only during the export, are:
+
+```text
+field(key: string, value: string) -> nil
+random(minimum, maximum: integer) -> integer
+```
+
+field declares a distinct key/value pair. C++ requires exactly the captured Name
+value and applies RecordBank's field count, UTF-8/NUL and key/value bounds. It
+does not require the other default fields or validate dates, social numbers or
+status vocabularies. Empty values and additional fields remain legal. random
+uses inclusive signed-32 bounds and the staged session RNG, consuming a draw
+even for a fixed range. random31, extended math, resource, bank and UI hosts are
+not exposed. Common host.debug retains its usual contract. Default limits are
+1 MiB heap, 100,000 instructions and 128 host calls.
+
+The default Lua provider emits the five recovered fields. It draws month, day,
+social number, marital status and personal status in that order, keeps the fixed
+2010-minus-age birth year and raw legacy status spellings, and permits nine-digit
+social numbers. registered emits the fixed registration values without RNG.
+Replacement scripts may change values, pools, date rules and draw consumption.
+All of these choices live in Lua, independently of catalog-owned screen text.
+
+Success returns SocialSecurityRecordCandidate with owned fields and final
+randomSeed. [PersonRecordRule](../src/game/person_record.h) shares the name-bound
+validation, fresh export and failure/cancellation mechanism with AcademicRecordRule;
+the academic API and its numeric hosts are unchanged. Neither owner inserts a
+bank record, allocates a durable ID, mutates a session or saves. MS8d2b must stage
+social fields/RNG with the canonical role and the rest of world preparation.
+This slice adds no social computer, saved preparation marker, Proxy task, record
+screen or generated mission. See [native evidence and checks](evidence/social-security.md#ms8d2a-selected-record-rules).
+
 ### Academic edit permissions and publication
 
 `org.hackerelite.base:records.academic-access` uses academic-access-v1,

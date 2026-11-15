@@ -34,10 +34,11 @@
     "academic-record-v1",
     "world-population-v1",
     "academic-access-v1",
-    "record-change-mission-v1"
+    "record-change-mission-v1",
+    "social-security-record-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.152.0",
+  "version": "0.153.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -846,6 +847,32 @@
         "heap_bytes": 1048576,
         "instructions": 1000000,
         "host_calls": 32
+      },
+      "state_schema": null
+    },
+    "records.social-security": {
+      "script": "scripts/social_security_record.lua",
+      "exports": {
+        "generate": {
+          "function": "generate",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "registered": {
+          "function": "registered",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 128
       },
       "state_schema": null
     }

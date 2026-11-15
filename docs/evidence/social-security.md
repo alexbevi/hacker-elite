@@ -238,3 +238,74 @@ outside the supported startup. Proxy scheduling/reset details, mutable logs,
 caught action-5 legal consequences, criminal/financial missions and story jobs
 remain unfinished. There is no physical-input, audible, other-OS or hosted-CI
 result for this checkpoint.
+
+## MS8d2a selected record rules
+
+[SocialSecurityRecordRule](../../src/game/social_security_record.h) now prepares
+ordinary and registered field/RNG candidates through selected
+org.hackerelite.base:records.social-security. The
+[default script](../../packs/org.hackerelite.base/scripts/social_security_record.lua)
+follows GenerateRecord_SocialSecurity 0x08153260 and GenerateRecords_Player
+0x08153720 above. Exact-path Ghidra reads rechecked their signatures/revision and
+the imported SHA-256; the program retains revision 1792877132011:770c9b27:4 with
+no unsaved changes.
+
+Lua owns month/day/social-number selection, the fixed 2010 year, raw status pools,
+legacy spellings and registration values. Default generate consumes exactly five
+bounded draws in native order. registered consumes none. C++ contains no second
+field generator or fallback data. The provider uses ContentSet::activate just as
+replacement providers do. [The public contract](../CONTENT_PACKS.md#selected-social-security-record-generation)
+defines signatures, input/field bounds, scoped field/random hosts and limits.
+
+PersonRecordRule shares academic generation's field/RNG candidate mechanism:
+fresh VM per export, captured Name validation, bounded fields, invalid-caller
+handling and sticky failure/cancellation. AcademicRecordRule retains its target,
+feature, exports and numeric/random31 hosts. SocialSecurityRecordRule exposes
+field/random only. It cannot read resources or a bank, change a session, allocate
+a record ID or control presentation. Custom social content can omit default
+fields, add raw UTF-8 values or change RNG consumption; C++ requires the captured
+identity and generic field integrity rather than a native status vocabulary.
+
+Base 0.153.0/runtime org.hackerelite.lua-5.5.1.v147 add
+social-security-record-v1, requiring behaviors-v1. There are 31 modules/behaviors,
+62 exports and 33 declared runtime pack files including manifest and English
+catalog. All schemas are null. Numeric patches, body 17 and all 1282 English
+messages remain unchanged. The resolved gameplay SHA-256 is
+`c8667d5917887319f432d901ba16f4040738b84aadaaaefeafdece523eb0761a`.
+Existing test pack dependency pins advance to the base version; their remaining
+bytes are checked unchanged. Packaging's directory installation already includes
+the new Lua source; no sample pack or translation is shipped.
+
+### Local verification
+
+The selected macOS commands are:
+
+```sh
+cmake --build --preset dev --target social-security-record-contract academic-record-contract world-population-contract hacker-elite-pack-probe behavior-lifecycle gameplay-pack-contract -j 4
+ctest --preset dev -R '^(social-security-record-contract|academic-record-contract|world-population-contract|behavior-selection|behavior-lifecycle|gameplay-pack-contract)$' --output-on-failure -j 2
+```
+
+All six checks pass. The new driver compares 134 expected records and final RNG
+states from an independent Python integer reference. It covers all 25 marital/
+personal-status combinations, all months, first/last allowed days, ages 0/150,
+eight-/nine-digit social numbers and high-bit seeds. The registered case checks
+every field and unchanged RNG. Custom and minimal providers prove selected field
+ownership without native fallback; fresh providers prove no retained VM locals.
+Wrong feature/schema/signature/extra-export/no-gameplay contracts reject, as do
+module-time field/random, unavailable math/random31/bank, wrong-person output,
+late error and budget exhaustion. Failures retire the owner without exposing
+private script errors; clearing a cancellation token cannot revive it.
+
+The affected academic contract retains 180 independent numeric/field/RNG vectors
+and the shared malformed-field, bounds, UTF-8/NUL, host/range, budget and failure
+checks. World-population checks cover its unchanged nested academic consumer,
+staged RNG and fresh-process preservation. Selection, lifecycle and gameplay-pack
+checks cover the provider and manifest/identity mechanisms. Changed Python/JSON
+syntax, local documentation links/anchors and the complete diff are checked.
+
+This is candidate generation, not a playable social-security mission. It inserts
+no live bank record and adds no social host, role/preparation state, edit screen,
+Proxy work or mission offer. MS8d2b owns world/storage integration; the later
+tool/UI/generation slices retain their paid, fresh-process and recurring checks.
+No native executable, full startup RNG, visual/audio, physical input, other OS
+or hosted-CI parity is claimed.

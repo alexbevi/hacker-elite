@@ -121,6 +121,18 @@ limits and [the evidence](docs/evidence/academic-records.md) distinguishes nativ
 semantics from stable-ID adaptations. Academic world generation, editing and
 mission evaluation remain separate unfinished work.
 
+## Social-security record candidates
+
+[SocialSecurityRecordRule](src/game/social_security_record.h) prepares owned
+ordinary/registered fields and RNG through selected records.social-security Lua.
+The script owns date/status pools and five-draw order; C++ validates identity and
+generic field bounds. It shares PersonRecordRule's fresh-VM/cancellation mechanism
+with academic records while exposing only field/random hosts. Academic numeric
+hosts remain unchanged. Base 0.153.0/runtime v147 add the provider with 31
+behaviors/62 exports and body 17 unchanged. Canonical social world preparation,
+Proxy disabling, editing and generated jobs follow separately. [API](docs/CONTENT_PACKS.md#selected-social-security-record-generation)
+and [native evidence](docs/evidence/social-security.md#ms8d2a-selected-record-rules).
+
 ## Generated-person identity storage
 
 SessionState owns optional SessionPopulation separately from account/security

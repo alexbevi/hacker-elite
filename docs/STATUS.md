@@ -142,8 +142,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
   offers reach the existing UI. Broader mission families and NPC/plot work remain.
   MS8d1 now recovers the social-security role, records, search/commit and two
   ordinary type-4 objectives. Its default Proxy requires a usable disabling
-  mechanism before generation. The next planned slices add selected fields,
-  canonical missing-state preparation, Proxy work/publication and UI, then the
+  mechanism before generation. MS8d2a adds selected ordinary/registered social
+  field/RNG candidates with 134 independent vectors and custom/guard checks.
+  Academic fields share the C++ validation mechanism with unchanged APIs and
+  outcomes. The next slices add canonical missing-state preparation,
+  Proxy work/publication and UI, then the
   paid social journey. No social generator is enabled by this recovery.
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live
