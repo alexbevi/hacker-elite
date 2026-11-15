@@ -140,6 +140,12 @@ These are future features, not unfinished ports of the original ScummVM engine:
   Saved fields and exact records survive fresh processes with catalog-only
   changes; three due boundaries match world/RNG/schedule, and later academic
   offers reach the existing UI. Broader mission families and NPC/plot work remain.
+  MS8d1 now recovers the social-security role, records, search/commit and two
+  ordinary type-4 objectives. Its default Proxy requires a usable disabling
+  mechanism before generation. The next planned slices add selected fields,
+  canonical missing-state preparation, Proxy work/publication and UI, then the
+  paid social journey. No social generator is enabled by this recovery.
+  See [social-security evidence](evidence/social-security.md).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing

@@ -8695,6 +8695,18 @@ saved records, data edits and three controlled world/RNG/queue boundaries surviv
 process restart with changed display catalogs. No shipped code, rule API,
 runtime/pack version, catalog or record schema changes in this acceptance slice.
 
+MS8d1 [recovers the next social-security family](docs/evidence/social-security.md).
+WorldGenerator::GenerateInternationalSocialSecurityDatabase 0x0815dbe0 creates
+the protected Government role with Proxy/Monitor level 1. RecordGenerator's
+social fields and registration use different insertion keys; the controller
+scans the canonical bank and commits four fields only after the Proxy check.
+Generate_ChangeData_SocialSecurity 0x081380e0 selects one of two Personal Status
+objectives without rerolling the player. Existing type-4 evaluation/rewards apply,
+and ConsequenceGenerator::MissionCompleted has no type-4 callback. Population,
+Proxy Disable, social UI and generation remain unimplemented. The mission plan
+splits those prerequisites before enabling playable jobs; no API or save change
+is introduced by this recovery.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

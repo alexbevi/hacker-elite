@@ -1,0 +1,240 @@
+# Social-security missions
+
+## MS8d1 native recovery
+
+This is a read-only recovery checkpoint after MS8c5. It enables no computer,
+record rule, tool or generated offer. The current standalone supports academic
+type-4 missions; the social-security branch remains unavailable without a reroll.
+
+The responding project is `/Users/alex/Uplink.gpr`, program
+`/Linux/uplink.bin.x86`, imported from the GOG Linux retail executable.
+Language is `x86:LE:32:default`, compiler gcc, image base `0x08048000`,
+6710 functions, SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Analysis is complete and idle. Function responses retain revision
+`1792877132011:770c9b27:4`, with no unsaved changes. Manager doctor reports a
+basename/full-path mismatch for the open program; project info and the open
+program inventory independently return the exact `/Linux/uplink.bin.x86` path.
+Metadata and Program Information confirm the executable identity above.
+
+### Database and population
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateInternationalSocialSecurityDatabase | 0x0815dbe0 | Create the protected Government computer and its login, search and record screens. |
+| RecordGenerator::GenerateRecord_SocialSecurity | 0x08153260 | Generate five raw fields from the person's name/age and five ordered draws. Insert sorted by Social Security. |
+| RecordGenerator::GenerateRecords_Player | 0x08153720 | Insert the fixed registered-player social record sorted by Name, separately from ordinary people. |
+| RecordGenerator::GenerateRecords | 0x081549f0 | Resolve the canonical person and call social, criminal, academic and financial generation in that order. |
+| RecordGenerator::GetSocialSecurity | 0x081528c0 | Resolve the fixed database; translate PLAYER to the registered handle before exact Name lookup. |
+| RecordBank::AddRecordSorted | 0x0811c820 | Insert before the first existing field value greater under strcmp; equal values retain insertion order. |
+
+The database has raw name `International Social Security Database`, address
+`653.76.235.432`, company Government, type 0, trace speed 15 and trace action 5.
+It is not targetable. Placement uses GenerateValidMapPos. Proxy type 1 and
+Monitor type 4 are both level 1 and enabled. The UserID difficulty is 120.
+Three account records are appended in admin/readwrite/readonly order, with
+generated passwords, security values 1/2/4 and a Social Security field of -1.
+These accounts and personal data share one bank.
+
+For an ordinary person, the native calls are R(12), R(28), R(99999999), R(5),
+R(5), where R(n) is the existing recovered RandomNumber range 0 through n-1.
+The first draw chooses month, the second day. Raw fields are:
+
+| Field | Default value |
+| --- | --- |
+| Name | Canonical person name. |
+| D.O.B | `string.format("%d - %d - %d", day + 1, month + 1, 2010 - age)`. The year uses the fixed integer 2010. |
+| Social Security | Decimal `10000000 + R(99999999)`. It is not constrained to eight digits. |
+| Marital Status | Single, Married, Seperated, Divorced or Widowed, in draw order. The legacy spelling Seperated is data. |
+| Personal Status | Employed, Un-Employed, Student, Self-Employed or Deceased, in draw order. |
+
+There is no age-dependent status filter or uniqueness retry for social numbers.
+Ordinary records use lexical Social Security insertion, not numeric sorting.
+The registered record instead has D.O.B `24 - 3 - 1989`, Social Security
+`14011401`, Marital Status Single and Personal Status Self-Employed, with the
+registration handle as Name. It consumes no random draw. Its Name-sorted
+insertion must not globally reorder the existing bank by a different key.
+Malformed native state asserts rather than supplying a missing person or bank.
+
+### Search, drafts and commit
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| ScriptLibrary::Script17 | 0x080616f0 | Copy the name widget into a 128-byte buffer, open page 6 on the current computer and start the social search. |
+| SocialSecurityScreenInterface::Create | 0x080b4300 | Register the record fields and account-dependent Commit button. |
+| SocialSecurityScreenInterface::SetSearchName | 0x080b3cd0 | Start at the first non-system-account record and retain the lowercased query. |
+| SocialSecurityScreenInterface::Update | 0x080b4070 | While visible, scan one record only when truncated accurate-time delta is strictly greater than 100 ms. |
+| SocialSecurityScreenInterface::UpdateScreen | 0x080b3d80 | Display that record and the canonical person's photo; missing fields become empty captions. |
+| SocialSecurityScreenInterface::DetailsDraw | 0x080b48c0 | Use highlighted textbutton drawing for values. |
+| SocialSecurityScreenInterface::CommitClick | 0x080b49a0 | Reject a running Proxy, then change the four displayed fields on the current record. |
+| SocialSecurityScreenInterface::CloseClick / EscapeKeyPressed | 0x080b48e0 / 0x080b4980 | Return to the screen's configured next page without committing drafts. |
+| SocialSecurityScreenInterface::Remove | 0x080b4230 | Remove the registered field, title, photo and action controls. |
+| RecordBank::FindNextRecordIndexNameNotSystemAccount | 0x0811c6f0 | Skip exact Name values admin, readwrite and readonly. |
+
+The welcome title is Social Security Database, with subtitle Unauthorised
+Access will be punished. Page 0 goes to UserID page 1, then Main Menu page 2.
+Search Records enters page 5 at security threshold 3; View Logs enters page 4 at
+threshold 1. The search dialog has a single name field, Return-bound OK calling
+script 17, and Escape-bound Cancel returning to page 2. Generic page 6 uses
+screen type 21, subtitle View record and next page 2. Page 3 is a separate
+generic Records screen; this recovery does not enable it or View Logs.
+
+The visible scan presents each candidate before comparing its lowercased Name
+with the query. A match stops scanning. Exhaustion clears the query on the next
+eligible update and leaves the final record visible; there is no not-found
+message in this path. Timing and scan state belong to the C++ controller.
+Unknown person identity selects image0 without filling the other captions in
+UpdateScreen. Do not invent a person or silently report a match for that case.
+
+The photo is at 30,130 with size 128x160. Value fields have x=180, width 200,
+height 15. Their y positions are Name 145, Social Security 185, D.O.B 225,
+Marital Status 265 and Personal Status 305. The latter four are single-line
+editable drafts. Name is not editable. Commit is at 30,335 with size 128x15;
+Done is at 30,355 with the same size. Create registers Commit only for security
+less than 3. Native field registration itself does not add a security test to
+local draft editing. Durable publication must retain validated current access.
+
+Commit is inert when no record index is selected. Otherwise it checks
+Security::IsRunning_Proxy before any ChangeField call. A running Proxy produces
+Error / Denied access by Proxy Server and leaves the bank untouched. Success
+changes Social Security, D.O.B, Marital Status and Personal Status in that order,
+then presents Success / Social Security Record updated. It does not change Name,
+re-sort the bank, validate dates/status vocabularies or emit a mission result.
+The Proxy predicate includes enabled and bypassed state, as in the
+[academic commit contract](academic-records.md#ms8c3a-academic-edit-kernel).
+
+### Ordinary offers and completion
+
+MissionGenerator::Generate_ChangeData at 0x0813a850 chooses academic/social/criminal
+with one R(3) draw. Social calls Generate_ChangeData_SocialSecurity at 0x081380e0.
+Its common difficulty is truncated RandomNormalNumber(4,2), clamped to at least
+4. Minimum viewing rank is min(difficulty,10). The payment normal has mean
+float(1200*difficulty) and variation float((1200*difficulty)*double(0.3)); the
+clamped-low branch uses literal 4800/1440. The result is stored as binary32,
+truncated to signed int, then divided and multiplied by 100 using signed integer
+arithmetic. Acceptance is min(difficulty+R(2),10). The ceiling truncates the
+binary64 payment*1.1 product. The existing extended numeric operations are needed;
+the decompiler's ROUND spelling does not imply round-to-nearest.
+
+Disassembly confirms truncating x87 control-word changes at 0x0813810b and
+0x08138240, the payment float store at 0x08138198, signed divide-by-100 sequence
+at 0x08138278 and mean/variation float stores at 0x081387f0. Raw constant bytes
+at 0x081b8988 are `333333333333d33f`, binary64 0.3.
+
+After common payment/acceptance work, R(2) selects exactly one subtype:
+
+| Subtype | Exact bank filter | Objective and description |
+| --- | --- | --- |
+| 0 | `Personal Status ! Deceased` | Both required fragments Deceased, field Personal Status; Falsify a Social Security document. |
+| 1 | `Personal Status = Deceased` | Both required fragments Employed, field Personal Status; Create part of a new identity. |
+
+GetRandomRecord uses the recovered case-sensitive field/filter semantics and
+bank order. The selected Name must exist, differ from the player's registered
+handle and resolve to a canonical person. Null selection or the player produces
+no offer, without retrying the subtype or person. Completion stores the database
+address, person Name, Personal Status and the identical two fragments. The
+mission has type 4, the selected employer, canonical internal mailbox and one
+database link. It edits no record during generation.
+
+Both subtypes have the money answer We need to use the Social Security record
+very soon, security answer You will need to bypass the Proxy server., and target
+answer You wouldn't recognise the name. The assigned brief supplies the database
+location/address, target person and requested status. Text belongs in English
+catalogs; raw field/status identities remain Lua data. Initial generation draws
+R(96) hours and R(60) minutes to backdate the offer. Running generation still
+consumes those draws but retains the mission constructor's current date, matching
+the academic contract. No due date is added.
+
+The ordinary deferred evaluator is the existing
+[IsMissionComplete_ChangeData](academic-records.md#ms8c4b1-selected-record-predicate)
+at 0x08131810. It observes the canonical field at delivery, ASCII-folds the field
+and both fragments, and requires both substrings. It is not exact status equality.
+Existing retry/payment/type-4 Neuromancer policy applies.
+ConsequenceGenerator::MissionCompleted at 0x08123d90 dispatches only types
+1/2/6/7 and returns for type 4, so ordinary social completion does not need an
+invented news, death or identity-transfer consequence.
+
+DemoPlotGenerator::Generate_ChangeSocialRecordARC at 0x08124290 is a separate
+story caller. It changes Social Security rather than Personal Status and retries
+target selection. It is MS9 work, not a reason to add rerolls to ordinary jobs.
+
+### Proxy prerequisite
+
+ProxyDisable::GoClick at 0x080d8080 captures the current endpoint, enters phase 1,
+sets work to zero and required work to NumSystems*50. ProxyDisable::Tick at
+0x080d7b20 runs only with its interface visible and removes an active task if the
+current endpoint changes. Phase 1 advances one unit per tick. On crossing its
+budget it enters phase 2, resets work, uses NumSystems*100 and begins tracing if
+Monitor is running. Phase 2 advances one unit per tick, then iterates enabled,
+unbypassed type-1 systems. A system whose level is at most the tool version is
+disabled. Higher levels mark failure without undoing lower-level disables.
+No eligible Proxy yields Success. This is not a single all-or-nothing level test.
+
+Terminal captions are Failed/Success. The native task stores wall time+2 and
+removes itself only after a strict later-time comparison. C++ owns the terminal
+presentation delay, controls and visibility; Lua must own work budgets, version
+eligibility, trace request and semantic disable outcomes. The task's complete
+scheduler/tick, restart, close and publication contract still needs recovery in
+MS8d3 before implementation. No wall-clock gameplay API is proposed here.
+
+SecuritySystem::Disable at 0x0811f630 clears enabled, separately from bypassed.
+This state cannot be emulated by changing only a task caption or detached
+SecurityComputer copy. The committed SessionComputer and live security owner
+must agree, and saves must retain the canonical enabled value.
+Computer::ChangeSecurityCodes at 0x0810ac40 re-enables systems on every path and
+rotates accounts for the social, criminal and academic fixed addresses as well
+as type-2/4 computers. Connection::Disconnect at 0x0811fff0 reaches it for
+compromised route accounts according to the existing
+[relay-counter contract](connection-tracing.md#host-defaults-and-caught-effects).
+The explicit fixed-address bytes at 0x081ae924 include 653.76.235.432.
+MS8d3 must recover and map relevant reconnect/reset behavior, not leave a
+permanently disabled live copy or invent immediate re-enablement on every close.
+
+### Standalone ownership and acceptance direction
+
+These are proposed additions to `org.hackerelite.base`, not installed APIs:
+
+- records.social-security supplies ordinary and registered fields from canonical
+  person facts, the session RNG and Lua-owned raw value pools.
+- Selected world preparation supplies the role, computer, systems/accounts and
+  records. C++ owns an explicit saved known/missing preparation fact and canonical
+  role reference. Adding missing social data must preserve known academic records,
+  people, offers and existing IDs without replaying their generation draws. Only
+  accepted additions advance the RNG; known-empty selections must not refill on
+  restore.
+- records.social-security-access supplies semantic commit admission. C++ owns
+  single-line drafts, search, focus, dialogs and one checked four-field mutation.
+  Security/account, bank, role, route, lifetime and cancellation guards must reject
+  stale publication while accepted data edits preserve valid credentials.
+- tasks.proxy-disable supplies gameplay work and outcomes. C++ owns the task,
+  ordered evaluation/publication, canonical system mutation and tool window.
+- missions.generate extends its versioned canonical observations/record-offer
+  authorization to the social role only after the mechanisms are playable.
+  missions.record-change and world.mail retain the one deferred evaluation and
+  reward path. C++ must not infer the objective from a caption or duplicate policy.
+- English remote.social-security.* and missions.social-security.* families are
+  proposed catalog IDs. Raw names, addresses, field keys, status pools and source
+  paths stay independent of display text and remain selectable Lua content.
+
+Concrete signatures, runtime/pack versions and state migrations belong to each
+implementing slice. Do not change a required feature silently or provide a
+default fallback after a replacement fails. Independent expected field/RNG,
+permission, task and generation vectors precede default/custom actual paid UI,
+full-record save/restart, changed-catalog and recurring-rule continuation checks.
+Tests must cover multiple Proxies, partial disable/failure, active-monitor trace,
+stale system/bank state and cancellation at the owning boundary.
+
+### Checks and limits
+
+This checkpoint used manager status/instances/doctor and exact-path Ghidra
+metadata, options, function, memory and disassembly reads. No binary, project
+annotation or original ScummVM checkout was changed. Local Markdown link/anchor
+and staged diff checks cover this documentation-only slice. No build or gameplay
+suite is needed because no implementation changes.
+
+The recovery establishes static contracts, not native execution or seeded-world
+parity. Full native population order and omitted record-family draws remain
+outside the supported startup. Proxy scheduling/reset details, mutable logs,
+caught action-5 legal consequences, criminal/financial missions and story jobs
+remain unfinished. There is no physical-input, audible, other-OS or hosted-CI
+result for this checkpoint.
