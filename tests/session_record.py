@@ -113,6 +113,10 @@ def custom(root, state_schema=None):
             "text": "{count,number,::precision-integer group-off} / {ratio,number} / {label}",
             "arguments": {"count": "integer", "ratio": "number", "label": "string"},
         }
+        catalog["messages"]["record.details"] = {
+            "format": "icu-mf1", "text": "Record change. Reply to {contact}.",
+            "arguments": {"contact": "string"},
+        }
         write_json(path, catalog)
 
 
@@ -167,6 +171,24 @@ class SessionRecord(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         return json.loads(result.stdout)
+
+    def test_record_change_objectives_and_body_16_boundary(self):
+        body = version7(self.body)
+        body["version"] = 17
+        state = body["state"]
+        state.update(population=None, company_world=None, mission_board=None,
+                     world_schedule=None, loan_interest_next=state["date"] + 1, player_convictions=None)
+        objective = {"record": "Zoë; Smith", "field": "University",
+                     "first_fragment": "Résumé\r\n", "second_fragment": ""}
+        for mission in state["missions"]:
+            mission.update(type=4, data="", display_file="", contact_terms=None,
+                           record_change=copy.deepcopy(objective))
+        restored = self.restore(body=body)
+        self.assertEqual(restored["missions"][0]["record_change"], objective)
+        self.assertEqual(restored["date"], state["date"])
+        self.assertEqual(restored["random_state"], state["random_state"])
+        body["version"] = 16
+        self.restore(body=body, error="invalid-fields")
 
     def test_current_contact_facts_and_legacy_unknown_inspection(self):
         body = version7(self.body)
@@ -402,7 +424,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 17, "version"),
+            ("version", 18, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -504,7 +526,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 16
+            assert body["version"] == 17
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

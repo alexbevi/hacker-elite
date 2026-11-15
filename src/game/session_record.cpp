@@ -294,23 +294,36 @@ SessionMissionContact contactValue(const Json &value, unsigned version) {
             answer("security_information")};
 }
 Json missionJson(const SessionMission &mission) {
-    return {{"id", mission.id}, {"type", mission.type}, {"difficulty", mission.difficulty},
+    Json result{{"id", mission.id}, {"type", mission.type}, {"difficulty", mission.difficulty},
             {"payment", mission.payment}, {"payment_status", mission.paymentStatus}, {"employer", textJson(mission.employer)},
             {"contact", mission.contact}, {"description", textJson(mission.description)}, {"details", textJson(mission.details)},
             {"target", mission.target}, {"data", mission.data}, {"display_file", mission.displayFile}, {"links", mission.links},
             {"contact_terms", mission.contactTerms ? contactJson(*mission.contactTerms) : Json(nullptr)}};
+    if (mission.recordChange) {
+        const auto &change = *mission.recordChange;
+        result["record_change"] = {{"record", change.record}, {"field", change.field},
+                                   {"first_fragment", change.firstFragment}, {"second_fragment", change.secondFragment}};
+    }
+    return result;
 }
 SessionMission missionValue(const Json &item, unsigned version) {
+    const auto kind = unsigned32(item.at("type"));
+    require(kind == 1 || (kind == 2 && version >= 14) || (kind == 4 && version >= 17));
     if (version >= 13)
         fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target",
-                      "data", "display_file", "links", "payment_status", "contact_terms"});
+                      "data", "display_file", "links", "payment_status", "contact_terms"}, kind == 4 ? "record_change" : nullptr);
     else fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target", "data", "display_file", "links"}, version >= 7 ? "payment_status" : nullptr);
     SessionMission result{unsigned32(item.at("id")), unsigned32(item.at("type")), unsigned32(item.at("difficulty")), signed32(item.at("payment")),
             text(item.at("employer"), version), text(item.at("description"), version), text(item.at("details"), version),
             string(item.at("contact")), string(item.at("target")), string(item.at("data")), string(item.at("display_file")),
             strings(item.at("links")), version >= 7 ? signed32(item.at("payment_status")) : 0, {}};
     if (version >= 13 && !item.at("contact_terms").is_null()) result.contactTerms = contactValue(item.at("contact_terms"), version);
-    require(result.type == 1 || version >= 14);
+    if (kind == 4) {
+        const auto &change = item.at("record_change");
+        fields(change, {"record", "field", "first_fragment", "second_fragment"});
+        result.recordChange = SessionRecordChange{string(change.at("record")), string(change.at("field")),
+            string(change.at("first_fragment")), string(change.at("second_fragment"))};
+    }
     return result;
 }
 Json boardJson(const SessionMissionBoard &board) {
@@ -625,7 +638,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 16}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 17}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -646,7 +659,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 16))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 17))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

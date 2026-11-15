@@ -8632,6 +8632,15 @@ publication. Base 0.149.0 adds 34 English messages; runtime v143, 29 behaviors/5
 exports and body 16 remain unchanged. Default/custom UI edits survive a fresh
 process. View Logs, live bypass tools and paid type-4 jobs remain separate work.
 
+MS8c4a [stores typed record-change objectives](docs/evidence/academic-records.md#ms8c4a-record-objective-storage).
+Mission::SetCompletion at 0x08104e80 caps each of its five slots at 63 bytes.
+Type 4 uses completion address, record name, field and two fragments in that
+order. SessionMission.target and SessionRecordChange retain those raw facts.
+Body 17 admits typed type-4 assignments/offers; file identities remain exclusive
+to file missions. Bodies 1..16 decode under their earlier type limits without
+lookup, rule invocation or state creation. Base 0.149.0/runtime v143 and catalogs
+are unchanged. Selected authoring/claims and generated paid jobs remain open.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

@@ -1105,7 +1105,7 @@ v4 inserts required encrypted after size. The three behavior exports and all
 other hosts are unchanged. Replacements must update their host calls and declare
 v4 explicitly. A retired feature rejects at load; an old-arity call under v4
 fails without publishing its candidate or falling back. Base 0.149.0/runtime v143 have 29 behaviors/
-59 exports, all null schemas, and body 16. Known saved offers, Data, IDs, RNG and
+59 exports, all null schemas, and body 17. Known saved offers, Data, IDs, RNG and
 schedules restore without replaying initialization; selected live attempts use
 the current rules. No new provider state or save field is introduced.
 
@@ -3402,7 +3402,7 @@ body 13 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 16.
+The normal encoder rejects an unprepared unknown deadline and writes body 17.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -7147,7 +7147,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..15 and normal saves emit body 16. Bodies 9/10 require
+conversion accepts bodies 1..16 and normal saves emit body 17. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -7161,6 +7161,8 @@ remain type-1-only; see [named deletion storage](#named-file-deletion-missions).
 Body 15 replaces typed computer accounts with [record banks](#computer-record-banks).
 Body 16 adds [generated-person facts](#generated-person-and-service-storage) and
 permits explicitly absent company services.
+Body 17 adds [typed record-change objectives](#record-change-objective-storage)
+for type-4 assignments/offers; it retains the other body-16 fields.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -7471,9 +7473,47 @@ invalidate them. Whole-world transaction snapshots continue to include all data,
 so this does not weaken stale effect/record-publication checks.
 
 Base 0.149.0/runtime v143 include the provider/export among 29 behaviors/59 exports,
-all null schemas. Numeric patches and body 16 are unchanged.
+all null schemas. Numeric patches and the academic bank/edit fields are unchanged.
 The academic screens below use this kernel; type-4 claims and generation remain
 separate work. See [the evidence](evidence/academic-records.md#ms8c3a-academic-edit-kernel).
+
+### Record-change objective storage
+
+MS8c4a adds C++ SessionRecordChange, owned by an assignment or available offer.
+It contains raw record and field names plus firstFragment and secondFragment.
+The existing mission target is the completion computer's address. This is a
+storage contract; it does not expose a new Lua host, decide a predicate or enable
+generation. Selected Lua authoring and claim evaluation follow in MS8c4b.
+
+Record body 17 admits mission type 4 with exactly one additional mission key,
+record_change. It is an object with exactly record, field, first_fragment and
+second_fragment, all UTF-8 strings without NUL. Each has a 63-byte limit matching
+the native completion slots. Record and field names must be nonempty as a
+standalone integrity constraint. Either fragment may be empty; bytes, casing,
+semicolons and CR/LF remain unchanged during save/load. The codec performs no
+lookup, ASCII folding, query sanitation or substring comparison.
+
+Type-4 data and display_file must be empty. Their details retain the common
+contact argument, but no target_file argument is required. Other authorized
+catalog arguments remain allowed. File types 1/2 retain their target_file and
+contact checks and reject record_change. Their wire fields are unchanged.
+Assignments and offers use the same typed objective and validation; Contact
+terms, payment status, ID allocation and captured mail claims keep their existing
+owners. A target must identify a saved host. Storage does not require that its
+canonical computer, named record or field currently exists; the later evaluator
+must handle unavailable facts explicitly rather than silently reporting success.
+
+Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
+inspection leaves recordChange absent and preserves known state/RNG without
+invoking Lua or writing files. Subsequent explicit saves use body 17. Malformed,
+missing, wrongly typed, extra or cross-family fields reject, without partial
+state publication. Required provider state remains unsupported.
+
+This slice changes only C++ state/codec and read-only probe inspection. Base
+0.149.0, runtime v143, 29 behaviors/59 exports, null schemas, numeric patches and
+English catalogs are unchanged. Default rules continue to reject type-4 claims
+and generate only their supported file families. See
+[native/storage evidence](evidence/academic-records.md#ms8c4a-record-objective-storage).
 
 ### Academic screens and text areas
 
@@ -7520,8 +7560,8 @@ The English remote.academic.* entries own headings, instructions, tooltips and
 result messages. title and value take named string arguments computer and value.
 Raw computer/person names and qualifications remain game data. Base 0.149.0 adds
 34 catalog entries for 1267 messages, 1165 plain and 102 ICU. Runtime v143, the 29
-behaviors/59 exports, numeric patches and record body 16 are unchanged. Only the
-existing accepted field bytes persist, without scan, focus, IME, draft edits or a
+behaviors/59 exports and numeric patches are unchanged. Body 17 retains only the
+existing accepted field bytes, without scan, focus, IME, draft edits or a
 resumed connection. Type-4 claims and mission generation remain separate work.
 [Native evidence](evidence/academic-records.md#ms8c3b-academic-screens) records the
 UI contract, scoped differences and verification.
@@ -7531,7 +7571,7 @@ UI contract, scoped differences and verification.
 `org.hackerelite.base:world.population` uses world-population-v1, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Its sole export is
 `initialize(registered_name: string) -> nil`. Base 0.149.0/runtime v143 have
-29 behaviors and 59 exports. Numeric patches and record body 16 are unchanged.
+29 behaviors and 59 exports. Numeric patches and the population/record fields are unchanged.
 The English catalog adds `org.hackerelite.base:world.population.identity`, an
 ICU message with the named string argument value. It displays Lua-authored raw
 identity data without using a caption as that identity.

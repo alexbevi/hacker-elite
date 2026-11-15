@@ -81,8 +81,8 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-15 standalone records
-decode structurally in memory without Lua or writes. Current records use body 16
+supports stateless providers only. Version-1 through version-16 standalone records
+decode structurally in memory without Lua or writes. Current records use body 17
 and persist the canonical ordered generation/expiry/interest queue when known.
 The interest compatibility view derives from that queue; unprepared worlds retain
 a nonzero interest deadline without a queue. Optional company/computer facts retain
@@ -172,6 +172,17 @@ IME mechanisms. Base 0.149.0 adds 34 English entries with unchanged runtime v143
 29 behaviors/59 exports and body 16. No UI cursor/draft/connection is saved; only
 accepted record fields persist. Paid academic missions remain unfinished. [Contract](docs/CONTENT_PACKS.md#academic-edit-permissions-and-publication)
 and [native mapping](docs/evidence/academic-records.md#ms8c3a-academic-edit-kernel).
+
+Type-4 assignments/offers now retain an optional typed record-change objective
+with raw record/field names and two fragments. File missions cannot carry that
+objective; record missions cannot carry fabricated file identities. Body 17
+stores the objective alongside its target computer, Contact terms and captured
+claims. Older bodies remain limited to their prior mission types. The codec
+does not resolve record names, inspect qualification fields or decide completion.
+Lua authoring/evaluation and generated paid jobs remain unfinished. Base
+0.149.0/runtime v143, catalogs and gameplay identity are unchanged by this C++
+storage addition. [Storage contract](docs/CONTENT_PACKS.md#record-change-objective-storage)
+and [native evidence](docs/evidence/academic-records.md#ms8c4a-record-objective-storage).
 
 ## Mission mail prerequisites
 

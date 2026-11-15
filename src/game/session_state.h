@@ -148,6 +148,10 @@ struct SessionMissionContact {
     std::optional<SessionText> moneyReason, targetInformation, securityInformation;
     bool operator==(const SessionMissionContact &) const = default;
 };
+struct SessionRecordChange {
+    std::string record, field, firstFragment, secondFragment;
+    bool operator==(const SessionRecordChange &) const = default;
+};
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;
     std::int32_t payment = 0;
@@ -157,6 +161,7 @@ struct SessionMission {
     std::int32_t paymentStatus = 0;
     // Unknown for older content; a known object may contain absent native answers.
     std::optional<SessionMissionContact> contactTerms;
+    std::optional<SessionRecordChange> recordChange{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

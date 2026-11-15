@@ -166,7 +166,7 @@ class SessionStorage(unittest.TestCase):
         self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
         for slot, generation in [(1, 6), (0, 7)]:
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 16)
+            self.assertEqual(wire["version"], 17)
             self.assertEqual(wire["state"]["population"], population)
             self.assertEqual(wire["state"]["generation"], generation)
             self.assertEqual(self.invoke(readonly=True)["generation"], generation)
@@ -188,8 +188,35 @@ class SessionStorage(unittest.TestCase):
         restored = self.invoke(readonly=True)
         self.assertEqual(restored["loan_interest_next"], saved["loan_interest_next"])
         body = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
-        self.assertEqual(body["version"], 16)
+        self.assertEqual(body["version"], 17)
         self.assertEqual(body["state"]["loan_interest_next"], saved["loan_interest_next"])
+
+    def test_record_change_objectives_survive_fresh_process_saves(self):
+        body = records.version7(self.body)
+        body["version"] = 17
+        state = body["state"]
+        state.update(population=None, company_world=None, mission_board=None,
+                     world_schedule=None, loan_interest_next=state["date"] + 1, player_convictions=None)
+        objective = {"record": "Zoë; Smith", "field": "University",
+                     "first_fragment": "Résumé\r\n", "second_fragment": ""}
+        for mission in state["missions"]:
+            mission.update(type=4, data="", display_file="", contact_terms=None,
+                           record_change=copy.deepcopy(objective))
+        original = self.write(0, 5, body).read_bytes()
+        loaded = self.invoke(readonly=True)
+        self.assertEqual(loaded["missions"][0]["record_change"], objective)
+        for slot, generation in [(1, 6), (0, 7)]:
+            saved = self.invoke("--save-current", generation - 1)
+            self.assertEqual(saved["random_state"], loaded["random_state"])
+            self.assertEqual(saved["date"], loaded["date"])
+            wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
+            self.assertEqual(wire["version"], 17)
+            self.assertEqual(wire["state"]["missions"], state["missions"])
+            self.assertEqual(wire["state"]["generation"], generation)
+            restored = self.invoke(readonly=True)
+            self.assertEqual(restored["missions"], saved["missions"])
+            if slot == 1:
+                self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
 
     def test_recognized_damage_recovers_but_load_never_repairs(self):
         self.write(0, 5)

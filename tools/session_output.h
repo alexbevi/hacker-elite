@@ -48,9 +48,17 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         return {{"maximum_payment",value->maximumPayment},{"money_reason",answer(value->moneyReason)},
                 {"target_information",answer(value->targetInformation)},{"security_information",answer(value->securityInformation)}};
     };
-    for(const auto &mission:state.missions)missions.push_back({{"id",mission.id},{"type",mission.type},{"difficulty",mission.difficulty},
+    for(const auto &mission:state.missions) {
+        Json value{{"id",mission.id},{"type",mission.type},{"difficulty",mission.difficulty},
         {"payment",mission.payment},{"employer",text(mission.employer)},{"contact",mission.contact},{"description",text(mission.description)},
-        {"details",text(mission.details)},{"target",mission.target},{"data",mission.data},{"display_file",mission.displayFile},{"links",mission.links},{"contact_terms",contact(mission.contactTerms)}});
+        {"details",text(mission.details)},{"target",mission.target},{"data",mission.data},{"display_file",mission.displayFile},{"links",mission.links},{"contact_terms",contact(mission.contactTerms)}};
+        if (mission.recordChange) {
+            const auto &change=*mission.recordChange;
+            value["record_change"]={{"record",change.record},{"field",change.field},
+                {"first_fragment",change.firstFragment},{"second_fragment",change.secondFragment}};
+        }
+        missions.push_back(std::move(value));
+    }
     return {{"agent",state.profile.registration.name},{"gateway_index",state.profile.gateway.index},{"defcon",state.profile.gateway.defcon},
         {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},{"random_state",state.randomSeed},{"date",state.date},
         {"loan_interest_next",state.loanInterestNext ? Json(*state.loanInterestNext) : Json(nullptr)},

@@ -652,3 +652,86 @@ through the pack probe. All 85 existing Python/manifest fixture diffs are exact
 targets in changed documents resolve, declared runtime pack files match staged
 source bytes and diff checks pass. Type-4 claims, generation and their paid
 journey remain separate unfinished slices.
+
+## MS8c4a record objective storage
+
+Read-only recovery for this slice rechecked the same exact project/program,
+language/compiler, image base, 6710-function inventory and imported executable
+SHA-256 above. Reads retain revision 1792877132011:770c9b27:4, unsaved false.
+Manager status/instances identify the responding Uplink process. Doctor retains
+its basename/qualified-path mismatch; MCP inventory confirms /Linux/uplink.bin.x86.
+No native program was executed or modified.
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| Mission::SetCompletion | 0x08104e80 | Five independent 64-byte NUL-terminated completion slots, each source limited to 63 bytes. They occupy offsets 0x184, 0x1c4, 0x204, 0x244 and 0x284. |
+| MissionGenerator::IsMissionComplete / IsMissionComplete_ChangeData | 0x081325e0 / 0x08131810 | Type 4 uses the slots as completion address, record name, field name and two required fragments. A missing location/computer asserts and a missing record aborts. A missing field is incomplete. Otherwise ASCII-fold the field and both fragments and require both substrings, independently of order or adjacency. |
+| RecordBank::GetRecordFromName / MakeSafeField | 0x0811d8f0 / 0x0811ca20 | Lookup sanitizes semicolons to periods in the name and returns the first matching record through the exact Name query. This is evaluation behavior, not a storage rewrite. |
+| LowerCaseString | 0x0804fee0 | Copies bytes, changing only ASCII A..Z to a..z. |
+| Person::Update | 0x08163a20 | Processes the first recipient message, checks PLAYER sender and exact contact, then a case-sensitive captured description substring. Successful evaluation removes the assignment; failed evaluation retains it. The loop increments after removal. |
+| MissionGenerator::MissionNotCompleted / MissionCompleted | 0x0812f380 / 0x0812f480 | Incomplete replies retain the assignment; completion uses shared payment-status, rating, link-hiding and reply handling. |
+| ConsequenceGenerator::MissionCompleted | 0x08123d90 | Dispatches family-specific consequences for types 1,2,6,7, with no type-4-specific branch. Shared Neuromancer table values still need explicit recovery before enabling academic awards. |
+
+The C++ [SessionRecordChange](../../src/game/session_state.h) owns the four
+record-specific slots as record, field, firstFragment and secondFragment.
+SessionMission.target retains the completion address. There is no borrowed
+record pointer, generated qualification, live query, secondary bank or saved
+lookup result. [Body 17](../CONTENT_PACKS.md#record-change-objective-storage)
+stores record_change only for type 4; file types retain their existing shape.
+All raw bytes survive storage, including semicolons, casing, CR/LF and empty
+fragments. Names are nonempty and bounded UTF-8 without NUL as explicit
+standalone integrity constraints; every slot retains the native 63-byte cap.
+
+Type 4 requires empty data/display_file instead of invented file identities.
+Common Contact terms, captured claims and board/assignment IDs remain under
+their existing owners. Storage validates the target host but does not require
+a current canonical computer, named record or field. MS8c4b must distinguish
+missing facts and selected failures rather than reproducing native aborts or
+silently treating absence as success. No default type-4 authoring, evaluation,
+award or generation is enabled by this storage slice.
+
+Bodies 1..16 decode under their prior mission-type limits without invoking Lua
+or creating objectives. Ordinary type-1/2 mission wire fields are unchanged;
+normal explicit saves emit body 17. The read-only session probes expose a typed
+record_change only when present. Base 0.149.0/runtime v143, catalogs, numeric
+patches, the 29 behaviors/59 exports and gameplay selection identity are unchanged.
+
+### Local checks and remaining work
+
+On macOS, this focused build passes:
+
+```sh
+cmake --build --preset dev --target hacker-elite session-record-contract \
+  hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-pack-probe -j 4
+ctest --preset dev -R '^(session-record-contract|session-record-probe)$' --output-on-failure -j 2
+```
+
+The record contract covers typed assignment/offer round trips, exact CR/LF and
+UTF-8/semicolon retention, empty fragments, all four 63-byte boundaries,
+payment/Contact/ID preservation and body-16 inspection. Forged wire cases check
+missing/extra/null/wrongly typed fields, oversized values, cross-family data,
+invalid NUL/UTF-8 and forbidden older-version type 4. It uses a synthetic
+record-specific catalog recipe with contact only, demonstrating that no file
+argument is required. The contract was rerun after adding that final recipe
+case and passes. The CLI matrix includes an independently constructed type-4
+record and body-16 rejection, and retains its broader checksum, field, version,
+provider-state, credential and no-write inspection assertions.
+
+The three focused SessionStorage methods also pass through separate probe
+processes: test_record_change_objectives_survive_fresh_process_saves,
+test_population_survives_fresh_process_saves and
+test_explicit_save_persists_custom_schedule_without_reseeding_on_load. They use
+tests/session_storage.py with the built storage/session/pack probes, the build's
+icudt79l.dat and the source base pack. Two explicit saves retain objective bytes,
+missions, date and RNG across alternating generations; read-only load preserves
+files. Existing body-16 population and older schedule cases emit body 17 on
+explicit save without replaying rules.
+
+These are storage and read-only inspection checks. They do not establish a
+playable type-4 mission, default/custom completion, payment, Contact/abandonment
+or UI/physical-input/native executable parity. Selected authoring/evaluation
+remains MS8c4b and generated/recurring paid journeys remain MS8c5. No other OS,
+container, remote host or hosted CI was used.
+
+Changed Python files parse, all 1659 local targets in changed documents resolve,
+pack sources are unchanged and staged diff checks pass.

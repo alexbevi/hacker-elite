@@ -9,6 +9,7 @@
 #include "profiles/onboarding_identity.h"
 #include <miniz.h>
 #include <nlohmann/json.hpp>
+#include <array>
 #include <fstream>
 #include <iostream>
 #include <tuple>
@@ -124,7 +125,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 16, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 17, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
@@ -332,7 +333,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 16 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 17 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -405,6 +406,74 @@ void deletionRecords(SessionState state, const ContentSet &content) {
             "Body-13 theft compatibility ran initialization or changed the world");
     mission.type = 3;
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
+}
+void recordChangeObjectives(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    const auto ordinary = encodeSessionRecord(state, content);
+    auto previous = Json::parse(ordinary.begin() + 8, ordinary.end() - 4);
+    previous["version"] = 16;
+    const auto old = decodeSessionRecord(wireFrame(previous), state.profile, content);
+    require(old.missions == state.missions && old.missionBoard == state.missionBoard &&
+                old.randomSeed == state.randomSeed && old.date == state.date,
+            "Body-16 inspection created objectives or changed file missions");
+    auto &mission = state.missions.front();
+    mission.type = 4;
+    mission.data.clear(); mission.displayFile.clear();
+    mission.details = {mission.details.behavior, "org.example.session:record.details", {{"contact", mission.contact}}};
+    mission.recordChange = SessionRecordChange{"Zoë; Smith", "University", "Résumé\r\n", "Class 1"};
+    mission.payment = -101; mission.paymentStatus = 1;
+    mission.contactTerms = SessionMissionContact{INT32_MAX, {}, {}, {}};
+    auto offered = mission;
+    offered.id = state.missionBoard->nextMissionId++;
+    offered.recordChange->firstFragment.clear(); offered.recordChange->secondFragment.clear();
+    state.missionBoard->offers.push_back({offered, state.date, offered.description, 3, 4});
+    const auto bytes = encodeSessionRecord(state, content);
+    const auto restored = decodeSessionRecord(bytes, state.profile, content);
+    require(restored.missions == state.missions && restored.missionBoard == state.missionBoard &&
+                restored.date == state.date && restored.randomSeed == state.randomSeed &&
+                encodeSessionRecord(restored, content) == bytes,
+            "Record objectives, raw fragments, Contact terms or unrelated state changed on reload");
+    const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    const auto reject = [&](const Json &changed) {
+        rejects([&] { decodeSessionRecord(wireFrame(changed), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    for (const auto &[path, value] : std::vector<std::pair<std::string, Json>>{
+        {"/version", 16}, {"/state/missions/0/record_change", nullptr},
+        {"/state/missions/0/record_change", Json::array()}, {"/state/missions/0/record_change/record", ""},
+        {"/state/missions/0/record_change/field", ""}, {"/state/missions/0/record_change/record", std::string(64, 'x')},
+        {"/state/missions/0/record_change/field", std::string(64, 'x')},
+        {"/state/missions/0/record_change/first_fragment", std::string(64, 'x')},
+        {"/state/missions/0/record_change/second_fragment", std::string(64, 'x')},
+        {"/state/missions/0/record_change/record", true}, {"/state/missions/0/record_change/field", 1},
+        {"/state/missions/0/record_change/first_fragment", false},
+        {"/state/missions/0/record_change/second_fragment", nullptr},
+        {"/state/missions/0/record_change/record", std::string("A\0B", 3)},
+        {"/state/missions/0/record_change/extra", "unsupported"},
+        {"/state/missions/0/data", "fake-file"}, {"/state/missions/0/display_file", "fake-file"},
+        {"/state/missions/0/type", 1}, {"/state/missions/0/type", 2},
+        {"/state/mission_board/offers/0/mission/record_change", Json::object()}}) {
+        auto changed = body; changed[Json::json_pointer(path)] = value; reject(changed);
+    }
+    for (const auto field : {"record", "field", "first_fragment", "second_fragment"}) {
+        auto changed = body; changed["state"]["missions"][0]["record_change"].erase(field); reject(changed);
+    }
+    auto missing = body; missing["state"]["missions"][0].erase("record_change"); reject(missing);
+    missing = body; missing["state"]["mission_board"]["offers"].back()["mission"].erase("record_change"); reject(missing);
+    auto invalid = state; invalid.missions.front().recordChange.reset();
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state; invalid.missions.front().recordChange->record = std::string(1, char(0xff));
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    for (const auto field : {0, 1, 2, 3}) {
+        auto boundary = state;
+        auto &change = *boundary.missions.front().recordChange;
+        const std::array members{&SessionRecordChange::record, &SessionRecordChange::field,
+            &SessionRecordChange::firstFragment, &SessionRecordChange::secondFragment};
+        change.*members[field] = std::string(63, 'A');
+        const auto encoded = encodeSessionRecord(boundary, content);
+        require(decodeSessionRecord(encoded, state.profile, content).missions == boundary.missions,
+                "63-byte completion value was rejected or shortened");
+    }
+    std::cout << "Typed record objectives, raw fields/fragments and body-16 compatibility passed\n";
 }
 void contactRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
@@ -484,6 +553,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     populationRecords(state, content);
     contactRecords(state, content);
     deletionRecords(state, content);
+    recordChangeObjectives(state, content);
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
     state.generation = 42; state.bootComplete = true; state.connected = true;
     state.route.push_back("128.185.0.8"); state.savedRoute = {"127.0.0.1", "128.185.0.4"};

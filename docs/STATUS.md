@@ -121,6 +121,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   qualification view/editor. Default/custom permissions, multiline/IME input,
   failure rollback and fresh-process UI restoration pass locally. View Logs,
   physical input/native executable parity and paid type-4 missions remain open.
+  MS8c4a adds body-17 typed record-change objectives for assignments/offers.
+  record/CLI, malformed/legacy input and fresh-process save checks pass locally.
+  Default authoring, claim evaluation and generation remain MS8c4b/MS8c5.
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
