@@ -9,6 +9,7 @@ namespace HackerElite {
 namespace {
 constexpr std::string_view prefix = "org.hackerelite.base:remote.internal.";
 constexpr std::string_view testPrefix = "org.hackerelite.base:remote.test.";
+constexpr std::string_view academicPrefix = "org.hackerelite.base:remote.academic.";
 constexpr std::string_view companyPrefix = "org.hackerelite.base:remote.company.";
 constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
 constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gateway", "rankings", "help", "admin"};
@@ -18,6 +19,7 @@ constexpr std::array internalOperations{RemoteOperation::ReadNews,         Remot
                                         RemoteOperation::ReadHelp,         RemoteOperation::AdministerHost};
 constexpr std::array testOperations{RemoteOperation::ListFiles, RemoteOperation::ReadLogs,
                                     RemoteOperation::OpenConsole};
+constexpr std::array academicOperations{RemoteOperation::ReadRecords, RemoteOperation::ReadLogs};
 constexpr std::array companyOperations{RemoteOperation::ListFiles, RemoteOperation::ReadRecords,
                                        RemoteOperation::ListLinks, RemoteOperation::AdministerHost};
 void check(bool ok) {
@@ -36,8 +38,10 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
 } // namespace
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
     if (!state.findHost(address)) return {};
-    if (const auto *computer = state.findComputer(address))
+    if (const auto *computer = state.findComputer(address)) {
+        if (state.population && state.population->academicHost == address) return RemoteComputerKind::Academic;
         return computer->security.type == 2 ? std::optional(RemoteComputerKind::CompanyInternal) : std::nullopt;
+    }
     if (address == "128.185.0.8") return RemoteComputerKind::Uplink;
     if (address == "128.185.0.4") return RemoteComputerKind::TestMachine;
     return {};
@@ -46,6 +50,7 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
     if (kind == RemoteComputerKind::Uplink) return internalOperations;
     if (kind == RemoteComputerKind::TestMachine) return testOperations;
     if (kind == RemoteComputerKind::CompanyInternal) return companyOperations;
+    if (kind == RemoteComputerKind::Academic) return academicOperations;
     throw std::invalid_argument("Unsupported remote computer");
 }
 struct RemoteComputerPage::State : PasswordTargetPresentation {
@@ -88,11 +93,12 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           welcome(entry == Entry::Welcome),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !remoteComputerKind(snapshot, route.back()) ||
-            (welcome && (kind != RemoteComputerKind::TestMachine || access)))
+            (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic) || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
         if (access && access->permitted.size() != remoteComputerOperations(kind).size())
             throw std::logic_error("Remote menu permissions do not match its operations");
         if (kind == RemoteComputerKind::CompanyInternal) company = snapshot.findComputer(route.back())->company;
+        if (kind == RemoteComputerKind::Academic) company = snapshot.findComputer(route.back())->name;
     }
     bool registered() const {
         return std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons->contains(b); });
@@ -140,6 +146,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
     }
     CatalogSelection siteLookup(std::string_view key) const {
+        if (kind == RemoteComputerKind::Academic && key == "title")
+            return shared->content->catalogs().format(shared->locale, std::string(academicPrefix) + "title", {{"computer",company}});
         if (key == "title") {
             if (kind == RemoteComputerKind::CompanyInternal)
                 return shared->content->catalogs().format(shared->locale, std::string(companyPrefix) + "title",
@@ -147,7 +155,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             return lookup(key);
         }
         return shared->content->catalogs().lookup(shared->locale,
-            std::string(kind == RemoteComputerKind::CompanyInternal ? companyPrefix :
+            std::string(kind == RemoteComputerKind::Academic ? academicPrefix :
+                        kind == RemoteComputerKind::CompanyInternal ? companyPrefix :
                         kind == RemoteComputerKind::TestMachine ? testPrefix : prefix) + std::string(key));
     }
     RemoteText siteText(std::string_view key, RemoteTextStyle style, SDL_Rect bounds) const {
@@ -196,7 +205,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                                                          RemoteTextStyle::Body, {50, 120, 400, 245}, reference));
         caption = std::make_unique<CaptionReveal>(shared->data);
         caption->start(welcomeBody.message.text, now, 2000);
-        auto start = label("messagescreen_click 1 128.185.0.4",
+        auto start = label("messagescreen_click 1 " + route.back(),
                            siteText("welcome.start", RemoteTextStyle::Button, {240, 370, 160, 20}));
         start->tooltip = siteLookup("welcome.start").message.text;
         buttons->validateTooltip(start->tooltip);
@@ -307,11 +316,13 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         texture(3, "menuscreenoption.tif", .5f);
         const auto operations = remoteComputerOperations(kind);
         for (unsigned i = 0; i < operations.size(); ++i) {
-            const auto page = kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
+            const auto page = kind == RemoteComputerKind::Academic ? std::array{5,4}[i] :
+                              kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
                               kind == RemoteComputerKind::TestMachine ? std::array{4, 3, 5}[i] :
                               std::array{11, 4, 6, 7, 8, 12, 20, 13}[i];
             const auto suffix = std::to_string(i) + " " + std::to_string(page) + " " + route.back();
-            const auto key = "menu." + (kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
+            const auto key = "menu." + (kind == RemoteComputerKind::Academic ? std::string(std::array{"records", "logs"}[i]) :
+                                       kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
                                        kind == RemoteComputerKind::TestMachine ? std::string(std::array{"files", "logs", "console"}[i])
                                                     : std::string(menuKeys[i]));
             auto icon = controls.add("menuscreenimage " + suffix, {-350, 120 + 30 * static_cast<int>(i), 16, 16});
@@ -320,7 +331,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                       siteText(key + ".label",
                                access->permitted[i] ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption,
                                {-300, 115 + 30 * static_cast<int>(i), 300, 32}));
-            if (kind != RemoteComputerKind::TestMachine) {
+            if (kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic) {
                 const auto tooltip = siteLookup(key + ".tooltip").message.text;
                 buttons->validateTooltip(tooltip);
                 icon->tooltip = row->tooltip = tooltip;
@@ -456,7 +467,7 @@ void RemoteComputerPage::draw() {
             if (part.style == RemoteTextStyle::Button) {
                 check(SDL_SetRenderClipRect(s.renderer, &part.bounds));
                 s.backgrounds.button(part.bounds,
-                                     s.buttons->state(s.buttons->get("messagescreen_click 1 128.185.0.4")));
+                                     s.buttons->state(s.buttons->get("messagescreen_click 1 " + s.route.back())));
             }
             s.painter.draw(part);
         }

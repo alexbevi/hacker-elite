@@ -175,6 +175,7 @@ label_test_domain(resources
     image-transforms)
 
 label_test_domain(ui
+    academic-page-contract
     help-page-contract
     desktop-world-contract
     desktop-contract

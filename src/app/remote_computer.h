@@ -8,7 +8,7 @@
 #include "ui/remote_text.h"
 
 namespace HackerElite {
-enum class RemoteComputerKind { Uplink, TestMachine, CompanyInternal };
+enum class RemoteComputerKind { Uplink, TestMachine, CompanyInternal, Academic };
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address);
 std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kind);
 struct RemoteMenuAccess {

@@ -67,12 +67,14 @@ std::unique_ptr<LoginInput::Field> LoginInput::prepare(const std::shared_ptr<But
     // Both legacy metrics and one shaped run already have this rendering byte ceiling.
     if (text.size() > 65536) throw std::runtime_error("Input exceeds the 65536-byte rendering limit");
     TextBuffer value(_data, std::move(text));
-    if (std::any_of(value.text().begin(), value.text().end(), [](unsigned char c) { return c < 32 || c == 127 || c == '`'; })
-        || splitTextLines(value.text()).size() != 1)
+    const bool multiline = style == InputFieldStyle::TextArea;
+    if (std::any_of(value.text().begin(), value.text().end(), [multiline](unsigned char c) {
+            return (c < 32 && !(multiline && (c == '\n' || c == '\r'))) || c == 127 || c == '`';
+        }) || (!multiline && splitTextLines(value.text()).size() != 1))
         throw std::runtime_error("Input contains a reserved or control character");
     const bool hidden = masked(style);
     const std::string display = hidden ? std::string(value.graphemes(), '*') : value.text();
-    const bool legacy = !composition && _reference && std::all_of(display.begin(), display.end(), [](unsigned char c) { return c < 128; });
+    const bool legacy = !composition && _reference && !(multiline && display.find('\r') != std::string::npos) && std::all_of(display.begin(), display.end(), [](unsigned char c) { return c < 128; });
     auto result = std::make_unique<Field>(Field{button, style, std::move(value), legacy, {}, {}, {}});
     if (legacy) {
         const auto &font = _fonts->get(FontRole::Small);
@@ -89,7 +91,9 @@ std::unique_ptr<LoginInput::Field> LoginInput::prepare(const std::shared_ptr<But
         }
     } else {
         auto bounds = button->bounds; bounds.x += 10; bounds.w -= 20;
-        auto shaped = prepareTextLine(_data, display, _locale, button->id(), *_fonts, bounds, FontRole::Small);
+        auto shaped = multiline
+            ? prepareTextBox(_data, display, _locale, button->id(), *_fonts, bounds, FontRole::Small, TextAlignment::Start)
+            : prepareTextLine(_data, display, _locale, button->id(), *_fonts, bounds, FontRole::Small);
         if (shaped.above + shaped.below > bounds.h) throw std::runtime_error("Input glyphs exceed the field height");
         result->shaped = std::move(shaped);
     }
@@ -378,22 +382,33 @@ void LoginInput::composition(const SDL_TextEditingEvent &event, const Field &fie
 }
 
 int LoginInput::originX(const Field &field) const {
-    const auto &box = *field.shaped; const auto &line = box.lines.front();
+    const auto &box = *field.shaped; const auto &line = box.lines[caretLine(field, field.value.text().size())];
     return line.rightToLeft ? box.bounds.x + box.bounds.w - line.right : box.bounds.x - line.left;
 }
 int LoginInput::baseline(const Field &field) const {
     const auto &b = field.button->bounds; const auto &box = *field.shaped;
+    if (field.style == InputFieldStyle::TextArea)
+        return b.y + box.above + int(caretLine(field, field.value.text().size())) * box.lineHeight;
     return b.y + (b.h - box.above - box.below) / 2 + box.above;
+}
+std::size_t LoginInput::caretLine(const Field &field, std::size_t offset) const {
+    if (field.style != InputFieldStyle::TextArea) return 0;
+    const auto &lines = field.shaped->lines;
+    for (std::size_t i = 1; i < lines.size(); ++i)
+        if (offset < lines[i].shaped.first) return i - 1;
+    return lines.size() - 1;
 }
 int LoginInput::caretX(const Field &field, std::size_t offset) const {
     const auto &b = field.button->bounds;
     if (field.legacy) {
-        if (!masked(field.style) && field.lines.size() > 2) return b.x + b.w - 1;
-        const auto &line = field.lines.front();
+        if (field.style != InputFieldStyle::TextArea && !masked(field.style) && field.lines.size() > 2) return b.x + b.w - 1;
+        const auto &line = field.style == InputFieldStyle::TextArea ? field.lines[field.lines.size() > 1 ? field.lines.size() - 2 : 0] : field.lines.front();
         return b.x + 10 + static_cast<int>(std::ceil(_fonts->get(FontRole::Small).layoutLegacy(line).advance));
     }
-    const auto spans = textClusters(field.shaped->lines.front());
-    const int origin = originX(field);
+    const auto &box = *field.shaped;
+    const auto &line = box.lines[caretLine(field, offset)];
+    const auto spans = textClusters(line);
+    const int origin = line.rightToLeft ? box.bounds.x + box.bounds.w - line.right : box.bounds.x - line.left;
     // Prefer the following cluster's leading edge at a bidi boundary. Interior
     // positions snap to a shaped cluster edge, including unsplittable ligatures.
     for (const auto &span : spans) if (span.first == offset)
@@ -412,18 +427,25 @@ int LoginInput::caretX(const Field &field, std::size_t offset) const {
 void LoginInput::decorate(const Field &field, const Composition &composition) {
     const auto &b = field.button->bounds;
     const auto &box = *field.shaped;
-    const int origin = originX(field), y = std::min(b.y + b.h - 2, baseline(field) + box.below);
     const auto color = colors(field.style).text;
     check(SDL_SetRenderDrawColor(_renderer, color.r, color.g, color.b, 255));
-    for (const auto &span : textClusters(box.lines.front())) {
-        if (span.last <= composition.first) continue;
-        const float left = static_cast<float>(origin + span.left), right = static_cast<float>(origin + span.right);
-        check(SDL_RenderLine(_renderer, left, static_cast<float>(y), right, static_cast<float>(y)));
-        if (composition.last > composition.cursor && span.first < composition.last && span.last > composition.cursor)
-            check(SDL_RenderLine(_renderer, left, static_cast<float>(y - 1), right, static_cast<float>(y - 1)));
+    for (std::size_t i = 0; i < box.lines.size(); ++i) {
+        const auto &line = box.lines[i];
+        const int origin = line.rightToLeft ? box.bounds.x + box.bounds.w - line.right : box.bounds.x - line.left;
+        const int y = field.style == InputFieldStyle::TextArea ? b.y + box.above + int(i) * box.lineHeight + box.below
+                                                              : std::min(b.y + b.h - 2, baseline(field) + box.below);
+        for (const auto &span : textClusters(line)) {
+            if (span.last <= composition.first) continue;
+            const float left = float(origin + span.left), right = float(origin + span.right);
+            check(SDL_RenderLine(_renderer, left, float(y), right, float(y)));
+            if (composition.last > composition.cursor && span.first < composition.last && span.last > composition.cursor)
+                check(SDL_RenderLine(_renderer, left, float(y - 1), right, float(y - 1)));
+        }
     }
-    const float x = static_cast<float>(std::clamp(caretX(field, composition.cursor), b.x, b.x + b.w - 1));
-    check(SDL_RenderLine(_renderer, x, static_cast<float>(b.y + 2), x, static_cast<float>(b.y + b.h - 2)));
+    const float x = float(std::clamp(caretX(field, composition.cursor), b.x, b.x + b.w - 1));
+    const auto y = field.style == InputFieldStyle::TextArea ? b.y + box.above + int(caretLine(field, composition.cursor)) * box.lineHeight : baseline(field);
+    check(SDL_RenderLine(_renderer, x, float(field.style == InputFieldStyle::TextArea ? y - box.above : b.y + 2),
+                        x, float(field.style == InputFieldStyle::TextArea ? y + box.below : b.y + b.h - 2)));
 }
 
 bool LoginInput::animating() const {
@@ -458,10 +480,11 @@ void LoginInput::synchronize() {
             } properties;
             check(properties.id != 0);
             check(SDL_SetNumberProperty(properties.id, SDL_PROP_TEXTINPUT_TYPE_NUMBER,
-                masked(field->style) ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN : SDL_TEXTINPUT_TYPE_TEXT_USERNAME));
+                masked(field->style) ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN :
+                field->style == InputFieldStyle::TextArea ? SDL_TEXTINPUT_TYPE_TEXT : SDL_TEXTINPUT_TYPE_TEXT_USERNAME));
             check(SDL_SetNumberProperty(properties.id, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER, SDL_CAPITALIZE_NONE));
             check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false));
-            check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false));
+            check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, field->style == InputFieldStyle::TextArea));
             _textInput.start(properties.id);
             _active = desired;
             HE_DEBUG(2, Debug::Component::Input, "Editable focus acquired field=%s", _active->c_str());
@@ -472,13 +495,22 @@ void LoginInput::synchronize() {
         float left, top, right, bottom;
         check(SDL_RenderCoordinatesToWindow(_renderer, static_cast<float>(b.x), static_cast<float>(b.y), &left, &top));
         check(SDL_RenderCoordinatesToWindow(_renderer, static_cast<float>(b.x + b.w), static_cast<float>(b.y + b.h), &right, &bottom));
-        const SDL_Rect area{static_cast<int>(std::floor(left)), static_cast<int>(std::floor(top)),
+        SDL_Rect area{static_cast<int>(std::floor(left)), static_cast<int>(std::floor(top)),
             static_cast<int>(std::ceil(right) - std::floor(left)), static_cast<int>(std::ceil(bottom) - std::floor(top))};
         const auto &shown = _composition && _composition->preview ? *_composition->preview : *field;
         const auto offset = _composition && _composition->preview ? _composition->cursor : (shown.shaped ? shown.shaped->text.size() : shown.value.text().size());
         const int logical = std::clamp(caretX(shown, offset), b.x, b.x + b.w - 1);
         float cursorX, cursorY;
-        check(SDL_RenderCoordinatesToWindow(_renderer, static_cast<float>(logical), static_cast<float>(b.y), &cursorX, &cursorY));
+        const auto logicalY=field->style == InputFieldStyle::TextArea
+            ? std::clamp(shown.legacy ? b.y + int(shown.lines.size() > 1 ? shown.lines.size() - 2 : 0) * 15
+                : b.y + int(caretLine(shown, offset)) * shown.shaped->lineHeight, b.y, b.y + b.h - 1) : b.y;
+        check(SDL_RenderCoordinatesToWindow(_renderer, float(logical), float(logicalY), &cursorX, &cursorY));
+        if (field->style == InputFieldStyle::TextArea) {
+            float endX,endY;
+            const auto height=shown.legacy ? 15 : shown.shaped->lineHeight;
+            check(SDL_RenderCoordinatesToWindow(_renderer,float(logical),float(std::min(b.y+b.h,logicalY+height)),&endX,&endY));
+            area.y=int(std::floor(cursorY)); area.h=std::max(1,int(std::ceil(endY))-area.y);
+        }
         check(SDL_SetTextInputArea(_window, &area, static_cast<int>(std::floor(cursorX)) - area.x));
     }
 }
@@ -496,6 +528,12 @@ bool LoginInput::event(const SDL_Event &event) {
             cancelComposition();
         }
         if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) {
+            if (const auto field = focused(); field && field->style == InputFieldStyle::TextArea) {
+                auto value = field->value;
+                value.setCaret(value.graphemes()); value.insert("\n");
+                edit(field->button->id(), std::move(value)); synchronize();
+                return true;
+            }
             _buttons->activate(_submit);
             return true; // Activation may destroy this session; do not synchronize after calling out.
         }
@@ -540,6 +578,7 @@ LoginInput::Colors LoginInput::colors(InputFieldStyle style) const {
     switch (style) {
     case InputFieldStyle::LoginName:
     case InputFieldStyle::LoginCode: return {_background,_foreground,_foreground,_reference?1:0};
+    case InputFieldStyle::TextArea:
     case InputFieldStyle::Text: return {_pageBackground,_foreground,_textBorder,0};
     case InputFieldStyle::Password: return {_pageBackground,{255,255,255},{255,255,255},0};
     }
@@ -570,7 +609,7 @@ void LoginInput::draw(std::int64_t now) {
         check(SDL_SetRenderDrawColor(_renderer, palette.background.r, palette.background.g, palette.background.b, 255));
         const SDL_FRect fill{static_cast<float>(b.x), static_cast<float>(b.y), static_cast<float>(b.w - palette.rightInset), static_cast<float>(b.h)};
         check(SDL_RenderFillRect(_renderer, &fill));
-        if (_buttons->state(field->button) != ButtonState::Normal) {
+        if (field->style == InputFieldStyle::TextArea || _buttons->state(field->button) != ButtonState::Normal) {
             check(SDL_SetRenderDrawColor(_renderer, palette.border.r, palette.border.g, palette.border.b, 255));
             const SDL_FRect border{fill.x, fill.y, static_cast<float>(b.w), fill.h}; check(SDL_RenderRect(_renderer, &border));
         }
@@ -578,13 +617,21 @@ void LoginInput::draw(std::int64_t now) {
             int baseline = b.y + 10;
             for (const auto &line : cursor ? field->cursorLines : field->lines) { _text.drawLegacy(line, b.x + 10, baseline, palette.text); baseline += 15; }
         } else {
-            const auto &box = *field->shaped; const auto &line = box.lines.front();
-            _text.drawShaped(line.shaped.runs, originX(*field), baseline(*field), palette.text);
+            const auto &box = *field->shaped;
+            if (field->style == InputFieldStyle::TextArea) {
+                for (std::size_t i = 0; i < box.lines.size(); ++i) {
+                    const auto &line = box.lines[i];
+                    const auto x = line.rightToLeft ? box.bounds.x + box.bounds.w - line.right : box.bounds.x - line.left;
+                    _text.drawShaped(line.shaped.runs, x, b.y + box.above + int(i) * box.lineHeight, palette.text);
+                }
+            } else _text.drawShaped(box.lines.front().shaped.runs, originX(*field), baseline(*field), palette.text);
             if (cursor) {
                 const int x = std::clamp(caretX(*field, field->value.text().size()), b.x, b.x + b.w - 1);
                 check(SDL_SetRenderDrawColor(_renderer, palette.text.r, palette.text.g, palette.text.b, 255));
-                check(SDL_RenderLine(_renderer, static_cast<float>(x), static_cast<float>(b.y + 2),
-                    static_cast<float>(x), static_cast<float>(b.y + b.h - 2)));
+                const auto y = baseline(*field);
+                check(SDL_RenderLine(_renderer, static_cast<float>(x),
+                    static_cast<float>(field->style == InputFieldStyle::TextArea ? y - box.above : b.y + 2),
+                    static_cast<float>(x), static_cast<float>(field->style == InputFieldStyle::TextArea ? y + box.below : b.y + b.h - 2)));
             }
         }
         if (_composition && _composition->preview.get() == field) decorate(*field, *_composition);

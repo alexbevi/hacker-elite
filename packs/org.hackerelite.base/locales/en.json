@@ -1889,6 +1889,52 @@
       "arguments": {
         "value": "string"
       }
-    }
+    },
+    "remote.academic.title": {
+      "text": "{computer}",
+      "format": "icu-mf1",
+      "arguments": {
+        "computer": "string"
+      }
+    },
+    "remote.academic.welcome.subtitle": "Unauthorised Access will be punished",
+    "remote.academic.welcome.body": "This is a Government owned computer system - all attempts at\nillegal access will be severely punished to the full extent of the law.\n\nValid User Accounts\n====================\n\nadmin    - Complete system wide access\nreadwrite  - Read/Write access to all records\nreadonly  - Read only access to all records\n",
+    "remote.academic.welcome.start": "Log in",
+    "remote.academic.userid.subtitle": "Log in",
+    "remote.academic.menu.subtitle": "Main Menu",
+    "remote.academic.menu.records.label": "Search Records",
+    "remote.academic.menu.logs.label": "View Logs",
+    "remote.academic.search.subtitle": "Search for Academic record",
+    "remote.academic.search.placeholder": "Enter name here",
+    "remote.academic.search.tooltip": "Type the name of the person to search for here",
+    "remote.academic.search.ok": "OK",
+    "remote.academic.search.cancel": "Cancel",
+    "remote.academic.search.ok.tooltip": "Click here when done",
+    "remote.academic.search.cancel.tooltip": "Click here to return to the menu",
+    "remote.academic.record.subtitle": "View record",
+    "remote.academic.record.name": "Name",
+    "remote.academic.record.college": "College Qualifications",
+    "remote.academic.record.university": "Graduate Qualifications",
+    "remote.academic.record.other": "Other Qualifications",
+    "remote.academic.record.commit": "Commit",
+    "remote.academic.record.done": "Done",
+    "remote.academic.record.photo.tooltip": "Shows the person's photograph",
+    "remote.academic.record.commit.tooltip": "Commit all changes made",
+    "remote.academic.record.done.tooltip": "Close this screen",
+    "remote.academic.value": {
+      "text": "{value}",
+      "format": "icu-mf1",
+      "arguments": {
+        "value": "string"
+      }
+    },
+    "remote.academic.updated.title": "Success",
+    "remote.academic.updated.body": "Academic record updated",
+    "remote.academic.proxy.title": "Error",
+    "remote.academic.proxy.body": "Denied access by Proxy Server",
+    "remote.academic.denied.title": "Error",
+    "remote.academic.denied.body": "Access denied",
+    "remote.academic.unavailable.title": "Unavailable",
+    "remote.academic.unavailable.body": "This operation is not available yet."
   }
 }

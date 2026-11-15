@@ -8621,6 +8621,17 @@ v143 add one provider/export for 29 behaviors/59 exports with unchanged body 16
 and catalogs. Actual dialog/scan/photo controls and UI preflight remain MS8c3b;
 MS8c3 and paid academic jobs are not complete.
 
+MS8c3b [implements academic screens](docs/evidence/academic-records.md#ms8c3b-academic-screens).
+Desktop follows the canonical academic role, including custom addresses, through
+welcome/UserID/menu into a C++ dialog and retained-clock bank-order scan. Generic
+Return inserts LF in the three fields; focused Escape clears, while unfocused
+Escape/Done returns without commit. Default callbacks retain heading gradients
+and hover/press focus; DetailsDraw keeps name/qualification borders visible.
+C++ stages field/photo replacements and result presentation before checked bank
+publication. Base 0.149.0 adds 34 English messages; runtime v143, 29 behaviors/59
+exports and body 16 remain unchanged. Default/custom UI edits survive a fresh
+process. View Logs, live bypass tools and paid type-4 jobs remain separate work.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

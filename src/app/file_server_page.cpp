@@ -78,7 +78,7 @@ struct FileServerPage::State {
             !game.permitsRemote(RemoteOperation::ListFiles))
             throw std::logic_error("File server requires current remote access");
         const auto selected = remoteComputerKind(*state, state->route.back());
-        if (!selected || *selected == RemoteComputerKind::Uplink)
+        if (!selected || (*selected != RemoteComputerKind::TestMachine && *selected != RemoteComputerKind::CompanyInternal))
             throw std::logic_error("Remote computer has no supported file-server screen");
         kind = *selected;
         if (kind == RemoteComputerKind::CompanyInternal) company = state->findComputer(state->route.back())->company;

@@ -551,3 +551,104 @@ pins from 0.147.0 to 0.148.0. The other existing test-file change is the trace
 queue scope described above. Changed Python/JSON parse, 1,645 local documentation
 targets resolve, all 31 declared staged runtime pack files match source bytes and
 diff checks pass.
+
+## MS8c3b academic screens
+
+Read-only reads retain the exact project/program identity and revision above.
+The already recovered academic screen/Commit contracts are implemented through
+[AcademicPage](../../src/app/academic_page.h), RemoteComputerPage and Desktop.
+Additional bounded reads resolve generic keyboard, border and bitmap behavior:
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| DialogScreenInterface::Create | 0x08097a80 | Widget type 1 uses passive button_draw, so the four search borders retain ordinary gradients. Type 3 is editable text; OK invokes the script and Cancel the next page. |
+| keyboard / textbutton_keypress | 0x08050e80 / 0x08054280 | Return first asks the active screen, then appends LF to a focused editable field if unhandled. Escape clears a focused editable field before invoking screen Escape; Tab follows editable registration order. No game-speed check appears in this keyboard path. |
+| RemoteInterfaceScreen::ReturnKeyPressed | 0x080af280 | Returns false; Academic has no Return override. Its three fields therefore receive generic LF rather than a commit command. |
+| AcademicScreenInterface::Remove | 0x08089640 | Removes controls without resetting the retained search timestamp. The standalone Desktop retains its academic scan tick across page replacement. |
+| EclRegisterButton / opengl_initialise | 0x08179710 / 0x08051970 | Default draw/down/move are button_draw/button_click/button_highlight; mouse-up is null. Academic qualification headings retain those defaults. |
+| button_draw | 0x08054490 | Draws the selected normal/highlighted/clicked gradient and centers caption text. |
+| AcademicScreenInterface::DetailsDraw / textbutton_draw | 0x08089bd0 / 0x080554b0 | Details force the clicked/highlight argument true, so name and qualification fields keep TextBorder visible, independently of focus. |
+| button_assignbitmap / imagebutton_draw / Image::Draw | 0x08053020 / 0x08055b00 / 0x08175530 | Assignment changes the draw callback, retaining default pointer callbacks. Image::Draw disables blending; its stored alpha does not make the photo translucent. |
+
+### Controller and ownership
+
+Desktop recognizes population.academic_host, including a Lua-selected custom
+address, and connects its welcome, UserID and two-option menu. AcademicPage owns
+the search dialog, clocked traversal, person/photo lookup, qualified fields,
+focus and result preflight. View Logs has an explicit unavailable result; no
+log bank or bypass tool is invented. The new kind is excluded from the existing
+FileServerPage's supported-kind guard rather than falling through as a test host.
+
+The scan folds ASCII letters only and follows current bank order, skipping the
+three exact system-account names. It presents one record strictly after 100 ms,
+retaining the preceding tick across screen replacement. Unknown people use
+photo0 and retain earlier captions. No match leaves the last captions but no
+current record, so Commit has no effect. The current stable ID follows the native
+scan index: a nonmatching display can precede a cursor advance until the next
+tick. There is no invented instant/fuzzy search or generated qualification.
+
+A captured bank prevents an old form from overwriting newer data. Each field,
+name and photo replacement is prepared before publication. Commit prepares the
+existing kernel candidate, selected outcome and modal/glyph draw before swapping
+the accepted bank. Permission/provider/catalog/photo/input failure leaves the
+bank unpublished and uses the existing generic error presentation. Modal and
+control replacement rollback preserves prior owners. Done or unfocused Escape
+returns without committing; focused Escape clears first. Field editing, scan
+presentation and commit do not resume game speed or advance date/RNG.
+
+The shared C++ LoginInput adds TextArea, preserving highlighted-field/Tab order,
+grapheme Backspace and scoped IME lifetime. Generic Return appends LF; IME Return
+stays with composition until SDL commits text. Hard breaks wrap and clip without
+shortening raw values. CR/LF use shaped line splitting when needed, and the IME
+candidate area follows the active line. Single-line submit/control rejection stays
+unchanged. The 127-byte search capture stops at a whole grapheme boundary as a
+UTF-8 extension; native capture can split legacy bytes. Stable-ID, credential and
+complete-world guards remain the explicit standalone integrity adaptations.
+
+All navigation, presentation time, field focus and photo resource paths live in
+C++; Lua owns the saved people/records and admission/edit/Proxy permissions.
+The English remote.academic.* catalog adds 34 messages, including title/value
+recipes with named computer/value arguments, for 1267 messages, 1165 plain and
+102 ICU. Base 0.149.0 retains runtime v143, 29 behaviors/59 exports, null schemas,
+numeric patches and body 16. Only accepted field bytes persist. Scan, IME,
+uncommitted edits and connection grants remain transient.
+
+### Local checks and limits
+
+The macOS application and academic-page-contract targets build. The final
+`ctest --preset dev -R '^academic-page-contract$' --output-on-failure` passes
+all twelve scenarios and separate-process default/custom restoration. It covers
+the actual Desktop dial/welcome/UserID/menu/search/edit path, strict 100/101-ms
+scan boundaries, retained captions for an unknown person, ASCII-only matching,
+bounded UTF-8 search, native readonly denial, custom admission/edit permission,
+Proxy rejection, stale records and failed entry/field/result/photo preparation.
+A failed photo scan leaves Done usable without enabling Commit. Disconnect and
+destruction retire callbacks and text-input ownership. Paused editing retains
+game speed, date and RNG; multiline Tab/Return, IME confirmation and candidate
+placement use SDL events. Accepted default/custom fields and unrelated record
+facts survive explicit save and fresh-process UI restoration without rewriting
+profile bytes or mtimes during reopening.
+
+Here, default means the base permission/edit rules with Lua-authored synthetic
+people, records, passwords and photos. The custom case also changes the academic
+address, computer title, owner and permission provider. This does not exercise
+the complete default generated population through the UI or establish retail
+font/photo parity. A captured synthetic record view was visually inspected for
+geometry, photo placement, fields and buttons. It uses fixture glyphs. Physical
+keyboard/IME input, audible output and native executable parity remain unchecked.
+
+The selected existing login-input-contract, internal-services-contract,
+test-machine-contract, ordinary-target-contract and base-catalog-contract checks
+pass. Login input and ordinary targets were rerun after their final shared-input
+and supported-kind changes. The company-world-contract also passes its custom
+resource-path, Lua-owned naming, rollback and fresh-process checks. No other OS,
+container, remote host or hosted CI was used.
+
+The resolved gameplay SHA-256 remains
+`79f1e94d9af9ab70b02cb06d0c18186294ceaee7665be0e26dd6daa5a9aab384`
+when comparing the previous committed pack with this catalog-only version bump
+through the pack probe. All 85 existing Python/manifest fixture diffs are exact
+0.148.0-to-0.149.0 dependency pins. Changed Python/JSON parse, all 1652 local
+targets in changed documents resolve, declared runtime pack files match staged
+source bytes and diff checks pass. Type-4 claims, generation and their paid
+journey remain separate unfinished slices.

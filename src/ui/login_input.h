@@ -13,7 +13,7 @@
 
 namespace HackerElite {
 
-enum class InputFieldStyle { LoginName, LoginCode, Text, Password };
+enum class InputFieldStyle { LoginName, LoginCode, Text, Password, TextArea };
 struct InputFieldBinding { std::string id; InputFieldStyle style; };
 struct InputConfiguration {
     std::vector<InputFieldBinding> fields;
@@ -107,6 +107,7 @@ private:
     void reject(std::string diagnostic);
     int caretX(const Field &field, std::size_t offset) const;
     int originX(const Field &field) const;
+    std::size_t caretLine(const Field &field, std::size_t offset) const;
     int baseline(const Field &field) const;
     void decorate(const Field &field, const Composition &composition);
     bool edit(std::string_view id, TextBuffer value);

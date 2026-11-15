@@ -164,8 +164,13 @@ Authentication authority now compares metadata, security and projected accounts,
 allowing noncredential data changes without revoking login or tracing. Complete
 world snapshots still detect stale data edits and prepared effects. Base
 0.148.0/runtime v143 add one game-permission provider/export, for 29 behaviors/59
-exports, with unchanged body 16 and catalogs. The academic screen, search timing
-and paid missions remain unfinished. [Contract](docs/CONTENT_PACKS.md#academic-edit-permissions-and-publication)
+exports, with unchanged body 16 and catalogs at that checkpoint. The C++
+AcademicPage now supplies the timed search, photo/qualification view and atomic
+edit/result preflight. RemoteComputerPage and Desktop own welcome, login, menu
+and replacement. Multiline fields share LoginInput focus, grapheme editing and
+IME mechanisms. Base 0.149.0 adds 34 English entries with unchanged runtime v143,
+29 behaviors/59 exports and body 16. No UI cursor/draft/connection is saved; only
+accepted record fields persist. Paid academic missions remain unfinished. [Contract](docs/CONTENT_PACKS.md#academic-edit-permissions-and-publication)
 and [native mapping](docs/evidence/academic-records.md#ms8c3a-academic-edit-kernel).
 
 ## Mission mail prerequisites
