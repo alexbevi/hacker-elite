@@ -18,6 +18,9 @@ def fixtures(root, base):
     (root / "data/companya.txt").write_text(''.join(f'Prefix{i}\n' for i in range(64)) + 'DiscardedFinalToken\n')
     (root / "data/companyb.txt").write_text('Research\nSystems\nDiscardedFinalToken\n')
     (root / "data/wordlist.txt").write_text('alpha\nbravo\ncharlie\n')
+    (root / "data/fornames.txt").write_text('Ada\nRobin\nDiscardedFinalToken\n')
+    (root / "data/surnames.txt").write_text(''.join(f'Surname{i}\n' for i in range(160)) + 'DiscardedFinalToken\n')
+    (root / "data/agentaliases.txt").write_text(''.join(f'Alias{i}\n' for i in range(80)) + 'DiscardedFinalToken\n')
     boot_fixtures(root / "boot-fixtures")
     pixels = bytes([255, 255, 255]) * (594 * 315)
     for name in ["worldmaplarge_mask_new", "worldmaplarge_mask_defcon"]:

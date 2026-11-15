@@ -1,0 +1,135 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Supported cohort and startup differences: docs/evidence/academic-records.md.
+local identity = "org.hackerelite.base:world.population.identity"
+local number, integer = host.ext_number, host.ext_integer
+local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
+local truncate, compare = host.ext_truncate, host.ext_compare
+
+local function tokens(path, remove_last)
+    local bytes, result, start = host.resource(path), {}, nil
+    for i = 1, #bytes + 1 do
+        local b = string.byte(bytes, i)
+        local space = b == nil or b == 32 or (b >= 9 and b <= 13)
+        if space then
+            if start then result[#result + 1] = string.sub(bytes, start, i - 1); start = nil end
+        elseif not start then start = i end
+    end
+    if remove_last then table.remove(result) end
+    if #result == 0 then error("Empty company-world token pool") end
+    return result
+end
+
+local function normal(mean, variation)
+    local sum, last = 0.0
+    local scale = number(0x1p-31)
+    for _ = 1, 12 do
+        last = add(mul(integer(host.random31()), scale), number(sum))
+        sum = host.ext_store_float(last)
+    end
+    mean, variation = number(mean), number(variation)
+    local value = add(mul(div(variation, integer(3)), sub(last, integer(6))), mean)
+    local low, high = sub(mean, variation), add(mean, variation)
+    if compare(value, low) < 0 then value = low end
+    if compare(value, high) > 0 then value = high end
+    return value
+end
+
+local function position()
+    local x, y
+    for _ = 1, 33 do
+        repeat x, y = host.random(0, 592), host.random(0, 313) until host.land(x, y)
+        if not host.occupied(x, y, 1) then break end
+    end
+    return x, y
+end
+local function location()
+    local x, y = position()
+    local d, c, b, a = host.random(0, 999), host.random(0, 999), host.random(0, 999), host.random(0, 999)
+    return string.format("%d.%d.%d.%d", a, b, c, d), x, y
+end
+
+local function initialize(registered_name)
+    host.world()
+    local forenames = tokens("data/fornames.txt", true)
+    local surnames = tokens("data/surnames.txt", true)
+    local aliases = tokens("data/agentaliases.txt", true)
+    local passwords = tokens("data/wordlist.txt", false)
+    local function password() return passwords[host.random(1, #passwords)] end
+    local function name()
+        if #surnames == 0 then surnames = tokens("data/surnames.txt", true) end
+        local first, last = host.random(1, #forenames), host.random(1, #surnames)
+        local result = forenames[first] .. " " .. table.remove(surnames, last)
+        if #result > 127 then error("Person name exceeds native capacity") end
+        return result
+    end
+    local function alias()
+        if #aliases == 0 then aliases = tokens("data/agentaliases.txt", true) end
+        local result = table.remove(aliases, host.random(1, #aliases))
+        if #result > 63 then error("Agent handle exceeds native capacity") end
+        return result
+    end
+    local function computer(address, raw_name, owner, x, y, listed, targetable, kind, speed, action, difficulty)
+        host.computer(address, raw_name, owner, identity, identity, x, y, listed, 1, targetable,
+            kind, speed, action, difficulty, true, true)
+    end
+
+    -- The supported Government service pair follows the ordinary service rules.
+    local government = "Government"
+    local public, px, py = location()
+    computer(public, government .. " Public Access Server", government, px, py, true, true,
+        1, truncate(normal(-1.0, -0x1.99999ap-4)), 0, 0)
+    local internal, ix, iy = location()
+    local speed = truncate(normal(15.0, 1.5))
+    local difficulty = truncate(normal(45.0, 6.75))
+    computer(internal, government .. " Internal Services Machine", government, ix, iy, true, true,
+        2, speed, 5, difficulty)
+    host.system(internal, 4, 1, true)
+    host.bank(internal, truncate(normal(100.0, 40.0)))
+    host.account(internal, "admin", password(), 1)
+    host.company(government, "internal@Government.net", public, 1, 5, 10, -20, false)
+
+    local academic = "443.65.765.2"
+    local ax, ay = position()
+    computer(academic, "International Academic Database", government, ax, ay, true, false, 0, 35, 3, 90)
+    host.system(academic, 4, 1, true)
+    host.account(academic, "admin", password(), 1)
+    host.account(academic, "readwrite", password(), 2)
+    host.account(academic, "readonly", password(), 4)
+    host.academic(academic)
+
+    local function devices(person_name)
+        local home, hx, hy = location()
+        host.company(person_name, "", "", 0, 0, 0, 0, false)
+        computer(home, person_name .. "'s Personal Computer", person_name, hx, hy, false, false, 16, 0, 1, 0)
+        local fx, fy = position()
+        local digits = {}
+        for i = 1, 10 do digits[11 - i] = host.random(0, 9) end
+        local phone = "(0" .. table.concat(digits, "", 1, 4) .. ")" .. table.concat(digits, "", 5, 10)
+        computer(phone, person_name .. "'s Voice Phone System", person_name, fx, fy, false, false, 32, 0, 1, 0)
+        return home, phone
+    end
+    for _ = 1, 50 do
+        local person_name = name()
+        local home, phone = devices(person_name)
+        local age = truncate(normal(30.0, 20.0))
+        local photo, voice = host.random(0, 20), host.random(1, 4)
+        local id = host.person(person_name, age, home, home, phone, photo, voice, true)
+        host.academic_record(id)
+    end
+    for _ = 1, 30 do
+        name()
+        local person_name = name()
+        alias()
+        local handle = alias()
+        local home, phone = devices(person_name)
+        local age = truncate(normal(30.0, 10.0))
+        local photo, voice = host.random(0, 20), host.random(1, 4)
+        local rank = truncate(normal(7.0, 7.0))
+        local id = host.person(person_name, age, home, home, phone, photo, voice, true)
+        host.agent(id, handle, rank)
+        host.academic_record(id)
+    end
+    host.registered_record()
+    return nil
+end
+return {initialize=initialize}

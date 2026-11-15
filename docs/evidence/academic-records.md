@@ -314,3 +314,116 @@ unresolved selected failure remains. These checks do not establish native seeded
 population, live person creation, academic insertion/search/edit, paid type-4
 missions or NPC simulation. No other OS, container, remote host, hosted CI or
 native executable was run. No new visual or audible parity is claimed.
+
+## MS8c2b selected population
+
+Read-only recovery retains the reference identity and revision above. This adds
+production/opening for the supported academic subset, not full native startup.
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateAll / GenerateSpecifics | 0x08162650 / 0x081625e0 | Fixed services precede player and random-world generation. Government and the academic database exist before ordinary human records. |
+| WorldGenerator::GenerateRandomWorld | 0x0815abb0 | Generates 30 companies, seven banks, 50 ordinary humans and 30 agents before 20 mission attempts and subsequent owner assignment. |
+| WorldGenerator::GeneratePerson | 0x08156cc0 | One composed name, home, phone, normal age 30/20, photo RandomNumber(21), voice RandomNumber(4)+1, person registration and record generation in order. Local/remote initially share home. |
+| WorldGenerator::GenerateAgent | 0x08156780 | Valid path consumes two person names and two aliases, retaining the second of each; devices precede normal age 30/10, photo/voice and normal Uplink rank 7/7, then records. |
+| NameGenerator::GeneratePersonName / GenerateAgentAlias | 0x081406a0 / 0x081405d0 | Name draws forename then surname and removes only the surname. Alias removes its selected token. Empty pools reload. |
+| NameGenerator::LoadNames | 0x0813ff40 | Reads data/fornames.txt, data/surnames.txt and data/agentaliases.txt as whitespace tokens and removes each final token. |
+| WorldGenerator::GenerateValidMapPos | 0x08155fd0 | Draws x in 0..592/y in 0..313 until land; retries proximity within square margin one, accepting the 33rd candidate even if occupied. |
+| WorldGenerator::GenerateCompany_Government | 0x0815adf0 | GenerateCompany arguments are Government, size 5, type 1, growth 10, alignment -20. |
+| WorldGenerator::GenerateInternationalAcademicDatabase | 0x0815cf60 | Fixed address 443.65.765.2, Government owner, trace speed 35/action 3, difficulty 90, password system type 4/level 1 and admin/readwrite/readonly credentials with security 1/2/4. Not mission-targetable. |
+| WorldGenerator::GenerateRecords | 0x081549f0 | Canonical person lookup supplies age. Social, criminal, academic and financial generation run in that order. |
+| VLocation::VLocation / SetDisplayed | 0x08170000 / 0x0816f680 | Constructor sets displayed true at offset 0x65; the setter confirms that field. Personal/phone paths set listed false independently. |
+
+Person disassembly at 0x08156d5e/64/6a and agent disassembly at
+0x08156868/6e/74 confirm extended-return age truncation with FISTP under a
+truncating control word, before photo/voice draws. Agent rank truncates directly
+at 0x08156959/5f/63. There is no intervening binary32 store for those values.
+The existing normal helper retains binary32 running stores and its final extended
+expression. Phone digits retain reverse argument-evaluation order as recovered
+in MS8c2b1.
+
+### Ownership and supported subset
+
+Base world.population Lua owns names, resource paths, whitespace/final-token
+parsing, pool removal/reload, counts, devices, attributes and qualification calls.
+The default adds Government's public/internal pair and the academic database,
+50 ordinary humans and 30 agents. Each human owns a plain company, personal
+computer and phone. The increment is 81 companies, 163 hosts/computers, 80 humans
+and 84 academic bank records including three accounts and the registered handle.
+The fixed registered record still uses profile.registration.name, never PLAYER.
+
+C++ [preparePopulation](../../src/game/world_population.h) shares the bounded
+world declaration mechanisms in company_world.cpp, scopes writes to new objects,
+allocates stable human IDs and inserts selected records.academic fields into the
+new academic bank. Qualification preparation receives the captured canonical
+person name/age or registered handle, and the current staged RNG. Returned RNG
+advances only that copied candidate. No second qualification rule lives in C++.
+[The public API](../CONTENT_PACKS.md#selected-academic-population) defines custom
+replacements, empty suppression, errors, text recipes and integrity limits.
+
+Opening prepares company facts then population before initial mission attempts.
+Known populations, including known empty ones, skip provider/source access.
+Missing saved population prepares once without writing during read or restored
+publication. Explicit save persists it. New-session first save includes it.
+Neither restore path replays initial offers. Selected-provider errors reject the
+whole candidate without fallback or publication of RNG/partial records.
+
+The supported order differs from full native startup: ordinary company facts
+currently precede this fixed-service/human subset. Seven banks, other fixed
+services, central/LAN computers, social/criminal/financial predecessor records
+and their draws, CEO/admin selection, native warm-up and active NPC simulation
+remain unfinished. Portable SessionRandom is not native libc seed parity. These
+omissions prevent a claim of identical native seeded population. Academic search,
+permission/edit UI and paid type-4 jobs remain separate slices.
+
+Base 0.147.0/runtime v142 add world-population-v1, one selected provider/export,
+for 28 modules/behaviors and 58 exports, all null schemas. Body 16 remains current.
+The English catalog adds one ICU identity message with argument value, for 1233
+messages, 1133 plain and 100 ICU. All retail naming paths remain Lua-owned;
+custom provider resource reads use mounted data precedence, not pack files.
+
+### MS8c2b local checks
+
+The local macOS application and eight selected contract targets build:
+
+```sh
+cmake --preset dev
+cmake --build --preset dev --target hacker-elite world-population-contract company-world-contract academic-record-contract session-startup-contract login-restore-contract ordinary-target-contract mission-generation-contract base-catalog-contract -j 4
+ctest --preset dev -R '^(world-population-contract|company-world-contract|academic-record-contract|session-startup-contract|login-restore-contract|ordinary-target-contract|mission-generation-contract|base-catalog-contract)$' --output-on-failure -j 2
+```
+
+All eight selected checks pass after correcting two fixtures. The new-session
+factory resets its generation after the earlier explicit save. The ordinary
+file UI fixture declares a known empty human population and replaces its target
+bank with its two authored files before testing display/copy controls. Initial
+mission generation now places Data there, so its old fixed empty slots were no
+longer valid. The shared Frontend resource fixture supplies person/alias pools;
+restore-only startup/login fixtures prepare known population before denying mask
+access. No production rule was weakened for those fixtures.
+
+world-population-contract compares two complete cohorts against an independent
+Python binary80/binary32 reference: 160 person/name/alias/attribute/qualification
+cases, 326 generated computer/location cases, Government capacity/passwords,
+canonical bank field bytes/IDs/insertion order and final RNG. Existing facts and
+the input record remain unchanged. Lua-selected name paths are checked separately.
+A resource-free custom population changes counts, addresses, attributes and agent
+rank, then invokes a separately replaced qualification provider with staged RNG.
+Known-empty suppression, invalid declarations/references/signatures, old-object
+writes, module/late/nested errors, budget and cancellation reject without partial
+state or fallback. New/missing-state preparation and first/explicit saves retain
+facts. A separate process uses failing population/academic modules and unavailable
+sources, preserving the complete saved state and RNG; profile bytes and mtimes
+remain unchanged during restore.
+
+The existing company vectors/replacements, 180 academic rule vectors, initial
+mission generation, startup/login restore, ordinary target UI and base English
+catalog checks pass. The application build does not establish visual, audible or
+full native gameplay parity. No native executable, other OS, container, remote
+host or hosted CI was run. Academic search/edit, paid type-4 jobs and recurring
+custom academic gameplay acceptance remain unverified and unfinished.
+
+All 85 existing Python/manifest fixture changes are exact dependency-pin updates
+from 0.146.0 to 0.147.0. The five other existing test-file diffs are the scoped
+company/population/startup/ordinary-target changes described above. Changed Python
+and JSON parse, 1,637 local documentation targets resolve, all 30 declared staged
+pack files match source bytes, and diff checks pass.

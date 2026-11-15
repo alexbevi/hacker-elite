@@ -128,13 +128,13 @@ facts. It preserves generated human IDs, names, local/remote/phone references,
 indices, targetability and optional agent facts, plus an optional academic-host
 role. Null differs from a known empty population. The registered player and
 employer-mail adapters retain their current owners. Body 16 adds these facts
-without generating them during decode or opening. It also permits personal-owner
-companies without fabricated public servers/mailboxes. The current Lua company
+without generating them during decode. Opening prepares missing facts through
+Lua. Body 16 also permits personal-owner companies without fabricated public servers/mailboxes. The current Lua company
 API still requires both services. Mail transport skips absent recipients, and
 world/mail publication checks population with the rest of its captured world.
 [The schema](docs/CONTENT_PACKS.md#generated-person-and-service-storage) and
 [native findings](docs/evidence/academic-records.md#ms8c2b1-person-and-owner-storage)
-record the limits and remaining selected population work.
+record the storage limits. Selected population preparation is described below.
 
 ## Selected academic record rules
 
@@ -142,13 +142,14 @@ record the limits and remaining selected population work.
 candidate through selected records.academic Lua. Qualification criteria, values,
 numeric choices and registered-player defaults belong in the base script. C++
 validates the captured name and generic field bounds, with no bank insertion or
-second qualification generator. Each export uses a fresh VM. Base 0.146.0/runtime
-v141 add the binding contract, with unchanged numeric patches, catalogs and body
-15. [The API](docs/CONTENT_PACKS.md#selected-academic-record-generation) and
+second qualification generator. Each export uses a fresh VM. The binding
+contract first shipped in base 0.146.0/runtime v141; current population preparation
+uses it without changing qualification numeric semantics.
+[The API](docs/CONTENT_PACKS.md#selected-academic-record-generation) and
 [native evidence](docs/evidence/academic-records.md#ms8c2a-selected-record-rules)
-cover this prerequisite. World population preparation must still stage host,
-person, record and RNG candidates together; opening currently creates no academic
-population. Search/edit screens and type-4 jobs remain unfinished.
+cover this prerequisite. World population preparation stages host,
+person, record and RNG candidates together during opening. Search/edit screens
+and type-4 jobs remain unfinished.
 
 ## Mission mail prerequisites
 
@@ -158,6 +159,16 @@ C++ owns stable offer-to-assignment transfer, link grants and checked publicatio
 after board/notification preflight. It retains the SessionState allocation and
 publishes no partial payment or assignment. Contact and broader objectives
 follow the [mission plan](docs/MISSIONS_PLAN.md).
+
+Selected `world.population` appends the supported academic cohort after company
+preparation and before initial mission attempts. Lua owns names, resource paths,
+cohort/device declarations and qualification calls. C++ scopes new object writes,
+allocates human IDs and inserts selected academic fields with the staged RNG in
+one copied candidate. Known populations skip activation/resources, including
+known empty ones. Restore fills missing facts without implicit save. Full native
+population/draw order, other record families and NPC simulation remain unfinished.
+[The contract](docs/CONTENT_PACKS.md#selected-academic-population) and
+[evidence](docs/evidence/academic-records.md#ms8c2b-selected-population) bound this subset.
 
 Selected `world.companies` now owns the supported ordinary company population,
 including name resource paths/pools, reuse, numeric choices and credentials.

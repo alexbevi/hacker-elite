@@ -31,10 +31,11 @@
     "mission-contact-v1",
     "file-delete-mission-v1",
     "decrypter-v1",
-    "academic-record-v1"
+    "academic-record-v1",
+    "world-population-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.146.0",
+  "version": "0.147.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -780,6 +781,24 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 2048
+      },
+      "state_schema": null
+    },
+    "world.population": {
+      "script": "scripts/world_population.lua",
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 4194304,
+        "instructions": 1000000,
+        "host_calls": 32768
       },
       "state_schema": null
     }

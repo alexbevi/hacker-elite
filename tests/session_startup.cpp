@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "game/world_population.h"
 #include "app/frontend.h"
 #include "gateway_boot_fixture.h"
 #include "initial_loading_fixture.h"
@@ -294,6 +295,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const CompanyWorldSource source{[&] { return map; },
             [&](std::string_view key) { return shared->resources->read(key); }};
         saved = prepareCompanyWorld(*shared->content, saved, source);
+        saved = preparePopulation(*shared->content, saved, source);
         saved = prepareInitialMissionOffers(*shared->content, saved);
         saved = prepareWorldSchedule(*shared->content, saved, false);
         saved.bootComplete = completed;

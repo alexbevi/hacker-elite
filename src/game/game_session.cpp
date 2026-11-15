@@ -21,6 +21,7 @@
 
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "game/world_population.h"
 #include "game/mission_generation.h"
 #include "game/mission_contact_facts.h"
 #include "debug/log.h"
@@ -107,7 +108,10 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
             throw std::runtime_error("New session factory returned a different checkpoint or existing state");
         origin = SessionOrigin::Created;
     }
-    if (worldSource) *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
+    if (worldSource) {
+        *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
+        *state = preparePopulation(content, *state, *worldSource, cancellation);
+    }
     *state = prepareMailState(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
     if (origin == SessionOrigin::Created && state->companyWorld)

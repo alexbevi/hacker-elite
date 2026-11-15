@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "game/world_population.h"
 #include "app/frontend.h"
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
@@ -115,6 +116,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const CompanyWorldSource source{[&] { return map; },
                 [&](std::string_view key) { return shared.resources->read(key); }};
             state = prepareCompanyWorld(*shared.content, state, source);
+            state = preparePopulation(*shared.content, state, source);
             state = prepareInitialMissionOffers(*shared.content, state);
             // These are known restored worlds; missing-fact upgrade has separate coverage.
             state = prepareWorldSchedule(*shared.content, state, false);

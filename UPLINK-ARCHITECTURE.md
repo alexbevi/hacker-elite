@@ -8597,6 +8597,19 @@ that registration's academic record is named by the entered handle, correcting
 the earlier real-name wording. Selected population production/opening, academic
 screens and type-4 jobs remain unfinished.
 
+MS8c2b [recovers selected academic population](docs/evidence/academic-records.md#ms8c2b-selected-population).
+GeneratePerson/GenerateAgent fix name/alias consumption, home/phone order,
+extended age/rank truncation and record sequencing. Lua world.population now
+supplies the supported Government pair, academic database, 50 humans and 30
+agents, their devices and selected academic records. C++ stages IDs, references,
+bank insertion and nested RNG with new-object writes only. Opening fills unknown
+population after company preparation and before initial attempts; known facts
+skip activation/resources and restore writes only on explicit save. Base
+0.147.0/runtime v142 add one behavior/export and one catalog identity entry,
+for 28 behaviors/58 exports with null schemas and unchanged body 16. Other record
+families/draws, full native startup, academic UI/type-4 and NPC simulation remain
+unfinished. This is not native seeded-world parity.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

@@ -51,11 +51,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             [](std::string_view) -> std::vector<std::uint8_t> { throw std::runtime_error("Lua table population read resources"); }};
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
-            return createSession(*shared->content, profile, source.mask(), SessionRandom(12345), token);
+            auto state = createSession(*shared->content, profile, source.mask(), SessionRandom(12345), token);
+            state.population.emplace();
+            return state;
         }, {}, &source);
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         auto &host = *std::ranges::find(session.state()->hosts, std::string(target), &SessionHost::address);
+        host.files.emplace(16);
         const FileData evidence{"Evidence file", 1, 2, 0, 0, 1.0f, 0};
         require(host.files && host.files->insert(evidence, 0), "Cannot prepare objective data in generated bank");
         require(bool(host.files->insert({"Uplink test data", 1, 1, 0, 0, 1.0f, 0}, 4)), "Cannot prepare raw-name collision");

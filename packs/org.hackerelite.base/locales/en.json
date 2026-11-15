@@ -1882,6 +1882,13 @@
         "storage": "integer",
         "contact": "string"
       }
+    },
+    "world.population.identity": {
+      "text": "{value}",
+      "format": "icu-mf1",
+      "arguments": {
+        "value": "string"
+      }
     }
   }
 }

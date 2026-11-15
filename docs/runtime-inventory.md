@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.146.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v141`, 27 Lua modules/behaviors and 57 exports.
+The base manifest is 0.147.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v142`, 28 Lua modules/behaviors and 58 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 16
@@ -53,7 +53,8 @@ none owns a screen, input focus, animation or UI audio.
 | missions.contact | eligible, question | Eligibility, information fallbacks, conditional RNG, negotiation terms/attempt outcomes and Contact agreement/refusal policy. |
 | gateway.catalogue | catalogue, quote | Admitted/sorted gateway offers, text references and quote. Exchange is unavailable. |
 | bank.loan-interest | evaluate, initialize | Recurring charge/notice/deadline and missing-deadline seeding. |
-| records.academic | generate, registered | Raw academic field content and conditional qualification RNG. Candidate-only; live population preparation is pending. |
+| records.academic | generate, registered | Raw academic field content and conditional qualification RNG. Candidate fields/RNG are inserted by selected population preparation. |
+| world.population | initialize | Human names/pools, devices, Government/academic declarations and selected qualification calls. |
 | world.companies | initialize | Company names/pools, population, ownership/mailbox/target facts, security and credentials. |
 
 ## Host capabilities
@@ -86,6 +87,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
 | [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference |
+| [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population adds person, agent, academic, academic_record, registered_record. New-object writes and nested selected qualification RNG remain candidate-only. |
 | [Academic records](../src/game/academic_record.cpp) | field, random, random31 and the eleven math bindings. One name-bound candidate per fresh export, with no live bank/session mutation. |
 | [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled typed theft/deletion attempts. next_deadline has no domain hosts. |
 | [MissionExpiry](../src/game/mission_expiry.cpp) | offer_count, offer_id, offer_date, remove. Captured offers and candidate-only removals; next_deadline has no domain hosts. |
@@ -135,8 +137,8 @@ and numeric patches are part of gameplay identity.
 | Contact presentation | [MissionContactPage](../src/app/mission_contact_page.cpp) owns transient FIFO/reveal, fourteen rows, choices and context-bound callbacks. [Desktop](../src/app/desktop.cpp) preflights text, board and notifications before publishing selected outcomes. No UI Lua behavior/host or implicit save exists. |
 | File deletion | [FileDeleterTask](../src/game/file_deleter_task.cpp) owns transient phases/source identity and checked removal, using selected work policy. [FileToolWindow](../src/ui/file_tool_window.h) and Desktop preflight captions and affected Memory/File Server views. Body 16 saves bank changes, without a task, VM, pending target or implicit write. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
-| Generated-person facts | SessionState owns optional SessionPopulation with ordered stable IDs, local/remote/phone references, agent facts and an academic-host role. Body 16 distinguishes unknown from empty; bodies 1..15 leave it unknown. Personal-owner services may be absent. No selected population producer or live person/academic UI exists yet. |
-| Computer records | SessionComputer owns one [RecordBank](../src/game/record_bank.h), shared by login/data records. Stable bank-local IDs, ordered fields and next ID persist once. Account hosts project Password-bearing records; bodies 10..14 convert the old typed accounts without Lua/RNG/writes. There is no live record host or academic-population rule yet. |
+| Generated-person facts | SessionState owns optional SessionPopulation with ordered stable IDs, local/remote/phone references, agent facts and an academic-host role. Body 16 distinguishes unknown from empty; bodies 1..15 leave it unknown. Personal-owner services may be absent. Selected world.population prepares missing facts and nested academic records. No live academic UI exists yet. |
+| Computer records | SessionComputer owns one [RecordBank](../src/game/record_bank.h), shared by login/data records. Stable bank-local IDs, ordered fields and next ID persist once. Account hosts project Password-bearing records; bodies 10..14 convert the old typed accounts without Lua/RNG/writes. Selected population preparation inserts academic records only into its new canonical bank. No live edit host exists yet. |
 | Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. Changed canonical data invalidates cached authority, prepared login/security operations and password targets; a fresh opening rebuilds the owners. No live account/security editing API exists. |
 | Prepared effects | [SessionSecurity](../src/game/session_security.cpp) prepares computer/security, recipient mail and interleaved due generation/expiry/interest in recovered order under the shared world gate. [Desktop](../src/app/desktop.cpp) preflights affected views/notifications/cues before one checked publication. Preparation does not itself save. Stale/unsupported/failed candidates leave the captured world unpublished and never fall back to defaults. |
 

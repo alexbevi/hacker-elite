@@ -15,7 +15,7 @@ from gameplay_pack_fixture import gameplay_pack
 def rule(root, base, target, feature, source):
     manifest = gameplay_pack(root)
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.146.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.147.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][target]
     )

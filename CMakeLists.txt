@@ -195,6 +195,12 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite>")
     set_tests_properties(debug-cli-contract PROPERTIES TIMEOUT 90
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_executable(world-population-contract tests/world_population.cpp)
+    target_link_libraries(world-population-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets world-population-contract)
+    add_test(NAME world-population-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world_population.py"
+        "$<TARGET_FILE:world-population-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(world-population-contract PROPERTIES TIMEOUT 180)
     add_executable(company-world-contract tests/company_world.cpp)
     target_link_libraries(company-world-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets company-world-contract)
