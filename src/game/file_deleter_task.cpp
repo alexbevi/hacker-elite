@@ -20,7 +20,7 @@ struct Source {
     std::optional<std::string> host;
     std::int32_t memory;
     // A memory slot can acquire another file while the tool is running.
-    FileInstance file;
+    FileId file;
 };
 FileBank *bank(SessionState &state, std::optional<std::string_view> address) {
     if (!address) return &state.gateway.files;
@@ -51,7 +51,7 @@ class GameSession::FileDeleterTask final : public Task {
     }
     const FileInstance *sourceFile() const {
         const auto *b = sourceBank(); const auto *file = b ? b->atMemory(_source->memory) : nullptr;
-        return file && *file == _source->file ? file : nullptr;
+        return file && file->id == _source->file ? file : nullptr;
     }
     void tick(std::int32_t units) override {
         if (!current()) return;
@@ -80,7 +80,7 @@ class GameSession::FileDeleterTask final : public Task {
                 original = encodeSessionRecord(*_session._state, _content);
                 after = *_session._state;
                 auto *destination = bank(*after, _source->host ? std::optional<std::string_view>(*_source->host) : std::nullopt);
-                require(destination && destination->erase(_source->file.id), "File Deleter source disappeared");
+                require(destination && destination->erase(_source->file), "File Deleter source disappeared");
                 after->validate(_content);
                 next.phase = FileDeleterPhase::Finished;
             }
@@ -129,7 +129,7 @@ class GameSession::FileDeleterTask final : public Task {
         if (_state.phase == FileDeleterPhase::Target && file) {
             *rule = std::make_unique<FileDeleterRule>(_content, _token);
             next.required = (*rule)->required(file->data.size); next.completed = 0;
-            source = Source{host, memory, *file};
+            source = Source{host, memory, file->id};
             if (position) {
                 const auto y = std::int64_t(position->y) + position->rowHeight + 1;
                 require(position->rowHeight >= 0 && y >= INT32_MIN && y <= INT32_MAX,

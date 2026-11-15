@@ -368,3 +368,21 @@ correctly rolls back task installation. These checks do not establish native
 execution, physical input, audible output, retail-font layout or full mixed-family
 startup/RNG parity. ALL/news, mainframes, the full population/warm-up and other
 mission families remain open.
+
+## MS8b3 encryption changes during deletion
+
+Fresh FileDeleter::Tick `0x080c2e20` recovery under the exact reference/revision
+above confirms that phase one resolves Data and checks presence before work.
+It does not compare stored metadata or read encryption. Required work remains
+from initial binding. Decrypter makes legitimate metadata changes possible
+between dispatches, exposing an overly broad standalone source check.
+
+The task now retains FileId rather than freezing the initial FileInstance.
+Same-ID encryption changes between ticks leave deletion active; a replacement
+ID at the memory slot still retires it. Each publication continues to capture
+and recheck the full current value and world, so a change during preflight
+cannot be overwritten. The Lua work/delete rule, phases, renderer, saved layout
+and script API are unchanged. Focused same-ID encryption-change and stale
+metadata-preflight cases pass in the existing local macOS task contract, along
+with its default/custom, replacement, rollback and UI/restart coverage. The
+application builds with the narrowed guard.

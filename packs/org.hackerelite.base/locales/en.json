@@ -1858,6 +1858,30 @@
     "decrypter.ui.status.target": "Select target",
     "decrypter.ui.status.decrypting": "Decrypting...",
     "decrypter.ui.status.finished": "Finished",
-    "decrypter.ui.status.failed": "Failed"
+    "decrypter.ui.status.failed": "Failed",
+    "missions.theft.details.encrypted": {
+      "format": "icu-mf1",
+      "text": "Thankyou for working for {employer}.\n\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n   FILENAME: {target_file}\n   FILESIZE: {storage,number,::precision-integer group-off} GigaQuads\n\n\nThe file will be encrypted.\n\nReturn the file via email to\n{contact}\n\nEND",
+      "arguments": {
+        "employer": "string",
+        "location": "string",
+        "address": "string",
+        "target_file": "string",
+        "storage": "integer",
+        "contact": "string"
+      }
+    },
+    "missions.theft.details.heavy-encryption": {
+      "format": "icu-mf1",
+      "text": "Thankyou for working for {employer}.\n\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n   FILENAME: {target_file}\n   FILESIZE: {storage,number,::precision-integer group-off} GigaQuads\n\n\nThe file will be heavily encrypted.\n\nReturn the file via email to\n{contact}\n\nEND",
+      "arguments": {
+        "employer": "string",
+        "location": "string",
+        "address": "string",
+        "target_file": "string",
+        "storage": "integer",
+        "contact": "string"
+      }
+    }
   }
 }

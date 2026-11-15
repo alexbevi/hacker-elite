@@ -1291,3 +1291,30 @@ painter; this does not establish a general localized reflow layout. Automated
 SDL events do not prove physical input, audible output, native seeded execution,
 pixel equality or a complete native mission lifecycle. No other-OS or hosted
 checks were run.
+
+### Further-family prerequisites after MS8b3
+
+Read-only exact-path function recovery retains the project/program/hash above,
+revision 1792877132011:770c9b27:4, unsaved false. The named-file theft path can
+remain separate from ALL: MissionGenerator::IsMissionComplete_StealFile
+0x081323e0 dispatches the marker to IsMissionComplete_StealAllFiles 0x08131cb0,
+which scans the specified delivery computer's bank using title prefixes, indices,
+encryption and accumulated size rather than the mail attachment. Its partial
+payment branches need numeric recovery before implementation.
+
+ConsequenceGenerator::MissionCompleted_StealFile 0x081226f0 returns for a named
+file. For ALL it calls NewsGenerator::AllFilesStolen 0x08142090, then creates a
+tracing mission unconditionally for the player; other actors use the native
+RandomNumber(100)<30 branch. The wrapper at 0x08134cc0 resolves the first attached
+location and calls MissionGenerator::Generate_TraceHacker(Computer*,Person*)
+0x081343b0. That generator creates type 6 with the hacker identity and compromised
+computer, adds a level-3 account/code for a type-2 system, and sets NPC priority
+when the hacker is the player before CompanyUplink::CreateMission.
+
+These dependency findings justify keeping ALL gated after encrypted named-file
+support. News behavior, complete ALL/trace numeric and failure contracts,
+additional mission fields, account/code publication and NPC-priority consumers
+remain to be recovered and implemented. No tracing/news API or active rule is
+introduced here. Lua must own their choices/outcomes; C++ must validate typed
+identities, storage and atomic cross-owner publication. The broader MS8/MS9 rows
+remain open.

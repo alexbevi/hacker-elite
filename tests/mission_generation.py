@@ -35,7 +35,7 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
     banks = [{'address': address, 'capacity': 0, 'files': []}
              for address in ['10.20.30.41', '10.20.30.43']]
     if sparse:
-        banks[1].update(capacity=16, files=[None, {"id":2,"title":"background","size":2,"start":8}])
+        banks[1].update(capacity=16, files=[None, {"id":2,"title":"background","size":2,"encrypted":0,"start":8}])
     offers, next_id = [], 2
     theft_descriptions = ["Steal important data from a rival company's file server",
                     'Access a remote system and copy important data files',
@@ -62,14 +62,13 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
         size = int(size_value) + 1 if kind == 2 else int(binary32(size_value) + 1)
         title = ['Fix', 'Ano'][target - 1] + '-data-' + str(draw(0, 99998))
         encrypted = 0 if kind == 2 or difficulty == 2 else min(7, int(normal(difficulty, difficulty // 2)))
-        if encrypted > 0:
-            continue
         bank = banks[target - 1]
         files = bank['files']
         if bank['capacity'] - sum(file['size'] for file in files if file) < size:
             bank['capacity'] += size + 2
         index = 0 if not files else draw(0, len(files) - 1)
-        new_file = {'id': max([file['id'] for file in files if file] + [0]) + 1, 'title': title, 'size': size, 'start': 0}
+        new_file = {'id': max([file['id'] for file in files if file] + [0]) + 1, 'title': title, 'size': size,
+                    'encrypted': encrypted, 'start': 0}
         if files:
             if files[index]:
                 files.append(files[index])
@@ -106,7 +105,7 @@ if __name__ == '__main__':
         source = '''return {initialize=function(date, rank)
   host.random(0, 99)
   host.bank_resize(4, 8)
-  local id = host.file_offer(1,1, 4, "Lua-owned-brief", 3, 0, 2, 777, 0, 0, date,
+  local id = host.file_offer(1,1, 4, "Lua-owned-brief", 3, 0, 0, 2, 777, 0, 0, date,
     "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
     "org.example.generation:public", "org.example.generation:details")
   host.offer_text(id, "employer", "company", host.company_name(1))
@@ -116,7 +115,7 @@ end}'''
   host.random(0, 99)
   host.bank_resize(4, 128)
   local title = "Live-" .. host.offer_count()
-  local id = host.file_offer(1,1, 4, title, 1, 0, 2, 777 + rank, 0, 0, date,
+  local id = host.file_offer(1,1, 4, title, 1, 0, 0, 2, 777 + rank, 0, 0, date,
     "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
     "org.example.generation:public", "org.example.generation:details")
   host.offer_text(id, "employer", "company", host.company_name(1))
@@ -132,6 +131,10 @@ return {initialize=function() return nil end, generate=generate,
             'cadence-error': live.replace('or date+10', 'or date'),
             'custom': source,
             'custom-deletion': source.replace('host.file_offer(1,1,', 'host.file_offer(2,1,'),
+            'custom-encrypted': source.replace('"Lua-owned-brief", 3, 0, 0,', '"Lua-owned-brief", 3, 17, 0,'),
+            'bad-encryption-negative': source.replace('"Lua-owned-brief", 3, 0, 0,', '"Lua-owned-brief", 3, -1, 0,'),
+            'bad-encryption-overflow': source.replace('"Lua-owned-brief", 3, 0, 0,', '"Lua-owned-brief", 3, 2147483648, 0,'),
+            'old-command': source.replace('"Lua-owned-brief", 3, 0, 0,', '"Lua-owned-brief", 3, 0,'),
             'old-feature': source,
             'bad-kind': source.replace('host.file_offer(1,1,', 'host.file_offer(3,1,'),
             'facts-error': source,
@@ -157,8 +160,8 @@ return {initialize=function() return nil end, generate=generate,
             (folder / 'scripts/generation.lua').write_text(script)
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
-                        'behaviors-v1', 'mission-generation-v3'], 'default_locale': 'en',
-                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.144.0'},
+                        'behaviors-v1', 'mission-generation-v4'], 'default_locale': 'en',
+                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.145.0'},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
                         'arguments': ['integer', 'integer'], 'result': 'nil'}},
@@ -184,9 +187,9 @@ end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':
-                manifest['requires'].remove('mission-generation-v3')
+                manifest['requires'].remove('mission-generation-v4')
             if name == 'old-feature':
-                manifest['requires'] = ['mission-generation-v2' if value == 'mission-generation-v3' else value
+                manifest['requires'] = ['mission-generation-v3' if value == 'mission-generation-v4' else value
                                         for value in manifest['requires']]
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
@@ -197,10 +200,12 @@ end}''')
         assert 'generation-private-key' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
         vectors = [json.loads(line) for line in result.stdout.splitlines()]
-        assert len(vectors) == 21
+        assert len(vectors) == 34
         assert [v['input'] for v in vectors[:5]] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
         for vector in vectors:
             assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False)), vector
         assert {o['type'] for v in vectors for o in v['result']['offers']} == {1, 2}
         assert any(v.get('live') and any(o['type'] == 2 for o in v['result']['offers']) for v in vectors)
-        print('21 initial/live/sparse-bank vectors, custom cadence/terms, event order, rollback, opening and saved continuation passed')
+        assert any(f and f['encrypted'] >= 5 for v in vectors for b in v['result']['banks'] for f in b['files'])
+        assert any(v.get('live') and any(f and f['encrypted'] > 0 for b in v['result']['banks'] for f in b['files']) for v in vectors)
+        print('34 initial/live/sparse-bank vectors, encryption/heavy briefs, custom metadata, event order, rollback, opening and saved continuation passed')

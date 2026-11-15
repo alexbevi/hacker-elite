@@ -162,3 +162,84 @@ contracts pass; base-catalog-contract passes and the application builds. All 28
 shipped pack files match staging. These checks use synthetic local macOS inputs;
 there is no native execution, audible check, paid encrypted-theft journey or
 full gameplay parity claim.
+
+## MS8b3 generated encrypted theft
+
+Fresh decompilation and assembly of MissionGenerator::Generate_StealSingleFile
+`0x0813cfb0` retain the exact program/revision above. The filename call precedes
+its encryption decision. At `0x0813d0f4..0x0813d107`, difficulty 2 skips the normal draw
+and retains level zero. Otherwise `0x0813d109..0x0813d142` uses arithmetic shift-right
+for difficulty/2, stores that argument as binary32, calls normal with the
+binary32 difficulty mean, then FISTP under toward-zero control directly from
+the extended result. There is no intervening binary32 result store.
+`0x0813d14e..0x0813d155` caps values above 7. SetDetails receives this encryption field,
+compression zero, version 1 and category zero before placement, insertion and
+conditional shuffling. The subsequent description/backdating draw order remains
+unchanged. This expands the supported branch; it does not change SessionRandom
+into native libc RNG or restore omitted family/population/warm-up draws.
+
+The native full brief adds exactly `The file will be encrypted.` for levels
+1..4 and `The file will be heavily encrypted.` above 4. Level zero adds neither.
+The two new ICU recipes are missions.theft.details.encrypted and
+missions.theft.details.heavy-encryption, with the existing employer/location/
+address/target_file/storage/contact arguments and native blank-line placement.
+Lua chooses the recipe alongside the authored encryption value; C++ validates
+text authority and formatting without imposing that choice on replacements.
+
+mission-generation-v4 inserts required encrypted after size in file_offer.
+C++ accepts the FileData nonnegative signed-32 field; the default Lua provider
+owns its cap, native normal expression and encrypted/plain branch. v3 is retired,
+and an old-arity call under v4 fails. The copied-world transaction still publishes
+Data, offer, IDs, text, Contact facts and RNG together; late/provider/validation
+failure publishes nothing. Known saved files/offers and deadlines restore as-is.
+The current selection governs subsequent live attempts. There is no new record
+field or provider-state schema: body 14 already retains encryption metadata.
+
+Base 0.145.0/runtime v140 retain 26 behaviors/55 exports, all null schemas, and
+add two ICU messages for 1,232 entries (1,133 plain, 99 ICU). The runtime identity
+changes for the exposed host signature; Lua numeric semantics are unchanged.
+The generation contract passes 34 independent rational/binary32 vectors covering
+plain/encrypted/heavily encrypted Data, initial/live/connected/sparse placement,
+terms, RNG state and ordering. Authored level 17 survives record roundtrip,
+independently of the default cap. Negative/overflow metadata, retired feature,
+old arity and transaction failures reject. The affected expiry contract and
+base catalog check pass; the application builds.
+
+This integration also narrows File Deleter's between-tick guard to FileId: a
+legitimate decryption of that identity no longer cancels deletion. Full current
+metadata is still frozen across publication preflight. Fresh native Tick recovery
+and [the focused contract](file-deleter.md#ms8b3-encryption-changes-during-deletion)
+cover that distinction.
+
+Paid default/custom UI/restart acceptance passes. The default path earns rank
+and funds through actual theft/deletion jobs, buys native Decrypter v3 for 1600,
+copies a level-3 objective, receives the encrypted-attachment retry, decrypts the
+local copy through Memory and resubmits it. The original remote bank remains
+encrypted. It receives 2800 credits, balance 6200, six bank logs and Uplink score
+9/rank 3; the earlier deletion leaves Neuromancer score 5/rank 5. The custom
+provider changes generated terms, work/eligibility, cadence and rewards: a paid
+theft earns access, native shop v1 costs 800, Lua permits that weaker tool to
+transform level 3 at size*3 work, and the job pays 794 credits. Its final balance
+is 2288, five bank logs and Uplink score 15/rank 4, with unchanged neutral
+Neuromancer score zero. No C++ game rule or UI changes select those custom
+outcomes. Both use real board acceptance, hacked target banks, owned copied Data,
+Memory cleanup, deferred mail and the existing Finance/Status/reply controllers.
+
+The encrypted retry keeps the assignment, balance and ratings while reporting
+the actual level. Successful resubmission removes it once and presents a newly
+created paid reply. Default and custom records restore exactly in fresh
+processes, without tasks or remote grants. The active selected cadence continues
+producing offers through the reopened board, and storage bytes/mtimes remain
+unchanged during restart checks. Synthetic decrypted/paid captures are inspected;
+they do not establish retail-font or native visual parity.
+
+The combined journey run completed its default path and restart. After correcting
+the custom fixture's warm-up selection to require viewing rank as well as
+acceptance, only encrypted-custom was rerun with --scenario and passed. The
+preserved default record/UI/recurring check also passes against the current
+build. These are case-wise acceptance results, not a new full combined CTest
+run. The affected deletion-task contract passes its level-3-to-zero between-tick
+and stale-preflight cases. Generation/expiry/catalog results remain applicable;
+no related production inputs changed afterward. The application builds and all
+28 shipped pack files match staging. No native executable, audible, retail-font
+or full gameplay parity check is claimed.

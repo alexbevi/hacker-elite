@@ -129,7 +129,7 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 through MS7b and MS8a1/a2/MS8a3a/b and MS8b1/b2 are implemented; MS8b3 is next.
+planning recovery. MS1 through MS7b and MS8a1/a2/MS8a3a/b and MS8b1/b2/b3 are implemented; further MS8 families are next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
@@ -154,9 +154,9 @@ planning recovery. MS1 through MS7b and MS8a1/a2/MS8a3a/b and MS8b1/b2 are imple
 | MS8a2 playable File Deleter, complete | MS8a1 | Installed File_Deleter uses a C++ task and shared file-tool window through Memory/File Server targeting. Native visibility/phases/reset/selection/motion remain C++; Lua retains work/delete policy. Checked bank/UI publication covers replacement files, disconnect/other-route work, dropped/stale/reset targets, failed caption/remote-row preflight and save generations. Default/custom deletion and Memory pixels survive fresh processes. Local synthetic/retail-asset checks and affected Copier/Memory/File Server checks pass. [Evidence](evidence/file-deleter.md#ms8a2-task-and-window). |
 | MS8a3a deletion storage and claims, complete | MS8a2 | Body 14 stores Lua-authored type-2 assignments/offers; selected claims observe actual target-bank absence at deferred processing. Incomplete claims keep assignments for retry. Existing checked mail publication preserves payment/order, +5 default Neuromancer score with signed wrap, and abandonment. Default/custom predicate/reward, Contact facts, admission, old-record boundaries, stale/provider failure and reload checks pass locally. ALL remains gated on news. [Evidence](evidence/file-deleter.md#ms8a3a-named-file-claims). |
 | MS8a3b deletion generation and paid journey, complete | MS8a3a | Selected missions.generate under mission-generation-v3 creates real Data and type-1/2 offers using native numeric/text/Contact contracts and conditional RNG order. Twenty-one independent initial/live/sparse vectors, custom type, retired API and atomicity checks pass. Default 1500-credit/+5 score and custom 794-credit/+37 score board/tool/mail/Finance/Status journeys survive fresh processes with exact records and no writes. Existing theft/expiry checks pass. ALL/news and mainframes stay gated. [Evidence](evidence/file-deleter.md#ms8a3b-generated-deletion-missions). |
-| MS8b1 Decrypter work rule, complete | MS8a3b plus bounded native decryption recovery | Selected Lua owns the size*90 cost, crossing-unit arithmetic, retained overshoot and version/encryption outcome. C++ validates fresh-query candidates without bank/UI mutation or duplicated policy. 1134 independent per-unit vectors, fractional/zero/large work, custom cost/eligibility/outcomes, scoped hosts, failure and cancellation pass locally. [Evidence](evidence/decrypter.md). MS8b2 connects the task; encrypted generation remains MS8b3. |
+| MS8b1 Decrypter work rule, complete | MS8a3b plus bounded native decryption recovery | Selected Lua owns the size*90 cost, crossing-unit arithmetic, retained overshoot and version/encryption outcome. C++ validates fresh-query candidates without bank/UI mutation or duplicated policy. 1134 independent per-unit vectors, fractional/zero/large work, custom cost/eligibility/outcomes, scoped hosts, failure and cancellation pass locally. [Evidence](evidence/decrypter.md). MS8b2/3 connect the task and generated encrypted objectives. |
 | MS8b2 playable Decrypter, complete | MS8b1 | Installed Decrypter uses selected work/outcomes through C++ phases, Memory/File Server targeting and the shared window. Native live-level observation, failure, hidden/reset timing, retained terminal captions and last-target selection are preserved. Checked bank/view publication covers replacement, disconnect, cancellation, stale source/world, failed captions and save generations. Default/custom UI and exact fresh-process records pass, as do affected Copier/Deleter/catalog checks and the app build. Zero-size entries remain absent from interval rows. [Evidence](evidence/decrypter.md#ms8b2-task-and-window). |
-| MS8b3 encrypted theft generation and paid journey | MS8b2 | Recover and expose the generated encryption metadata and native level/version behavior. Enable the encrypted theft branch only with its delivered mechanism and a paid default/custom copy/decrypt/mail/UI/fresh-process journey. |
+| MS8b3 encrypted theft generation and paid journey, complete | MS8b2 | mission-generation-v4 exposes Lua-authored encryption metadata and enables the native draw/brief branch. Thirty-four independent initial/live/sparse/connected vectors, custom level 17, retired API/old-arity and rollback checks pass. Default v3 decrypts level 3 for a 2800-credit reward; custom Lua permits v1, changes work/cadence/terms and pays 794. Actual board/shop/hack/copy/retry/decrypt/mail/Finance/Status and exact fresh-process state/recurring continuation pass case-wise. Deletion preserves same-ID metadata changes between ticks but rejects stale preflight. [Evidence](evidence/decrypter.md#ms8b3-generated-encrypted-theft). |
 | MS8 further mission families | MS8b3 plus each family's mechanisms/recovery | Add broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
 | MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |
 
@@ -173,10 +173,14 @@ native startup or RNG parity. Document its enabled generation policy explicitly;
 do not silently filter then claim the original probability distribution. Full
 rank-weighted generation stays gated on its enabled families and world facts.
 
-The starter single-file generator can create encrypted files above its lowest
-difficulty. Without decryption support, enabling all such output would publish
-unfinishable jobs. Recover the full range and capability needs before selecting
-the initial default template subset; do not silently reroll encrypted outcomes.
+The single-file generator can create encrypted files above its lowest
+difficulty. MS8b1/b2 deliver decryption work and the task; MS8b3 now publishes
+and completes these objectives. ALL-file and other family branches remain gated
+on their mechanisms and consequences, without rerolling unsupported outcomes.
+The [further-family dependency recovery](evidence/ordinary-missions.md#further-family-prerequisites-after-ms8b3)
+confirms that ALL theft also calls news handling and generates a type-6 tracing
+mission with NPC priority for a player hacker. Recover those effects and their
+consumers before enabling that branch.
 
 MS5a implements prior-event recurrence, strict due-prefix dispatch, equal-date
 insertion order, the conditional second pass and native next-event clock mutation

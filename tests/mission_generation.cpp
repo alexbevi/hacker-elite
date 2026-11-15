@@ -53,6 +53,14 @@ Json summary(const SessionState &state, const ContentSet &content) {
             {"description", formatSessionText(content, "en", m.description)}});
         require(formatSessionText(content, "en", m.details).find(m.data) != std::string::npos,
                 "Assigned details lost generated filename");
+        const auto &source = *state.findHost(m.target)->files;
+        const auto file = std::ranges::find_if(source.entries(), [&](const auto &f) { return f && f->data.title == m.data; });
+        require(file != source.entries().end(), "Generated objective lost its source Data");
+        const auto details = formatSessionText(content, "en", m.details);
+        const auto level = (*file)->data.encrypted;
+        require((details.find("\nThe file will be encrypted.\n") != std::string::npos) == (m.type == 1 && level > 0 && level <= 4) &&
+                    (details.find("\nThe file will be heavily encrypted.\n") != std::string::npos) == (m.type == 1 && level > 4),
+                "Native encrypted/heavily-encrypted brief selection differs");
         require(formatSessionText(content, "en", offer.publicDetails).find(std::to_string(m.payment)) != std::string::npos,
                 "Public terms lost generated payment");
     }
@@ -62,10 +70,11 @@ Json summary(const SessionState &state, const ContentSet &content) {
         for (std::size_t i = 0; i < bank.entries().size(); ++i) {
             const auto *file = bank.at(static_cast<std::int32_t>(i));
             if (!file) { files.push_back(nullptr); continue; }
-            require(file->data.type == 1 && file->data.encrypted == 0 &&
+            require(file->data.type == 1 &&
                         file->data.compressed == 0 && file->data.version == 1 && file->data.softwareType == 0,
-                    "Generated Data is missing or not executable by delivered copier/mail");
+                    "Generated Data metadata differs");
             files.push_back({{"id", file->id}, {"title", file->data.title}, {"size", file->data.size},
+                {"encrypted", file->data.encrypted},
                 {"start", bank.memoryIndex(static_cast<std::int32_t>(i))}});
         }
         banks.push_back({{"address", computer.address}, {"capacity", bank.memory().size()}, {"files", files}});
@@ -231,7 +240,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     }
     clockSchedule(content, initial);
     scheduled(data, base, root);
-    for (const auto seed : {1u, 12345u, UINT32_MAX, 0xabcdef01u, 314159u}) {
+    for (const auto seed : {1u, 12345u, UINT32_MAX, 0xabcdef01u, 314159u, 1450u}) {
         auto input = initial; input.randomSeed = seed;
         const auto before = encodeSessionRecord(input, content);
         const auto generated = prepareInitialMissionOffers(content, input);
@@ -243,7 +252,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
         std::cout << Json{{"input", seed}, {"date", input.date}, {"result", summary(generated, content)}} << '\n';
     }
     for (const bool connected : {false, true})
-        for (const auto seed : {4u, 10u, 12u, 35u, 37u, 50u}) {
+        for (const auto seed : {4u, 10u, 12u, 35u, 37u, 50u, 21u, 72u, 295u, 419u}) {
             auto input = initial; input.randomSeed = seed;
             input.connected = connected;
             if (connected) input.route.push_back("10.20.30.43");
@@ -256,7 +265,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
                 {"connected", connected ? Json("10.20.30.43") : Json(nullptr)},
                 {"result", summary(generated, content)}} << '\n';
         }
-    for (const auto seed : {4u, 12u}) {
+    for (const auto seed : {4u, 12u, 21u, 72u}) {
         for (const bool connected : {false, true}) {
             auto input = initial; input.randomSeed = seed;
             input.connected = connected;
@@ -307,6 +316,13 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
                 deletionWorld.missionBoard->offers.front().mission.payment == 777 &&
                 deletionWorld.findHost("10.20.30.43")->files->at(0)->data.title == "Lua-owned-brief",
             "Selected Lua objective type was discarded or changed to theft");
+    const auto encrypted = ContentSet::load({base, root / "custom-encrypted"}, &data);
+    const auto encryptedWorld = prepareInitialMissionOffers(encrypted, initial);
+    require(encryptedWorld.findHost("10.20.30.43")->files->at(0)->data.encrypted == 17,
+            "C++ imposed the default encryption cap on selected content");
+    const auto encryptedBytes = encodeSessionRecord(encryptedWorld, encrypted);
+    require(encodeSessionRecord(decodeSessionRecord(encryptedBytes, profile, encrypted), encrypted) == encryptedBytes,
+            "Authored encryption metadata changed on record roundtrip");
     auto exhausted = initial;
     exhausted.missionBoard->nextMissionId = std::uint64_t(UINT32_MAX) + 1;
     const auto exhaustedBefore = encodeSessionRecord(exhausted, custom);
@@ -323,7 +339,8 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     rejects([&] { (void)prepareInitialMissionOffers(custom, full); });
     require(encodeSessionRecord(full, custom) == fullBefore, "Full target left an orphan offer or consumed RNG");
     for (const auto name : {"late-error", "budget", "module-host", "bad-title", "bad-bank", "bad-target",
-                           "bad-date", "bad-catalog", "bad-signature", "no-feature", "old-feature", "bad-kind", "bad-move", "facts-error"}) {
+                           "bad-date", "bad-catalog", "bad-signature", "no-feature", "old-feature", "bad-kind", "bad-move", "facts-error",
+                           "bad-encryption-negative", "bad-encryption-overflow", "old-command"}) {
         if (std::string_view(name) == "bad-signature" || std::string_view(name) == "old-feature") {
             rejects([&] { (void)ContentSet::load({base, root / name}, &data); });
             continue;

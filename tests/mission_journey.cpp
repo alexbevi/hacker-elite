@@ -126,14 +126,12 @@ struct Tour {
         if (desktop.buttons().get("hud_swmenu 1")) click("hud_software");
         click("hud_software"); wait(6);
         click("hud_swmenu " + std::to_string(category)); wait(5);
-        std::string program = "hud_software 0";
-        if (title == "File_Deleter") {
-            program.clear();
-            for (unsigned i = 0; i < 256; ++i)
-                if (const auto row = desktop.buttons().get("hud_software " + std::to_string(i));
-                    row && row->caption.starts_with(title)) program = row->id();
-            require(!program.empty(), "Installed File Deleter is missing from the Files menu");
-            capture("deleter-menu");
+        std::string program;
+        for (const auto &row : desktop.buttons().drawing())
+            if (row.button->id().starts_with("hud_software ") && row.button->caption.starts_with(title)) program = row.button->id();
+        require(!program.empty(), "Installed mission tool is missing from its menu");
+        if (title == "File_Deleter" || title == "Decrypter") {
+            capture(title == "Decrypter" ? "decrypter-menu" : "deleter-menu");
         }
         const auto caption = button(program)->caption;
         click(program);
@@ -230,7 +228,60 @@ struct Tour {
         require(!session.fileDeleter(task), "Paid deletion window did not retire through Close");
         return data;
     }
-    void submit(std::uint32_t mission, std::optional<FileData> data = {}) {
+    void clearLocal(std::string_view title) {
+        auto &bank = session.state()->gateway.files;
+        const auto found = std::ranges::find_if(bank.entries(), [&](const auto &f) { return f && f->data.title == title; });
+        require(found != bank.entries().end(), "Completed copied file disappeared before Memory cleanup");
+        const auto index = static_cast<std::int32_t>(found - bank.entries().begin());
+        const auto id = (*found)->id;
+        auto expected = bank;expected.erase(id);
+        const auto task = launch("File_Deleter", 1);
+        click("hud_memory");wait(12);click("memory_block " + std::to_string(bank.memoryIndex(index)));
+        until([&] { return !bank.find(id); }, "Memory cleanup did not finish");
+        require(bank == expected, "Memory cleanup changed unrelated files");
+        SDL_Event drop{};drop.type=SDL_EVENT_MOUSE_BUTTON_UP;drop.button.button=SDL_BUTTON_RIGHT;
+        drop.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));drop.button.x=200;drop.button.y=600;
+        desktop.event(drop,++now);click("filedeleter_close " + std::to_string(task.instance));frame();click("hud_memory");
+    }
+    FileData decrypt(FileData data, bool custom) {
+        auto &bank = session.state()->gateway.files;
+        const auto found = std::ranges::find_if(bank.entries(), [&](const auto &f) { return f && f->data == data; });
+        require(found != bank.entries().end() && data.encrypted > 0, "Decryption requires the actual encrypted copy");
+        const auto index = static_cast<std::int32_t>(found - bank.entries().begin());
+        auto expected = bank;
+        require(expected.setEncryption((*found)->id, 0), "Cannot prepare expected decrypted bank");
+        const auto task = launch("Decrypter", 4);
+        require(session.tasks()->record(task)->version == (custom ? 1.f : 3.f), "Shop/launcher lost the purchased Decrypter version");
+        click("hud_memory");wait(12);
+        click("memory_block " + std::to_string(bank.memoryIndex(index)));
+        require(session.decrypter(task)->required == data.size * (custom ? 3 : 90), "Paid decryption ignored the selected work cost");
+        until([&] { return session.decrypter(task)->phase == DecrypterPhase::Finished; }, "Paid decryption did not finish");
+        require(session.decrypter(task)->outcome == DecryptionOutcome::Decrypted && bank == expected,
+                "Paid decryption failed or changed unrelated local files");
+        capture("decrypted");
+        SDL_Event drop{};drop.type=SDL_EVENT_MOUSE_BUTTON_UP;drop.button.button=SDL_BUTTON_RIGHT;
+        drop.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));drop.button.x=200;drop.button.y=600;
+        desktop.event(drop,++now);
+        click("decrypter_close " + std::to_string(task.instance));frame();
+        click("hud_memory");
+        require(!session.decrypter(task), "Decryption Close retained its task");
+        data.encrypted = 0;return data;
+    }
+    void accept(const SessionMissionOffer &job) {
+        internal();click("menuscreentext 1 4 128.185.0.8");wait(12);
+        const auto &offers = session.state()->missionBoard->offers;
+        const auto found = std::ranges::find(offers, job.mission.id, [](const auto &o) { return o.mission.id; });
+        require(found != offers.end() && found - offers.begin() < 12, "Required journey offer is outside the board page");
+        const auto balance = session.state()->account.balance;
+        click("BBmessage " + std::to_string(found - offers.begin()));
+        until([&] { return button("bbs_details")->caption == formatSessionText(*shared.content, "en", job.publicDetails); }, "Job terms did not reveal");
+        click("bbs_accept");wait(12);
+        require(session.state()->missions.size() == 1 && session.state()->missions.front() == job.mission &&
+                    session.state()->account.balance == balance, "Board acceptance changed terms or paid early");
+        disconnect();
+    }
+    enum class Submission { Complete, Retry };
+    void submit(std::uint32_t mission, std::optional<FileData> data = {}, Submission result = Submission::Complete) {
         const auto &missions = session.state()->missions;
         const auto found = std::ranges::find(missions, mission, &SessionMission::id);
         require(found != missions.end(), "Mission disappeared before Reply");
@@ -254,6 +305,13 @@ struct Tour {
                     session.state()->mail->pending[0].mailbox == contact && session.state()->account.balance == balance &&
                     std::ranges::find(session.state()->missions, mission, &SessionMission::id) != session.state()->missions.end(),
                 "Send lost owned Data/identity, or completed a mission before deferred dispatch");
+        if (result == Submission::Retry) {
+            until([&] { return session.state()->mail->pending.empty(); }, "Encrypted submission was not processed");
+            require(session.state()->account.balance == balance &&
+                    std::ranges::find(session.state()->missions, mission, &SessionMission::id) != session.state()->missions.end(),
+                    "Encrypted retry paid or removed the assignment");
+            return;
+        }
         until([&] { return std::ranges::find(session.state()->missions, mission, &SessionMission::id) == session.state()->missions.end(); },
               "Deferred mission completion did not publish");
         require(session.state()->mail->pending.empty(), "Completion retained its queued submission");
@@ -272,7 +330,10 @@ struct Tour {
         capture(std::string(prefix) + "status");
         click("hud_status");
         const auto &messages = session.state()->messages;
-        const auto reply = std::ranges::find(messages, expected.at("contact").get<std::string>(), &SessionMessage::sender);
+        const auto reply = std::ranges::find_if(messages, [&](const auto &message) {
+            return expected.contains("reply_id") ? message.id == expected.at("reply_id").get<std::uint32_t>() :
+                message.sender == expected.at("contact").get<std::string>();
+        });
         require(reply != messages.end(), "Completed ordinary mission has no canonical employer response");
         click("hud_message " + std::to_string(reply - messages.begin()));
         until([&] { return button("email_body box")->caption.find(std::to_string(expected.at("reward").get<int>())) != std::string::npos; },
@@ -317,11 +378,14 @@ struct Tour {
     }
 };
 void verify(const SessionState &state, const Json &expected) {
-    require(state.account.balance == expected.at("balance") && state.account.logs.size() == 3 &&
+    require(state.account.balance == expected.at("balance") && state.account.logs.size() == expected.value("logs",std::size_t(3)) &&
                 state.mail->uplinkScore == expected.at("score") && state.uplinkRating == expected.at("rank") &&
                 state.neuromancerRating == expected.at("neuro_rank") && state.mail->neuromancerScore == expected.at("neuro_score") && state.creditRating == 10 &&
                 state.missions.empty() && state.mail->pending.empty() && state.messages.size() == expected.at("messages"),
-            "Paid mission cash/log/score/rank/message/removal facts differ");
+            "Paid mission facts differ: " + Json{{"balance",state.account.balance},{"logs",state.account.logs.size()},
+                {"score",state.mail->uplinkScore},{"rank",state.uplinkRating},{"neuro_score",state.mail->neuromancerScore},
+                {"neuro_rank",state.neuromancerRating},{"credit",state.creditRating},{"messages",state.messages.size()},
+                {"missions",state.missions.size()},{"pending",state.mail->pending.size()},{"expected",expected}}.dump());
     const auto *target = state.findHost(expected.at("target").get<std::string>());
     require(target && target->display == 0 &&
                 std::ranges::find(state.links, target->address) != state.links.end() && target->files,
@@ -349,8 +413,9 @@ void verify(const SessionState &state, const Json &expected) {
                     std::ranges::none_of(state.gateway.files.entries(), [&](const auto &f) { return f && f->data.title == title; }),
                 "Deletion completion/reload restored its target or manufactured an attachment");
     } else {
+        auto source = file;source.encrypted = expected.value("source_encrypted",0);
         require(std::ranges::any_of(state.gateway.files.entries(), [&](const auto &f) { return f && f->data == file; }) &&
-                    std::ranges::any_of(target->files->entries(), [&](const auto &f) { return f && f->data == file; }),
+                    std::ranges::any_of(target->files->entries(), [&](const auto &f) { return f && f->data == source; }),
                 "Completion or reload lost the copied Data/source");
     }
 }
@@ -360,6 +425,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     struct Quit { ~Quit() { SDL_Quit(); } } quit;
     const bool custom = scenario.ends_with("custom");
     const bool deletion = scenario.starts_with("deletion-");
+    const bool encrypted = scenario.starts_with("encrypted-");
     const auto home = root / (scenario + "-profiles");
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
@@ -409,7 +475,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return;
     }
     const auto &offers = session.state()->missionBoard->offers;
-    const auto chosen = std::ranges::find_if(offers, [&](const auto &o) { return o.mission.type == (deletion ? 2u : 1u) && o.acceptRating == 2; });
+    const auto chosen = std::ranges::find_if(offers, [&](const auto &o) {
+        return o.mission.type == (deletion ? 2u : 1u) && o.minimumRating <= 2 && o.acceptRating == 2;
+    });
     require(chosen != offers.end(), "Seed has no ordinary offer accepting the earned Beginner rank");
     const auto job = *chosen;
     std::cout << scenario << " generated offers=" << offers.size() << " payment=" << job.mission.payment << std::endl;
@@ -454,6 +522,87 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         {"rank",custom?3:2},{"rank_name",custom?"Novice":"Beginner"},{"messages",custom?(deletion?6:5):4}};
     verify(*session.state(), expected);
     require(session.state()->missionBoard->offers == remaining, "Completing one job changed unrelated available offers");
+    if (encrypted) {
+        t.clearLocal(starter.data);t.clearLocal(job.mission.data);
+        if (!custom) {
+            const auto warm = std::ranges::find_if(offers, [](const auto &o) { return (o.mission.type == 1 || o.mission.type == 2) && o.acceptRating == 2; });
+            require(warm != offers.end(), "Seed has no second Beginner job for earned Novice access");
+            const auto warmJob = *warm;
+            t.accept(warmJob);t.hack(warmJob.mission.target,true);
+            const auto warmData = warmJob.mission.type == 2 ? t.erase(warmJob.mission.target,warmJob.mission.data,false) :
+                t.copy(warmJob.mission.target,warmJob.mission.data);
+            const auto balance = session.state()->account.balance;
+            t.disconnect();
+            if (warmJob.mission.type == 2) t.submit(warmJob.mission.id);else t.submit(warmJob.mission.id,warmData);
+            require(session.state()->account.balance == balance + warmJob.mission.payment &&
+                        session.state()->mail->uplinkScore == 6 && session.state()->uplinkRating == 3 &&
+                        session.state()->account.logs.size() == 4 && session.state()->messages.size() == 6,
+                    "Second paid Beginner job did not earn native Novice access");
+            if (warmJob.mission.type == 1) t.clearLocal(warmJob.mission.data);
+        }
+        require(session.state()->uplinkRating == 3, "Encrypted job access was not earned through paid missions");
+        const auto advanced = std::ranges::find_if(offers, [&](const auto &o) {
+            if (o.mission.type != 1 || o.mission.difficulty != 3 || o.acceptRating > 3) return false;
+            const auto &bank = *session.state()->findHost(o.mission.target)->files;
+            return std::ranges::any_of(bank.entries(), [&](const auto &f) {
+                return f && f->data.title == o.mission.data && f->data.encrypted > 0 && f->data.encrypted <= 3;
+            });
+        });
+        require(advanced != offers.end(), "Seed has no generated encrypted Novice job");
+        const auto encryptedJob = *advanced;
+        const auto balance = session.state()->account.balance;
+        const auto purchaseLogs = session.state()->account.logs.size();
+        t.internal();t.click("menuscreentext 2 6 128.185.0.8");t.wait(10);t.click("SWsale 0");
+        if (!custom) {t.click("swsales_nextver");t.click("swsales_nextver");}
+        t.click("swsales_accept");t.wait(12);
+        const auto toolCost = custom ? 800 : 1600;
+        require(session.state()->account.balance == balance - toolCost && session.state()->account.logs.size() == purchaseLogs + 1 &&
+                    std::ranges::any_of(session.state()->gateway.files.entries(), [&](const auto &f) {
+                        return f && f->data.title == "Decrypter" && f->data.version == (custom ? 1.f : 3.f);
+                    }), "Earned funds did not purchase the selected native Decrypter version");
+        t.capture("decrypter-purchase");t.disconnect();
+        t.accept(encryptedJob);t.hack(encryptedJob.mission.target,true);
+        const auto encryptedData = t.copy(encryptedJob.mission.target,encryptedJob.mission.data);
+        require(encryptedData.encrypted > 1 && encryptedData.encrypted <= 3 &&
+                    formatSessionText(*shared->content,"en",encryptedJob.mission.details).find("The file will be encrypted.") != std::string::npos,
+                "Generated encrypted Data or assigned warning was lost");
+        t.disconnect();
+        const auto score = session.state()->mail->uplinkScore;
+        const auto messages = session.state()->messages.size();
+        t.submit(encryptedJob.mission.id,encryptedData,Tour::Submission::Retry);
+        require(session.state()->mail->uplinkScore == score && session.state()->messages.size() == messages + 1,
+                "Encrypted retry changed ratings or response count");
+        const auto incomplete = std::ranges::find_if(session.state()->messages, [&](const auto &m) {
+            return m.sender == encryptedJob.mission.contact && formatSessionText(*shared->content,"en",m.subject) == "Mission NOT completed";
+        });
+        require(incomplete != session.state()->messages.end() &&
+                    formatSessionText(*shared->content,"en",incomplete->body).find("level " + std::to_string(encryptedData.encrypted)) != std::string::npos,
+                "Encrypted retry did not report the actual attachment level");
+        const auto incompleteIndex = incomplete - session.state()->messages.begin();
+        const auto incompleteBody = formatSessionText(*shared->content,"en",incomplete->body);
+        t.click("hud_message " + std::to_string(incompleteIndex));
+        t.until([&] { return t.button("email_body box")->caption == incompleteBody; }, "Encrypted response did not reveal");
+        t.capture("encrypted-retry");t.click("email_close");
+        const auto originalBank = *session.state()->findHost(encryptedJob.mission.target)->files;
+        const auto decrypted = t.decrypt(encryptedData,custom);
+        require(*session.state()->findHost(encryptedJob.mission.target)->files == originalBank,
+                "Local decryption changed the remote source");
+        const auto firstPaidReply = session.state()->mail->nextMessageId;
+        t.submit(encryptedJob.mission.id,decrypted);
+        const auto reward = custom ? 794 : encryptedJob.mission.payment;
+        const auto response = std::ranges::find_if(session.state()->messages, [&](const auto &m) {
+            return m.id >= firstPaidReply && m.sender == encryptedJob.mission.contact && formatSessionText(*shared->content,"en",m.subject) == "Mission completed" &&
+                formatSessionText(*shared->content,"en",m.body).find(std::to_string(reward)) != std::string::npos;
+        });
+        require(response != session.state()->messages.end(), "Decrypted job has no actual paid reply");
+        expected = {{"type",1},{"id",encryptedJob.mission.id},{"target",encryptedJob.mission.target},{"title",encryptedJob.mission.data},
+            {"contact",encryptedJob.mission.contact},{"size",decrypted.size},{"source_encrypted",encryptedData.encrypted},
+            {"reward",reward},{"balance",balance-toolCost+reward},{"score",custom?15:9},{"rank",custom?4:3},
+            {"rank_name",custom?"Confident":"Novice"},{"neuro_rank",5},{"neuro_score",custom?0:5},{"neuro_name","Neutral"},
+            {"logs",custom?5:6},{"messages",8},{"reply_id",response->id}};
+        verify(*session.state(),expected);
+        std::cout<<scenario<<" encrypted retry/decrypt/paid result passed reward="<<reward<<std::endl;
+    }
     t.views(expected, "");
     const auto live = t.recurring(custom, "");
     expected["scheduled_id"] = live.mission.id;

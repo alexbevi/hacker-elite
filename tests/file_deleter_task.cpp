@@ -107,9 +107,11 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         require(f.record()==before && files(f.home)==disk,"Restored deletion UI wrote or changed the world");
         std::cout<<resume<<" deletion and Memory UI survived a fresh process without a task\n";return;
     }
-    for (const auto &name : {"default","custom","replacement","disconnect","stale-target","dropped-target","reset-target","other-selected","other-route","saved-preflight","world-error","changed-world","provider-error","target-error"}) {
+    for (const auto &name : {"default","custom","replacement","disconnect","stale-target","dropped-target","reset-target","other-selected","other-route","saved-preflight","world-error","changed-world","provider-error","target-error","encryption-change","encryption-preflight"}) {
         Fixture f(root,icu,base,font,resources,layout,name);f.connect();f.source();
         auto &s=f.session;const auto h=f.launch();auto view=std::make_shared<View>();s.attachFileDeleter(h,view);
+        if (std::string_view(name)=="encryption-change" || std::string_view(name)=="encryption-preflight")
+            f.remote().setEncryption(f.remote().atMemory(0)->id,3);
         const auto before=f.record();auto command=f.target();
         if (std::string_view(name)=="dropped-target") {
             {auto dropped=std::move(command);}
@@ -134,6 +136,8 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
             auto route=s.prepareConnection({"127.0.0.1","128.185.0.8"},true,*f.shared->content);s.commitConnection(route);
         }
         if (std::string_view(name)=="saved-preflight") view->world=[&]{s.save(*f.shared->sessions,*f.shared->content);};
+        if (std::string_view(name)=="encryption-change") f.remote().setEncryption(f.remote().atMemory(0)->id,0);
+        if (std::string_view(name)=="encryption-preflight") view->world=[&]{f.remote().setEncryption(f.remote().atMemory(0)->id,0);};
         if (std::string_view(name)=="replacement") {
             const auto old=f.remote().atMemory(0)->id;f.remote().erase(old);f.remote().insert({"Victim",1,6},0);
             const auto replaced=f.record();f.step();require(!s.fileDeleter(h) && f.record()==replaced,"Task deleted a replacement");continue;
@@ -147,13 +151,15 @@ void run(const fs::path &root,const fs::path &icu,const fs::path &base,const fs:
         }
         if (std::string_view(name)=="world-error") view->world=[] {throw std::runtime_error("Synthetic bank-view failure");};
         if (std::string_view(name)=="changed-world") view->world=[&]{s.state()->age+=1;};
-        if (std::string_view(name)=="world-error" || std::string_view(name)=="changed-world" || std::string_view(name)=="provider-error") {
+        if (std::string_view(name)=="world-error" || std::string_view(name)=="changed-world" ||
+            std::string_view(name)=="provider-error" || std::string_view(name)=="encryption-preflight") {
             rejects([&]{for(unsigned i=0;i<100 && s.fileDeleter(h);++i)f.step();});
             require(!s.fileDeleter(h) && f.remote().atMemory(0) && f.remote().atMemory(8),"Failed publication deleted data or retained its task");
-            if (std::string_view(name)!="changed-world") require(f.record()==before,"Failed publication changed the world");continue;
+            if (std::string_view(name)=="encryption-preflight") require(f.remote().atMemory(0)->data.encrypted==0,"Stale deletion overwrote a source metadata change");
+            if (std::string_view(name)!="changed-world" && std::string_view(name)!="encryption-preflight") require(f.record()==before,"Failed publication changed the world");continue;
         }
-        for(unsigned i=0;i<100 && s.fileDeleter(h)->phase!=FileDeleterPhase::Finished;++i)f.step();
-        require(s.fileDeleter(h)->phase==FileDeleterPhase::Finished && !f.remote().atMemory(0) && f.remote().atMemory(8) &&
+        for(unsigned i=0;i<100 && s.fileDeleter(h) && s.fileDeleter(h)->phase!=FileDeleterPhase::Finished;++i)f.step();
+        require(s.fileDeleter(h) && s.fileDeleter(h)->phase==FileDeleterPhase::Finished && !f.remote().atMemory(0) && f.remote().atMemory(8) &&
             f.remote().memory().size()==12 && s.tasks()->selected()==expectedSelection,"Deletion lost source identity, bank bounds or last-target selection");
         f.step();require(*s.fileDeleter(h)==FileDeleterState{},"Finished task did not reset on its next tick");
     }

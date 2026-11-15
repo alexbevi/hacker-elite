@@ -17,6 +17,7 @@ label_test_domain(missions
     mission-contact-contract
     mission-journey-contract
     deletion-mission-journey-contract
+    encrypted-mission-journey-contract
     mission-board-contract
     file-mission-contract
     mission-board-page-contract
@@ -240,6 +241,7 @@ set_property(TEST
     tutorial-hack-contract
     mission-journey-contract
     deletion-mission-journey-contract
+    encrypted-mission-journey-contract
     tutorial-replay-contract
     test-machine-contract
     help-page-contract

@@ -824,6 +824,19 @@ Local default/custom task/UI/restart and affected shared-window checks pass.
 Encrypted theft generation remains gated until MS8b3. [Contract](docs/CONTENT_PACKS.md#decrypter-work-rule)
 and [native mapping](docs/evidence/decrypter.md#ms8b2-task-and-window).
 
+MS8b3 extends selected missions.generate through mission-generation-v4 with an
+explicit encryption field in file_offer. Lua owns the native normal draw, cap
+and brief selection; C++ validates and publishes the Data/offer/ID/RNG candidate
+together. v3 is retired. The default no longer discards encrypted named-file
+jobs. Base 0.145.0/runtime v140 add two ICU briefs, for 1,232 English messages;
+26 behaviors/55 exports and body 14 remain unchanged. The deletion task now
+checks FileId between ticks while retaining full metadata checks across
+publication, so legitimate decryption no longer cancels deletion. Independent
+generation, expiry, catalog and affected deletion-task checks pass. Paid default/
+custom board/copy/decrypt/mail/UI outcomes and exact fresh-process restoration
+are checked case-wise, including selected recurring continuation. [Contract](docs/CONTENT_PACKS.md#initial-ordinary-mission-generation)
+and [native mapping](docs/evidence/decrypter.md#ms8b3-generated-encrypted-theft).
+
 T9b2b connects the rule to the session-owned
 [FileCopierTask](src/game/file_copier_task.cpp) and
 [FileToolWindow](src/ui/file_tool_window.h). Software admission copies the

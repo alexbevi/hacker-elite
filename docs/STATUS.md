@@ -82,7 +82,8 @@ These are future features, not unfinished ports of the original ScummVM engine:
   credentials. Known saved worlds are preserved. The MS2b1 kernel now uses
   those facts for authentication, password discovery,
   tracing and file permissions through selected Lua rules. Continue the
-  [ordinary-missions plan](MISSIONS_PLAN.md) at MS8b3, encrypted theft generation and its paid journey.
+  [ordinary-missions plan](MISSIONS_PLAN.md) with the remaining MS8 families,
+  recovering each family's native mechanisms and consequences before generation.
   MS8a1/a2 add selected deletion work and the C++ File Deleter task/window, checked
   through Memory/File Server with rollback, cancellation and default/custom
   fresh-process bank/UI restoration. Local synthetic and retail-asset checks pass;
@@ -93,12 +94,16 @@ These are future features, not unfinished ports of the original ScummVM engine:
   deletion generation now participates in the mixed initial/live attempt policy.
   MS8a3b checks 21 independent vectors and paid default/custom deletion through
   the board, tool and attachment-free mail, with Finance/Status/replies and exact
-  saved records surviving fresh processes. ALL/news, mainframes, encrypted theft
-  and further families remain open. MS8b1 adds selected Decrypter work/outcome
+  saved records surviving fresh processes. ALL/news, mainframes and further
+  families remain open. MS8b1 adds selected Decrypter work/outcome
   policy, checked against 1134 native per-unit vectors plus custom/failure cases.
   MS8b2 connects installed tasks, Memory/File Server controls and checked encryption
   publication. Default/custom UI, rollback and exact fresh-process records pass
-  locally; encrypted generation and its paid journey remain pending. MS5a adds live
+  locally. MS8b3 now checks encrypted generation with 34 independent vectors and
+  paid default/custom board/shop/copy/retry/decrypt/mail/UI outcomes, exact
+  fresh-process records and selected recurring continuation. Acceptance is
+  case-wise; native executable, retail-font and audible parity remain unverified.
+  MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing
   deferred evaluator, including post-removal delivery and changed-display reload.

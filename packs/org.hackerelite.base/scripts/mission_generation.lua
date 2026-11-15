@@ -68,9 +68,6 @@ local function single_file(kind, date, employer, target, initial, connected)
     local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)
     local encrypted = (kind == 2 or difficulty == 2) and 0 or
         math.min(7, truncate(normal(difficulty, difficulty // 2)))
-    -- Decryption is not delivered. Do not turn an encrypted native objective into
-    -- an unencrypted job or reroll it to manufacture an executable result.
-    if encrypted > 0 then return end
     if not host.bank_fits(target, size) then
         host.bank_resize(target, host.bank_capacity(target) + size + 2)
     end
@@ -89,10 +86,14 @@ local function single_file(kind, date, employer, target, initial, connected)
     local description = descriptions[host.random(0, 2) + 1]
     local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
     if not initial then created = date end
-    local id = host.file_offer(kind, employer, target, title, size, insertion, difficulty, payment,
+    local details = prefix .. "details"
+    if kind == 1 and encrypted > 0 then
+        details = details .. (encrypted > 4 and ".heavy-encryption" or ".encrypted")
+    end
+    local id = host.file_offer(kind, employer, target, title, size, encrypted, insertion, difficulty, payment,
         math.min(10, difficulty), acceptance, created,
         "org.hackerelite.base:world.company.name", prefix .. "description." .. description,
-        prefix .. "public", prefix .. "details")
+        prefix .. "public", details)
     if shuffle then host.bank_pack(target) end
     for _, swap in ipairs(swaps) do host.bank_swap(target, swap[1], swap[2]) end
     if shuffle then host.bank_pack(target) end

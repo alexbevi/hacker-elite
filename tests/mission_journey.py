@@ -14,13 +14,15 @@ from tiff_probe import tiff
 def prepare(root, base):
     fixtures(root, base)
     (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
+    (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     for name, width, height in [('userid', 220, 120), ('proceed', 80, 15), ('proceed_h', 80, 15), ('proceed_c', 80, 15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
     folder = root / 'custom'
     (folder / 'scripts').mkdir(parents=True)
     manifest = json.loads((base / 'manifest.json').read_text())
     behaviors = {}
-    for target, file in [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua'), ('tasks.file-deleter', 'deleter.lua')]:
+    for target, file in [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua'),
+                         ('tasks.file-deleter', 'deleter.lua'), ('tasks.decrypter', 'decrypter.lua')]:
         declaration = copy.deepcopy(manifest['behaviors'][target])
         original = (base / declaration['script']).read_text()
         declaration['script'] = 'scripts/' + file
@@ -40,14 +42,17 @@ def prepare(root, base):
                                         '  if host.contact(index) ~= internal then difficulty = difficulty + 4 end')
             original = original.replace('neuro_score + 5 +', 'neuro_score + 37 +')
             assert 'amount = amount + 17' in original and 'difficulty = difficulty + 4' in original
-        else:
+        elif target == 'tasks.file-deleter':
             original = original.replace('size * 9', 'size * 3')
             assert 'size * 3' in original
+        else:
+            original = original.replace('size * 90', 'size * 3').replace('version >= encrypted', 'version + 2 >= encrypted')
+            assert 'size * 3' in original and 'version + 2 >= encrypted' in original
         behaviors[target] = declaration
         (folder / declaration['script']).write_text(original)
     custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
               'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
-              'behaviors-v1', 'mission-generation-v3', 'world-mail-v5', 'file-deleter-v1'], 'default_locale': None, 'catalogs': {},
+              'behaviors-v1', 'mission-generation-v4', 'world-mail-v5', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
               'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
@@ -69,10 +74,16 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
         prepare(root, base)
-        scenarios = ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom']
+        scenarios = ['encrypted-default', 'encrypted-custom'] if '--encrypted' in sys.argv else (
+            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom'])
+        if '--scenario' in sys.argv:
+            scenario = sys.argv[sys.argv.index('--scenario') + 1]
+            assert scenario in scenarios, scenario
+            scenarios = [scenario]
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
-            result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True, timeout=360)
+            result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True,
+                                    timeout=1000 if '--encrypted' in sys.argv else 360)
             print(result.stdout, end='', flush=True)
             assert 'mission-journey-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
@@ -81,4 +92,4 @@ if __name__ == '__main__':
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
-        print('Default/custom generated paid UI journeys and fresh-process persistence passed')
+        print(', '.join(scenarios) + ' paid UI journeys and fresh-process persistence passed')

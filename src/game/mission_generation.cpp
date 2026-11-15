@@ -38,11 +38,11 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
     require(state.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("mission-generation-v3") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v4") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 3 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v3 and stateless commands");
+            "Mission generation requires mission-generation-v4 and stateless commands");
     auto candidate = state;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -186,7 +186,7 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
             }},
         {"file_offer", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::Integer,
             ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer,
-            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String,
             ScriptKind::String},
             ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto kind = static_cast<std::uint32_t>(integer(a[0], 1, 2));
@@ -197,14 +197,14 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
                 require(board.offers.size() < 256 && board.nextMissionId <= UINT32_MAX &&
                             value.entries().size() < FileBank::maxFiles && value.nextId() != UINT64_MAX,
                         "Generated file/offer capacity or identity exhausted");
-                FileData data{string(a[3]), 1, integer(a[4], 1, FileBank::maxCapacity)};
+                FileData data{string(a[3]), 1, integer(a[4], 1, FileBank::maxCapacity), integer(a[5], 0)};
                 data.validate();
                 require(data.title != "ALL", "Generated objective cannot use ALL");
                 const auto start = value.findPlacement(data);
                 require(start.has_value(), "Generated file does not fit target bank");
                 auto files = value.entries();
                 auto memory = value.memory();
-                const auto index = integer(a[5], 0, files.empty() ? 0 : static_cast<std::int32_t>(files.size() - 1));
+                const auto index = integer(a[6], 0, files.empty() ? 0 : static_cast<std::int32_t>(files.size() - 1));
                 if (files.empty()) files.emplace_back();
                 if (files[index]) {
                     const auto displaced = static_cast<std::int32_t>(files.size());
@@ -215,15 +215,15 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
                 for (std::int32_t slot = *start; slot < *start + data.size; ++slot) memory[slot] = index;
                 auto nextBank = bankWith(value, std::move(files), std::move(memory), value.nextId() + 1);
                 const auto id = static_cast<std::uint32_t>(board.nextMissionId);
-                auto details = text(a[14]);
+                auto details = text(a[15]);
                 details.arguments = {{"target_file", data.title}, {"contact", employer.mailbox}};
-                SessionMission mission{id, kind, static_cast<std::uint32_t>(integer(a[6], 0, 65535)), integer(a[7]),
-                    text(a[11]), text(a[12]), std::move(details),
+                SessionMission mission{id, kind, static_cast<std::uint32_t>(integer(a[7], 0, 65535)), integer(a[8]),
+                    text(a[12]), text(a[13]), std::move(details),
                     employer.mailbox, target.address, data.title, data.title, {target.address}};
-                const auto date = std::get<std::int64_t>(a[10]);
+                const auto date = std::get<std::int64_t>(a[11]);
                 require(date > 0 && date <= UINT32_MAX, "Generated offer date is out of range");
                 board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date),
-                    text(a[13]), integer(a[8], 0, 65535), integer(a[9], -1, 65535)});
+                    text(a[14]), integer(a[9], 0, 65535), integer(a[10], -1, 65535)});
                 ++board.nextMissionId;
                 value = std::move(nextBank);
                 return std::int64_t(id);
@@ -301,11 +301,11 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("mission-generation-v3") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v4") && !selected.declaration.stateSchema &&
             exports.size() == 3 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
-            "Invalid mission-generation-v3 provider");
+            "Invalid mission-generation-v4 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();

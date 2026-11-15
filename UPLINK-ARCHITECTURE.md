@@ -8555,6 +8555,19 @@ records pass locally, alongside affected Copier/Deleter/catalog checks. Base
 remain. [Task/callback evidence](docs/evidence/decrypter.md#ms8b2-task-and-window).
 Generated encrypted theft and its paid journey remain MS8b3.
 
+MS8b3 [recovers encrypted theft generation](docs/evidence/decrypter.md#ms8b3-generated-encrypted-theft).
+After naming, difficulty 2 retains zero; otherwise the extended normal result is
+truncated directly and capped at 7 before Data placement. Full briefs distinguish
+levels 1..4 from heavier encryption. Selected Lua now publishes this metadata
+through mission-generation-v4 and selects the two new ICU recipes. C++ keeps
+range/identity/text validation and copied-world publication. Base 0.145.0/runtime
+v140 retain body 14 and 26 behaviors/55 exports, with 1,232 English messages.
+Thirty-four independent vectors, authored metadata/rollback, expiry and catalog
+checks pass locally. Paid default/custom copy/decrypt/retry/completion, Finance/
+Status/reply and fresh-process continuation pass case-wise, with unchanged
+restart storage. The deletion guard now permits same-ID encryption changes
+between ticks while rejecting changed publication snapshots.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

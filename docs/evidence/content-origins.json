@@ -4262,6 +4262,19 @@
         "border_draw": "Decrypter::BorderDraw 0x080bb570"
       },
       "mapping": "Selected Lua owns work and version/encryption outcomes; C++ validates fresh-query candidates. The C++ task/window checks identity, phases, selection and bank/view publication. Seven catalog entries own native captions/tooltips; body 14 already persists encryption metadata."
+    },
+    "encrypted-file-generation": {
+      "evidence": "docs/evidence/decrypter.md#ms8b3-generated-encrypted-theft",
+      "native": {
+        "generation": "MissionGenerator::Generate_StealSingleFile 0x0813cfb0",
+        "encryption_numeric": "0x0813d0f4..0x0813d155: skip difficulty 2; normal result directly toward-zero FISTP; cap at 7.",
+        "data": "Data::SetDetails 0x08111960 receives encryption metadata before placement/insertion."
+      },
+      "mapping": "Selected missions.generate under mission-generation-v4 authors nonnegative int32 encryption through file_offer. Lua owns native draw order, cap and brief selection; C++ owns copied bank/offer/ID/RNG validation and atomic publication. Existing body 14 persists the metadata.",
+      "catalogs": {
+        "missions.theft.details.encrypted": "Native extra encrypted-file line for levels 1..4 with existing assigned-detail arguments.",
+        "missions.theft.details.heavy-encryption": "Native heavily encrypted line for levels above 4."
+      }
     }
   }
 }
