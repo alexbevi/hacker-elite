@@ -8651,6 +8651,17 @@ instead of reproducing native aborts; missing field returns unchanged. Base
 0.150.0/runtime v144 add one provider/export for 30 behaviors/60 exports, with
 unchanged body 17, catalogs and numeric patches. No mail/award path is enabled yet.
 
+MS8c4b2 [connects authoring and deferred claims](docs/evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims).
+MissionCompleted's type-indexed Neuromancer table at 0x0818fbc0 supplies -5 for
+type 4, with the existing signed-wrap/rank behavior. The incomplete sentence at
+0x081b4d14 has an ordinary ASCII apostrophe and no trailing period. Lua supplies
+the new typed objectives/Contact facts and evaluates delivery-time canonical-bank
+snapshots through the selected predicate. Existing C++ full-world/queue guards
+retain failed claims and reject stale or repeated publication. Base 0.151.0/runtime
+v145 add initializer v6, board v3 and mail v6 host semantics, one English message,
+and no new exports, schemas or body-17 fields. Default/custom deferred rewards
+survive a fresh process; generated academic UI/recurring journeys remain MS8c5.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

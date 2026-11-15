@@ -1935,6 +1935,7 @@
     "remote.academic.denied.title": "Error",
     "remote.academic.denied.body": "Access denied",
     "remote.academic.unavailable.title": "Unavailable",
-    "remote.academic.unavailable.body": "This operation is not available yet."
+    "remote.academic.unavailable.body": "This operation is not available yet.",
+    "mail.incomplete.not-changed": "You haven't changed the data yet\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
   }
 }

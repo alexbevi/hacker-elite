@@ -51,7 +51,7 @@ def pack(root, source=None, custom_values=False):
         ]
     }
     manifest["requires"] += [
-        "session-initialize-v5",
+        "session-initialize-v6",
         "gateway-locations-v1",
         "session-start-date-v1",
     ]
@@ -477,10 +477,10 @@ class SessionCreation(unittest.TestCase):
                 checkpoint(self.profiles, [BASE, custom])
                 self.invoke(packs=[BASE, custom], error=error)
         (custom / "scripts/flow.lua").write_text(source)
-        manifest["requires"].remove("session-initialize-v5")
+        manifest["requires"].remove("session-initialize-v6")
         write_json(custom / "manifest.json", manifest)
         checkpoint(self.profiles, [BASE, custom])
-        self.invoke(packs=[BASE, custom], error="requires session-initialize-v5")
+        self.invoke(packs=[BASE, custom], error="requires session-initialize-v6")
 
     def test_automatic_seed_is_a_complete_candidate(self):
         state = self.invoke(seed="auto")
@@ -503,7 +503,7 @@ class SessionCreation(unittest.TestCase):
                 )
                 self.assertEqual(rejected.returncode, 1)
                 self.assertIn("incompatible public contract", rejected.stderr)
-        manifest["requires"].remove("session-initialize-v5")
+        manifest["requires"].remove("session-initialize-v6")
         manifest["requires"].append("session-initialize-v3")
         write_json(custom / "manifest.json", manifest)
         rejected = subprocess.run(

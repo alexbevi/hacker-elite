@@ -179,9 +179,8 @@ objective; record missions cannot carry fabricated file identities. Body 17
 stores the objective alongside its target computer, Contact terms and captured
 claims. Older bodies remain limited to their prior mission types. The codec
 does not resolve record names, inspect qualification fields or decide completion.
-Lua authoring/evaluation and generated paid jobs remain unfinished. Base
-0.149.0/runtime v143, catalogs and gameplay identity are unchanged by this C++
-storage addition. [Storage contract](docs/CONTENT_PACKS.md#record-change-objective-storage)
+Selected Lua authoring/evaluation is described below; generated paid academic
+jobs remain unfinished. [Storage contract](docs/CONTENT_PACKS.md#record-change-objective-storage)
 and [native evidence](docs/evidence/academic-records.md#ms8c4a-record-objective-storage).
 
 The selected missions.record-change Lua provider now evaluates a type-4 claim
@@ -192,8 +191,24 @@ through the public ContentSet API. It cannot edit records or publish rewards,
 responses or assignment removal. Base 0.150.0/runtime v144 add this provider and
 five read-only hosts for 30 behaviors/60 exports with null schemas. Body 17,
 catalogs and numeric patches are unchanged. Authoring and deferred publication
-remain MS8c4b2. [Public contract](docs/CONTENT_PACKS.md#selected-record-change-predicate)
+now use the shared mail path below. [Public contract](docs/CONTENT_PACKS.md#selected-record-change-predicate)
 and [native evidence](docs/evidence/academic-records.md#ms8c4b1-selected-record-predicate).
+
+Lua can now author type-4 assignments/offers and their typed objectives, details
+arguments and known Contact terms through the selected initializer/board APIs.
+C++ captures canonical record banks at recipient-delivery preparation, once per
+target, and the selected record predicate supplies the outcome. Selected world.mail
+owns incomplete replies, shared payment, native -5 Neuromancer score, abandonment
+and removal policy. Existing full-world/queue/session guards publish the compound
+candidate without modifying records or implicitly saving. Edits after Send are
+observed at delivery; edits after preparation reject a stale completion. Known
+saved objectives/terms/claims restore without rerunning authoring. Base
+0.151.0/runtime v145 require initializer v6, board v3 and mail v6; older API
+requirements reject rather than receive hidden compatibility behavior. The 30
+behaviors/60 exports and body 17 are unchanged. One English incomplete reply
+brings the catalog to 1268 messages. Generated academic jobs and their paid UI
+journey remain MS8c5. [Authoring/delivery contract](docs/CONTENT_PACKS.md#authored-and-delivered-record-missions)
+and [native evidence](docs/evidence/academic-records.md#ms8c4b2-authored-and-delivered-claims).
 
 ## Mission mail prerequisites
 

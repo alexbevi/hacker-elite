@@ -47,6 +47,9 @@ MailInput mailInput(const SessionState &after, MailSubmission submission, MailEv
                         return entry && entry->data.title == mission.data;
                     });
             }
+            if (mission.type == 4)
+                if (const auto *computer = after.findComputer(mission.target))
+                    input.recordBanks.try_emplace(mission.target, computer->records);
             for (const auto &address : mission.links) {
                 const auto *host = after.findHost(address);
                 if (!host || !host->targetable) throw std::runtime_error("Mission link targetability is unsupported");

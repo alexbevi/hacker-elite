@@ -2,15 +2,15 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.150.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v144`, 30 Lua modules/behaviors and 60 exports.
+The base manifest is 0.151.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v145`, 30 Lua modules/behaviors and 60 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 17
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction data and type-1/2/4 missions. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
-authoring and deferred completion remain gated on MS8c4b2. Selected preparation supplies
+Lua authoring and deferred completion now use the same checked mail path as file claims. Selected preparation supplies
 missing facts, preserving known values and RNG. Desktop's C++ MissionContactPage
 presents the selected Contact runtime without Lua UI exports.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
@@ -47,7 +47,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
 | missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
-| missions.record-change | evaluate | Fresh read-only record predicate over a captured computer bank and exact objective field. It does not publish a claim outcome yet. |
+| missions.record-change | evaluate | Fresh read-only record predicate over a captured computer bank and exact objective field. Selected world.mail turns its result into completion/reply candidates. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, next_deadline | Initial/live theft/deletion offers, encryption, terms, placement and cadence. Known boards/schedules restore without reseeding. |
@@ -75,7 +75,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | --- | --- |
 | [SessionClock](../src/game/session_clock.cpp) | step, a checked date/head/world-cursor candidate. |
 | [SessionStartDate](../src/game/session_start_date.cpp) | random, date |
-| [Session creation/delivery](../src/game/session_creation.cpp) | random, land_count, land_coordinate, gateway_coordinate, occupied, has_host, stats, hardware, cpu, gateway_file, add_host, account, code, link, world_date, message, message_link, mission, mission_link |
+| [Session creation/delivery](../src/game/session_creation.cpp) | random, land_count, land_coordinate, gateway_coordinate, occupied, has_host, stats, hardware, cpu, gateway_file, add_host, account, code, link, world_date, message, message_link, mission, mission_link, mission_record, mission_detail_text, mission_contact |
 | [Missing remote files](../src/game/session_files.cpp), separate session.initialize activation | has_host, remote_bank, remote_file |
 | session.initialize raw sender/computer-name queries, separate activations | None. C++ validates returned bytes and producer-authorized name references. |
 | [TaskCpuPolicy](../src/game/task_cpu_policy.cpp) | priority, publish_priority, publish_work, publish_cycle |
@@ -90,8 +90,8 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
 | [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
 | [Record-change evaluation](../src/game/record_change_mission.cpp) | computer_known, record_exists, field_present, field_value, contains. Read-only captured bank and objective-field scope; fresh VM per query. |
-| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
-| [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference |
+| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, record_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
+| [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_contact |
 | [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population adds person, agent, academic, academic_record, registered_record. New-object writes and nested selected qualification RNG remain candidate-only. |
 | [Academic access](../src/game/academic_access.cpp) | No domain hosts. Semantic edit/commit permission outcomes. |
 | [Academic records](../src/game/academic_record.cpp) | field, random, random31 and the eleven math bindings. One name-bound candidate per fresh export, with no live bank/session mutation. |
@@ -163,7 +163,7 @@ Only English ships with the base pack. Custom-provider regression fixtures are
 kept under `tests/fixtures/rule-packs`; they are not installed or maintained as
 public authoring samples. They declare no durable provider state.
 
-The English catalog has 1,267 messages: 1,165 plain and 102 ICU MessageFormat 1.
+The English catalog has 1,268 messages: 1,166 plain and 102 ICU MessageFormat 1.
 C++ owns UI lookup; game-authored SessionText retains producer authority and named arguments. Raw
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).

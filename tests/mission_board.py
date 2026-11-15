@@ -68,9 +68,9 @@ if __name__ == "__main__":
                     "integer"
                 ]
             if name == "no-feature":
-                manifest["requires"].remove("mission-board-v2")
+                manifest["requires"].remove("mission-board-v3")
             if name == "old-feature":
-                manifest["requires"] = ['mission-board-v1' if x == 'mission-board-v2' else x
+                manifest["requires"] = ['mission-board-v1' if x == 'mission-board-v3' else x
                                         for x in manifest["requires"]]
             (folder / "manifest.json").write_text(json.dumps(manifest))
         result = subprocess.run(

@@ -10,6 +10,7 @@ namespace {
 constexpr std::array fileOutcomes{"unmatched", "missing-file", "encrypted-file",
                                   "completed", "rejected",     "unsupported"};
 constexpr std::array deletionOutcomes{"unmatched", "file-present", "completed", "rejected", "unsupported"};
+constexpr std::array recordOutcomes{"unmatched", "unchanged", "completed", "rejected", "unsupported"};
 void require(bool ok) {
     if (!ok) throw std::runtime_error("Invalid mail rule contract, input or candidate");
 }
@@ -56,7 +57,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    require(selected.requirements.contains("world-mail-v5") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("world-mail-v6") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
     for (const auto &[name, expected] : exports) {
         const auto found = selected.declaration.exports.find(name);
@@ -138,6 +139,18 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
                          require(file.has_value());
                          return std::int64_t(file->encrypted);
                      }});
+    hosts.push_back({"record_result", {ScriptKind::Integer}, ScriptKind::String,
+        [this](std::span<const ScriptValue> a) -> ScriptValue {
+            const auto &m = mission(a[0]).mission;
+            const auto &draft = _input->submission.draft;
+            const auto claim = std::ranges::find(draft.claims, m.id, &MissionClaim::mission);
+            require(claim != draft.claims.end());
+            std::optional<RecordBank> bank;
+            const auto found = _input->recordBanks.find(m.target);
+            if (found != _input->recordBanks.end()) bank = found->second;
+            return std::string(recordOutcomes[static_cast<unsigned>(
+                evaluateRecordChange(*_content, m, draft, *claim, bank, _cancellation))]);
+        }});
     hosts.push_back(
         {"rating", {ScriptKind::String}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {
              active();
@@ -393,6 +406,10 @@ std::optional<MailEvaluation> MailRule::process(MailEvent event, const MailInput
         text(c.description, 32768);
     }
     ids.clear();
+    require(input.recordBanks.size() <= 256);
+    for (const auto &[address, bank] : input.recordBanks) {
+        text(address, 63); require(!address.empty()); bank.validate();
+    }
     for (const auto &value : input.missions) {
         const auto &m = value.mission;
         require(m.id && ids.emplace(m.id).second && m.difficulty <= 65535 && value.targetableLinks.size() <= 256);

@@ -68,9 +68,9 @@ template<class T> T &byId(std::vector<T> &values, std::int64_t id) {
 
 void validateSessionInitializer(const ContentSet &content) {
     const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("session-initialize-v5") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains("session-initialize-v6") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 5)
-        throw std::runtime_error("Session initialization provider requires session-initialize-v5 and "
+        throw std::runtime_error("Session initialization provider requires session-initialize-v6 and "
                                  "initialize/deliver/initialize_files/message_sender/computer_name exports");
     for (const auto name : {"initialize", "deliver", "initialize_files"}) {
         const auto found = selected.declaration.exports.find(name);
@@ -255,9 +255,34 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
         {"mission",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
             [&](std::span<const ScriptValue> a)->ScriptValue {
                 require(Phase::Deliver);
-                SessionText details{behavior,string(a[7]),{{"target_file",string(a[10])},{"contact",string(a[5])}}};
-                append(state.missions,SessionMission{positive(a[0],4294967295u),positive(a[1],2),positive(a[2],65535,true),integer(a[3]),
+                const auto kind=positive(a[1],4);
+                if(kind!=1 && kind!=2 && kind!=4)throw std::runtime_error("Unsupported initial mission type");
+                SessionText details{behavior,string(a[7]),{{"contact",string(a[5])}}};
+                if(kind!=4)details.arguments.emplace("target_file",string(a[10]));
+                append(state.missions,SessionMission{positive(a[0],4294967295u),kind,positive(a[2],65535,true),integer(a[3]),
                     makeText(a[4]),makeText(a[6]),std::move(details),string(a[5]),string(a[8]),string(a[9]),string(a[10]),{}});return {};
+            }},
+        {"mission_record",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a)->ScriptValue {
+                require(Phase::Deliver);auto &mission=byId(state.missions,number(a[0]));
+                if(mission.type!=4 || mission.recordChange)throw std::runtime_error("Invalid or duplicate initial record objective");
+                mission.recordChange=SessionRecordChange{string(a[1]),string(a[2]),string(a[3]),string(a[4])};return {};
+            }},
+        {"mission_detail_text",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a)->ScriptValue {
+                require(Phase::Deliver);auto &details=byId(state.missions,number(a[0])).details;const auto &key=string(a[1]);
+                if(key.empty() || key.size()>64 || details.arguments.size()+details.references.size()>=64 ||
+                    details.arguments.contains(key) || details.references.contains(key))throw std::runtime_error("Invalid or duplicate mission detail argument");
+                details.arguments.emplace(key,string(a[2]));return {};
+            }},
+        {"mission_contact",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a)->ScriptValue {
+                require(Phase::Deliver);auto &mission=byId(state.missions,number(a[0]));
+                if(mission.contactTerms)throw std::runtime_error("Initial Contact terms were already declared");
+                const auto answer=[&](const ScriptValue &value)->std::optional<SessionText> {
+                    return string(value).empty()?std::nullopt:std::optional(makeText(value));
+                };
+                mission.contactTerms=SessionMissionContact{integer(a[1]),answer(a[2]),answer(a[3]),answer(a[4])};return {};
             }},
         {"mission_link",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
             require(Phase::Deliver);append(byId(state.missions,number(a[0])).links,string(a[1]));return {};

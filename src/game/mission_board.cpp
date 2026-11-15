@@ -14,9 +14,9 @@ void require(bool value, const char *reason) {
 }
 void contract(const ContentSet &content) {
     const auto selected = content.behavior(missionBoardTarget);
-    require(selected.requirements.contains("mission-board-v2") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-board-v3") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 3,
-            "Mission board requires mission-board-v2 and stateless initialize/visible/admit exports");
+            "Mission board requires mission-board-v3 and stateless initialize/visible/admit exports");
     for (const auto &[name, result] :
          std::array{std::pair{"initialize", ScriptKind::Nil}, std::pair{"visible", ScriptKind::Boolean}}) {
         const auto operation = selected.declaration.exports.find(name);
@@ -71,16 +71,21 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
     const auto text = [](const ScriptValue &value) {
         return SessionText{std::string(missionBoardTarget), std::get<std::string>(value), {}};
     };
-    const auto offerText = [&](std::span<const ScriptValue> a) -> SessionText & {
+    const auto lookupOffer = [&](const ScriptValue &value) -> SessionMissionOffer & {
         active();
-        const auto id = integer(a[0], UINT32_MAX, false);
+        const auto id = integer(value, UINT32_MAX, false);
         const auto found =
             std::ranges::find_if(board.offers, [&](const auto &offer) { return offer.mission.id == id; });
         require(found != board.offers.end(), "Unknown mission offer");
+        return *found;
+    };
+    const auto offerText = [&](std::span<const ScriptValue> a) -> SessionText & {
+        auto &offer = lookupOffer(a[0]);
         const auto &field = std::get<std::string>(a[1]);
-        if (field == "public-details") return found->publicDetails;
-        if (field == "description") return found->mission.description;
-        if (field == "employer") return found->mission.employer;
+        if (field == "public-details") return offer.publicDetails;
+        if (field == "description") return offer.mission.description;
+        if (field == "employer") return offer.mission.employer;
+        if (field == "details") return offer.mission.details;
         throw std::runtime_error("Unsupported offer text field");
     };
     const auto argument = [&](SessionText &value, const std::string &name) {
@@ -113,11 +118,14 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
               const auto payment = std::get<std::int64_t>(a[5]);
               require(payment >= INT32_MIN && payment <= INT32_MAX, "Invalid offer payment");
               const auto &contact = std::get<std::string>(a[7]), &display = std::get<std::string>(a[13]);
+              const auto kind = integer(a[3], 4, false);
+              require(kind == 1 || kind == 2 || kind == 4, "Unsupported mission offer type");
               auto details = text(a[10]);
-              details.arguments = {{"target_file", display}, {"contact", contact}};
+              details.arguments = {{"contact", contact}};
+              if (kind != 4) details.arguments.emplace("target_file", display);
               const auto id = static_cast<std::uint32_t>(board.nextMissionId++);
               SessionMission mission{id,
-                                     integer(a[3], 2, false),
+                                     kind,
                                      integer(a[4], 65535),
                                      static_cast<std::int32_t>(payment),
                                      text(a[6]),
@@ -132,6 +140,25 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
                                       static_cast<std::int32_t>(integer(a[1], 65535)),
                                       static_cast<std::int32_t>(acceptance)});
               return std::int64_t(id);
+          }},
+         {"offer_record", {ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},
+          ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
+              auto &mission = lookupOffer(a[0]).mission;
+              require(mission.type == 4 && !mission.recordChange, "Invalid or duplicate offer record objective");
+              mission.recordChange = SessionRecordChange{std::get<std::string>(a[1]),std::get<std::string>(a[2]),
+                  std::get<std::string>(a[3]),std::get<std::string>(a[4])};
+              return {};
+          }},
+         {"offer_contact", {ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String},
+          ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
+              auto &mission = lookupOffer(a[0]).mission;
+              const auto maximum = std::get<std::int64_t>(a[1]);
+              require(!mission.contactTerms && maximum >= INT32_MIN && maximum <= INT32_MAX, "Invalid or duplicate offer Contact terms");
+              const auto answer = [&](const ScriptValue &value) -> std::optional<SessionText> {
+                  return std::get<std::string>(value).empty() ? std::nullopt : std::optional(text(value));
+              };
+              mission.contactTerms = SessionMissionContact{static_cast<std::int32_t>(maximum),answer(a[2]),answer(a[3]),answer(a[4])};
+              return {};
           }},
          {"offer_link",
           {ScriptKind::Integer, ScriptKind::String},

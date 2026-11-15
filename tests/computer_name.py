@@ -49,7 +49,7 @@ def fixtures(root, base):
     for name, body in bodies.items():
         directory = root / name
         pack = gameplay_pack(directory)
-        pack["requires"].append("session-initialize-v5")
+        pack["requires"].append("session-initialize-v6")
         pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["session.initialize"])
         declaration["script"] = "scripts/flow.lua"
@@ -58,7 +58,7 @@ def fixtures(root, base):
         if name == "missing":
             del declaration["exports"]["computer_name"]
         if name == "retired":
-            pack["requires"].remove("session-initialize-v5")
+            pack["requires"].remove("session-initialize-v6")
             pack["requires"].append("session-initialize-v4")
         pack["behaviors"] = {"initialize": declaration}
         pack["replacements"] = {"org.hackerelite.base:session.initialize": "initialize"}

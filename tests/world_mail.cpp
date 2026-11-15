@@ -156,6 +156,34 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
          const std::filesystem::path &example) {
     const IcuData icu(data);
     const auto content = ContentSet::load({base}, &icu);
+    {
+        auto in = input(content,{35,0,5,5,10});
+        auto &m = in.missions.front().mission;
+        m.type = 4; m.target = "Academic"; m.data.clear(); m.difficulty = 2; m.payment = 101;
+        m.recordChange = SessionRecordChange{"Person","University","Physics","Class 1"};
+        in.submission.draft.attachment.reset();
+        in.recordBanks[m.target].append({{"Name","Person"},{"University","Physics, Class 1"}});
+        MailRule records(content);
+        struct Score { std::int32_t before, after; std::uint32_t rank; };
+        for (const auto v : std::array{Score{INT32_MIN,INT32_MAX-4,10}, Score{-1020,-1025,0},
+                Score{-1019,-1024,0},Score{-507,-512,1},Score{-123,-128,2},Score{-27,-32,3},
+                Score{-11,-16,4},Score{0,-5,4},Score{5,0,5},Score{37,32,6},Score{69,64,7},
+                Score{261,256,8},Score{1029,1024,9},Score{2053,2048,10},Score{INT32_MAX,INT32_MAX-5,10}}) {
+            in.ratings.neuromancerScore = v.before;
+            const auto result = records.process(MailEvent::Recipient,in);
+            require(result && result->completed == std::vector<std::uint32_t>{1} &&
+                    result->ratings.neuromancerScore == v.after && result->ratings.neuromancer == v.rank,
+                    "Record-change -5 score/rank lost native signed wrapping or thresholds");
+        }
+        in.ratings = {35,0,5,5,10};
+        for (const auto status : {0,1,2}) for (const auto payment : {-3,0,101}) {
+            m.paymentStatus = status; m.payment = payment;
+            const auto result = records.process(MailEvent::Recipient,in);
+            require(result && result->balance == 3000 + (status == 0 ? payment : status == 1 ? payment/2 : 0) &&
+                    result->logs.size() == (status == 2 ? 0u : 1u) && result->ratings.neuromancerScore == -5,
+                    "Record full/half/already-paid handling differs");
+        }
+    }
     deletionClaims(content, icu, base, root);
     MailRule rule(content);
     const auto initial = rule.initialize(1, 5, 10);

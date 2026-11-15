@@ -6,7 +6,7 @@
     "behaviors-v1",
     "session-start-date-v1",
     "gateway-locations-v1",
-    "session-initialize-v5",
+    "session-initialize-v6",
     "session-clock-v2",
     "bank-loan-terms-v1",
     "world-link-policy-v1",
@@ -19,8 +19,8 @@
     "file-copier-v1",
     "file-deleter-v1",
     "file-mission-v1",
-    "world-mail-v5",
-    "mission-board-v2",
+    "world-mail-v6",
+    "mission-board-v3",
     "gateway-catalogue-v1",
     "bank-loan-interest-v2",
     "debug-log-v1",
@@ -37,7 +37,7 @@
     "record-change-mission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.150.0",
+  "version": "0.151.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

@@ -2,6 +2,7 @@
 #pragma once
 #include "game/file_mission.h"
 #include "game/file_delete_mission.h"
+#include "game/record_change_mission.h"
 
 namespace HackerElite {
 inline constexpr std::string_view mailRuleTarget = "org.hackerelite.base:world.mail";
@@ -34,6 +35,8 @@ struct MailInput {
     std::size_t messageCount = 0, logCount = 0;
     MailSubmission submission;
     std::vector<MailMission> missions;
+    // One owned snapshot per completion computer, captured at delivery.
+    std::map<std::string, RecordBank, std::less<>> recordBanks{};
 };
 enum class MailEvent { Recipient, Bounce, Abandon };
 struct MailEvaluation {

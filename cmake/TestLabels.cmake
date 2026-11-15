@@ -10,6 +10,7 @@ label_test_domain(debug
     debug-cli-contract)
 
 label_test_domain(missions
+    record-mission-contract
     record-change-mission-contract
     world-population-contract
     company-world-contract

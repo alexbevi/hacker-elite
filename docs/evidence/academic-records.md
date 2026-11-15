@@ -822,3 +822,122 @@ under the current v144 pack probe. The 85 existing Python/manifest fixture chang
 are exact 0.149.0-to-0.150.0 dependency pins. Python/JSON syntax, local documentation
 targets and staged diff checks pass. All 32 declared runtime pack files match
 staged source and packaged bytes.
+
+## MS8c4b2 authored and delivered claims
+
+Current read-only MCP inventory confirms /Users/alex/Uplink.gpr's
+/Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000 and 6710 functions.
+The imported executable's SHA-256 was rechecked against the identity above.
+Function reads retain revision 1792877132011:770c9b27:4, unsaved false. No Ghidra
+mutation or native execution was performed.
+
+| Native evidence | Address | Contract |
+| --- | --- | --- |
+| MissionGenerator::MissionCompleted | 0x0812f480 | Shared completion sends its response, pays full/half/nothing according to status 0/1/other, adds difficulty and the type-indexed Neuromancer delta, invokes consequences and hides targetable links. Half uses signed truncation. |
+| Type-indexed table load | 0x0812f61c | Reads int32 at 0x0818fbc0 + type*4. Type 4's bytes at 0x0818fbd0 are fb ff ff ff, or -5. Existing Rating::ChangeNeuromancerScore at 0x08166b60 supplies signed wrapping/rank behavior. |
+| MissionGenerator::IsMissionComplete_ChangeData incomplete branch | 0x08131922 | Pushes the literal at 0x081b4d14 to MissionNotCompleted. Raw bytes are ASCII `You haven't changed the data yet`, followed by NUL, without a period or escaped apostrophe. |
+| MissionGenerator::MissionNotCompleted | 0x0812f380 | Appends two LFs and the automated-response suffix; subject is Mission NOT completed. This does not remove the assignment. |
+| ConsequenceGenerator::MissionCompleted | 0x08123d90 | No type-4-specific consequence branch, as established in MS8c4a. |
+
+### Ownership and authoring
+
+The [public contract](../CONTENT_PACKS.md#authored-and-delivered-record-missions)
+defines initializer v6, board v3 and mail v6 under base 0.151.0/runtime v145.
+The previous API feature versions reject at load. Exports remain unchanged for
+30 behaviors/60 exports, all null schemas. Numeric patches and body 17 are unchanged.
+
+Selected session.initialize can declare type-4 assignments using mission_record,
+mission_detail_text and mission_contact. Selected missions.board adds offer_record
+and offer_contact, and its argument operations can populate the details recipe.
+These are candidate-only mechanisms, scoped to deliver or board initialize.
+They preserve raw objective values and the existing allocated IDs. Record jobs
+use empty file identities and contact-only initial detail arguments. Catalog
+recipes retain their authoring behavior as producer; no display string becomes
+a lookup key. Known authored Contact terms survive selected preparation/reload.
+Unknown generic type-4 terms remain unsupported for Contact; no subtype answers
+or ceiling are guessed. Actual native academic generation/terms remain MS8c5.
+
+Default board admission recognizes type 4 under the existing rank/upfront rules.
+The existing C++ Contact owner consumes authored terms and selected negotiation
+without changing record objectives. Abandonment recognizes type 4 through the
+existing Lua -2*difficulty penalty, without refund, Neuromancer change or record
+mutation. No Lua UX host/controller is introduced.
+
+### Delivery and publication
+
+[SessionMail](../../src/game/session_mail.cpp) copies canonical banks at recipient
+delivery preparation, once per completion address. An absent computer stays
+unavailable; a known empty bank remains present. [MailRule](../../src/game/mail_rule.cpp)
+exposes record_result only for a remaining mission with a captured claim, invoking
+the selected fresh record predicate on those observations. Send neither reads the
+bank nor promises completion. Record data changed after Send but before delivery
+therefore affects the outcome.
+
+Lua world.mail owns the unchanged reply, completion/payment/rating candidates,
+native -5 Neuromancer delta and assignment removal. It reuses payment status and
+rank-notice ordering, including signed-32 wrapping. A completed result does not
+edit records. C++ validates and publishes through existing full-world, queue,
+session/access guards; changed records reject a stale prepared completion.
+Dropped, unsupported or failed candidates publish no partial reward/response or
+queue consumption. Removing the assignment prevents repeated payment. Publication
+does not save. Explicit saves retain objective/record/Contact/claim bytes; restore
+runs no authoring rule and resumes no grant or Contact conversation. Current
+selected rules evaluate a restored pending claim.
+
+The one new English catalog key mail.incomplete.not-changed retains the native
+sentence and suffix. There are now 1268 messages, 1166 plain and 102 ICU. All six
+new domain hosts are functional mechanisms; C++ retains UI navigation, rendering,
+focus, notification preflight and audio ownership.
+
+### Local checks and limits
+
+On macOS, the application and selected record-mission, world-mail, session-mail,
+mission-board, session-creation and base-catalog targets build. These named checks
+pass, with failed/new cases rerun after their corrections:
+
+```sh
+ctest --preset dev -R '^(record-mission-contract|world-mail-contract|session-mail-contract|mission-board-contract|session-creation-contract|base-catalog-contract)$' --output-on-failure -j 2
+```
+
+The record integration check uses Lua-authored assignments/offers and Contact
+terms, synthetic canonical bank data and the base evaluator/reward rules. It
+checks incomplete retry, edits between Send/delivery, dropped/stale/duplicate
+candidates, changed-bank retry, missing computer/record/field observations,
+selected predicate failure and late reward failure. After removal, a repeated
+notice cannot pay again. Default payment/score/record/link facts are asserted;
+custom predicate and +17 reward differences use the same selection/queue path.
+Canonical record fields/IDs, other files and RNG are retained.
+
+Actual GameSession Contact and automatic admission retain type-4 objectives.
+Authored money/target answers are observed, more-money/half-upfront agreement
+keeps native odd halves, and completion pays the remaining half. Abandoning an
+already-paid record mission preserves balance/bank data and applies only failure
+policy. Twenty-two malformed-authoring cases cover missing/duplicate objectives,
+duplicate terms/text arguments, phase, ID, bound, signed-ceiling, cross-family,
+late-failure and retired-feature paths. A retired mail-v5 provider also rejects.
+
+The mail rule check adds fifteen independent -5 score/rank vectors, including
+INT32_MIN wrap, and nine full/half/already-paid signed-payment cases. Existing
+file theft/deletion, shared publication, board and initializer checks retain
+their assertions. The board's synthetic body-8 conversion now removes population,
+which that older schema never allowed; strict production decoding is unchanged.
+The new initializer's deliberately authored failure uses an ordinary diagnostic;
+private-body rejection checks remain on deferred provider/reward failures.
+
+Default/custom pending claims are explicitly saved. Separate processes restore
+them, compare the complete prepared record against uninterrupted evaluation and
+commit in memory. Profile bytes and mtimes remain unchanged during read-only
+restoration. This is a backend authored-content check, not the default generated
+academic population/offer sequence or a paid UI journey. Native executable,
+physical-input, visual and audible parity remain unverified. MS8c5 still owns
+generated/recurring academic offers and their actual board/hack/edit/mail journey.
+No other OS, container, remote host or hosted CI was used.
+
+The resolved gameplay SHA-256 is
+`ada27c69d57439a6b5e139246de84c967b5c1c4c8b6c1c6fb72407279dac02eb`
+under runtime v145. Across existing fixtures, 85 dependency-pin updates and ten
+feature-version updates overlap in four files; their remaining bytes are exact.
+The other existing test changes are the body-8 fixture correction and the new
+mail vectors. Changed Python/JSON parse, local documentation targets resolve,
+and staged diff checks pass. All 32 declared runtime pack files match staged
+source and packaged bytes.

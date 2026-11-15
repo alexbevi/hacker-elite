@@ -208,6 +208,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     auto legacy = body(encodeSessionRecord(claimed, content));
     require(legacy["state"]["mission_board"].is_null(), "Absent mission bank became empty");
     legacy["version"] = 8; Test::stripContactFacts(legacy);
+    legacy["state"].erase("population");
     legacy["state"].erase("loan_interest_next");
     legacy["state"].erase("company_world");
     legacy["state"].erase("world_schedule");
