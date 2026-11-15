@@ -7,6 +7,7 @@
 #include "game/mission_generation.h"
 #include "game/mission_expiry.h"
 #include <map>
+#include <span>
 
 namespace HackerElite {
 class GameSession;
@@ -15,6 +16,12 @@ SessionState prepareWorldSchedule(const ContentSet &content, const SessionState 
 struct SessionSecuritySnapshot {
     SecurityState progress;
     std::int32_t remaining;
+};
+// Indices refer to the current target's captured system order. The span is
+// borrowed only during preparation; flags and trace state publish together.
+struct SecurityDisableRequest {
+    std::span<const std::size_t> systems;
+    bool trace = false;
 };
 class SessionSecurity {
   public:
@@ -54,7 +61,7 @@ class SessionSecurityChange {
     SessionSecurityChange(const SessionSecurityChange &) = delete;
     SessionSecurityChange &operator=(const SessionSecurityChange &) = delete;
     const SessionState &state() const;
-    // World views may use the preview only when complete-world guards apply.
+    // Reports scheduled dispatch. System changes also retain complete-world guards.
     bool dispatchesWorld() const;
     bool caught() const;
     std::uint32_t completedMissions() const;

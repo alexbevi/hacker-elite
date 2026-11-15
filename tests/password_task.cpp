@@ -134,6 +134,13 @@ void defaults(const ContentSet &content, const fs::path &root) {
         require(session.passwordBreaker(handle)->progress == reference.progress &&
                     session.state()->randomSeed == reference.random.state() && session.security()->progress.tracing,
                 "Ordinary target ignored canonical password/difficulty/security or trace setup");
+        const std::vector<std::size_t> monitor{0};
+        auto disabled = session.prepareSystemDisable({.systems=monitor});
+        session.commitSecurity(disabled);
+        require(!session.state()->findComputer(Test::companyInternal)->security.systems[0].enabled &&
+                    !session.securityComputer()->systems[0].enabled &&
+                    session.state()->randomSeed == reference.random.state(),
+                "System publication changed password RNG or left detached security facts");
         for (int i = 0; i < 5000 && session.passwordBreaker(handle); ++i) ordinary.step();
         require(!session.passwordBreaker(handle) && field->code == "ordinary-private-key" && !session.remotePrincipal(),
                 "Ordinary Password Breaker failed to discover its captured credential");

@@ -15,7 +15,7 @@
     "world-authentication-v4",
     "software-market-v1",
     "password-breaker-v1",
-    "world-security-v5",
+    "world-security-v6",
     "file-copier-v1",
     "file-deleter-v1",
     "file-mission-v1",
@@ -39,7 +39,7 @@
     "proxy-disable-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.155.0",
+  "version": "0.156.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

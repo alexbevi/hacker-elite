@@ -51,7 +51,7 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
                evaluate = selected.declaration.exports.find("evaluate"),
                caught = selected.declaration.exports.find("caught"), idle = selected.declaration.exports.find("idle"),
                fileTarget = selected.declaration.exports.find("file_target_allowed");
-    require(selected.requirements.contains("world-security-v5") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("world-security-v6") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == 5 && describe != selected.declaration.exports.end() &&
             fileTarget != selected.declaration.exports.end() && fileTarget->second.arguments.empty() &&
             fileTarget->second.result == ScriptKind::Boolean && idle != selected.declaration.exports.end() &&
@@ -220,7 +220,7 @@ std::optional<SecurityComputer> WorldSecurity::describe(std::string_view address
 }
 SecurityEvaluation WorldSecurity::evaluate(SecurityEvent event, const SecurityContext &context,
                                            const SecurityState &current, SessionRandom random) {
-    constexpr std::array names{"connect", "password-target", "login", "update", "end-trace", "disconnect"};
+    constexpr std::array names{"connect", "password-target", "login", "update", "end-trace", "disconnect", "trace-request", "systems-changed"};
     const auto index = static_cast<unsigned>(event);
     if (index >= names.size() || context.accounts.size() < 2 || context.accounts.size() > maxRoute ||
         !text(context.loginName, 127) || std::ranges::any_of(context.accounts, [](auto value) { return value < -1; }))

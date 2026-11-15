@@ -156,8 +156,12 @@ These are future features, not unfinished ports of the original ScummVM engine:
   partial disables, trace requests and both disconnect/eight-hour credential
   reset paths. MS8d3a2a adds selected work/trace/disable candidates with 1,764
   independent native comparisons, custom policy and scoped guard checks. It
-  changes no live system. Consistent C++ system publication and selected saved
-  reset recurrence precede the playable tool/UI and paid social journey.
+  changes no live system. MS8d3a2b connects checked C++ canonical/derived flag,
+  trace and authentication publication, preserving valid grants/password work
+  and bank addresses. Default/custom, Guest isolation, Monitor observation,
+  rollback/cancellation and fresh-process flag retention pass, alongside eight
+  affected owner/selection checks. Selected saved reset recurrence still precedes
+  the playable tool/UI and paid social journey.
   No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live

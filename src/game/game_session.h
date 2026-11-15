@@ -248,6 +248,9 @@ public:
     // Computer update, one recipient head each, then due events under the same gate.
     // Caller preflights the proposed UI before publishing with commitSecurity.
     SessionSecurityChange prepareWorldUpdate();
+    // A selected tool supplies indices and a semantic trace request. The command
+    // preflights canonical flags, derived security and copied account authority.
+    SessionSecurityChange prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation = {});
     void commitSecurity(SessionSecurityChange &change);
     // Bind selected failure effects to one assigned ID and the captured world.
     SessionMailSend prepareMissionAbandonment(std::uint32_t id);
@@ -260,6 +263,7 @@ public:
     void commitMailSend(SessionMailSend &change);
     // Borrowed until security/connection publication or session replacement.
     const SessionSecuritySnapshot *security();
+    const SecurityComputer *securityComputer();
     // Borrowed until reset/publication; callbacks should resolve current handles
     // through this session instead of retaining a registry pointer.
     TaskRegistry *tasks() { return _tasks.get(); }
@@ -374,6 +378,7 @@ private:
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
+    std::vector<std::int32_t> securityAccounts(const SessionState &state);
     SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {}, bool world = false);
     void revokeAuthentication() noexcept;
     bool contactAccess(const ContentSet &content);

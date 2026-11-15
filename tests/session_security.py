@@ -15,7 +15,7 @@ from gameplay_pack_fixture import gameplay_pack
 def rule(root, base, target, feature, source):
     manifest = gameplay_pack(root)
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.155.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.156.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][target]
     )
@@ -77,7 +77,7 @@ def fixtures(root, base):
             'host.caught(-1,current,previous,"disconnect")',
         ),
     }.items():
-        rule(root / name, base, "world.security", "world-security-v5", source)
+        rule(root / name, base, "world.security", "world-security-v6", source)
 
 
 if __name__ == "__main__":

@@ -74,6 +74,9 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
         for i = 0, count - 1 do
             if not host.system_enabled(i) then begin_trace(); break end
         end
+    elseif event == "trace-request" then begin_trace()
+    elseif event == "systems-changed" then
+        -- Flag publication preserves trace/monitor progress until its next update.
     elseif event == "password-target" then
         if running_system(4, count) then begin_trace() end
     elseif event == "login" then

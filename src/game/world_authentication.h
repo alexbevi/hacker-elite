@@ -31,7 +31,7 @@ struct RemoteCredential {
     std::int32_t security, difficulty;
     bool operator==(const RemoteCredential &) const = default;
 };
-// Selected connection/account/permission policy. Canonical facts are copied once;
+// Selected connection/account/permission policy. Canonical facts are copied;
 // the initializer's registered-agent adapter still uses the actual saved profile.
 // Neither display text nor known-code convenience strings supply account records.
 class WorldAuthentication {
@@ -49,10 +49,14 @@ class WorldAuthentication {
     ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
     bool checkActive();
     // Capture account/security authority, excluding mutable data-record content.
-    // Account, metadata or security changes still require a fresh owner.
+    // External account/metadata/security changes still invalidate this authority.
     bool matchesWorld(const std::optional<SessionCompanyWorld> &world) const;
 
   private:
+    friend class GameSession;
+    // Only a checked session transaction may adopt prepared facts. Its caller
+    // preserves or revokes grants according to the fields being changed.
+    void commitWorld(std::optional<SessionCompanyWorld> &world) noexcept;
     void fail();
     ScriptCancellation _cancellation;
     std::unique_ptr<BehaviorInstance> _instance;

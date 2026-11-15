@@ -192,6 +192,23 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     auto maximum = rule.evaluate(SecurityEvent::PasswordTarget, context, {}, random);
     require(maximum.state.tracing && maximum.remaining == 7680 && maximum.random.state() == 12345,
             "Supported route/system limits exceeded the default rule budget");
+    {
+        SecurityContext request{{0,15,1,{}},{-1,-1,-1},200,{}};
+        SecurityState before; before.deadline=123; before.nextUpdate=170;
+        const auto started=rule.evaluate(SecurityEvent::TraceRequest,request,before,random);
+        auto expected=before;expected.tracing=true;
+        require(started.state==expected && started.remaining==45 && started.random.state()==12345,
+                "Explicit trace request required a Monitor, reset deadlines or consumed RNG");
+        const auto refreshed=rule.evaluate(SecurityEvent::SystemsChanged,request,started.state,started.random);
+        require(refreshed.state==started.state && refreshed.remaining==45 && refreshed.random.state()==12345,
+                "System-change observation advanced native trace/monitor progress");
+        expected.cursor=1;
+        require(rule.evaluate(SecurityEvent::TraceRequest,request,expected,random).state==expected,
+                "Repeated trace request restarted an active trace");
+        request.computer.action=0;
+        require(rule.evaluate(SecurityEvent::TraceRequest,request,before,random).state==before,
+                "Action-zero computer accepted a native trace request");
+    }
     context = {*test, {-1, -1}, 100, {}};
     auto invalid = context;
     invalid.accounts = {-2, -1};
@@ -259,7 +276,7 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         rejects([&] { broken.fileTargetAllowed(*test); }, "org.example.flow");
         require(!broken.checkActive(), "Failed file permission retained an active provider");
     }
-    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4"})
+    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &data);
             WorldSecurity broken(selected);

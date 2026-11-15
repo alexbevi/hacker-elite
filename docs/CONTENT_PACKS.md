@@ -1993,7 +1993,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v5 under current base 0.131.0/runtime v129, with null state_schema.
+world-security-v6 under base 0.156.0/runtime v150, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -2020,7 +2020,11 @@ captured route of 2..256 entries. Computers allow nonnegative int32 TYPE,
 signed-int32 speed, action mask 0..31 and up to 64 systems with nonnegative
 int32 type/level and separate enabled/bypassed flags.
 
-Events are connect, password-target, login, update, end-trace and disconnect.
+Events are connect, password-target, login, update, end-trace, disconnect,
+trace-request and systems-changed. The latter two accompany checked system
+publication below. v6 retains the five exports and existing hosts; the retired
+world-security-v5 requirement rejects. Replacements must declare v6 and handle
+the new events explicitly or choose their own no-op policy.
 The session prepares login only for a validated authentication outcome and target
 only for validated Password Breaker setup. Each trigger publishes with its grant
 or task after presentation preflight. Denial, failed preparation and immediate
@@ -2029,6 +2033,12 @@ admin-name comparison. The default update preserves strict sweep/trace/scan
 deadlines, one hop per eligible call and the terminal variance draws. It computes
 TimeRemaining independently of elapsed/varied delay. C++ supplies portable
 binary80 operations and stages SessionRandom draws; it owns no delay formula.
+Default trace-request calls the shared native BeginTrace policy: positive action
+and an inactive trace start cursor zero without replacing the connection deadline.
+It adds no Monitor check because the requesting rule owns that decision.
+Default systems-changed retains trace/monitor progress, then recomputes the estimate
+from the new captured flags. Neither event advances a hop, dispatches world work
+or consumes RNG by default. Replacements may choose other valid state/RNG results.
 
 | Host | Availability and contract |
 | --- | --- |
@@ -2073,6 +2083,55 @@ through the same public API. The default increments recent/current_period by
 one, preserves previous_period, and returns none for action 0, disconnect for
 action 1, or unsupported for other masks. Unsupported does not report success
 or publish partial consequences. General legal/account/log effects remain absent.
+
+### Checked system disable publication
+
+C++ GameSession::prepareSystemDisable takes SecurityDisableRequest with captured
+system indices and a semantic trace request, plus optional cancellation. A selected
+tool rule supplies these decisions. The method requires a live supported connection
+to a canonical computer, without requiring a committed login grant. The initialized
+host adapter has no mutable canonical systems and remains unsupported here.
+
+securityComputer returns the selected current target description, borrowed until
+security/connection publication or reset. A caller copies it before evaluating
+the selected tool rule. The description's system count/type/level/enabled values
+must map in order to the canonical list. Each requested index must be in scope
+and unique. C++ clears only those canonical enabled flags. It chooses no Proxy
+type, level predicate, work threshold or outcome from the tool's semantic result.
+A valid partial failed result can therefore publish its successful indices.
+
+Preparation copies the full world and re-describes changed canonical facts through
+selected world.security. Resulting systems must map to the new flags without
+changing system identity or trace metadata. A custom description that changes
+shape/metadata or ignores canonical enabled values cannot support this mutation;
+the operation rejects without fallback. Current transient bypass flags are retained
+and never copied into durable state. It then evaluates trace-request or
+systems-changed against the new captured description and validated route-account
+facts. Caught consequences are outside this operation and reject.
+
+The returned SessionSecurityChange previews flags, RNG and world-update cursor
+without changing live facts. It retains the complete before-record, session/access/
+security lifetime and cancellation. Commit uses the existing checked security
+publication: stale, foreign, moved, consumed, cancelled or inactive preparations
+publish nothing. Observed request cancellation latches. An explicit save during
+preflight may advance generation; other world changes still reject.
+
+Commit changes enabled flags in place, swaps the prepared derived description and
+active trace snapshot, and adopts a prepared copy of canonical authentication
+facts. It does not replace the live SessionState, computer, RecordBank or FileBank.
+Credentials, personal fields, IDs, order, metadata and current access epoch remain
+unchanged. Valid grants and active password targets survive; the advanced security
+epoch invalidates older security/login preparations. External unapproved changes
+still fail WorldAuthentication::matchesWorld. This is a trusted C++ mechanism,
+not a new script mutation host or a second rule implementation.
+
+No implicit save, credential rotation, reset event, task/window or catalog change
+is added. Body 18 already persists canonical enabled flags. Restore drops transient
+grants/tracing and derives fresh owners from those saved flags. A later connection
+to a still-disabled system follows selected Connect policy; the default starts
+tracing rather than re-enabling it. Selected credential/reset recurrence and the
+playable Proxy task remain later work. [Native mapping and checks](evidence/proxy-disable.md#ms8d3a2b-consistent-system-publication)
+record the supported scope.
 
 ### File-target permission
 
@@ -2536,11 +2595,13 @@ systems; custom rules can return different valid descriptions or unavailable.
 No secret is passed to the security rule. Its existing trace, monitor and firewall
 permission mechanisms consume the accepted description.
 
-These facts are immutable for the current opened rule owners. Connected-target
+External mutation of these facts invalidates current opened rule owners. Connected-target
 preparation, login and security publication require the captured canonical facts.
 Changed facts invalidate access/password work; disconnect remains available.
 Restore prepares fresh owners from the saved facts.
-There is no live account/security editing API yet. Private/offline connection
+The [checked system publication](#checked-system-disable-publication) below can
+update flag authority without discarding unchanged credentials or valid access.
+There is no live account or metadata editing API yet. Private/offline connection
 outcomes and their C++ screens are implemented. Ordinary C++ destination routing
 and type-2 target UI are implemented. Native warning-mail,
 code-change/fine/legal effects for caught actions beyond 0/1 remain unsupported;

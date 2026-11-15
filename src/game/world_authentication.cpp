@@ -145,6 +145,11 @@ bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> 
     } catch (...) { return false; }
     return true;
 }
+void WorldAuthentication::commitWorld(std::optional<SessionCompanyWorld> &world) noexcept {
+    _computer = nullptr;
+    _accounts.clear();
+    _world.swap(world);
+}
 void WorldAuthentication::selectComputer(std::string_view address) {
     _computer = nullptr;
     _accounts.clear();

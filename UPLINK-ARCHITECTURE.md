@@ -8763,6 +8763,19 @@ API. Base 0.155.0/runtime v149 add one provider/two exports for 32/65, with unch
 body 18 and English catalog. [Contract and checks](docs/evidence/proxy-disable.md#ms8d3a2a-selected-work-rule)
 separate this rule from the pending system/reset publication and playable task.
 
+MS8d3a2b adds checked canonical system-disable publication in SessionSecurityChange.
+The selected Proxy rule supplies indices and trace requests; C++ changes only
+enabled flags, re-describes through selected world.security, and preflights the
+active trace and authentication copy. Valid grants/password targets and canonical
+bank addresses survive. Complete-record/lifetime guards prevent stale, foreign,
+consumed, failed or cancelled publication. Default trace-request follows
+Connection::BeginTrace 0x0811fe60 without resetting its deadline or applying a
+second Monitor gate. systems-changed preserves progress until the normal monitor
+scan observes new flags. These event names are standalone API choices, not native
+protocol strings. Base 0.156.0/runtime v150 require world-security-v6 with unchanged
+exports, body 18 and English bytes. [Default/custom and restart checks](docs/evidence/proxy-disable.md#ms8d3a2b-consistent-system-publication)
+cover the bounded mechanism; credential resets and the playable task remain pending.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

@@ -167,16 +167,28 @@ must update canonical and derived security together; selected credential/reset
 policy must cover exposed-account disconnects and the saved eight-hour breach
 event. WorldAuthentication's copied authority must stay consistent with those
 changes. The opening-only resource callback cannot be retained for runtime
-password reads. Canonical publication and resets remain planned dependencies.
+password reads. Canonical flag publication is implemented below; resets remain pending.
 
 [ProxyDisableRule](src/game/proxy_disable.h) now prepares owned work/outcome,
 trace-request and captured-system-index candidates through selected
 tasks.proxy-disable Lua. C++ checks types, bounds, invocation phase and index
 scope without imposing native budgets or eligibility on replacements. Every
 export uses a fresh VM; no live system or RNG changes here. Base 0.155.0/runtime
-v149 add this provider for 32 behaviors/65 exports, with unchanged body 18 and
-catalogs. The task and consistent canonical/derived authority publication remain
-separate work. [API](docs/CONTENT_PACKS.md#proxy-disable-work-candidates).
+v149 added this provider for 32 behaviors/65 exports, with unchanged body 18 and
+catalogs. [API](docs/CONTENT_PACKS.md#proxy-disable-work-candidates).
+
+GameSession::prepareSystemDisable now stages selected indices and a trace request
+in the existing SessionSecurityChange. Complete-world and lifetime guards precede
+in-place enabled writes, derived-description/trace replacement and adoption of
+prepared authentication facts. Record/FileBank addresses, credentials and valid
+access/password targets are preserved; the security epoch retires older security/
+login candidates. Runtime bypasses remain transient. Unmapped descriptions,
+changed metadata, failures and cancellation publish no partial flags or RNG.
+Base 0.156.0/runtime v150 require world-security-v6 for trace-request and
+systems-changed events, retaining 32 providers/65 exports and body 18. Default
+rules preserve native BeginTrace and later Monitor observation. A custom rule can
+change those outcomes. Credential/reset recurrence and the playable task remain
+pending. [Publication contract](docs/CONTENT_PACKS.md#checked-system-disable-publication).
 
 ## Generated-person identity storage
 

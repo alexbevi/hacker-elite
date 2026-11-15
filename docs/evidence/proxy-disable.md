@@ -268,3 +268,111 @@ Canonical/derived system publication, credential resets, saved breach recurrence
 and the task/UI remain unimplemented. A returned disable index does not establish
 a saved or playable consequence. No native process, visual/audio, physical-input,
 other-OS or hosted-CI parity is claimed.
+
+## MS8d3a2b consistent system publication
+
+C++ GameSession::prepareSystemDisable consumes captured indices and a semantic
+trace request from the selected tool result. It extends the existing
+SessionSecurityChange rather than adding a parallel world/publication owner.
+It does not choose eligible types/levels, infer completion or reject a valid
+partial failed result. [The public contract](../CONTENT_PACKS.md#checked-system-disable-publication)
+defines index scope, mapping restrictions, cancellation and lifetimes.
+
+The current target must have canonical computer facts and a supported live
+security context. A committed login is not required by native GoClick and is not
+required here. The selected description's count/type/level/enabled values must
+map to the canonical list. Preparation copies the world, clears the requested
+enabled values and re-describes through selected world.security. New values must
+retain identity and trace metadata and reflect the canonical enabled flags.
+Unsupported shape/metadata transformations or ignored flags reject. Runtime
+bypasses remain separate and are preserved in the active description, without
+being written into the canonical saved fields.
+
+Preparation then evaluates trace-request or systems-changed against the new
+description and the same selected-account route observations used by normal
+security updates. The account-observation loop is shared, retaining order,
+minimum valid Security selection and private-error suppression. Caught outcomes
+remain unsupported by this operation. The complete before-record, session/access/
+security epochs and request cancellation guard the returned preview. Canonical
+facts and RNG remain unchanged before checked commit. Actual selected-provider
+failures retain the existing rule-retirement/revoked-authority semantics. An
+explicit preflight save can advance only generation. Observed request cancellation
+cannot be cleared to revive a command.
+
+Commit updates canonical enabled flags in place, swaps the prepared derived
+description/connection snapshot and adopts prepared canonical authentication
+facts. It does not replace the SessionState, computer or borrowed Record/FileBank
+addresses. Credentials, metadata, personal fields, IDs/order and the access epoch
+are unchanged, so valid grants and active password targets survive. The security
+epoch advances, rejecting older security/login preparations. Unapproved external
+account/security/metadata changes still fail matchesWorld; no invalidation guard
+is removed. The private authority-adoption mechanism is callable only by the
+checked C++ session owner and adds no Lua mutation host.
+
+Base 0.156.0/runtime org.hackerelite.lua-5.5.1.v150 require world-security-v6,
+retaining its five exports/hosts. v5 requirements reject. The new semantic event
+names are standalone API choices. Default trace-request follows recovered
+Connection::BeginTrace 0x0811fe60: action must be positive, active tracing is
+retained, and an inactive request starts cursor zero without resetting the saved
+connection deadline. It applies no second Monitor predicate. Default systems-changed
+retains trace/monitor progress for normal later Update processing. Neither event
+dispatches world work or draws RNG by default. Replacements can suppress tracing
+or produce other valid state/RNG outcomes without fallback.
+
+No provider/export count, numeric patch, catalog or storage-format change is
+needed: there are 32 behaviors, 65 exports, null schemas, 34 declared runtime pack
+files and the same 1,282 English messages/bytes. Existing body 18 already stores
+canonical enabled flags. Resolved gameplay SHA-256 is
+`07b99df4488d2ece8d239c6e6fbf8c74dbe2ffa20644dbfddf620c99cd9460d1`.
+No account rotation, implicit save, reset event, task/window or social generator
+is added. Those later dependencies remain required before the playable tool.
+
+### Local checks
+
+The selected macOS commands cover the new transaction, changed shared security
+events, copied authority and affected password/record consumers:
+
+```sh
+cmake --build --preset dev --target session-system-security-contract world-security-contract session-security-contract world-authentication-contract password-task-contract academic-edit-contract hacker-elite-pack-probe behavior-lifecycle gameplay-pack-contract -j 4
+ctest --preset dev -R '^(session-system-security-contract|world-security-contract|session-security-contract|world-authentication-contract|password-task-contract|academic-edit-contract|behavior-selection|behavior-lifecycle|gameplay-pack-contract)$' --output-on-failure -j 2
+ctest --preset dev -R '^session-system-security-contract$' --output-on-failure
+```
+
+Eight affected checks pass in the group. The new owner initially used a
+security-only update while events were due; after switching its fixture to the
+normal prepared world-update entry point, it passes. Its final rerun also checks
+Guest authorization isolation. The other eight passing inputs are unchanged.
+
+Default tests consume actual selected analysis/partial-disable results, retaining
+lower-level disables on semantic failure. They check unchanged deadlines/cursor/
+RNG, valid readwrite access and continued denial of logs, stale security/login
+commands, complete preview/live records, stable bank pointers and no implicit
+save. Explicit saves retain flags, records and authority after reopening. The
+password-task owner now changes a canonical system while cracking, then completes
+and authenticates the captured unchanged credential. Pure security tests verify
+trace requests without a Monitor, action-zero refusal, active-trace preservation,
+unchanged RNG and no systems-changed progress. Retired v5 rejects separately.
+
+Custom tool results disable a different system type and request tracing without
+a Monitor. Custom security suppresses that request, preserves transient bypasses
+or stages RNG; discarded/repeated preparations do not double-consume it. Normal
+Monitor scans observe the new disabled flag and later start tracing. Raw person
+fields, accounts and IDs remain intact. Guest work succeeds without publishing a
+login or promoting remembered codes to record-read access.
+
+Complete-world guards reject changed date, RNG, funds, account/data records,
+system identity/flags, codes, route and social role. Duplicate/out-of-range
+indices, unsupported adapter targets, inactive/foreign/moved/consumed commands,
+reset and cancellation reject. Errors after flag staging, invalid re-description
+shape/metadata and ignored flags publish no partial canonical state/RNG.
+The fresh process selects a broken Proxy provider, restores without activating
+it, checks unchanged saved RNG/fields/flags, rebuilds authentication and confirms
+that reconnecting to a disabled system traces rather than re-enabling it. Profile
+bytes and modification times stay unchanged during those read-only inspections.
+
+Python/JSON syntax, manifest/runtime identity, exact dependency/feature migrations,
+unchanged English bytes, local links/anchors and the complete diff are checked.
+These are synthetic C++ rule/transaction tests. No installed tool UI, native
+executable, full startup/RNG, physical input, retail-font raster, audible,
+other-OS or hosted-CI parity is established. Credential/reset recurrence and the
+paid social journey remain separate acceptance requirements.

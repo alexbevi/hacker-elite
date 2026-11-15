@@ -15,7 +15,7 @@ end
 local function evaluate(event, now, name, active, cursor, deadline, monitor, index, scan_due, flagged, next_update)
     if event == "connect" then
         active, cursor, deadline, monitor, index, scan_due, flagged = false, 0, now + 90, 0, 0, 0, -1
-    elseif event == "password-target" or (event == "login" and name == "admin") then active = true
+    elseif event == "password-target" or event == "trace-request" or (event == "login" and name == "admin") then active = true
     elseif event == "disconnect" then active, cursor, monitor, flagged = false, 0, 0, -1
     elseif event == "end-trace" then active = false end
     local caught = false

@@ -26,7 +26,7 @@ struct SecurityState {
     std::uint32_t nextUpdate = 0;
     bool operator==(const SecurityState &) const = default;
 };
-enum class SecurityEvent { Connect, PasswordTarget, Login, Update, EndTrace, Disconnect };
+enum class SecurityEvent { Connect, PasswordTarget, Login, Update, EndTrace, Disconnect, TraceRequest, SystemsChanged };
 struct SecurityContext {
     SecurityComputer computer;
     // One fact per route entry, including gateway and target. The session must
