@@ -52,6 +52,7 @@ label_test_domain(gateway
 
 label_test_domain(security
     initialized-authority-contract
+    initialized-service-journey-contract
     access-code-contract
     proxy-disable-contract
     security-reset-contract
@@ -265,6 +266,7 @@ set_property(TEST
     tutorial-replay-contract
     academic-mission-journey-contract
     security-reset-journey-contract
+    initialized-service-journey-contract
     test-machine-contract
     help-page-contract
     desktop-world-contract

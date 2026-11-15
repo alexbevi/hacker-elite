@@ -2428,9 +2428,10 @@ Known initialized roles now supply canonical local and built-in remote targets.
 Local Go observes the saved gateway computer, including its native zero systems,
 and uses the same selected two-stage work. Local flag publication does not create
 a remote connection, grant or trace. Unknown-phase read-only adapters still reject
-mutation. Default/custom saved Desktop continuation remains the final MS8d3b2c3
-acceptance gate before the parent tool slice closes. The social generator remains
-gated. See the [initial task mapping](evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
+mutation. Default/custom local/public/test/Internal saved Desktop continuation
+passes the [supported UI acceptance](#initialized-service-ui-acceptance). Bank/
+InterNIC entry and remaining role UI outcomes still gate the parent tool slice.
+The social generator remains gated. See the [initial task mapping](evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
 and [initialized routing integration](#initialized-opening-and-local-tool-routing).
 
 ### Initialized-computer recovery boundary
@@ -2897,8 +2898,32 @@ through the same two admitted task phases and real C++ window.
 
 [Evidence and checks](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening)
 cover local default/custom work, real flags, built-in remote work, relocated Help
-and missing/known opening. Full default/custom initialized Desktop login/tool/
-disconnect/reopen/periodic continuation remains MS8d3b2c3.
+and missing/known opening. Supported default/custom Desktop continuation now
+passes below; bank/InterNIC entry and remaining role UI outcomes stay open.
+
+### Initialized service UI acceptance
+
+MS8d3b2c3a checks selected initialized metadata, real local/public/test/Internal
+Proxy windows, canonical member/test login and password discovery, exposed versus
+unexposed disconnect, repeated default/custom reset policy and fresh-process UI
+continuation. The custom initializer changes raw metadata, password resource path
+and initial test credentials. Its recurring reset changes test credentials with
+session RNG, enables Internal systems, keeps disconnect a no-op and recurs every
+four hours. These are deliberate custom outcomes through the public APIs.
+
+Synthetic fixtures install tools and provide discovered relays. Internal work uses
+forty actual map relays, normal game time and native budgets/trace semantics.
+Fixed Internal/customer banks retain addresses, IDs and credentials. Fresh-process
+checks compare the whole saved record and three recurring-boundary hashes,
+including RNG and ordered events, while changed broken initialization stays inactive.
+Continued UI work rejects stale selected credentials, discovers current ones and
+retains canonical service permissions. Saved bytes/timestamps remain unchanged.
+
+Bank Finance entry verifies canonical Go setup/cancel only. Generic bank map entry
+and InterNIC pages are unavailable in Desktop; their complete tool journeys remain
+MS8d3b2c3b/c. Native bank customer UserID difficulty 100 also needs its own correction
+from the current unsupported-screen placeholder. No VM/export/schema/catalog or
+save-body contract changes are added by this acceptance slice. [Evidence and exact checks](evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence).
 
 ### Connection admission
 

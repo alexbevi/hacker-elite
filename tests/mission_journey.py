@@ -13,10 +13,12 @@ from catalog_selection_fixture import translation_fixture
 from catalog_fixture import write_json
 
 
-def prepare(root, base, academic=False, reset_schedule=False):
+def prepare(root, base, academic=False, reset_schedule=False, initialized=False):
     fixtures(root, base)
     (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
+    if initialized:
+        (root / 'graphics/software/go.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     for name, width, height in [('userid', 220, 120), ('proceed', 80, 15), ('proceed_h', 80, 15), ('proceed_c', 80, 15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
     folder = root / 'custom'
@@ -28,6 +30,9 @@ def prepare(root, base, academic=False, reset_schedule=False):
     if reset_schedule:
         targets = [('world.security-reset', 'reset.lua')]
         (root / 'data/wordlist.txt').write_text(''.join(f'pw{i:06}\n' for i in range(256)))
+    if initialized:
+        targets = [('world.initialized-computers', 'initialized.lua'), ('world.security-reset', 'reset.lua')]
+        (root / 'data/custom-initialized.txt').write_text('delta\n')
     if academic:
         targets.append(('world.population', 'population.lua'))
         (root / 'photos').mkdir()
@@ -37,7 +42,22 @@ def prepare(root, base, academic=False, reset_schedule=False):
         declaration = copy.deepcopy(manifest['behaviors'][target])
         original = (base / declaration['script']).read_text()
         declaration['script'] = 'scripts/' + file
-        if target == 'world.security-reset':
+        if target == 'world.initialized-computers':
+            original = original.replace('"data/wordlist.txt"', '"data/custom-initialized.txt"').replace(
+                '"Uplink Internal Services System"', '"Lua Internal"').replace('"rosebud"', '"Lua-test"')
+        elif target == 'world.security-reset' and initialized:
+            original = '''return {
+sweep=function()
+ for i=0,host.computer_count()-1 do
+  local role=host.computer_role(i)
+  if role=="uplink-internal" then host.enable_all(i) end
+  if role=="uplink-test" then host.password(i,host.account_index(i,"admin"),"Lua "..host.random(1000,9999)) end
+ end
+ return nil
+end,
+disconnect=function(cursor)return nil end,
+next_deadline=function(date,initial)return date+(initial and 3600 or 14400)end}'''
+        elif target == 'world.security-reset':
             original = '''return {
 sweep=function()
  for i=0,host.computer_count()-1 do
@@ -106,7 +126,21 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         custom['requires'].append('world-population-v2')
     if reset_schedule:
         custom['requires'].append('security-reset-v1')
+    if initialized:
+        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v1', 'security-reset-v1']
     (folder / 'manifest.json').write_text(json.dumps(custom))
+    if initialized:
+        from gameplay_pack_fixture import gameplay_pack
+        folder = root / 'changed-initializer'
+        changed = gameplay_pack(folder)
+        changed['requires'].append('initialized-computers-v1')
+        changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
+        declaration = copy.deepcopy(manifest['behaviors']['world.initialized-computers'])
+        declaration['script'] = 'scripts/flow.lua'
+        changed['behaviors'] = {'rule': declaration}
+        changed['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'rule'}
+        write_json(folder / 'manifest.json', changed)
+        (folder / 'scripts/flow.lua').write_text('error("Saved initialized facts must not execute this provider")')
     if academic:
         messages = json.loads((base/'locales/en.json').read_text())['messages']
         keys = ['missions.academic.description.'+kind for kind in ['degree','improve','downgrade','qualification']]
@@ -129,11 +163,13 @@ if __name__ == '__main__':
         retail = [sys.argv[index + 1], str(Path(sys.argv[index + 2]).resolve(strict=True))]
     with tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
-        prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv)
-        scenarios = ['reset-default', 'reset-custom'] if '--reset-schedule' in sys.argv else (
+        prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv,
+                initialized='--initialized' in sys.argv)
+        scenarios = ['initialized-default', 'initialized-custom'] if '--initialized' in sys.argv else (
+            ['reset-default', 'reset-custom'] if '--reset-schedule' in sys.argv else (
             ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
             ['encrypted-default', 'encrypted-custom'] if '--encrypted' in sys.argv else (
-            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom'])))
+            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom']))))
         if '--scenario' in sys.argv:
             scenario = sys.argv[sys.argv.index('--scenario') + 1]
             assert scenario in scenarios, scenario
@@ -141,13 +177,15 @@ if __name__ == '__main__':
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
             result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True,
-                                    timeout=1000 if '--encrypted' in sys.argv or '--academic' in sys.argv or '--reset-schedule' in sys.argv else 360)
+                                    timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized']) else 360)
             print(result.stdout, end='', flush=True)
             assert 'mission-journey-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
+            if '--initialized' in sys.argv and scenario.endswith('custom'):
+                (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
             before = snapshots(root / (scenario + '-profiles'))
             result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
-                                    timeout=300 if '--academic' in sys.argv or '--reset-schedule' in sys.argv else 90)
+                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized']) else 90)
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'

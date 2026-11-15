@@ -8852,7 +8852,12 @@ Proxy observation/publication retains the separate gateway owner and creates no
 remote connection. GoClick/Tick 0x080d8080/0x080d7b20 were rechecked for current-
 endpoint lookup and zero-system work. [Opening/tool mapping and checks](docs/evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening)
 record default/custom local windows, built-in remote work, relocated Help and
-opening rollback/preservation. Full saved Desktop continuation remains c3.
+opening rollback/preservation. MS8d3b2c3a now checks real local/public/test/Internal
+Desktop work and exact default/custom fresh-process recurrence. Bank Finance
+covers Go setup/cancel, while bank/InterNIC public entry and remaining role UI
+outcomes stay open. [UI acceptance and native entry findings](docs/evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
+include the bank customer UserID difficulty 100, distinct from admin PasswordScreen
+300; current unsupported-screen metadata still uses zero.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

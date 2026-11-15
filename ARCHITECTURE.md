@@ -129,8 +129,9 @@ singleton local security input. Session opening activates selected initialized
 preparation after the other world phases. C++ binds service pages/domain guards
 through saved roles, using fixed-address compatibility only for unknown phases.
 Local canonical observation/flag publication creates no remote connection and
-rejects nonquiescent trace/monitor outcomes. Full default/custom saved Desktop
-continuation remains the final initialized-tool acceptance gate. [Opening/tool contract](docs/CONTENT_PACKS.md#initialized-opening-and-local-tool-routing).
+rejects nonquiescent trace/monitor outcomes. Default/custom local/public/test/
+Internal Desktop work and exact saved recurring continuation are checked. Bank/
+InterNIC entry and remaining role UI acceptance still gate the parent tool slice. [Opening/tool contract](docs/CONTENT_PACKS.md#initialized-opening-and-local-tool-routing).
 [Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
 and [native mapping](docs/evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
@@ -295,7 +296,7 @@ Canonical connected targets and the known local gateway are supported without
 an authentication grant. Unknown-phase read-only initialized adapters still reject
 mutation. Known local observation uses the real canonical computer and requires
 matching authority, without creating a remote connection. MS8d3b remains incomplete
-until the full initialized saved Desktop acceptance passes. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
+until bank/InterNIC entry and remaining initialized UI acceptance pass. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
 and [evidence](docs/evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window).
 
 Initialized-computer recovery now establishes the missing facts. The local
@@ -307,7 +308,8 @@ those passwords. PasswordScreen secrets are separate from RecordBank accounts.
 The independent role/preparation fact is now stored separately under body 20.
 Selected preparation retains canonical computer/bank and existing world/financial
 owners. Opening, authority/reset and role-routing integration now consume these
-facts; full saved Desktop tool continuation remains the final acceptance gate.
+facts. Supported service UI and saved recurrence now pass default/custom checks;
+bank/InterNIC entry and remaining role UI outcomes stay open.
 [Native constraints and mapping](docs/evidence/initialized-computers.md).
 
 ## Generated-person identity storage

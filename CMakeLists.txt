@@ -597,6 +597,9 @@ if(BUILD_TESTING)
     add_test(NAME security-reset-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_journey.py"
         "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --reset-schedule)
     set_tests_properties(security-reset-journey-contract PROPERTIES TIMEOUT 2700 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME initialized-service-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_journey.py"
+        "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --initialized)
+    set_tests_properties(initialized-service-journey-contract PROPERTIES TIMEOUT 2700 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_executable(mission-board-page-contract tests/mission_board_page.cpp)
     target_link_libraries(mission-board-page-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets mission-board-page-contract)

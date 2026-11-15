@@ -678,6 +678,147 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
     require(!output.fail(),"Cannot save academic journey expectations");
     std::cout<<scenario<<" board/Contact/hack/search/retry/edit/mail/payment passed reward="<<reward<<'\n';
 }
+WorldEvent initializedResetEvent(const SessionState &state) {
+    const auto &events=state.worldSchedule->events;
+    const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,&WorldEvent::kind);
+    require(found!=events.end(),"Initialized journey lost its reset event");return *found;
+}
+Json initializedContinuation(GameSession &session,const ContentSet &content) {
+    Json hashes=Json::array();
+    for (unsigned boundary=0;boundary<3;++boundary) {
+        auto connection=session.prepareConnection({"127.0.0.1","234.773.0.666","128.185.0.8"},true,content);
+        session.commitConnection(connection);
+        const std::size_t proxy[]{0};auto dirty=session.prepareSystemDisable({proxy,false});session.commitSecurity(dirty);
+        auto home=session.prepareConnection({"127.0.0.1"},false,content);session.commitConnection(home);
+        const auto before=initializedResetEvent(*session.state());
+        session.state()->date=before.date+1;
+        auto next=session.prepareWorldUpdate();session.commitSecurity(next);
+        require(initializedResetEvent(*session.state()).date>before.date,"Initialized continuation did not advance its saved event");
+        hashes.push_back(recordHash(*session.state(),content));
+    }
+    return hashes;
+}
+void initializedJourney(Tour &t,const fs::path &home,bool custom,bool restart,const std::string &restoredHash) {
+    auto &session=t.session;auto &state=*session.state();const auto &content=*t.shared.content;
+    const auto address=[&](InitializedComputerRole role)->const std::string & {
+        require(state.initializedWorld.has_value(),"Initialized journey has no known phase");
+        return state.initializedWorld->roles.at(role);
+    };
+    const auto internal=address(InitializedComputerRole::UplinkInternal), test=address(InitializedComputerRole::UplinkTest);
+    const auto bank=address(InitializedComputerRole::PlayerBank);
+    const auto bankAt=[&](std::string_view host)->const RecordBank & {return session.state()->findComputer(host)->records;};
+    const auto enabled=[&](std::string_view host) {return session.state()->findComputer(host)->security.systems[0].enabled;};
+    const auto testPassword=[&] {return session.state()->findComputer(test)->accounts()[0].password;};
+    const auto internalRecords=bankAt(internal),customerRecords=bankAt(bank);
+    const auto *internalIdentity=&bankAt(internal),*customerIdentity=&bankAt(bank);
+    if (restart) {
+        Json expected;std::ifstream(home/"expected.json")>>expected;
+        require(restoredHash==expected.at("record_sha256").get<std::string>() &&
+                    bankHash(bankAt(internal))==expected.at("internal_bank").get<std::string>() &&
+                    bankHash(bankAt(bank))==expected.at("customer_bank").get<std::string>() &&
+                    testPassword()==expected.at("test_password").get<std::string>() &&
+                    initializedResetEvent(state).date==expected.at("deadline"),
+                "Fresh process changed initialized canonical records/RNG/roles/schedule");
+        require(!state.connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),
+                "Initialized restart retained transient connection, access or tools");
+        GameSession projection;
+        auto opening=prepareSession(*t.shared.sessions,content,state.profile,{}, {},nullptr,t.shared.resources->reader());
+        projection.publish(opening,content);
+        require(initializedContinuation(projection,content)==expected.at("continuation_hashes"),
+                "Initialized fresh-process continuation changed complete records/RNG/event order");
+    }
+    // A long actual map route allows native work to finish before the trace.
+    const auto connect=[&](const std::string &target) {
+        require(!state.connected,"Initialized tool connection requires home");
+        t.click("worldmap_smallmap");t.wait(10);
+        unsigned relays=0;
+        for (const auto &host:state.hosts) {
+            if (host.address=="127.0.0.1" || host.address==target || !host.listed) continue;
+            const auto id="worldmap "+host.address;
+            if (!t.desktop.buttons().get(id)) continue;
+            // Button activation names the exact generated relay despite icon overlap.
+            t.desktop.buttons().activate(id);t.desktop.update(++t.now);
+            if (++relays==40) break;
+        }
+        require(relays==40,"Initialized journey lacks enough real map relays");
+        t.desktop.buttons().activate("worldmap "+target);t.desktop.update(++t.now);
+        t.click("worldmap_connect");
+        t.until([&]{return state.connected && !t.desktop.buttons().get("dialler.number");},"Initialized map connection did not finish");
+        require(state.route.back()==target && state.route.size()==42,"Initialized map route lost its actual relays/target");t.wait(12);
+    };
+    const auto proxy=[&] {
+        const auto task=t.launch("Proxy_Disable",3);const auto suffix=" "+std::to_string(task.instance);
+        t.click("proxydisable_title"+suffix);
+        t.until([&]{return session.proxyDisable(task) && session.proxyDisable(task)->phase==ProxyDisablePhase::Success;},
+                "Initialized Proxy window did not complete native work");
+        t.until([&]{return t.button("proxydisable_progress"+suffix)->caption=="Success";},"Initialized Proxy terminal caption did not reveal");
+        t.capture("initialized-proxy");t.click("proxydisable_close"+suffix);t.wait(3);
+        require(!session.proxyDisable(task),"Initialized Proxy Close retained its task");
+    };
+    const auto member=[&] {
+        connect(internal);t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
+        require(session.remotePrincipal() && session.remotePrincipal()->security==5 &&
+                    session.permitsRemote(RemoteOperation::ListMissions),"Initialized member UI lost canonical TYPE-0 permissions");
+    };
+    const auto testLogin=[&](bool expectStale) {
+        t.connect(test,true);t.click("messagescreen_click 1 "+test);t.wait(3);
+        const auto expected=testPassword();
+        if (t.desktop.buttons().get("useridscreen_code 0")) {
+            t.click("useridscreen_code 0");t.wait(40);t.click("useridscreen_proceed");t.wait(12);
+            require(bool(session.remotePrincipal())!=expectStale,"Saved initialized credential did not retain its selected validity");
+        }
+        if (!session.remotePrincipal()) {
+            const auto task=t.launch("Password_Breaker",4);t.click("useridscreen_image");
+            t.until([&]{return t.button("useridscreen_code")->caption==expected;},"Initialized credential tool lost the canonical password");
+            require(!session.remotePrincipal(),"Initialized password discovery granted login");
+            if (session.passwordBreaker(task))t.click("passwordbreaker_close "+std::to_string(task.instance));
+            t.click("useridscreen_proceed");t.wait(12);
+        }
+        require(session.remotePrincipal() && session.remotePrincipal()->security==1 &&
+                    session.permitsRemote(RemoteOperation::ListFiles),"Initialized test UI lost canonical credential/permission");
+    };
+    proxy();require(!state.connected && !session.security(),"Local initialized Proxy created a remote connection");
+    if (!restart) {
+        require(state.initializedWorld->roles.size()==6 && bankAt(internal).entries()[1].field("Created") &&
+                    state.findComputer(internal)->name==(custom?"Lua Internal":"Uplink Internal Services System"),
+                "Opening ignored selected initialized metadata/Created");
+        t.connect(address(InitializedComputerRole::UplinkPublic));proxy();t.disconnect();
+        testLogin(false);proxy();t.disconnect();
+        member();proxy();
+        t.until([&]{return session.security() && session.security()->progress.cursor>=static_cast<std::int32_t>(state.route.size()/2+1);},
+                "Initialized exposed-route fixture never reached its midpoint");
+        t.disconnect();
+        require(enabled(internal)==!custom,"Initialized exposed disconnect ignored the selected reset policy");
+        t.click("hud_finance");t.wait(12);t.click("finance_account 0");
+        t.until([&]{return state.connected && !t.desktop.buttons().get("dialler.number");},"Initialized Finance bank dial did not finish");
+        require(state.route.back()==bank && t.desktop.buttons().get("bank_maintitle"),"Initialized bank identity lost Finance routing");
+        const auto bankTask=t.launch("Proxy_Disable",3);const auto suffix=" "+std::to_string(bankTask.instance);
+        t.click("proxydisable_title"+suffix);t.wait(3);
+        require(session.proxyDisable(bankTask) && session.proxyDisable(bankTask)->required==100 && enabled(bank),
+                "Bank Go did not observe two canonical systems before cancellation");
+        t.click("proxydisable_close"+suffix);t.click("hud_finance");t.disconnect();
+    }
+    for (unsigned boundary=0;boundary<(restart?1u:2u);++boundary) {
+        const auto before=initializedResetEvent(state);const auto old=testPassword();
+        state.date=before.date+1;t.frame(1001);
+        require(enabled(internal) && enabled(bank) && (testPassword()!=old)==custom &&
+                    initializedResetEvent(state).date==before.date+(custom?14400:28800),
+                "Initialized periodic reset lost role flags, credential policy or cadence");
+        testLogin(custom);t.capture("initialized-periodic-login");t.disconnect();
+        member();proxy();t.disconnect();
+        require(!enabled(internal),"Unexposed initialized disconnect reset disabled Proxy");
+    }
+    require(bankAt(internal)==internalRecords && bankAt(bank)==customerRecords &&
+                &bankAt(internal)==internalIdentity && &bankAt(bank)==customerIdentity,
+            "Initialized work/reset replaced fixed-service bank identities or credentials");
+    if (restart) {std::cout<<"Initialized fresh-process UI and three exact recurring continuations passed\n";return;}
+    t.desktop.storeState();session.save(*t.shared.sessions,content);
+    Json expected{{"record_sha256",recordHash(state,content)},{"internal_bank",bankHash(bankAt(internal))},
+        {"customer_bank",bankHash(bankAt(bank))},{"test_password",testPassword()},{"deadline",initializedResetEvent(state).date}};
+    expected["continuation_hashes"]=initializedContinuation(session,content);
+    std::ofstream(home/"expected.json")<<expected.dump(2);
+    std::cout<<(custom?"custom":"default")<<" initialized local/public/test/Internal work, bank setup/cancel, exposed disconnect and repeated reset passed\n";
+}
 std::string resetTarget(const SessionState &state) {
     const auto target=std::ranges::find_if(state.companyWorld->computers,[](const auto &c){
         return c.security.type==2&&std::ranges::any_of(c.security.systems,[](const auto &s){return s.type==1;});
@@ -738,12 +879,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool encrypted = scenario.starts_with("encrypted-");
     const bool academic = scenario.starts_with("academic-");
     const bool reset = scenario.starts_with("reset-");
+    const bool initialized = scenario.starts_with("initialized-");
     const auto home = root / (scenario + "-profiles");
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
     std::vector<std::string> args{"test", "--login", std::move(variant), utf8(retail.empty() ? root : retail), utf8(data), utf8(base),
         "--profiles", utf8(home), "--fallback", utf8(font)};
     if (custom) args.insert(args.end(), {"--pack", utf8(root / "custom")});
+    if (initialized && restart && !custom) args.insert(args.end(), {"--pack",utf8(root/"changed-initializer")});
     if (academic && restart) args.insert(args.end(), {"--pack",utf8(root/"catalog-after-save")});
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
@@ -751,7 +894,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     GameSession session;
     if (restart) {
         require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot reload journey profile");
-        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},nullptr,shared->resources->reader());
+        const CompanyWorldSource knownSource{[]()->Image{throw std::runtime_error("Known initialized restore read a map");},
+            [](auto)->std::vector<std::uint8_t>{throw std::runtime_error("Known initialized restore read source data");}};
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},initialized?&knownSource:nullptr,shared->resources->reader());
         session.publish(opening, *shared->content);
     } else {
         profile = {{"Agent", "mission-journey-private-key"}, {3, true},
@@ -778,8 +923,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto restoredHash = restart ? recordHash(*session.state(), *shared->content) : std::string{};
     // This isolated reset scenario supplies a known target link before the UI opens.
     if(reset&&!restart) session.state()->links.push_back(resetTarget(*session.state()));
+    if (initialized && !restart) {
+        auto &state=*session.state();
+        require(state.gateway.files.insert({"Proxy_Disable",2,2,0,0,5,3}).has_value() &&
+                    state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,4}).has_value(),"Cannot install initialized fixture tools");
+        for (const auto &host:state.hosts)
+            if (host.listed && std::ranges::find(state.links,host.address)==state.links.end()) state.links.push_back(host.address);
+        for (auto &event:state.worldSchedule->events) if (event.kind!=WorldEventKind::SecurityReset) {
+            event.date=state.date+100*28800;if(event.kind==WorldEventKind::LoanInterest)state.loanInterestNext=event.date;
+        }
+        std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date!=b.date?a.date<b.date:a.sequence<b.sequence;});
+    }
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
+    if(initialized) {initializedJourney(t,home,custom,restart,restoredHash);return;}
     if (academic) { academicJourney(t,scenario,custom,home,restart,restoredHash);return; }
     if (restart) {
         std::ifstream input(home / "expected.json"); const auto expected = Json::parse(input);

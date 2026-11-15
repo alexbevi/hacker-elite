@@ -416,6 +416,69 @@ disconnect, saved restart continuation and periodic re-enablement remain c3.
 The parent initialized/tool slices stay open. Native execution, full startup/RNG,
 retail visual/audio/physical parity and other-OS/hosted-CI results are not claimed.
 
+## MS8d3b2c3a supported initialized UI and recurrence
+
+The initialized-service-journey-contract selection reuses the real Desktop journey
+controller with new initialized scenarios. Synthetic fixtures install Proxy Disable
+v5 and Password Breaker v1 and supply discovered ordinary links. They retain the
+normal session clock, selected work budgets, canonical systems and trace policy.
+Internal Services work uses forty actual relays selected through map controls,
+then the real target; exact control activation avoids overlapping generated icons.
+This is not a physical-pointer or native full-startup timing comparison.
+
+The default path uses the selected base initializer and reset rules. The custom
+pack changes raw initialized metadata, its password resource path, the test admin
+password and recurring reset behavior. Its sweep enables Internal systems and
+changes the test credential with the session RNG; disconnect intentionally makes
+no reset, and recurrence uses four hours after an initial one-hour deadline.
+These are declared custom differences, not recovered default behavior.
+
+The scenarios cover local/public/test/Internal work and real terminal captions,
+member login at Security 5, test password discovery/login at Security 1, exposed
+versus unexposed disconnect and repeated periodic policy. Fixed Internal/customer
+bank addresses, IDs and credentials are checked throughout. Bank Finance entry
+covers canonical Go setup and cancellation only. The current bank account dial
+uses a direct route; generic bank map entry and InterNIC pages are unavailable in
+Desktop. Full bank/InterNIC tool journeys remain c3b/c and keep the parent open.
+Their entry controllers need native recovery; no account auto-login or fabricated
+successful attack is introduced here.
+
+A fresh process selects a broken changed initializer with all world phases known
+and source callbacks that throw if read. It checks the complete saved record,
+fixed banks, test password and deadline before UI work. Three controlled recurring
+boundaries compare full record hashes, including RNG and ordered events, against
+the uninterrupted projection. Continued UI work checks selected credential
+validity, discovery, member access and disabled flags without rewriting saved
+bytes or timestamps. The saved recurring rule remains active; initialization is
+not replayed. No VM or record schema changes are needed by this acceptance check.
+
+Local macOS verification built mission-journey-contract without warnings. The
+mission_journey.py --initialized driver passed both named initialized-default
+and initialized-custom scenarios, including their fresh processes. The registered
+initialized-service-journey-contract command and security/extended labels were
+checked with CTest discovery. Existing ordinary, academic and reset fixture payloads
+were compared against HEAD; they are unchanged apart from ZIP timestamps. No other
+paid journey matrix was repeated because its inputs and controller code are
+unchanged. Native execution, retail visual/audio/physical parity, other OS and
+hosted CI remain unverified.
+
+### Remaining public service entry
+
+A further read of GenerateInterNIC 0x0815cb20 confirms welcome MessageScreen 0
+leading to MenuScreen 1. Its public Browse/Search row leads to LinksScreen 2;
+Admin leads to separate PasswordScreen 3 with difficulty 70, then admin MenuScreen
+4 and logs 5. No RecordBank account is created for these public entry pages.
+
+GeneratePublicBankServer 0x08157500 constructs public MenuScreen 0 with About Us,
+Create New Account, Manage Existing Account and Administration, targeting 1/4/2/6.
+Customer UserIDScreen 2 has difficulty 100 and leads to account MenuScreen 3.
+Admin PasswordScreen 13 has a distinct generated complex secret and difficulty
+300, separate from those customer credentials. The current canonical bank
+login_difficulty=0 is a placeholder for that unsupported customer screen, not the
+native value. Its correction and known-fact compatibility belong with the next
+bank-entry work. Full public/admin/search/account operations are not established
+by the initialized Proxy acceptance above.
+
 ## Verification limits
 
 Qualified initializers, constructors/setters, registration/bank insertion paths,
