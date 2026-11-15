@@ -4,8 +4,8 @@
 
 The base manifest is 0.157.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v151`, 33 Lua modules/behaviors and 68 exports.
-All state schemas are null. Every VM has the bounded common `host.debug` binding
-in addition to its domain hosts. Numeric patches are unchanged by logging;
+The English catalogue has 1289 messages. All state schemas are null. Every VM
+has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 19
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction data and type-1/2/4 missions. Type 4 has
@@ -46,7 +46,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |
 | tasks.decrypter | required, advance | Decryption work and level/outcome policy. C++ owns the task/window and checked encryption-field publication. |
-| tasks.proxy-disable | required, advance | Two-stage work, trace requests and captured-system disable candidates. C++ publishes flags with derived security/authentication consistency; playable task integration remains pending. |
+| tasks.proxy-disable | required, advance | Two-stage work, trace requests and captured-system disable candidates. C++ publishes flags with derived security/authentication consistency; ProxyDisableTask/Window now implement canonical connected targets; mutable initialized adapters and local-gateway mapping remain pending. |
 | world.security-reset | sweep, disconnect, next_deadline | Account/password selection, system reset, exposed-route order and breach cadence candidates. Checked C++ publication handles saved recurring sweeps and disconnect/redial/caught/logoff. |
 | tasks.file-deleter | required, advance | Deletion work cost and progress/delete candidates. C++ owns the task/window and checked removal. |
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
@@ -202,7 +202,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | --- | --- | --- |
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
 | [records.social-security](../packs/org.hackerelite.base/scripts/social_security_record.lua) | [social_security_record.cpp](../src/game/social_security_record.cpp), shared [PersonRecordRule](../src/game/person_record.cpp) candidate validation | [social-security-record-contract](../tests/social_security_record.py), affected [academic contract](../tests/academic_record.py), [evidence](evidence/social-security.md#ms8d2a-selected-record-rules) |
-| [tasks.proxy-disable](../packs/org.hackerelite.base/scripts/proxy_disable.lua) | [proxy_disable.cpp](../src/game/proxy_disable.cpp), captured work/system candidates; [session_security.cpp](../src/game/session_security.cpp), checked canonical/derived/authority publication | [proxy-disable-contract](../tests/proxy_disable.py), [session-system-security-contract](../tests/session_system_security.py), [evidence](evidence/proxy-disable.md) |
+| [tasks.proxy-disable](../packs/org.hackerelite.base/scripts/proxy_disable.lua) | [proxy_disable.cpp](../src/game/proxy_disable.cpp), captured candidates; [proxy_disable_task.cpp](../src/game/proxy_disable_task.cpp)/[window](../src/ui/proxy_disable_window.cpp), transient work/controls/timer; [session_security.cpp](../src/game/session_security.cpp), checked publication | [proxy-disable-contract](../tests/proxy_disable.py), [session-system-security-contract](../tests/session_system_security.py), [proxy-disable-task-contract](../tests/proxy_disable_task.py), [evidence](evidence/proxy-disable.md) |
 | [world.population](../packs/org.hackerelite.base/scripts/world_population.lua) | [company_world.cpp](../src/game/company_world.cpp), [world_population.h](../src/game/world_population.h), [session opening](../src/game/game_session.cpp) | [world-population-contract](../tests/world_population.py), [social-security-world-contract](../tests/social_security_world.py), [academic evidence](evidence/academic-records.md#ms8c2b-selected-population), [social evidence](evidence/social-security.md#ms8d2b2-selected-world-preparation) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp), [missing-file preparation](../src/game/session_files.cpp) and raw identity queries | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |

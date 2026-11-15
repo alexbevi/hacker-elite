@@ -717,3 +717,105 @@ retail-font/audio, full startup/RNG and other-OS/hosted-CI parity remain uncheck
 Changed Python syntax, local documentation links/anchors, unchanged pack/catalog/VM
 inputs and the complete diff are checked. Lost-login presentation, offline repair
 and general legal/log effects remain unsupported.
+
+## MS8d3b1 canonical task and window
+
+### Rechecked controls and native state
+
+The responding project remains Uplink, program `/Linux/uplink.bin.x86`,
+x86:LE:32:default/gcc, base 0x08048000 and 6710 functions. Imported identity is
+the GOG retail executable recorded above, SHA-256
+ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d. Read-only
+responses retain revision 1792877132011:770c9b27:4, without unsaved changes.
+No annotation, binary mutation or native execution was performed.
+
+CreateInterface 0x080d7780 registers these task-instance control names:
+
+| Control | Native bounds | Behavior |
+| --- | --- | --- |
+| proxydisable_title | 265,422,20,15 | software/go.tif, GoClick. |
+| proxydisable_border | 285,422,120,15 | BorderDraw, null Up/Down/Move callbacks. |
+| proxydisable_progress | 285,423,0,13 | Proxy Disable caption, ProgressDraw, null Up/Down/Move callbacks. |
+| proxydisable_close | 405,423,13,13 | close/close_h/close_c images, CloseClick. |
+
+ProgressDraw 0x080d8290 uses binary32 width/100, doubles it for highlighted
+drawing and draws RGBA 0,1.5-value,value,0.6 with white font-5 text at x+5 and
+y+3+height/2. BorderDraw 0x080d8450 uses the same normal/hover/press palettes
+already used by the file-tool mechanism. Its outline appears only for hover or
+press. EclRegisterButtonCallbacks 0x08179580 passes nulls to the three setters
+at 0x08176f70/80/90, which directly store them. EclDrawButton 0x08179350 reads
+the named current-click/current-highlight flags through 0x08177ed0/0x08177f00.
+button_highlight 0x080538b0 is the pointer callback that requests highlight and
+tooltip. The passive bar/border therefore have no pointer hover/press effect;
+the palette branches alone do not establish such interaction.
+
+GoClick 0x080d8080 and Tick 0x080d7b20 again confirm the earlier two-stage,
+visible-only work contract. Go does not reset the current caption/bar. Phase 1
+finishes its 40-unit display before clearing work and entering phase 2. Partial
+disables survive an overall Failed result. Terminal captions use
+EclRegisterCaptionChange; terminal retirement is a later visible admitted Tick
+with time(NULL) strictly greater than completion time plus two seconds. Hidden
+views defer endpoint and timer checks. Close/terminal removal do not reset codes
+or enable systems. The retail catalogue's existing Proxy_Disable category 3 is
+retained; work/version policy remains the previously checked selected rule.
+
+### Standalone mapping and remaining scope
+
+[ProxyDisableTask](../../src/game/proxy_disable_task.cpp) uses the normal
+installed-file/version admission, shared CPU dispatcher and selected
+tasks.proxy-disable rule. C++ retains transient phase, endpoint, visibility,
+presentation and cancellation state. Analysis/disable budgets and semantic
+trace/partial outcomes remain Lua-owned. At a boundary, the task captures current
+systems and uses the existing SessionSecurityChange for flags, selected trace
+and authentication consistency. View preparation precedes guarded publication.
+Task/session/access/security epoch, endpoint, current description and view identity
+must still match after preflight. Go retains its original registry across a
+preflight session reset; cleanup cannot resume or dereference a replacement owner. Work, flags and presentation publish once.
+Errors retire the task without publishing the failed candidate; accepted earlier
+disables survive. No default provider fallback exists.
+
+The C++ window owns static controls, native extended bar conversion and caption
+reveal, preflighting the complete target text and glyph rendering. Go restarts work without clearing presentation. Terminal time uses whole
+seconds of the scoped monotonic task clock, extended across uint32 wrap with the
+existing half-cycle bound. This preserves the strict interval comparison without
+claiming the native Unix epoch phase. UTF-8 captions advance by whole graphemes.
+Zero required work retains integer-indefinite conversion and bounds only the
+rendered rectangle. Desktop owns software launch, view order, reopen and cleanup.
+Seven English IDs give 1289 messages. Base 0.157.0/runtime v151, 33 behaviors/
+68 exports, 35 runtime files, null schemas, Lua inputs and gameplay identity stay
+unchanged. Body 19 stores accepted canonical effects, never a task or timer.
+
+Go currently requires a canonical connected computer, without a login requirement.
+Read-only initialized adapters and the local gateway reject before any work or
+flag publication. This is an explicit unfinished domain, not native behavior.
+MS8d3b2 must recover and persist initialized-target facts and integrate their
+authentication/reset ownership before the parent tool slice can close. No social
+offer generator is enabled by this intermediate checkpoint.
+
+### Focused macOS checks
+
+```sh
+cmake --build --preset dev --target proxy-disable-task-contract software-launcher-contract hud-cpu-contract hacker-elite -j4
+ctest --preset dev -R '^(proxy-disable-task-contract|software-launcher-contract|hud-cpu-contract)$' --output-on-failure -j2
+```
+
+All three selected checks pass. The final tool check passes in 18.31 seconds;
+the current launcher check in 23.04 seconds, and the unchanged CPU check in
+3.91 seconds. The application builds. Initial Desktop fixtures used activation
+without hover and then selected a still-overlapping category row. The corrected
+fixture uses pointer events, the native category and settled menu timing. These
+were fixture errors, not production launcher fixes. The passive-pointer fix is
+separate, grounded in the callback/setter evidence above, and its regression passes.
+
+The owner checks default/custom work and partial outcomes, trace/no-trace,
+same-endpoint reset during work, hidden work/timer/endpoint deferral, visible
+retirement, strict terminal equality, Go restart, Close retention, zero-system
+conversion, script/presentation/stale/caption rollback, preflight session retirement, stable banks/records/RNG,
+fresh-process saved flags/reconnect tracing and no implicit writes. Real windows
+check default Failed/Success and custom overrun width/captions, retained Go
+presentation, passive pointer controls and Desktop installed-menu launch/Close.
+
+A synthetic Desktop capture was inspected for control placement. Its colored
+images and block glyphs are fixture data, not retail imagery/fonts. Native
+execution, retail pixel/audio parity, physical input, complete startup/RNG,
+initialized-target mutation and other-OS/hosted-CI results remain unverified.

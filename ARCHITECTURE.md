@@ -254,6 +254,23 @@ is reused. No VM host, numeric, catalog or pack/runtime identity changes accompa
 this storage/event integration. [Contract](docs/CONTENT_PACKS.md#scheduled-security-resets)
 and [evidence](docs/evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
 
+## Proxy Disable task and window
+
+The installed Proxy_Disable tool uses selected work candidates and the checked
+SessionSecurityChange transaction. ProxyDisableTask owns transient phases,
+endpoint/view lifetime and the two-second terminal presentation deadline;
+ProxyDisableWindow owns Go/Close, progress math and catalogue captions. Desktop
+tracks, raises and retires the window through its existing task lifecycle. No
+Lua UX behavior or VM API is added. Saved canonical effects survive process
+restart; task and timer state do not.
+
+Canonical connected targets are supported without an authentication requirement.
+Read-only initialized adapters and the local gateway still lack mutable canonical
+facts. Go rejects them before work, and MS8d3b remains incomplete until that state,
+authority and reset mapping exists. This limitation must not become a detached
+description override or a successful no-op. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
+and [evidence](docs/evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window).
+
 ## Generated-person identity storage
 
 SessionState owns optional SessionPopulation separately from account/security

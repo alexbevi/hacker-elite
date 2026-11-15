@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/proxy_disable_window.h"
+#include "math/extended_float.h"
+#include "ui/button_background.h"
+#include "ui/caption_reveal.h"
+#include "ui/text_box.h"
+#include <algorithm>
+
+namespace HackerElite {
+namespace {
+void check(bool ok) { if (!ok) throw std::runtime_error(SDL_GetError()); }
+struct Commit final : ProxyDisableCommit {
+    std::function<void()> operation;
+    explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
+    void publish() noexcept override { operation(); }
+};
+struct Caption {
+    std::string language;
+    bool reference = false;
+    CaptionReveal reveal;
+    std::optional<TextBox> shaped;
+    Caption(const IcuData &data, std::string text) : reveal(data, std::move(text)) {}
+};
+struct RenderState {
+    SDL_Renderer &renderer;
+    SDL_Rect clip{};
+    bool clipped;
+    SDL_BlendMode blend;
+    float r, g, b, a;
+    explicit RenderState(SDL_Renderer &value) : renderer(value), clipped(SDL_RenderClipEnabled(&value)) {
+        check(SDL_GetRenderClipRect(&renderer, &clip));
+        check(SDL_GetRenderDrawBlendMode(&renderer, &blend));
+        check(SDL_GetRenderDrawColorFloat(&renderer, &r, &g, &b, &a));
+    }
+    ~RenderState() {
+        SDL_SetRenderClipRect(&renderer, clipped ? &clip : nullptr);
+        SDL_SetRenderDrawBlendMode(&renderer, blend);
+        SDL_SetRenderDrawColorFloat(&renderer, r, g, b, a);
+    }
+    RenderState(const RenderState &) = delete;
+    RenderState &operator=(const RenderState &) = delete;
+};
+}
+std::int32_t proxyDisableProgressWidth(const ProxyDisableWork &work) {
+    if (work.required < 0 || work.completed < 0) throw std::invalid_argument("Invalid Proxy Disable progress counters");
+    // Native zero division produces x87 integer-indefinite. Bound only drawing.
+    if (!work.required) return INT32_MIN;
+    try {
+        auto width = ExtendedFloat::fromInteger(work.completed) / ExtendedFloat::fromInteger(work.required);
+        width = width * ExtendedFloat::fromInteger(work.stage == ProxyDisableStage::Analyze ? 40 : 80);
+        if (work.stage == ProxyDisableStage::Disable) width = width + ExtendedFloat::fromInteger(40);
+        return width.truncate();
+    } catch (const std::range_error &) { return INT32_MIN; }
+}
+struct ProxyDisableWindow::State final : ProxyDisablePresentation, std::enable_shared_from_this<State> {
+    SDL_Renderer &renderer;
+    const IcuData &data;
+    const ContentSet &content;
+    std::string locale;
+    const FontSet &fonts;
+    ButtonManager &buttons;
+    GameSession &session;
+    TaskHandle handle;
+    std::uint64_t revision;
+    std::uint32_t now;
+    bool reference, alive = true, go = false, closeRequested = false;
+    std::function<void(const SessionState &, const std::function<void()> &)> world;
+    std::array<std::shared_ptr<Button>, 4> controls;
+    std::unique_ptr<ImageTexture> icon;
+    std::array<std::unique_ptr<ImageTexture>, 3> close, borders;
+    TextRenderer legacy, shaped;
+    std::unique_ptr<Caption> caption;
+    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string l, const FontSet &f,
+        ButtonManager &b, GameSession &s, TaskHandle h, std::uint32_t time, bool local)
+        : renderer(r), data(d), content(c), locale(std::move(l)), fonts(f), buttons(b), session(s), handle(h),
+          revision(s.revision()), now(time), reference(!local && locale == "en"),
+          legacy(r, f.get(FontRole::Small)), shaped(r, f.cascade(FontRole::Small)) {}
+    ~State() { retire(); }
+    bool active() const noexcept override {
+        return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
+            session.proxyDisable(handle) && std::ranges::all_of(controls, [&](const auto &b) {return b && buttons.contains(b);});
+    }
+    void retire() noexcept { alive = false; for (const auto &control : controls) buttons.remove(control); }
+    CatalogSelection selected(std::string_view key) const {
+        return content.catalogs().lookup(locale, "org.hackerelite.base:proxy-disable.ui." + std::string(key));
+    }
+    void shape(Caption &value) {
+        const auto &text = value.reveal.text();
+        if (value.reference) (void)fonts.get(FontRole::Small).layoutLegacy(text);
+        else value.shaped = prepareTextLine(data, text, value.language, "proxy-disable.caption", fonts,
+            {0, 0, 120, 13}, FontRole::Small);
+    }
+    void paint(const Caption &value, int x, int y, std::uint8_t opacity = 255) {
+        RenderState restore(renderer); check(SDL_SetRenderClipRect(&renderer, nullptr));
+        if (value.reference) legacy.drawLegacy(value.reveal.text(),x+5,y+9,{255,255,255},opacity);
+        else if (value.shaped) {
+            const auto &line = value.shaped->lines.front();
+            const SDL_Rect box{x+5,y,115,13}; check(SDL_SetRenderClipRect(&renderer,&box));
+            shaped.drawShaped(line.shaped.runs,x+5-line.left,y+9,{255,255,255},opacity);
+        }
+    }
+    std::unique_ptr<Caption> prepareCaption(std::string_view key, bool animate) {
+        const auto message = selected(key);
+        const auto &text = message.message.text;
+        if (text.find_first_of("\r\n\v\f") != text.npos) throw std::runtime_error("Proxy Disable caption must be a single line");
+        auto result = std::make_unique<Caption>(data, text);
+        result->language = message.message.locale;
+        result->reference = reference && message.provider == "org.hackerelite.base" && message.message.locale == "en" &&
+            std::ranges::all_of(text, [](unsigned char c) {return c < 128;});
+        shape(*result); paint(*result,0,0,0);
+        if (animate) {
+            const TextBuffer buffer(data, text);
+            if (buffer.graphemes() > INT32_MAX / 50) throw std::runtime_error("Proxy Disable caption duration exhausted");
+            result->reveal = CaptionReveal(data, caption->reveal.text());
+            result->reveal.start(text, now, buffer.graphemes() * 50);
+            shape(*result);
+        }
+        return result;
+    }
+    std::unique_ptr<ProxyDisableCommit> prepare(const ProxyDisableChange &change) override {
+        if (!active()) throw std::runtime_error("Proxy Disable view is inactive");
+        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        if (!change.retired && change.work && change.before.phase != change.after.phase) {
+            if (change.after.phase == ProxyDisablePhase::Success) *next = prepareCaption("status.success", true);
+            if (change.after.phase == ProxyDisablePhase::Failed) *next = prepareCaption("status.failed", true);
+        }
+        const auto width = change.work ? proxyDisableProgressWidth(*change.work) : controls[2]->bounds.w;
+        return std::make_unique<Commit>([self = shared_from_this(), next, width, retired = change.retired]() mutable {
+            self->controls[2]->bounds.w = width;
+            if (*next) self->caption = std::move(*next);
+            if (retired) self->retire();
+        });
+    }
+    void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
+        if (!active() || !world) throw std::runtime_error("Proxy Disable world presentation is inactive");
+        world(preview, publish);
+    }
+};
+ProxyDisableWindow::ProxyDisableWindow(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
+    std::string locale, const FontSet &fonts, const Resources &resources, ButtonManager &buttons, GameSession &session,
+    TaskHandle task, std::uint32_t now, bool localized,
+    std::function<void(const SessionState &, const std::function<void()> &)> publishWorld)
+    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, buttons, session, task, now, localized)) {
+    auto &s = *_state; s.world = std::move(publishWorld);
+    if (!session.proxyDisable(task) || !s.world) throw std::runtime_error("Proxy Disable task is not current");
+    ButtonManager::Replacement replacement(buttons, {});
+    constexpr std::array names{"title ", "border ", "progress ", "close "};
+    constexpr std::array boxes{SDL_Rect{265,422,20,15}, SDL_Rect{285,422,120,15},
+        SDL_Rect{285,423,0,13}, SDL_Rect{405,423,13,13}};
+    const std::weak_ptr<State> weak = _state;
+    for (std::size_t i = 0; i < s.controls.size(); ++i) {
+        const auto id = "proxydisable_" + std::string(names[i]) + std::to_string(task.instance);
+        if (buttons.get(id)) throw std::runtime_error("Proxy Disable control is already registered");
+        s.controls[i] = buttons.add(id, boxes[i]);
+        for (const auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) s.controls[i]->on(action, {});
+        if (i == 1 || i == 2) continue;
+        s.controls[i]->on(PointerAction::Move, [weak](Button &b) {
+            if (const auto self = weak.lock(); self && self->active()) self->buttons.hover(self->buttons.get(b.id()), self->now);
+        });
+        s.controls[i]->on(PointerAction::Down, [weak](Button &b) {
+            if (const auto self = weak.lock(); self && self->active()) self->buttons.press(self->buttons.get(b.id()));
+        });
+        s.controls[i]->on(PointerAction::Up, [weak, i](Button &) {
+            if (const auto self = weak.lock(); self && self->active()) {
+                if (i == 0) self->go = true;
+                if (i == 3) self->closeRequested = true;
+            }
+        });
+    }
+    const auto image = [&](const std::string &name) {
+        return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
+    };
+    s.icon = image("software/go.tif");
+    s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
+    s.borders = {
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120,15,{.2f,.2f,.4f},{.3f,.3f,.5f})),
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120,15,{.2f,.2f,.5f},{.5f,.5f,.6f})),
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120,15,{.5f,.5f,.6f},{.7f,.7f,.6f}))};
+    for (const auto &[i, key] : std::array{std::pair{0,"go.tooltip"}, std::pair{2,"progress.tooltip"}, std::pair{3,"close.tooltip"}}) {
+        auto tip = s.selected(key).message.text; buttons.validateTooltip(tip); s.controls[i]->tooltip = std::move(tip);
+    }
+    s.caption = s.prepareCaption("title", false); s.controls[2]->caption = s.caption->reveal.text();
+    session.attachProxyDisable(task, _state);
+    replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+}
+ProxyDisableWindow::~ProxyDisableWindow() { _state->retire(); }
+TaskHandle ProxyDisableWindow::task() const { return _state->handle; }
+bool ProxyDisableWindow::active() const { return _state->active(); }
+bool ProxyDisableWindow::animating() const { return active() && _state->caption->reveal.active(); }
+void ProxyDisableWindow::update(std::uint32_t now, bool blocked) {
+    auto &s = *_state; s.now = now;
+    if (!active()) {s.retire(); return;}
+    const auto go = std::exchange(s.go, false), close = std::exchange(s.closeRequested, false);
+    if (blocked) return;
+    try {
+        if (close) { s.session.tasks()->remove(s.handle); s.retire(); return; }
+        if (go) s.session.goProxyDisable(s.handle);
+        (void)s.caption->reveal.update(now);
+        if (s.controls[2]->caption != s.caption->reveal.text()) {
+            s.shape(*s.caption); s.controls[2]->caption = s.caption->reveal.text();
+        }
+    } catch (...) {
+        s.retire();
+        if (auto *tasks = s.session.tasks(); tasks && tasks->record(s.handle)) {
+            try { if (tasks->active()) tasks->remove(s.handle); else tasks->cancel(); }
+            catch (...) { tasks->cancel(); }
+        }
+        throw;
+    }
+}
+void ProxyDisableWindow::raise() {
+    if (active()) for (const auto &control : _state->controls) _state->buttons.bringToFront(control->id());
+}
+void ProxyDisableWindow::draw() {
+    if (!active()) return;
+    auto &s = *_state; RenderState restore(s.renderer); check(SDL_SetRenderClipRect(&s.renderer, nullptr));
+    const auto &icon = s.controls[0]->bounds, &border = s.controls[1]->bounds, &bar = s.controls[2]->bounds, &close = s.controls[3]->bounds;
+    s.icon->draw(icon.x, icon.y, ImageDrawMode::Blend);
+    const auto appearance = s.buttons.state(s.controls[1]);
+    s.borders[unsigned(appearance)]->draw(border.x, border.y, ImageDrawMode::Blend, {255,255,255}, 217);
+    check(SDL_SetRenderDrawBlendMode(&s.renderer, SDL_BLENDMODE_BLEND));
+    if (appearance != ButtonState::Normal) {
+        check(SDL_SetRenderDrawColorFloat(&s.renderer,.3f,.3f,.7f,1));
+        const SDL_FRect box{float(border.x),float(border.y),120,15}; check(SDL_RenderRect(&s.renderer,&box));
+    }
+    float shade = float(bar.w) / 100.f;
+    if (s.buttons.state(s.controls[2]) == ButtonState::Highlighted) shade *= 2;
+    check(SDL_SetRenderDrawColorFloat(&s.renderer,0,std::clamp(1.5f-shade,0.f,1.f),std::clamp(shade,0.f,1.f),.6f));
+    SDL_Rect viewport{}; check(SDL_GetRenderViewport(&s.renderer,&viewport));
+    const auto edge = std::int64_t(bar.x) + bar.w;
+    const auto left = std::max<std::int64_t>(0,std::min<std::int64_t>(bar.x,edge));
+    const auto right = std::min<std::int64_t>(viewport.w,std::max<std::int64_t>(bar.x,edge));
+    if (right > left) { const SDL_FRect box{float(left),float(bar.y),float(right-left),13}; check(SDL_RenderFillRect(&s.renderer,&box)); }
+    s.paint(*s.caption,bar.x,bar.y);
+    s.close[unsigned(s.buttons.state(s.controls[3]))]->draw(close.x,close.y,ImageDrawMode::Blend);
+}
+} // namespace HackerElite

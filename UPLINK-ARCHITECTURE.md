@@ -8809,6 +8809,18 @@ account/password and cadence decisions. Body 19 admits the new tag; body 18
 rejects it. Opening supplies only a missing phase; pure decoding changes no
 fields/RNG. [Contract and checks](docs/evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
 
+MS8d3b1 connects the selected work rule and publication mechanism to a canonical
+task/window. Rechecked ProxyDisable::CreateInterface 0x080d7780 places Go at
+265,422, the border at 285,422 and the zero-width progress/Close controls at
+285,423 and 405,423. ProgressDraw 0x080d8290 uses width/100 and a white font-5
+caption; BorderDraw 0x080d8450 selects the recovered normal/hover/press palettes.
+GoClick/Tick 0x080d8080/0x080d7b20 retain prior presentation on restart, defer
+hidden endpoint/timer checks and remove a visible terminal task only after the
+strict time(NULL)+2 boundary. C++ maps that timer to scoped monotonic whole
+seconds; Lua retains game work/outcomes. Mutable initialized adapters and the
+local gateway remain the next prerequisite, not successful empty targets.
+[Mapping and checks](docs/evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window).
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

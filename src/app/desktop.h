@@ -31,6 +31,7 @@
 #include "ui/tutorial_daemon.h"
 #include "ui/password_breaker_window.h"
 #include "ui/trace_tracker_window.h"
+#include "ui/proxy_disable_window.h"
 #include "app/remote_computer.h"
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
@@ -179,6 +180,7 @@ private:
     void raiseTask(TaskHandle task);
     void presentPasswordBreaker(TaskHandle task);
     void presentTraceTracker(TaskHandle task, std::uint32_t now);
+    void presentProxyDisable(TaskHandle task, std::uint32_t now);
     void presentFileTool(TaskHandle task, std::uint32_t now);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
@@ -250,6 +252,7 @@ private:
     std::vector<SoundCommand> _taskSounds;
     std::vector<std::unique_ptr<PasswordBreakerWindow>> _passwordBreakers;
     std::vector<std::unique_ptr<TraceTrackerWindow>> _traceTrackers;
+    std::vector<std::unique_ptr<ProxyDisableWindow>> _proxyDisablers;
     std::vector<std::unique_ptr<FileToolWindow>> _fileTools;
     std::vector<std::unique_ptr<TutorialDaemon>> _tutorials;
     bool _attachTaskViews = true;

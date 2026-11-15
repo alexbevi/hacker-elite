@@ -302,6 +302,7 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     }
     if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
     if (title == "Decrypter") return addDecrypterTask(content, (*found)->data.version);
+    if (title == "Proxy_Disable") return addProxyDisableTask(content, (*found)->data.version);
     if (title == "File_Deleter") return addFileDeleterTask(content, (*found)->data.version);
     if (title == "Trace_Tracker") {
         if (version != 1 && version != 2 && version != 3 && version != 4) return {};

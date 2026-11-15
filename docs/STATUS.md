@@ -172,9 +172,14 @@ These are future features, not unfinished ports of the original ScummVM engine:
   under body 19 in native supported event order, preserving known phases and
   preparing only missing ones. Eleven core checks, all four paid journeys and
   repeated default/custom stale-code/crack/login UI with fresh-process continuation
-  pass locally. The next slice is the playable Proxy Disable task/window, followed
-  by social search/edit and generated paid jobs. Lost-login presentation remains
-  separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
+  pass locally. MS8d3b1 now adds the installed Proxy Disable task/window on canonical
+  connected targets. Selected work, partial flags, trace, hidden/endpoint/timer
+  lifetime, caption rollback, same-endpoint resets, saved reconnect and Desktop
+  launch/Close pass with the shared software/CPU checks and app build. MS8d3b2
+  must recover and persist initialized-target state before the parent tool slice
+  closes. Current read-only adapters and the local gateway reject Go explicitly.
+  Social search/edit and generated paid jobs follow that work. Lost-login
+  presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
   No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live

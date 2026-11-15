@@ -2365,6 +2365,68 @@ Offline repair, general legal/log effects and lost-login presentation remain
 unsupported. [Evidence and checks](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence)
 separate kernel/codec behavior from the live UI acceptance.
 
+### Playable Proxy Disable on canonical targets
+
+MS8d3b1 connects the existing tasks.proxy-disable required/advance exports to
+[ProxyDisableTask](../src/game/proxy_disable_task.cpp) and
+[ProxyDisableWindow](../src/ui/proxy_disable_window.cpp). The installed raw title
+Proxy_Disable selects the task through the normal owned-file/version admission.
+It appears in Security, matching the retail catalogue's category 3. This adds no
+Lua binding, signature, behavior, state schema or presentation host.
+
+Lua still owns work budgets, advancement, trace requests, version/eligibility
+checks and partial outcomes. Each admitted visible task tick calls advance once
+with the CPU owner's units; the default advances one work unit regardless of
+that input. C++ owns Idle/Analyze/Disable/Failed/Success task phases, current
+endpoint and cancellation, controls, progress conversion, caption reveal and
+terminal presentation time. No login is required to start the tool on a supported
+connected computer.
+
+Go captures the current canonical endpoint, clears work and requests the selected
+analysis budget. It leaves the visible bar and caption intact. Ready requests
+the selected disable budget from the current systems, clears work and publishes
+any selected trace/system candidate before entering that phase. Terminal outcomes
+publish successful partial disables even when the overall result is Failed.
+Close removes the task and controls without re-enabling systems or rotating codes.
+
+Hidden/detached views return before endpoint or deadline checks. A visible
+positive-phase tick removes the task when its endpoint differs. A same-endpoint
+credential/reset publication does not invalidate the task; later work observes
+the current systems. Terminal completion retains the task until a later visible
+admitted tick observes whole seconds strictly greater than completion seconds
+plus two. C++ extends the scoped monotonic uint32 task clock across wrap, using
+the existing less-than-half-cycle observation bound. This is a presentation
+clock mapping, not a new game-time rule or a recovered Unix epoch phase.
+
+Work/flags/trace and prepared UI publish once after task/view/endpoint, session,
+access and security-epoch checks. Flag commits use SessionSecurityChange, keeping
+canonical facts, selected descriptions and authentication consistent. A failed,
+stale, cancelled or unrenderable preparation publishes no candidate effects and
+retires the failed task. Successful existing disables survive failure of later
+work. Tool/view/clock state is transient; explicit saves retain only the accepted
+canonical world effects under body 19. Reopen does not recreate a task.
+
+The C++ window uses proxydisable_title/border/progress/close identities plus task
+instance, independently of text. Seven English IDs add proxy-disable.ui.title,
+go.tooltip, progress.tooltip, close.tooltip, status.success, status.failed and
+desktop.software.program.proxy_disable under org.hackerelite.base. Work bars use
+the recovered extended division and truncation. Zero required work retains native
+integer-indefinite conversion; rendering bounds the resulting rectangle to the
+viewport. English terminal captions use the existing 50-ms reveal contract;
+new text advances by complete graphemes.
+The border and progress controls retain native null pointer callbacks. They do
+not acquire hover/press feedback or request tooltips through pointer movement.
+Their draw branches still accept an explicit programmatic highlight.
+
+Built-in read-only adapters and the unmodeled local gateway remain unsupported
+Go targets. They reject before work starts, without inventing flags or success.
+MS8d3b2 must establish durable initialized-computer state and its authority/reset
+mapping before the parent playable-tool slice can be complete. The default
+social generator remains gated. Base 0.157.0/runtime v151, 33 providers/68 exports,
+35 runtime files, null schemas and gameplay identity are unchanged; English now
+has 1289 messages. [Native mapping and checks](evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
+record this bounded integration and the adapter gap.
+
 ### File-target permission
 
 T9a2a adds file_target_allowed() -> boolean to world-security-v4. C++ validates
