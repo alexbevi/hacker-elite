@@ -8568,6 +8568,15 @@ Status/reply and fresh-process continuation pass case-wise, with unchanged
 restart storage. The deletion guard now permits same-ID encryption changes
 between ticks while rejecting changed publication snapshots.
 
+MS8c1 [recovers shared record storage](docs/evidence/academic-records.md).
+RecordBank append/sorted insertion, exact field keys, missing/empty distinction
+and ChangeField creation map to one C++ computer bank. Account observations
+project its Name/Password/Security records. Body 15 preserves bank order and
+stable standalone IDs; bodies 10..14 convert accounts without rules or writes.
+Lua APIs, runtime v140/base 0.145.0 and catalogs stay unchanged. Native academic
+accounts and person records share this bank. Population, permissions/screens,
+complete type-4 recovery and paid jobs remain unfinished.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

@@ -142,8 +142,7 @@ SessionState prepareCompanyWorld(const ContentSet &content, const SessionState &
         {"account", {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
                 auto &value = computer(a[0]);
-                require(value.accounts.size() < 256, "Computer account limit exceeded");
-                value.accounts.push_back({string(a[1]), string(a[2]), integer(a[3], 0)}); return {};
+                value.addAccount({string(a[1]), string(a[2]), integer(a[3], 0)}); return {};
             }},
         {"bank", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
             [&](std::span<const ScriptValue> a) -> ScriptValue {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "file_bank_fixture.h"
 #include "contact_record_fixture.h"
+#include "record_bank_fixture.h"
 #include "game/session_record.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -105,9 +106,14 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
     state.companyWorld->computers = {
         {"128.185.0.4", "Fixture Research Internal Services Machine", "Fixture Research",
             {2, 15, 3, {{4, 1, true, false}, {1, 2, false, false}}}, 45, false, true,
-            {{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}}},
+            Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}})},
         {"234.773.0.666", "Fixture Research Public Access Server", "Fixture Research", {1, -1, 0, {}},
             0, true, false, {}}};
+    auto &records = state.companyWorld->computers[0].records;
+    const auto removed = records.append({{"Name", "Retired"}});
+    records.erase(removed);
+    records.append({{"Name", "admin"}, {"College", ""}, {"Other", "Résumé\r\n"}});
+    records.append({{"Name", "admin"}, {"College", "duplicate names remain data"}});
     for (auto &host : state.hosts)
         if (host.address == "128.185.0.4" || host.address == "234.773.0.666") host.targetable = true;
     const auto encoded = encodeSessionRecord(state, content);
@@ -116,7 +122,29 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 14, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 15, "Ordinary world fields were written under an old record version");
+    auto accountOnly = state;
+    accountOnly.companyWorld->computers[0].records =
+        Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
+    for (unsigned version = 10; version <= 14; ++version) {
+        auto previous = value;
+        previous["version"] = version;
+        if (version < 13) Test::stripContactFacts(previous);
+        if (version == 10) previous["state"].erase("world_schedule");
+        auto &computers = previous["state"]["company_world"]["computers"];
+        computers[0]["accounts"] = Json::array({
+            {{"name", "admin"}, {"password", "company-private-password"}, {"security", 1}},
+            {{"name", "readonly"}, {"password", "second-private-password"}, {"security", 10}}});
+        computers[1]["accounts"] = Json::array();
+        for (auto &computer : computers) computer.erase("records");
+        const auto framed = wireFrame(previous);
+        const auto converted = decodeSessionRecord(framed, state.profile, content);
+        require(converted.companyWorld == accountOnly.companyWorld && converted.randomSeed == state.randomSeed &&
+                    converted.date == state.date && wireFrame(previous) == framed,
+                "Legacy account conversion changed order/credentials/RNG or generated domain records");
+        computers[0]["accounts"][1]["name"] = "admin";
+        rejects([&] { decodeSessionRecord(wireFrame(previous), state.profile, content); }, SessionRecordCode::InvalidFields);
+    }
     auto legacy = value;
     legacy["version"] = 9; Test::stripContactFacts(legacy);
     legacy["state"].erase("company_world");
@@ -146,11 +174,24 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
         {"/state/company_world/computers/0/running", 1},
         {"/state/company_world/computers/0/externally_open", "yes"},
         {"/state/company_world/computers/0/login_difficulty", -1},
-        {"/state/company_world/computers/0/accounts/0/password", ""},
-        {"/state/company_world/computers/0/accounts/0/password", std::string(64, 'P')},
-        {"/state/company_world/computers/0/accounts/0/security", -1},
-        {"/state/company_world/computers/0/accounts/0/security", 1.0},
-        {"/state/company_world/computers/0/accounts/1/name", "admin"},
+        {"/state/company_world/computers/0/records/entries/0/fields/Password", ""},
+        {"/state/company_world/computers/0/records/entries/0/fields/Password", std::string(64, 'P')},
+        {"/state/company_world/computers/0/records/entries/0/fields/Security", "-1"},
+        {"/state/company_world/computers/0/records/entries/0/fields/Security", "01"},
+        {"/state/company_world/computers/0/records/entries/0/fields/Security", 1},
+        {"/state/company_world/computers/0/records/entries/1/fields/Name", "admin"},
+        {"/state/company_world/computers/0/records/entries/0/id", 0},
+        {"/state/company_world/computers/0/records/entries/1/id", 1},
+        {"/state/company_world/computers/0/records/entries/0/id", 1.0},
+        {"/state/company_world/computers/0/records/entries/0/fields/", "empty key"},
+        {"/state/company_world/computers/0/records/entries/0/fields/Name", nullptr},
+        {"/state/company_world/computers/0/records/entries/2/fields/Other", std::string(32769, 'X')},
+        {"/state/company_world/computers/0/records/entries/2/extra", true},
+        {"/state/company_world/computers/0/records/next_id", 0},
+        {"/state/company_world/computers/0/records/next_id", 5},
+        {"/state/company_world/computers/0/records/next_id", 6.0},
+        {"/state/company_world/computers/0/records/extra", true},
+        {"/state/company_world/computers/0/accounts", Json::array()},
         {"/state/company_world/computers/0/security/action", 32},
         {"/state/company_world/computers/0/security/type", -1},
         {"/state/company_world/computers/0/security/systems/0/level", -1},
@@ -190,7 +231,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 14 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 15 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {

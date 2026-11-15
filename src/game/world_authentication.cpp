@@ -38,13 +38,9 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
         for (const auto &computer : world->computers) {
             if (computer.address.empty() || !text(computer.address, 23) || !addresses.emplace(computer.address).second ||
                 computer.company.empty() || !text(computer.company, 63) || computer.security.type < 0 ||
-                computer.loginDifficulty < 0 || computer.accounts.size() > 256)
+                computer.loginDifficulty < 0)
                 throw std::invalid_argument("Invalid authentication computer facts");
-            std::set<std::string_view> names;
-            for (const auto &account : computer.accounts)
-                if (account.name.empty() || !text(account.name, 127) || !names.emplace(account.name).second ||
-                    account.password.empty() || !text(account.password, 63) || account.security < 0)
-                    throw std::invalid_argument("Invalid authentication account facts");
+            (void)computer.accounts();
         }
         _world = *world;
     }
@@ -112,7 +108,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
     hosts.push_back({"account_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
         if (_phase != Phase::Authenticate && _phase != Phase::Credential)
             throw std::runtime_error("Account facts require an account query");
-        return std::int64_t(_computer ? _computer->accounts.size() : 0);
+        return std::int64_t(_accounts.size());
     }});
     hosts.push_back({"login_difficulty", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
         if ((_phase != Phase::Authenticate && _phase != Phase::Credential) || !_computer)
@@ -124,9 +120,9 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
             [this, read](std::span<const ScriptValue> a) -> ScriptValue {
                 const auto index = std::get<std::int64_t>(a[0]);
                 if ((_phase != Phase::Authenticate && _phase != Phase::Credential) || !_computer ||
-                    index < 0 || std::uint64_t(index) >= _computer->accounts.size())
+                    index < 0 || std::uint64_t(index) >= _accounts.size())
                     throw std::runtime_error("Invalid authentication account index or phase");
-                return read(_computer->accounts[index]);
+                return read(_accounts[index]);
             }});
     };
     account("account_name", ScriptKind::String, [](const SessionComputerAccount &a) -> ScriptValue { return a.name; });
@@ -137,9 +133,13 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
 }
 void WorldAuthentication::selectComputer(std::string_view address) {
     _computer = nullptr;
+    _accounts.clear();
     if (!_world) return;
     const auto found = std::ranges::find(_world->computers, address, &SessionComputer::address);
-    if (found != _world->computers.end()) _computer = &*found;
+    if (found != _world->computers.end()) {
+        _computer = &*found;
+        _accounts = _computer->accounts();
+    }
 }
 bool WorldAuthentication::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
@@ -171,6 +171,7 @@ void WorldAuthentication::fail() {
     _failed = true;
     _phase = Phase::Idle;
     _computer = nullptr;
+    _accounts.clear();
     _pending.reset();
     _credential.reset();
     if (_instance) _instance->cancel();

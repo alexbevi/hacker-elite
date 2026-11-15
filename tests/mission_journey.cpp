@@ -147,7 +147,7 @@ struct Tour {
         const auto task = launch("Password_Breaker", 4);
         click("useridscreen_image");
         require(session.security() && session.security()->progress.tracing, "Password target did not start tracing");
-        const auto expected = ordinary ? session.state()->findComputer(address)->accounts[0].password : "rosebud";
+        const auto expected = ordinary ? session.state()->findComputer(address)->accounts()[0].password : "rosebud";
         until([&] { return button("useridscreen_code")->caption == expected; }, "Password reveal did not finish");
         require(!session.remotePrincipal(), "Password discovery granted access before Proceed");
         if (session.passwordBreaker(task)) click("passwordbreaker_close " + std::to_string(task.instance));

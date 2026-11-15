@@ -332,6 +332,29 @@ SessionMissionBoard boardValue(const Json &value, unsigned version) {
                                    signed32(item.at("accept_rating"))};
     })};
 }
+Json recordsJson(const RecordBank &bank) {
+    auto entries = Json::array();
+    for (const auto &record : bank.entries()) entries.push_back({{"id", record.id}, {"fields", record.fields}});
+    return {{"next_id", bank.nextId()}, {"entries", std::move(entries)}};
+}
+RecordBank recordsValue(const Json &value) {
+    fields(value, {"next_id", "entries"});
+    require(value.at("next_id").is_number_unsigned());
+    const auto &entries = value.at("entries");
+    require(entries.is_array() && entries.size() <= RecordBank::maxRecords);
+    std::vector<DataRecord> records;
+    records.reserve(entries.size());
+    for (const auto &entry : entries) {
+        fields(entry, {"id", "fields"});
+        require(entry.at("id").is_number_unsigned());
+        const auto &values = entry.at("fields");
+        require(values.is_object() && values.size() <= RecordBank::maxFields);
+        RecordFields record;
+        for (const auto &[key, value] : values.items()) record.emplace(key, string(value));
+        records.push_back({entry.at("id").get<RecordId>(), std::move(record)});
+    }
+    return RecordBank::restore(std::move(records), value.at("next_id").get<RecordId>());
+}
 Json companyWorldJson(const SessionCompanyWorld &world) {
     auto companies = Json::array(), computers = Json::array();
     for (const auto &company : world.companies)
@@ -339,20 +362,18 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
             {"type", company.type}, {"size", company.size}, {"growth", company.growth}, {"alignment", company.alignment},
             {"mailbox_targetable", company.mailboxTargetable}});
     for (const auto &computer : world.computers) {
-        auto accounts = Json::array(), systems = Json::array();
-        for (const auto &account : computer.accounts)
-            accounts.push_back({{"name", account.name}, {"password", account.password}, {"security", account.security}});
+        auto systems = Json::array();
         for (const auto &system : computer.security.systems)
             systems.push_back({{"type", system.type}, {"level", system.level}, {"enabled", system.enabled}});
         computers.push_back({{"address", computer.address}, {"name", computer.name}, {"company", computer.company},
             {"running", computer.running}, {"externally_open", computer.externallyOpen},
-            {"login_difficulty", computer.loginDifficulty}, {"accounts", std::move(accounts)},
+            {"login_difficulty", computer.loginDifficulty}, {"records", recordsJson(computer.records)},
             {"security", {{"type", computer.security.type}, {"speed", computer.security.speed},
                 {"action", computer.security.action}, {"systems", std::move(systems)}}}});
     }
     return {{"companies", std::move(companies)}, {"computers", std::move(computers)}};
 }
-SessionCompanyWorld companyWorldValue(const Json &value) {
+SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
     fields(value, {"companies", "computers"});
     return {
         array(value.at("companies"), [](const Json &item) {
@@ -361,23 +382,29 @@ SessionCompanyWorld companyWorldValue(const Json &value) {
                 signed32(item.at("type")), signed32(item.at("size")), signed32(item.at("growth")),
                 signed32(item.at("alignment")), boolean(item.at("mailbox_targetable"))};
         }),
-        array(value.at("computers"), [](const Json &item) {
-            fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "accounts", "security"});
+        array(value.at("computers"), [version](const Json &item) {
+            fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "security"},
+                   version >= 15 ? "records" : "accounts");
             const auto &security = item.at("security");
             fields(security, {"type", "speed", "action", "systems"});
-            return SessionComputer{string(item.at("address")), string(item.at("name")), string(item.at("company")),
+            SessionComputer result{string(item.at("address")), string(item.at("name")), string(item.at("company")),
                 {signed32(security.at("type")), signed32(security.at("speed")), signed32(security.at("action")),
                     array(security.at("systems"), [](const Json &system) {
                         fields(system, {"type", "level", "enabled"});
                         return SecuritySystemState{signed32(system.at("type")), signed32(system.at("level")),
                             boolean(system.at("enabled")), false};
                     })},
-                signed32(item.at("login_difficulty")), boolean(item.at("running")), boolean(item.at("externally_open")),
-                array(item.at("accounts"), [](const Json &account) {
+                signed32(item.at("login_difficulty")), boolean(item.at("running")), boolean(item.at("externally_open")), {}};
+            if (version >= 15) result.records = recordsValue(item.at("records"));
+            else {
+                const auto accounts = array(item.at("accounts"), [](const Json &account) {
                     fields(account, {"name", "password", "security"});
                     return SessionComputerAccount{string(account.at("name")), string(account.at("password")),
                         signed32(account.at("security"))};
-                })};
+                });
+                for (const auto &account : accounts) result.addAccount(account);
+            }
+            return result;
         })};
 }
 Json scheduleJson(const WorldSchedule &schedule) {
@@ -468,7 +495,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     result.profile = std::move(profile);
     if (version >= 13 && !value.at("player_convictions").is_null()) result.playerConvictions = string(value.at("player_convictions"));
     if (version >= 10 && !value.at("company_world").is_null())
-        result.companyWorld = companyWorldValue(value.at("company_world"));
+        result.companyWorld = companyWorldValue(value.at("company_world"), version);
     if (version >= 11 && !value.at("world_schedule").is_null()) {
         require(value.at("loan_interest_next").is_null());
         result.worldSchedule = scheduleValue(value.at("world_schedule"), version);
@@ -565,7 +592,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 14}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 15}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -586,7 +613,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 14))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 15))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

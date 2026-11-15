@@ -117,7 +117,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
                 "Generated names depend on captions or failed catalog presentation");
         if (computer.security.type == 2) {
             const auto &owner = *std::ranges::find(generated.companyWorld->companies, computer.company, &SessionCompany::name);
-            require(computer.accounts.size() == 1 && computer.accounts[0].name == "admin" && computer.accounts[0].security == 1 &&
+            require(computer.accounts().size() == 1 && computer.accounts()[0].name == "admin" && computer.accounts()[0].security == 1 &&
                         host->files && host->files->entries().empty() && host->files->memory().size() >= 60 &&
                         host->files->memory().size() <= 140 && computer.loginDifficulty >= 38 && computer.loginDifficulty <= 51 &&
                         computer.security.action == (owner.size < 5 ? 3 : owner.size < 12 ? 5 : 9),
@@ -147,7 +147,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
                         host->location.x == e.at("x") && host->location.y == e.at("y"),
                     "Native location/draw-order/trace-speed vector differs");
             if (kind) require(value.loginDifficulty == e.at("difficulty") &&
-                        host->files->memory().size() == e.at("capacity") && value.accounts[0].password ==
+                        host->files->memory().size() == e.at("capacity") && value.accounts()[0].password ==
                             (e.at("password_index") == 1 ? "private-one" : "private-two"),
                     "Native login/capacity/password-choice vector differs");
         }

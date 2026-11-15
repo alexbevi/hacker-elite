@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_state.h"
+#include "record_bank_fixture.h"
 #include <stdexcept>
 #include <utility>
 
@@ -10,8 +11,8 @@ inline SessionCompanyWorld companyFacts() {
     return {{{"Fixture Company", "internal@Fixture Company.net", companyPublic, 2, 3, -2, 4, false}}, {
         {companyPublic, "Fixture Public", "Fixture Company", {1, -1, 0, {}}, 0, true, true, {}},
         {companyInternal, "Fixture Internal", "Fixture Company", {2, 15, 3, {{4, 1, true, false}}},
-            45, true, true, {{"admin", "ordinary-private-key", 1}, {"reader", "read-code", 10},
-                            {"limited", "limited-code", 11}, {"semi.name", "semi.code", 7}}}}};
+            45, true, true, accountRecords({{"admin", "ordinary-private-key", 1}, {"reader", "read-code", 10},
+                            {"limited", "limited-code", 11}, {"semi.name", "semi.code", 7}})}}};
 }
 inline void addCompanyWorld(SessionState &state) {
     state.companyWorld = companyFacts();

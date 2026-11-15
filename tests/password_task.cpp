@@ -152,7 +152,7 @@ void defaults(const ContentSet &content, const fs::path &root) {
         session.attachPasswordBreaker(handle, window);
         session.targetPasswordBreaker(handle, target, "admin");
         const auto seed = session.state()->randomSeed;
-        session.state()->companyWorld->computers[1].accounts[0].password = "changed";
+        session.state()->companyWorld->computers[1].records.setField(1, "Password", "changed");
         ordinary.step();
         require(!session.passwordBreaker(handle) && field->code.empty() && session.state()->randomSeed == seed,
                 "Changed canonical account facts kept password work or published a stale credential");

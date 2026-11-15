@@ -89,6 +89,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         rejects([&] { broken.connection(Test::companyInternal, Test::companyPublic); });
         require(!broken.checkActive(), "Invalid connection outcome or account access fell back or stayed active");
     }
+    facts.computers[1].records.insertSorted({{"Name", "admin"}, {"College", ""}}, "Name");
     WorldAuthentication ordinary(content, {}, &facts);
     require(ordinary.credential(Test::companyInternal, "admin", "Agent", "code") ==
                 std::optional(RemoteCredential{"admin", "ordinary-private-key", 1, 45}) &&
@@ -115,11 +116,11 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(ordinary.permits(Test::companyInternal, {"admin",1}, operation) &&
                     !ordinary.permits(Test::companyInternal, {"reader",10}, operation),
                 "Ordinary administrative operation thresholds differ");
-    facts.computers[1].accounts[0].password = "changed";
+    facts.computers[1].records.setField(1, "Password", "changed");
     require(ordinary.credential(Test::companyInternal, "admin", "Agent", "code")->code == "ordinary-private-key" &&
                 !ordinary.matchesWorld(facts), "Authentication borrowed mutable caller facts");
     auto invalidFacts = Test::companyFacts();
-    invalidFacts.computers[1].accounts[1].name = "admin";
+    invalidFacts.computers[1].records.setField(2, "Name", "admin");
     rejects([&] { WorldAuthentication invalid(content, {}, &invalidFacts); });
     Fixture deniedConnection(content, root / "private-connection", {}, privateFacts);
     const auto beforeConnection = encodeSessionRecord(*deniedConnection.session.state(), content);
@@ -167,7 +168,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
             "Canonical login did not start native admin trace or authorize its real file bank");
     auto staleCompanyLogin = generated.session.prepareAuthentication("admin", "ordinary-private-key");
     auto staleCompanySecurity = generated.session.prepareSecurity(SecurityEvent::PasswordTarget);
-    generated.session.state()->companyWorld->computers[1].accounts[0].password = "changed";
+    generated.session.state()->companyWorld->computers[1].records.setField(1, "Password", "changed");
     rejects([&] { generated.session.commitAuthentication(*staleCompanyLogin); });
     rejects([&] { generated.session.commitSecurity(staleCompanySecurity); });
     require(!generated.session.remotePrincipal() && !generated.session.security(), "Changed facts retained a stale authority");

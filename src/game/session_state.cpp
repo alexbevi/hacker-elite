@@ -24,6 +24,7 @@
 #include "content/content_set.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <set>
 #include <stdexcept>
@@ -36,6 +37,32 @@ bool text(std::string_view value, std::size_t limit) {
     try { nlohmann::json(value).dump(); return true; }
     catch (const nlohmann::json::exception &) { return false; }
 }
+}
+std::vector<SessionComputerAccount> SessionComputer::accounts() const {
+    records.validate();
+    std::vector<SessionComputerAccount> result;
+    std::set<std::string_view> names;
+    for (const auto &record : records.entries()) {
+        const auto *password = record.field("Password");
+        if (!password) continue;
+        const auto *name = record.field("Name"), *security = record.field("Security");
+        require(name && !name->empty() && text(*name, 127) && names.emplace(*name).second &&
+                !password->empty() && text(*password, 63) && security && result.size() < 256);
+        std::int32_t level = -1;
+        const auto parsed = std::from_chars(security->data(), security->data() + security->size(), level);
+        require(parsed.ec == std::errc{} && parsed.ptr == security->data() + security->size() && level >= 0 &&
+                *security == std::to_string(level));
+        result.push_back({*name, *password, level});
+    }
+    return result;
+}
+void SessionComputer::addAccount(SessionComputerAccount account) {
+    const auto existing = accounts();
+    require(existing.size() < 256 && !account.name.empty() && text(account.name, 127) &&
+            !account.password.empty() && text(account.password, 63) && account.security >= 0 &&
+            std::ranges::none_of(existing, [&](const auto &value) { return value.name == account.name; }));
+    records.append({{"Name", std::move(account.name)}, {"Password", std::move(account.password)},
+                    {"Security", std::to_string(account.security)}});
 }
 void SessionDraft::validate() const {
     require(text(to, 127) && text(subject, 127) && text(body, 32768) && claims.size() <= 256);
@@ -135,14 +162,10 @@ void SessionState::validate(const ContentSet &content) const {
                     addresses.emplace(computer.address).second && !computer.name.empty() && text(computer.name, 63) &&
                     names.emplace(computer.name).second && companies.contains(computer.company) &&
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
-                    computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0 &&
-                    computer.accounts.size() <= 256);
+                    computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
             for (const auto &system : computer.security.systems)
                 require(system.type >= 0 && system.level >= 0 && !system.bypassed);
-            std::set<std::string_view> accounts;
-            for (const auto &account : computer.accounts)
-                require(!account.name.empty() && text(account.name, 127) && accounts.emplace(account.name).second &&
-                        !account.password.empty() && text(account.password, 63) && account.security >= 0);
+            (void)computer.accounts();
         }
         for (const auto &company : companyWorld->companies) {
             const auto publicHost = std::ranges::find(companyWorld->computers, company.publicHost, &SessionComputer::address);

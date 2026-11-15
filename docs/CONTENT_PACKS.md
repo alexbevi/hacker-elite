@@ -3402,7 +3402,7 @@ body 13 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 14.
+The normal encoder rejects an unprepared unknown deadline and writes body 15.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -7147,7 +7147,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..13 and normal saves emit body 14. Bodies 9/10 require
+conversion accepts bodies 1..14 and normal saves emit body 15. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -7158,6 +7158,7 @@ known events or changing their insertion IDs. Body 13 adds optional Contact term
 and player-conviction facts as described below; older records leave them unknown.
 Body 14 admits types 1/2 on assignments/offers without new fields. Bodies 1..13
 remain type-1-only; see [named deletion storage](#named-file-deletion-missions).
+Body 15 replaces typed computer accounts with [record banks](#computer-record-banks).
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -7223,15 +7224,16 @@ Body 10 requires `company_world`, either null for unknown/not generated or an
 object with ordered `companies` and `computers` arrays. A known-empty object is
 distinct from null. Bodies 1..9 retain unknown state without generation, RNG
 draws, Lua calls or writes. The selected generation API below prepares missing
-facts separately from decoding. The same company fields remain in bodies 11..14.
+facts separately from decoding. The same company fields remain in bodies 11..15.
 
 Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
 `size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer
 stores `address`, raw `name`, owner `company`, booleans `running` and
-`externally_open`, nonnegative `login_difficulty`, ordered `accounts` and
-`security`. Accounts hold raw `name`, `password` and nonnegative integer
-`security`. Computer security holds integer `type`, `speed`, `action` and ordered
-`systems` with `type`, `level`, `enabled`. Temporary system bypass is excluded.
+`externally_open`, nonnegative `login_difficulty`, a [record bank](#computer-record-banks)
+and `security`. Bodies 10..14 instead hold ordered typed `accounts` with raw
+`name`, `password` and nonnegative integer `security`. Computer security holds
+integer `type`, `speed`, `action` and ordered `systems` with `type`, `level`,
+`enabled`. Temporary system bypass is excluded.
 Computer targetability remains the existing `SessionHost.targetable` fact and
 must be known for every computer. File banks remain owned by SessionHost.
 
@@ -7246,6 +7248,54 @@ PLAYER or the current agent. Accounts are unique per computer and limited to
 company size/type and account security are nonnegative. These are standalone
 integrity limits, not recovered population or generation policy. Credentials
 belong in the private record and must not appear in diagnostics.
+
+### Computer record banks
+
+Body 15 replaces each computer's `accounts` array with `records`, an object
+containing exactly `next_id` and ordered `entries`. Each entry has exactly `id`
+and `fields`, an object mapping raw field keys to raw string values. IDs and the
+next ID are uint64, nonzero; entry IDs are unique and less than next_id. Removal
+never reuses an ID. All fields, order and the counter persist. A known computer
+has one bank for both login and other data records, with no second credential
+owner. File banks remain separate.
+
+C++ RecordBank owns append, insertion before the first greater sort value, exact
+case-sensitive field/value lookup, field replacement/creation, field removal and
+record removal. It preserves duplicate data names and empty field values. It
+never trims, folds case, sanitizes semicolons or evaluates a native query string.
+Missing differs from present empty. A sorted insertion checks each encountered
+sort field, preserves equal-value order and does not sort existing entries.
+Failures preserve the bank and next ID.
+
+Standalone integrity limits are 4,096 records per bank, 64 fields per record,
+nonempty keys of at most 127 bytes and values of at most 32,768 bytes. Keys and
+values must be UTF-8 without NUL. The session envelope still has a 4-MiB bound.
+These limits and stable IDs are adaptations, not recovered population rules.
+
+Existing account observations are a typed projection of records containing
+Password. Those records must also contain Name and Security. Name/password retain
+the preceding nonempty 127/63-byte bounds; Security must be canonical decimal
+text for a nonnegative int32. At most 256 such records may exist, with unique
+account names. Other records may use the same Name without Password. Security
+alone does not make a record an account. Invalid account-shaped records reject
+session validation and authentication preparation. The frozen authentication
+owner derives its query observations from its copied bank; changing the bank
+invalidates the preceding authority through the existing world comparison.
+
+Bodies 10..14 require their original accounts layout and convert it in order to
+records with Name, Password and decimal Security, IDs 1..N and next_id N+1. Empty
+accounts become an empty bank with next_id 1. Decode performs no generation,
+Lua, RNG or writes. It establishes no academic-population completion marker.
+Bodies 1..9 still leave company_world unknown. New records under an old body,
+old accounts under body 15, duplicate/zero IDs, counters not above all IDs,
+non-string fields and malformed account records reject.
+
+This is a C++ storage mechanism. Lua still chooses world content and game
+outcomes. Existing company-generation/account and authentication hosts retain
+their signatures and observations, with unchanged base 0.145.0/runtime v140,
+26 behaviors/55 exports, null schemas and English catalog. No generic record
+host, academic population, edit UI or type-4 mission rule is exposed yet.
+See [native evidence and remaining work](evidence/academic-records.md).
 
 ### Selected company generation
 

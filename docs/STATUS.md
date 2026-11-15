@@ -103,6 +103,9 @@ These are future features, not unfinished ports of the original ScummVM engine:
   paid default/custom board/shop/copy/retry/decrypt/mail/UI outcomes, exact
   fresh-process records and selected recurring continuation. Acceptance is
   case-wise; native executable, retail-font and audible parity remain unverified.
+  MS8c1 adds one canonical C++ bank for computer login/data records, with stable
+  IDs and body-15 account conversion. Academic population, editing and type-4
+  jobs remain open; see [record evidence](evidence/academic-records.md).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing

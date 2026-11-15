@@ -60,6 +60,7 @@ class WorldAuthentication {
     std::optional<RemoteCredential> _credential;
     std::optional<SessionCompanyWorld> _world;
     const SessionComputer *_computer = nullptr;
+    std::vector<SessionComputerAccount> _accounts;
     void selectComputer(std::string_view address);
     enum class Phase { Idle, Authenticate, Credential, Permits };
     Phase _phase = Phase::Idle;

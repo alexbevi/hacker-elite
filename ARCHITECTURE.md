@@ -81,8 +81,8 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-12 standalone records
-decode structurally in memory without Lua or writes. Current records use body 13
+supports stateless providers only. Version-1 through version-14 standalone records
+decode structurally in memory without Lua or writes. Current records use body 15
 and persist the canonical ordered generation/expiry/interest queue when known.
 The interest compatibility view derives from that queue; unprepared worlds retain
 a nonzero interest deadline without a queue. Optional company/computer facts retain
@@ -107,6 +107,19 @@ the pending deadline, are preserved. A saved board,
 including an empty one, is preserved. Its domain state is not a serialized Lua VM.
 Original retail records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
+
+## Canonical computer records
+
+SessionComputer owns one RecordBank for login and domain data. Account APIs
+observe typed Name/Password/Security records from that bank; there is no second
+mutable credential table. Authentication freezes the bank with its existing
+world snapshot. Stable bank-local IDs, ordered values and checked mutation are
+C++ mechanisms. Population, permissions and mission outcomes remain Lua policy.
+Body 15 persists the bank once; older typed accounts convert without rules or
+writes. [The storage contract](docs/CONTENT_PACKS.md#computer-record-banks) defines
+limits and [the evidence](docs/evidence/academic-records.md) distinguishes native
+semantics from stable-ID adaptations. Academic world generation, editing and
+mission evaluation remain separate unfinished work.
 
 ## Mission mail prerequisites
 

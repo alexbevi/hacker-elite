@@ -23,6 +23,7 @@
 #include "game/world_schedule.h"
 #include "game/world_point.h"
 #include "game/file_bank.h"
+#include "game/record_bank.h"
 #include "game/recent_hacks.h"
 #include "game/mission_claim.h"
 #include "game/world_security.h"
@@ -69,7 +70,10 @@ struct SessionComputer {
     SecurityComputer security{0, 0, 0, {}};
     std::int32_t loginDifficulty = 0;
     bool running = true, externallyOpen = true;
-    std::vector<SessionComputerAccount> accounts;
+    RecordBank records;
+    // A typed observation of Password-bearing records, never a second owner.
+    std::vector<SessionComputerAccount> accounts() const;
+    void addAccount(SessionComputerAccount account);
     bool operator==(const SessionComputer &) const = default;
 };
 // Raw identities are independent of SessionHost's display recipes. Vectors
