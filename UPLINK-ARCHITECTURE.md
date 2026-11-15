@@ -8544,6 +8544,17 @@ lifetime without bank/UI access. Base 0.143.0/runtime v139 add two exports, for
 per-unit, fractional/zero/large, custom and failure/cancellation checks pass.
 Task/window and generated encrypted-theft acceptance remain MS8b2/3.
 
+MS8b2 connects installed Decrypter to C++ Memory/File Server targeting and the
+shared file-tool renderer. Tick reads the live level, fails a vanished source,
+removes a disconnected remote task and resets terminal fields without changing
+the caption/width. Typed IDs guard replacements; preflight protects source,
+selection, session and affected bank views before changing only encryption.
+Default/custom work and outcomes, rollback, controllers and exact fresh-process
+records pass locally, alongside affected Copier/Deleter/catalog checks. Base
+0.144.0 adds seven plain strings; runtime v139/body 14 and 26/55 behaviors/exports
+remain. [Task/callback evidence](docs/evidence/decrypter.md#ms8b2-task-and-window).
+Generated encrypted theft and its paid journey remain MS8b3.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

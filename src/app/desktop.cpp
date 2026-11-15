@@ -2443,7 +2443,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     auto &tasks = *_session->tasks();
     const auto audioSize = _taskSounds.size();
     try {
-        if (_session->fileCopier(handle) || _session->fileDeleter(handle)) presentFileTool(handle, now);
+        if (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle)) presentFileTool(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
         else presentTutorial(handle, now, {});
@@ -2472,10 +2472,10 @@ void Desktop::presentPasswordBreaker(TaskHandle task) {
 }
 void Desktop::presentFileTool(TaskHandle task, std::uint32_t now) {
     FileToolWindowOptions options;
-    if (_session->fileDeleter(task)) {
-        options.kind = FileToolKind::Deleter;
+    if (_session->fileDeleter(task) || _session->decrypter(task)) {
+        options.kind = _session->decrypter(task) ? FileToolKind::Decrypter : FileToolKind::Deleter;
         options.publishWorld = [this](const SessionState &preview, const std::function<void()> &publish) {
-            if (!live()) throw std::logic_error("File deletion requires a live Desktop");
+            if (!live()) throw std::logic_error("File mutation requires a live Desktop");
             const auto remote = [&] { if (_files) _files->publishWorld(preview, publish); else publish(); };
             if (_memory) _memory->publishWorld(preview, remote); else remote();
         };
@@ -2503,7 +2503,7 @@ void Desktop::raiseTask(TaskHandle task) {
     if (found != _taskViewOrder.end()) std::rotate(found, found + 1, _taskViewOrder.end());
 }
 void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
-    if (_session->tasks()->active() && (_session->fileCopier(handle) || _session->fileDeleter(handle))) {
+    if (_session->tasks()->active() && (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle))) {
         if (std::ranges::none_of(_fileTools, [&](const auto &view) { return view->task() == handle; })) {
             try {
                 presentFileTool(handle, now);
@@ -2617,7 +2617,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
             record("desktop.cpu", error.what());
             _taskFailure = true;
         }
-        if (_session->tutorial(tasks->selected()) || _session->fileCopier(tasks->selected()) || _session->fileDeleter(tasks->selected()))
+        if (_session->tutorial(tasks->selected()) || _session->fileCopier(tasks->selected()) || _session->fileDeleter(tasks->selected()) || _session->decrypter(tasks->selected()))
             raiseTask(tasks->selected());
     }
     for (const auto task : _taskViewOrder) {

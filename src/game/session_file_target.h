@@ -13,7 +13,7 @@ struct FileSelection {
     std::int32_t memoryStart;
     std::optional<FileTargetPosition> position = {};
 };
-enum class FileTargetOutcome { NoTarget, FirewallDenied, Ignored, Copier, Deleter };
+enum class FileTargetOutcome { NoTarget, FirewallDenied, Ignored, Copier, Deleter, Decrypter };
 // The session outlives this prepared click. Presentation may preflight before
 // commit; stale banks, grants or selected tasks cannot consume another target.
 // Prepared UI services/renderers also outlive this command.

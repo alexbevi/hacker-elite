@@ -2,7 +2,7 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.143.0 with runtime contract
+The base manifest is 0.144.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v139`, 26 Lua modules/behaviors and 55 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
@@ -40,7 +40,7 @@ none owns a screen, input focus, animation or UI audio.
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |
-| tasks.decrypter | required, advance | Decryption work and level/outcome policy. Task/window integration is pending. |
+| tasks.decrypter | required, advance | Decryption work and level/outcome policy. C++ owns the task/window and checked encryption-field publication. |
 | tasks.file-deleter | required, advance | Deletion work cost and progress/delete candidates. C++ owns the task/window and checked removal. |
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
@@ -150,7 +150,7 @@ Only English ships with the base pack. Custom-provider regression fixtures are
 kept under `tests/fixtures/rule-packs`; they are not installed or maintained as
 public authoring samples. They declare no durable provider state.
 
-The English catalog has 1,223 messages: 1,126 plain and 97 ICU MessageFormat 1.
+The English catalog has 1,230 messages: 1,133 plain and 97 ICU MessageFormat 1.
 C++ owns UI lookup; game-authored SessionText retains producer authority and named arguments. Raw
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).
@@ -189,7 +189,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
 | [bank.loan-terms](../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) | [bank_loan_terms.cpp](../src/game/bank_loan_terms.cpp), GameSession | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
 | [world.security](../packs/org.hackerelite.base/scripts/world_security.lua) | [world_security.cpp](../src/game/world_security.cpp), GameSession | [world-security-contract](../tests/world_security.py), [evidence](evidence/connection-tracing.md) |
-| [tasks.decrypter](../packs/org.hackerelite.base/scripts/decrypter.lua) | [decrypter.cpp](../src/game/decrypter.cpp), selected work/outcome candidates | [decrypter-contract](../tests/decrypter.py), [evidence](evidence/decrypter.md) |
+| [tasks.decrypter](../packs/org.hackerelite.base/scripts/decrypter.lua) | [decrypter.cpp](../src/game/decrypter.cpp), [task](../src/game/decrypter_task.cpp) and shared C++ file-tool window | [decrypter-contract](../tests/decrypter.py), [task/UI/restart](../tests/decrypter_task.py), [evidence](evidence/decrypter.md) |
 | [tasks.file-deleter](../packs/org.hackerelite.base/scripts/file_deleter.lua) | [file_deleter.cpp](../src/game/file_deleter.cpp), [session-owned task](../src/game/file_deleter_task.cpp) and [C++ window](../src/ui/file_tool_window.h) | [file-deleter-contract](../tests/file_deleter.py), [task/UI/restart](../tests/file_deleter_task.py), [evidence](evidence/file-deleter.md) |
 | [tasks.file-copier](../packs/org.hackerelite.base/scripts/file_copier.lua) | [file_copier.cpp](../src/game/file_copier.cpp), session-owned task | [file-copier-contract](../tests/file_copier.py), [evidence](evidence/file-copier.md) |
 | [missions.file-copy](../packs/org.hackerelite.base/scripts/file_mission.lua) | [file_mission.cpp](../src/game/file_mission.cpp), selected query used by checked Send and prepared-world dispatch | [file-mission-contract](../tests/file_mission.py), [desktop-world-contract](../tests/desktop_world.py), [evidence](evidence/mission-mail.md) |

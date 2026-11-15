@@ -60,8 +60,7 @@ software/dec.tif and the three standard close bitmaps. Native strings are
 Decrypter, Select target, Shows the progress of the decryption, Close the
 Decrypter (and stop decrypting), Decrypting..., Finished and Failed. RemoveInterface
 `0x080ba780` removes those four controls. C++ owns captions, motion, visibility,
-selection and task lifetime. Full callback/vtable and presentation ordering will
-be checked with MS8b2 before connecting the task/window.
+selection and task lifetime. The callbacks and presentation order are mapped below.
 
 ## Selected work rule
 
@@ -83,10 +82,8 @@ contract, not a recovered native script interface. See
 [the public contract](../CONTENT_PACKS.md#decrypter-work-rule).
 
 Base 0.143.0/runtime v139 add one behavior and two exports, for 26/55, all null
-schemas. Catalogs and body 14 do not change. Installed-task integration and
-actual encryption-field mutation remain MS8b2; encrypted theft generation and a
-paid default/custom UI/restart journey remain MS8b3. This kernel alone enables
-neither feature.
+schemas. Catalogs and body 14 do not change. The kernel adds no task or bank mutation; MS8b2 below connects them. Encrypted
+theft generation and a paid default/custom UI/restart journey remain MS8b3.
 
 Local macOS `decrypter-contract` passes 1134 independent per-unit vectors plus
 fractional/zero-increment, overshoot, large-allocation and caller-bound cases.
@@ -98,3 +95,70 @@ The application builds, shipped staged pack files match source, and changed
 documentation links/JSON/diffs are checked. These are synthetic rule checks,
 without a bank, task/window, native execution, visual/audio or full gameplay
 parity result.
+
+## MS8b2 task and window
+
+Additional decompilation of Decrypter::ShowInterface `0x080ba560`, BorderClick
+`0x080bb310`, CloseClick `0x080bb370`, ProgressDraw `0x080bb3b0`, BorderDraw
+`0x080bb570` and MoveTo `0x080bb9b0` uses the same program/revision above.
+ShowInterface creates missing controls and raises all four. Border/progress clicks
+select this PID; Close removes it. MoveTo places the title at x,y, the border at
+x+20,y, progress at x+20,y+1 and close at x+140,y+1, registers movements and raises
+them. Draw callbacks use the same hover/press border and width-derived cyan/blue
+progress colors as the shared file-tool renderer.
+
+Tick's phase-zero bound branch returns immediately after selecting Decrypting....
+Phase one checks remote connection before resolving Data; a missing source selects
+Failed with width 120, while disconnect removes the task. A positive work tick
+updates width before choosing the outcome. Phase two clears source/index/counters
+and phase, then invokes the guarded reselection helper. It makes no caption or
+width change: Finished/Failed remains visible until another work attempt. Hidden
+controls return before every phase, including terminal reset. Encryption is read
+from the current Data on each work tick, not frozen at initial targeting.
+
+[DecrypterTask](../../src/game/decrypter_task.cpp) maps those mechanical phases,
+visibility, target selection and cancellation in C++. It retains host/memory/file
+ID, initial required work, current counters and installed binary32 version.
+A different file at the captured interval is treated as missing, preventing a
+replacement inheriting work. The same identity may have its encryption changed
+between dispatches; the selected rule observes its current level. This typed
+identity check is a deliberate standalone guard over native bank/index pointers.
+
+Only a selected decrypted candidate requests a copied world's encryption-field
+change. FileBank::setEncryption preserves ID, slots, other metadata and the next-ID
+counter. C++ validates the candidate and preflights task captions and affected
+Memory/File Server rows. Publication rechecks session/access revision, source
+observation, selected/last-target handles, view and complete world bytes. A save's
+generation advance is allowed during preparation; unrelated world/source changes
+reject. Cancellation or provider/view/publication failure retires the task without
+publishing encryption or substituting default policy. No operation implicitly
+saves. Canonical file encryption already persists in body 14; transient tasks,
+views, source bindings and Lua locals do not.
+
+The shared FileToolWindow now selects explicit per-tool control/catalog/asset
+profiles. Decrypter uses software/dec.tif and seven new English IDs under
+`decrypter.ui`: title, progress.tooltip, close.tooltip and
+status.target/decrypting/finished/failed. Base 0.144.0 has 1,230 messages (1,133
+plain, 97 ICU), 26 behaviors/55 exports and unchanged runtime v139/body 14.
+Progress accepts crossing-unit overshoot and the native masked FISTP
+integer-indefinite for zero/overflow. Existing memory-interval rows do not expose
+zero-size entries; their work arithmetic is checked separately in MS8b1.
+Generated encrypted theft remains gated until MS8b3's generation/paid journey.
+
+Local macOS checks pass: decrypter-task-contract covers default/custom work and
+level outcomes, weak-tool full-cost failure, hidden first/terminal phases,
+source loss/replacement, live same-ID level changes, disconnected/other-route
+work, last-target selection, dropped/stale/reset bindings, cancellation and
+caption/world/source preflight rejection. A generation advance during preflight
+is accepted. Real C++ Memory and File Server controllers launch the installed
+tool, publish metadata/row changes, cancel on Close and reject a bad terminal
+caption without changing encryption. Default and custom saved bank bytes restore
+exactly in fresh processes, with no task, implicit save or UI reopening write.
+The synthetic Memory capture is inspected; it does not establish retail-font
+layout or native visual parity.
+
+The unchanged Decrypter work contract and affected shared Copier/Deleter task
+contracts pass; base-catalog-contract passes and the application builds. All 28
+shipped pack files match staging. These checks use synthetic local macOS inputs;
+there is no native execution, audible check, paid encrypted-theft journey or
+full gameplay parity claim.

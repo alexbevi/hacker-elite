@@ -1851,6 +1851,13 @@
     },
     "missions.deletion.description.mainframe": "Find and destroy crucial data on a mainframe",
     "missions.deletion.description.sabotage": "Break into a rival computer system and sabotage files",
-    "missions.deletion.description.key-files": "Hack into a computer and delete key files"
+    "missions.deletion.description.key-files": "Hack into a computer and delete key files",
+    "decrypter.ui.title": "Decrypter",
+    "decrypter.ui.progress.tooltip": "Shows the progress of the decryption",
+    "decrypter.ui.close.tooltip": "Close the Decrypter (and stop decrypting)",
+    "decrypter.ui.status.target": "Select target",
+    "decrypter.ui.status.decrypting": "Decrypting...",
+    "decrypter.ui.status.finished": "Finished",
+    "decrypter.ui.status.failed": "Failed"
   }
 }

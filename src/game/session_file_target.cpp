@@ -41,6 +41,11 @@ void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection
         data.outcome = FileTargetOutcome::Copier;
         return;
     }
+    if (decrypter(data.selected)) {
+        data.task = prepareDecrypterTarget(data.selected, address, selection.memoryStart, selection.position);
+        data.outcome = FileTargetOutcome::Decrypter;
+        return;
+    }
     if (fileDeleter(data.selected)) {
         data.task = prepareFileDeleterTarget(data.selected, address, selection.memoryStart, selection.position);
         data.outcome = FileTargetOutcome::Deleter;

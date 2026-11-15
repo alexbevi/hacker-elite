@@ -16,6 +16,7 @@
 #include "game/trace_tracker.h"
 #include "game/file_copier_task.h"
 #include "game/file_deleter_task.h"
+#include "game/decrypter_task.h"
 #include "scripts/program.h"
 #include <functional>
 #include <utility>
@@ -249,6 +250,8 @@ public:
     void toggleTraceTrackerAudio(TaskHandle handle);
     const FileCopierState *fileCopier(TaskHandle handle) const;
     void attachFileCopier(TaskHandle handle, std::shared_ptr<FileCopierPresentation> view);
+    const DecrypterState *decrypter(TaskHandle handle) const;
+    void attachDecrypter(TaskHandle handle, std::shared_ptr<DecrypterPresentation> view);
     const FileDeleterState *fileDeleter(TaskHandle handle) const;
     void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
     // Borrowed until the next task operation/update or session replacement.
@@ -322,6 +325,10 @@ private:
     class TraceTrackerTask;
     TaskHandle addTraceTrackerTask(float version);
     class FileCopierTask;
+    class DecrypterTask;
+    TaskHandle addDecrypterTask(const ContentSet &content, float version);
+    std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
+        std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class FileDeleterTask;
     TaskHandle addFileDeleterTask(const ContentSet &content, float version);
     std::unique_ptr<FileTaskTargetCommit> prepareFileDeleterTarget(TaskHandle handle,

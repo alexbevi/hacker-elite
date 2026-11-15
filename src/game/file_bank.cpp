@@ -96,6 +96,15 @@ bool FileBank::erase(FileId id) {
         }
     return false;
 }
+bool FileBank::setEncryption(FileId id, std::int32_t encrypted) {
+    require(encrypted >= 0);
+    for (auto &file : _files)
+        if (file && file->id == id) {
+            file->data.encrypted = encrypted;
+            return true;
+        }
+    return false;
+}
 void FileBank::format() {
     _files.clear();
     std::ranges::fill(_memory, -1);

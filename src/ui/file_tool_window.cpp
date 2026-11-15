@@ -12,7 +12,7 @@ namespace {
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
-struct Commit final : FileCopierPresentationCommit, FileDeleterPresentationCommit {
+struct Commit final : FileCopierPresentationCommit, FileDeleterPresentationCommit, DecrypterPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
     void publish() noexcept override { operation(); }
@@ -37,16 +37,34 @@ struct Movement {
     std::uint32_t started;
     float xRate, yRate;
 };
+struct ToolProfile {
+    std::string_view controls, catalogs, icon;
+    int y;
+    bool inset;
+};
+constexpr ToolProfile profile(FileToolKind kind) {
+    switch (kind) {
+    case FileToolKind::Copier: return {"filecopier_", "file-copier", "cpy", 432, true};
+    case FileToolKind::Deleter: return {"filedeleter_", "file-deleter", "del", 450, false};
+    case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "dec", 450, false};
+    }
+    throw std::logic_error("Unknown file tool");
+}
 } // namespace
 std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed) {
-    if (required < 0 || completed < 0 || completed > std::max(1, required))
+    if (required < 0 || completed < 0)
         throw std::invalid_argument("Invalid file task progress counters");
     if (!required) return INT32_MIN;
-    return ((ExtendedFloat::fromInteger(completed) / ExtendedFloat::fromInteger(required)) *
-            ExtendedFloat::fromInteger(120))
-        .truncate();
+    try {
+        return ((ExtendedFloat::fromInteger(completed) / ExtendedFloat::fromInteger(required)) *
+                ExtendedFloat::fromInteger(120)).truncate();
+    } catch (const std::range_error &) {
+        // Masked x87 FISTP returns integer-indefinite on conversion overflow.
+        return INT32_MIN;
+    }
 }
-struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, std::enable_shared_from_this<State> {
+struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, DecrypterPresentation,
+                                   std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
     const IcuData &data;
     const ContentSet &content;
@@ -72,7 +90,14 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
           shaped(r, f.cascade(FontRole::Small)) {}
     ~State() { retire(); }
     bool isCopier() const { return options.kind == FileToolKind::Copier; }
-    bool hasTask() const { return isCopier() ? bool(session.fileCopier(handle)) : bool(session.fileDeleter(handle)); }
+    bool hasTask() const {
+        switch (options.kind) {
+        case FileToolKind::Copier: return bool(session.fileCopier(handle));
+        case FileToolKind::Deleter: return bool(session.fileDeleter(handle));
+        case FileToolKind::Decrypter: return bool(session.decrypter(handle));
+        }
+        return false;
+    }
     bool active() const noexcept override {
         return alive && session.revision() == revision && session.tasks() && session.tasks()->active() &&
                hasTask() &&
@@ -84,7 +109,8 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
             buttons.remove(control);
     }
     CatalogSelection selected(std::string_view key) const {
-        return content.catalogs().lookup(locale, std::string(isCopier() ? "org.hackerelite.base:file-copier.ui." : "org.hackerelite.base:file-deleter.ui.") + std::string(key));
+        return content.catalogs().lookup(locale, "org.hackerelite.base:" + std::string(profile(options.kind).catalogs) +
+            ".ui." + std::string(key));
     }
     void frame(Caption &value) {
         value.text = value.reveal->text();
@@ -180,8 +206,24 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         }
         return prepareWindow(std::move(next), width, change.target, change.pickup, change.retired);
     }
+    std::unique_ptr<DecrypterPresentationCommit> prepare(const DecrypterChange &change) override {
+        if (!active()) throw std::runtime_error("Decrypter view is inactive");
+        auto next = std::make_shared<std::unique_ptr<Caption>>();
+        int width = controls[2]->bounds.w;
+        if (!change.retired) {
+            const bool changed = change.before.phase != change.after.phase;
+            if (changed && change.after.phase == DecrypterPhase::Decrypting)
+                *next = prepareCaption("status.decrypting", true);
+            if (change.sourceMissing || change.work)
+                width = change.sourceMissing ? 120 : fileTaskProgressWidth(change.after.required, change.after.completed);
+            if (changed && change.after.phase == DecrypterPhase::Finished)
+                *next = prepareCaption(change.after.outcome == DecryptionOutcome::Decrypted ? "status.finished" : "status.failed");
+            // Native clears the task fields without restoring width or caption.
+        }
+        return prepareWindow(std::move(next), width, change.target, change.pickup, change.retired);
+    }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
-        if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File deletion view is inactive");
+        if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File mutation view is inactive");
         options.publishWorld(preview, publish);
     }
     std::unique_ptr<Commit> prepareWindow(std::shared_ptr<std::unique_ptr<Caption>> next, int width,
@@ -218,10 +260,11 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.options = std::move(options);
     if (!s.hasTask() || (!s.isCopier() && !s.options.publishWorld)) throw std::runtime_error("File tool task is not current");
     ButtonManager::Replacement replacement(buttons, {});
-    const std::string prefix = s.isCopier() ? "filecopier_" : "filedeleter_";
+    const auto tool = profile(s.options.kind);
+    const std::string prefix(tool.controls);
     constexpr std::array names{"title ", "border ", "progress ", "close "};
-    const int y = s.isCopier() ? 432 : 450;
-    const int progressY = s.isCopier() ? y + 1 : y;
+    const int y = tool.y;
+    const int progressY = tool.inset ? y + 1 : y;
     const std::array boxes{SDL_Rect{265, y, 20, 15}, SDL_Rect{285, y, 120, 15}, SDL_Rect{285, progressY, 120, 13},
                            SDL_Rect{405, progressY, 13, 13}};
     const std::weak_ptr<State> weak = _state;
@@ -249,7 +292,7 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     const auto image = [&](std::string name) {
         return std::make_unique<ImageTexture>(renderer, decodeTiff(resources.read("graphics/" + name), name));
     };
-    s.icon = image(s.isCopier() ? "software/cpy.tif" : "software/del.tif");
+    s.icon = image("software/" + std::string(tool.icon) + ".tif");
     s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
     s.borders = {
         std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.2f, .2f, .4f}, {.3f, .3f, .5f})),
@@ -262,7 +305,8 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.caption = s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
     s.controls[2]->caption = s.caption->text;
     if (s.isCopier()) session.attachFileCopier(task, _state);
-    else session.attachFileDeleter(task, _state);
+    else if (s.options.kind == FileToolKind::Deleter) session.attachFileDeleter(task, _state);
+    else session.attachDecrypter(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 FileToolWindow::~FileToolWindow() { _state->retire(); }

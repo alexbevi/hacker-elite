@@ -813,6 +813,17 @@ behavior/two exports, for 26/55 with null schemas; catalogs and body 14 remain.
 Task/window and encrypted theft integration are separate work. [Contract](docs/CONTENT_PACKS.md#decrypter-work-rule)
 and [evidence](docs/evidence/decrypter.md).
 
+MS8b2 connects that rule to [DecrypterTask](src/game/decrypter_task.cpp) and the
+shared file-tool window. C++ owns native phases, visibility, targeting, motion,
+cancellation and checked encryption-field publication. Lua observes the current
+same-ID encryption level on each work tick; a replacement cannot inherit work.
+Captions and affected bank views prepare before publication. Canonical encryption
+already persists under body 14; transient tasks do not. Base 0.144.0 adds seven
+plain English messages, with unchanged runtime v139 and 26 behaviors/55 exports.
+Local default/custom task/UI/restart and affected shared-window checks pass.
+Encrypted theft generation remains gated until MS8b3. [Contract](docs/CONTENT_PACKS.md#decrypter-work-rule)
+and [native mapping](docs/evidence/decrypter.md#ms8b2-task-and-window).
+
 T9b2b connects the rule to the session-owned
 [FileCopierTask](src/game/file_copier_task.cpp) and
 [FileToolWindow](src/ui/file_tool_window.h). Software admission copies the

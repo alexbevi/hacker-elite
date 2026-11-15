@@ -4253,9 +4253,15 @@
         "work": "Decrypter::Tick 0x080bafc0",
         "reselection": "Decrypter_ReSetTargetProgram 0x080bad20",
         "create": "Decrypter::CreateInterface 0x080ba9a0",
-        "remove": "Decrypter::RemoveInterface 0x080ba780"
+        "remove": "Decrypter::RemoveInterface 0x080ba780",
+        "move": "Decrypter::MoveTo 0x080bb9b0",
+        "show": "Decrypter::ShowInterface 0x080ba560",
+        "border_click": "Decrypter::BorderClick 0x080bb310",
+        "close": "Decrypter::CloseClick 0x080bb370",
+        "progress_draw": "Decrypter::ProgressDraw 0x080bb3b0",
+        "border_draw": "Decrypter::BorderDraw 0x080bb570"
       },
-      "mapping": "Selected Lua owns work and version/encryption outcomes; C++ validates fresh-query candidates. Task/window and bank publication are separate mechanisms. No catalogs or saved fields are added by the work rule."
+      "mapping": "Selected Lua owns work and version/encryption outcomes; C++ validates fresh-query candidates. The C++ task/window checks identity, phases, selection and bank/view publication. Seven catalog entries own native captions/tooltips; body 14 already persists encryption metadata."
     }
   }
 }

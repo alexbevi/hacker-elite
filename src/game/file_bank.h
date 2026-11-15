@@ -43,6 +43,8 @@ class FileBank {
     // Failure preserves the bank and counter. No automatic capacity growth.
     std::optional<FileId> insert(FileData data, std::optional<std::int32_t> start = {});
     bool erase(FileId id);
+    // Metadata publication preserves identity, placement and all other fields.
+    bool setEncryption(FileId id, std::int32_t encrypted);
     void format();
     void validate() const;
     bool operator==(const FileBank &) const = default;
