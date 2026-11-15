@@ -274,7 +274,8 @@ complex-password draw creates Internal admin. Member/customer passwords come fro
 registration at Security 5/3 respectively, and test admin remains rosebud/1.
 Gateway/InterNIC/public have no RecordBank accounts. The bank gains no administrator
 record or duplicate financial account. Its and InterNIC's separate PasswordScreen
-secrets remain unmodeled, so UserID login_difficulty is zero for those nodes.
+secrets remain unmodeled. This checkpoint stored zero login_difficulty for both
+nodes; the bank customer UserID was subsequently recovered and corrected below.
 
 Base 0.158.0/runtime v152 introduce initialized-computers-v1 with 34 behaviors/
 modules, 69 exports and 36 runtime files, all null schemas. Body 20 and English
@@ -473,11 +474,45 @@ GeneratePublicBankServer 0x08157500 constructs public MenuScreen 0 with About Us
 Create New Account, Manage Existing Account and Administration, targeting 1/4/2/6.
 Customer UserIDScreen 2 has difficulty 100 and leads to account MenuScreen 3.
 Admin PasswordScreen 13 has a distinct generated complex secret and difficulty
-300, separate from those customer credentials. The current canonical bank
-login_difficulty=0 is a placeholder for that unsupported customer screen, not the
-native value. Its correction and known-fact compatibility belong with the next
-bank-entry work. Full public/admin/search/account operations are not established
+300, separate from those customer credentials. The earlier canonical bank
+login_difficulty=0 placeholder differs from that customer screen. The correction
+below retains known-fact compatibility while supplying 100 for missing banks.
+Full public/admin/search/account operations are not established
 by the initialized Proxy acceptance above.
+
+## Bank customer UserID correction
+
+GeneratePublicBankServer 0x08157500 was reread in the pinned project/program.
+The same x86/gcc language and revision 1792877132011:770c9b27:4 were returned,
+without unsaved changes. Its customer UserIDScreen at page 2 receives difficulty
+100 and leads to account menu page 3. The distinct admin PasswordScreen at page
+13 receives a generated complex secret and difficulty 300. No native execution
+or analysis mutation was performed.
+
+The selected default world.initialized-computers Lua declaration now sets the
+missing player bank's login_difficulty to 100. This corrects the earlier zero
+placeholder; it does not model the separate admin screen or add a bank UI flow.
+C++ credential observations still read the canonical field without an override.
+Known preparation and existing computers, including older zero values, remain
+unchanged. The correction adds no RNG draw, credential rotation, migration or
+second account owner. Replacement initializers retain the existing public API.
+
+Base 0.161.0 changes gameplay content identity; runtime v154, feature tags, API
+signatures, provider/export/file counts, null schemas, body 20 and English
+messages are unchanged. The pack guide records the new selection SHA-256.
+Bank/InterNIC public entry and full tool acceptance remain open.
+
+Focused macOS targets built and five selected checks passed:
+initialized-computers-contract, initialized-authority-contract, behavior-selection,
+gameplay-pack-contract and gameplay-pack-probe. The initializer retains its 104
+independent password/RNG vectors with native bank difficulty 100, custom difficulty
+17, older known/missing-phase zero preservation and exact fresh-process saved
+records under broken initialization. Canonical credential checks observe new 100
+and saved zero directly. The pack probe confirms the new content fingerprint.
+Mechanical fixture changes only update base-version requirements. The preceding
+0.160.0 Desktop journeys were not repeated for this metadata correction; they did
+not exercise bank customer UserID. No bank screen flow, native execution, full
+startup/RNG, retail raster/audio/physical input or other-OS/hosted-CI parity is claimed.
 
 ## Verification limits
 

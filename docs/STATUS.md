@@ -194,9 +194,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
   work, fixed bank identities, exposed disconnect, periodic credentials and exact
   fresh-process recurrence across three boundaries. Both named journeys pass with
   unchanged saved bytes/timestamps under broken changed initialization. Bank
-  Finance covers canonical Go setup/cancel; bank map entry and InterNIC pages,
-  bank customer difficulty and remaining role UI acceptance stay c3b/c before the
-  parent closes. Unknown read-only adapters still reject Go.
+  Finance covers canonical Go setup/cancel. Native bank customer UserID difficulty
+  is now 100 in missing-bank Lua preparation under base 0.161.0; older zero/custom
+  facts are retained. Five initializer/authority/pack checks pass locally.
+  Bank map entry, InterNIC pages and remaining role UI acceptance stay c3b/c before
+  the parent closes. Unknown read-only adapters still reject Go.
   [Initialized UI evidence](evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence).
   [Opening/tool evidence](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening).
   Social search/edit and generated paid jobs follow that work. Lost-login

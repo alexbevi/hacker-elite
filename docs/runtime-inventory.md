@@ -2,7 +2,7 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.160.0 with runtime contract
+The base manifest is 0.161.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v154`, 34 Lua modules/behaviors and 69 exports.
 The English catalogue has 1289 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
@@ -22,7 +22,9 @@ selected initialization runs during new/missing-state opening and authority/rese
 owners consume its roles. C++ routes service pages by role and supports canonical
 local/built-in Proxy work without a fake local connection. Default/custom supported
 service UI and exact recurring fresh-process continuation now pass. Bank/InterNIC
-entry and remaining role UI outcomes keep the parent acceptance open.
+entry and remaining role UI outcomes keep the parent acceptance open. Missing
+player-bank preparation now supplies native customer UserID difficulty 100; known
+metadata, including older zero values, remains unchanged.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,

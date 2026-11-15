@@ -8857,7 +8857,9 @@ Desktop work and exact default/custom fresh-process recurrence. Bank Finance
 covers Go setup/cancel, while bank/InterNIC public entry and remaining role UI
 outcomes stay open. [UI acceptance and native entry findings](docs/evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
 include the bank customer UserID difficulty 100, distinct from admin PasswordScreen
-300; current unsupported-screen metadata still uses zero.
+300. The [Lua metadata correction](docs/evidence/initialized-computers.md#bank-customer-userid-correction)
+now supplies 100 for missing banks, preserving older/custom known facts. Public
+bank/InterNIC controllers remain separate work.
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

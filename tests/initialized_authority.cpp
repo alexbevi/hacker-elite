@@ -89,6 +89,14 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     Fixture f(content, root / "default");
     auto &state = *f.session.state();
     WorldAuthentication authority(content, {}, &*state.companyWorld, &*state.initializedWorld);
+    const auto customer=authority.credential(state.account.bank,std::to_string(state.account.number),"Agent","wrong");
+    require(customer && customer->difficulty==100 && customer->security==3 && customer->code==f.profile.registration.password,
+            "Canonical bank credential query lost native customer UserID difficulty");
+    auto older=state;computer(older,older.account.bank).loginDifficulty=0;
+    WorldAuthentication olderAuthority(content,{},&*older.companyWorld,&*older.initializedWorld);
+    const auto olderCustomer=olderAuthority.credential(older.account.bank,std::to_string(older.account.number),"Agent","wrong");
+    require(olderCustomer && olderCustomer->difficulty==0,
+            "Canonical bank credential query replaced older saved difficulty");
     require(authority.authenticate("128.185.0.8", "Agent", f.profile.registration.password, "different", "wrong") ==
                 std::optional(RemotePrincipal{"Agent",5}) &&
                 authority.credential("128.185.0.8", "admin", "Agent", "wrong")->code == computer(state).accounts()[0].password &&

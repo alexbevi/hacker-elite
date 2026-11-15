@@ -309,7 +309,9 @@ The independent role/preparation fact is now stored separately under body 20.
 Selected preparation retains canonical computer/bank and existing world/financial
 owners. Opening, authority/reset and role-routing integration now consume these
 facts. Supported service UI and saved recurrence now pass default/custom checks;
-bank/InterNIC entry and remaining role UI outcomes stay open.
+bank/InterNIC entry and remaining role UI outcomes stay open. Default Lua now
+supplies native bank customer UserID difficulty 100 for missing banks, retaining
+older/custom known metadata. Admin PasswordScreen difficulty/secrets stay separate.
 [Native constraints and mapping](docs/evidence/initialized-computers.md).
 
 ## Generated-person identity storage

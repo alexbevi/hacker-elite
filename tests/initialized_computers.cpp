@@ -90,7 +90,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                     *internal->records.entries()[1].field("Account Number") == std::to_string(state.account.number),
                 "Native Internal admin/member fields/security/password mismatch");
         require(bank->security == SecurityComputer{8, 5, 9, {{1, 5, true, false}, {4, 5, true, false}}} &&
-                    bank->loginDifficulty == 0 && bank->accounts() == std::vector<SessionComputerAccount>{
+                    bank->loginDifficulty == 100 && bank->accounts() == std::vector<SessionComputerAccount>{
                         {std::to_string(state.account.number), profile.registration.password, 3}} &&
                     *bank->records.entries()[0].field("Account Number") == std::to_string(state.account.number),
                 "Bank customer credentials/number/security differ or an admin was invented");
@@ -126,6 +126,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     }
     auto known = restored;
     phase = "known and existing computer preservation";
+    // Retain an older saved bank's placeholder instead of migrating known facts.
+    std::ranges::find(known.companyWorld->computers,known.account.bank,&SessionComputer::address)->loginDifficulty=0;
     known.companyWorld->computers[5].security.systems[0].enabled = false;
     auto &records = known.companyWorld->computers[5].records;
     const auto retired = records.append({{"Name", "retired"}}); records.erase(retired);
@@ -158,6 +160,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     SessionRandom random(state.randomSeed); random.draw(7, 7); random.draw(0, INT32_MAX);
     require(custom.initializedWorld->roles.size() == 2 && computer->name == "Lua Server" && computer->company == "Lua Company" &&
                 computer->security == SecurityComputer{12, 9, 3, {{19, 2, false, false}}} && !computer->running && !computer->externallyOpen &&
+                computer->loginDifficulty == 17 &&
                 computer->accounts() == std::vector<SessionComputerAccount>{{"Lua Member", "Lua Code", 7}} &&
                 *computer->records.entries()[0].field("Tag") == "Lua field" && custom.randomSeed == random.state(),
             "Custom names/roles/metadata/fields/RNG did not replace the default");

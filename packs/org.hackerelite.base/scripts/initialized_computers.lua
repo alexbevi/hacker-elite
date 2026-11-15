@@ -68,7 +68,7 @@ local function initialize(new_world)
         host.account(test, "admin", "rosebud", 1)
     end
     local bank = host.bank_address()
-    if computer("player-bank", bank, "Uplink International Bank", "Uplink", 8, 5, 9, 0) then
+    if computer("player-bank", bank, "Uplink International Bank", "Uplink", 8, 5, 9, 100) then
         for _, kind in ipairs({1, 4}) do host.system(bank, kind, 5, true) end
         local number = tostring(host.account_number())
         host.account(bank, number, host.agent_code(), 3)

@@ -1994,7 +1994,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. The
 current `org.hackerelite.base:world.security` requires behaviors-v1 and
-world-security-v8 under base 0.160.0/runtime v154, with null state_schema.
+world-security-v8 under base 0.161.0/runtime v154, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -2921,9 +2921,27 @@ retains canonical service permissions. Saved bytes/timestamps remain unchanged.
 
 Bank Finance entry verifies canonical Go setup/cancel only. Generic bank map entry
 and InterNIC pages are unavailable in Desktop; their complete tool journeys remain
-MS8d3b2c3b/c. Native bank customer UserID difficulty 100 also needs its own correction
-from the current unsupported-screen placeholder. No VM/export/schema/catalog or
+MS8d3b2c3b/c. The [customer difficulty correction](#bank-customer-userid-difficulty)
+now supplies native metadata for missing banks. No VM/export/schema/catalog or
 save-body contract changes are added by this acceptance slice. [Evidence and exact checks](evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence).
+
+### Bank customer UserID difficulty
+
+Base 0.161.0 corrects the default initialized player bank's login_difficulty to
+100. GeneratePublicBankServer 0x08157500 sets customer UserIDScreen 2 to that value,
+separately from its generated admin PasswordScreen 13 at difficulty 300. This is
+Lua initial metadata in world.initialized-computers. C++ observes it through the
+same canonical credential query; it adds no difficulty override or fallback.
+
+Known preparation and already canonical computers remain unchanged. Older saved
+zero values, custom values, records/IDs, credentials, systems, RNG and schedules
+are preserved. Missing banks receive 100; custom initializers can choose another
+value through the existing declarations. No generic bank entry controller or
+PasswordScreen secret is added. Runtime v154, all API features/signatures, body 20,
+provider/export/file counts, null schemas and English messages are unchanged.
+The resolved gameplay SHA-256 is
+`36073883fde487cab6a85c8f36022cee339db5ef7036d805a21e5a763c0e9440`.
+[Native evidence and checks](evidence/initialized-computers.md#bank-customer-userid-correction).
 
 ### Connection admission
 
@@ -8040,9 +8058,10 @@ uses decimal account number as Name and Account Number, registered Password and
 Security 3. No Guest/admin bank account is invented.
 
 InterNIC and bank admin PasswordScreen secrets remain unmodeled, distinct from
-these record-backed accounts. Their canonical login_difficulty is zero because
-this field models UserID credentials; it does not substitute for the native
-PasswordScreen difficulties 70/300. The default adds no such screen or secret.
+these record-backed accounts. InterNIC has no customer UserID and retains
+login_difficulty zero. The bank customer UserID uses native difficulty 100; it
+does not substitute for admin PasswordScreen difficulty 300. Neither canonical
+field supplies the separate PasswordScreen secrets or InterNIC difficulty 70.
 Raw names/owners, password resources, initial metadata, role declarations and
 Created formatting are Lua policy. Display recipes remain the existing C++/catalog
 owners; local files and customer finances retain their existing owners.

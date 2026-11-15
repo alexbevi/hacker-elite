@@ -29,7 +29,7 @@ def variants(root, base):
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.160.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.161.0"
         write_json(root / name / "manifest.json", manifest)
     for name in ("single", "empty", "scroll", "rule-error"):
         folder = root / name
@@ -38,7 +38,7 @@ def variants(root, base):
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.gateway-page"
         manifest["requires"].append("gateway-catalogue-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.160.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.161.0"}
         declaration = json.loads((base / "manifest.json").read_text())["behaviors"][
             "gateway.catalogue"
         ]
