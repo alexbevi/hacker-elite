@@ -52,6 +52,7 @@ label_test_domain(gateway
 label_test_domain(security
     access-code-contract
     proxy-disable-contract
+    security-reset-contract
     password-task-contract
     trace-tracker-contract
     session-security-contract

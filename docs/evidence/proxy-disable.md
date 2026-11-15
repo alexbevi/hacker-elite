@@ -376,3 +376,99 @@ These are synthetic C++ rule/transaction tests. No installed tool UI, native
 executable, full startup/RNG, physical input, retail-font raster, audible,
 other-OS or hosted-CI parity is established. Credential/reset recurrence and the
 paid social journey remain separate acceptance requirements.
+
+## MS8d3a3a selected reset candidates
+
+This checkpoint implements selected policy candidates only, not live resets or
+the saved breach event. The same exact project/program, language/compiler/base,
+imported SHA-256 and analyzed-idle state above were checked again. Read-only
+ChangeSecurityCodes 0x0810ac40 and GenerateComplexPassword 0x0813fe10 retain
+revision 1792877132011:770c9b27:4 with no unsaved changes. Account order, unconditional
+system enable and discarded/copied word plus mutation draws match the recovery.
+The manager basename/full-path diagnostic remains independently resolved by
+get_project_info and imported Program Information, without changing Ghidra.
+
+### Mapping and supported scope
+
+`org.hackerelite.base:world.security-reset` under security-reset-v1 owns sweep,
+disconnect(cursor) and next_deadline(date,initial). The base Lua provider owns
+account sets, data/wordlist.txt selection/parsing, lazy pool loading, byte-buffer
+passwords and conditional RNG, raw-name tree construction/preorder, exposed-route
+selection and initial/eight-hour dates. The password pool retains its final token,
+as recovered in World constructors 0x08171c30/0x081715f0 and CreatePassword
+0x08170990. Company-name pools have separate final-token consumption rules.
+
+Sweep reconstructs BTree insertion using raw computer names in captured creation
+order, strcmp <=0 going left, then visits current/left/right. It resets a running
+computer once when any captured system is disabled. Disconnect visits the
+recovered cursor-minus-half-route range in reverse route-index order and uses
+captured valid account levels, without a tracing-active predicate. Default account
+sets and byte mutations follow the native recovery above. The semantic lost-login
+result is independent of UI and does not remove remembered code strings.
+
+The canonical standalone model has concrete system arrays and at most 256 unique
+route hosts, so native nullable system slots/repeated-host reauthentication are
+not synthesized. Role-based academic/social reset selection at custom addresses
+is a deliberate extension to the native three literal addresses. Offline
+repair/news/Revelation remains unsupported and fails explicitly. An overlong
+discarded password, embedded-NUL pool, missing required account or invalid final
+UTF-8 rejects. Full native world ordering, omitted startup draws, libc RNG and
+damage/legal/log effects remain outside parity claims.
+
+C++ SecurityResetRule uses ContentSet::activate for each fresh invocation. It
+validates captured identities and bounds, translates account positions to stable
+uint64 record IDs, and returns owned password/enable/lost-login/RNG candidates.
+Already-enabled read-only adapter systems are confirmed no-ops. Actual writes
+to read-only facts reject. The source/facts are borrowed for one synchronous
+call; no callback or Lua heap survives. Resource-key limits/cache and staged
+RNG are mechanisms; C++ contains no account-selection, password pool or cadence
+fallback. [The public API](../CONTENT_PACKS.md#selected-security-reset-candidates)
+defines host types, limits, scopes and failure semantics as standalone choices.
+
+Base 0.157.0/runtime org.hackerelite.lua-5.5.1.v151 add one provider/three exports,
+for 33 behaviors, 68 exports, null schemas and 35 declared runtime files.
+Body 18 and all 1,282 English messages/bytes are unchanged. Resolved gameplay
+SHA-256 is `396bc20cb7212c4d61a1e380942b41edb0ed5137c22fd7a1991cbb2d39180f68`.
+There is no live consumer, implicit save or new persistent field in this slice.
+Runtime source ownership, atomic bank/security/authentication publication and
+saved ordered recurrence remain MS8d3a3b/c, before playable Proxy Disable.
+
+### Local checks
+
+The selected macOS commands were:
+
+```sh
+cmake --build --preset dev --target security-reset-contract company-world-contract hacker-elite-pack-probe behavior-lifecycle gameplay-pack-contract -j4
+cmake --build --preset dev --target security-reset-contract -j4
+ctest --preset dev -R '^(security-reset-contract|company-world-contract|behavior-selection|behavior-lifecycle|gameplay-pack-contract)$' --output-on-failure -j2
+```
+
+All five checks pass. The owner compares 344 independently calculated vectors
+covering first/copied word distinction, mutation bytes/draws, three-account
+ordering, types 2/4, every cursor for route sizes 2..8, skipped accounts, raw-name
+tree preorder/equal/UTF-8 keys, empty worlds and no-op paths. A 256-computer,
+64-system case passes the manifest budgets. IDs above INT64_MAX retain their
+captured identity; enable candidates leave bypasses and inputs unchanged.
+
+Separate replacements change passwords/account selection, system type, fixed-range
+RNG, lost-login outcomes, resource paths and cadence without native fallback.
+Role extensions are checked separately from native address vectors. Fresh VMs,
+module/invocation scope, read-only writes, unknown logged-in targets, missing
+accounts, malformed returns/deadlines, resource paths/size/cache limits,
+duplicate/out-of-range declarations, prohibited UI/bank hosts, budgets,
+source exceptions and pre/during-read cancellation reject as intended. Observed
+cancellation cannot revive; private diagnostics and resource callbacks do not
+escape the query lifetime.
+
+The company owner also confirms alternate name-source paths and Lua-owned name
+lists with no C++ pool or hidden RNG. Saved generated company identities survive
+a fresh process without resource access or writes. Eighty-five existing test
+files have exact dependency-only 0.156.0-to-0.157.0 edits. Python/JSON syntax,
+manifest/runtime counts, unchanged catalog bytes, local links/anchors and the
+complete diff are checked. The final reset target rebuild removes a new test
+range-loop copy warning; existing contactTerms initializer warnings are unchanged.
+
+These are synthetic policy/selection tests. They establish no live credential
+publication, invalidated access/password work, saved breach queue, recurring
+reset/save/reload/UI acceptance, native execution, retail-font/input/audio,
+other-OS or hosted-CI parity.

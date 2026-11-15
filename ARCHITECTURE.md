@@ -190,6 +190,27 @@ rules preserve native BeginTrace and later Monitor observation. A custom rule ca
 change those outcomes. Credential/reset recurrence and the playable task remain
 pending. [Publication contract](docs/CONTENT_PACKS.md#checked-system-disable-publication).
 
+## Selected security reset candidates
+
+[SecurityResetRule](src/game/security_reset.h) evaluates selected
+world.security-reset in a fresh VM for sweep, disconnect and deadline queries.
+Lua owns raw-name tree traversal, account selection, password resources/bytes/RNG,
+exposed-route order and cadence. C++ validates captured identities, record-bound
+passwords, actual enable changes, semantic lost-login indices and deadline bounds.
+It stages owned results without touching live banks, security, access or queues.
+There is no second C++ reset rule or native-pool fallback after a custom error.
+
+The caller borrows facts and a synchronous resource source for one query.
+This does not make the opening callback safe to retain at runtime; publication
+must acquire an owned resource lifetime separately. Already-enabled read-only
+adapter systems are confirmed no-ops; unsupported actual writes reject. Default
+offline repair/news/Revelation behavior also rejects explicitly. Base 0.157.0/
+runtime v151 add security-reset-v1, for 33 behaviors/68 exports with null schemas,
+unchanged body 18 and English catalogs. Session/bank/authentication publication,
+saved breach recurrence and the playable task remain required next steps.
+[API](docs/CONTENT_PACKS.md#selected-security-reset-candidates) and
+[evidence](docs/evidence/proxy-disable.md#ms8d3a3a-selected-reset-candidates).
+
 ## Generated-person identity storage
 
 SessionState owns optional SessionPopulation separately from account/security

@@ -36,10 +36,11 @@
     "academic-access-v1",
     "record-change-mission-v1",
     "social-security-record-v1",
-    "proxy-disable-v1"
+    "proxy-disable-v1",
+    "security-reset-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.156.0",
+  "version": "0.157.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -911,6 +912,37 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 512
+      },
+      "state_schema": null
+    },
+    "world.security-reset": {
+      "script": "scripts/security_reset.lua",
+      "exports": {
+        "sweep": {
+          "function": "sweep",
+          "arguments": [],
+          "result": "nil"
+        },
+        "disconnect": {
+          "function": "disconnect",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "next_deadline": {
+          "function": "next_deadline",
+          "arguments": [
+            "integer",
+            "boolean"
+          ],
+          "result": "integer"
+        }
+      },
+      "limits": {
+        "heap_bytes": 4194304,
+        "instructions": 4000000,
+        "host_calls": 65536
       },
       "state_schema": null
     }

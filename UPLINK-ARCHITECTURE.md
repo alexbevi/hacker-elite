@@ -8776,6 +8776,18 @@ protocol strings. Base 0.156.0/runtime v150 require world-security-v6 with uncha
 exports, body 18 and English bytes. [Default/custom and restart checks](docs/evidence/proxy-disable.md#ms8d3a2b-consistent-system-publication)
 cover the bounded mechanism; credential resets and the playable task remain pending.
 
+MS8d3a3a maps ChangeSecurityCodes/GenerateComplexPassword and disconnect/breach
+selection to selected world.security-reset under security-reset-v1. Lua owns
+account sets, password pool paths/parsing, byte mutations/draw order, captured
+route selection, raw-name-tree preorder and initial/eight-hour deadlines. C++
+SecurityResetRule validates and returns owned record-ID/password, enable,
+lost-login and RNG candidates without changing a live session. Base 0.157.0/
+runtime v151 add three exports, for 33 behaviors/68 exports with unchanged body 18
+and English catalogs. Custom-role addresses are a documented standalone extension;
+offline repair/news/Revelation remain unsupported. Runtime source ownership,
+canonical/derived authority publication and saved recurrence still precede the
+playable task. [Mapping and checks](docs/evidence/proxy-disable.md#ms8d3a3a-selected-reset-candidates).
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

@@ -2133,6 +2133,108 @@ tracing rather than re-enabling it. Selected credential/reset recurrence and the
 playable Proxy task remain later work. [Native mapping and checks](evidence/proxy-disable.md#ms8d3a2b-consistent-system-publication)
 record the supported scope.
 
+### Selected security reset candidates
+
+`org.hackerelite.base:world.security-reset` requires security-reset-v1 and
+behaviors-v1, with API 1/Lua 5.5 and null state_schema. Base 0.157.0/runtime v151
+add three exports:
+
+```text
+sweep() -> nil
+disconnect(cursor: integer) -> nil
+next_deadline(date: integer, initial: boolean) -> integer
+```
+
+[SecurityResetRule](../src/game/security_reset.h) prepares owned password,
+system-enable, lost-login and final-RNG candidates from captured facts. Every
+query uses a fresh ContentSet::activate VM. No bank, session, grant, connection
+or saved queue changes here. C++ session publication, runtime resource ownership
+and saved recurrence remain separate integration work.
+
+The sweep/disconnect hosts use zero-based captured indices:
+
+```text
+computer_count() -> integer
+computer_name(i), computer_address(i), computer_role(i) -> string
+computer_type(i), system_count(i), account_count(i) -> integer
+computer_running(i), computer_writable(i) -> boolean
+name_compare(i, j) -> integer
+system_type(i, s), system_level(i, s) -> integer
+system_enabled(i, s), system_bypassed(i, s) -> boolean
+account_name(i, a) -> string
+account_index(i: integer, name: string) -> integer
+resource(key: string) -> string
+random(minimum, maximum: integer) -> integer
+password(i, a: integer, value: string) -> nil
+enable(i, s: integer), enable_all(i: integer) -> nil
+lost_login(i: integer) -> nil
+```
+
+Only disconnect additionally registers route_count() -> integer,
+route_computer(hop: integer) -> integer and route_account(hop: integer) -> integer.
+lost_login rejects during sweep. No domain host is available to next_deadline,
+and module initialization cannot use these hosts. Shared host.debug retains its
+existing contract; there is no UI, bank, filesystem or live-mutation host.
+
+Captured computers are in creation order, at most 256, with unique nonempty
+addresses of at most 23 UTF-8 bytes. Raw names are nonempty and at most 63 bytes;
+equal names are allowed. Role is at most 63 bytes. Type and system type/level are
+nonnegative signed-32 values; there are at most 64 systems per computer. At most
+256 accounts have positive unique bank-local uint64 IDs and unique nonempty
+UTF-8 names of at most 127 bytes. Passwords are never observations. C++ resolves
+account positions to captured record IDs, including IDs above INT64_MAX.
+account_index returns -1 for an absent exact name. name_compare returns -1/0/1
+using raw UTF-8 byte order, leaving tree insertion/traversal policy to Lua.
+
+password requires a writable computer and a nonempty UTF-8 value of at most
+63 bytes without NUL. Duplicate writes to a captured computer/record reject.
+enable and enable_all stage only disabled-to-enabled changes, requiring writable
+facts and rejecting duplicate actual changes. Already-enabled systems are
+confirmed no-ops, including on read-only initialized adapters. Bypass flags are
+untouched. lost_login stages a unique computer index as a semantic outcome,
+independently of presentation and remembered-code deletion.
+
+A disconnect captures 2..256 hops, cursor 0..size-1, and account values >=-1.
+Each known computer index must be in range and occur only once; -1 account means
+no valid captured login. route_computer returns -1 for an unresolved hop. Other
+account values are observations selected by the caller's authentication check,
+not a C++ reset threshold. A default reset that reaches an unresolved logged-in
+hop rejects instead of inventing mutable authority.
+
+resource accepts normalized relative data/ keys of at most 127 bytes, without
+absolute, colon, dot, parent, empty or trailing components. At most eight distinct
+keys return at most 65,536 raw bytes each, cached for one query. The synchronous
+source and facts are borrowed only for that call; the caller owns their lifetime.
+Lua chooses paths and parsing, or can supply its own password values without a
+source. C++ has no retail path or fallback pool. random draws inclusive signed-32
+bounds from staged nonzero session RNG, including fixed-range draws. Neither
+resource nor RNG is available during deadline evaluation.
+
+next_deadline accepts a nonzero uint32 date and requires a nonzero uint32 result,
+at least the date for initial scheduling and strictly later otherwise. Invalid
+caller facts reject before activation without retiring a healthy rule. Provider
+errors, malformed outcomes, resource failures, budgets and observed cancellation
+retire the owner without exposing script/resource error text or falling back.
+The default limits are 4 MiB heap, 4,000,000 instructions and 65,536 host calls.
+
+The default reconstructs native name-tree insertion and preorder traversal,
+resets running computers with any disabled system, and uses the recovered
+disconnect cursor/half-route order without an active-trace gate. It enables all
+systems on each reset. Types 2/4 rotate admin; type 0 at the three native database
+addresses rotates admin, readwrite, readonly in that order. The academic and
+social-security roles also select those accounts at custom addresses, an explicit
+standalone extension. Missing required accounts reject. Offline repair/news/
+Revelation recovery is unsupported and rejects rather than silently repairing.
+
+Default complex passwords use data/wordlist.txt with ASCII whitespace parsing
+and retain its final token. They consume the checked discarded word, copied word,
+0..4 mutation count, then index/letter draw pairs over an eight-byte buffer.
+An overlong discarded word or NUL-containing pool rejects; the copied word can
+truncate to eight bytes. Final values still require valid UTF-8. The first
+deadline is the supplied date; later deadlines add 480 minutes from that date.
+[Evidence and checks](evidence/proxy-disable.md#ms8d3a3a-selected-reset-candidates)
+separate this policy from live publication and recurring-save acceptance.
+
 ### File-target permission
 
 T9a2a adds file_target_allowed() -> boolean to world-security-v4. C++ validates
