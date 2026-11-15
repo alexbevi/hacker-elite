@@ -150,6 +150,16 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     badRoute=route;badRoute[1].computer=1;
     rejects([&]{rule.disconnect(cs,badRoute,0,12345,source);});
     require(rule.checkActive(),"Invalid caller route retired healthy rule");
+    auto unknownName=cs;unknownName[0].name="";unknownName[0].writable=false;unknownName[0].type=0;
+    for(auto &s:unknownName[0].systems)s.enabled=true;
+    rejects([&]{rule.sweep(unknownName,12345);});
+    require(rule.checkActive()&&rule.disconnect(unknownName,route,0,12345)==SecurityResetCandidate{{},{},{},12345},
+            "Unknown read-only adapter name prevented a confirmed disconnect no-op");
+    for(const auto name:{"unknown-name","unknown-compare"}) {
+        const auto bad=variant(name);SecurityResetRule failed(bad);
+        rejects([&]{failed.disconnect(unknownName,route,0,12345);});
+        require(!failed.checkActive(),"Unknown raw-name observation was fabricated or ignored");
+    }
 
     for (const auto name : {"feature","schema","signature","extra-export","no-gameplay"})
         rejects([&]{const auto bad=variant(name);SecurityResetRule r(bad);});
@@ -189,7 +199,11 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     std::cout<<count<<" independent reset/password/RNG vectors; custom policy, deadlines, isolation and failure guards passed\n";
 }
 } // namespace
+#ifdef _WIN32
+int wmain(int argc,wchar_t **argv) {
+#else
 int main(int argc,char **argv) {
+#endif
     try { if(argc!=4)throw std::runtime_error("Expected ICU data, base pack and fixture root");run(argv[1],argv[2],argv[3]);return 0; }
     catch(const std::exception &why){std::cerr<<why.what()<<'\n';return 1;}
 }

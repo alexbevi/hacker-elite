@@ -88,7 +88,7 @@ SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionSt
       _authentication(std::move(authentication)), _market(std::move(market)), _board(std::move(board)), _security(std::move(security)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation,
-    const CompanyWorldSource *worldSource) {
+    const CompanyWorldSource *worldSource, Resources::Reader runtimeResources) {
     checkCancellation(cancellation);
     auto stored = storage.load(profile, content);
     checkCancellation(cancellation);
@@ -129,7 +129,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto authentication = std::make_unique<WorldAuthentication>(content, cancellation,
         state->companyWorld ? &*state->companyWorld : nullptr);
     auto market = std::make_unique<SoftwareMarket>(content, cancellation);
-    auto security = std::make_shared<SessionSecurity>(content, *state, cancellation);
+    auto security = std::make_shared<SessionSecurity>(content, *state, cancellation, std::move(runtimeResources));
     auto board = std::make_unique<MissionBoardRule>(content, cancellation);
     checkCancellation(cancellation);
     return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock),
@@ -180,27 +180,6 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
 }
 void GameSession::updateClock(std::uint32_t now) {
     if (_state && _state->bootComplete && _clock) _clock->update(*_state, now);
-}
-SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> route, bool connected,
-                                                       const ContentSet &content) {
-    if (!_state || !_state->bootComplete || !usesGameplay(content) ||
-        _accessEpoch == std::numeric_limits<std::uint64_t>::max() || (_security && _security->_epoch == UINT64_MAX))
-        throw std::logic_error("Connection preparation requires a live booted session");
-    auto candidate = *_state;
-    candidate.route = std::move(route);
-    candidate.connected = connected;
-    candidate.validate(content);
-    auto security = connected
-                        ? std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Connect, candidate))
-                        : nullptr;
-    const auto outcome = connected ? _authentication->connection(candidate.route.back(),
-        candidate.route[candidate.route.size() - 2]) : ConnectionOutcome::Allowed;
-    if (outcome != ConnectionOutcome::Allowed) disconnect(candidate);
-    auto result = SessionConnectionChange(this, _revision, _accessEpoch, _state->route, std::move(candidate.route),
-                                          _state->connected, candidate.connected);
-    result._outcome = outcome;
-    result._security = std::move(security);
-    return result;
 }
 void GameSession::commitConnection(SessionConnectionChange &change) {
     if (!_state || !_state->bootComplete || change._owner != this || change._revision != _revision ||
@@ -502,7 +481,12 @@ SessionPublication GameSession::logoff(const SessionStorage &storage, const Cont
     if (!_state || !_state->bootComplete)
         throw std::logic_error("Logoff requires a completed live session");
     auto candidate = *_state;
+    if (candidate.connected) {
+        auto connection = prepareConnection({"127.0.0.1"},false,content);
+        candidate = *connection.state();
+    }
     disconnect(candidate);
+    checkCancellation(cancellation);
     const auto result = storage.save(candidate, content);
     reset();
     return result;

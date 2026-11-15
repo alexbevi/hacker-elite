@@ -164,8 +164,12 @@ These are future features, not unfinished ports of the original ScummVM engine:
   resource/RNG, tree/route-order, enable/lost-login and cadence candidates with
   independent default vectors and custom/error/lifetime checks. MS8d3a3b1 adds a
   retained dataset reader with reload/destruction and unchanged lookup checks.
-  Live bank/authentication publication, session reader binding and selected saved reset
-  recurrence still precede the playable tool/UI and paid social journey.
+  MS8d3a3b2 binds that reader and publishes banks, flags, descriptions,
+  authentication and RNG together for sweep/disconnect/redial/caught/logoff.
+  Seven core checks and all four affected paid Desktop journeys pass locally,
+  including bank/ID preservation, old cracking retirement, failures and exact
+  normalized fresh-process records. Selected saved reset recurrence still
+  precedes the playable tool/UI and paid social journey.
   No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live

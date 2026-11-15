@@ -570,7 +570,7 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
         require(!state.connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),
                 "Academic restart retained transient authority or tasks");
         GameSession continuation;
-        auto opening=prepareSession(*t.shared.sessions,*t.shared.content,state.profile,{});
+        auto opening=prepareSession(*t.shared.sessions,*t.shared.content,state.profile,{}, {},nullptr,t.shared.resources->reader());
         continuation.publish(opening,*t.shared.content);continuation.state()->bootComplete=true;
         require(academicContinuation(continuation,*t.shared.content)==expected.at("continuation_hashes"),
                 "Academic restart changed world/RNG/schedule across due boundaries");
@@ -699,7 +699,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     GameSession session;
     if (restart) {
         require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot reload journey profile");
-        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},nullptr,shared->resources->reader());
         session.publish(opening, *shared->content);
     } else {
         profile = {{"Agent", "mission-journey-private-key"}, {3, true},
@@ -712,7 +712,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
             // Covers the paid basic and encrypted objectives after social preparation.
             return createSession(*shared->content, profile, source.mask(), SessionRandom(11), token);
-        }, {}, &source);
+        }, {}, &source,shared->resources->reader());
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         session.state()->speed = 1;

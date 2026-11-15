@@ -6,6 +6,8 @@
 #include "game/bank_loan_interest.h"
 #include "game/mission_generation.h"
 #include "game/mission_expiry.h"
+#include "game/security_reset.h"
+#include "resources/resources.h"
 #include <map>
 #include <span>
 
@@ -25,7 +27,8 @@ struct SecurityDisableRequest {
 };
 class SessionSecurity {
   public:
-    SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation);
+    SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation,
+                    Resources::Reader resources = {});
     ~SessionSecurity();
     void cancel() noexcept;
 
@@ -35,6 +38,8 @@ class SessionSecurity {
     void connectionChanged() noexcept;
     void prepareInterest(SessionState &after);
     void prepareEvents(SessionState &after);
+    std::vector<std::string> prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
+                                        std::span<const std::int32_t> accounts = {});
     struct Connection;
     ScriptCancellation _cancellation;
     WorldSecurity _rule;
@@ -46,6 +51,8 @@ class SessionSecurity {
     BankLoanInterest _interest;
     MissionGeneration _generation;
     MissionExpiry _expiry;
+    SecurityResetRule _reset;
+    Resources::Reader _resources;
     std::string _bank;
     std::map<std::string, std::optional<SecurityComputer>, std::less<>> _computers;
     std::unique_ptr<Connection> _connection;
@@ -67,6 +74,7 @@ class SessionSecurityChange {
     std::uint32_t completedMissions() const;
     SecurityCaughtOutcome outcome() const;
     const std::vector<std::int32_t> &accounts() const;
+    const std::vector<std::string> &lostLogins() const;
 
   private:
     friend class GameSession;

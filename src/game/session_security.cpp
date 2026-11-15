@@ -40,12 +40,17 @@ struct SessionSecurity::Connection {
     SessionSecuritySnapshot snapshot;
 };
 struct SessionSecurityChange::Data {
-    struct Systems {
+    struct Computer {
         std::size_t computer;
+        bool records;
         std::optional<SecurityComputer> description;
+    };
+    struct Computers {
+        std::vector<Computer> changes;
         std::optional<SessionCompanyWorld> authority;
         ScriptCancellation cancellation;
-        bool cancelled = false;
+        bool reset = false, cancelled = false, revokeAccess = false;
+        std::vector<std::string> lostLogins;
     };
     GameSession *session;
     SecurityEvent event;
@@ -59,18 +64,70 @@ struct SessionSecurityChange::Data {
     std::vector<std::uint8_t> original;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
-    std::optional<Systems> systems;
+    std::optional<Computers> computers;
 };
-SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation)
+SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation,
+                                 Resources::Reader resources)
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
-      _generation(content, _cancellation), _expiry(content, _cancellation), _bank(state.account.bank) {
+      _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation),
+      _resources(std::move(resources)), _bank(state.account.bank) {
     for (const auto &host : state.hosts) {
         const auto *facts = state.findComputer(host.address);
         _computers.emplace(host.address, _rule.describe(host.address, _bank, facts ? &facts->security : nullptr));
     }
 }
 SessionSecurity::~SessionSecurity() = default;
+std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
+                                                      std::span<const std::int32_t> accounts) {
+    std::vector<SecurityResetComputer> facts;
+    if (after.companyWorld) {
+        for (const auto &c : after.companyWorld->computers) {
+            std::string role;
+            if (after.population && after.population->academicHost == c.address) role = "academic";
+            if (after.socialSecurity && after.socialSecurity->host == c.address) role = "social-security";
+            SecurityResetComputer value{c.address,c.name,std::move(role),c.security.type,c.running,true,c.security.systems,{}};
+            for (const auto &record : c.records.entries())
+                if (record.field("Password")) value.accounts.push_back({record.id,*record.field("Name")});
+            facts.push_back(std::move(value));
+        }
+    }
+    const auto canonicalCount = facts.size();
+    std::vector<SecurityResetHop> route;
+    if (cursor) {
+        if (accounts.size() != after.route.size()) throw std::logic_error("Reset route accounts are incomplete");
+        for (std::size_t i = 0; i < after.route.size(); ++i) {
+            const auto &address = after.route[i];
+            auto found = std::ranges::find(facts,address,&SecurityResetComputer::address);
+            if (found == facts.end()) {
+                const auto adapter = _computers.find(address);
+                if (adapter != _computers.end() && adapter->second) {
+                    const auto &description = *adapter->second;
+                    facts.push_back({address,queryComputerName(*_content,after.findHost(address)->name,_cancellation),{},
+                                     description.type,true,false,description.systems,{}});
+                    found = facts.end()-1;
+                }
+            }
+            route.push_back({found == facts.end() ? std::nullopt : std::optional(std::size_t(found-facts.begin())),accounts[i]});
+        }
+    }
+    const SecurityResetSource source = [this](std::string_view key) { return _resources.read(key); };
+    const auto result = cursor ? _reset.disconnect(facts,route,*cursor,after.randomSeed,source)
+                               : _reset.sweep(facts,after.randomSeed,source);
+    for (const auto &p : result.passwords) {
+        if (p.computer >= canonicalCount || !after.companyWorld->computers[p.computer].records.setField(p.record,"Password",p.password))
+            throw std::runtime_error("Reset password record is unavailable");
+    }
+    for (const auto &s : result.enabled) {
+        if (s.computer >= canonicalCount) throw std::runtime_error("Reset system is not writable");
+        after.companyWorld->computers[s.computer].security.systems[s.system].enabled = true;
+    }
+    std::vector<std::string> lost;
+    for (const auto i : result.lostLogins) lost.push_back(facts[i].address);
+    after.randomSeed = result.randomSeed;
+    after.validate(*_content);
+    return lost;
+}
 void SessionSecurity::cancel() noexcept {
     _rule.cancel();
     _mail.cancel();
@@ -162,11 +219,20 @@ const std::vector<std::int32_t> &SessionSecurityChange::accounts() const {
     if (!_data) throw std::logic_error("Consumed security preparation");
     return _data->accounts;
 }
+const std::vector<std::string> &SessionSecurityChange::lostLogins() const {
+    if (!_data) throw std::logic_error("Consumed security preparation");
+    static const std::vector<std::string> empty;
+    return _data->computers ? _data->computers->lostLogins : empty;
+}
+const std::vector<std::string> &SessionConnectionChange::lostLogins() const {
+    static const std::vector<std::string> empty;
+    return _security ? _security->lostLogins() : empty;
+}
 bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     if (!change._data) return false;
-    auto &systems = change._data->systems;
-    if (systems && systems->cancellation && systems->cancellation->load()) systems->cancelled = true;
-    if (systems && systems->cancelled) return false;
+    auto &computers = change._data->computers;
+    if (computers && computers->cancellation && computers->cancellation->load()) computers->cancelled = true;
+    if (computers && computers->cancelled) return false;
     const auto &d = *change._data;
     if (!_state || !_authentication || !_authentication->matchesWorld(_state->companyWorld) ||
         !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
@@ -176,7 +242,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         _state->worldNextUpdate != d.before->worldNextUpdate ||
         _state->randomSeed != d.before->randomSeed || _state->account.bank != d.before->account.bank)
         return false;
-    if (d.world || d.systems) {
+    if (d.world || d.computers) {
         auto current = *_state;
         current.generation = d.before->generation;
         if (encodeSessionRecord(current, *d.owner->_content) != d.original) return false;
@@ -223,6 +289,9 @@ SessionSecurityChange GameSession::prepareWorldUpdate() {
     return prepareSecurity(SecurityEvent::Update, *_state, {}, true);
 }
 std::vector<std::int32_t> GameSession::securityAccounts(const SessionState &state) {
+    return securityAccounts(state,*_authentication);
+}
+std::vector<std::int32_t> GameSession::securityAccounts(const SessionState &state, WorldAuthentication &authentication) {
     std::vector<std::int32_t> result;
     for (const auto &address : state.route) {
         std::int32_t best = -1;
@@ -232,16 +301,133 @@ std::vector<std::int32_t> GameSession::securityAccounts(const SessionState &stat
             if (!parsed) continue;
             std::optional<RemotePrincipal> account;
             try {
-                account = _authentication->authenticate(address, parsed->key, parsed->code,
+                account = authentication.authenticate(address, parsed->key, parsed->code,
                     state.profile.registration.name, state.profile.registration.password);
             } catch (...) {
-                if (!_authentication->checkActive()) revokeAuthentication();
+                if (&authentication == _authentication.get() && !authentication.checkActive()) revokeAuthentication();
                 throw;
             }
             if (account && (best == -1 || account->security < best)) best = account->security;
         }
         result.push_back(best);
     }
+    return result;
+}
+void GameSession::prepareComputerPublication(SessionSecurityChange &change, ScriptCancellation cancellation, bool reset) {
+    auto &d = *change._data;
+    SessionSecurityChange::Data::Computers publication;
+    publication.cancellation = std::move(cancellation);
+    publication.reset = reset;
+    publication.authority = d.after->companyWorld;
+    if (d.before->companyWorld) {
+        for (std::size_t i = 0; i < d.before->companyWorld->computers.size(); ++i) {
+            const auto &before = d.before->companyWorld->computers[i];
+            const auto &after = d.after->companyWorld->computers[i];
+            const bool records = before.records != after.records;
+            if (!records && before.security == after.security) continue;
+            const auto existing = _security->_computers.find(before.address);
+            if (existing == _security->_computers.end()) throw std::runtime_error("Reset computer description is missing");
+            auto description = existing->second;
+            if (before.security != after.security) {
+                description = _security->_rule.describe(before.address,_security->_bank,&after.security);
+                if (!description || !existing->second || description->type != existing->second->type ||
+                    description->speed != existing->second->speed || description->action != existing->second->action ||
+                    description->systems.size() != after.security.systems.size() ||
+                    existing->second->systems.size() != before.security.systems.size())
+                    throw std::runtime_error("Reset changed selected security identity or metadata");
+                for (std::size_t s = 0; s < after.security.systems.size(); ++s) {
+                    const auto &value = description->systems[s], &fact = after.security.systems[s];
+                    const auto &old = existing->second->systems[s], &oldFact = before.security.systems[s];
+                    if (value.type != fact.type || value.level != fact.level || value.enabled != fact.enabled ||
+                        old.type != oldFact.type || old.level != oldFact.level || old.enabled != oldFact.enabled)
+                        throw std::runtime_error("Reset cannot map canonical and selected systems");
+                    description->systems[s].bypassed = old.bypassed;
+                }
+            }
+            publication.changes.push_back({i,records,std::move(description)});
+            if (records && d.before->connected && before.address == d.before->route.back()) publication.revokeAccess = true;
+        }
+    }
+    d.original = encodeSessionRecord(*d.before,*_security->_content);
+    d.computers = std::move(publication);
+}
+SessionSecurityChange GameSession::prepareSecurityReset(ScriptCancellation cancellation) {
+    return prepareSecurityReset(std::nullopt,std::move(cancellation));
+}
+SessionSecurityChange GameSession::prepareSecurityReset(std::optional<std::int32_t> cursor, ScriptCancellation cancellation) {
+    if ((cancellation && cancellation->load()) || !_state || !_state->bootComplete || !_security || !_authentication ||
+        !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld) ||
+        !_security->_rule.checkActive() || !_security->_reset.checkActive() || _security->_epoch == UINT64_MAX ||
+        _accessEpoch == UINT64_MAX || (_state->connected && !security()) || (cursor && !_state->connected))
+        throw std::logic_error("Security reset requires a live consistent session");
+    auto data = std::make_unique<SessionSecurityChange::Data>();
+    data->session = this; data->owner = _security; data->revision = _revision;
+    data->epoch = _security->_epoch; data->access = _accessEpoch;
+    data->event = cursor ? SecurityEvent::Disconnect : SecurityEvent::SystemsChanged;
+    data->before = std::make_unique<SessionState>(*_state); data->after = std::make_unique<SessionState>(*_state);
+    if (_state->connected) data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
+    if (cursor) data->accounts = securityAccounts(*data->before);
+    const auto lost = _security->prepareReset(*data->after,cursor,data->accounts);
+    SessionSecurityChange change(std::move(data));
+    prepareComputerPublication(change,std::move(cancellation),true);
+    change._data->computers->lostLogins = lost;
+    if (!currentSecurity(change)) throw std::runtime_error("Security reset preparation is stale or cancelled");
+    return change;
+}
+SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> route, bool connected,
+                                                       const ContentSet &content) {
+    if (!_state || !_state->bootComplete || !usesGameplay(content) || _accessEpoch == UINT64_MAX ||
+        (_security && _security->_epoch == UINT64_MAX))
+        throw std::logic_error("Connection preparation requires a live booted session");
+    auto candidate = *_state;
+    candidate.route = route; candidate.connected = connected;
+    candidate.validate(content);
+    std::unique_ptr<SessionSecurityChange> securityChange;
+    ConnectionOutcome outcome = ConnectionOutcome::Allowed;
+    if (_state->connected) {
+        if (!security()) throw std::logic_error("Disconnect requires current security authority");
+        securityChange = std::make_unique<SessionSecurityChange>(
+            prepareSecurityReset(_security->_connection->snapshot.progress.cursor,{}));
+        candidate = securityChange->state();
+        candidate.route = std::move(route); candidate.connected = connected;
+        auto &d = *securityChange->_data;
+        if (connected) {
+            const auto existing = _security->_computers.find(candidate.route.back());
+            if (existing == _security->_computers.end() || !existing->second)
+                throw std::runtime_error("Selected security rule does not describe the destination");
+            auto description = existing->second;
+            for (const auto &value : d.computers->changes)
+                if (candidate.companyWorld->computers[value.computer].address == candidate.route.back())
+                    description = value.description;
+            WorldAuthentication authority(content,_security->_cancellation,
+                candidate.companyWorld ? &*candidate.companyWorld : nullptr);
+            d.accounts = securityAccounts(candidate,authority);
+            SecurityState progress; progress.nextUpdate = candidate.worldNextUpdate;
+            const SecurityContext context{*description,d.accounts,candidate.date,{}};
+            const auto evaluation = _security->_rule.evaluate(SecurityEvent::Connect,context,progress,SessionRandom(candidate.randomSeed));
+            if (evaluation.caught) throw std::runtime_error("Connect cannot publish caught-hack consequences");
+            candidate.randomSeed = evaluation.random.state(); candidate.worldNextUpdate = evaluation.state.nextUpdate;
+            d.connection = std::make_unique<SessionSecurity::Connection>(SessionSecurity::Connection{
+                candidate.route,candidate.profile.registration,{evaluation.state,evaluation.remaining}});
+            d.target = static_cast<std::size_t>(std::ranges::find(candidate.hosts,candidate.route.back(),&SessionHost::address)-candidate.hosts.begin());
+            d.event = SecurityEvent::Connect;
+            outcome = authority.connection(candidate.route.back(),candidate.route[candidate.route.size()-2]);
+        } else d.connection.reset();
+        // Route publication retires access once after all game fields commit.
+        d.computers->revokeAccess = false;
+    } else if (connected) {
+        securityChange = std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Connect,candidate));
+        candidate = securityChange->state();
+        outcome = _authentication->connection(candidate.route.back(),candidate.route[candidate.route.size()-2]);
+    }
+    if (outcome != ConnectionOutcome::Allowed) { candidate.route = {"127.0.0.1"}; candidate.connected = false; }
+    candidate.validate(content);
+    if (securityChange) {
+        *securityChange->_data->after = candidate;
+        if (!currentSecurity(*securityChange)) throw std::runtime_error("Connection reset preparation is stale");
+    }
+    auto result = SessionConnectionChange(this,_revision,_accessEpoch,_state->route,std::move(candidate.route),_state->connected,candidate.connected);
+    result._outcome = outcome; result._security = std::move(securityChange);
     return result;
 }
 SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation) {
@@ -303,8 +489,8 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
     data->after->randomSeed = result.random.state();
     data->after->worldNextUpdate = result.state.nextUpdate;
     data->after->validate(*_security->_content);
-    data->systems.emplace(SessionSecurityChange::Data::Systems{
-        position, std::move(description), data->after->companyWorld, std::move(cancellation)});
+    data->computers.emplace(SessionSecurityChange::Data::Computers{
+        {{position,false,std::move(description)}},data->after->companyWorld,std::move(cancellation),false,false,false,{}});
     SessionSecurityChange change(std::move(data));
     if (!currentSecurity(change)) throw std::runtime_error("System disable preparation is stale or cancelled");
     return change;
@@ -378,7 +564,12 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->outcome = caught.outcome;
         data->after->hosts[*data->target].recentHacks = caught.counters;
     }
+    std::optional<std::vector<std::string>> lost;
     if (data->outcome == SecurityCaughtOutcome::Disconnect) {
+        data->after->randomSeed = result.random.state();
+        data->after->worldNextUpdate = result.state.nextUpdate;
+        lost = owner->prepareReset(*data->after,result.state.cursor,data->accounts);
+        result.random = SessionRandom(data->after->randomSeed);
         result = owner->_rule.evaluate(SecurityEvent::Disconnect, context, result.state, result.random);
         data->after->route = {"127.0.0.1"};
         data->after->connected = false;
@@ -390,25 +581,35 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->after->randomSeed = result.random.state();
     recipients();
     SessionSecurityChange change(std::move(data));
+    if (lost) {
+        prepareComputerPublication(change,{},true);
+        change._data->computers->lostLogins = std::move(*lost);
+    }
     if (!currentSecurity(change)) throw std::runtime_error("Security context changed during preparation");
     return change;
 }
 void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() ||
+        (change._data->computers && change._data->computers->reset && !_security->_reset.checkActive()) ||
         (change._data->dispatchAllowed && (!_security->_mail.active() || !_security->_interest.checkActive() ||
                                 !_security->_generation.checkActive() || !_security->_expiry.checkActive())))
         throw std::logic_error("Security preparation is stale, consumed or inactive");
     auto &d = *change._data;
-    if (d.systems) {
+    if (d.computers) {
         static_assert(std::is_nothrow_swappable_v<std::optional<SecurityComputer>> &&
                       std::is_nothrow_swappable_v<std::optional<SessionCompanyWorld>>);
-        auto &computer = _state->companyWorld->computers[d.systems->computer];
-        const auto &after = d.after->companyWorld->computers[d.systems->computer];
-        for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
-            computer.security.systems[i].enabled = after.security.systems[i].enabled;
-        _security->_computers.find(computer.address)->second.swap(d.systems->description);
-        _authentication->commitWorld(d.systems->authority);
+        static_assert(std::is_nothrow_swappable_v<RecordBank>);
+        for (auto &value : d.computers->changes) {
+            auto &computer = _state->companyWorld->computers[value.computer];
+            auto &after = d.after->companyWorld->computers[value.computer];
+            if (value.records) std::swap(computer.records,after.records);
+            for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
+                computer.security.systems[i].enabled = after.security.systems[i].enabled;
+            _security->_computers.find(computer.address)->second.swap(value.description);
+        }
+        _authentication->commitWorld(d.computers->authority);
+        if (d.computers->revokeAccess && d.outcome != SecurityCaughtOutcome::Disconnect) revokeAuthentication();
     }
     if (d.world) {
         using std::swap;

@@ -45,7 +45,7 @@ private:
     friend class GameSession;
 
     friend SessionOpening prepareSession(const SessionStorage &, const ContentSet &,
-        const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *);
+        const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *, Resources::Reader);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
@@ -73,9 +73,10 @@ private:
 // New worlds with known company facts stage selected initial offers and files.
 // Restore never replays the initial mission generator.
 // Preparation never saves or changes live state; callbacks are not retained.
+// The optional runtime reader is retained by value for later selected resets.
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation = {},
-    const CompanyWorldSource *worldSource = nullptr);
+    const CompanyWorldSource *worldSource = nullptr, Resources::Reader runtimeResources = {});
 class SessionCompletion {
 public:
     SessionCompletion(const SessionCompletion &) = delete;
@@ -133,6 +134,9 @@ public:
     const std::vector<std::string> &route() const { return _after; }
     bool connected() const { return _connectedAfter; }
     ConnectionOutcome outcome() const { return _outcome; }
+    // Reset/connection preview, borrowed until move or consumption.
+    const SessionState *state() const { return _security ? &_security->state() : nullptr; }
+    const std::vector<std::string> &lostLogins() const;
 
   private:
     friend class GameSession;
@@ -251,6 +255,7 @@ public:
     // A selected tool supplies indices and a semantic trace request. The command
     // preflights canonical flags, derived security and copied account authority.
     SessionSecurityChange prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation = {});
+    SessionSecurityChange prepareSecurityReset(ScriptCancellation cancellation = {});
     void commitSecurity(SessionSecurityChange &change);
     // Bind selected failure effects to one assigned ID and the captured world.
     SessionMailSend prepareMissionAbandonment(std::uint32_t id);
@@ -379,6 +384,9 @@ private:
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
     std::vector<std::int32_t> securityAccounts(const SessionState &state);
+    std::vector<std::int32_t> securityAccounts(const SessionState &state, WorldAuthentication &authentication);
+    SessionSecurityChange prepareSecurityReset(std::optional<std::int32_t> cursor, ScriptCancellation cancellation);
+    void prepareComputerPublication(SessionSecurityChange &change, ScriptCancellation cancellation, bool reset);
     SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {}, bool world = false);
     void revokeAuthentication() noexcept;
     bool contactAccess(const ContentSet &content);

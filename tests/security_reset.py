@@ -125,7 +125,7 @@ def vectors():
                 add(cs, 12345, route, cursor)
     add([], 12345)
     add([computer(type=8, accounts=[])], 12345)
-    add([computer(type=0, systems=[[4, 1, True, False]], writable=False, accounts=[])], 12345,
+    add([computer(type=0, name='', systems=[[4, 1, True, False]], writable=False, accounts=[])], 12345,
         [[None, -1], [0, 2]], 0)
     add([computer(i, systems=[[j % 9, j % 6, False, j % 2 == 0] for j in range(64)]) for i in range(256)], 0xffffffff)
     for seed in range(1, 1000):
@@ -180,6 +180,8 @@ next_deadline=function(d,i) return i and d+3 or d+7 end}'''
     }.items():
         scripts[name] = 'return {sweep=function() '+body+';return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
     scripts['return'] = 'return {sweep=function()return true end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
+    for name, body in {'unknown-name': 'host.computer_name(0)', 'unknown-compare': 'host.name_compare(0,0)'}.items():
+        scripts[name] = 'return {sweep=function()return nil end,disconnect=function(c) '+body+';return nil end,next_deadline=function(d,i)return d+1 end}'
     for name, body in {'deadline-zero': 'return 0', 'deadline-equal': 'return d', 'deadline-overflow': 'return 4294967296',
                        'deadline-host': 'host.random(0,1);return d+1'}.items():
         scripts[name] = 'return {sweep=function()return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i) '+body+' end}'

@@ -480,7 +480,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                 return createSession(*_shared->content, profile, map, acquireSessionRandom(),
                                      std::move(cancellation));
             };
-            _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, profile, makeNew, {}, &worldSource));
+            _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, profile, makeNew, {}, &worldSource,
+                                            frontendResources(*_shared).reader()));
         }
         std::unique_ptr<Desktop> desktop;
         std::unique_ptr<GatewayBoot> boot;

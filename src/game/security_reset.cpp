@@ -26,12 +26,12 @@ std::int32_t integer(const ScriptValue &value) {
     const auto result = std::get<std::int64_t>(value);
     require(result >= INT32_MIN && result <= INT32_MAX); return static_cast<std::int32_t>(result);
 }
-void validate(std::span<const SecurityResetComputer> computers) {
+void validate(std::span<const SecurityResetComputer> computers, bool disconnect) {
     require(computers.size() <= 256);
     std::set<std::string_view> addresses;
     for (const auto &c : computers) {
         require(!c.address.empty() && text(c.address,23) && addresses.emplace(c.address).second &&
-            !c.name.empty() && text(c.name,63) && text(c.role,63) && c.type >= 0 &&
+            (!c.name.empty() || (disconnect && !c.writable)) && text(c.name,63) && text(c.role,63) && c.type >= 0 &&
             c.systems.size() <= WorldSecurity::maxSystems && c.accounts.size() <= 256);
         for (const auto &s : c.systems) require(s.type >= 0 && s.level >= 0);
         std::set<RecordId> ids; std::set<std::string_view> accounts;
@@ -83,7 +83,7 @@ SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityRes
 }
 SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<const SecurityResetComputer> computers,
     std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source) {
-    validate(computers); require(seed != 0);
+    validate(computers,disconnect); require(seed != 0);
     if (!checkActive()) throw std::runtime_error("Security reset rule is inactive");
     try {
         SecurityResetCandidate candidate{{},{},{},seed}; SessionRandom random(seed);
@@ -108,7 +108,9 @@ SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<con
             }},
             {"name_compare", {ScriptKind::Integer,ScriptKind::Integer}, ScriptKind::Integer,
              [&](std::span<const ScriptValue> a) -> ScriptValue {
-                const auto result = computers[at(a[0])].name.compare(computers[at(a[1])].name);
+                const auto &left = computers[at(a[0])].name, &right = computers[at(a[1])].name;
+                require(!left.empty() && !right.empty());
+                const auto result = left.compare(right);
                 return std::int64_t(result < 0 ? -1 : result > 0 ? 1 : 0);
              }},
             {"account_name", {ScriptKind::Integer,ScriptKind::Integer}, ScriptKind::String,
@@ -157,7 +159,7 @@ SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<con
             hosts.push_back({std::move(name),{ScriptKind::Integer},kind,
                 [&,read](std::span<const ScriptValue> a) -> ScriptValue {return read(computers[at(a[0])]);}});
         };
-        computer("computer_name",ScriptKind::String,[](const auto &c)->ScriptValue{return c.name;});
+        computer("computer_name",ScriptKind::String,[](const auto &c)->ScriptValue{require(!c.name.empty());return c.name;});
         computer("computer_address",ScriptKind::String,[](const auto &c)->ScriptValue{return c.address;});
         computer("computer_role",ScriptKind::String,[](const auto &c)->ScriptValue{return c.role;});
         computer("computer_type",ScriptKind::Integer,[](const auto &c)->ScriptValue{return std::int64_t(c.type);});

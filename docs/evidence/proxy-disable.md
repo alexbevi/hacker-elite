@@ -472,3 +472,142 @@ These are synthetic policy/selection tests. They establish no live credential
 publication, invalidated access/password work, saved breach queue, recurring
 reset/save/reload/UI acceptance, native execution, retail-font/input/audio,
 other-OS or hosted-CI parity.
+
+## MS8d3a3b2 checked reset integration
+
+This checkpoint connects the selected reset policy to C++ session publication.
+It retains base 0.157.0/runtime v151, 33 behaviors/68 exports, null schemas,
+body 18, English bytes and resolved gameplay SHA-256
+`396bc20cb7212c4d61a1e380942b41edb0ed5137c22fd7a1991cbb2d39180f68`.
+No Lua host/signature or numeric patch is added. The saved breach event remains
+MS8d3a3c; this is not recurring reset/save/reload/UI acceptance.
+
+### Additional native caller checks
+
+The responding project still reports exact /Linux/uplink.bin.x86 in Uplink.
+Read-only function bundles retain x86:LE:32:default and revision
+1792877132011:770c9b27:4 with no unsaved changes. These caller findings supplement
+the imported identity and reset recovery above:
+
+| Qualified function | Address | Ordering |
+| --- | --- | --- |
+| LinksScreenInterface::AfterPhoneDialler | 0x080a1200 | Disconnect, Reset, add the destination, Connect, then run the new location. |
+| WorldMapInterface::ConnectClick | 0x08086ed0 | When already connected, Disconnect/Reset before the home location/screen. |
+| HUDInterface::CloseGame | 0x0806c7a0 | Disconnect/Reset and return home before App::SaveGame and menu replacement. |
+| Connection::Connect | 0x08120520 | Initialize cursor/active/deadline; disabled target systems can start tracing. It does not itself call Disconnect. |
+
+Connection::Disconnect's callers also include caught-hack handling. The existing
+decrement/cursor/account/ChangeSecurityCodes recovery supplies the reset order;
+new caller reads do not establish the omitted log, legal or damage consequences.
+No Ghidra annotations, binary execution or other-variant transfer is involved.
+
+### C++ ownership and publication
+
+prepareSession accepts an optional retained Resources::Reader and gives it to
+SessionSecurity. Frontend passes the selected mount for creation and restore.
+Borrowed CompanyWorldSource callbacks remain opening-only. The runtime callback
+borrows its owner synchronously; the retained Reader owns the mount, not a local
+mask/failure capture. A default reset requesting absent bytes rejects; a custom
+reset can operate without a resource source. Opening known state instantiates
+only the reset declaration and does not activate its Lua module.
+
+SessionSecurity captures canonical computers in saved creation order, projects
+Password-bearing records to stable IDs/names, and supplies raw roles/type/running/
+systems. Sweep does not invent omitted initialized nodes in that name tree.
+Disconnect appends supported read-only adapter observations for route addresses.
+Some adapters have no modeled raw name. An empty captured name is allowed only
+for a read-only disconnect observation; name getters/comparisons reject it.
+Default account/type/enable paths can confirm a no-op without inventing that name.
+Sweep still requires known names; mutable adapters and unresolved selected
+logged-in targets remain unsupported.
+
+GameSession::prepareSecurityReset stages a sweep in SessionSecurityChange.
+Connection replacement first stages the exposed-account reset with the old
+cursor, then evaluates the destination against post-reset authentication and
+descriptions. Both use candidate RNG. A rejected destination still includes the
+old disconnect before returning home. Caught return uses the updated cursor/RNG
+before trace teardown and recipient dispatch. Logoff saves the corresponding
+reset/disconnected candidate before retiring the live session; a failed save
+leaves the old world/grant intact. Restore does not replay a disconnect reset.
+
+Canonical flags, changed RecordBanks, selected derived descriptions, authentication
+copy, trace binding and RNG publish together after full-record/epoch/cancellation
+guards. An explicit preflight save may advance generation. Foreign, stale, moved,
+consumed, cancelled or failed preparations publish nothing. Record/host/computer/
+FileBank objects stay in place; IDs/order/next ID and unrelated fields survive.
+Descriptions must match canonical count/type/level/enabled values before and
+after, preserve metadata, and retain the current transient bypass flags.
+
+An actual credential change at the current endpoint retires its standalone
+access/password-target epoch. This is a deliberate C++ lifetime guard, not a
+claim that native ChangeSecurityCodes forces a logout screen. Unrelated targets
+and flag-only changes preserve a valid grant. Remembered strings remain; selected
+authentication makes old codes stale. Old Password Breaker work cannot publish
+the captured old password or RNG after retirement. Semantic lost-login addresses
+are available during C++ preflight; their native screen presentation is still
+separate work. [The API](../CONTENT_PACKS.md#checked-reset-publication) defines
+these lifetime and publication choices independently of native account policy.
+
+### Focused verification
+
+The selected macOS build covers the new transaction, shared security/authentication
+consumers and the production Frontend binding:
+
+```sh
+cmake --build --preset dev --target session-security-reset-contract session-system-security-contract session-security-contract world-authentication-contract password-task-contract academic-edit-contract hacker-elite -j4
+ctest --preset dev -R '^(session-security-reset-contract|session-system-security-contract|session-security-contract|world-authentication-contract|password-task-contract|academic-edit-contract)$' --output-on-failure -j2
+cmake --build --preset dev --target session-security-reset-contract session-security-contract password-task-contract security-reset-contract hacker-elite -j4
+ctest --preset dev -R '^(session-security-reset-contract|session-security-contract|password-task-contract|security-reset-contract)$' --output-on-failure -j2
+```
+
+Four owner checks pass initially. The password-task and session-security checks
+exposed missing raw adapter names; after representing those observations as
+unknown, both pass. The pure rule and new transaction checks also pass. The
+first new-driver build omitted the existing locale argument; the corrected driver
+and application build pass. Only pre-existing contactTerms initializer warnings
+remain. Additional work/bypass/multiple-bank guards are checked by the focused
+owner rerun recorded below.
+
+The owner compares default and alternate-pool password/RNG fields against the
+independent Python reference, separately from custom account/content/system/RNG
+policy. It checks three-account role reset, inactive-trace disconnect, redial,
+caught trace-then-password draw order, post-reset authentication, unchanged codes,
+stable banks/IDs/personal fields, target-scope retirement, unrelated grants,
+cancel/stale/foreign/move/reset guards, source/description/rule errors and explicit
+save/no-implicit-save behavior. Logoff covers failed-save retry. A fresh process
+selects a broken reset module, restores saved fields/RNG without activation or
+writes, and authenticates the saved new credential while rejecting the old one.
+The pure rule retains its 344 independent vectors and explicitly rejects unknown
+adapter name reads/comparisons while accepting the confirmed disconnect no-op.
+
+Paid Desktop journeys are checked separately because the shared connection path
+now resets credentials. Their fixture passes the same retained mounted Reader as
+Frontend, including fresh-process and continuation sessions:
+
+```sh
+cmake --build --preset dev --target mission-journey-contract -j4
+ctest --preset dev -R '^(mission-journey-contract|deletion-mission-journey-contract|encrypted-mission-journey-contract|academic-mission-journey-contract)$' --output-on-failure -j2
+```
+
+These checks use synthetic assets and selected default/custom rules. They do not
+establish native execution, full startup/RNG equivalence, physical input,
+retail-font/audio, other-OS or hosted-CI parity. Saved reset recurrence and the
+playable Proxy/social journey remain unfinished.
+
+All four affected paid journeys pass: encrypted 295.68 s, academic 349.05 s,
+deletion 180.17 s and basic file 180.47 s, including their default/custom and
+fresh-process continuation cases. Their passing inputs were not changed again.
+The final owner rerun additionally checks two canonical banks against independent
+name-tree/password/RNG expectations, active old cracking retirement, transient
+bypass retention and exact complete saved records after structural disconnected
+restore. It passes in 9.22 s:
+
+```sh
+cmake --build --preset dev --target session-security-reset-contract -j4
+ctest --preset dev -R '^session-security-reset-contract$' --output-on-failure
+```
+
+Seven unique core checks and all four paid journey checks pass. Changed Python
+syntax, unchanged pack/runtime/catalog inputs, local documentation links/anchors
+and the complete diff are checked. No saved breach event or lost-login screen is
+claimed by this transaction checkpoint.

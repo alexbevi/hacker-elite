@@ -206,10 +206,36 @@ must acquire an owned resource lifetime separately. Already-enabled read-only
 adapter systems are confirmed no-ops; unsupported actual writes reject. Default
 offline repair/news/Revelation behavior also rejects explicitly. Base 0.157.0/
 runtime v151 add security-reset-v1, for 33 behaviors/68 exports with null schemas,
-unchanged body 18 and English catalogs. Session/bank/authentication publication,
+unchanged body 18 and English catalogs. Checked publication is implemented below;
 saved breach recurrence and the playable task remain required next steps.
 [API](docs/CONTENT_PACKS.md#selected-security-reset-candidates) and
 [evidence](docs/evidence/proxy-disable.md#ms8d3a3a-selected-reset-candidates).
+
+## Checked security reset publication
+
+GameSession stages selected reset candidates in SessionSecurityChange alongside
+record banks, enabled flags, derived descriptions, trace binding and copied
+authentication authority. Frontend passes a retained mounted-data Reader through
+session opening; the opening's borrowed resource callback is never retained.
+Sweeps use canonical creation-order facts. Disconnect/redial and caught return
+use captured authenticated route levels and the cursor before teardown. A redial
+evaluates admission/accounts against post-reset authority. HUD logoff saves the
+same reset candidate before session retirement, retaining the old world on failure.
+
+The complete-world/epoch/cancellation guard precedes no-throw in-place bank/flag
+publication. IDs, unrelated data and object addresses survive. Changes at the
+current target retire its access/password scope when credentials actually differ;
+other targets and flag-only changes preserve a valid grant. This target lifetime
+guard is a standalone mechanism, not a native forced-logout UI claim. Remembered
+codes remain and are revalidated against the new bank. Read-only initialized
+adapters permit confirmed no-ops, including unknown raw names that are never
+fabricated by name getters. Actual adapter mutation stays unsupported.
+
+The integration retains base 0.157.0/runtime v151, body 18 and catalogs. It adds
+no Lua host or second reset policy. Saved breach scheduling/restore/order and
+recurring acceptance remain next; lost-login addresses are semantic preview data
+for C++ presentation. [API](docs/CONTENT_PACKS.md#checked-reset-publication) and
+[evidence](docs/evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration).
 
 ## Generated-person identity storage
 

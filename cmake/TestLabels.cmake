@@ -57,6 +57,7 @@ label_test_domain(security
     trace-tracker-contract
     session-security-contract
     session-system-security-contract
+    session-security-reset-contract
     world-security-contract
     password-breaker-contract
     world-authentication-contract

@@ -13,6 +13,8 @@ struct SecurityResetAccount {
     std::string name;
 };
 struct SecurityResetComputer {
+    // Read-only disconnect adapters can leave the unmodeled raw name empty.
+    // Name queries/comparisons reject that unknown observation.
     std::string address, name, role;
     std::int32_t type;
     bool running, writable;

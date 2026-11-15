@@ -2148,8 +2148,8 @@ next_deadline(date: integer, initial: boolean) -> integer
 [SecurityResetRule](../src/game/security_reset.h) prepares owned password,
 system-enable, lost-login and final-RNG candidates from captured facts. Every
 query uses a fresh ContentSet::activate VM. No bank, session, grant, connection
-or saved queue changes here. C++ session publication, runtime resource ownership
-and saved recurrence remain separate integration work.
+or saved queue changes in this rule owner. The checked C++ publisher below binds
+runtime resources and applies these candidates; saved recurrence remains separate.
 
 The sweep/disconnect hosts use zero-based captured indices:
 
@@ -2177,8 +2177,11 @@ and module initialization cannot use these hosts. Shared host.debug retains its
 existing contract; there is no UI, bank, filesystem or live-mutation host.
 
 Captured computers are in creation order, at most 256, with unique nonempty
-addresses of at most 23 UTF-8 bytes. Raw names are nonempty and at most 63 bytes;
-equal names are allowed. Role is at most 63 bytes. Type and system type/level are
+addresses of at most 23 UTF-8 bytes. Known raw names are nonempty and at most
+63 bytes; equal names are allowed. Read-only disconnect adapters may have an
+unknown raw name, represented by an empty captured field. computer_name and
+name_compare reject an unknown observation; sweep still requires known names.
+Role is at most 63 bytes. Type and system type/level are
 nonnegative signed-32 values; there are at most 64 systems per computer. At most
 256 accounts have positive unique bank-local uint64 IDs and unique nonempty
 UTF-8 names of at most 127 bytes. Passwords are never observations. C++ resolves
@@ -2215,7 +2218,7 @@ captures that Reader by value and calls read(key), retaining the selected mount
 across owner destruction/reload. This retains archive bytes and the loose index,
 not loose contents; read failures still reject through the rule. It does not
 retain opening callbacks that capture local mask/error state. The mechanism is
-available, but live reset publication and event dispatch are not connected yet.
+bound by the session publisher below; saved event dispatch is not connected yet.
 It adds no Lua host, pack/runtime identity change or saved field. See
 [retained-reader checks](evidence/resource-mounts.md#retained-dataset-readers).
 
@@ -2243,6 +2246,81 @@ truncate to eight bytes. Final values still require valid UTF-8. The first
 deadline is the supplied date; later deadlines add 480 minutes from that date.
 [Evidence and checks](evidence/proxy-disable.md#ms8d3a3a-selected-reset-candidates)
 separate this policy from live publication and recurring-save acceptance.
+
+### Checked reset publication
+
+GameSession::prepareSecurityReset(cancellation) prepares a sweep through the
+selected reset rule and returns SessionSecurityChange. It can run while connected
+or at the gateway. The publisher requires booted, current authentication/security
+authority and a live reset rule. It captures the complete world and stages
+password RecordBank changes, canonical enabled flags, derived descriptions, copied
+authentication authority, RNG and current trace binding together. Preparation
+changes no live record or connection and adds no implicit save.
+
+Canonical computers retain their saved creation order. Facts project only
+Password-bearing record IDs/names, canonical type/running/systems and the selected
+academic/social roles. Sweep does not invent the omitted native world or insert
+initialized adapter nodes into its name tree. For disconnect, known read-only
+initialized adapters are appended as route observations; an unmodeled raw name
+stays unknown. A valid account at an unresolved computer rejects when selected.
+Already-enabled adapter systems can confirm a no-op; actual writes remain
+unsupported. No adapter credentials are fabricated as mutable records.
+
+prepareSession accepts an optional final Resources::Reader. SessionSecurity
+retains that mount by value, independently of the borrowed opening
+CompanyWorldSource. Frontend passes its selected retail mount for created and
+restored sessions. Asset-free callers may omit it, but a selected rule that
+requests bytes then fails explicitly. A custom rule requiring no resource can
+still run; there is no C++ password source or default fallback. Known saves do
+not activate reset Lua merely by opening, publishing or rebuilding authority.
+
+The normal prepareConnection transaction resets an existing connection before
+preparing its replacement or return home. It validates remembered codes through
+selected authentication and supplies the old trace cursor even when tracing is
+inactive. The reset and destination Connect evaluation share staged RNG. Redial
+admission and route-account observations use prepared post-reset authentication
+facts, so stale codes cannot extend the new trace. A rejected new destination
+still stages the old disconnect, then returns home through the existing admission
+outcome. The full preview is available from SessionConnectionChange::state;
+lostLogins exposes owned raw addresses for later C++ presentation preflight.
+
+Caught-hack Disconnect resets with the updated trace cursor and RNG before trace
+teardown and recipient/event dispatch. Logoff prepares the same disconnect and
+saves its complete candidate before retiring the session. A failed logoff save
+retains the original live world/access for retry. Session restore itself retains
+the existing structural disconnected-opening contract and does not replay a reset.
+
+Every changed computer must map its canonical systems to the selected description
+before and after publication, preserving count/type/level/enabled order and
+description metadata. Current transient bypass flags survive; they are not saved.
+Unknown/mismatched descriptions, changed metadata, rule/source errors or invalid
+results reject the whole preparation. Passwords modify existing records only;
+IDs, next ID, account names/security, unrelated fields and bank order stay intact.
+
+Commit rechecks the complete before-record, session/access/security epochs,
+selection-owned authority and cancellation. A preflight explicit save may advance
+generation; other world changes reject. Foreign, moved, consumed, stale or
+cancelled preparations publish nothing. Observed request cancellation latches.
+Accepted publication swaps prepared RecordBank contents in place, writes enabled
+flags, swaps derived descriptions/trace and adopts prepared authentication facts
+without allocating. SessionState, computer, host, RecordBank and FileBank objects
+keep their addresses. The security epoch retires older prepared security/logins.
+
+An actual credential change at the connected endpoint additionally retires that
+endpoint's access/password-target epoch. This is a C++ lifetime guard for the
+standalone model, not a recovered native forced-logout UI operation. Other
+computers' changes preserve a valid current grant; flag-only changes do likewise.
+Old cracking work retires on its next admitted visible tick without publishing
+an old credential, code or RNG. Remembered code strings are retained and become
+stale through authentication checks. C++ owns any resulting UI flow and text.
+
+There is no Lua binding/signature, numeric, catalog, pack/runtime identity or
+body-18 schema change in this integration. Existing records already store the
+accepted bank/security/RNG fields. The saved breach queue, its migration/order
+and recurring reset/save/reload/UI acceptance remain the next slice. Offline
+repair/news/Revelation and general legal/log effects remain unsupported.
+[Native mapping and checks](evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration)
+record the supported transaction separately from recurrence and lost-login UI.
 
 ### File-target permission
 

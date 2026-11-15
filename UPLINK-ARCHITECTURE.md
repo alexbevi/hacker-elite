@@ -8788,6 +8788,18 @@ offline repair/news/Revelation remain unsupported. Runtime source ownership,
 canonical/derived authority publication and saved recurrence still precede the
 playable task. [Mapping and checks](docs/evidence/proxy-disable.md#ms8d3a3a-selected-reset-candidates).
 
+MS8d3a3b2 now connects selected reset policy to checked bank/security/authentication
+publication. LinksScreenInterface::AfterPhoneDialler 0x080a1200 disconnects and
+resets before establishing the new route; WorldMapInterface::ConnectClick
+0x08086ed0 disconnects before returning home. HUDInterface::CloseGame 0x0806c7a0
+disconnects/resets before App::SaveGame. Standalone prepareConnection, caught
+return and logoff follow those boundaries with staged reset RNG and post-reset
+redial authority. Sweep publication is available without a saved recurring event
+yet. Stable banks/IDs, transient bypasses, stale remembered codes and the retained
+resource mount have C++ owners. Endpoint credential changes retire standalone
+access/password-target scopes; native forced-logout UI is not inferred.
+[Mapping and checks](docs/evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration).
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry
