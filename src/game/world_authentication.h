@@ -48,9 +48,9 @@ class WorldAuthentication {
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation);
     ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
     bool checkActive();
-    // Canonical facts are captured at preparation. Changing them requires a new
-    // rule owner; stale grants and tasks must not keep the preceding authority.
-    bool matchesWorld(const std::optional<SessionCompanyWorld> &world) const { return _world == world; }
+    // Capture account/security authority, excluding mutable data-record content.
+    // Account, metadata or security changes still require a fresh owner.
+    bool matchesWorld(const std::optional<SessionCompanyWorld> &world) const;
 
   private:
     void fail();

@@ -427,3 +427,127 @@ from 0.146.0 to 0.147.0. The five other existing test-file diffs are the scoped
 company/population/startup/ordinary-target changes described above. Changed Python
 and JSON parse, 1,637 local documentation targets resolve, all 30 declared staged
 pack files match source bytes, and diff checks pass.
+
+## MS8c3a academic edit kernel
+
+Read-only recovery retains the exact project/program, hash, language/base and
+revision above. Manager status and PID 9614 are ready. Doctor still compares the
+full path with the reported basename and reports a program mismatch; exact-path
+MCP reads and the imported-file SHA-256 confirm the reference independently.
+No program was executed or modified.
+
+| Qualified function | Address | Recovered contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateInternationalAcademicDatabase | 0x0815cf60 | Welcome page 0 leads to UserID 1 then menu 2. Search Records goes to dialog 5 with maximum security 3; View Logs goes to page 4 with maximum security 1. Dialog Enter invokes Script16; Escape/Cancel returns to menu 2. |
+| ScriptLibrary::Script16 | 0x08061860 | Captures up to 127 name bytes, runs academic page 6/type 0x12 and calls SetSearchName. |
+| AcademicScreenInterface::SetSearchName | 0x08089140 | Starts at the first nonsystem record, resets the prior search and stores a lowercase copy of the requested name. No eligible record means no active search. |
+| RecordBank::FindNextRecordIndexNameNotSystemAccount | 0x0811c6f0 | Traverses bank order, skipping exact case-sensitive Name values admin, readwrite and readonly. Missing records or Name assert. It does not classify arbitrary Password-bearing records. |
+| LowerCaseString | 0x0804fee0 | Folds ASCII A..Z only; other bytes are unchanged. |
+| AcademicScreenInterface::Update | 0x08089480 | While visible/searching and elapsed time is strictly over 100 ms, presents one current record, compares lowercased Name for exact equality and either stops or advances. Exhaustion clears the search/index on a subsequent eligible update. No fuzzy search, sorting or bulk instant result. |
+| AcademicScreenInterface::UpdateScreen | 0x080891f0 | Looks up the current record's person. Unknown person selects image0 and leaves field captions unchanged. A known person selects photos/imageN.tif, sets Name and College/University/Other; missing qualification fields show empty. IQ is not displayed. |
+| AcademicScreenInterface::Create / DetailsDraw | 0x080896f0 / 0x08089bd0 | Registers photo/name and three qualification fields, with all three fields editable. Commit appears only below security 3; Done always appears. Details use textbutton drawing with highlight forced true. |
+| AcademicScreenInterface::CommitClick | 0x08089cb0 | With a current index, checks IsRunning_Proxy. A running Proxy produces Error/Denied access by Proxy Server. Otherwise ChangeField writes College, University and Other from captions and reports Success/Academic record updated. No Name/IQ edit, RNG/time draw, payment or mission consequence. |
+| Security::IsRunning_Proxy / IsRunning | 0x0811e400 / 0x0811e310 | Proxy is type 1. Any enabled, nonbypassed matching system is running. Disabled/bypassed entries do not block; scanning continues through duplicates. |
+| AcademicScreenInterface::CloseClick / EscapeKeyPressed | 0x08089bf0 / 0x08089c90 | Done/Escape returns to the current screen's next page, menu 2, without committing field captions. |
+
+The view geometry at the reference resolution is title 80,60,350,25; subtitle
+80,80,350,20; photo 30,130,128,160; name 180,130,200,15; College heading/field
+180,150,200,15 and 180,165,200,105; graduate heading/field 180,270,200,15 and
+180,285,200,30; other heading/field 180,325,200,15 and 180,340,200,30; Commit
+30,335,128,15 and Done 30,355,128,15. Search input is 150,200,200,15 with OK at
+150,240,80,15 and Cancel at 270,240,80,15. These are recovered UI contracts for
+MS8c3b, not delivered UI in this kernel slice.
+
+### Mapping and integrity
+
+Selected records.academic-access Lua owns edit/commit permission and semantic
+access/proxy outcomes. It has no domain hosts, UI, credentials, RNG or bank.
+Default edit eligibility is security <3; commit additionally rejects a running
+Proxy. The existing world.authentication default adds native records.read <=3
+and logs.read <=1 admission for canonical type-0 computers. The C++ academic
+owner still requires the current canonical population academic role; this does
+not implement other database screens.
+
+[GameSession's edit transaction](../../src/game/academic_edit.cpp) captures one
+stable record ID, accepted route/access and complete encoded world. Only College,
+University and Other are staged in a copied bank. Name, IQ, extra fields,
+credentials, IDs/order/counter and unrelated state remain intact. Missing fields
+are added as ChangeField does. A checked no-throw swap publishes only after
+presentation preflight. Denied, foreign, moved, consumed, stale or cancelled
+preparations cannot publish. Explicit save persists edits; restore runs no access
+rule and restores no transient authentication.
+
+Standalone integrity additions are stable IDs, complete captured-world guards,
+raw UTF-8/field bounds and refusing Password-bearing records through this data
+edit API. Native search skips three names instead; the stronger C++ credential
+boundary does not choose qualification values or replace Lua permissions. Native
+Commit relies on control visibility for its security threshold; the callable
+standalone kernel rechecks selected permissions at preparation.
+
+WorldAuthentication previously compared the complete computer RecordBank, so any
+academic field edit would revoke login and trace authority. It now compares
+company/computer metadata, security and projected Name/Password/Security accounts.
+Noncredential data changes do not revoke authority. Credential changes or failed
+account projection still invalidate it. Whole-world transaction snapshots retain
+all record data, preventing stale effects from overwriting a newer edit.
+
+Base 0.148.0/runtime v143 add academic-access-v1 and one selected export, for 29
+modules/behaviors and 59 exports with null schemas. Numeric patches, English
+catalog and record body 16 are unchanged. The [public contract](../CONTENT_PACKS.md#academic-edit-permissions-and-publication)
+defines the authoring and persistence semantics. Search/dialog/presentation,
+physical input, paid ChangeData jobs and recurring academic gameplay remain
+unfinished; MS8c3 as a whole is not complete.
+
+The save contract currently rejects persisted bypass flags, and active bypass
+mechanisms are not implemented. Local integration checks use enabled and disabled
+canonical Proxy systems. The native bypass branch is recovered above, not a claim
+that a live Proxy Bypass tool is delivered by this slice.
+
+### MS8c3a local checks
+
+The local macOS application and selected targets build:
+
+```sh
+cmake --preset dev
+cmake --build --preset dev --target hacker-elite academic-edit-contract world-authentication-contract session-security-contract password-task-contract academic-record-contract world-population-contract base-catalog-contract -j 4
+ctest --preset dev -R '^(academic-edit-contract|world-authentication-contract|session-security-contract|password-task-contract|academic-record-contract|world-population-contract|base-catalog-contract)$' --output-on-failure -j 2
+```
+
+All seven selected checks pass after scoped fixture corrections. The initial
+header insertion placed the transaction class inside SessionOpening; it was
+moved to namespace scope before successful compilation. The new Proxy fixture
+now uses a disabled canonical system, respecting the existing prohibition on
+persisted bypass flags. The direct trace fixture keeps only its interest event;
+its large manual date advances otherwise cross unrelated mission-board deadlines
+and correctly reject the trace-only update API. Its trace/lifetime/default/custom
+assertions remain intact, and no production event rule was weakened.
+
+academic-edit-contract checks edit and commit thresholds at security 0,1,2,3,4
+and INT32_MAX with/without Proxy, fresh exports, custom semantic outcomes and
+invalid feature/schema/signature/result/budget/host/module cases. Live default
+and replacement sessions check native read/edit separation, guest denial,
+active/disabled Proxy, selected permission failures, changed gameplay selection,
+field bounds/UTF-8/NUL rejection and cancellation. Only three fields publish;
+Name/IQ/extra fields, account projection, record ID/order/counter, RNG and date
+remain intact. Login and tracing survive accepted data edits. Credential changes
+still invalidate authority; a world update prepared before the edit rejects.
+
+Foreign, moved, consumed, disconnected, replaced-record, changed-bank/role/date
+and account-stale edits reject without replacing newer state. Default and custom
+Proxy-permitted edits are explicitly saved. A separate process reloads both
+with a failing academic-access module, checks exact qualification bytes and IDs,
+retains account facts and restores no transient grant. File bytes and mtimes stay
+unchanged during that read-only opening/publication.
+
+The final edit check was rerun after active-selection validation and its added
+world-staleness/custom-restoration assertions. The other six selected checks
+retain passing results with unchanged inputs to their paths. The application
+build is not UI, physical-input, visual, audible or native executable parity.
+Actual academic controls and paid/recurring type-4 gameplay remain incomplete.
+No other OS, container, remote host or hosted CI was run.
+
+All 85 existing Python/manifest fixture diffs are exact base-version dependency
+pins from 0.147.0 to 0.148.0. The other existing test-file change is the trace
+queue scope described above. Changed Python/JSON parse, 1,645 local documentation
+targets resolve, all 31 declared staged runtime pack files match source bytes and
+diff checks pass.

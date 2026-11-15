@@ -32,10 +32,11 @@
     "file-delete-mission-v1",
     "decrypter-v1",
     "academic-record-v1",
-    "world-population-v1"
+    "world-population-v1",
+    "academic-access-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.147.0",
+  "version": "0.148.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -799,6 +800,26 @@
         "heap_bytes": 4194304,
         "instructions": 1000000,
         "host_calls": 32768
+      },
+      "state_schema": null
+    },
+    "records.academic-access": {
+      "script": "scripts/academic_access.lua",
+      "exports": {
+        "permits": {
+          "function": "permits",
+          "arguments": [
+            "string",
+            "integer",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 262144,
+        "instructions": 4096,
+        "host_calls": 8
       },
       "state_schema": null
     }

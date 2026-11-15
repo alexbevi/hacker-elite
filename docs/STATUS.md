@@ -114,6 +114,10 @@ These are future features, not unfinished ports of the original ScummVM engine:
   population/field/RNG vectors, custom content, rollback and fresh-process
   preservation pass locally. Search/edit and type-4 jobs remain open; full native
   startup and other record families/draws remain explicit omissions.
+  MS8c3a adds selected edit/Proxy permission and checked C++ qualification-field
+  publication, preserving record IDs/accounts and live authority through data edits.
+  Default/custom, stale/failure/cancellation and fresh-process storage checks pass;
+  the actual academic search/edit controller remains MS8c3b.
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing

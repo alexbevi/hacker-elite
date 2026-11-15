@@ -131,6 +131,20 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
             [](const SessionComputerAccount &a) -> ScriptValue { return std::int64_t(a.security); });
     _instance = content.activate(target, std::move(hosts), _cancellation);
 }
+bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> &world) const {
+    if (!_world || !world) return bool(_world) == bool(world);
+    if (_world->companies != world->companies || _world->computers.size() != world->computers.size()) return false;
+    try {
+        for (std::size_t i = 0; i < world->computers.size(); ++i) {
+            const auto &before = _world->computers[i], &after = world->computers[i];
+            if (before.address != after.address || before.name != after.name || before.company != after.company ||
+                before.security != after.security || before.loginDifficulty != after.loginDifficulty ||
+                before.running != after.running || before.externallyOpen != after.externallyOpen ||
+                before.accounts() != after.accounts()) return false;
+        }
+    } catch (...) { return false; }
+    return true;
+}
 void WorldAuthentication::selectComputer(std::string_view address) {
     _computer = nullptr;
     _accounts.clear();

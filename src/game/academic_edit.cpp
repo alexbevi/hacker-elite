@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_session.h"
+#include <algorithm>
+#include <type_traits>
+
+namespace HackerElite {
+namespace {
+const SessionComputer &academicComputer(const SessionState &state) {
+    if (!state.connected || state.route.size() < 2 || !state.population || !state.population->academicHost ||
+        state.route.back() != *state.population->academicHost)
+        throw std::logic_error("Academic access requires the current canonical academic host");
+    const auto *computer = state.findComputer(state.route.back());
+    if (!computer) throw std::logic_error("Academic computer is unavailable");
+    return *computer;
+}
+bool proxyRunning(const SessionComputer &computer) {
+    return std::ranges::any_of(computer.security.systems, [](const auto &system) {
+        return system.type == 1 && system.enabled && !system.bypassed;
+    });
+}
+}
+AcademicAccess GameSession::academicEditAccess(const ContentSet &content, AcademicAction action,
+                                              ScriptCancellation cancellation) {
+    if (!_state || !_state->bootComplete || !usesGameplay(content))
+        throw std::logic_error("Academic access requires the active session selection");
+    const auto &computer = academicComputer(*_state);
+    const auto *principal = remotePrincipal();
+    if (!principal || !permitsRemote(RemoteOperation::ReadRecords)) return AcademicAccess::AccessDenied;
+    return academicAccess(content, action, principal->security, proxyRunning(computer), std::move(cancellation));
+}
+SessionAcademicEdit GameSession::prepareAcademicEdit(RecordId id, const AcademicQualifications &fields,
+                                                    const ContentSet &content, ScriptCancellation cancellation) {
+    if (!_state) throw std::logic_error("Academic edit requires a live session");
+    const auto &computer = academicComputer(*_state);
+    const auto *record = computer.records.find(id);
+    if (!record || !record->field("Name") || record->field("Password"))
+        throw std::logic_error("Academic edit requires a current data record");
+    const auto outcome = academicEditAccess(content, AcademicAction::Commit, cancellation);
+    auto after = std::make_unique<SessionState>(*_state);
+    if (outcome == AcademicAccess::Allowed) {
+        auto &bank = std::ranges::find(after->companyWorld->computers, computer.address, &SessionComputer::address)->records;
+        bank.setField(id, "College", fields.college);
+        bank.setField(id, "University", fields.university);
+        bank.setField(id, "Other", fields.other);
+        after->validate(content);
+    }
+    return SessionAcademicEdit(this, _revision, _accessEpoch, outcome, std::move(after),
+                               encodeSessionRecord(*_state, content), std::move(cancellation));
+}
+void GameSession::commitAcademicEdit(SessionAcademicEdit &edit, const ContentSet &content) {
+    if (edit._owner != this || edit._outcome != AcademicAccess::Allowed || !_state || !edit._after || !usesGameplay(content) ||
+        edit._revision != _revision || edit._accessEpoch != _accessEpoch ||
+        (edit._cancellation && edit._cancellation->load()) || !remotePrincipal() ||
+        encodeSessionRecord(*_state, content) != edit._before)
+        throw std::logic_error("Academic edit is stale, denied, consumed or cancelled");
+    const auto &computer = academicComputer(*_state);
+    auto &beforeBank = std::ranges::find(_state->companyWorld->computers, computer.address, &SessionComputer::address)->records;
+    auto &afterBank = std::ranges::find(edit._after->companyWorld->computers, computer.address, &SessionComputer::address)->records;
+    static_assert(std::is_nothrow_swappable_v<RecordBank>);
+    std::swap(beforeBank, afterBank);
+    edit._owner = nullptr;
+}
+} // namespace HackerElite

@@ -8610,6 +8610,17 @@ for 28 behaviors/58 exports with null schemas and unchanged body 16. Other recor
 families/draws, full native startup, academic UI/type-4 and NPC simulation remain
 unfinished. This is not native seeded-world parity.
 
+MS8c3a [recovers academic search and commit contracts](docs/evidence/academic-records.md#ms8c3a-academic-edit-kernel).
+The native dialog feeds an ASCII-folded exact-name scan at intervals strictly
+over 100 ms. Commit is visible below security 3 and writes three qualification
+fields only after the Proxy gate. Lua academic-access owns edit/commit outcomes;
+C++ stages stable-record changes with complete-world/access checks before one
+bank swap. Noncredential data changes no longer invalidate authentication's
+account/security snapshot; changed credentials still do. Base 0.148.0/runtime
+v143 add one provider/export for 29 behaviors/59 exports with unchanged body 16
+and catalogs. Actual dialog/scan/photo controls and UI preflight remain MS8c3b;
+MS8c3 and paid academic jobs are not complete.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

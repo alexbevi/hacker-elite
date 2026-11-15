@@ -63,6 +63,10 @@ struct Fixture {
         session.publish(opening, content);
         session.state()->bootComplete = true;
         session.state()->speed = 1;
+        // These direct trace scenarios do not dispatch mission-board events.
+        std::erase_if(session.state()->worldSchedule->events, [](const auto &event) {
+            return event.kind != WorldEventKind::LoanInterest;
+        });
     }
     void connect(std::vector<std::string> route = {"127.0.0.1", "128.185.0.4"}) {
         auto change = session.prepareConnection(std::move(route), true, content);

@@ -58,7 +58,10 @@ return {
     permits = function(address, name, security, operation)
         local threshold
         if host.computer_type() >= 0 then
-            if host.computer_type() == 2 then threshold = company_thresholds[operation] end
+            if host.computer_type() == 2 then threshold = company_thresholds[operation]
+            elseif host.computer_type() == 0 then
+                threshold = ({["records.read"]=3, ["logs.read"]=1})[operation]
+            end
         elseif address == internal then threshold = thresholds[operation]
         elseif address == test_machine then threshold = test_thresholds[operation] end
         return threshold ~= nil and security <= threshold

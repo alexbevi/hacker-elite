@@ -151,6 +151,23 @@ cover this prerequisite. World population preparation stages host,
 person, record and RNG candidates together during opening. Search/edit screens
 and type-4 jobs remain unfinished.
 
+## Academic edit transaction
+
+Selected records.academic-access Lua owns edit eligibility and Proxy commit
+outcomes. C++ binds one stable academic data record to current role, route and
+accepted account, then stages College/University/Other in a complete world copy.
+Presentation can inspect the preview before a checked, no-throw bank swap.
+Name, IQ, extra fields, IDs/order, accounts, RNG and date remain unchanged.
+A changed world/access or cancellation rejects the old preparation.
+
+Authentication authority now compares metadata, security and projected accounts,
+allowing noncredential data changes without revoking login or tracing. Complete
+world snapshots still detect stale data edits and prepared effects. Base
+0.148.0/runtime v143 add one game-permission provider/export, for 29 behaviors/59
+exports, with unchanged body 16 and catalogs. The academic screen, search timing
+and paid missions remain unfinished. [Contract](docs/CONTENT_PACKS.md#academic-edit-permissions-and-publication)
+and [native mapping](docs/evidence/academic-records.md#ms8c3a-academic-edit-kernel).
+
 ## Mission mail prerequisites
 
 The [current admission contract](docs/CONTENT_PACKS.md#automatic-admission)

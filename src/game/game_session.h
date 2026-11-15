@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_storage.h"
+#include "game/academic_access.h"
 #include "game/world_link_policy.h"
 #include "game/world_authentication.h"
 #include "game/software_market.h"
@@ -42,6 +43,7 @@ public:
     const SessionState *state() const { return _state.get(); }
 private:
     friend class GameSession;
+
     friend SessionOpening prepareSession(const SessionStorage &, const ContentSet &,
         const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation, const CompanyWorldSource *);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
@@ -93,6 +95,30 @@ private:
     std::uint64_t _revision;
 };
 class GameSession;
+// C++ preflight owns a complete record snapshot; only the three academic fields
+// are published. The session outlives this move-only value.
+class SessionAcademicEdit {
+  public:
+    SessionAcademicEdit(const SessionAcademicEdit &) = delete;
+    SessionAcademicEdit &operator=(const SessionAcademicEdit &) = delete;
+    SessionAcademicEdit(SessionAcademicEdit &&) noexcept = default;
+    SessionAcademicEdit &operator=(SessionAcademicEdit &&) noexcept = default;
+    AcademicAccess outcome() const { return _outcome; }
+    const SessionState *state() const { return _owner ? _after.get() : nullptr; }
+  private:
+    friend class GameSession;
+    SessionAcademicEdit(GameSession *owner, std::uint64_t revision, std::uint64_t accessEpoch,
+                        AcademicAccess outcome, std::unique_ptr<SessionState> after,
+                        std::vector<std::uint8_t> before, ScriptCancellation cancellation)
+        : _owner(owner), _revision(revision), _accessEpoch(accessEpoch), _outcome(outcome),
+          _after(std::move(after)), _before(std::move(before)), _cancellation(std::move(cancellation)) {}
+    GameSession *_owner;
+    std::uint64_t _revision, _accessEpoch;
+    AcademicAccess _outcome;
+    std::unique_ptr<SessionState> _after;
+    std::vector<std::uint8_t> _before;
+    ScriptCancellation _cancellation;
+};
 // Prepared connection publication. Moving consumes the old handle. The session
 // outlives this value; commit checks its original connection and access epoch.
 class SessionConnectionChange {
@@ -285,6 +311,11 @@ public:
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
+    AcademicAccess academicEditAccess(const ContentSet &content, AcademicAction action,
+                                      ScriptCancellation cancellation = {});
+    SessionAcademicEdit prepareAcademicEdit(RecordId id, const AcademicQualifications &fields,
+                                            const ContentSet &content, ScriptCancellation cancellation = {});
+    void commitAcademicEdit(SessionAcademicEdit &edit, const ContentSet &content);
     const std::vector<SoftwareProduct> &softwareCatalogue() const;
     bool missionOfferVisible(std::uint32_t id, const SessionState *preview = nullptr);
     SessionMissionAdmission prepareMissionAdmission(std::uint32_t id, const ContentSet &content);
