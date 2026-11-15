@@ -1,0 +1,205 @@
+# Initialized computers and local Proxy work
+
+## MS8d3b2a native recovery
+
+This checkpoint recovers the six-host starting subset currently represented by
+read-only adapters, plus the registration records needed to replace those adapters.
+It implements no initializer, saved field, authentication host or new tool target.
+MS8d3b2b/c remain required before the parent playable-tool slice is complete.
+
+The responding project is `/Users/alex/Uplink.gpr`, exact program
+`/Linux/uplink.bin.x86`, GOG Linux retail, x86:LE:32:default/gcc, base
+0x08048000, 6710 functions, analyzed=true. Program Information reports SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Read-only function responses retain revision `1792877132011:770c9b27:4`, without
+unsaved changes. Manager status/instances identify ready PID 9614 at port 8089;
+doctor verifies the project/instance but retains the known basename/full-path
+program mismatch. Exact MCP project, program, metadata and hash checks identify
+the binary independently. No analysis mutation or native execution was performed.
+
+## Computer construction and initial security
+
+World::CreateComputer 0x08170c80 allocates the ordinary Computer class, inserts
+it by raw name, sets name/company/IP and binds its VLocation. Computer constructors
+0x0810b920/0x0810bb80 construct an empty RecordBank and Security, initialize TYPE,
+trace speed and action to zero, and set targetable/open/running true. The flag
+setters at 0x08109a30/0x08109a50 identify externally-open/running at +0xb5/+0xb6.
+Security::AddSystem 0x0811e540 constructs an unbypassed system and enables it.
+
+| Generator | Address | Raw name / owner / address | Initial security |
+| --- | --- | --- | --- |
+| GenerateLocalMachine | 0x081557a0 | Gateway / Player / 127.0.0.1 | TYPE 0, speed/action 0, no systems. Unlisted and not targetable. |
+| GenerateInterNIC | 0x0815cb20 | InterNIC / Government / 458.615.48.651 | TYPE 0, speed 15, action 3, no systems. Not targetable. |
+| GenerateUplinkPublicAccessServer | 0x08161640 | Uplink Public Access Server / Uplink / 234.773.0.666 | TYPE 0, speed -1, action 0, no systems. Not targetable. |
+| GenerateUplinkInternalServicesSystem | 0x0815f5e0 | Uplink Internal Services System / Uplink / 128.185.0.8 | TYPE 0, speed 5, action 9. Ordered Proxy/Firewall/Monitor types 1/2/4, each level 5. Not targetable. |
+| GenerateUplinkTestMachine | 0x0815efb0 | Uplink Test Machine / Uplink / 128.185.0.4 | TYPE 0, speed 30, action 1. One level-1 Monitor, type 4. Not targetable. |
+| GeneratePublicBankServer | 0x08157500 | Uplink International Bank / Uplink / generated bank address | BankComputer TYPE 8, speed 5, action 9. Ordered Proxy/Monitor types 1/4, each level 5. GenerateCompanyUplink marks this bank not targetable. |
+
+NameGenerator::GeneratePublicAccessServerName 0x0813f9e0 formats
+`%s Public Access Server`; GenerateInternationalBankName 0x0813f7e0 formats
+`%s International Bank`. These are raw world identities, separate from display
+catalogues. Default/custom initialization must keep names and owners in Lua.
+
+InterNIC explicitly sets TYPE 0 after constructing Computer. The other ordinary
+fixed generators rely on the constructor's TYPE 0. Their public/menu purpose
+does not make them ordinary TYPE-1 public servers or TYPE-2 company machines.
+The existing standalone restriction that company public_host references TYPE 1
+therefore cannot be extended to these facts without revisiting that contract.
+
+The local computer is separate from the Player's Gateway hardware/files object.
+GenerateLocalMachine creates an ordinary Computer and its local screens.
+GeneratePlayer 0x08155e70 creates PLAYER, sets localhost, installs Gateway hardware
+and software, then resets/connects the connection and delivers initial links.
+Do not duplicate Gateway file storage in the local Computer's RecordBank/host.
+
+## Record-backed accounts and separate password screens
+
+The Computer constructor does not create a Guest/admin record. The local,
+InterNIC and Uplink public generators add no RecordBank account. InterNIC does
+create a PasswordScreen with a generated password and difficulty 70. The bank's
+admin PasswordScreen similarly has a generated complex password and difficulty
+300. These screen secrets are not administrator records in the Computer's bank.
+Their later UI/tool implementation must retain that distinction.
+
+GenerateUplinkTestMachine appends exactly the supported admin/rosebud/security-1
+record and sets UserID difficulty 30. GenerateUplinkInternalServicesSystem
+appends admin, a GenerateComplexPassword result, and Security 1, with UserID
+difficulty 300. The initial generated admin secret is not the agent's profile
+password. Its pool parsing and ordered draws use the existing recovered
+[complex-password contract](proxy-disable.md#ms8d3a3a-selected-reset-candidates).
+
+Registration ScriptLibrary::Script33 0x08060ea0 later appends this distinct
+Internal Services record, after creating the player's bank account:
+
+| Field | Native source |
+| --- | --- |
+| Name | Bounded registered agent name. |
+| Account Number | Returned bank account number, stored through integer AddField. |
+| Password | Bounded registered password. |
+| Security | String 5. |
+| Created | Current world Date::GetLongString. |
+
+Date::GetLongString 0x08121a00 formats `%.2d:%.2d.%.2d, %d %s %d`, using
+hour/minute/second, day, month name and year. Created is raw saved record data;
+restoring an older save does not establish its original registration timestamp.
+A migration must preserve that unknown fact, not label the current restore date
+as the native creation date. UI catalogue changes must not rewrite saved data.
+
+BankComputer::BankComputer 0x081096f0 constructs Computer and its account tree,
+then seeds its account-number counter with R(999999). GenerateUniqueAccountNumber
+0x081091b0 adds another R(999999), testing the formatted number against existing
+bank accounts and drawing again on collision. Person::CreateNewAccount
+0x08164460 calls BankComputer::CreateBankAccount with Security 3, balance
+cash+loan and the loan. Registration passes cash 0/loan 3000, as already recovered
+in [session creation](session-creation.md).
+
+Script33 disassembly at 0x08061244..0x08061268 passes the bounded password at
+EBP-0x2d, name at EBP-0x8e, the bank IP, cash 0 and loan 3000 to the virtual
+CreateNewAccount slot. The customer's starting bank password is therefore the
+registered password, rather than a second generated secret.
+
+BankComputer::CreateBankAccount 0x08109500 creates the BankAccount and calls the
+pointer overload at 0x08109300. That overload appends a record sorted by Name:
+Name is the decimal account number, Password is the BankAccount password,
+Security is its numeric security and Account Number is the same account number.
+The customer's owner name remains BankAccount data, not the RecordBank login key.
+The existing SessionAccount balance/loan/logs stay a separate functional owner;
+new credential facts must reference that account rather than duplicate finances.
+
+Agent::HasAccount 0x08101b70 parses remembered codes and checks the live remote
+RecordBank with GetRecordFromNamePassword, choosing the lowest valid Security.
+Thus the saved bank code can contribute Security 3 to route observations. A
+known-code string alone is insufficient, and the current adapter's missing bank
+account observation must not remain a second active authority after migration.
+The guest UI identity does not imply a Guest record or remembered account.
+
+## Ordering, resets and the local tool path
+
+GenerateAll 0x08162650 calls GenerateSpecifics, GeneratePlayer, GenerateRandomWorld
+and LoadDynamics. GenerateSpecifics 0x081625e0 creates Player company/local Gateway,
+then Government, criminal/social/academic databases, InterNIC, several other fixed
+services and CompanyUplink. GenerateCompanyUplink 0x081622c0 generates its public,
+internal, test and credits computers, then its bank. This is evidence of native
+creation order, not proof that the standalone subset reproduces full startup.
+Omitted services/warm-up and current generation order still prevent that claim.
+Adding six records to the end of an existing computer vector does not establish
+native tree order. The reset traversal must retain an explicit supported order.
+
+Computer::ChangeSecurityCodes 0x0810ac40 rechecks the existing contract: TYPE 2/4
+rotate admin; TYPE 0 rotates the three accounts only at the three recovered
+government-database addresses. Other types/addresses return false while still
+enabling every nonnull system. Therefore these six built-in computers, including
+Internal Services and the TYPE-8 bank, re-enable systems without rotating either
+admin/member/customer credentials. The initialized admin's initial complex
+password draw is distinct from later reset policy. Bypass flags remain separate.
+The running-computer disabled-system breach sweep and exposed-route disconnect
+selection use the same rules; no artificial immediate reconnect reset is added.
+
+ProxyDisable::GoClick/Tick 0x080d8080/0x080d7b20 look up the current endpoint's
+VLocation/computer, not a login grant. At 127.0.0.1 the generated computer exists
+with zero systems. Both default work budgets are zero; successive visible
+admitted ticks reach the terminal Success path. Native progress division gives
+the recovered integer-indefinite conversion. This is not an unavailable-home
+branch. Standalone support must observe the local computer without fabricating a
+remote connection, principal or trace route. Hidden/terminal/Close behavior stays
+with the existing C++ task/window.
+
+## Mapping into the next implementation
+
+The following are required integration decisions, not active APIs or saved fields:
+
+- Add a selected `org.hackerelite.base:world.initialized-computers` initializer
+  with initialize as its game boundary. Lua owns raw names/owners, native initial
+  fields/accounts, resource paths, password parsing/draws and semantic roles.
+  C++ supplies captured session/profile/account/date facts and validated
+  company/computer/system/record declarations. Activate through ContentSet;
+  provider errors must not resume a hardcoded adapter or default initializer.
+- Retain one canonical SessionComputer/RecordBank per address. An independent
+  initialized_world preparation/role fact can reference those computers; it must
+  not contain a second bank or security override. Unknown, known-empty and known
+  role references need explicit saved semantics. Keep ordinary/population/social
+  preparation independently known; adding fixed metadata cannot mark an unknown
+  ordinary world generated or rerun existing providers.
+- Extend codec/storage structurally in a new body. Older bodies decode the new
+  fact as unknown without rules or writes. Selected opening preparation fills
+  only missing initialized facts using the retained dataset reader. Preserve
+  known hosts/locations, companies, computer banks/IDs, codes, finances, mission
+  boards and queue phases. Do not redraw bank addresses/numbers or manufacture a
+  historical Created value. Specify any new-world ordering/RNG changes explicitly.
+- Make authentication, credential discovery, HasAccount route observations,
+  security descriptions, reset traversal/publication and Proxy work consume the
+  same canonical facts. Fixed TYPE-0 roles must retain their own permissions and
+  controllers, instead of accidentally becoming academic or ordinary file hosts.
+  A known-absent selected role must not revive a legacy IP fallback. The local
+  tool path needs a local description and safe publication, not a fake connection.
+- Keep physical files and financial data with their existing owners. Support
+  bank customer credentials without inventing an admin record. PasswordScreen
+  secrets, additional bank customers and further fixed services remain separate
+  domains until their mechanisms are implemented. Do not infer their presence
+  from an account or screen title.
+
+The initializer, typed preparation fact and combined C++ authority publication
+must be specified in CONTENT_PACKS with their actual hosts, roles, schema and
+runtime change when implemented. No Lua UX behavior or presentation host is
+needed. Company/name-list configuration remains the existing Lua contract.
+
+Default checks must compare independent account fields/password/RNG and supported
+creation/reset order, distinguish member 5 from customer 3, and retain Guest
+absence. Custom checks must replace initialized metadata and password sources
+without fallback. Combined checks must cover missing/known/known-empty restore,
+conflicts and rollback, saved IDs/flags/accounts, route tracing, exposed disconnect,
+periodic re-enablement and authenticated UI behavior after a fresh process. Local
+zero-system Go, built-in remote partial disables and changed active providers
+must use the real task/window before MS8d3b2 can close.
+
+## Verification limits
+
+Qualified initializers, constructors/setters, registration/bank insertion paths,
+name/date formatting, live account lookup and security-code branches were read
+from the pinned binary. Current SessionState/CompanyWorld validation,
+authentication copies and fallback rules, reset publication, opening preparation
+and Proxy lifetime were inspected to identify integration changes. This is a
+documentation-only recovery slice; validation is local links/anchors, provenance
+and diff review. No build or gameplay suite is claimed. Native execution, full
+startup/RNG, retail visual/audio, physical input and other-OS/hosted-CI parity
+remain unverified.

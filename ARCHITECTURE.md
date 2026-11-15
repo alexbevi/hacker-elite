@@ -271,6 +271,17 @@ authority and reset mapping exists. This limitation must not become a detached
 description override or a successful no-op. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
 and [evidence](docs/evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window).
 
+Initialized-computer recovery now establishes the missing facts. The local
+Gateway is an ordinary zero-system Computer, distinct from the Player's Gateway
+hardware/files. Internal Services has a generated admin record and a separate
+security-5 registered member; the bank stores the account-number login at
+security 3. These fixed TYPE-0/8 reset paths re-enable systems without rotating
+those passwords. PasswordScreen secrets are separate from RecordBank accounts.
+The next selected preparation must retain one canonical computer/bank and an
+independent role/preparation fact, preserving existing world/financial owners.
+No storage or VM change is made by this recovery.
+[Native constraints and mapping](docs/evidence/initialized-computers.md).
+
 ## Generated-person identity storage
 
 SessionState owns optional SessionPopulation separately from account/security

@@ -8821,6 +8821,18 @@ seconds; Lua retains game work/outcomes. Mutable initialized adapters and the
 local gateway remain the next prerequisite, not successful empty targets.
 [Mapping and checks](docs/evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window).
 
+MS8d3b2a [recovers initialized computer facts](docs/evidence/initialized-computers.md)
+before enabling mutation on those targets. Constructors 0x0810b920/0x0810bb80
+leave ordinary TYPE/speed/action zero and empty banks/security, with open/running
+true. Local Gateway therefore has zero-system Proxy work. Fixed public/Internal/
+test services retain TYPE 0, while the bank is TYPE 8. Script33 0x08060ea0 adds
+a security-5 Internal member separately from the generated admin. Bank insertion
+0x08109300 uses the decimal account number as Name and the customer's Security 3.
+ChangeSecurityCodes re-enables these fixed services without rotating those
+credentials. PasswordScreen secrets remain separate. The recovery also records
+native specifics/player/random-world order and the unknown historical Created
+field on old saves. No initializer, codec field or additional target is active yet.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

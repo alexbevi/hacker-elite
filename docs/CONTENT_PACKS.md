@@ -2427,6 +2427,26 @@ social generator remains gated. Base 0.157.0/runtime v151, 33 providers/68 expor
 has 1289 messages. [Native mapping and checks](evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
 record this bounded integration and the adapter gap.
 
+### Initialized-computer recovery boundary
+
+MS8d3b2a [records the native initialized subset](evidence/initialized-computers.md).
+Local Gateway has zero systems. Fixed Uplink public/Internal/test computers use
+TYPE 0; their purpose does not make them ordinary TYPE-1/2 machines. Internal
+Services has a generated admin and a distinct registered security-5 member.
+The bank uses TYPE 8 and a decimal account-number login with Security 3. Its
+customer credentials and financial account have separate native owners. The
+fixed services' reset paths re-enable without rotating these passwords, and
+PasswordScreen secrets are not RecordBank admin records.
+
+The planned world.initialized-computers behavior and initialized_world
+preparation/role fact are inactive. Implementation must define their actual
+exports/hosts, schema, provider/runtime changes and known/missing restore
+semantics in the same slice. It must preserve one canonical computer/bank,
+existing physical/financial owners and unknown historical Created data. Raw
+names, initial accounts, resources/password draws and role decisions belong in
+Lua; controller dispatch, local observation and atomic publication belong in
+C++. No new UX Lua behavior or hardcoded fallback is authorized by this recovery.
+
 ### File-target permission
 
 T9a2a adds file_target_allowed() -> boolean to world-security-v4. C++ validates

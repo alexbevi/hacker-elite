@@ -175,8 +175,10 @@ These are future features, not unfinished ports of the original ScummVM engine:
   pass locally. MS8d3b1 now adds the installed Proxy Disable task/window on canonical
   connected targets. Selected work, partial flags, trace, hidden/endpoint/timer
   lifetime, caption rollback, same-endpoint resets, saved reconnect and Desktop
-  launch/Close pass with the shared software/CPU checks and app build. MS8d3b2
-  must recover and persist initialized-target state before the parent tool slice
+  launch/Close pass with the shared software/CPU checks and app build. MS8d3b2a
+  recovers the six-host initialization and separate admin/member/customer records,
+  fixed-service re-enablement and local zero-system work. The next b2b/b2c slices
+  must persist those facts and connect their authority before the parent tool slice
   closes. Current read-only adapters and the local gateway reject Go explicitly.
   Social search/edit and generated paid jobs follow that work. Lost-login
   presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
