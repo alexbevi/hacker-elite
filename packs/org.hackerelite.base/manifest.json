@@ -30,10 +30,11 @@
     "mission-contact-facts-v1",
     "mission-contact-v1",
     "file-delete-mission-v1",
-    "decrypter-v1"
+    "decrypter-v1",
+    "academic-record-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.145.0",
+  "version": "0.146.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -753,6 +754,32 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 16
+      },
+      "state_schema": null
+    },
+    "records.academic": {
+      "script": "scripts/academic_record.lua",
+      "exports": {
+        "generate": {
+          "function": "generate",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "registered": {
+          "function": "registered",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 2048
       },
       "state_schema": null
     }

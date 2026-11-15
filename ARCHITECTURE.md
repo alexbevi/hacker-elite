@@ -121,6 +121,20 @@ limits and [the evidence](docs/evidence/academic-records.md) distinguishes nativ
 semantics from stable-ID adaptations. Academic world generation, editing and
 mission evaluation remain separate unfinished work.
 
+## Selected academic record rules
+
+[AcademicRecordRule](src/game/academic_record.h) prepares one owned field/RNG
+candidate through selected records.academic Lua. Qualification criteria, values,
+numeric choices and registered-player defaults belong in the base script. C++
+validates the captured name and generic field bounds, with no bank insertion or
+second qualification generator. Each export uses a fresh VM. Base 0.146.0/runtime
+v141 add the binding contract, with unchanged numeric patches, catalogs and body
+15. [The API](docs/CONTENT_PACKS.md#selected-academic-record-generation) and
+[native evidence](docs/evidence/academic-records.md#ms8c2a-selected-record-rules)
+cover this prerequisite. World population preparation must still stage host,
+person, record and RNG candidates together; opening currently creates no academic
+population. Search/edit screens and type-4 jobs remain unfinished.
+
 ## Mission mail prerequisites
 
 The [current admission contract](docs/CONTENT_PACKS.md#automatic-admission)

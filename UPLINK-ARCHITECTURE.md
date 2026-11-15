@@ -8577,6 +8577,15 @@ Lua APIs, runtime v140/base 0.145.0 and catalogs stay unchanged. Native academic
 accounts and person records share this bank. Population, permissions/screens,
 complete type-4 recovery and paid jobs remain unfinished.
 
+MS8c2a [recovers academic qualification rules](docs/evidence/academic-records.md#ms8c2a-selected-record-rules).
+Ability and college grades use direct extended truncation. College count draws
+at age 16 even with bound zero; subject removal, degree/qualification age gates,
+raw spacing and the registration record remain Lua-owned. Selected
+records.academic prepares fields/RNG around scoped C++ declarations and identity
+validation. Base 0.146.0/runtime v141 add two exports, for 27 behaviors/57 exports
+with null schemas and unchanged catalogs/body 15. This is record preparation;
+world population, record UI and type-4 jobs remain separate unfinished work.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

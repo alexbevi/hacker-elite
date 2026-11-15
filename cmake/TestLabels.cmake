@@ -142,6 +142,7 @@ label_test_domain(session
     session-storage-probe
     session-record-contract
     record-bank-contract
+    academic-record-contract
     session-record-probe
     session-creation-contract
     session-creation-probe

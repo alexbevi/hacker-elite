@@ -111,3 +111,108 @@ Python syntax, local document targets and diff whitespace checks pass. These
 checks establish storage and affected existing contracts. They do not establish
 academic population, live record editing, paid type-4 gameplay, native executable,
 visual/audio parity or another OS. No containers, remote hosts or CI were used.
+
+## MS8c2a selected record rules
+
+The same project/program/hash and revision were revalidated through the responding
+MCP project, exact program metadata and the local imported ELF's SHA-256. Manager
+status reports Ghidra 12.2/MCP 7.0.0. Its doctor still compares the exact path
+against a basename-only program inventory and reports that program check false;
+exact-path MCP reads succeed. No repair or mutation was attempted.
+
+| Qualified function | Address | Recovered rule |
+| --- | --- | --- |
+| WorldGenerator::GenerateAll / GenerateSpecifics | 0x08162650 / 0x081625e0 | Specific computers, then player, then random world, then dynamics. The academic database exists before ordinary people. |
+| WorldGenerator::GenerateRandomWorld | 0x0815abb0 | Creates 30 ordinary companies, seven banks, 50 people, 30 agents, then 20 mission attempts. Company CEO/admin selection follows. |
+| WorldGenerator::GeneratePerson | 0x08156cc0 | Name, personal computer and phone, then age from normal(30,20), photo and voice, canonical Person creation, connection reset and GenerateRecords. |
+| WorldGenerator::GenerateAgent | 0x08156780 | Two person-name calls, two alias calls, devices, normal(30,10) age, photo/voice, rating and records. The first name/alias calls are consumed by length checking. |
+| NameGenerator::LoadNames / GeneratePersonName | 0x0813ff40 / 0x081406a0 | Loads fornames/surnames from data/fornames.txt and data/surnames.txt. The future Lua population provider must own these resource choices. Native selection draws one from each, joins with one space, removes the surname and reloads an exhausted pool. Name capacity is 127 bytes. LoadNames also loads the alias/company lists when empty. |
+| RecordGenerator::GenerateRecords | 0x081549f0 | Requires a canonical person; passes its age to social, criminal, academic and financial generation in that order. |
+| RecordGenerator::GenerateRecord_Academic | 0x08153a00 | Always writes Name, IQ, College, University and Other, then inserts sorted by Name in the academic bank. |
+| RecordGenerator::GenerateRecords_Player | 0x08153720 | Writes separate fixed social/criminal/academic registration records. Academic registration consumes no random draw. |
+| NumberGenerator::RandomNormalNumber / RandomNumber | 0x08143d90 / 0x08143e80 | Twelve normalized draws with binary32 running stores and an extended final value; the one-argument choice draws even when its bound is zero, then clamps the result to -1. |
+
+GenerateRecord_Academic first truncates normal(50,50) to ability. IQ is ability+50.
+Disassembly at 0x08153a1d..0x08153a48 sets the x87 rounding control to truncation
+before FISTP, with no intermediate binary32 store of the normal result.
+
+Under age 16 College is None and no college-count draw occurs. Otherwise the
+count is RandomNumber(ability/10), including the zero-bound draw. Counts below
+one produce None. Each selected subject draws an index from the remaining
+11-entry list, then normal(100-ability,40). Its grade index is trunc(normal/15+1),
+clamped to 0..6 for ABCDEFG. Disassembly at 0x08153c9b..0x08153ce5 confirms the
+binary32 normal input, extended divide/add and truncating integer store. Each
+row is subject + six spaces + grade + newline. History retains its trailing
+space, so it has seven spaces before the grade. Subjects are removed after use.
+
+University is None below age 21 or ability 51. Otherwise one of ten subjects is
+chosen and followed by `, Class ` and integer (100-ability)/25+1. Other is None
+below age 19 or ability 51; otherwise one of five professional qualifications is
+chosen. University selection precedes Other selection. The default Lua tables
+retain the raw spelling/case/spacing shown by the native branches. These values
+are record data consumed by mission predicates, not independent UI captions.
+
+Registration writes IQ 172, the four fixed College lines without a final newline,
+Computer Science, Class 1 and Registered Uplink Agent. Name remains the supplied
+registered real identity. The standalone candidate API takes that identity from
+its caller; it does not infer a real name from a login handle.
+
+[AcademicRecordRule](../../src/game/academic_record.cpp) activates selected
+org.hackerelite.base:records.academic for each generate/registered query. Lua owns
+all qualification rules and raw data. C++ owns scoped declarations, a copied RNG,
+field/identity validation, cancellation and failure retirement. Only the completed
+owned fields/final seed return. No bank, durable ID, session or disk is mutated.
+Custom providers may omit default qualification fields or add others, but cannot
+change the captured person's Name. The [public contract](../CONTENT_PACKS.md#selected-academic-record-generation)
+defines this adaptation and its limits.
+
+Base 0.146.0/runtime v141 add academic-record-v1 and two exports, for 27 behaviors
+and 57 exports with null schemas. Numeric patches, body 15 and the English
+catalog remain unchanged. Eighty-five existing test files change exact base
+version pins only. The new provider adds no resource access or UI hosts.
+
+Native libc seed parity is not claimed. The existing portable SessionRandom and
+inclusive choices remain the standalone RNG contract. The reference vectors
+check recovered arithmetic, field bytes, conditional draw counts/order and
+resulting portable seed independently of the engine's implementation.
+
+World population remains MS8c2b. It must create canonical people/host identities
+and stage selected record candidates with their RNG before publication. Native
+personal computers/phones, Government's company/hosts and social/criminal/financial
+record predecessors are distinct dependencies; the rule query does not pretend
+to generate them. Known banks must survive provider changes and reopening.
+Search/edit screens, type-4 objectives/claims and generated paid jobs remain open.
+
+### MS8c2a local checks
+
+The local macOS application and required owner/pack/record targets build:
+
+```sh
+cmake --build --preset dev --target academic-record-contract gameplay-pack-contract hacker-elite-pack-probe behavior-lifecycle company-world-contract session-record-contract hacker-elite-session-probe hacker-elite
+ctest --preset dev -R '^(academic-record-contract|gameplay-pack-contract|behavior-selection|behavior-lifecycle|company-world-contract|session-record-contract)$' --output-on-failure
+```
+
+All six selected checks pass. The academic check uses 180 independently computed
+binary80/binary32 field/portable-RNG vectors, with age 15/16, 18/19 and 20/21
+boundaries, abilities 0/9/10/49/50/51/74/75/99/100, eight-subject output, all grade
+letters, all ten degree subjects and all five professional qualifications. Fixed
+registration preserves its exact four College lines and seed. Replacement cases
+change fields and random consumption, omit default qualifications, add Unicode
+and empty fields, and check fresh exports. Invalid identity/types/bytes/bounds,
+duplicate fields, unsupported features/signatures/schemas, module-time hosts,
+invalid random ranges, absent live-bank hosts, late errors, budgets, heap and
+cancellation reject without fallback or a usable failed owner. Private provider
+error text stays out of returned diagnostics.
+
+The initial reference fixture lacked an eight-subject input; it now selects a
+separate independently calculated seed for that coverage. No rule change was
+needed. Existing test-file changes were mechanically compared with HEAD: all 85
+contain exact version-pin updates only. JSON/Python syntax, documentation targets,
+manifest behavior/export counts, all 29 staged runtime-pack bytes and diff checks
+pass. Existing manifest formatting outside the new declaration is retained.
+
+These checks prove the selected record-preparation contract and the affected
+existing owners. They do not prove an initialized academic population, its live
+storage/publication, record screens, a paid ChangeData mission or full recurring
+custom gameplay acceptance. No native executable, other OS, container, remote
+host or hosted CI was run; no new visual/audio parity is claimed.
