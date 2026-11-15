@@ -145,9 +145,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
   mechanism before generation. MS8d2a adds selected ordinary/registered social
   field/RNG candidates with 134 independent vectors and custom/guard checks.
   Academic fields share the C++ validation mechanism with unchanged APIs and
-  outcomes. The next slices add canonical missing-state preparation,
-  Proxy work/publication and UI, then the
-  paid social journey. No social generator is enabled by this recovery.
+  outcomes. MS8d2b1 stores the independent social preparation fact and canonical
+  role in body 18, with malformed/legacy and fresh-process save checks. The
+  selected world initializer is not connected yet. The next slices add missing-state
+  preparation, Proxy work/publication and UI, then the paid social journey.
+  No social generator is enabled by this recovery.
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.

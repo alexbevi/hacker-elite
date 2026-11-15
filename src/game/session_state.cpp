@@ -190,6 +190,10 @@ void SessionState::validate(const ContentSet &content) const {
                 require(!person.agent->handle.empty() && text(person.agent->handle, 63) && person.agent->uplinkRating >= 0);
         }
     }
+    if (socialSecurity && socialSecurity->host) {
+        require(findComputer(*socialSecurity->host));
+        require(!population || population->academicHost != socialSecurity->host);
+    }
     require(!gateway.definition.empty() && text(gateway.definition, 127) && !gateway.cpus.empty() && gateway.cpus.size() <= 32
         && gateway.memory && gateway.memory <= 65536 && gateway.modem && gateway.modem <= 100000
         && gateway.security.size() <= 256 && gateway.upgrades.size() <= 256 && gateway.files.memory().size() == gateway.memory);

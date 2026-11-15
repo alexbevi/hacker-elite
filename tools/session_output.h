@@ -63,6 +63,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},{"random_state",state.randomSeed},{"date",state.date},
         {"loan_interest_next",state.loanInterestNext ? Json(*state.loanInterestNext) : Json(nullptr)},
         {"player_convictions",state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
+        {"social_security",state.socialSecurity ? Json{{"host",state.socialSecurity->host ? Json(*state.socialSecurity->host) : Json(nullptr)}} : Json(nullptr)},
         {"remote_files_initialized",state.remoteFilesInitialized},{"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
         {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
         {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},

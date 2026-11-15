@@ -106,6 +106,12 @@ struct SessionPopulation {
     std::optional<std::string> academicHost;
     bool operator==(const SessionPopulation &) const = default;
 };
+struct SessionSocialSecurity {
+    // A prepared domain can deliberately have no database. The role identifies
+    // the canonical computer; records and accounts remain owned by that computer.
+    std::optional<std::string> host;
+    bool operator==(const SessionSocialSecurity &) const = default;
+};
 struct SessionCode {
     std::string address, value;
     bool operator==(const SessionCode &) const = default;
@@ -227,6 +233,9 @@ struct SessionState {
     std::optional<SessionCompanyWorld> companyWorld;
     // Unknown until selected population preparation. Known empty is preserved.
     std::optional<SessionPopulation> population;
+    // Unknown until selected social preparation, independently of older people
+    // and academic facts. Known absence must survive save/reload without refill.
+    std::optional<SessionSocialSecurity> socialSecurity;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.

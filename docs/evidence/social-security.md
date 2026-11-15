@@ -309,3 +309,72 @@ Proxy work or mission offer. MS8d2b owns world/storage integration; the later
 tool/UI/generation slices retain their paid, fresh-process and recurring checks.
 No native executable, full startup RNG, visual/audio, physical input, other OS
 or hosted-CI parity is claimed.
+
+## MS8d2b1 social role storage
+
+The social world milestone is split into storage and selected preparation.
+This checkpoint adds C++ SessionSocialSecurity and record body 18. It connects
+no initializer and creates no computer or record. MS8d2b2 retains that work.
+The native database and shared-bank recovery in MS8d1 establish the identity
+being stored; the preparation marker and wire schema are standalone design.
+
+SessionState owns the optional social fact independently of the already saved
+population and academic role. Null means not prepared. A known fact with no host
+means deliberately no database. A known host identifies one canonical
+SessionComputer. It cannot identify only a SessionHost/localhost or alias the
+academic role. That last restriction is an integrity limit for unambiguous
+connected controller ownership, not a recovered native gameplay rule. No fixed
+retail name, address, owner, type or status pool appears in the C++ validator.
+
+Body 18 requires social_security, either null or an object containing exactly
+host, which is null or the address string. It stores no second bank. The existing
+computer preserves its record IDs, retired gaps/counter, account projection,
+personal fields and enabled security values. Unknown, known absence and a role
+remain distinct under decode and normal two-slot saves.
+
+Bodies 1..17 leave social preparation unknown without inferring it from stored
+names or fields. A new key under an older body, missing body-18 key, malformed
+object/value, extra key, invalid reference or academic alias rejects. Decoding
+and read-only storage inspection invoke no Lua, resource access, RNG, initialization
+or file publication. Older engines reject body 18. The HESESS01 envelope,
+checksum and four-MiB bound are unchanged. [The public schema](../CONTENT_PACKS.md#social-security-role-storage)
+records the compatibility contract.
+
+The read-only probes report the role fact without including its bank/passwords.
+Base 0.153.0/runtime v147, 31 providers/62 exports, numeric patches, catalogs and
+resolved gameplay identity are unchanged because no Lua surface or pack changes.
+The active selection still supplies future rules; saved fingerprints stay
+diagnostic. No provider-state schema or raw retail-save import is added.
+
+### Local checks
+
+Selected macOS commands are:
+
+```sh
+cmake --build --preset dev --target session-record-contract session-storage-contract hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-pack-probe mission-board-contract -j 4
+ctest --preset dev -R '^(session-record-contract|session-record-probe|session-storage-contract|session-storage-probe|session-creation-probe|mission-board-contract)$' --output-on-failure -j 2
+```
+
+All six checks pass. The C++ record owner checks three-state round trips,
+canonical credentials/data with stable IDs and gaps, unchanged people/academic
+facts, dates/RNG/missions, malformed objects/references, exact old/new-version
+boundaries and invalid UTF-8. Existing legacy account, population, objective,
+schedule and Contact cases retain their intended boundaries after removing the
+new key from older framed inputs. Their failures are not masked by an unrelated
+body-18 field.
+
+The storage CLI uses independent wire fixtures and a new process for every
+load/save. Unknown and known-absent facts stay distinct. A custom-name computer's
+role, full canonical bank, retired IDs/counter, raw UTF-8/empty/CRLF values,
+credentials and disabled Proxy survive successive explicit saves. Date, RNG,
+account, missions and messages remain unchanged; read-only inspections preserve
+profile files, and passwords do not appear in probe output. The C++ storage
+failure/retry matrix now carries a known-absent social fact through failed first
+publication, stale save, partial write, retry and restoration. Creation CLI and
+mission-board legacy checks cover affected probe/schema consumers.
+
+Changed Python syntax, local documentation links/anchors and the complete diff
+are checked. No application UI, native executable, complete startup RNG,
+physical-input, audible, other-OS or hosted-CI parity is established by this
+storage slice. Selected role/computer/accounts/social-field preparation is next;
+Proxy work, search/edit and paid recurring missions remain later checkpoints.

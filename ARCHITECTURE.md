@@ -118,8 +118,8 @@ C++ mechanisms. Population, permissions and mission outcomes remain Lua policy.
 Body 15 persists the bank once; older typed accounts convert without rules or
 writes. [The storage contract](docs/CONTENT_PACKS.md#computer-record-banks) defines
 limits and [the evidence](docs/evidence/academic-records.md) distinguishes native
-semantics from stable-ID adaptations. Academic world generation, editing and
-mission evaluation remain separate unfinished work.
+semantics from stable-ID adaptations. Academic generation, editing and mission
+evaluation are mapped below; later record families reuse this canonical bank.
 
 ## Social-security record candidates
 
@@ -129,9 +129,21 @@ The script owns date/status pools and five-draw order; C++ validates identity an
 generic field bounds. It shares PersonRecordRule's fresh-VM/cancellation mechanism
 with academic records while exposing only field/random hosts. Academic numeric
 hosts remain unchanged. Base 0.153.0/runtime v147 add the provider with 31
-behaviors/62 exports and body 17 unchanged. Canonical social world preparation,
-Proxy disabling, editing and generated jobs follow separately. [API](docs/CONTENT_PACKS.md#selected-social-security-record-generation)
+behaviors/62 exports. The separate social role storage now uses body 18.
+Canonical social world preparation, Proxy disabling, editing and generated jobs
+follow separately. [API](docs/CONTENT_PACKS.md#selected-social-security-record-generation)
 and [native evidence](docs/evidence/social-security.md#ms8d2a-selected-record-rules).
+
+## Social-security preparation storage
+
+SessionState owns optional SessionSocialSecurity independently of existing
+population/academic facts. Unknown differs from a prepared absent role; a known
+role references one canonical computer and cannot alias the academic role.
+Records, accounts and security stay with that computer. Body 18 persists only
+the preparation fact/reference, while bodies 1..17 decode it as unknown without
+Lua, generation or writes. Base/runtime identity is unchanged. World preparation,
+Proxy work, screens and mission generation remain separate slices. [Schema](docs/CONTENT_PACKS.md#social-security-role-storage)
+and [evidence](docs/evidence/social-security.md#ms8d2b1-social-role-storage).
 
 ## Generated-person identity storage
 

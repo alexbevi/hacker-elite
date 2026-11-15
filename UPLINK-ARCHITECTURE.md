@@ -8713,6 +8713,14 @@ PersonRecordRule mechanism. No bank insertion, social host, Proxy task or missio
 generation is enabled. [API and checks](docs/evidence/social-security.md#ms8d2a-selected-record-rules)
 record the bounded mapping.
 
+MS8d2b1 [stores the social preparation fact](docs/evidence/social-security.md#ms8d2b1-social-role-storage)
+under body 18, independently of existing population/academic data. The canonical
+computer retains the one bank for credentials and social fields. Unknown,
+prepared absence and a role reference survive inspection and saves separately;
+older bodies retain unknown state without native initialization. Role separation
+and the known/missing marker are standalone integrity/save choices, not native
+field-layout claims. No social initializer or mission branch is enabled here.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

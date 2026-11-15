@@ -1391,7 +1391,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 17, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 18, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -1403,7 +1403,7 @@ inventing an available job. Acceptance transfers the same identity.
 
 Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
 Session preparation fills only that missing state; normal explicit saves write
-body 17. A changed provider cannot refill an already known-empty bank. These are
+body 18. A changed provider cannot refill an already known-empty bank. These are
 canonical world values, not persistent provider state; non-null state_schema
 remains unsupported. The HESESS01 envelope/checksum is unchanged.
 
@@ -3499,7 +3499,7 @@ body 13 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 17.
+The normal encoder rejects an unprepared unknown deadline and writes body 18.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -7244,7 +7244,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..16 and normal saves emit body 17. Bodies 9/10 require
+conversion accepts bodies 1..17 and normal saves emit body 18. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -7260,6 +7260,7 @@ Body 16 adds [generated-person facts](#generated-person-and-service-storage) and
 permits explicitly absent company services.
 Body 17 adds [typed record-change objectives](#record-change-objective-storage)
 for type-4 assignments/offers; it retains the other body-16 fields.
+Body 18 adds the independent [social-security preparation fact](#social-security-role-storage).
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -7460,6 +7461,37 @@ Opening prepares missing person/host facts and selected academic records through
 the population API below. No academic edit screen, type-4 mission or NPC simulation is enabled.
 See [native references and limits](evidence/academic-records.md#ms8c2b1-person-and-owner-storage).
 
+### Social-security role storage
+
+Body 18 requires `state.social_security`, either null for not yet prepared or
+an object containing exactly `host`. An object with host=null means preparation
+deliberately supplied no database. A nonempty host identifies an existing
+canonical SessionComputer by address. It must differ from a known academic role,
+so connected controller selection remains unambiguous. These are standalone
+reference/integrity rules; the codec imposes no retail name, address, owner,
+computer type, status vocabulary or record-generation policy.
+
+C++ SessionSocialSecurity stores that fact independently of SessionPopulation.
+Adding a social database later must not require regenerating known people or
+academic fields. Accounts and personal data remain in the referenced computer's
+single RecordBank, with its existing stable IDs/order/counter, field bytes and
+security state. No bank, credentials or provider state is duplicated in the role.
+Known absence remains distinct from unknown through inspection and explicit saves.
+
+Bodies 1..17 retain unknown social preparation without examining raw computer
+names or generating records. The new field under an older body, a missing field
+in body 18, wrong object/key/value types, unknown or localhost-only references,
+an academic-role alias and extra keys reject. Decoding runs no Lua, reads no
+resources and writes nothing. Normal saves write body 18 under the unchanged
+HESESS01 envelope/checksum; older engines reject that body version.
+
+The read-only session/storage probes expose social_security with the same three
+states and no record/password payload. This storage slice does not connect a
+world initializer, create a social computer or enable edit/mission UI. Base
+0.153.0/runtime v147, the 31 providers/62 exports, English messages, numeric
+patches and resolved gameplay identity remain unchanged. See
+[the storage checks](evidence/social-security.md#ms8d2b1-social-role-storage).
+
 ### Selected academic record generation
 
 `org.hackerelite.base:records.academic` uses academic-record-v1, behaviors-v1,
@@ -7520,7 +7552,8 @@ custom replacement checks are separate; see [the evidence](evidence/academic-rec
 `org.hackerelite.base:records.social-security` uses social-security-record-v1,
 behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.153.0/runtime v147 add
 this provider for 31 modules/behaviors and 62 exports, with unchanged numeric
-patches, English catalog and record body 17. Its exports are:
+patches and English catalog. The independent social-role storage uses body 18.
+Its exports are:
 
 ```text
 generate(name: string, age: integer) -> nil
@@ -7653,7 +7686,7 @@ must handle unavailable facts explicitly rather than silently reporting success.
 
 Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
 inspection leaves recordChange absent and preserves known state/RNG without
-invoking Lua or writing files. Subsequent explicit saves use body 17. Malformed,
+invoking Lua or writing files. Subsequent explicit saves use body 18. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
 state publication. Required provider state remains unsupported.
 

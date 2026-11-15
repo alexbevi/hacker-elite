@@ -6,13 +6,15 @@ The base manifest is 0.153.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v147`, 31 Lua modules/behaviors and 62 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 17
+logging configuration is absent from content identity and saves. Record body 18
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction data and type-1/2/4 missions. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
 Lua authoring and deferred completion now use the same checked mail path as file claims. Selected preparation supplies
 missing facts, preserving known values and RNG. Desktop's C++ MissionContactPage
 presents the selected Contact runtime without Lua UI exports.
+Body 18 also retains an independent social preparation fact: unknown, prepared
+absence or a canonical computer role. Its world initializer is not connected yet.
 See [script logging](CONTENT_PACKS.md#script-debug-logging).
 
 The [manifest](../packs/org.hackerelite.base/manifest.json) defines signatures,
@@ -145,6 +147,7 @@ and numeric patches are part of gameplay identity.
 | File deletion | [FileDeleterTask](../src/game/file_deleter_task.cpp) owns transient phases/source identity and checked removal, using selected work policy. [FileToolWindow](../src/ui/file_tool_window.h) and Desktop preflight captions and affected Memory/File Server views. Body 17 saves bank changes, without a task, VM, pending target or implicit write. |
 | Transient session | Task handles, priorities/work/targets, Tutorial cursor, connection grants and trace state retire on restore/reset/logoff. The replay flag starts a fresh Tutorial; it does not recover a saved task. |
 | Generated-person facts | SessionState owns optional SessionPopulation with ordered stable IDs, local/remote/phone references, agent facts and an academic-host role. Body 16 distinguishes unknown from empty; bodies 1..15 leave it unknown. Personal-owner services may be absent. Selected world.population prepares missing facts and nested academic records. The C++ AcademicPage searches and presents these records without generating new people. |
+| Social preparation | SessionState owns optional SessionSocialSecurity under body 18, independently of existing population. Unknown differs from known absence; a known role references one canonical computer, distinct from the academic role. Its accounts/records/security remain in their existing owners. Bodies 1..17 decode unknown without generation. [Schema](CONTENT_PACKS.md#social-security-role-storage). |
 | Academic UI | [AcademicPage](../src/app/academic_page.h) owns the dialog, bank-order scan, retained presentation tick, photos and transient field edits. RemoteComputerPage owns welcome/login/menu and Desktop owns replacement/cleanup. LoginInput TextArea owns multiline focus/IME/rendering. No UI Lua provider or persisted scan/input state exists. |
 | Computer records | SessionComputer owns one [RecordBank](../src/game/record_bank.h), shared by login/data records. Stable bank-local IDs, ordered fields and next ID persist once. Account hosts project Password-bearing records; bodies 10..14 convert the old typed accounts without Lua/RNG/writes. Selected population preparation inserts academic records only into its new canonical bank. GameSession stages atomic College/University/Other changes by stable record ID. AcademicPage preflights result presentation before checked bank publication. |
 | Canonical target authority | Authentication owns a preparation-time copy of company/computer facts. Security derives descriptions from the same facts. Changed company/computer metadata, security or projected accounts invalidate cached authority, prepared login/security operations and password targets. Noncredential record data does not revoke authority; complete transaction snapshots still detect stale data. No live account/security editing API exists. |
