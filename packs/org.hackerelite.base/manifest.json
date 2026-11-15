@@ -35,10 +35,11 @@
     "world-population-v2",
     "academic-access-v1",
     "record-change-mission-v1",
-    "social-security-record-v1"
+    "social-security-record-v1",
+    "proxy-disable-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.154.0",
+  "version": "0.155.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -880,6 +881,36 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 128
+      },
+      "state_schema": null
+    },
+    "tasks.proxy-disable": {
+      "script": "scripts/proxy_disable.lua",
+      "exports": {
+        "required": {
+          "function": "required",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "integer"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "number"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 100000,
+        "host_calls": 512
       },
       "state_schema": null
     }

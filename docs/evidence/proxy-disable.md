@@ -195,3 +195,76 @@ anchors and diff checks validate this recovery-only slice. No build or gameplay
 suite is needed because no implementation changed. Native task execution,
 full startup/RNG, visual/audio, physical-input, other-OS and hosted-CI parity
 remain unverified.
+
+## MS8d3a2a selected work rule
+
+Selected `org.hackerelite.base:tasks.proxy-disable` now provides stateless
+required/advance exports under proxy-disable-v1. The [public API](../CONTENT_PACKS.md#proxy-disable-work-candidates)
+specifies stage names, typed outcomes, captured-system hosts and bounds.
+ProxyDisableRule returns owned work/outcome, trace-request and ordered disable
+indices. It never changes a live system, account, saved record or RNG. Every
+export activates the selected provider through ContentSet::activate in a fresh
+VM; invalid/error/cancelled replacements never call a default rule.
+
+The default maps the recovered Go/Tick work: all-system count*50/count*100
+requirements, one work unit per call regardless of admitted units, a separate
+analysis-ready result, running-Monitor trace requests and ordered eligible Proxy
+disables. A high-level failure preserves lower-level indices in the returned
+candidate. No eligible Proxy succeeds. Zero required work still needs one call;
+the native bar's zero division is not part of this rule. Tool version remains
+binary32, compared against captured integer levels without rounding the level
+to binary32 first.
+
+The host validates invocation phase, signed-32 work, finite version, captured
+indices and one typed result. It does not choose budgets, work increments,
+version thresholds, eligible types or completion from arithmetic. Replacements
+can return early or delayed outcomes and choose different systems, trace requests
+or work consumption. Disable/trace candidates during progress or analysis are
+explicit custom extensions; the default follows native phase timing. Stage/result
+shape is a mechanism constraint: ready belongs to analysis, succeeded/failed to
+disabling. No bank/resource/RNG/navigation/presentation host exists. Queries and
+declarations reject after publish, and the owner retires after provider failure
+or observed cancellation without exposing private script messages.
+
+Base 0.155.0/runtime org.hackerelite.lua-5.5.1.v149 add one module/behavior and two
+exports, for 32 behaviors/65 exports, all null state schemas and 34 declared
+runtime pack files. English remains 1,282 entries with unchanged bytes; body 18,
+numeric patches and provider-state persistence are unchanged. Resolved gameplay
+SHA-256 is `436017473237c3d2decd1e6fb667b64816991c5a313bad18eb1d5fbe7ed02b85`.
+Known saved world facts remain data; live future tool calls use the active
+selection, and old fingerprints remain diagnostic.
+
+### Local checks
+
+This changes the new rule API, without a live consumer. Selected macOS commands:
+
+```sh
+cmake --build --preset dev --target proxy-disable-contract hacker-elite-pack-probe behavior-lifecycle gameplay-pack-contract -j 4
+ctest --preset dev -R '^(proxy-disable-contract|behavior-selection|behavior-lifecycle|gameplay-pack-contract)$' --output-on-failure -j 2
+```
+
+The four selected checks pass. The Proxy owner makes 1,764 independent native
+work/trace/partial comparisons across empty, single, mixed and maximum system lists, both stages,
+zero/normal/maximum native budgets, crossing work, zero/large admitted units,
+fractional grades and immediately adjacent binary32 version boundaries. It also
+checks all 65 allowed system counts and an explicit higher-grade failure retaining
+a lower-grade disable. Captured inputs remain unchanged.
+
+Custom rules change budgets, consume units, disable a different system type below
+its level, request tracing and return semantic failure/ready without C++ policy
+fallback. Early, held-progress and fresh-VM providers check selected outcome and
+lifetime semantics. Invalid feature/schema/signature/extra export/no-gameplay,
+module-time or required-export hosts, missing/duplicate/wrong-stage results,
+work/index bounds, duplicate indices, post-publish calls, late errors, unavailable
+RNG/bank/UX, exhaustion and cancellation all reject. Healthy owners survive bad
+caller inputs; clearing a cancellation token cannot revive an observed owner.
+
+The owner passes again after eliminating duplicate zero-budget matrix cases;
+the other three passing checks retain unchanged inputs. Python/JSON syntax, exact
+dependency-pin changes, unchanged English bytes, manifest counts, local links
+and the complete diff are checked separately.
+
+Canonical/derived system publication, credential resets, saved breach recurrence
+and the task/UI remain unimplemented. A returned disable index does not establish
+a saved or playable consequence. No native process, visual/audio, physical-input,
+other-OS or hosted-CI parity is claimed.

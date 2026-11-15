@@ -167,7 +167,16 @@ must update canonical and derived security together; selected credential/reset
 policy must cover exposed-account disconnects and the saved eight-hour breach
 event. WorldAuthentication's copied authority must stay consistent with those
 changes. The opening-only resource callback cannot be retained for runtime
-password reads. These are planned dependencies; no Proxy/reset API is active yet.
+password reads. Canonical publication and resets remain planned dependencies.
+
+[ProxyDisableRule](src/game/proxy_disable.h) now prepares owned work/outcome,
+trace-request and captured-system-index candidates through selected
+tasks.proxy-disable Lua. C++ checks types, bounds, invocation phase and index
+scope without imposing native budgets or eligibility on replacements. Every
+export uses a fresh VM; no live system or RNG changes here. Base 0.155.0/runtime
+v149 add this provider for 32 behaviors/65 exports, with unchanged body 18 and
+catalogs. The task and consistent canonical/derived authority publication remain
+separate work. [API](docs/CONTENT_PACKS.md#proxy-disable-work-candidates).
 
 ## Generated-person identity storage
 

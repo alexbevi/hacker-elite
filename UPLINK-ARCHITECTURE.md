@@ -8753,6 +8753,16 @@ mutations. The planned selected work and reset rules need canonical/derived
 security, copied authentication and saved queue publication before the task UI.
 No implementation, runtime/pack version or schema changes in this recovery slice.
 
+MS8d3a2a now maps ProxyDisable::GoClick/Tick work to selected
+org.hackerelite.base:tasks.proxy-disable under proxy-disable-v1. The default
+retains all-system 50/100 budgets, one-unit calls, monitored analysis completion
+and ordered level-aware partial disables. C++ ProxyDisableRule returns captured
+index/work/trace candidates only; it changes no live or saved system. Replacements
+can choose other work, outcomes and captured systems through the same checked
+API. Base 0.155.0/runtime v149 add one provider/two exports for 32/65, with unchanged
+body 18 and English catalog. [Contract and checks](docs/evidence/proxy-disable.md#ms8d3a2a-selected-work-rule)
+separate this rule from the pending system/reset publication and playable task.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

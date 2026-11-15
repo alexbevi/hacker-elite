@@ -154,8 +154,11 @@ These are future features, not unfinished ports of the original ScummVM engine:
   file/encrypted/academic journeys pass with the expanded world. Full native
   startup ordering/warm-up remain omitted. MS8d3a1 recovers visible-only Proxy work,
   partial disables, trace requests and both disconnect/eight-hour credential
-  reset paths. Selected system publication and saved reset recurrence precede
-  the playable tool/UI and paid social journey. No social generator is enabled yet.
+  reset paths. MS8d3a2a adds selected work/trace/disable candidates with 1,764
+  independent native comparisons, custom policy and scoped guard checks. It
+  changes no live system. Consistent C++ system publication and selected saved
+  reset recurrence precede the playable tool/UI and paid social journey.
+  No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.

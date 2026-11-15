@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.154.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v148`, 31 Lua modules/behaviors and 63 exports.
+The base manifest is 0.155.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v149`, 32 Lua modules/behaviors and 65 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 18
@@ -46,6 +46,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |
 | tasks.decrypter | required, advance | Decryption work and level/outcome policy. C++ owns the task/window and checked encryption-field publication. |
+| tasks.proxy-disable | required, advance | Two-stage work, trace requests and captured-system disable candidates. Canonical publication/task integration remain pending. |
 | tasks.file-deleter | required, advance | Deletion work cost and progress/delete candidates. C++ owns the task/window and checked removal. |
 | tasks.file-copier | evaluate | Copy work, phases and attach/store/reset outcomes. |
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
@@ -89,6 +90,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [PasswordBreaker](../src/game/password_breaker.cpp) | random31, publish |
 | [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, has_computer, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_level, system_enabled, system_bypassed, random31, publish, caught |
 | [DecrypterRule](../src/game/decrypter.cpp) | publish. One work/outcome candidate during advance; required has no domain hosts. |
+| [ProxyDisableRule](../src/game/proxy_disable.cpp) | system_count, system_type, system_level, system_enabled, system_bypassed, disable, publish. Captured-list reads/indices and one work/outcome/trace candidate during advance; required has no domain hosts. No live mutation. |
 | [FileDeleterRule](../src/game/file_deleter.cpp) | publish. One progress/delete candidate during advance; required has no domain hosts. |
 | [FileCopier](../src/game/file_copier.cpp) | target_kind, target_available, target_size, modem, bandwidth_limit, source_available, placement_free, visible, source_bound, source_remote, connected, units, publish |
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
@@ -141,7 +143,7 @@ and numeric patches are part of gameplay identity.
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
 | Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social facts and Contact/conviction facts. Current [record body 18](../src/game/session_record.cpp) retains these canonical facts and typed type-4 objectives. Bodies 1..17 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; world preparation needs the explicit dataset/mask source supplied by the application. |
-| Rule instances | All 31 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
+| Rule instances | All 32 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 17. |
 | Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 17. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |
 | Contact presentation | [MissionContactPage](../src/app/mission_contact_page.cpp) owns transient FIFO/reveal, fourteen rows, choices and context-bound callbacks. [Desktop](../src/app/desktop.cpp) preflights text, board and notifications before publishing selected outcomes. No UI Lua behavior/host or implicit save exists. |
@@ -197,6 +199,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | --- | --- | --- |
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
 | [records.social-security](../packs/org.hackerelite.base/scripts/social_security_record.lua) | [social_security_record.cpp](../src/game/social_security_record.cpp), shared [PersonRecordRule](../src/game/person_record.cpp) candidate validation | [social-security-record-contract](../tests/social_security_record.py), affected [academic contract](../tests/academic_record.py), [evidence](evidence/social-security.md#ms8d2a-selected-record-rules) |
+| [tasks.proxy-disable](../packs/org.hackerelite.base/scripts/proxy_disable.lua) | [proxy_disable.cpp](../src/game/proxy_disable.cpp), captured work/system candidates | [proxy-disable-contract](../tests/proxy_disable.py), [evidence](evidence/proxy-disable.md) |
 | [world.population](../packs/org.hackerelite.base/scripts/world_population.lua) | [company_world.cpp](../src/game/company_world.cpp), [world_population.h](../src/game/world_population.h), [session opening](../src/game/game_session.cpp) | [world-population-contract](../tests/world_population.py), [social-security-world-contract](../tests/social_security_world.py), [academic evidence](evidence/academic-records.md#ms8c2b-selected-population), [social evidence](evidence/social-security.md#ms8d2b2-selected-world-preparation) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp), [missing-file preparation](../src/game/session_files.cpp) and raw identity queries | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |

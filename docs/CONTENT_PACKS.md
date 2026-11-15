@@ -1636,6 +1636,71 @@ not expose zero-size entries; the work rule checks their arithmetic separately.
 MS8b3 now supplies encrypted generated objectives through the generation API.
 See [native mapping](evidence/decrypter.md).
 
+## Proxy Disable work candidates
+
+Selected `org.hackerelite.base:tasks.proxy-disable` requires proxy-disable-v1 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.155.0/runtime v149 add
+this provider for 32 behaviors and 65 exports. The two fresh-VM exports are:
+
+```text
+required(stage: string, system_count: integer) -> integer
+advance(stage: string, required, completed, units: integer, version: number) -> nil
+```
+
+Stage is analyze or disable. required receives count 0..64 and returns
+0..INT32_MAX work, without domain hosts. advance receives nonnegative signed-32
+work/units, a positive finite binary32 tool version at most 1000 and an immutable
+captured system list of at most 64 entries. Types and levels are nonnegative
+signed-32 values; enabled/bypassed are independent flags. Its hosts are:
+
+```text
+system_count() -> integer
+system_type(index: integer) -> integer
+system_level(index: integer) -> integer
+system_enabled(index: integer) -> boolean
+system_bypassed(index: integer) -> boolean
+disable(index: integer) -> nil
+publish(completed: integer, outcome: string, trace: boolean) -> nil
+```
+
+Indices are zero-based and refer only to that captured list. disable stages each
+index at most once. It changes no live or saved system. publish must occur exactly
+once, last among domain host calls, with completed 0..INT32_MAX. Analyze permits
+progress or ready; disable permits progress, succeeded or failed. This typed
+result distinguishes finished analysis from finished disabling. A complete export
+returns explicit nil. C++ returns owned completed/outcome/trace/disabled-index
+candidates; the caller retains responsibility for checked world publication.
+
+The default Lua budgets are count*50 and count*100, including all systems. Each
+advance increments work by one regardless of admitted units. It returns progress
+below the budget. Completed analysis returns ready and requests tracing when any
+enabled, unbypassed type-4 Monitor exists. Completed disabling visits enabled,
+unbypassed type-1 Proxies in captured order. It stages levels at most the tool
+version and reports failed if any eligible higher level remains. Earlier disables
+survive that semantic failure. No eligible Proxy is succeeded. A zero budget still
+requires one advance; bar division/rendering is outside this rule.
+
+Replacements can choose budgets, unit consumption, early/delayed outcomes, trace
+requests and other captured systems. C++ does not infer completion from work,
+enforce a native type/version predicate or undo a valid partial failed outcome.
+Disable indices and trace requests may accompany progress or analysis candidates
+as an explicit custom-policy extension. The default preserves native timing and
+selection. No resource, RNG, bank, session mutation or UX host is available.
+
+Content outlives ProxyDisableRule; input systems are borrowed only for advance.
+Each export gets a fresh selected ContentSet::activate instance. Module-time or
+post-publish host use, invalid/duplicate indices, missing/duplicate/wrong-stage
+outcomes, bad work values, errors, exhaustion and cancellation retire the owner.
+Diagnostics suppress private script errors and never fall back. Caller input
+validation does not retire a healthy owner. Clearing an observed cancellation
+token cannot revive it. Default limits are 1 MiB heap, 100,000 instructions and
+512 host calls.
+
+This API adds no task, controls, canonical system publication, reset recurrence,
+catalog entry or saved field. Body 18 and English bytes are unchanged. The
+[native contract](evidence/proxy-disable.md) separates partial disable from the
+later credential/reset paths; the playable tool remains gated on both.
+
 ## File Deleter work rule
 
 MS8a1 adds selected org.hackerelite.base:tasks.file-deleter, requiring
