@@ -4231,6 +4231,20 @@
         "mail.incomplete.not-deleted": "Native named-file-present reason plus existing MissionNotCompleted automated-response suffix.",
         "missions.deletion.money_reason": "Native optional explanation above difficulty 4: The data will be well protected."
       }
+    },
+    "file-delete-generation": {
+      "evidence": "docs/evidence/file-deleter.md#ms8a3b-generated-deletion-missions",
+      "native": {
+        "branch": "MissionGenerator::Generate_DestroyFile 0x0813dad0",
+        "single_file": "MissionGenerator::Generate_DestroySingleFile 0x0813c520",
+        "starter_b": "WorldGenerator::GenerateSimpleStartingMissionB 0x0815a450, recovered but outside the current startup subset"
+      },
+      "catalogs": {
+        "missions.deletion.description.*": "Three native single-file deletion descriptions.",
+        "missions.deletion.public": "Native payment/difficulty/acceptance-rank terms, without a storage requirement.",
+        "missions.deletion.details": "Native target data plus destroy-data/backups and send-notice instructions."
+      },
+      "numeric": "Assembly confirms binary32 payment storage but direct extended size truncation before +1. The existing standalone RNG differs from native libc seeding."
     }
   }
 }

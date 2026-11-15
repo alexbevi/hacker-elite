@@ -18,7 +18,7 @@ initialize=function() return nil end,
 generate=function(date,rank,connected)
   host.random(0,99)
   host.bank_resize(2,64)
-  local id=host.file_offer(1,2,"New live file",1,0,2,777+rank,0,0,date,
+  local id=host.file_offer(1,1,2,"New live file",1,0,2,777+rank,0,0,date,
     "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
     "org.example.expiry:public", "org.example.expiry:details")
   host.offer_text(id,"employer","company",host.company_name(1))
@@ -59,7 +59,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
             (folder / generate['script']).write_text(live)
             behaviors['generate'] = generate
             replacements['org.hackerelite.base:missions.generate'] = 'generate'
-            requires.append('mission-generation-v2')
+            requires.append('mission-generation-v3')
         if name == 'feature':
             requires.remove('mission-expiry-v1')
         if name == 'signature':

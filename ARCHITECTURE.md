@@ -794,6 +794,16 @@ expands mission validation to types 1/2; bodies 1..13 remain type-1-only. Base
 53 exports with null schemas. [Contract](docs/CONTENT_PACKS.md#named-file-deletion-missions)
 and [evidence](docs/evidence/file-deleter.md#ms8a3a-named-file-claims).
 
+MS8a3b extends the same [generation mechanism](src/game/mission_generation.cpp)
+with an explicit Lua-chosen objective type. Selected missions.generate owns mixed
+single-file theft/deletion attempts, numeric conversions, terms, placement and
+cadence. C++ validates the supported type-1/2 payload and creates its Data/offer
+atomically. mission-generation-v3 retires the implicit-type v2 host; base 0.142.0/
+runtime v138 retain 25 behaviors/53 exports, null schemas and body 14. Known
+saved worlds do not replay initialization. Five new English catalogs own native
+deletion terms. [Contract](docs/CONTENT_PACKS.md#initial-ordinary-mission-generation)
+and [numeric/native scope](docs/evidence/file-deleter.md#ms8a3b-generated-deletion-missions).
+
 T9b2b connects the rule to the session-owned
 [FileCopierTask](src/game/file_copier_task.cpp) and
 [FileToolWindow](src/ui/file_tool_window.h). Software admission copies the

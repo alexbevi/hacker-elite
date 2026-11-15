@@ -37,25 +37,31 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
     if sparse:
         banks[1].update(capacity=16, files=[None, {"id":2,"title":"background","size":2,"start":8}])
     offers, next_id = [], 2
-    descriptions = ["Steal important data from a rival company's file server",
+    theft_descriptions = ["Steal important data from a rival company's file server",
                     'Access a remote system and copy important data files',
                     'Gain access to a rival system and steal research files']
+    deletion_descriptions = ['Find and destroy crucial data on a mainframe',
+                             'Break into a rival computer system and sabotage files',
+                             'Hack into a computer and delete key files']
     for _ in range(attempts):
         kind = draw(0, 0x7fffffff) * 100 // (1 << 31)
         employer = draw(1, 2)
         # Rank 1's native weights are 40/40/5/15 for types 1/2/3/4.
-        if kind >= 40 or draw(0, 1) != 0:
+        if kind >= 80 or draw(0, 1) != 0:
             continue
+        kind = 1 if kind < 40 else 2
         target = draw(1, 2)
         if target == employer:
             continue
         difficulty = max(2, int(normal(2, 2)))
-        payment = int(binary32(normal(difficulty * 900, binary32(F(difficulty * 900) * F(0.3)))))
+        mean = difficulty * (800 if kind == 2 else 900)
+        payment = int(binary32(normal(mean, binary32(F(mean) * F(0.3)))))
         payment = int(F(payment, 100)) * 100
         acceptance = min(10, difficulty + draw(0, 1))
-        size = int(binary32(normal(difficulty, binary32(F(difficulty, 3)))) + 1)
+        size_value = normal(difficulty, binary32(F(difficulty, 3)))
+        size = int(size_value) + 1 if kind == 2 else int(binary32(size_value) + 1)
         title = ['Fix', 'Ano'][target - 1] + '-data-' + str(draw(0, 99998))
-        encrypted = 0 if difficulty == 2 else min(7, int(normal(difficulty, difficulty // 2)))
+        encrypted = 0 if kind == 2 or difficulty == 2 else min(7, int(normal(difficulty, difficulty // 2)))
         if encrypted > 0:
             continue
         bank = banks[target - 1]
@@ -80,11 +86,11 @@ def expected(seed, date, attempts=20, live=False, connected=None, sparse=False):
             for file in files:
                 file['start'] = start
                 start += file['size']
-        description = descriptions[draw(0, 2)]
+        description = (deletion_descriptions if kind == 2 else theft_descriptions)[draw(0, 2)]
         created = date - draw(0, 95) * 3600 - draw(0, 59) * 60
         if live:
             created = date
-        offers.append({'id': next_id, 'target': bank['address'], 'title': title,
+        offers.append({'id': next_id, 'type': kind, 'target': bank['address'], 'title': title,
                        'contact': ['internal@Fixture Company.net', 'jobs@Another'][employer - 1],
                        'payment': payment, 'maximum': int(F(payment) * F(1.1)), 'difficulty': difficulty, 'minimum': min(10, difficulty),
                        'accept': acceptance, 'date': created, 'description': description})
@@ -100,7 +106,7 @@ if __name__ == '__main__':
         source = '''return {initialize=function(date, rank)
   host.random(0, 99)
   host.bank_resize(4, 8)
-  local id = host.file_offer(1, 4, "Lua-owned-brief", 3, 0, 2, 777, 0, 0, date,
+  local id = host.file_offer(1,1, 4, "Lua-owned-brief", 3, 0, 2, 777, 0, 0, date,
     "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
     "org.example.generation:public", "org.example.generation:details")
   host.offer_text(id, "employer", "company", host.company_name(1))
@@ -110,7 +116,7 @@ end}'''
   host.random(0, 99)
   host.bank_resize(4, 128)
   local title = "Live-" .. host.offer_count()
-  local id = host.file_offer(1, 4, title, 1, 0, 2, 777 + rank, 0, 0, date,
+  local id = host.file_offer(1,1, 4, title, 1, 0, 2, 777 + rank, 0, 0, date,
     "org.hackerelite.base:world.company.name", "org.hackerelite.base:missions.theft.description.rival",
     "org.example.generation:public", "org.example.generation:details")
   host.offer_text(id, "employer", "company", host.company_name(1))
@@ -125,13 +131,16 @@ return {initialize=function() return nil end, generate=generate,
             'live-error': live.replace('  return nil\nend', '  error("live failure after file/offer")\nend'),
             'cadence-error': live.replace('or date+10', 'or date'),
             'custom': source,
+            'custom-deletion': source.replace('host.file_offer(1,1,', 'host.file_offer(2,1,'),
+            'old-feature': source,
+            'bad-kind': source.replace('host.file_offer(1,1,', 'host.file_offer(3,1,'),
             'facts-error': source,
             'late-error': source.replace('return nil', 'error("failed after file and offer")'),
             'budget': source.replace('return nil', 'while true do end'),
             'module-host': 'host.company_count()\n' + source,
             'bad-title': source.replace('"Lua-owned-brief"', '"ALL"'),
             'bad-bank': source.replace('host.bank_resize(4, 8)', 'host.bank_resize(4, 0)'),
-            'bad-target': source.replace('host.file_offer(1, 4,', 'host.file_offer(1, 3,'),
+            'bad-target': source.replace('host.file_offer(1,1, 4,', 'host.file_offer(1,1, 3,'),
             'bad-date': source.replace('0, 0, date,', '0, 0, 0,'),
             'bad-catalog': source.replace(':public"', ':missing"'),
             'bad-signature': source,
@@ -148,8 +157,8 @@ return {initialize=function() return nil end, generate=generate,
             (folder / 'scripts/generation.lua').write_text(script)
             manifest = {'format_version': 1, 'id': 'org.example.generation', 'version': '1.0.0',
                         'title': 'Changed initial file offers', 'requires': ['catalogs-v1', 'messageformat-v1',
-                        'behaviors-v1', 'mission-generation-v2'], 'default_locale': 'en',
-                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.141.0'},
+                        'behaviors-v1', 'mission-generation-v3'], 'default_locale': 'en',
+                        'catalogs': {'en': 'locales/en.json'}, 'dependencies': {'org.hackerelite.base': '0.142.0'},
                         'script_api': 1, 'lua': '5.5', 'behaviors': {'generate': {'script': 'scripts/generation.lua',
                         'state_schema': None, 'exports': {'initialize': {'function': 'initialize',
                         'arguments': ['integer', 'integer'], 'result': 'nil'}},
@@ -175,7 +184,10 @@ end}''')
             if name == 'bad-signature':
                 manifest['behaviors']['generate']['exports']['initialize']['arguments'] = []
             if name == 'no-feature':
-                manifest['requires'].remove('mission-generation-v2')
+                manifest['requires'].remove('mission-generation-v3')
+            if name == 'old-feature':
+                manifest['requires'] = ['mission-generation-v2' if value == 'mission-generation-v3' else value
+                                        for value in manifest['requires']]
             (folder / 'manifest.json').write_text(json.dumps(manifest))
             (folder / 'locales/en.json').write_text(json.dumps({'format_version': 1, 'locale': 'en', 'messages': {
                 'public': 'Custom terms', 'details': {'format': 'icu-mf1',
@@ -185,8 +197,10 @@ end}''')
         assert 'generation-private-key' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
         vectors = [json.loads(line) for line in result.stdout.splitlines()]
-        assert len(vectors) == 17
+        assert len(vectors) == 21
         assert [v['input'] for v in vectors[:5]] == [1, 12345, 0xffffffff, 0xabcdef01, 314159]
         for vector in vectors:
             assert vector['result'] == expected(vector['input'], vector['date'], 1 if vector.get('live') else 20, vector.get('live', False), vector.get('connected'), vector.get('sparse', False)), vector
-        print('17 initial/live/sparse-bank vectors, custom cadence/terms, event order, rollback, opening and saved continuation passed')
+        assert {o['type'] for v in vectors for o in v['result']['offers']} == {1, 2}
+        assert any(v.get('live') and any(o['type'] == 2 for o in v['result']['offers']) for v in vectors)
+        print('21 initial/live/sparse-bank vectors, custom cadence/terms, event order, rollback, opening and saved continuation passed')

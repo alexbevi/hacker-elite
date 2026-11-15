@@ -1827,6 +1827,30 @@
     "mail.incomplete.not-deleted": "According to our sources, the file has not yet been deleted.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY.",
     "missions.deletion.money_reason": {
       "text": "The data will be well protected."
-    }
+    },
+    "missions.deletion.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment,number,::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty,number,::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    },
+    "missions.deletion.details": {
+      "format": "icu-mf1",
+      "text": "Thankyou for working for {employer}.\n\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n   FILENAME: {target_file}\n   FILESIZE: {storage,number,::precision-integer group-off} GigaQuads\n\nDestroy this data and all backups.\nSend a notice of completion to\n{contact}\n\nEND",
+      "arguments": {
+        "employer": "string",
+        "location": "string",
+        "address": "string",
+        "target_file": "string",
+        "storage": "integer",
+        "contact": "string"
+      }
+    },
+    "missions.deletion.description.mainframe": "Find and destroy crucial data on a mainframe",
+    "missions.deletion.description.sabotage": "Break into a rival computer system and sabotage files",
+    "missions.deletion.description.key-files": "Hack into a computer and delete key files"
   }
 }

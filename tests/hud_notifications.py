@@ -39,7 +39,7 @@ def fixtures(root, base):
             "id": "org.example.notification-text",
             "requires": ["catalogs-v1", "translations-v1", "messageformat-v1"],
             "default_locale": None, "catalogs": {},
-            "dependencies": {"org.hackerelite.base": "0.141.0"},
+            "dependencies": {"org.hackerelite.base": "0.142.0"},
             "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
                               "path": f"locales/{locale}.json",
                               "replaces": list(entries) if locale == "en" else []}],
@@ -52,7 +52,7 @@ def fixtures(root, base):
                           ("sounds", "desktop-notifications-sounds-v1"), ("target", None)]:
         target = root / ("notifications-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.141.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.142.0"}
         if feature:
             manifest["requires"].append(feature)
         manifest["behaviors"] = {"old.notifications": {

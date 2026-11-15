@@ -126,9 +126,21 @@ struct Tour {
         if (desktop.buttons().get("hud_swmenu 1")) click("hud_software");
         click("hud_software"); wait(6);
         click("hud_swmenu " + std::to_string(category)); wait(5);
-        click("hud_software 0");
+        std::string program = "hud_software 0";
+        if (title == "File_Deleter") {
+            program.clear();
+            for (unsigned i = 0; i < 256; ++i)
+                if (const auto row = desktop.buttons().get("hud_software " + std::to_string(i));
+                    row && row->caption.starts_with(title)) program = row->id();
+            require(!program.empty(), "Installed File Deleter is missing from the Files menu");
+            capture("deleter-menu");
+        }
+        const auto caption = button(program)->caption;
+        click(program);
         const auto task = session.tasks()->selected();
-        require(bool(task) && session.tasks()->record(task)->title == title, "Installed mission tool did not select its launched instance");
+        require(bool(task) && session.tasks()->record(task)->title == title,
+                "Installed mission tool " + std::string(title) + " clicked " + caption + " selected " +
+                    (task ? session.tasks()->record(task)->title : "none"));
         return task;
     }
     void hack(std::string_view address, bool ordinary) {
@@ -185,7 +197,40 @@ struct Tour {
         require(!session.fileCopier(copier), "Copied-file window did not retire after its visible Close control");
         return data;
     }
-    void submit(std::uint32_t mission, const FileData &data) {
+    FileData erase(std::string_view address, std::string_view title, bool custom) {
+        const auto *host = session.state()->findHost(address);
+        require(host && host->files && session.state()->route.back() == address,
+                "Deletion requires the actual connected target bank");
+        const auto &bank = *host->files;
+        const auto found = std::ranges::find_if(bank.entries(), [&](const auto &file) { return file && file->data.title == title; });
+        require(found != bank.entries().end(), "Generated deletion objective has no target Data");
+        const auto data = (*found)->data;
+        const auto id = (*found)->id;
+        const auto player = session.state()->gateway.files;
+        auto retained = bank;
+        require(retained.erase(id), "Cannot prepare expected deletion bank");
+        const auto task = launch("File_Deleter", 1);
+        std::string source;
+        for (unsigned i = 0; i < 15; ++i)
+            if (const auto row = desktop.buttons().get("fileserverscreen_file " + std::to_string(i));
+                row && row->caption.starts_with(data.title + "    ")) source = row->id();
+        require(!source.empty(), "Generated deletion file is absent from visible File Server rows");
+        click(source);
+        require(session.fileDeleter(task) && session.fileDeleter(task)->required == data.size * (custom ? 3 : 9),
+                "Paid deletion task ignored selected work cost");
+        until([&] { return !bank.find(id); }, "Paid mission deletion did not finish");
+        require(bank == retained && session.state()->gateway.files == player,
+                "Paid deletion removed unrelated target data or changed player files");
+        capture("deleted");
+        SDL_Event drop{}; drop.type = SDL_EVENT_MOUSE_BUTTON_UP; drop.button.button = SDL_BUTTON_RIGHT;
+        drop.button.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer)); drop.button.x = 200; drop.button.y = 600;
+        desktop.event(drop, ++now);
+        click("filedeleter_close " + std::to_string(task.instance));
+        frame();
+        require(!session.fileDeleter(task), "Paid deletion window did not retire through Close");
+        return data;
+    }
+    void submit(std::uint32_t mission, std::optional<FileData> data = {}) {
         const auto &missions = session.state()->missions;
         const auto found = std::ranges::find(missions, mission, &SessionMission::id);
         require(found != missions.end(), "Mission disappeared before Reply");
@@ -194,12 +239,14 @@ struct Tour {
         const auto balance = session.state()->account.balance;
         click("hud_mission " + std::to_string(index)); wait(15);
         click("mission_reply"); wait(35);
-        click("sendmail_file"); wait(12);
-        std::string row;
-        for (std::size_t i = 0; i < session.state()->gateway.files.entries().size(); ++i)
-            if (const auto b = desktop.buttons().get("sendmail_file " + std::to_string(i)); b && b->caption == data.title) row = b->id();
-        require(!row.empty(), "Actual copied mission file is absent from attachment picker");
-        click(row); wait(3);
+        if (data) {
+            click("sendmail_file"); wait(12);
+            std::string row;
+            for (std::size_t i = 0; i < session.state()->gateway.files.entries().size(); ++i)
+                if (const auto b = desktop.buttons().get("sendmail_file " + std::to_string(i)); b && b->caption == data->title) row = b->id();
+            require(!row.empty(), "Actual copied mission file is absent from attachment picker");
+            click(row); wait(3);
+        }
         capture("composed");
         click("sendmail_send");
         require(session.state()->mail->pending.size() == 1 &&
@@ -220,8 +267,8 @@ struct Tour {
         click("hud_status");
         until([&] { return button("status_uplinkrating")->caption.find(expected.at("rank_name").get<std::string>()) != std::string::npos; },
               "Status UI did not present actual mission rank");
-        until([&] { return button("status_neuromancerrating")->caption == "NEUROMANCER (Unofficial)\nRating: Neutral"; },
-              "Status UI did not finish revealing the unchanged Neuromancer rating");
+        until([&] { return button("status_neuromancerrating")->caption == "NEUROMANCER (Unofficial)\nRating: " + expected.at("neuro_name").get<std::string>(); },
+              "Status UI did not reveal the selected Neuromancer outcome");
         capture(std::string(prefix) + "status");
         click("hud_status");
         const auto &messages = session.state()->messages;
@@ -272,7 +319,7 @@ struct Tour {
 void verify(const SessionState &state, const Json &expected) {
     require(state.account.balance == expected.at("balance") && state.account.logs.size() == 3 &&
                 state.mail->uplinkScore == expected.at("score") && state.uplinkRating == expected.at("rank") &&
-                state.neuromancerRating == 5 && state.mail->neuromancerScore == 0 && state.creditRating == 10 &&
+                state.neuromancerRating == expected.at("neuro_rank") && state.mail->neuromancerScore == expected.at("neuro_score") && state.creditRating == 10 &&
                 state.missions.empty() && state.mail->pending.empty() && state.messages.size() == expected.at("messages"),
             "Paid mission cash/log/score/rank/message/removal facts differ");
     const auto *target = state.findHost(expected.at("target").get<std::string>());
@@ -297,15 +344,22 @@ void verify(const SessionState &state, const Json &expected) {
     }
     const auto title = expected.at("title").get<std::string>();
     const FileData file{title, 1, expected.at("size").get<std::int32_t>(), 0, 0, 1, 0};
-    require(std::ranges::any_of(state.gateway.files.entries(), [&](const auto &f) { return f && f->data == file; }) &&
-                std::ranges::any_of(target->files->entries(), [&](const auto &f) { return f && f->data == file; }),
-            "Completion or reload lost the copied Data/source");
+    if (expected.at("type") == 2) {
+        require(std::ranges::none_of(target->files->entries(), [&](const auto &f) { return f && f->data.title == title; }) &&
+                    std::ranges::none_of(state.gateway.files.entries(), [&](const auto &f) { return f && f->data.title == title; }),
+                "Deletion completion/reload restored its target or manufactured an attachment");
+    } else {
+        require(std::ranges::any_of(state.gateway.files.entries(), [&](const auto &f) { return f && f->data == file; }) &&
+                    std::ranges::any_of(target->files->entries(), [&](const auto &f) { return f && f->data == file; }),
+                "Completion or reload lost the copied Data/source");
+    }
 }
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
          std::string scenario, bool restart, std::string variant, const fs::path &retail) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit { ~Quit() { SDL_Quit(); } } quit;
-    const bool custom = scenario == "custom";
+    const bool custom = scenario.ends_with("custom");
+    const bool deletion = scenario.starts_with("deletion-");
     const auto home = root / (scenario + "-profiles");
     fs::create_directories(home);
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
@@ -355,7 +409,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return;
     }
     const auto &offers = session.state()->missionBoard->offers;
-    const auto chosen = std::ranges::find_if(offers, [](const auto &o) { return o.acceptRating == 2; });
+    const auto chosen = std::ranges::find_if(offers, [&](const auto &o) { return o.mission.type == (deletion ? 2u : 1u) && o.acceptRating == 2; });
     require(chosen != offers.end(), "Seed has no ordinary offer accepting the earned Beginner rank");
     const auto job = *chosen;
     std::cout << scenario << " generated offers=" << offers.size() << " payment=" << job.mission.payment << std::endl;
@@ -386,14 +440,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             "Actual board Accept lost identity/terms, changed other offers or paid early");
     t.capture("accepted"); t.disconnect();
     t.hack(job.mission.target, true); t.capture("files");
-    const auto objective = t.copy(job.mission.target, job.mission.data);
+    const auto objective = deletion ? t.erase(job.mission.target, job.mission.data, custom) :
+        t.copy(job.mission.target, job.mission.data);
     require(!custom || (objective.size == 4 && job.mission.payment == 777 && objective.title.starts_with("Lua-owned-brief-")),
             "Custom generation did not reach actual UI/task/Data behavior");
-    t.disconnect(); t.submit(job.mission.id, objective);
+    t.disconnect();
+    if (deletion) t.submit(job.mission.id);
+    else t.submit(job.mission.id, objective);
     const auto reward = custom ? 794 : job.mission.payment;
-    Json expected{{"id",job.mission.id},{"target",job.mission.target},{"title",job.mission.data},
+    Json expected{{"type",deletion?2:1},{"neuro_score",deletion?(custom?37:5):0},
+        {"neuro_rank",deletion&&custom?6:5},{"neuro_name",deletion&&custom?"Aggressive":"Neutral"},{"id",job.mission.id},{"target",job.mission.target},{"title",job.mission.data},
         {"contact",job.mission.contact},{"size",objective.size},{"reward",reward},{"balance",1500+reward},{"score",custom?8:4},
-        {"rank",custom?3:2},{"rank_name",custom?"Novice":"Beginner"},{"messages",custom?5:4}};
+        {"rank",custom?3:2},{"rank_name",custom?"Novice":"Beginner"},{"messages",custom?(deletion?6:5):4}};
     verify(*session.state(), expected);
     require(session.state()->missionBoard->offers == remaining, "Completing one job changed unrelated available offers");
     t.views(expected, "");
@@ -409,7 +467,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     expected["record_sha256"] = recordHash(*session.state(), *shared->content);
     std::ofstream output(home / "expected.json"); output << expected.dump(2); output.close();
     require(!output.fail(), "Cannot save independent journey expectations");
-    std::cout << scenario << " list/accept/hack/copy/Send/paid result passed\n";
+    std::cout << scenario << (deletion ? " list/accept/hack/delete/Send/paid result passed\n" :
+                                  " list/accept/hack/copy/Send/paid result passed\n");
 }
 } // namespace
 int main(int argc, char **argv) {

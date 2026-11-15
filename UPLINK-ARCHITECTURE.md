@@ -8520,6 +8520,20 @@ Base 0.141.0/runtime v137 add the predicate and world-mail-v5, for 25 behaviors/
 stale/failure/reload checks pass locally. Default generation and the paid UI/fresh-
 process journey remain pending; ALL stays gated on news mechanisms.
 
+MS8a3b [adds generated named-file deletion offers](docs/evidence/file-deleter.md#ms8a3b-generated-deletion-missions).
+Fresh Generate_DestroyFile/Generate_DestroySingleFile reads establish branch,
+owner-match no-job, numeric/RNG and text contracts. Assembly proves binary32
+payment storage but direct extended size truncation before +1, unlike theft.
+Selected Lua preserves these differences, the type weights, conditional draws
+and placement/backdating order. C++ file_offer accepts an explicit supported
+objective type and stages Data/offer/ID/RNG changes together. Base 0.142.0/runtime
+v138 require mission-generation-v3, retaining 25 behaviors/53 exports, null schemas
+and body 14. ALL, mainframe targets, starter A/B and full native warm-up remain
+outside this generation subset. Twenty-one independent numeric/placement vectors,
+default/custom paid deletion UI/fresh-process restoration, migrated theft and
+expiry checks pass locally. These are synthetic automated checks, without native
+execution, retail-font layout or audible parity.
+
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
 player missions. Native startup can populate it before the tutorial; view entry

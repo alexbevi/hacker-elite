@@ -285,3 +285,86 @@ These are synthetic worlds and automated runtime/storage checks. They do not
 establish default deletion generation, a paid UI/fresh-process journey, native
 execution, physical input, audible output or broader gameplay parity. MS8a3b
 retains the generation and paid-journey work.
+
+## MS8a3b generated deletion missions
+
+The pinned Linux program/revision was read again. Generate_DestroyFile
+`0x0813dad0` draws RandomNumber(2): zero selects GetRandomLowSecurityComputer(2),
+one selects the separately unsupported ALL branch. Matching employer/target owner
+returns no mission without rerolling. Generate_DestroySingleFile `0x0813c520`
+uses max(2,trunc(RandomNormal(2,2))) plus a bonus for native computer type 4.
+The ordinary caller selects type 2, so this slice does not enable mainframes.
+Starter B `0x0815a450` repeatedly chooses a distinct company/low-security target,
+calls this helper and overrides minimum rating to 2. It remains outside the
+current supported twenty-attempt startup subset and native warm-up.
+
+Disassembly resolves the numeric stores:
+
+- `0x0813c54e..575` truncates the extended difficulty result via FISTP under
+  the toward-zero x87 control word.
+- `0x0813c599..5c6` uses difficulty*800, multiplies by the binary64 0.3 at
+  `0x081b8988`, stores variation/mean as binary32 inputs, and stores payment's
+  returned normal result as binary32. `0x0813c650..687` truncates that stored
+  payment and applies signed division by 100 then multiplication by 100.
+- RandomNumber(2) follows payment generation and supplies acceptance difficulty
+  plus 0/1, capped at ten. Minimum rank is difficulty capped at ten.
+- `0x0813c5d1..5ea` stores difficulty/3 as the binary32 size-normal variation.
+  `0x0813c5ef..623` directly truncates the returned extended result and adds one.
+  There is no binary32 result store here, unlike theft's size path.
+- Data title generation follows those normal draws. Data::SetDetails creates
+  type 1, computed size, encryption/compression zero, version 1 and category zero.
+  There is no encryption draw. Placement/growth, InsertData and conditional
+  RandomizeDataPlacement follow before the description draw.
+
+The three native descriptions are Find and destroy crucial data on a mainframe;
+Break into a rival computer system and sabotage files; and Hack into a computer
+and delete key files. Public terms contain payment, difficulty and automatic
+acceptance rank, without theft's storage requirement. Assigned details retain
+location/address/filename/size and say Destroy this data and all backups, then
+Send a notice of completion to the contact. This wording does not add a backup
+predicate to the named-file evaluator. Backdating still consumes hours 0..95 and
+minutes 0..59 in live generation, whose visible creation date remains current.
+Payment-times-1.1 Contact terms and the difficulty>4 explanation use the MS8a3a
+fact provider. GiveLink and CreateMission preserve canonical target/order.
+
+Selected Lua `missions.generate` now emits the supported type-1 theft and type-2
+named deletion branches using the native weight table and unrenormalized twenty
+initial/one-live attempts. It retains the default host-family eligibility,
+conditional draw order and bank placement rules. Unsupported ALL, encryption and
+other families do not acquire manufactured successful jobs. C++ file_offer now
+requires explicit kind 1/2, creates the Data and typed offer together, and retains
+validated banks/IDs/publication. mission-generation-v3 retires v2's implicit type.
+This is a standalone authoring API, not a native scripting interface. Base
+0.142.0/runtime v138 retain 25 behaviors/53 exports, null schemas and body 14.
+
+Five English entries own the three descriptions and public/assigned details.
+The existing deletion money-reason entry remains separate. Known saved boards,
+source banks and event/RNG state restore without rerunning generation. Selected
+live policy supplies subsequent outcomes. C++ remains responsible for UI flow,
+access, tool/queue lifetime, checked publication and storage.
+
+Local macOS verification passed:
+
+- `mission-generation-contract` compares 21 independent rational/binary32 vectors
+  for initial/live mixed theft/deletion, connected/sparse banks, IDs, placement,
+  terms and RNG continuation. It also checks custom objective type, malformed
+  kind, retired v2, rollback/cancellation, scheduled order and saved continuation.
+- `mission-expiry-contract` preserves expiry/combined-world publication under the
+  explicit-kind API. The existing theft default/custom UI/restart journey also
+  passes after migration to v3.
+- `deletion-mission-journey-contract` uses real board Accept, password discovery,
+  File Deleter, attachment-free Reply/Send and deferred payment. Default reward
+  is 1500 credits with five Neuromancer score; custom Lua changes file size/name,
+  payment, work to three units/GQ and reward to 794 credits/37 score. Finance,
+  Status and employer reply captions present those results. Other files/offers
+  remain; whole-record hashes, removed source data, scores and recurring offers
+  survive a fresh process without storage writes or recovered tasks/access.
+- The application builds. All shipped staged pack files match source, current
+  JSON parses and changed documentation links/anchors resolve.
+
+Captures use synthetic art/fonts and remain outside tracked files. The journey
+fixture supplies the DEL icon needed by window preparation; a missing icon
+correctly rolls back task installation. These checks do not establish native
+execution, physical input, audible output, retail-font layout or full mixed-family
+startup/RNG parity. ALL/news, mainframes, the full population/warm-up and other
+mission families remain open.

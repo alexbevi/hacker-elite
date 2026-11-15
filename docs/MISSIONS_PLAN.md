@@ -30,11 +30,12 @@ offer generation nor acceptance.
 | [SessionMail](../src/game/session_mail.cpp) / [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | Owned claims/Data, deferred delivery, payment/log/rating/reply candidates and checked completion. | Broader people and plot hooks. Default routing recognizes player/Uplink and canonical company recipients. |
 | [Prepared world update](../src/game/session_security.cpp) | Security, mail, generation, expiry and interest share checked board/host/file/queue publication. | Other native event kinds and world mechanisms. |
 
-Session validation currently admits only type 1, and its ALL marker remains
+Session validation admits types 1/2, and the ALL marker remains
 unsupported. Selected company generation supplies canonical ordinary facts and
 type-2 target access and canonical employer delivery are implemented. Initial
-unencrypted single-file offers are implemented in MS3. MS4 checks the generated
-paid UI/restart journey with default and custom rules.
+unencrypted single-file theft offers are implemented in MS3; MS8a3b adds named-file
+deletion through the same selected generator. Both have default/custom paid UI/
+restart checks.
 
 Canonical type-2 computers now have ordinary-host UI routing in
 [Desktop](../src/app/desktop.cpp), with company UserID/menu capabilities in
@@ -128,7 +129,7 @@ CONTENT_PACKS.md as applicable. Do not reserve a future version number here.
 
 Each row is a separate review/commit checkpoint. Split it further if its
 observable behavior requires independently reviewable contracts. MS0 is this
-planning recovery. MS1 through MS7b and MS8a1/a2/MS8a3a are implemented; MS8a3b is next.
+planning recovery. MS1 through MS7b and MS8a1/a2/MS8a3a/b are implemented; MS8b1 is next.
 
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
@@ -152,8 +153,11 @@ planning recovery. MS1 through MS7b and MS8a1/a2/MS8a3a are implemented; MS8a3b 
 | MS8a1 deletion work rule, complete | MS7b plus task/native deletion recovery | Selected Lua chooses required work and progress/delete candidates, retaining nine units per GQ and zero-size first work by default. C++ validates scoped bounded candidates without bank/UI access. Default/custom, errors, cancellation and fresh-export checks pass locally. [Evidence](evidence/file-deleter.md). |
 | MS8a2 playable File Deleter, complete | MS8a1 | Installed File_Deleter uses a C++ task and shared file-tool window through Memory/File Server targeting. Native visibility/phases/reset/selection/motion remain C++; Lua retains work/delete policy. Checked bank/UI publication covers replacement files, disconnect/other-route work, dropped/stale/reset targets, failed caption/remote-row preflight and save generations. Default/custom deletion and Memory pixels survive fresh processes. Local synthetic/retail-asset checks and affected Copier/Memory/File Server checks pass. [Evidence](evidence/file-deleter.md#ms8a2-task-and-window). |
 | MS8a3a deletion storage and claims, complete | MS8a2 | Body 14 stores Lua-authored type-2 assignments/offers; selected claims observe actual target-bank absence at deferred processing. Incomplete claims keep assignments for retry. Existing checked mail publication preserves payment/order, +5 default Neuromancer score with signed wrap, and abandonment. Default/custom predicate/reward, Contact facts, admission, old-record boundaries, stale/provider failure and reload checks pass locally. ALL remains gated on news. [Evidence](evidence/file-deleter.md#ms8a3a-named-file-claims). |
-| MS8a3b deletion generation and paid journey | MS8a3a | Recover initial/live numeric, RNG, placement, text and Contact mapping before enabling named-file deletion offers. Check a paid default/custom board/tool/mail/Finance/Status journey and fresh-process restoration. ALL remains gated on news mechanisms. |
-| MS8 further mission families | MS8a3b plus each family's mechanisms/recovery | Add broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
+| MS8a3b deletion generation and paid journey, complete | MS8a3a | Selected missions.generate under mission-generation-v3 creates real Data and type-1/2 offers using native numeric/text/Contact contracts and conditional RNG order. Twenty-one independent initial/live/sparse vectors, custom type, retired API and atomicity checks pass. Default 1500-credit/+5 score and custom 794-credit/+37 score board/tool/mail/Finance/Status journeys survive fresh processes with exact records and no writes. Existing theft/expiry checks pass. ALL/news and mainframes stay gated. [Evidence](evidence/file-deleter.md#ms8a3b-generated-deletion-missions). |
+| MS8b1 Decrypter work rule | MS8a3b plus bounded native decryption recovery | Select required work, per-unit version/encryption arithmetic and success/failure outcomes through Lua. C++ validates bounded candidates without bank/UI mutation. Check native/default and custom policy separately before connecting the task. |
+| MS8b2 playable Decrypter | MS8b1 | Connect installed Decrypter, Memory/File Server targeting, native visibility/phases/failure/reselection and shared file-tool rendering. Publish an encryption-field change only after captured source/bank/session and view checks. Cover provider/source loss, cancellation/staleness and saved results. |
+| MS8b3 encrypted theft generation and paid journey | MS8b2 | Recover and expose the generated encryption metadata and native level/version behavior. Enable the encrypted theft branch only with its delivered mechanism and a paid default/custom copy/decrypt/mail/UI/fresh-process journey. |
+| MS8 further mission families | MS8b3 plus each family's mechanisms/recovery | Add broader file/record/finance/tracing/destruction families in dependency order. Recover each evaluator, permissions, consequences and world capabilities before enabling its generator. Add fine deadlines only with fine/legal mechanics. |
 | MS9 NPC competition and plot | Agent/attempt/plot recovery and required world mechanisms | Model real NPC uptake/attempt effects and scripted story jobs. Do not fake competition by periodically deleting random player offers. Separate this work from ordinary offer expiry. |
 
 MS2b enables the supported type-2 target journey. MS1 closes an existing visible

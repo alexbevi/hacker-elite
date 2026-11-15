@@ -1,6 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Supported subset and omitted startup work: docs/evidence/ordinary-missions.md.
-local prefix = "org.hackerelite.base:missions.theft."
 local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local truncate, compare = host.ext_truncate, host.ext_compare
@@ -49,19 +48,26 @@ local function mission_type(rank)
     return 0
 end
 
-local function single_file(date, employer, target, initial, connected)
+local function single_file(kind, date, employer, target, initial, connected)
     local owner = host.computer_text(target, "company")
     if host.company_name(employer) == owner or not host.computer_flag(target, "bank") then return end
     local difficulty = math.max(2, truncate(normal(2.0, 2.0)))
-    local mean = difficulty * 900
+    local mean = difficulty * (kind == 2 and 800 or 900)
     local variation = stored(mul(integer(mean), number(0.3)))
     local payment = truncate(number(stored(normal(mean, variation))))
     payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
     local acceptance = math.min(10, difficulty + host.random(0, 1))
-    local size = stored(normal(difficulty, stored(div(integer(difficulty), integer(3)))))
-    size = truncate(add(number(size), integer(1)))
+    local size_value = normal(difficulty, stored(div(integer(difficulty), integer(3))))
+    local size
+    -- Theft rounds size through binary32; deletion truncates the extended result.
+    if kind == 2 then
+        size = truncate(size_value) + 1
+    else
+        size = truncate(add(number(stored(size_value)), integer(1)))
+    end
     local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)
-    local encrypted = difficulty == 2 and 0 or math.min(7, truncate(normal(difficulty, difficulty // 2)))
+    local encrypted = (kind == 2 or difficulty == 2) and 0 or
+        math.min(7, truncate(normal(difficulty, difficulty // 2)))
     -- Decryption is not delivered. Do not turn an encrypted native objective into
     -- an unencrypted job or reroll it to manufacture an executable result.
     if encrypted > 0 then return end
@@ -78,11 +84,12 @@ local function single_file(date, employer, target, initial, connected)
             swaps[#swaps + 1] = {host.random(0, live - 1), host.random(0, live - 1)}
         end
     end
-    local descriptions = {"rival", "remote", "research"}
+    local prefix = "org.hackerelite.base:missions." .. (kind == 2 and "deletion." or "theft.")
+    local descriptions = kind == 2 and {"mainframe", "sabotage", "key-files"} or {"rival", "remote", "research"}
     local description = descriptions[host.random(0, 2) + 1]
     local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
     if not initial then created = date end
-    local id = host.file_offer(employer, target, title, size, insertion, difficulty, payment,
+    local id = host.file_offer(kind, employer, target, title, size, insertion, difficulty, payment,
         math.min(10, difficulty), acceptance, created,
         "org.hackerelite.base:world.company.name", prefix .. "description." .. description,
         prefix .. "public", prefix .. "details")
@@ -91,7 +98,7 @@ local function single_file(date, employer, target, initial, connected)
     if shuffle then host.bank_pack(target) end
     host.offer_text(id, "employer", "company", host.company_name(employer))
     host.offer_integer(id, "public-details", "payment", payment)
-    host.offer_integer(id, "public-details", "storage", size)
+    if kind == 1 then host.offer_integer(id, "public-details", "storage", size) end
     host.offer_integer(id, "public-details", "difficulty", difficulty)
     host.offer_reference(id, "public-details", "rank",
         "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
@@ -126,10 +133,10 @@ local function attempts(date, rank, count, initial, connected)
         local kind = mission_type(rank)
         local employer
         repeat employer = host.random(1, #companies) until companies[employer]
-        if kind == 1 and host.random(0, 1) == 0 and any_target then
+        if (kind == 1 or kind == 2) and host.random(0, 1) == 0 and any_target then
             local target
             repeat target = targets[host.random(1, #targets)] until eligible[target]
-            single_file(date, employer, target, initial, connected)
+            single_file(kind, date, employer, target, initial, connected)
         end
     end
     return nil

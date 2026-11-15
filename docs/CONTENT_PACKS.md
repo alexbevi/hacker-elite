@@ -146,7 +146,7 @@ narration alone cannot prove success or satisfy recurring-rule acceptance.
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current base 0.141.0/runtime v137 requires world-mail-v5, behaviors-v1 and
+The current base 0.142.0/runtime v138 requires world-mail-v5, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
@@ -689,7 +689,7 @@ can retry before commit. Preparing/publishing does not itself save.
 
 world-mail-v3/v4 are retired. v4 added failure, employer_name and mission_description
 hosts; v5 extends file_result to the selected deletion predicate and its copied
-target-bank observation. Four exports remain. Runtime v137 includes these bindings,
+target-bank observation. Four exports remain. Runtime v138 includes these bindings,
 Contact facts and deletion work/claims. The 25 behaviors declare 53 exports with null
 state schemas. These mail operations use the current [record layout](#saves-and-compatibility).
 Current selected rules own failure effects after reload; saved gameplay identity
@@ -724,13 +724,13 @@ only its published world consequences persist.
 
 The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
 retired. The controller adds no VM, behavior, export, schema or saved field.
-Base 0.141.0/runtime v137 remain current. See
+Base 0.142.0/runtime v138 remain current. See
 [controller evidence](evidence/ordinary-missions.md#ms6b-abandonment-controller).
 
 ## Contact eligibility and negotiation
 
 Selected `org.hackerelite.base:missions.contact` uses mission-contact-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.141.0/runtime v137 includes
+behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.142.0/runtime v138 includes
 its bindings; 25 behaviors declare 53 exports. Its stateless commands are:
 
 ```text
@@ -885,7 +885,7 @@ separate default behavior, custom outcomes and rendering limits.
 ## Contact fact preparation
 
 `org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
-behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.141.0/runtime v137
+behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.142.0/runtime v138
 includes this provider and its bindings; the 25 behaviors declare 53 exports.
 It supplies durable game facts, separately from Contact eligibility, negotiation
 and C++ chat/navigation. Its stateless exports are:
@@ -962,8 +962,8 @@ or writes. Body 13's shape is unchanged by this provider. See
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v2,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.141.0/runtime v137.
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v3,
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.142.0/runtime v138.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
@@ -998,7 +998,7 @@ bank_count(target: integer) -> integer
 bank_live_count(target: integer) -> integer
 bank_fits(target, size: integer) -> boolean
 bank_resize(target, capacity: integer) -> nil
-file_offer(employer, target: integer, title: string,
+file_offer(kind, employer, target: integer, title: string,
            size, insertion_index, difficulty, payment, minimum_rating,
            accept_rating, created_date: integer,
            employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
@@ -1025,7 +1025,8 @@ RNG bounds are inclusive int32; random31 draws 0..INT32_MAX, including fixed
 ranges consuming a draw, from the candidate's SessionRandom stream.
 
 file_offer creates a type-1, unencrypted/uncompressed Data object, version 1,
-software type 0, and its named-file offer together. Target must be canonical
+software type 0, and its named-file offer together. kind selects mission type
+1 or 2; Data type stays 1. Other objective types reject. Target must be canonical
 type 2 with a bank. Title is nonempty valid UTF-8, at most 63 bytes and cannot
 be ALL; size is 1..65536 and must fit. C++ allocates monotonic FileId and mission
 ID values. With an empty bank the insertion index is zero. Otherwise it selects
@@ -1060,15 +1061,39 @@ hosts likewise cannot edit preexisting offers. C++ does not impose date sorting.
 
 The default Lua module retains the native 17-rank/11-type weights and makes 20
 attempts, without renormalizing or guaranteeing a nonempty board. Only the
-single-file theft branch is delivered. It chooses raw employer/target identities,
+single-file theft and deletion branches are delivered. They choose raw employer/target identities,
 native terms/name/description/backdating and file insertion/shuffle order;
-unencrypted jobs receive newest-first, stable equal-date ordering. Encrypted,
+jobs receive newest-first, stable equal-date ordering. Encrypted theft,
 ALL-files and other unsupported families are skipped without creating a file or
 offer or rerolling. Missing-bank targets cannot produce a job. Private targets
 retain native eligibility and use the existing same-company relay admission. The
 [evidence](evidence/ordinary-missions.md#ms3-initial-supported-offers) records
 the exact numeric conversions, selection differences, omitted draws/population
 and warm-up. This is a supported startup subset, not native world/RNG parity.
+
+MS8a3b adds the named-file deletion branch without renormalizing type weights or
+rerolling skipped ALL/unsupported attempts. Both supported kinds consume their
+native single/ALL choice. Deletion uses difficulty*800 payment, binary32 payment
+stores and signed truncation/hundreds, while its size truncates the extended normal
+result before adding one. Theft retains its prior binary32 size store and optional
+encryption draw. Deletion creates unencrypted Data without an encryption draw.
+The native mainframe bonus is outside these ordinary type-2 targets; mainframe
+and ALL mechanisms remain unsupported. Starter B, full population and native
+startup warm-up are still separate work.
+
+Three `missions.deletion.description.*` entries plus `missions.deletion.public`
+and `missions.deletion.details` preserve native wording. Public deletion
+terms have payment/difficulty/rank but no storage requirement; assigned details
+carry employer/location/address/filename/size/contact and request destruction
+followed by a completion notice. Contact facts use the existing deletion ceiling
+and explanation rule. See [numeric/text recovery](evidence/file-deleter.md#ms8a3b-generated-deletion-missions).
+
+mission-generation-v2 is retired. v3 prepends required kind to file_offer; the
+three behavior exports and other hosts are unchanged. Update replacement host
+calls and declare v3 explicitly. Base 0.142.0/runtime v138 still have 25 behaviors/
+53 exports, all null schemas, and body 14. Known saved offers, Data, IDs, RNG and
+schedules restore without replaying initialization; selected live attempts use
+the current rules. No new provider state or save field is introduced.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is
@@ -1151,7 +1176,7 @@ NPC uptake and other scheduled native events remain unsupported.
 ## Offer ageing and expiry
 
 Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.141.0/runtime v137.
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.142.0/runtime v138.
 It exports exactly `expire(now: integer) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
 fresh VM. The cadence query has no domain hosts; its result must be a nonzero
@@ -1437,7 +1462,7 @@ are added; result names and file identities are protocol data.
 
 MS8a1 adds selected org.hackerelite.base:tasks.file-deleter, requiring
 file-deleter-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base
-0.141.0/runtime v137 include this provider among 25 behaviors and 53 total exports.
+0.142.0/runtime v138 include this provider among 25 behaviors and 53 total exports.
 Its two stateless exports are:
 
 ```text
@@ -1474,8 +1499,8 @@ repeating the factor or deciding completion from the count itself.
 The task owner will retain phases, captured bank/FileId/session identity,
 permissions, source-loss retirement and checked removal. UI visibility, motion,
 captions, selection and notifications remain C++. MS8a2 now connects installed File_Deleter launch, task/view integration and
-checked bank removal as described below. The [named-file claim rule](#named-file-deletion-missions) now supports type 2;
-generation remains pending.
+checked bank removal as described below. The [named-file claim rule](#named-file-deletion-missions)
+and [generation rule](#initial-ordinary-mission-generation) now supply type-2 missions.
 MS8a1 added no catalog, saved field or record-body change. Known worlds remain
 authoritative and saved gameplay identity remains diagnostic. See
 [native recovery, scope and checks](evidence/file-deleter.md).
@@ -1526,14 +1551,14 @@ normal body-14 saves retain the resulting bank.
 Six org.hackerelite.base:file-deleter.ui.* keys own title/progress/close tooltips
 and Target/Deleting/Finished captions. Base 0.140.0 versions these catalogs.
 This UI-only slice left runtime/state unchanged. MS8a3a adds the
-[named-file mission lifecycle](#named-file-deletion-missions); generation remains pending. See
+[named-file mission lifecycle](#named-file-deletion-missions), and MS8a3b adds generation. See
 [native task/UI mapping](evidence/file-deleter.md#ms8a2-task-and-window).
 
 ## Named-file deletion missions
 
 MS8a3a adds selected `org.hackerelite.base:missions.file-delete`, requiring
 `file-delete-mission-v1`, `behaviors-v1`, API 1/Lua 5.5 and null state_schema.
-Base 0.141.0/runtime v137 declare 25 behaviors and 53 exports. Its one export is:
+Base 0.142.0/runtime v138 declare 25 behaviors and 53 exports. Its one export is:
 
 ```text
 evaluate(recipient, body, contact, description, filename: string,
@@ -1578,7 +1603,7 @@ and signed upfront payment policy. Contact-facts supports type 2 with the existi
 binary80 payment-times-1.1 truncation, and `missions.deletion.money_reason` only
 above difficulty 4. Known Contact facts remain authoritative. These APIs let Lua
 author supported deletion assignments/offers; the default generator still emits
-only its supported theft subset. ALL admission remains gated on news mechanisms.
+its supported theft/deletion subset. ALL admission remains gated on news mechanisms.
 
 Record body 14 expands the validated mission type domain to 1/2 with no added
 fields. Assigned and available missions retain raw names, Contact terms, payment
@@ -7103,7 +7128,7 @@ MS7a1 adds storage/validation; [selected preparation](#contact-fact-preparation)
 now supplies new/missing Lua facts. [Selected negotiation](#contact-eligibility-and-negotiation)
 prepares game outcomes around checked C++ operations; the
 [C++ controller](#contact-presentation) presents them. Storage adds no competing rule or
-provider-state schema. Base 0.141.0/runtime v137 and the 25 behaviors/53 exports
+provider-state schema. Base 0.142.0/runtime v138 and the 25 behaviors/53 exports
 remain current. See
 [native facts and scope](evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
 

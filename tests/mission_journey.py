@@ -13,13 +13,14 @@ from tiff_probe import tiff
 
 def prepare(root, base):
     fixtures(root, base)
+    (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     for name, width, height in [('userid', 220, 120), ('proceed', 80, 15), ('proceed_h', 80, 15), ('proceed_c', 80, 15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
     folder = root / 'custom'
     (folder / 'scripts').mkdir(parents=True)
     manifest = json.loads((base / 'manifest.json').read_text())
     behaviors = {}
-    for target, file in [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua')]:
+    for target, file in [('missions.generate', 'generation.lua'), ('world.mail', 'mail.lua'), ('tasks.file-deleter', 'deleter.lua')]:
         declaration = copy.deepcopy(manifest['behaviors'][target])
         original = (base / declaration['script']).read_text()
         declaration['script'] = 'scripts/' + file
@@ -30,19 +31,23 @@ def prepare(root, base):
             original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
                                         '    size = 4\n    local title = "Lua-owned-brief-" .. host.random(0, 99998)')
             assert 'payment = 777' in original and 'size = 4' in original
-        else:
+        elif target == 'world.mail':
             original = original.replace('  local amount, body = payment, "completed.full"',
                                         '  local amount, body = payment, "completed.full"\n'
                                         '  if host.contact(index) ~= internal then amount = amount + 17 end')
             original = original.replace('  local difficulty = host.mission(index, "difficulty")',
                                         '  local difficulty = host.mission(index, "difficulty")\n'
                                         '  if host.contact(index) ~= internal then difficulty = difficulty + 4 end')
+            original = original.replace('neuro_score + 5 +', 'neuro_score + 37 +')
             assert 'amount = amount + 17' in original and 'difficulty = difficulty + 4' in original
+        else:
+            original = original.replace('size * 9', 'size * 3')
+            assert 'size * 3' in original
         behaviors[target] = declaration
         (folder / declaration['script']).write_text(original)
     custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
               'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
-              'behaviors-v1', 'mission-generation-v2', 'world-mail-v5'], 'default_locale': None, 'catalogs': {},
+              'behaviors-v1', 'mission-generation-v3', 'world-mail-v5', 'file-deleter-v1'], 'default_locale': None, 'catalogs': {},
               'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
@@ -64,7 +69,8 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
         prepare(root, base)
-        for scenario in ['default', 'custom']:
+        scenarios = ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom']
+        for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
             result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True, timeout=360)
             print(result.stdout, end='', flush=True)

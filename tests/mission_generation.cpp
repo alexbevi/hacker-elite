@@ -47,7 +47,7 @@ Json summary(const SessionState &state, const ContentSet &content) {
         const auto &m = offer.mission;
         require(m.contactTerms && !m.contactTerms->targetInformation && !m.contactTerms->securityInformation,
                 "Generated offer omitted its selected Contact facts");
-        offers.push_back({{"id", m.id}, {"target", m.target}, {"title", m.data}, {"contact", m.contact},
+        offers.push_back({{"id", m.id}, {"type", m.type}, {"target", m.target}, {"title", m.data}, {"contact", m.contact},
             {"payment", m.payment}, {"maximum", m.contactTerms->maximumPayment}, {"difficulty", m.difficulty}, {"minimum", offer.minimumRating},
             {"accept", offer.acceptRating}, {"date", offer.date},
             {"description", formatSessionText(content, "en", m.description)}});
@@ -243,7 +243,7 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
         std::cout << Json{{"input", seed}, {"date", input.date}, {"result", summary(generated, content)}} << '\n';
     }
     for (const bool connected : {false, true})
-        for (const auto seed : {10u, 12u, 35u, 37u, 50u}) {
+        for (const auto seed : {4u, 10u, 12u, 35u, 37u, 50u}) {
             auto input = initial; input.randomSeed = seed;
             input.connected = connected;
             if (connected) input.route.push_back("10.20.30.43");
@@ -256,20 +256,22 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
                 {"connected", connected ? Json("10.20.30.43") : Json(nullptr)},
                 {"result", summary(generated, content)}} << '\n';
         }
-    for (const bool connected : {false, true}) {
-        auto input = initial; input.randomSeed = 12;
-        input.connected = connected;
-        if (connected) input.route.push_back("10.20.30.43");
-        auto &bank = *std::ranges::find(input.hosts, std::string("10.20.30.43"), &SessionHost::address)->files;
-        bank = FileBank(16);
-        const auto removed = bank.insert({"removed", 1, 3}, 0);
-        require(removed && bank.insert({"background", 1, 2}, 8) && bank.erase(*removed), "Cannot create sparse bank");
-        const auto before = encodeSessionRecord(input, content);
-        const auto generated = MissionGeneration(content).generate(input);
-        require(encodeSessionRecord(input, content) == before, "Sparse generation changed its source");
-        std::cout << Json{{"input", 12}, {"date", input.date}, {"live", true}, {"sparse", true},
-            {"connected", connected ? Json("10.20.30.43") : Json(nullptr)},
-            {"result", summary(generated, content)}} << '\n';
+    for (const auto seed : {4u, 12u}) {
+        for (const bool connected : {false, true}) {
+            auto input = initial; input.randomSeed = seed;
+            input.connected = connected;
+            if (connected) input.route.push_back("10.20.30.43");
+            auto &bank = *std::ranges::find(input.hosts, std::string("10.20.30.43"), &SessionHost::address)->files;
+            bank = FileBank(16);
+            const auto removed = bank.insert({"removed", 1, 3}, 0);
+            require(removed && bank.insert({"background", 1, 2}, 8) && bank.erase(*removed), "Cannot create sparse bank");
+            const auto before = encodeSessionRecord(input, content);
+            const auto generated = MissionGeneration(content).generate(input);
+            require(encodeSessionRecord(input, content) == before, "Sparse generation changed its source");
+            std::cout << Json{{"input", seed}, {"date", input.date}, {"live", true}, {"sparse", true},
+                {"connected", connected ? Json("10.20.30.43") : Json(nullptr)},
+                {"result", summary(generated, content)}} << '\n';
+        }
     }
     auto unknown = initial; unknown.companyWorld.reset();
     // Hosts may remain known independently of canonical company facts.
@@ -298,6 +300,13 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
                 altered.findHost("10.20.30.43")->files->at(0)->data.size == 3 &&
                 altered.findHost("10.20.30.43")->files->memory().size() == 8,
             "Custom generation fell back or separated the file from its offer");
+    const auto deletion = ContentSet::load({base, root / "custom-deletion"}, &data);
+    const auto deletionWorld = prepareInitialMissionOffers(deletion, initial);
+    require(deletionWorld.missionBoard->offers.size() == 1 &&
+                deletionWorld.missionBoard->offers.front().mission.type == 2 &&
+                deletionWorld.missionBoard->offers.front().mission.payment == 777 &&
+                deletionWorld.findHost("10.20.30.43")->files->at(0)->data.title == "Lua-owned-brief",
+            "Selected Lua objective type was discarded or changed to theft");
     auto exhausted = initial;
     exhausted.missionBoard->nextMissionId = std::uint64_t(UINT32_MAX) + 1;
     const auto exhaustedBefore = encodeSessionRecord(exhausted, custom);
@@ -314,8 +323,8 @@ void run(const fs::path &dataFile, const fs::path &base, const fs::path &root) {
     rejects([&] { (void)prepareInitialMissionOffers(custom, full); });
     require(encodeSessionRecord(full, custom) == fullBefore, "Full target left an orphan offer or consumed RNG");
     for (const auto name : {"late-error", "budget", "module-host", "bad-title", "bad-bank", "bad-target",
-                           "bad-date", "bad-catalog", "bad-signature", "no-feature", "bad-move", "facts-error"}) {
-        if (std::string_view(name) == "bad-signature") {
+                           "bad-date", "bad-catalog", "bad-signature", "no-feature", "old-feature", "bad-kind", "bad-move", "facts-error"}) {
+        if (std::string_view(name) == "bad-signature" || std::string_view(name) == "old-feature") {
             rejects([&] { (void)ContentSet::load({base, root / name}, &data); });
             continue;
         }

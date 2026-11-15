@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.141.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v137`, 25 Lua modules/behaviors and 53 exports.
+The base manifest is 0.142.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v138`, 25 Lua modules/behaviors and 53 exports.
 All state schemas are null. Every VM has the bounded common `host.debug` binding
 in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 14
@@ -46,7 +46,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
-| missions.generate | initialize, generate, next_deadline | Initial/live file offers, terms, placement and cadence. Known boards/schedules restore without reseeding. |
+| missions.generate | initialize, generate, next_deadline | Initial/live theft/deletion offers, terms, placement and cadence. Known boards/schedules restore without reseeding. |
 | missions.expire | expire, next_deadline | Available-offer age/removal decisions and cadence. Saved expiry phase restores without reseeding. |
 | missions.contact-facts | mission, convictions | Missing ceiling/information and raw registered-player record declarations. Known values are retained. |
 | missions.contact | eligible, question | Eligibility, information fallbacks, conditional RNG, negotiation terms/attempt outcomes and Contact agreement/refusal policy. |
@@ -83,7 +83,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
 | [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference |
-| [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled attempts. next_deadline has no domain hosts. |
+| [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled typed theft/deletion attempts. next_deadline has no domain hosts. |
 | [MissionExpiry](../src/game/mission_expiry.cpp) | offer_count, offer_id, offer_date, remove. Captured offers and candidate-only removals; next_deadline has no domain hosts. |
 | [Contact fact preparation](../src/game/mission_contact_facts.cpp) | mission_integer, mission_text, terms, answer_text, answer_integer, answer_reference. Mission-only captured reads/declarations; convictions has no domain hosts. |
 | [MissionContactRule](../src/game/mission_contact.cpp) | mission_integer, mission_flag, random, terms, pay, answer, reply, reply_integer, reply_text, reply_reference. Question-only copied observations/candidates; eligibility has no domain hosts. |
@@ -148,7 +148,7 @@ Only English ships with the base pack. Custom-provider regression fixtures are
 kept under `tests/fixtures/rule-packs`; they are not installed or maintained as
 public authoring samples. They declare no durable provider state.
 
-The English catalog has 1,218 messages: 1,123 plain and 95 ICU MessageFormat 1.
+The English catalog has 1,223 messages: 1,126 plain and 97 ICU MessageFormat 1.
 C++ owns UI lookup; game-authored SessionText retains producer authority and named arguments. Raw
 filenames, addresses, senders and other protocol identities stay independent of
 translated captions. See [the catalog contracts](CONTENT_PACKS.md).
@@ -193,7 +193,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [missions.file-delete](../packs/org.hackerelite.base/scripts/file_delete_mission.lua) | [file_delete_mission.cpp](../src/game/file_delete_mission.cpp), selected predicate over deferred target-bank facts | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [evidence](evidence/file-deleter.md#ms8a3a-named-file-claims) |
 | [world.mail](../packs/org.hackerelite.base/scripts/world_mail.lua) | [mail_rule.cpp](../src/game/mail_rule.cpp), [session_mail.cpp](../src/game/session_mail.cpp) and [Desktop](../src/app/desktop.cpp), checked admission/publication and UI preflight | [world-mail-contract](../tests/world_mail.py), [session-mail-contract](../tests/session_mail.py), [desktop-world-contract](../tests/desktop_world.py), [failure UI/restart](../tests/mission_pane.py), [evidence](evidence/mission-mail.md#t10b4c2-composer-send) |
 | [missions.board](../packs/org.hackerelite.base/scripts/mission_board.lua) | [mission_board.cpp](../src/game/mission_board.cpp), selected missing-state preparation and GameSession-owned visibility; [MissionBoardPage](../src/app/mission_board_page.cpp) | [mission-board-contract](../tests/mission_board.py), [mission-board-page-contract](../tests/mission_board_page.py), [evidence](evidence/mission-board.md#t12a1c-authenticated-c-page) |
-| [missions.generate](../packs/org.hackerelite.base/scripts/mission_generation.lua) | [mission_generation.cpp](../src/game/mission_generation.cpp), opening preparation and shared event dispatch in GameSession/SessionSecurity | [mission-generation-contract](../tests/mission_generation.py), [paid UI/restart](../tests/mission_journey.py), [evidence](evidence/ordinary-missions.md#ms3-initial-supported-offers) |
+| [missions.generate](../packs/org.hackerelite.base/scripts/mission_generation.lua) | [mission_generation.cpp](../src/game/mission_generation.cpp), opening preparation and shared event dispatch in GameSession/SessionSecurity | [mission-generation-contract](../tests/mission_generation.py), [theft/deletion UI/restart](../tests/mission_journey.py), [theft](evidence/ordinary-missions.md#ms3-initial-supported-offers), [deletion](evidence/file-deleter.md#ms8a3b-generated-deletion-missions) |
 | [missions.expire](../packs/org.hackerelite.base/scripts/mission_expiry.lua) | [mission_expiry.cpp](../src/game/mission_expiry.cpp), shared SessionSecurity event dispatch and board preflight | [mission-expiry-contract](../tests/mission_expiry.py), [board UI](../tests/mission_board_page.py), [evidence](evidence/ordinary-missions.md#ms5b-offer-ageing) |
 | [software.market](../packs/org.hackerelite.base/scripts/software_market.lua) | [software_market.cpp](../src/game/software_market.cpp), GameSession-owned catalogue/purchase rule and [SoftwareMarketPage](../src/app/software_market_page.cpp) | [software-market-contract](../tests/software_market.py), [software-market-page-contract](../tests/software_market_page.py), [evidence](evidence/software-market.md) |
 | [gateway.catalogue](../packs/org.hackerelite.base/scripts/gateway_catalogue.lua) | [gateway_catalogue.cpp](../src/game/gateway_catalogue.cpp), frozen resource snapshot, selected declarations/quotes and reference integrity; [C++ view](../src/app/gateway_catalogue_page.cpp) consumes this read-only data | [gateway-catalogue-contract](../tests/gateway_catalogue.py), [page contract](../tests/gateway_catalogue_page.py), [evidence](evidence/gateway-catalogue.md#t12a3b2-selected-catalogue-and-quotes) |
