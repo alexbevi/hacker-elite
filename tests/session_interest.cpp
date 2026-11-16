@@ -327,15 +327,87 @@ void benchmark(const ContentSet &content, const fs::path &root) {
               << (state.population ? state.population->people.size() : 0) << " people\n";
     measure("Encoded world guard", 32, [&] { require(encodeSessionRecord(state, content) == encoded, "Guard changed"); });
     measure("Value world guard", 32, [&] { require(state.sameWorld(snapshot), "Guard changed"); });
-    measure("Ordinary update", 128, [&] {
+    measure("Snapshot ordinary update", 128, [&] {
         auto change = f.session.prepareWorldUpdate();
         f.session.commitSecurity(change);
+    });
+    measure("Ordinary update", 128, [&] {
+        auto change = f.session.updateWorld();
+        require(!change, "Ordinary frame allocated a world preview");
     });
     measure("World dispatch", 16, [&] {
         state.worldNextUpdate = state.date - 1;
-        auto change = f.session.prepareWorldUpdate();
-        f.session.commitSecurity(change);
+        auto change = f.session.updateWorld();
+        require(change.has_value(), "Dispatch omitted its world preview");
+        f.session.commitSecurity(*change);
     });
+}
+void lightweightUpdates(const ContentSet &content, const fs::path &root, bool customGate = false) {
+    Fixture reference(content, root / "reference"), live(content, root / "live");
+    const auto both = [&](auto operation) {
+        operation(reference.session);
+        operation(live.session);
+    };
+    const auto tick = [&](bool preview, bool caught = false) {
+        const auto original = live.encoded();
+        auto expected = reference.session.prepareWorldUpdate();
+        auto actual = live.session.updateWorld();
+        require(bool(actual) == preview, "Frame preview disagrees with the selected rule");
+        if (actual) {
+            require(live.encoded() == original && actual->state().sameWorld(expected.state()) &&
+                        actual->caught() == caught && actual->outcome() == expected.outcome(),
+                    "Frame preparation published effects or changed its result");
+            live.session.commitSecurity(*actual);
+        } else require(!expected.dispatchesWorld() && !expected.caught(), "Frame bypassed world publication");
+        reference.session.commitSecurity(expected);
+        require(live.encoded() == reference.encoded(), "Frame and snapshot updates diverged");
+    };
+    both([](auto &s) { s.state()->worldNextUpdate = s.state()->date; });
+    tick(false);
+    if (customGate) {
+        tick(true);
+        both([](auto &s) { s.state()->date += 8; });
+        tick(false);
+        tick(true);
+        return;
+    }
+    both([&](auto &s) { queueMission(*s.state(), content); s.state()->date = s.state()->worldNextUpdate + 1; });
+    tick(true);
+    both([&](auto &s) {
+        s.state()->rememberCode({"128.185.0.4", userIdAccessCode("admin", "rosebud")});
+        auto connection = s.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, content);
+        s.commitConnection(connection);
+        s.state()->date = s.state()->worldNextUpdate;
+    });
+    tick(false);
+    both([](auto &s) {
+        auto target = s.prepareSecurity(SecurityEvent::PasswordTarget);
+        s.commitSecurity(target);
+        s.state()->date += 3;
+    });
+    tick(true, true);
+    live.session.state()->worldNextUpdate = live.session.state()->date - 1;
+    auto pending = live.session.updateWorld();
+    require(pending.has_value(), "Due world did not retain its candidate");
+    live.session.state()->draft.body = "changed during presentation preparation";
+    const auto changed = live.encoded();
+    rejects([&] { live.session.commitSecurity(*pending); });
+    require(live.encoded() == changed, "Stale frame candidate published partial effects");
+    live.session.state()->draft = reference.session.state()->draft;
+    auto held = live.session.updateWorld();
+    require(held.has_value(), "Due world lost its preview after rejection");
+    live.session.save(SessionStorage(live.home), content);
+    const auto generation = live.session.state()->generation;
+    live.session.commitSecurity(*held);
+    require(live.session.state()->generation == generation, "Frame publication replaced a newer save generation");
+}
+void lightweightFailures(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "idle-failure");
+    f.session.state()->worldNextUpdate = f.session.state()->date;
+    require(!f.session.updateWorld(), "First custom idle tick dispatched");
+    const auto original = f.encoded();
+    rejects([&] { (void)f.session.updateWorld(); });
+    require(f.encoded() == original, "Failed idle rule published state");
 }
 void mailOrder(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "mail-order");
@@ -378,6 +450,12 @@ int main(int argc, char *argv[]) {
         failures(data, content, base, root);
         staleWorldFields(content, root);
         mailOrder(content, root);
+        fs::create_directory(root / "frame-default");
+        lightweightUpdates(content, root / "frame-default");
+        const auto gate = ContentSet::load({base, root / "idle-gate"}, &data);
+        fs::create_directory(root / "frame-custom");
+        lightweightUpdates(gate, root / "frame-custom", true);
+        lightweightFailures(ContentSet::load({base, root / "idle-error"}, &data), root);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

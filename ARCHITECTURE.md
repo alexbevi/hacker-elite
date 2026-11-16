@@ -37,6 +37,11 @@ world and views intact. Commit does not rerun Lua or consume more RNG.
 World/security candidates compare their captured canonical values directly in
 memory, ignoring only storage generation. Save encoding and wire-format validation
 belong to persistence, not live stale-state checks.
+Desktop commits ordinary security progress through a scoped frame update without
+copying the world. A selected dispatch or caught effect creates owned world
+snapshots and retains the presentation-preflight/checked-publication boundary.
+Authentication reuses validated account authority when record banks match by
+value; changed banks still validate and compare their account projections.
 
 Tasks, connection grants, tool windows and tutorial cursors are transient.
 Restore rebuilds these owners rather than serializing widgets or VM memory.

@@ -19,6 +19,28 @@ def fixtures(root, base):
     (root / "names").mkdir()
     name_fixtures(root / "names", base)
     manifest = json.loads((base / "manifest.json").read_text())
+    security = (base / "scripts/world_security.lua").read_text()
+    for name, logic in {
+        "idle-gate": "if calls % 2 == 0 then return now + calls end; return next_update",
+        "idle-error": 'if calls == 2 then error("idle failed") end; return next_update',
+    }.items():
+        directory = root / name
+        pack = gameplay_pack(directory)
+        pack["requires"].append("world-security-v8")
+        pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
+        declaration = copy.deepcopy(manifest["behaviors"]["world.security"])
+        declaration["script"] = "scripts/flow.lua"
+        pack["behaviors"] = {"security": declaration}
+        pack["replacements"] = {"org.hackerelite.base:world.security": "security"}
+        write_json(directory / "manifest.json", pack)
+        marker = "local function idle(now, next_update)\n"
+        assert security.count(marker) == 1
+        start = security.index(marker)
+        end = security.index("\nend", start) + len("\nend")
+        (directory / "scripts/flow.lua").write_text(
+            "local calls=0\n" + security[:start] + marker + "calls=calls+1; " + logic
+            + "\nend" + security[end:]
+        )
     for name, body in {
         "second-error": 'calls=calls+1; host.charge(5,"org.hackerelite.base:loan-interest.subject",'
         '"org.hackerelite.base:loan-interest.body"); host.schedule(deadline+60); '

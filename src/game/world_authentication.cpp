@@ -156,10 +156,11 @@ bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> 
     try {
         for (std::size_t i = 0; i < world->computers.size(); ++i) {
             const auto &before = _world->computers[i], &after = world->computers[i];
+            // Captured banks were validated at construction or checked publication.
             if (before.address != after.address || before.name != after.name || before.company != after.company ||
                 before.security != after.security || before.loginDifficulty != after.loginDifficulty ||
                 before.running != after.running || before.externallyOpen != after.externallyOpen ||
-                before.accounts() != after.accounts()) return false;
+                (before.records != after.records && before.accounts() != after.accounts())) return false;
         }
     } catch (...) { return false; }
     return true;

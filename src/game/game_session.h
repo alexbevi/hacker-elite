@@ -279,6 +279,8 @@ public:
     // Computer update, one recipient head each, then due events under the same gate.
     // Caller preflights the proposed UI before publishing with commitSecurity.
     SessionSecurityChange prepareWorldUpdate();
+    // Commit an ordinary security tick; return world effects for presentation preflight.
+    std::optional<SessionSecurityChange> updateWorld();
     // A selected tool supplies indices and a semantic trace request. The command
     // preflights canonical flags, derived security and copied account authority.
     SessionSecurityChange prepareSystemDisable(SecurityDisableRequest request, ScriptCancellation cancellation = {});
@@ -425,7 +427,9 @@ private:
     std::vector<std::int32_t> securityAccounts(const SessionState &state, WorldAuthentication &authentication);
     SessionSecurityChange prepareSecurityReset(std::optional<std::int32_t> cursor, ScriptCancellation cancellation);
     void prepareComputerPublication(SessionSecurityChange &change, ScriptCancellation cancellation, bool reset);
-    SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {}, bool world = false);
+    enum class SecurityPreparation { SecurityOnly, WorldSnapshot, WorldUpdate };
+    SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {},
+                                         SecurityPreparation preparation = SecurityPreparation::SecurityOnly);
     void revokeAuthentication() noexcept;
     bool contactAccess(const ContentSet &content);
     std::unique_ptr<SessionState> _state;

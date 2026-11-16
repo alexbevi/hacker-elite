@@ -353,6 +353,10 @@ and notifications only for that preview, while retaining normal trace/UI updates
 on idle frames. Dispatch permission and owner-liveness checks remain in effect
 for every prepareWorldUpdate command. This avoids repeated save encoding on
 idle frames with a populated world and does not move scheduling policy into C++.
+Desktop uses GameSession::updateWorld to commit scoped ordinary security progress
+without copying world collections. Lua is invoked once; a changed cursor or caught
+effect creates full snapshots and returns a candidate for presentation preflight.
+Explicit prepareWorldUpdate callers still receive an owned preview.
 
 T10b3b2 adopts prepareWorldUpdate in Desktop. The selected provider's candidate
 must pass C++ notification/control/tooltip/render preparation, prospective text

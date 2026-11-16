@@ -2261,23 +2261,26 @@ void Desktop::sendMail(SessionDraft draft) {
 void Desktop::serviceSecurity() {
     if (!_session->state()->speed) return;
     try {
-        auto change = _session->prepareWorldUpdate();
-        const auto &after = change.state();
-        auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(after) : std::nullopt;
-        for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
-            _sounds.stage(PlaySound{"sounds/success.wav", .25f});
-        _sounds.preparePublication();
-        if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
-            prepareDisconnect(&after);
-            installDisconnection(&change);
-        } else {
-            const auto publish = [&] { _session->commitSecurity(change); };
-            if (change.dispatchesWorld() && _board) _board->publishWorld(after, publish);
-            else if (change.dispatchesWorld() && _files) _files->publishWorld(after, publish);
-            else publish();
+        auto pending = _session->updateWorld();
+        if (pending) {
+            auto &change = *pending;
+            const auto &after = change.state();
+            auto notifications = change.dispatchesWorld() ? prepareWorldPresentation(after) : std::nullopt;
+            for (std::uint32_t i = 0; i < change.completedMissions(); ++i)
+                _sounds.stage(PlaySound{"sounds/success.wav", .25f});
+            _sounds.preparePublication();
+            if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
+                prepareDisconnect(&after);
+                installDisconnection(&change);
+            } else {
+                const auto publish = [&] { _session->commitSecurity(change); };
+                if (change.dispatchesWorld() && _board) _board->publishWorld(after, publish);
+                else if (change.dispatchesWorld() && _files) _files->publishWorld(after, publish);
+                else publish();
+            }
+            if (notifications) _notifications->publishChange(*notifications);
+            _sounds.publish();
         }
-        if (notifications) _notifications->publishChange(*notifications);
-        _sounds.publish();
         _securityFailureReported = false;
     } catch (const std::exception &error) {
         _sounds.discardStaged();

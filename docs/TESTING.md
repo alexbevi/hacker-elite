@@ -79,7 +79,8 @@ input, audible output and native gameplay parity need their own evidence.
 ## Add or remove coverage
 
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
-encoded/value guards, ordinary updates and dispatch using one synthetic world.
+encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
+synthetic world.
 It reports timings without pass/fail thresholds; fixture creation is excluded.
 Use the same binary, flags and machine conditions when comparing slices.
 

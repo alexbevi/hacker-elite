@@ -116,6 +116,12 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(ordinary.permits(Test::companyInternal, {"admin",1}, operation) &&
                     !ordinary.permits(Test::companyInternal, {"reader",10}, operation),
                 "Ordinary administrative operation thresholds differ");
+    require(ordinary.matchesWorld(facts), "Unchanged account banks invalidated authentication");
+    facts.computers[1].records.setField(1, "Extra", "data changed");
+    require(ordinary.matchesWorld(facts), "Data-only record changes invalidated account authority");
+    auto malformed = facts;
+    malformed.computers[1].records.eraseField(1, "Security");
+    require(!ordinary.matchesWorld(malformed), "Malformed changed account bypassed validation");
     facts.computers[1].records.setField(1, "Password", "changed");
     require(ordinary.credential(Test::companyInternal, "admin", "Agent", "code")->code == "ordinary-private-key" &&
                 !ordinary.matchesWorld(facts), "Authentication borrowed mutable caller facts");

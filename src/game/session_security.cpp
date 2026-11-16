@@ -44,6 +44,26 @@ struct SessionSecurity::Connection {
     SessionSecuritySnapshot snapshot;
 };
 struct SessionSecurityChange::Data {
+    struct Inputs {
+        AgentRegistration registration;
+        std::vector<std::string> route;
+        std::vector<SessionCode> codes;
+        std::string bank;
+        std::uint32_t date = 0, nextUpdate = 0, random = 0;
+        bool connected = false;
+        Inputs() = default;
+        explicit Inputs(const SessionState &s)
+            : registration(s.profile.registration), route(s.route), codes(s.codes), bank(s.account.bank),
+              date(s.date), nextUpdate(s.worldNextUpdate), random(s.randomSeed), connected(s.connected) {}
+        bool matches(const SessionState &s) const {
+            return connected == s.connected && route == s.route && registration == s.profile.registration &&
+                   codes == s.codes && date == s.date && nextUpdate == s.worldNextUpdate &&
+                   random == s.randomSeed && bank == s.account.bank;
+        }
+    };
+    struct Progress {
+        std::uint32_t random, nextUpdate;
+    };
     struct Computer {
         std::size_t computer;
         bool records;
@@ -60,6 +80,9 @@ struct SessionSecurityChange::Data {
     SecurityEvent event;
     std::shared_ptr<SessionSecurity> owner;
     std::uint64_t revision, epoch, access;
+    Inputs inputs;
+    std::optional<Progress> progress;
+    std::optional<std::pair<std::string, RecentHacks>> targetInput;
     std::unique_ptr<SessionState> before, after;
     std::unique_ptr<SessionSecurity::Connection> connection;
     std::vector<std::int32_t> accounts;
@@ -219,7 +242,7 @@ SessionSecurityChange::SessionSecurityChange(SessionSecurityChange &&) noexcept 
 SessionSecurityChange &SessionSecurityChange::operator=(SessionSecurityChange &&) noexcept = default;
 SessionSecurityChange::~SessionSecurityChange() = default;
 const SessionState &SessionSecurityChange::state() const {
-    if (!_data) throw std::logic_error("Consumed security preparation");
+    if (!_data || !_data->after) throw std::logic_error("Security preparation has no world preview");
     return *_data->after;
 }
 bool SessionSecurityChange::caught() const { return _data && _data->caught; }
@@ -256,22 +279,22 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     const auto &d = *change._data;
     if (!_state || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
         !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
-        d.epoch != _security->_epoch || d.access != _accessEpoch || _state->connected != d.before->connected ||
-        _state->route != d.before->route || _state->profile.registration != d.before->profile.registration ||
-        _state->codes != d.before->codes || _state->date != d.before->date ||
-        _state->worldNextUpdate != d.before->worldNextUpdate ||
-        _state->randomSeed != d.before->randomSeed || _state->account.bank != d.before->account.bank)
+        d.epoch != _security->_epoch || d.access != _accessEpoch || !d.inputs.matches(*_state))
         return false;
     if ((d.world || d.computers) && !_state->sameWorld(*d.before)) return false;
     if (!d.dispatchAllowed && d.event == SecurityEvent::Update &&
         ((_state->mail && !_state->mail->pending.empty()) ||
          (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
           _state->date > _state->worldSchedule->events.front().date))) return false;
-    for (const auto &address : d.before->route)
+    for (const auto &address : d.inputs.route)
         if (!_state->findHost(address)) return false;
-    return !d.target || (*d.target < _state->hosts.size() &&
-                         _state->hosts[*d.target].address == d.before->hosts[*d.target].address &&
-                         _state->hosts[*d.target].recentHacks == d.before->hosts[*d.target].recentHacks);
+    if (!d.target) return true;
+    if (*d.target >= _state->hosts.size()) return false;
+    const auto &live = _state->hosts[*d.target];
+    if (d.before)
+        return live.address == d.before->hosts[*d.target].address &&
+               live.recentHacks == d.before->hosts[*d.target].recentHacks;
+    return d.targetInput && live.address == d.targetInput->first && live.recentHacks == d.targetInput->second;
 }
 const SessionSecuritySnapshot *GameSession::security() {
     if (!_state || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
@@ -309,7 +332,14 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event) {
 }
 SessionSecurityChange GameSession::prepareWorldUpdate() {
     if (!_state) throw std::logic_error("World update requires a live session");
-    return prepareSecurity(SecurityEvent::Update, *_state, {}, true);
+    return prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldSnapshot);
+}
+std::optional<SessionSecurityChange> GameSession::updateWorld() {
+    if (!_state) throw std::logic_error("World update requires a live session");
+    auto change = prepareSecurity(SecurityEvent::Update, *_state, {}, SecurityPreparation::WorldUpdate);
+    if (change._data->after) return change;
+    commitSecurity(change);
+    return std::nullopt;
 }
 std::vector<std::int32_t> GameSession::securityAccounts(const SessionState &state) {
     return securityAccounts(state,*_authentication);
@@ -387,6 +417,7 @@ SessionSecurityChange GameSession::prepareSecurityReset(std::optional<std::int32
     data->session = this; data->owner = _security; data->revision = _revision;
     data->epoch = _security->_epoch; data->access = _accessEpoch;
     data->event = cursor ? SecurityEvent::Disconnect : SecurityEvent::SystemsChanged;
+    data->inputs = SessionSecurityChange::Data::Inputs(*_state);
     data->before = std::make_unique<SessionState>(*_state); data->after = std::make_unique<SessionState>(*_state);
     if (_state->connected) data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
     if (cursor) data->accounts = securityAccounts(*data->before);
@@ -483,6 +514,7 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
     auto data = std::make_unique<SessionSecurityChange::Data>();
     data->session = this;
     data->event = request.trace ? SecurityEvent::TraceRequest : SecurityEvent::SystemsChanged;
+    data->inputs = SessionSecurityChange::Data::Inputs(*_state);
     data->owner = _security;
     data->revision = _revision;
     data->epoch = _security->_epoch;
@@ -524,7 +556,9 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
     if (!currentSecurity(change)) throw std::runtime_error("System disable preparation is stale or cancelled");
     return change;
 }
-SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const SessionState &source, std::string login, bool world) {
+SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const SessionState &source, std::string login,
+                                                  SecurityPreparation preparation) {
+    const bool world = preparation != SecurityPreparation::SecurityOnly;
     if (!_state || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX ||
         source.account.bank != _security->_bank || !_authentication->matchesWorld(source.companyWorld, source.initializedWorld))
@@ -546,13 +580,30 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     data->revision = _revision;
     data->epoch = owner->_epoch;
     data->access = _accessEpoch;
-    data->before = std::make_unique<SessionState>(*_state);
-    data->after = std::make_unique<SessionState>(source);
+    data->inputs = SessionSecurityChange::Data::Inputs(*_state);
+    data->progress = SessionSecurityChange::Data::Progress{source.randomSeed, source.worldNextUpdate};
+    const auto snapshot = [&] {
+        if (data->after) return;
+        data->before = std::make_unique<SessionState>(*_state);
+        data->after = std::make_unique<SessionState>(source);
+        data->after->randomSeed = data->progress->random;
+        data->after->worldNextUpdate = data->progress->nextUpdate;
+        data->progress.reset();
+    };
+    const auto progress = [&](std::uint32_t random, std::uint32_t nextUpdate) {
+        if (data->after) {
+            data->after->randomSeed = random;
+            data->after->worldNextUpdate = nextUpdate;
+        } else data->progress = SessionSecurityChange::Data::Progress{random, nextUpdate};
+    };
+    if (preparation != SecurityPreparation::WorldUpdate) snapshot();
     data->dispatchAllowed = world;
     bool scheduledReset = false;
     std::optional<std::vector<std::string>> lost;
     const auto recipients = [&] {
-        if (!world || data->after->worldNextUpdate == source.worldNextUpdate) return;
+        const auto nextUpdate = data->after ? data->after->worldNextUpdate : data->progress->nextUpdate;
+        if (!world || nextUpdate == source.worldNextUpdate) return;
+        snapshot();
         // The selected rule admits world dispatch before recipient/event preparation.
         data->world = true;
         data->before->validate(*owner->_content);
@@ -575,7 +626,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const auto &before = source;
     if (!source.connected) {
         if (event != SecurityEvent::Update) throw std::logic_error("Security event requires a connected target");
-        data->after->worldNextUpdate = owner->_rule.idle(source.date, source.worldNextUpdate);
+        progress(source.randomSeed, owner->_rule.idle(source.date, source.worldNextUpdate));
         recipients();
         return finish();
     }
@@ -587,16 +638,18 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         std::ranges::find_if(before.hosts, [&](const auto &host) { return host.address == before.route.back(); });
     if (target == before.hosts.end()) throw std::logic_error("Security target is missing");
     data->target = static_cast<std::size_t>(target - before.hosts.begin());
+    data->targetInput.emplace(target->address, target->recentHacks);
     data->accounts = securityAccounts(before);
     SecurityContext context{*computer->second, data->accounts, before.date, std::move(login)};
-    SecurityState progress;
-    if (event != SecurityEvent::Connect && owner->_connection) progress = owner->_connection->snapshot.progress;
-    progress.nextUpdate = source.worldNextUpdate;
-    auto result = owner->_rule.evaluate(event, context, progress, SessionRandom(before.randomSeed));
+    SecurityState previous;
+    if (event != SecurityEvent::Connect && owner->_connection) previous = owner->_connection->snapshot.progress;
+    previous.nextUpdate = source.worldNextUpdate;
+    auto result = owner->_rule.evaluate(event, context, previous, SessionRandom(before.randomSeed));
     data->caught = result.caught;
     if (result.caught && event != SecurityEvent::Update)
         throw std::runtime_error("Caught security consequences require a world update");
     if (result.caught) {
+        snapshot();
         const auto caught = owner->_rule.caught(context.computer.action, target->recentHacks);
         if (caught.outcome == SecurityCaughtOutcome::Unsupported)
             throw std::runtime_error("Selected security rule requires unsupported caught-hack consequences");
@@ -615,8 +668,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->connection = std::make_unique<SessionSecurity::Connection>(
             SessionSecurity::Connection{before.route, before.profile.registration, {result.state, result.remaining}});
     }
-    data->after->worldNextUpdate = result.state.nextUpdate;
-    data->after->randomSeed = result.random.state();
+    progress(result.random.state(), result.state.nextUpdate);
     recipients();
     return finish();
 }
@@ -674,10 +726,10 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
                     _state->mail->pending.size() != d.before->mail->pending.size()))
         HE_DEBUG(2, Debug::Component::World, "Mail dispatch published inbox=%zu pending=%zu balance=%d",
                  _state->messages.size(), _state->mail->pending.size(), _state->account.balance);
-    _state->randomSeed = d.after->randomSeed;
-    if (d.target) _state->hosts[*d.target].recentHacks = d.after->hosts[*d.target].recentHacks;
+    _state->randomSeed = d.after ? d.after->randomSeed : d.progress->random;
+    if (d.target && d.after) _state->hosts[*d.target].recentHacks = d.after->hosts[*d.target].recentHacks;
     _security->_connection = std::move(d.connection);
-    _state->worldNextUpdate = d.after->worldNextUpdate;
+    _state->worldNextUpdate = d.after ? d.after->worldNextUpdate : d.progress->nextUpdate;
     ++_security->_epoch;
     if (d.outcome == SecurityCaughtOutcome::Disconnect) {
         _state->route.swap(d.after->route);
