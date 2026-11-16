@@ -9,8 +9,20 @@
 #include <cmath>
 #include <set>
 #include <stdexcept>
+#include <tuple>
 
 namespace HackerElite {
+bool SessionState::sameWorld(const SessionState &other) const {
+    const auto facts = [](const SessionState &s) {
+        return std::tie(s.randomSeed, s.date, s.speed, s.age, s.uplinkRating, s.neuromancerRating,
+                        s.creditRating, s.bootComplete, s.connected, s.remoteFilesInitialized,
+                        s.worldNextUpdate, s.loanInterestNext, s.profile, s.gateway, s.account,
+                        s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
+                        s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
+                        s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal);
+    };
+    return facts(*this) == facts(other);
+}
 namespace {
 void require(bool value) { if (!value) throw std::runtime_error("Invalid session fields or references"); }
 bool text(std::string_view value, std::size_t limit) {

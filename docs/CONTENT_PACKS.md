@@ -345,7 +345,7 @@ processing, duplicate submissions and saved custom effects.
 An unchanged selected dispatch cursor produces a security-only candidate. It
 uses the existing connection/date/RNG/access guards and publishes no mail,
 board, record, account or other world collection. Unrelated draft edits remain
-untouched. C++ defers complete-world encoding until the cursor changes, before
+untouched. C++ validates the captured world when the cursor changes, before
 recipient/event processing begins; those dispatch candidates retain the complete
 captured-world guard above. SessionSecurityChange::dispatchesWorld identifies
 which preview may be used for world presentation. Desktop refreshes world views
@@ -2345,7 +2345,7 @@ computers consume no reset RNG; replacements can choose other valid effects.
 Sweep, cadence or later callback failures publish none of the staged effects.
 The failing domain retains its retirement semantics. The scheduler sanitizes
 script error bodies without default fallback. Reset publication reuses an existing
-complete-world guard rather than encoding it twice for one candidate.
+complete-world value guard without encoding a save record.
 
 Explicit saves retain phases/effects under body 20. Restore fills only missing
 preparation and adds no implicit save. The active rule owns later outcomes after

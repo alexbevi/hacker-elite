@@ -34,6 +34,7 @@ struct SessionHost {
     RecentHacks recentHacks{};
     // Missing in older worlds; never infer this from a caption or file bank.
     std::optional<bool> targetable{};
+    bool operator==(const SessionHost &) const = default;
 };
 struct SessionCompany {
     // Empty service identities mean known absence, as on a personal owner.
@@ -146,6 +147,7 @@ struct SessionMessage {
     std::vector<SessionCode> codes;
     // Empty means the original display-only message did not retain this fact.
     std::string sender{};
+    bool operator==(const SessionMessage &) const = default;
 };
 struct SessionMissionContact {
     std::int32_t maximumPayment = 0;
@@ -238,6 +240,8 @@ struct SessionState {
     std::optional<SessionInitializedWorld> initializedWorld;
     // Independent from existing population and social/initialized preparation.
     std::optional<SessionCriminalDatabase> criminal{};
+    // Compare canonical facts without treating a storage-only save as a world change.
+    bool sameWorld(const SessionState &other) const;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.

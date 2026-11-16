@@ -65,7 +65,6 @@ struct SessionSecurityChange::Data {
     std::vector<std::int32_t> accounts;
     bool world = false, dispatchAllowed = false, caught = false;
     std::uint32_t completed = 0;
-    std::vector<std::uint8_t> original;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
     std::optional<std::size_t> target;
     std::optional<Computers> computers;
@@ -263,11 +262,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         _state->worldNextUpdate != d.before->worldNextUpdate ||
         _state->randomSeed != d.before->randomSeed || _state->account.bank != d.before->account.bank)
         return false;
-    if (d.world || d.computers) {
-        auto current = *_state;
-        current.generation = d.before->generation;
-        if (encodeSessionRecord(current, *d.owner->_content) != d.original) return false;
-    }
+    if ((d.world || d.computers) && !_state->sameWorld(*d.before)) return false;
     if (!d.dispatchAllowed && d.event == SecurityEvent::Update &&
         ((_state->mail && !_state->mail->pending.empty()) ||
          (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
@@ -376,7 +371,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             if (records && d.before->connected && before.address == d.before->route.back()) publication.revokeAccess = true;
         }
     }
-    if (d.original.empty()) d.original = encodeSessionRecord(*d.before,*_security->_content);
+    d.before->validate(*_security->_content);
     d.computers = std::move(publication);
 }
 SessionSecurityChange GameSession::prepareSecurityReset(ScriptCancellation cancellation) {
@@ -494,7 +489,7 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
     data->access = _accessEpoch;
     data->before = std::make_unique<SessionState>(*_state);
     data->after = std::make_unique<SessionState>(*_state);
-    data->original = encodeSessionRecord(*_state, *_security->_content);
+    data->before->validate(*_security->_content);
     data->accounts = securityAccounts(*data->before);
     data->target = static_cast<std::size_t>(std::ranges::find(_state->hosts, address, &SessionHost::address) - _state->hosts.begin());
     const auto position = static_cast<std::size_t>(computer - _state->companyWorld->computers.data());
@@ -558,10 +553,9 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     std::optional<std::vector<std::string>> lost;
     const auto recipients = [&] {
         if (!world || data->after->worldNextUpdate == source.worldNextUpdate) return;
-        // Idle frames observe only security. Encode the complete-world guard when
-        // the selected rule advances its dispatch cursor, before recipients run.
+        // The selected rule admits world dispatch before recipient/event preparation.
         data->world = true;
-        data->original = encodeSessionRecord(*data->before, *owner->_content);
+        data->before->validate(*owner->_content);
         if (!owner->_generation.checkActive() || !owner->_interest.checkActive() || !owner->_expiry.checkActive())
             throw std::runtime_error("World event rules are inactive");
         auto delivered = owner->_mail.prepare(*data->after);

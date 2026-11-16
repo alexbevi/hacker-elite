@@ -34,6 +34,9 @@ operations capture the world/access authority, run the selected rule and validat
 the complete candidate. Desktop prepares affected views and cues before one
 checked publication. Failure, cancellation or stale authority leaves the accepted
 world and views intact. Commit does not rerun Lua or consume more RNG.
+World/security candidates compare their captured canonical values directly in
+memory, ignoring only storage generation. Save encoding and wire-format validation
+belong to persistence, not live stale-state checks.
 
 Tasks, connection grants, tool windows and tutorial cursors are transient.
 Restore rebuilds these owners rather than serializing widgets or VM memory.
