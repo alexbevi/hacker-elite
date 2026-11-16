@@ -86,8 +86,10 @@ lets Lua choose banks, account terms and history in one checked candidate. Openi
 prepares unknown financial facts before offers, preserving known worlds and using
 an explicit history policy for new versus restored sessions. Remote customer reads
 bind the selected permission and live principal to the login record's exact bank/
-account reference, independently of Finance's current-account owner. Customer page
-integration and financial missions follow separately.
+account reference, independently of Finance's current-account owner. Desktop owns
+the public/UserID/management/account page flow and prepares views before publishing
+login authority. Pages retain the connection/principal scope; same-bank navigation
+preserves authentication and disconnect retires it. Financial missions follow separately.
 
 ## Scripts and content
 

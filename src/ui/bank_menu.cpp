@@ -51,13 +51,15 @@ struct BankMenu::State {
     std::shared_ptr<const BankMenuImages> images;
     std::optional<std::string> request, error;
     std::uint32_t now, start;
+    BankMenuAccess access;
+    bool started = false;
     State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m,
           std::string language, const SessionText &owner, std::uint32_t time, bool localized,
-          ScriptCancellation token)
+          ScriptCancellation token, BankMenuAccess permissions)
         : data(&d), content(&c), fonts(&f), buttons(&b),
           controls(d, c.catalogs(), f, language, localized, {&b, &m}), locale(std::move(language)),
           bank(formatSessionText(c, locale, owner)), reference(!localized && locale == "en"),
-          cancellation(std::move(token)), now(time), start(time) {}
+          cancellation(std::move(token)), now(time), start(time), access(std::move(permissions)) {}
     ~State() { cancel(); }
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     bool registered() const {
@@ -87,7 +89,9 @@ struct BankMenu::State {
             const auto tip = lookup(action + ".tooltip").message.text;
             buttons->validateTooltip(tip);
             next->rows.push_back({action, tip,
-                                  prepare(lookup(action + ".label"), RemoteTextStyle::MenuOption,
+                                  prepare(lookup(action + ".label"),
+                                          access.permitted[i] ? RemoteTextStyle::MenuOption
+                                                              : RemoteTextStyle::DimmedMenuOption,
                                           {140, 125 + static_cast<int>(i) * 30, 300, 32}),
                                   duration, static_cast<float>(450.0 / duration),
                                   static_cast<float>(440.0 / duration), static_cast<float>(10.0 / duration),
@@ -107,6 +111,8 @@ struct BankMenu::State {
                       content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
     void activate(std::string_view action) {
+        if (access.current && (!started || !access.current()))
+            return;
         if (stopped() || failed || controls.messages().visible() || request)
             return;
         if (!registered()) {
@@ -121,9 +127,10 @@ struct BankMenu::State {
 BankMenu::BankMenu(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                    ButtonManager &buttons, MessageBox &messages, const Resources &resources,
                    const SessionText &owner, std::uint32_t now, bool localized,
-                   std::shared_ptr<const BankMenuImages> images, ScriptCancellation token) {
+                   std::shared_ptr<const BankMenuImages> images, ScriptCancellation token,
+                   BankMenuAccess access) {
     _state = std::make_shared<State>(data, content, fonts, buttons, messages, std::move(locale), owner, now,
-                                     localized, std::move(token));
+                                     localized, std::move(token), std::move(access));
     auto &s = *_state;
     s.self = _state;
     if (s.stopped())
@@ -162,6 +169,12 @@ BankMenu::BankMenu(const IcuData &data, const ContentSet &content, std::string l
                                    {-300, 115 + 30 * static_cast<int>(i), 300, 32});
         text->caption = row.label.text;
         icon->tooltip = text->tooltip = row.tooltip;
+        if (!s.access.permitted[i]) {
+            for (const auto &b : {icon, text})
+                for (auto event : {PointerAction::Up, PointerAction::Down, PointerAction::Move})
+                    b->on(event, {});
+            continue;
+        }
         for (const auto &b : {icon, text})
             b->on(PointerAction::Up, [weak = s.self, action = row.action](Button &) {
                 if (auto s = weak.lock()) {
@@ -172,6 +185,7 @@ BankMenu::BankMenu(const IcuData &data, const ContentSet &content, std::string l
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 BankMenu::~BankMenu() = default;
+void BankMenu::start() noexcept { _state->started = true; }
 void BankMenu::showMessage(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
     _state->controls.showError(title, body, now);
 }
@@ -179,7 +193,7 @@ void BankMenu::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void BankMenu::update(std::uint32_t now) {
     auto &s = *_state;
     s.now = now;
-    if (s.stopped() || s.failed)
+    if (s.stopped() || s.failed || (s.access.current && (!s.started || !s.access.current())))
         return;
     if (!s.registered()) {
         s.fail("Bank registrations changed");
@@ -209,6 +223,8 @@ bool BankMenu::animating() const {
            std::ranges::any_of(_state->page->rows, [](const auto &r) { return r.moving; });
 }
 std::optional<std::string> BankMenu::takeRequest() {
+    if (_state->access.current && (!_state->started || !_state->access.current()))
+        return {};
     return _state->stopped() ? std::nullopt : std::exchange(_state->request, {});
 }
 std::optional<std::string> BankMenu::takeError() { return std::exchange(_state->error, {}); }
@@ -222,10 +238,13 @@ BankMenuView::BankMenuView(SDL_Renderer &renderer, const FontSet &fonts, const T
     : _renderer(&renderer), _fonts(&fonts), _text(renderer, fonts, theme) {
     for (unsigned i = 0; i < _icons.size(); ++i)
         _icons[i] = std::make_unique<ImageTexture>(renderer, *menu._state->images->at(i));
+    auto dimmed = *menu._state->images->at(0);
+    dimmed.setAlpha(.5f);
+    _dimmed = std::make_unique<ImageTexture>(renderer, dimmed);
 }
 void BankMenuView::draw(const BankMenu &menu) {
     const auto &s = *menu._state;
-    if (s.stopped() || !s.registered())
+    if (s.stopped() || !s.registered() || (s.started && s.access.current && !s.access.current()))
         return;
     if (_fonts != s.fonts)
         throw std::runtime_error("Bank view requires its page's fonts");
@@ -245,8 +264,9 @@ void BankMenuView::draw(const BankMenu &menu) {
         const auto icon = controls[2 + i * 2], text = controls[3 + i * 2];
         if (icon->bounds.x >= 0 && icon->bounds.y >= 0) {
             check(SDL_SetRenderClipRect(_renderer, &icon->bounds));
-            _icons[static_cast<unsigned>(s.buttons->state(icon))]->draw(icon->bounds.x, icon->bounds.y,
-                                                                        ImageDrawMode::Opaque);
+            (s.access.permitted[i] ? _icons[static_cast<unsigned>(s.buttons->state(icon))].get()
+                                   : _dimmed.get())
+                ->draw(icon->bounds.x, icon->bounds.y, ImageDrawMode::Opaque);
         }
         if (text->bounds.x >= 0 && text->bounds.y >= 0)
             _text.draw(translated(s.page->rows[i].label, text->bounds));

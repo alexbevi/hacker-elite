@@ -239,6 +239,18 @@ Build financial-access-contract and run its same-named CTest. Pair it with
 world-authentication-contract when changing the operation vocabulary, feature or
 shared credential/permission rules. These checks do not exercise customer pages.
 
+financial-customer-contract owns the Desktop public/UserID/management/account flow.
+It uses real SDL events and password work, custom bank names/endpoints and selected
+permissions. It checks wrong login, dimmed rows, same-bank Done/OK, current value
+polling, failed menu/account preparation and retired callbacks. Separate processes
+reopen default/custom saved worlds disconnected, require fresh login and compare
+complete records plus profile bytes/mtimes. Build its target and run the same-named
+CTest. For pixel review, its Python driver accepts --capture DIRECTORY with the
+same three executable/data/base arguments as CTest. Pair with bank-contract and
+bank-account-contract for changes to their shared current-account pages, and
+public-service-entry-contract for changes to shared public routing. Captures use
+synthetic assets and do not establish retail visual or native gameplay parity.
+
 financial-bank-contract checks the internal C++ account/log value owner without
 packs, resources or session opening. It compares decimal-key preorder against an
 independent pointer tree, retains cursor/zero/signed keys, rejects invalid restore

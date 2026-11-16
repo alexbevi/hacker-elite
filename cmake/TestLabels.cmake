@@ -41,6 +41,7 @@ label_test_domain(missions
     mission-pane-contract)
 
 label_test_domain(bank
+    financial-customer-contract
     financial-access-contract
     financial-opening-contract
     financial-world-contract

@@ -244,6 +244,13 @@ if(BUILD_TESTING)
     add_test(NAME criminal-world-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/criminal_world.py"
         "$<TARGET_FILE:criminal-world-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(criminal-world-contract PROPERTIES TIMEOUT 180)
+    add_executable(financial-customer-contract tests/financial_customer.cpp)
+    target_link_libraries(financial-customer-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets financial-customer-contract)
+    add_test(NAME financial-customer-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/financial_customer.py"
+        "$<TARGET_FILE:financial-customer-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(financial-customer-contract PROPERTIES TIMEOUT 300 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+
     add_executable(financial-access-contract tests/financial_access.cpp)
     target_link_libraries(financial-access-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets financial-access-contract)

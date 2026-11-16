@@ -41,6 +41,8 @@ RemoteText positioned(RemoteText text, SDL_Rect bounds) {
 } // namespace
 std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, std::string_view address) {
     if (!state.findHost(address)) return {};
+    if (state.findFinancialBank(address))
+        return RemoteComputerKind::Bank;
     if (state.initializedWorld) if (const auto role = state.initializedWorld->role(address)) {
         if (*role == InitializedComputerRole::UplinkInternal) return RemoteComputerKind::Uplink;
         if (*role == InitializedComputerRole::UplinkTest) return RemoteComputerKind::TestMachine;
@@ -116,7 +118,8 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
             throw std::logic_error("Remote page requires its prepared connection and screen");
         if (access && access->permitted.size() != remoteComputerOperations(kind).size())
             throw std::logic_error("Remote menu permissions do not match its operations");
-        if (kind == RemoteComputerKind::CompanyInternal) company = snapshot.findComputer(route.back())->company;
+        if (kind == RemoteComputerKind::CompanyInternal || kind == RemoteComputerKind::Bank)
+            company = snapshot.findComputer(route.back())->company;
         if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::Criminal) company = snapshot.findComputer(route.back())->name;
     }
     bool registered() const {
@@ -165,6 +168,15 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
     }
     CatalogSelection siteLookup(std::string_view key) const {
+        if (kind == RemoteComputerKind::Bank) {
+            if (key == "title")
+                return shared->content->catalogs().format(
+                    shared->locale, "org.hackerelite.base:public-service.bank.title", {{"company", company}});
+            if (key == "userid.subtitle")
+                return shared->content->catalogs().lookup(
+                    shared->locale, "org.hackerelite.base:public-service.bank.userid.subtitle");
+            throw std::logic_error("Customer bank uses a separate management menu");
+        }
         if (kind==RemoteComputerKind::Criminal) {
             if (key=="title") return shared->content->catalogs().format(shared->locale,std::string(criminalPrefix)+"title",{{"computer",company}});
             return shared->content->catalogs().lookup(shared->locale,std::string(criminalPrefix)+std::string(key));

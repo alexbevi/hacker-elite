@@ -23,14 +23,18 @@ RemoteText positioned(RemoteText value, SDL_Rect bounds) {
 }
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std::string_view address) {
     if (!state.findHost(address)) return {};
+    if (state.findFinancialBank(address))
+        return PublicServiceKind::Bank;
     if (state.initializedWorld) {
         const auto role=state.initializedWorld->role(address);
         if (role==InitializedComputerRole::InterNic) return PublicServiceKind::InterNic;
-        if (role==InitializedComputerRole::PlayerBank) return PublicServiceKind::PlayerBank;
+        if (role == InitializedComputerRole::PlayerBank)
+            return PublicServiceKind::Bank;
         return {};
     }
     if (address=="458.615.48.651") return PublicServiceKind::InterNic;
-    if (address==state.account.bank) return PublicServiceKind::PlayerBank;
+    if (address == state.account.bank)
+        return PublicServiceKind::Bank;
     return {};
 }
 struct PublicServicePage::State {
@@ -47,7 +51,7 @@ struct PublicServicePage::State {
     std::uint64_t revision,access=0;
     std::uint32_t now,startedAt;
     PublicServiceKind kind=PublicServiceKind::InterNic;
-    bool started=false,failed=false,welcome=false,reference;
+    bool started = false, failed = false, welcome = false, reference, customer = false;
     std::string company;
     std::vector<RemoteText> text;
     std::vector<std::shared_ptr<Button>> rows,icons;
@@ -64,10 +68,11 @@ struct PublicServicePage::State {
           roles(snapshot.initializedWorld),revision(game.revision()),now(time),startedAt(time),
           reference(!s.localized && s.locale=="en") {
         const auto target=publicServiceKind(snapshot,route.empty()?"":route.back());
-        if (!snapshot.connected || route.size()<2 || !target || (entry==Entry::Menu && *target!=PublicServiceKind::InterNic))
+        if (!snapshot.connected || route.size() < 2 || !target)
             throw std::logic_error("Public service page requires its prepared destination");
         kind=*target;welcome=kind==PublicServiceKind::InterNic && entry==Entry::Initial;
-        if (kind==PublicServiceKind::PlayerBank) {
+        if (kind == PublicServiceKind::Bank) {
+            customer = snapshot.findFinancialBank(route.back()) != nullptr;
             const auto *computer=snapshot.findComputer(route.back());
             company=computer?computer->company:formatSessionText(*s.content,s.locale,snapshot.findHost(route.back())->owner);
         }
@@ -77,14 +82,15 @@ struct PublicServicePage::State {
     }
     bool current() const {
         const auto *state=session.state();
-        return state && state->bootComplete && session.revision()==revision && state->connected &&
-            session.remoteAccessEpoch()==access && state->route==route && state->initializedWorld==roles;
+        return state && state->bootComplete && session.revision() == revision && state->connected &&
+               session.remoteAccessEpoch() == access && state->route == route &&
+               state->initializedWorld == roles && publicServiceKind(*state, route.back()) == kind;
     }
     bool live() const { return started && !failed && registered() && current(); }
     CatalogSelection lookup(std::string_view key) const {
         const auto prefix=kind==PublicServiceKind::InterNic?"public-service.internic.":"public-service.bank.";
         const auto id=std::string("org.hackerelite.base:")+prefix+std::string(key);
-        if (kind==PublicServiceKind::PlayerBank && key=="title")
+        if (kind == PublicServiceKind::Bank && key == "title")
             return shared.content->catalogs().format(shared.locale,id,{{"company",company}});
         return shared.content->catalogs().lookup(shared.locale,id);
     }
@@ -135,7 +141,11 @@ struct PublicServicePage::State {
             auto icon=controls.add("menuscreenimage "+suffix,{-350,120+30*int(i),16,16});
             auto row=label("menuscreentext "+suffix,prepare(key+".label",RemoteTextStyle::MenuOption,{-300,115+30*int(i),300,32}));
             const auto tooltip=lookup(key+".tooltip").message.text;buttons.validateTooltip(tooltip);icon->tooltip=row->tooltip=tooltip;
-            action(icon,PublicServiceRequest::Unavailable);action(row,PublicServiceRequest::Unavailable);
+            const auto intent = kind == PublicServiceKind::Bank && i == 2 && customer
+                                    ? PublicServiceRequest::Manage
+                                    : PublicServiceRequest::Unavailable;
+            action(icon, intent);
+            action(row, intent);
             icons.push_back(std::move(icon));rows.push_back(std::move(row));
         }
     }

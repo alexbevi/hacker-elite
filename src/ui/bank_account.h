@@ -11,7 +11,8 @@ public:
     // Shared services and the stable session outlive this embedded remote page.
     BankAccountPage(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                     ButtonManager &buttons, MessageBox &messages, GameSession &session, std::uint32_t now,
-                    bool localized = false, ScriptCancellation cancellation = {});
+                    bool localized = false, ScriptCancellation cancellation = {},
+                    std::optional<FinancialAccountReference> remote = {});
     ~BankAccountPage();
     BankAccountPage(const BankAccountPage &) = delete;
     BankAccountPage &operator=(const BankAccountPage &) = delete;

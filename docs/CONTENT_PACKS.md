@@ -3081,7 +3081,7 @@ Decypher uses the task contract above.
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,
-world-authentication-v7 and null state_schema. It exports exactly:
+world-authentication-v8 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
@@ -3143,15 +3143,16 @@ query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
 publication. The unknown-phase initialized account adapter does not support mutable
 remote record banks. Known phases use canonical records and role authority below.
-world-authentication-v1/v2/v3/v4/v5/v6 are rejected; examples and checks use v7. Existing standalone saves remain structurally compatible
+world-authentication-v1/v2/v3/v4/v5/v6/v7 are rejected; examples and checks use v8. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
 
 ### Customer bank account authority
 
-The v7 operation vocabulary adds `bank.account.read` without changing exports,
-hosts or state_schema. Default Lua permits it at security <=10 on the PlayerBank
-role and on otherwise unassigned canonical TYPE-8 computers. Other bank operations
-remain unsupported. Numeric customer names/passwords already use the canonical
+The v8 operation vocabulary includes `bank.account.read` and `bank.account.manage`
+without changing exports, hosts or state_schema. Default Lua permits both at
+security <=10 on the PlayerBank role and on otherwise unassigned canonical TYPE-8
+computers. Manage controls management-menu navigation independently of account
+reads. Other bank operations remain unsupported. Numeric customer names/passwords use the canonical
 account/credential queries and each bank's login difficulty. Human owner text is
 not a login identity. A replacement may change the permission threshold or deny it.
 
@@ -3174,11 +3175,39 @@ account tag reads SessionAccount; it never duplicates or selects a second money
 owner. This query changes no Finance selection, account, RNG, route, log or save.
 The selected bank.loan-terms query remains the APR authority for the observed loan.
 
-This is the runtime prerequisite for customer pages. Bank public/management routing,
-UserID/menu/account view integration and their presentation acceptance follow
-separately. Native login logs, statements, transfers, loans, account creation/closure
-and admin authentication remain unsupported. [Evidence](evidence/financial-missions.md#customer-account-access)
-records native page destinations, thresholds, record binding and lifetime.
+### Customer bank pages
+
+C++ Desktop routes declared financial banks through PublicServicePage's public
+menu, RemoteComputerPage's UserID form, BankMenu and BankAccountPage. Canonical
+bank/company names come from the prepared world. The new catalog ID
+`org.hackerelite.base:public-service.bank.userid.subtitle` owns the login subtitle;
+the pages reuse existing UserID and bank catalog IDs. No Lua UI behavior is added.
+The existing password task can target the numeric customer form using selected
+credentials, work and security rules. Discovering a password supplies no grant.
+
+Successful login prepares the menu and its selected read/manage permissions before
+publishing authentication. Manage permits all five navigation rows; View Account
+also requires Read. Disabled rows use dimmed text/icons and have no callbacks.
+Default thresholds match the native five-row menu. Custom providers may deny Read
+while allowing Done, or admit security levels above the default threshold.
+
+The customer menu and account page capture the session revision, connection endpoint,
+access epoch and full principal. Account polls requery the authenticated reference
+and selected APR after the existing strict five-second interval. Closing Account
+returns to management; Done returns to the public menu on the same connection,
+preserving authentication. Disconnect/reconnect retires that authority. View
+preparation failure retains the source page; a provider failure still retires its
+authority according to the authentication contract. No customer navigation selects
+or changes Finance's current account. The Finance shortcut keeps its existing
+current-account adapter and behavior.
+
+Known financial worlds restore disconnected without grants or tasks. Reauthentication
+and inspection do not rewrite profiles or regenerate saved financial facts. Native
+login logs, statements, transfers, loans, account creation/closure and admin
+authentication remain unsupported. [Evidence](evidence/financial-missions.md#customer-account-access)
+records native destinations, thresholds, binding and lifetime; the
+[customer UI check](../tests/financial_customer.py) covers supported default/custom
+flows and failure preservation on the local macOS host.
 
 ### Criminal and cypher child authority
 
@@ -3390,7 +3419,8 @@ The resolved gameplay SHA-256 is
 ### Public bank and InterNIC entry
 
 PublicServicePage is a C++ UI owner for the bank's public menu and InterNIC's
-welcome/menu. Desktop selects these controllers by initialized role, preserving
+welcome/menu. Desktop selects banks by canonical financial declaration or initialized
+role, and InterNIC by initialized role, preserving
 fixed-address compatibility only for unknown preparation. Known absence suppresses
 that fallback. Selected world.authentication connection admission remains in force.
 Entry adds no Guest record, authentication grant or financial identity.
@@ -3402,18 +3432,18 @@ computers use the host's existing owner text. The controller never infers a comp
 from its displayed caption. The ordinary company generator's name-token sources
 also remain selected Lua policy.
 
-Nineteen catalog IDs under public-service.internic and public-service.bank add
-welcome/menu captions and tooltips. English inventory is now 1308. C++ owns reveal,
+Catalog IDs under public-service.internic and public-service.bank own
+welcome/menu captions, login subtitle and tooltips. C++ owns reveal,
 row motion, icon hover art, Return/OK navigation and callback/dialog lifetime.
 Connection and page publication preflight text/images/rendering before retiring
-the old view. Bank About/Create/Manage/Admin and InterNIC Browse/Admin destinations
-give explicit unavailable feedback and retain the public page. Finance retains
-its separate owned-account route. Full bank/InterNIC task/reset/reopen acceptance
+the old view. Manage opens customer UserID for a declared financial bank. Without
+that declaration, Manage remains unavailable. Bank About/Create/Admin and InterNIC
+Browse/Admin give explicit unavailable feedback and retain the public page. Finance
+retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
 now passes through the preceding initialized-service checks.
 
-This UI/catalog slice adds no Lua behavior, host, feature, state schema or saved
-fact. Base 0.161.0/runtime v154, 34 modules/behaviors, 69 exports, 36 runtime files,
-body 20 and the preceding gameplay SHA-256 are unchanged. The
+These C++ controllers add no UI Lua behavior, host or saved fact. Customer
+permissions use the selected authentication contract above. The
 [entry check](../tests/public_service_entry.py) covers selected names/text/admission,
 role relocation/absence, actual map/link routes, stale callbacks, cancellation,
 preparation rollback and menu pixels. Optional --retail reads local assets on the
@@ -6180,7 +6210,8 @@ eight declared banks including the existing player bank, and financial facts for
 all 80 generated people. New bank-company internal servers participate in existing
 supported target selection. The extra phase changes subsequent initial offers and
 RNG; earlier saved offers remain authoritative rather than being regenerated.
-No type-3 offer, customer account view, admin identity or transfer is enabled.
+Customer account views use the authenticated read contract above. Type-3 offers,
+admin identity and transfers remain unavailable.
 
 Preparation and restored publication perform no implicit storage write. First
 new-world publication saves the complete candidate once. A first-save failure

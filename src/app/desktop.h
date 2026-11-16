@@ -108,6 +108,7 @@ private:
         PublicService,
         Local,
         Bank,
+        CustomerBank,
         BankPage,
         Layout,
         Software,
@@ -122,6 +123,12 @@ private:
         std::uint32_t number;
         bool operator==(const AccountIdentity &) const = default;
     };
+    struct BankCustomerAccess {
+        std::string bank;
+        RemotePrincipal principal;
+        std::uint64_t revision, epoch = 0;
+        bool current(GameSession &session) const;
+    };
     bool accountAvailable() const;
     bool bankAvailable() const;
     void installBankPage(std::uint32_t now);
@@ -129,6 +136,8 @@ private:
     void prepareAccountDial();
     void prepareAccountConnection();
     void installBank(std::uint32_t now);
+    void installCustomerBank(std::uint32_t now);
+    BankMenuAccess customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope);
     bool live() const;
     void dispatch(std::string_view source, std::string_view action, std::uint32_t now);
     void prepareNavigation(std::string_view source, std::string_view action);
@@ -233,6 +242,7 @@ private:
     std::unique_ptr<BankAccountView> _accountView;
     std::string _nextBank;
     std::optional<AccountIdentity> _dialAccount, _nextDialAccount, _bankAccess;
+    std::shared_ptr<BankCustomerAccess> _bankCustomer;
     DialMode _dialMode = DialMode::Map, _nextDialMode = DialMode::Map;
     std::shared_ptr<const PublicServerMenuImages> _menuImages;
     std::unique_ptr<DesktopDialler> _dialler;

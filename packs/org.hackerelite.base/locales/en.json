@@ -2213,6 +2213,7 @@
     "decypher.ui.status.target": "Select target",
     "decypher.ui.status.working": "Decyphering...",
     "decypher.ui.progress.tooltip": "Shows the progress of the decypher",
-    "decypher.ui.close.tooltip": "Close the Decypher (and stop)"
+    "decypher.ui.close.tooltip": "Close the Decypher (and stop)",
+    "public-service.bank.userid.subtitle": "Log in"
   }
 }

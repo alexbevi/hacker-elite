@@ -24,7 +24,7 @@ def fixtures(root, base):
         pack = root / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.startup"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.173.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.174.0"}
         if feature:
             manifest["requires"].append("onboarding-startup-v1")
         manifest["behaviors"] = {"old.startup": {"script": "scripts/flow.lua", "state_schema": None,

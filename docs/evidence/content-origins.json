@@ -4275,6 +4275,17 @@
         "missions.theft.details.encrypted": "Native extra encrypted-file line for levels 1..4 with existing assigned-detail arguments.",
         "missions.theft.details.heavy-encryption": "Native heavily encrypted line for levels above 4."
       }
+    },
+    "bank-customer-ui": {
+      "evidence": "docs/evidence/financial-missions.md#customer-account-access",
+      "native": {
+        "factory": "WorldGenerator::GeneratePublicBankServer 0x08157500",
+        "login": "UserIDScreenInterface::ProceedClick 0x080b75b0"
+      },
+      "mapping": "C++ owns public/UserID/management/account navigation and scoped view publication; selected world.authentication owns bank.account.read/manage permissions.",
+      "catalogs": {
+        "public-service.bank.userid.subtitle": "Native customer UserID page 2 subtitle: Log in. Existing UserID fields and bank management/account captions are reused."
+      }
     }
   }
 }

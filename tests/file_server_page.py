@@ -33,12 +33,12 @@ def variants(root, base):
             messages=entries,
             replaces=list(entries),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.173.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.174.0"
         write_json(root / name / "manifest.json", manifest)
     folder = root / "file-denied"
     manifest = gameplay_pack(folder)
-    manifest["requires"].append("world-authentication-v7")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.173.0"}
+    manifest["requires"].append("world-authentication-v8")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.174.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][
             "world.authentication"
@@ -62,7 +62,7 @@ def variants(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["requires"].append("world-security-v8")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.173.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.174.0"}
         declaration = copy.deepcopy(
             json.loads((base / "manifest.json").read_text())["behaviors"][
                 "world.security"

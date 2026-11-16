@@ -12,7 +12,7 @@
     "world-link-policy-v1",
     "tutorial-progression-v6",
     "task-cpu-policy-v1",
-    "world-authentication-v7",
+    "world-authentication-v8",
     "software-market-v1",
     "password-breaker-v1",
     "world-security-v8",
@@ -48,7 +48,7 @@
     "financial-world-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.173.0",
+  "version": "0.174.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

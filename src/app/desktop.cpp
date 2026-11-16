@@ -254,12 +254,17 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
     } catch (const std::exception &why) {
         if (_candidate)
             throw;
-        if (source == "remote-computer" || source=="high-security" || source == "software-market" || source == "public-service") {
+        if (source == "remote-computer" || source == "high-security" || source == "software-market" ||
+            source == "public-service" || (source == "bank" && _bankCustomer)) {
             // Failed view preparation keeps the current page and connection.
             record(owner, why.what());
             const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
             const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
             if(source=="public-service" && _service)_service->showMessage(title,body,now);
+            else if (source == "bank" && _bank)
+                _bank->showMessage(title, body, now);
+            else if (source == "bank" && _account)
+                _account->showMessage(title, body, now);
             else _messages.showError(title,body,now);
             return;
         }
@@ -382,6 +387,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
     } else if (source == "bank") {
         if (!bankAvailable())
             stageMessage("desktop.destination.unavailable");
+        else if (action == "done" && _bankCustomer)
+            _effect = Effect::PublicService;
         else if (action == "account" || action == "menu") {
             _nextBank = action;
             _effect = Effect::BankPage;
@@ -459,11 +466,20 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         if (!_service || !_session->state()->connected || !publicServiceKind(*_session->state(),_session->state()->route.back()))
             throw std::logic_error("Public service requires its current connection");
         if (action=="menu" && _service->isWelcome()) _effect=Effect::PublicService;
-        else if (action=="unavailable") stageMessage(_service->kind()==PublicServiceKind::PlayerBank?"desktop.bank.unavailable":"desktop.destination.unavailable");
+        else if (action == "manage" && _service->kind() == PublicServiceKind::Bank &&
+                 remoteComputerKind(*_session->state(), _session->state()->route.back()) ==
+                     RemoteComputerKind::Bank)
+            _effect = Effect::RemoteUserId;
+        else if (action == "unavailable")
+            stageMessage(_service->kind() == PublicServiceKind::Bank ? "desktop.bank.unavailable"
+                                                                     : "desktop.destination.unavailable");
         else throw std::logic_error("Unsupported public service navigation");
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
-            (destination() != "internal-services" && destination() != "company-internal" && destination() != "test-machine" && destination() != "academic" && destination() != "social-security" && destination()!="criminal"))
+            (destination() != "internal-services" && destination() != "company-internal" &&
+             destination() != "test-machine" && destination() != "academic" &&
+             destination() != "social-security" && destination() != "criminal" &&
+             destination() != "bank-public"))
             throw std::runtime_error("Remote page requires its current connection");
         if (action == "userid" && _computer->isWelcome()) {
             if (destination()=="criminal") {
@@ -474,12 +490,19 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         else if (action == "login" && _computer->isUserId() && _remoteCredentials) {
             auto authentication = _session->prepareAuthentication(_remoteCredentials->name,_remoteCredentials->password);
             if (!authentication) _effect = Effect::RemoteDenied;
-            else if (destination()=="criminal") {
+            else if (destination() == "bank-public") {
+                _nextRemoteAccess = RemoteMenuAccess{
+                    authentication->principal(),
+                    {_session->permitsRemote(*authentication, RemoteOperation::ReadBankAccount),
+                     _session->permitsRemote(*authentication, RemoteOperation::ManageBankAccount)}};
+                _nextAuthentication.emplace(std::move(*authentication));
+                _sounds.stage(PlaySound{"sounds/login.wav", .25f});
+                _effect = Effect::CustomerBank;
+            } else if (destination() == "criminal") {
                 _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_computer->presentation(),std::move(*authentication)));
                 _sounds.stage(PlaySound{"sounds/login.wav",.25f});
                 _effect=Effect::HighParent;
-            }
-            else {
+            } else {
                 RemoteMenuAccess access{authentication->principal(),{}};
                 for (const auto operation : remoteComputerOperations(
                          *remoteComputerKind(*_session->state(), _session->state()->route.back())))
@@ -730,7 +753,66 @@ bool Desktop::matchesAccount(const AccountIdentity &identity) const {
     return model && model->profile.registration.name == identity.agent && model->account.bank == identity.bank &&
            model->account.number == identity.number && model->findHost(identity.bank);
 }
+bool Desktop::BankCustomerAccess::current(GameSession &session) const {
+    const auto *model = session.state();
+    const auto *identity = session.remotePrincipal();
+    return model && model->connected && session.revision() == revision &&
+           session.remoteAccessEpoch() == epoch && !model->route.empty() && model->route.back() == bank &&
+           identity && *identity == principal;
+}
+BankMenuAccess Desktop::customerMenuAccess(const std::shared_ptr<BankCustomerAccess> &scope) {
+    const bool read = _session->permitsRemote(RemoteOperation::ReadBankAccount);
+    const bool manage = _session->permitsRemote(RemoteOperation::ManageBankAccount);
+    return {{read && manage, manage, manage, manage, manage},
+            [session = _session, scope] { return scope->current(*session); }};
+}
+void Desktop::installCustomerBank(std::uint32_t now) {
+    if (!live() || !_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess ||
+        _nextRemoteAccess->permitted.size() != 2 || destination() != "bank-public")
+        throw std::logic_error("Customer menu requires its accepted bank login");
+    auto scope = std::make_shared<BankCustomerAccess>(BankCustomerAccess{
+        _session->state()->route.back(), _nextAuthentication->principal(), _session->revision()});
+    const auto &permitted = _nextRemoteAccess->permitted;
+    BankMenuAccess access{
+        {permitted[0] && permitted[1], permitted[1], permitted[1], permitted[1], permitted[1]},
+        [session = _session, scope] { return scope->current(*session); }};
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto menu = std::make_unique<BankMenu>(
+        _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _buttons, _messages,
+        *_shared->resources, _session->state()->findHost(scope->bank)->owner, now, _shared->localized,
+        _menuImages, ScriptCancellation{}, std::move(access));
+    auto view =
+        std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
+    view->draw(*menu);
+    _session->commitAuthentication(*_nextAuthentication);
+    scope->epoch = _session->remoteAccessEpoch();
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    clearRemote();
+    _bankCustomer = std::move(scope);
+    _bank = std::move(menu);
+    _bankView = std::move(view);
+    _menuImages = _bank->images();
+    _bank->start();
+    _attachTaskViews = true;
+    replacement.commit();
+}
 bool Desktop::bankAvailable() const {
+    if (live() && _bankCustomer && (_bank || _account))
+        return _bankCustomer->current(*_session);
     if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || (!_bank && !_account))
         return false;
     const auto &model = *_session->state();
@@ -739,7 +821,9 @@ bool Desktop::bankAvailable() const {
 void Desktop::installBankPage(std::uint32_t now) {
     if (!bankAvailable())
         throw std::runtime_error("Bank grant changed before page publication");
-    auto access = *_bankAccess;
+    auto access = _bankAccess;
+    auto customer = _bankCustomer;
+    const auto address = customer ? customer->bank : access->bank;
     auto removed = remoteRegistrations();
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -757,25 +841,37 @@ void Desktop::installBankPage(std::uint32_t now) {
     std::unique_ptr<BankAccountView> accountView;
     const auto &shared = *_shared;
     if (_nextBank == "account") {
-        account = std::make_unique<BankAccountPage>(shared.data, *shared.content, shared.locale, shared.assets->fonts,
-                                                    _buttons, _messages, *_session, now, shared.localized);
+        std::optional<FinancialAccountReference> remote;
+        if (customer) {
+            const auto snapshot = _session->remoteBankAccount();
+            if (!snapshot)
+                throw std::runtime_error("Customer account view is unavailable");
+            remote = snapshot->reference;
+        }
+        account = std::make_unique<BankAccountPage>(shared.data, *shared.content, shared.locale,
+                                                    shared.assets->fonts, _buttons, _messages, *_session, now,
+                                                    shared.localized, ScriptCancellation{}, remote);
         accountView = std::make_unique<BankAccountView>(*_renderer, shared.assets->fonts, shared.assets->theme);
         accountView->draw(*account);
     } else {
-        menu = std::make_unique<BankMenu>(shared.data, *shared.content, shared.locale, shared.assets->fonts, _buttons,
-                                          _messages, *shared.resources, _session->state()->findHost(access.bank)->owner,
-                                          now, shared.localized, _menuImages);
+        menu = std::make_unique<BankMenu>(
+            shared.data, *shared.content, shared.locale, shared.assets->fonts, _buttons, _messages,
+            *shared.resources, _session->state()->findHost(address)->owner, now, shared.localized,
+            _menuImages, ScriptCancellation{}, customer ? customerMenuAccess(customer) : BankMenuAccess{});
         menuView = std::make_unique<BankMenuView>(*_renderer, shared.assets->fonts, shared.assets->theme, *menu);
         menuView->draw(*menu);
     }
     clearRemote();
     _bankAccess = std::move(access);
+    _bankCustomer = std::move(customer);
     _account = std::move(account);
     _accountView = std::move(accountView);
     _bank = std::move(menu);
     _bankView = std::move(menuView);
     if (_bank)
         _menuImages = _bank->images();
+    if (_bank && _bankCustomer)
+        _bank->start();
     if (_expandedActive) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
@@ -877,6 +973,8 @@ std::string Desktop::destination(std::string_view address) const {
     if (address == "127.0.0.1")
         return "gateway";
     if (const auto kind = remoteComputerKind(*model, address)) {
+        if (*kind == RemoteComputerKind::Bank)
+            return "bank-public";
         if (*kind == RemoteComputerKind::Uplink) return "internal-services";
         if (*kind == RemoteComputerKind::TestMachine) return "test-machine";
         if (*kind == RemoteComputerKind::Academic) return "academic";
@@ -992,13 +1090,15 @@ void Desktop::clearRemote() {
     _bankView.reset();
     _bank.reset();
     _bankAccess.reset();
+    _bankCustomer.reset();
     removeGateway();
     _linksView.reset();
     _links.reset();
     _public.reset();
 }
 void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
-    if (!live() || (!connection && (!_service || !_service->isWelcome())))
+    if (!live() ||
+        (!connection && (!_service || !_service->isWelcome()) && !(_bankCustomer && bankAvailable())))
         throw std::logic_error("Public service publication requires a connection or welcome page");
     auto removed=remoteRegistrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
@@ -1021,7 +1121,10 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    if (!live() || (!connection && !_highSecurity && !fromWelcome && !_market && !_files && !_records && !_criminalRecords && !_board && !_contact && !_help && !_gateways &&
+    const bool fromBank =
+        _service && _service->kind() == PublicServiceKind::Bank && entry == RemoteComputerPage::Entry::UserId;
+    if (!live() || (!connection && !_highSecurity && !fromWelcome && !fromBank && !_market && !_files &&
+                    !_records && !_criminalRecords && !_board && !_contact && !_help && !_gateways &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -1665,6 +1768,10 @@ void Desktop::installEffect(std::uint32_t now) {
         installBankPage(now);
         return;
     }
+    if (_effect == Effect::CustomerBank) {
+        installCustomerBank(now);
+        return;
+    }
     if (_effect == Effect::Bank) {
         installBank(now);
         return;
@@ -1922,7 +2029,12 @@ void Desktop::drawGateway(const Gateway &page) {
 void Desktop::consume(std::uint32_t now) {
     if (_service) {
         if (auto error=_service->takeError()) record("desktop.public-service",*error);
-        if (auto request=_service->takeRequest()) this->request("public-service",*request==PublicServiceRequest::Menu?"menu":"unavailable",now);
+        if (auto request = _service->takeRequest())
+            this->request("public-service",
+                          *request == PublicServiceRequest::Menu     ? "menu"
+                          : *request == PublicServiceRequest::Manage ? "manage"
+                                                                     : "unavailable",
+                          now);
     }
     if (_gateways) {
         if (auto error = _gateways->takeError()) {

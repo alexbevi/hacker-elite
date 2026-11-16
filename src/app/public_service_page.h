@@ -5,9 +5,9 @@
 #include "ui/public_server_controls.h"
 
 namespace HackerElite {
-enum class PublicServiceKind { InterNic, PlayerBank };
+enum class PublicServiceKind { InterNic, Bank };
 std::optional<PublicServiceKind> publicServiceKind(const SessionState &state, std::string_view address);
-enum class PublicServiceRequest { Menu, Unavailable };
+enum class PublicServiceRequest { Menu, Manage, Unavailable };
 class PublicServicePage {
 public:
     enum class Entry { Initial, Menu };

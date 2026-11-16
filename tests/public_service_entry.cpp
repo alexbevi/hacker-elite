@@ -48,6 +48,8 @@ struct Fixture {
             auto state=createSession(*shared->content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
             Test::addCompanyWorld(state);
             state.population.emplace();state.socialSecurity.emplace();
+            // This public-entry fixture excludes criminal and customer-account preparation.
+            state.criminal.emplace();state.financial.emplace();
             if(name=="empty")state.initializedWorld.emplace();
             else if(name!="unknown")state=prepareInitializedComputers(*shared->content,state,
                 [](auto){return std::vector<std::uint8_t>{'a','b','c','\n'};},true,token);

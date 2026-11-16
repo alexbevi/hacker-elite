@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "financial_world_fixture.h"
+#include "game/session_creation.h"
+#include "game/world_population.h"
+#include "profiles/onboarding_identity.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+std::string stage;
+void require(bool value, const std::string &why) {
+    if (!value)
+        throw std::runtime_error(why);
+}
+void check(bool value) {
+    if (!value)
+        throw std::runtime_error(SDL_GetError());
+}
+std::string path(const fs::path &p) {
+    const auto s = p.u8string();
+    return {s.begin(), s.end()};
+}
+struct Fixture {
+    std::unique_ptr<CatalogLoginData> shared;
+    GameSession session;
+    FinancialAccountReference target;
+    std::uint32_t now = 0;
+    Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+            const std::string &name, bool restart) {
+        const auto home = root / (name + "-profiles");
+        fs::create_directory(home);
+        std::vector<std::string> args{"test",     "--login",    "macos",    path(root),   path(data),
+                                      path(base), "--profiles", path(home), "--fallback", path(font)};
+        if (name != "default")
+            args.insert(args.end(), {"--pack", path(root / name)});
+        std::vector<char *> argv;
+        for (auto &a : args)
+            argv.push_back(a.data());
+        shared = loadCatalogLogin(argv.size(), argv.data(), 1, true);
+        OnboardingProfile profile{{"Agent", "customer-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared->content)};
+        if (restart)
+            require(shared->onboarding->load("Agent", profile).succeeded(),
+                    "Cannot restore customer profile");
+        else {
+            require(shared->onboarding->create(profile).succeeded() &&
+                        shared->onboarding->complete(profile).succeeded(),
+                    "Cannot create customer profile");
+            profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        }
+        const auto stored = restart ? shared->sessions->load(profile, *shared->content) : std::nullopt;
+        const CompanyWorldSource source{
+            [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
+            [&](std::string_view key) { return shared->resources->read(key); }};
+        auto opening = prepareSession(
+            *shared->sessions, *shared->content, profile,
+            [&](auto token) {
+                auto state =
+                    createSession(*shared->content, profile, source.mask(), SessionRandom(12345), token);
+                state.account.number = 50;
+                state.codes.clear();
+                Test::addFinancialWorld(state);
+                state.financial.reset();
+                state = prepareFinancialWorld(*shared->content, state, source, true, token);
+                require(state.gateway.files.insert({"Password_Breaker", 2, 2, 0, 0, 1, 4}).has_value(),
+                        "Cannot install customer tool");
+                return state;
+            },
+            {}, nullptr, shared->resources->reader());
+        session.publish(opening, *shared->content);
+        session.state()->bootComplete = true;
+        require(session.state()->financial && !session.state()->financial->people.empty(),
+                "Customer fixture lacks financial facts");
+        target = session.state()->financial->people.front().accounts.front();
+        if (restart)
+            require(stored && !session.state()->connected && !session.remotePrincipal() &&
+                        session.tasks()->snapshot().empty() &&
+                        encodeSessionRecord(*session.state(), *shared->content) == stored->record,
+                    "Restoring customer world changed its record or recreated grants/tasks");
+        else if (std::ranges::find(session.state()->links, target.bank) == session.state()->links.end())
+            session.state()->links.push_back(target.bank);
+    }
+    auto record() { return encodeSessionRecord(*session.state(), *shared->content); }
+};
+struct Tour {
+    SDL_Renderer &renderer;
+    Fixture &f;
+    Desktop desktop;
+    Tour(SDL_Renderer &r, Fixture &value)
+        : renderer(r), f(value),
+          desktop(r, *f.shared, f.session, *f.session.state(), 0, Desktop::Entry::Restored) {
+        desktop.start(0);
+        click("okbutton 0 0 127.0.0.1");
+        wait(12);
+    }
+    void frame(unsigned elapsed = 110, bool errors = true) {
+        desktop.update(f.now += elapsed);
+        if (errors)
+            if (auto e = desktop.takeError())
+                throw std::runtime_error(*e);
+    }
+    void wait(unsigned count) {
+        while (count--)
+            frame();
+    }
+    std::shared_ptr<Button> button(std::string_view id) {
+        auto b = desktop.buttons().get(id);
+        require(bool(b), "Missing customer control " + std::string(id));
+        return b;
+    }
+    void click(std::string_view id) {
+        desktop.draw();
+        check(SDL_RenderPresent(&renderer));
+        auto b = button(id);
+        float x, y;
+        check(SDL_RenderCoordinatesToWindow(&renderer, b->bounds.x + 2.f, b->bounds.y + 2.f, &x, &y));
+        for (auto type : {SDL_EVENT_MOUSE_MOTION, SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_BUTTON_UP}) {
+            SDL_Event e{};
+            e.type = type;
+            if (type == SDL_EVENT_MOUSE_MOTION) {
+                e.motion.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+                e.motion.x = x;
+                e.motion.y = y;
+            } else {
+                e.button.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+                e.button.button = SDL_BUTTON_LEFT;
+                e.button.x = x;
+                e.button.y = y;
+            }
+            desktop.event(e, ++f.now);
+        }
+    }
+    void type(const std::string &text) {
+        SDL_Event e{};
+        e.type = SDL_EVENT_TEXT_INPUT;
+        e.text.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer));
+        e.text.text = text.c_str();
+        desktop.event(e, ++f.now);
+    }
+    void connect() {
+        const auto &links = f.session.state()->links;
+        auto row = std::ranges::find(links, f.target.bank);
+        require(row != links.end(), "Customer bank link missing");
+        click("linksscreen_link " + std::to_string(row - links.begin()));
+        for (unsigned i = 0; i < 40 && desktop.buttons().get("dialler.number"); ++i)
+            frame();
+        wait(12);
+        require(f.session.state()->connected && f.session.state()->route.back() == f.target.bank &&
+                    !f.session.remotePrincipal(),
+                "Bank public connection bypassed login");
+        require(button("menuscreen_maintitle")->caption ==
+                    f.session.state()->findComputer(f.target.bank)->company,
+                "Bank title ignored canonical Lua company");
+        click("menuscreentext 2 2 " + f.target.bank);
+        require(button("useridscreen_subtitle")->caption == "Log in" &&
+                    button("useridscreen_name")->caption.empty(),
+                "Customer UserID did not start empty");
+    }
+    void credentials(bool tool) {
+        const auto name = std::to_string(f.target.number);
+        const auto *record = f.session.state()->findComputer(f.target.bank)->records.first("Name", name);
+        require(record, "Customer record missing");
+        click("useridscreen_name");
+        type(name);
+        if (tool) {
+            click("hud_software");
+            wait(6);
+            click("hud_swmenu 4");
+            wait(6);
+            click("hud_software 0");
+            const auto task = f.session.tasks()->first("Password_Breaker");
+            require(bool(task), "Customer password work did not launch");
+            click("useridscreen_image");
+            require(f.session.security()->progress.tracing, "Customer Monitor did not trace password work");
+            for (unsigned i = 0;
+                 i < 5000 && button("useridscreen_code")->caption != record->fields.at("Password"); ++i)
+                frame(100);
+            require(button("useridscreen_code")->caption == record->fields.at("Password") &&
+                        !f.session.remotePrincipal(),
+                    "Customer password discovery failed or granted access early");
+            if (f.session.passwordBreaker(task))
+                click("passwordbreaker_close " + std::to_string(task.instance));
+        } else {
+            click("useridscreen_code");
+            type(record->fields.at("Password"));
+        }
+    }
+    void home() {
+        click("worldmap_connect");
+        click("disconnectedscreen_click 0 127.0.0.1");
+        wait(12);
+        require(!f.session.remoteBankAccount(), "Disconnect retained customer authority");
+    }
+    void capture(const std::string &name) {
+        if (const auto directory = std::getenv("HE_BANK_CAPTURE")) {
+            desktop.draw();
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(
+                SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+            check(bool(image));
+            check(SDL_SaveBMP(image.get(), path(fs::path(directory) / (name + ".bmp")).c_str()));
+        }
+    }
+};
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+         bool restart) {
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit {
+        ~Quit() { SDL_Quit(); }
+    } quit;
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("Customer accounts", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
+        SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto cases = restart ? std::vector<std::string>{"default", "custom"}
+                               : std::vector<std::string>{"default", "custom",   "deny",       "limited",
+                                                          "allow",   "bad-menu", "bad-account"};
+    for (const auto &name : cases) {
+        stage = name;
+        Fixture f(root, data, base, font, name, restart);
+        const auto finance = f.session.state()->account;
+        const auto initial = f.record();
+        Tour t(*renderer, f);
+        t.connect();
+        if (!restart && name == "default") {
+            t.click("useridscreen_name");
+            t.type("Not an account");
+            t.click("useridscreen_code");
+            t.type("wrong");
+            t.click("useridscreen_proceed");
+            t.wait(12);
+            require(!f.session.remotePrincipal() &&
+                        t.button("useridscreen_message")->caption == "Invalid Name or Code",
+                    "Wrong customer credentials bypassed denial");
+            // Reopen the same bank through the public entry to start a fresh form.
+            t.home();
+            t.connect();
+        }
+        t.credentials(!restart && (name == "default" || name == "custom"));
+        auto userid = t.button("useridscreen_name");
+        t.click("useridscreen_proceed");
+        if (name == "bad-menu") {
+            require(t.desktop.messages().visible() && !f.session.remotePrincipal() &&
+                        t.button("useridscreen_name") == userid && !t.desktop.buttons().get("bank_option0"),
+                    "Failed menu preflight published a customer grant or replaced UserID");
+            require(t.desktop.takeError().has_value(), "Menu preflight failure lost diagnostics");
+            continue;
+        }
+        require(f.session.remotePrincipal() &&
+                    f.session.remotePrincipal()->name == std::to_string(f.target.number),
+                "Customer menu has the wrong numeric principal");
+        t.wait(12);
+        auto option = t.button("bank_option0");
+        if (name == "deny" || name == "limited") {
+            const auto before = f.record();
+            t.click("bank_option0");
+            require(!t.desktop.buttons().get("accountscreen_accountname") && f.record() == before,
+                    "Denied customer row retained an active callback");
+            t.capture(name + "-menu");
+            if (name == "deny") {
+                t.click("bank_option4");
+                t.wait(12);
+                require(t.desktop.buttons().get("menuscreentext 2 2 " + f.target.bank) &&
+                            f.session.remotePrincipal(),
+                        "Read denial prevented Done or revoked same-bank authentication");
+            }
+            t.home();
+            continue;
+        }
+        const auto beforeView = f.record();
+        t.click("bank_option0");
+        if (name == "bad-account") {
+            require(t.desktop.messages().visible() && t.button("bank_option0") == option &&
+                        f.session.remoteBankAccount() && f.record() == beforeView,
+                    "Failed account preflight replaced menu, account authority or world");
+            require(t.desktop.takeError().has_value(), "Account preflight failure lost diagnostics");
+            t.desktop.messages().close();
+            t.click("bank_option4");
+            t.wait(12);
+            require(bool(t.desktop.buttons().get("menuscreen_maintitle")),
+                    "Failed account preflight poisoned later navigation");
+            t.home();
+            continue;
+        }
+        const auto account = f.session.remoteBankAccount();
+        require(account.has_value(), "Customer view lost its account");
+        require(t.button("accountscreen_accountname")->caption == account->owner &&
+                    t.button("accountscreen_accountnumber")->caption == std::to_string(f.target.number) &&
+                    t.button("accountscreen_balance")->caption == std::to_string(account->balance) &&
+                    t.button("accountscreen_loan")->caption == std::to_string(account->loan) &&
+                    f.session.state()->account == finance,
+                "Customer view displayed Finance or changed its current money owner");
+        t.capture(name + "-account");
+        if (!restart) {
+            auto &banks = f.session.state()->financial->banks;
+            auto &bank = std::ranges::find(banks, f.target.bank, &SessionFinancialBank::host)->accounts;
+            auto entries = bank.entries();
+            auto &owned = std::get<OwnedFinancialAccount>(
+                std::ranges::find(entries, f.target.number, &FinancialAccount::number)->value);
+            owned.balance = -321;
+            owned.loan = 7001;
+            bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+            auto close = t.button("accountscreen_close");
+            t.frame(6100);
+            require(t.button("accountscreen_balance")->caption == "-321" &&
+                        t.button("accountscreen_loan")->caption == "7001" &&
+                        t.button("accountscreen_loanrate")->caption == "(70% apr)",
+                    "Customer polling did not observe canonical signed values and selected APR");
+            t.click("accountscreen_close");
+            t.wait(12);
+            require(t.desktop.buttons().get("bank_option0") &&
+                        !t.desktop.buttons().get("accountscreen_close"),
+                    "Account OK did not return to the current management menu");
+            t.click("bank_option4");
+            t.wait(12);
+            require(f.session.remotePrincipal() && t.desktop.buttons().get("menuscreen_maintitle"),
+                    "Done replaced the connection or lost its native authentication lifetime");
+            t.home();
+            const auto after = f.record();
+            {
+                ButtonManager::Replacement old(t.desktop.buttons(), {});
+                const std::array retired{close, option};
+                old.attach(retired);
+                old.commit();
+            }
+            t.desktop.buttons().activate("accountscreen_close");
+            t.desktop.buttons().activate("bank_option0");
+            t.frame();
+            require(!f.session.state()->connected && !t.desktop.buttons().get("accountscreen_accountname") &&
+                        f.record() == after,
+                    "Retired customer callbacks acted on a disconnected page");
+            t.desktop.buttons().remove("accountscreen_close");
+            t.desktop.buttons().remove("bank_option0");
+            require(f.session.state()->account == finance,
+                    "Customer work changed the selected Finance account");
+            if (name == "default" || name == "custom") {
+                t.desktop.storeState();
+                f.session.save(*f.shared->sessions, *f.shared->content);
+            }
+        } else {
+            t.click("accountscreen_close");
+            t.wait(12);
+            t.click("bank_option4");
+            t.wait(12);
+            t.home();
+            require(f.record() == initial, "Fresh-process customer inspection changed canonical world/RNG");
+        }
+    }
+    std::cout << (restart
+                      ? "Fresh-process default/custom customer UI required login and retained saved records\n"
+                      : "Default/custom customer login, password work, scopes, polling, permissions and "
+                        "failed-view rollback passed\n");
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 5 && argc != 6)
+            return 2;
+        run(argv[1], argv[2], argv[3], argv[4], argc == 6);
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "Customer " << stage << ": " << e.what() << '\n';
+        return 1;
+    }
+}

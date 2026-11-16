@@ -117,7 +117,7 @@ parity claim. [Normal opening](../CONTENT_PACKS.md#financial-session-opening)
 uses this phase after criminal preparation and before initial offers. Known financial
 facts skip selected activation and sources. Unknown facts publish only as a fully
 validated candidate; errors/cancellation retain the caller and RNG. No financial
-mission, customer UI, transfer or log-edit mechanism is enabled here.
+mission, transfer or log-edit mechanism is enabled by this initializer.
 
 [The preparation check](../../tests/financial_world.py) uses an independent exact
 rational normal/store implementation and pointer trees to compare complete
@@ -161,11 +161,12 @@ customer path. These are native control/data-flow observations, not native execu
 
 [The permission/read contract](../CONTENT_PACKS.md#customer-bank-account-authority)
 maps threshold policy to existing selected world.authentication, feature
-world-authentication-v7 and operation bank.account.read. Exports, hosts and null
-provider state remain unchanged. Lua owns whether a security level can read;
+world-authentication-v8 and operations bank.account.read/manage. Exports, hosts and null
+provider state remain unchanged. Lua owns whether a security level can read or navigate;
 C++ owns current scope, exact record/account binding, canonical financial-bank
 integrity and owned read values. The runtime identity changes for the added
-operation vocabulary. Body 23, numeric patches and English catalog are unchanged.
+operation vocabulary. Body 23 and numeric patches are unchanged. The English
+catalog adds public-service.bank.userid.subtitle for the native Log in subtitle.
 
 The canonical financial schema requires the numeric login Name and Account Number
 to agree with an existing financial account. Unknown/malformed native records do
@@ -173,8 +174,8 @@ not fabricate a standalone account or silently select the player's current one.
 The query returns no result for unknown/empty financial facts, a missing account
 record, partial/stale authority or a denied permission. Native login logs remain
 unsupported; no computer-log success is fabricated by the existing authentication
-mechanism. Public/UserID/management/account controller integration follows this
-runtime prerequisite. Bank admin, creation/closure, statement, transfer and loan
+mechanism. C++ PublicServicePage, RemoteComputerPage, BankMenu and BankAccountPage
+implement the public/UserID/management/account path. Bank admin, creation/closure, statement, transfer and loan
 operations remain gated separately.
 
 [The focused access check](../../tests/financial_access.py) exercises canonical
@@ -184,6 +185,39 @@ retargeting, unknown/empty financial facts, foreign principals, stale credential
 routes, provider failure and fresh-process restore under a denying replacement.
 Read-only saved bytes/mtimes and complete record preservation are checked separately
 from transient reauthentication. This does not establish customer UI or gameplay parity.
+
+### Customer page integration
+
+Desktop resolves financial banks by their canonical declaration, including selected
+Lua endpoints and names. Manage opens the existing UserID form; the existing password
+task targets its numeric account Name and selected credential. A public connection
+or discovered password supplies no account grant. Login preflights the management
+menu and selected read/manage permissions before publishing authentication.
+
+BankMenu applies native threshold presentation: enabled icons use alpha .85 and
+normal hover/click variants; denied rows use alpha .5, dimmed text and no callbacks.
+The default permits all five management destinations through security 10. Read is
+separately required for View Account, so a custom denial need not disable Done.
+This separation is the authoring API's deliberate adaptation of the native uniform
+threshold. Unsupported statement/transfer/loans destinations retain explicit dialogs.
+
+The menu and account page capture session revision, endpoint, access epoch and full
+principal. Account reads/polls resolve that principal's canonical account and selected
+APR without retargeting Finance. The existing strict wall-clock interval is retained.
+Account OK returns to management; Done returns to public page 0 without resetting
+the connection or authentication. Retired pages/callbacks cannot act after disconnect.
+Destination text/image preparation precedes source retirement, so view failure retains
+UserID or the menu. Authentication-provider failures still revoke their authority.
+
+[The customer UI check](../../tests/financial_customer.py) exercises these supported
+paths with synthetic SDL events and assets. Its custom world changes bank/company
+names, endpoint, credentials and account values. Separate selected permission cases
+deny Read, deny all rows at native security 11, or allow that level. Failure cases
+make menu/account text unrenderable to check preflight preservation. Default/custom
+fresh-process inspection starts disconnected, requires login and compares complete
+saved records plus unchanged profile bytes/mtimes. Pixel review covers the account
+view and enabled/disabled menu rows. These checks do not execute the retail binary
+or establish physical-input, audio or full native gameplay parity.
 
 ## Ordinary financial generation
 

@@ -32,9 +32,13 @@ struct BankAccountPage::State {
     ButtonManager *buttons;
     GameSession *session;
     PublicServerControls controls;
-    std::string locale, agent, bank;
-    std::uint32_t number, now;
+    std::string locale, agent, bank, owner;
+    std::int64_t number;
+    std::uint32_t now;
     std::uint64_t revision;
+    std::uint64_t accessEpoch = 0;
+    std::optional<FinancialAccountReference> remote;
+    std::optional<RemotePrincipal> principal;
     bool reference, cancelled = false, failed = false, request = false;
     ScriptCancellation cancellation;
     std::weak_ptr<State> self;
@@ -42,20 +46,40 @@ struct BankAccountPage::State {
     std::optional<std::string> error;
     std::optional<std::uint32_t> lastPoll;
     enum class Call { None, Start, Advance, Activate } call = Call::None;
-    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, GameSession &s,
-          std::string language, std::uint32_t time, bool localized, ScriptCancellation token)
-        : data(&d), content(&c), fonts(&f), buttons(&b), session(&s), controls(d, c.catalogs(), f, language, localized, {&b, &m}),
-          locale(std::move(language)), agent(s.state()->profile.registration.name), bank(s.state()->account.bank),
-          number(s.state()->account.number), now(time), revision(s.revision()), reference(!localized && locale == "en"),
-          cancellation(std::move(token)) {}
+    State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m,
+          GameSession &s, std::string language, std::uint32_t time, bool localized, ScriptCancellation token,
+          std::optional<FinancialAccountReference> remoteAccount)
+        : data(&d), content(&c), fonts(&f), buttons(&b), session(&s),
+          controls(d, c.catalogs(), f, language, localized, {&b, &m}), locale(std::move(language)),
+          agent(s.state()->profile.registration.name),
+          bank(remoteAccount ? remoteAccount->bank : s.state()->account.bank), owner(agent),
+          number(remoteAccount ? std::int64_t(remoteAccount->number)
+                               : std::int64_t(s.state()->account.number)),
+          now(time), revision(s.revision()), remote(std::move(remoteAccount)),
+          reference(!localized && locale == "en"), cancellation(std::move(token)) {
+        if (remote) {
+            const auto value = s.remoteBankAccount();
+            if (!value || value->reference != *remote || !s.remotePrincipal())
+                throw std::runtime_error("Account page requires its authenticated bank account");
+            owner = value->owner;
+            principal = *s.remotePrincipal();
+            accessEpoch = s.remoteAccessEpoch();
+        }
+    }
     ~State() { cancel(); }
     const SessionState *live() const {
         const auto *model = session->state();
-        return !cancelled && !(cancellation && cancellation->load()) && session->revision() == revision && model &&
-                       model->bootComplete && model->profile.registration.name == agent &&
-                       model->account.bank == bank && model->account.number == number
-                   ? model
-                   : nullptr;
+        if (cancelled || (cancellation && cancellation->load()) || session->revision() != revision ||
+            !model || !model->bootComplete || model->profile.registration.name != agent)
+            return nullptr;
+        if (remote) {
+            const auto *current = session->remotePrincipal();
+            return model->connected && !model->route.empty() && model->route.back() == bank &&
+                           session->remoteAccessEpoch() == accessEpoch && current && *current == *principal
+                       ? model
+                       : nullptr;
+        }
+        return model->account.bank == bank && model->account.number == number ? model : nullptr;
     }
     void cancel() {
         cancelled = true;
@@ -81,7 +105,7 @@ struct BankAccountPage::State {
         next->title = prepare(catalog("title", {{"bank", formatSessionText(*content, locale, live()->findHost(bank)->owner)}}),
                               RemoteTextStyle::Title, titleBounds);
         next->subtitle = prepare(catalog("subtitle"), RemoteTextStyle::Subtitle, subtitleBounds);
-        next->values[0] = value(catalog("owner", {{"owner", agent}}), valueBounds(0));
+        next->values[0] = value(catalog("owner", {{"owner", owner}}), valueBounds(0));
         next->values[1] = value(catalog("number", {{"number", std::int64_t(number)}}), valueBounds(1));
         for (unsigned i = 2; i < 4; ++i)
             next->values[i] = value(catalog("loading"), valueBounds(i));
@@ -102,11 +126,20 @@ struct BankAccountPage::State {
         const auto seconds = now / 1000;
         if (lastPoll && std::uint32_t(seconds - *lastPoll) <= 5)
             return;
-        const auto snapshot = live()->account;
-        const auto rate = session->bankLoanRate(snapshot.loan);
+        const auto amounts = [&] {
+            if (remote) {
+                const auto account = session->remoteBankAccount();
+                if (!account || account->reference != *remote)
+                    throw std::runtime_error("Account view authorization changed");
+                return std::pair{account->balance, account->loan};
+            }
+            return std::pair{live()->account.balance, live()->account.loan};
+        }();
+        const auto rate = session->bankLoanRate(amounts.second);
         auto next = std::make_unique<Page>(*page);
-        next->values[2] = value(catalog("balance", {{"balance", std::int64_t(snapshot.balance)}}), valueBounds(2));
-        next->values[3] = value(catalog("loan", {{"loan", std::int64_t(snapshot.loan)}}), valueBounds(3));
+        next->values[2] =
+            value(catalog("balance", {{"balance", std::int64_t(amounts.first)}}), valueBounds(2));
+        next->values[3] = value(catalog("loan", {{"loan", std::int64_t(amounts.second)}}), valueBounds(3));
         next->rate = value(catalog("apr", {{"rate", std::int64_t(rate)}}), rateBounds);
         std::array<std::string, 3> captions{next->values[2].text, next->values[3].text, next->rate.text};
         if (!live())
@@ -149,11 +182,13 @@ struct BankAccountPage::State {
 BankAccountPage::BankAccountPage(const IcuData &data, const ContentSet &content, std::string locale,
                                  const FontSet &fonts, ButtonManager &buttons, MessageBox &messages,
                                  GameSession &session, std::uint32_t now, bool localized,
-                                 ScriptCancellation cancellation) {
-    if (!session.state() || !session.state()->bootComplete || !session.state()->findHost(session.state()->account.bank))
+                                 ScriptCancellation cancellation,
+                                 std::optional<FinancialAccountReference> remote) {
+    if (!session.state() || !session.state()->bootComplete ||
+        !session.state()->findHost(remote ? remote->bank : session.state()->account.bank))
         throw std::runtime_error("Account page requires a current booted account");
     _state = std::make_shared<State>(data, content, fonts, buttons, messages, session, std::move(locale), now,
-                                     localized, std::move(cancellation));
+                                     localized, std::move(cancellation), std::move(remote));
     auto &s = *_state;
     s.self = _state;
     s.invoke(State::Call::Start, [&] { s.present(); s.poll(); });
