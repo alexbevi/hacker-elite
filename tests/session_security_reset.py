@@ -121,6 +121,13 @@ if __name__ == '__main__':
             for path in folder.glob('Agent.state[01]'):
                 body = json.loads(path.read_bytes()[8:-4])
                 body['version'] = 18
+                # Keep the fixture's field set at the claimed historical version.
+                for key in ['initialized_world', 'criminal', 'high_security_hacks']:
+                    body['state'].pop(key)
+                if body['state']['company_world'] is not None:
+                    for computer in body['state']['company_world']['computers']:
+                        for key in ['cypher_difficulty', 'high_security']:
+                            computer.pop(key)
                 body['state']['world_schedule']['events'] = [e for e in body['state']['world_schedule']['events'] if e['kind'] != 'security-reset']
                 payload = b'HESESS01' + json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode()
                 path.write_bytes(payload + struct.pack('<I', zlib.crc32(payload)))
