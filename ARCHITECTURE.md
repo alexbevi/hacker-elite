@@ -296,7 +296,7 @@ Canonical connected targets and the known local gateway are supported without
 an authentication grant. Unknown-phase read-only initialized adapters still reject
 mutation. Known local observation uses the real canonical computer and requires
 matching authority, without creating a remote connection. MS8d3b remains incomplete
-until bank/InterNIC entry and remaining initialized UI acceptance pass. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
+until the remaining bank/InterNIC tool and initialized UI acceptance pass. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
 and [evidence](docs/evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window).
 
 Initialized-computer recovery now establishes the missing facts. The local
@@ -308,8 +308,12 @@ those passwords. PasswordScreen secrets are separate from RecordBank accounts.
 The independent role/preparation fact is now stored separately under body 20.
 Selected preparation retains canonical computer/bank and existing world/financial
 owners. Opening, authority/reset and role-routing integration now consume these
-facts. Supported service UI and saved recurrence now pass default/custom checks;
-bank/InterNIC entry and remaining role UI outcomes stay open. Default Lua now
+facts. Supported service UI and saved recurrence now pass default/custom checks.
+PublicServicePage now owns bank public entry and the InterNIC welcome/menu;
+Desktop publishes their map/link connection and prepared controls together.
+Public entry grants no account access. Bank titles use the canonical company
+name supplied by Lua. Financial/admin/search destinations remain explicitly
+unavailable, and full bank/InterNIC tool continuation stays open. Default Lua now
 supplies native bank customer UserID difficulty 100 for missing banks, retaining
 older/custom known metadata. Admin PasswordScreen difficulty/secrets stay separate.
 [Native constraints and mapping](docs/evidence/initialized-computers.md).

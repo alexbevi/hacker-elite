@@ -33,6 +33,7 @@
 #include "ui/trace_tracker_window.h"
 #include "ui/proxy_disable_window.h"
 #include "app/remote_computer.h"
+#include "app/public_service_page.h"
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
 #include "app/mission_board_page.h"
@@ -96,6 +97,7 @@ private:
         Files,
         Academic,
         Public,
+        PublicService,
         Local,
         Bank,
         BankPage,
@@ -106,7 +108,7 @@ private:
         Composer
     };
     enum class DialMode { Map, Link, Account };
-    enum class MessageOwner { Desktop, Public, Bank };
+    enum class MessageOwner { Desktop, Public, Bank, PublicService };
     struct AccountIdentity {
         std::string agent, bank;
         std::uint32_t number;
@@ -137,6 +139,7 @@ private:
     std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
     void clearRemote();
     void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
+    void installPublicService(std::uint32_t now, Connection *connection = nullptr);
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
     void installMarket(std::uint32_t now);
@@ -198,6 +201,7 @@ private:
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;
     std::unique_ptr<RemoteComputerPage> _computer;
+    std::unique_ptr<PublicServicePage> _service;
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<AcademicPage> _academic;

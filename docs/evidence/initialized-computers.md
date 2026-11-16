@@ -514,6 +514,84 @@ Mechanical fixture changes only update base-version requirements. The preceding
 not exercise bank customer UserID. No bank screen flow, native execution, full
 startup/RNG, retail raster/audio/physical input or other-OS/hosted-CI parity is claimed.
 
+## Public bank and InterNIC entry
+
+The next C++ controller now implements public entry independently of a login
+principal. The current Ghidra project/program, x86/gcc/base, analyzed state and
+pinned SHA-256 were verified again. Manager doctor still reports the known
+basename/full-path mismatch; exact MCP project/program and metadata independently
+identify /Users/alex/Uplink.gpr and /Linux/uplink.bin.x86. No native execution or
+analysis mutation was performed. Function responses retain revision
+1792877132011:770c9b27:4 without unsaved changes.
+
+| Native function | Entry contract |
+| --- | --- |
+| WorldGenerator::GenerateInterNIC 0x0815cb20 | Welcome MessageScreen 0, InterNIC / InterNet Information Center, native welcome body and OK to page 1. Menu 1 has Browse/Search to 2 and Admin to 3, both security 10. |
+| WorldGenerator::GeneratePublicBankServer 0x08157500 | Public MenuScreen 0 uses the raw company title and Welcome to our Online Banking Server. Ordered About Us / Create New Account / Manage Existing Account / Administration rows target 1/4/2/6 at security 10. |
+| RemoteInterface::RunNewLocation 0x080aed20; Create 0x080aea40 | Retire the old page, set Guest/security 10 and current page zero, then create it. Running/private admission is separate. This transient Guest identity is not a RecordBank account. |
+| RemoteInterface::RunScreen 0x080ae120 | Reject another connected computer; retire the old page, collapse expanded map, create the target interface and restore task visibility. |
+| MenuScreenInterface::Create 0x080a4830 | Titles at 80,60 / 80,80; icon/text rows move from -350,120+30i / -300,115+30i to 100,130+30i / 140,125+30i. Two rows arrive at 500/1000 ms; four at 250/500/750/1000 ms. Security above the threshold dims/disables; Guest 10 admits these public rows. |
+| MenuScreenInterface::ClickMenuScreenOption 0x080a5060 | Icon/text identities encode row, next page and the same computer. Movement completion is not a callback guard. |
+| MenuScreenInterface::DrawMenuOption 0x080a5170; button_assignbitmaps 0x08053400 | Text uses font 7 and MenuText at y+20 without a hover color/background. Filename-based normal/highlight/pressed menu images each receive alpha 0.85. |
+| MessageScreenInterface::Create 0x080a5400; ReturnKeyPressed 0x080a5890; Click 0x080a59e0 | Passive headings, body at 50,120,400,245 and a 2000-ms reveal. OK gives 40x20 at 300,370. Return and click immediately target page 1 independently of reveal. |
+
+[PublicServicePage](../../src/app/public_service_page.cpp) owns the public bank
+menu and InterNIC welcome/menu. Desktop binds known initialized roles before
+legacy compatibility, preserves the chosen map/link route, and publishes connection,
+header/map state and prepared controls only after the new frame succeeds. InterNIC
+welcome-to-menu replacement also collapses the map. Revision, route, preparation
+and the published access epoch bind callback lifetime. Reconnecting to the same
+address does not revive an old page. Dialogs retire with their page.
+
+Known absence suppresses old fixed-address service routing. Unknown phases retain
+their explicit compatibility path; mutation still requires canonical computers.
+Bank titles format the canonical raw company through a catalog argument, so Lua
+names remain authoritative rather than being inferred from captions or a fixed
+Uplink name. Existing selected connection admission still owns running/private
+outcomes. Entry creates no authentication grant, finance identity or new saved fact.
+
+Nineteen public-service.internic/public-service.bank English catalog IDs add the
+native captions/tooltips and parameterized bank title, for 1308 messages. This is
+C++ UI/navigation with catalog additions, not a Lua UX behavior. Base 0.161.0,
+runtime v154, providers/exports/files, feature tags, null schemas, body 20 and
+resolved gameplay identity are unchanged. The selection probe retains the pack
+guide's 0.161.0 SHA-256. Retail resource selection remains separate.
+
+Public entry does not implement its bank About/Create/Manage/Admin or InterNIC
+Browse/Admin destinations. Their native identities stay enabled, with explicit
+unavailable feedback that retains the current page and world/access state. Finance
+continues to use its separate owned-account route/menu. PasswordScreen secrets,
+financial/account mutation and InterNIC search/discovery remain separate work.
+Full bank/InterNIC Proxy, reset and fresh-process acceptance remains c3c.
+
+Local macOS verification:
+
+- Built hacker-elite, public-service-entry-contract, desktop-contract,
+  bank-contract, base-catalog-contract and internal-services-contract.
+- Ran tests/public_service_entry.py with the contract binary, ICU/base paths,
+  --capture and --retail pointing to the extracted GOG dataset. Synthetic default,
+  Lua-name, catalog, relocated/unknown/empty-role, private admission, glyph/image
+  failure and retry scenarios pass. Real bank map routes retain forty relays.
+  InterNIC zero-system Proxy reaches Success; bank Go checks Analyze/cost 100 and
+  Close only. Encoded world records remain unchanged by entry/cancel/unavailable
+  actions. Same-address reconnect rejects old controls. Menu pixel checks require
+  visible text and prove unchanged text hover versus changed icon art, using both
+  synthetic and retail resources. Retail bank/menu/welcome captures were inspected.
+- Ran the full ctest --preset dev -R '^desktop-contract$' selection, plus named
+  --frontend and --direct driver scenarios. The existing direct-logoff fixture had
+  changed its route without publishing matching security authority; it now uses
+  prepareConnection/commitConnection. Production guards remain intact. Full matrix
+  passes after the fix. The Python/CTest watchdogs allow 420/450 seconds after an
+  earlier 280-second timeout; no assertions were removed from the default matrix.
+- bank-contract, base-catalog-contract and the Internal Services default scenario
+  pass. The current selection probe retains gameplay SHA-256
+  36073883fde487cab6a85c8f36022cee339db5ef7036d805a21e5a763c0e9440.
+
+SDL software/dummy video/audio checks and retail asset rendering do not prove
+physical input, audible output, native execution or full gameplay parity. No
+other-OS or hosted-CI check was run. The following original recovery limits refer
+to the initial documentation-only checkpoint, not the implemented entry checks.
+
 ## Verification limits
 
 Qualified initializers, constructors/setters, registration/bank insertion paths,

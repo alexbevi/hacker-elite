@@ -162,6 +162,7 @@ Desktop::~Desktop() {
     _contact.reset();
     _market.reset();
     _computer.reset();
+    _service.reset();
     _public.reset();
     removeGateway();
 }
@@ -200,6 +201,8 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
         _messageOwner = MessageOwner::Public;
     else if (source == "bank")
         _messageOwner = MessageOwner::Bank;
+    else if (source == "public-service")
+        _messageOwner = MessageOwner::PublicService;
     struct Call {
         Desktop &owner;
         explicit Call(Desktop &d) : owner(d) {}
@@ -246,11 +249,13 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
     } catch (const std::exception &why) {
         if (_candidate)
             throw;
-        if ((source == "remote-computer" && (action == "userid" || action == "page")) || source == "software-market") {
+        if ((source == "remote-computer" && (action == "userid" || action == "page")) || source == "software-market" || source == "public-service") {
             // Failed view preparation keeps the current page and connection.
             record(owner, why.what());
-            _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-                           _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+            const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
+            const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
+            if(source=="public-service" && _service)_service->showMessage(title,body,now);
+            else _messages.show(title,body,now);
             return;
         }
         navigationFailure(why, now);
@@ -436,7 +441,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 stageMessage("desktop.destination.unavailable");
             else {
                 prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" ? "userid" :
-                                  kind == "academic" ? "academic-welcome" : kind == "test-machine" ? "test-welcome" : "about");
+                                  kind == "academic" ? "academic-welcome" : kind == "test-machine" ? "test-welcome" :
+                                  kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : "about");
                 if (_nextConnection->candidate.connected &&
                     (kind == "internal-services" || kind == "company-internal" || kind == "test-machine" || kind == "academic"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
@@ -444,6 +450,12 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             }
         } else
             throw std::runtime_error("Connection completion mode changed");
+    } else if (source == "public-service") {
+        if (!_service || !_session->state()->connected || !publicServiceKind(*_session->state(),_session->state()->route.back()))
+            throw std::logic_error("Public service requires its current connection");
+        if (action=="menu" && _service->isWelcome()) _effect=Effect::PublicService;
+        else if (action=="unavailable") stageMessage(_service->kind()==PublicServiceKind::PlayerBank?"desktop.bank.unavailable":"desktop.destination.unavailable");
+        else throw std::logic_error("Unsupported public service navigation");
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
             (destination() != "internal-services" && destination() != "company-internal" && destination() != "test-machine" && destination() != "academic"))
@@ -826,6 +838,8 @@ std::string Desktop::destination(std::string_view address) const {
         if (*kind == RemoteComputerKind::Academic) return "academic";
         return "company-internal";
     }
+    if (const auto kind=publicServiceKind(*model,address))
+        return *kind==PublicServiceKind::InterNic?"internic":"bank-public";
     const bool publicServer = model->initializedWorld
         ? model->initializedWorld->role(address) == InitializedComputerRole::UplinkPublic
         : address == "234.773.0.666";
@@ -869,6 +883,8 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "internal-services" && page != "userid") ||
         (kind == "company-internal" && page != "userid") ||
         (kind == "academic" && page != "academic-welcome") ||
+        (kind == "internic" && page != "internic-welcome") ||
+        (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
         throw std::runtime_error("Connection page does not belong to the supported destination");
     candidate.connected = kind != "gateway";
@@ -893,6 +909,8 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _public->registrations();
     if (_computer)
         return _computer->registrations();
+    if (_service)
+        return _service->registrations();
     if (_market)
         return _market->registrations();
     if (_academic) return _academic->registrations();
@@ -908,6 +926,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
+    _service.reset();
     _contact.reset();
     _gateways.reset();
     _academic.reset();
@@ -925,6 +944,28 @@ void Desktop::clearRemote() {
     _linksView.reset();
     _links.reset();
     _public.reset();
+}
+void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
+    if (!live() || (!connection && (!_service || !_service->isWelcome())))
+        throw std::logic_error("Public service publication requires a connection or welcome page");
+    auto removed=remoteRegistrations();
+    const auto animation=_expandedActive?_expanded->animation():_map->animation();
+    if (_expandedActive) {
+        const auto map=_expanded->registrations();removed.insert(removed.end(),map.begin(),map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons,removed);
+    if (_expandedActive) {replacement.attach(_map->registrations());_mapView->draw(*_map);}
+    auto next=std::make_unique<PublicServicePage>(*_renderer,*_shared,_buttons,_messages,*_session,
+        connection?connection->candidate:*_session->state(),now,
+        connection?PublicServicePage::Entry::Initial:PublicServicePage::Entry::Menu);
+    next->draw();
+    if (connection) {
+        _session->commitConnection(connection->change);
+        _header->publishLocation(std::move(connection->location));
+        _map->publishConnectionCaption(std::move(connection->mapCaption));
+    }
+    if (_expandedActive) {_map->setAnimation(animation);_expanded->clearStatus();}
+    _expandedActive=false;clearRemote();_service=std::move(next);_service->start();replacement.commit();
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
@@ -1554,6 +1595,7 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect == Effect::Public || _effect == Effect::Connect) {
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
+        if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu") {installPublicService(now,_nextConnection.get());return;}
         if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome") {
             installComputer(now,_nextConnection.get(),_nextPublic != "userid" ?
                 RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;
@@ -1562,6 +1604,7 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Remote) { installComputer(now); return; }
+    if (_effect == Effect::PublicService) {installPublicService(now);return;}
     if (_effect == Effect::RemoteDenied) { _computer->invalidCredentials(now); return; }
     if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect == Effect::Market) { installMarket(now); return; }
@@ -1595,6 +1638,8 @@ void Desktop::installEffect(std::uint32_t now) {
             _bank->showMessage(_staged->first, _staged->second, now);
         else if (_messageOwner == MessageOwner::Bank && _account)
             _account->showMessage(_staged->first, _staged->second, now);
+        else if (_messageOwner == MessageOwner::PublicService && _service)
+            _service->showMessage(_staged->first,_staged->second,now);
         else
             _messages.show(_staged->first, _staged->second, now);
         return;
@@ -1785,6 +1830,10 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
+    if (_service) {
+        if (auto error=_service->takeError()) record("desktop.public-service",*error);
+        if (auto request=_service->takeRequest()) this->request("public-service",*request==PublicServiceRequest::Menu?"menu":"unavailable",now);
+    }
     if (_gateways) {
         if (auto error = _gateways->takeError()) {
             record("desktop.gateway-catalogue", *error);
@@ -2068,6 +2117,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_computer && (_computer->isUserId() || _computer->isWelcome()) && enter && !_messages.visible()) {
         _computer->event(event,now); consume(now); serviceErrors(now); return;
     }
+    if (_service && _service->isWelcome() && enter && !_messages.visible()) {
+        if (_session->state()->speed) {_service->event(event,now);consume(now);serviceErrors(now);}
+        return;
+    }
     if (_composer && enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
     if (_links)
         _links->event(event, now);
@@ -2117,6 +2170,8 @@ void Desktop::update(std::uint32_t now) {
         _bank->update(now);
     if (_computer)
         _computer->update(now);
+    if (_service)
+        _service->update(now);
     if (_market)
         _market->update(now);
     if (_academic) _academic->update(now);
@@ -2315,6 +2370,7 @@ bool Desktop::animating() const {
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_market && _market->animating()) ||
+            (_service && _service->animating()) ||
             (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_academic && _academic->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
@@ -2362,6 +2418,8 @@ void Desktop::draw() {
         _public->draw();
     else if (_computer)
         _computer->draw();
+    else if (_service)
+        _service->draw();
     else if (_help)
         _help->draw();
     else if (_gateways)

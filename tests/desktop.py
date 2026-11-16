@@ -129,11 +129,12 @@ if __name__ == "__main__":
                 data,
                 base,
                 str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
+                *([flag for flag in ['--frontend', '--direct'] if flag in sys.argv]),
             ],
             cwd=temp,
             capture_output=True,
             encoding="utf-8",
-            timeout=280,
+            timeout=420,
             check=False,
         )
         assert "desktop-private-key" not in result.stdout + result.stderr

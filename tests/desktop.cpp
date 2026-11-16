@@ -92,7 +92,8 @@ private:
     Signal signal;
 };
 #endif
-void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+enum class DesktopCase { All, Frontend, Direct };
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,DesktopCase selected) {
     const Sdl sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
@@ -181,7 +182,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.draw(0);
         check(SDL_RenderPresent(renderer.get()));
     };
-    {
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
@@ -255,12 +256,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.session()->route == std::vector<std::string>{"127.0.0.1"},
                 "Frontend did not remove the selected hop");
         desktopClick(frontend, "worldmap_close", 1131);
-        const auto unsupported = std::ranges::find(frontend.session()->links, "458.615.48.651");
-        require(unsupported != frontend.session()->links.end(), "Missing unsupported InterNIC link");
-        desktopClick(frontend, "linksscreen_link " + std::to_string(unsupported - frontend.session()->links.begin()), 1132);
-        require(frontend.desktop()->messages().visible() && !frontend.session()->connected,
-                "Quick-connect to an unsupported host fabricated a connection");
-        frontend.desktop()->messages().close();
         require(snapshot(profiles) == files, "UI navigation implicitly saved");
         const auto date = frontend.session()->date;
         desktopClick(frontend, "hud_speed 0", 1140);
@@ -312,12 +307,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Frontend did not route and drain the quick-link completion");
         desktopClick(frontend, "worldmap_connect", 22000);
         desktopClick(frontend, "disconnectedscreen_click 0 127.0.0.1", 22001);
-        desktopClick(frontend, "linksscreen_deletelink 0", 22210);
+        const auto internic = std::ranges::find(frontend.session()->links, "458.615.48.651");
+        require(internic != frontend.session()->links.end(), "Missing InterNIC link");
+        desktopClick(frontend, "linksscreen_link " + std::to_string(internic - frontend.session()->links.begin()), 22002);
+        for (unsigned i=0;i<16;++i)frontend.update(22003+i*110);
+        require(frontend.session()->connected && frontend.session()->route.back()=="458.615.48.651" &&
+                    frontend.desktop()->buttons().get("messagescreen_click 1 458.615.48.651") &&
+                    !frontend.desktop()->messages().visible(),"Frontend did not publish InterNIC public entry");
+        desktopClick(frontend, "worldmap_connect", 24000);
+        desktopClick(frontend, "disconnectedscreen_click 0 127.0.0.1", 24001);
+        desktopClick(frontend, "linksscreen_deletelink 0", 24210);
         require(frontend.session()->links.size() == 4 && snapshot(profiles) == files,
                 "Links mutation saved early or failed");
         const auto expectedDate = frontend.session()->date;
         std::weak_ptr<Button> old = frontend.desktop()->buttons().get("hud_mainmenu");
-        desktopClick(frontend, "hud_mainmenu", 22211);
+        desktopClick(frontend, "hud_mainmenu", 24211);
         require(frontend.login() && !frontend.desktop() && !frontend.session() && old.expired(),
                 "Checked logoff did not transfer owners to login");
         saved = shared->sessions->load(profile, *shared->content);
@@ -327,7 +331,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Logoff lost supported state");
         draw(frontend);
     }
-    {
+    if (selected!=DesktopCase::Direct)std::cout<<"Frontend navigation, InterNIC entry and checked logoff passed\n"<<std::flush;
+    if(selected==DesktopCase::Frontend)return;
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
@@ -362,7 +368,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     frontend.desktop()->takeSoundCommands().empty() && snapshot(profiles) == before,
                 "Frontend did not execute and consume the Software launch cue");
     }
-    {
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         reachBoot(frontend);
@@ -394,7 +400,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         draw(frontend);
     }
 #ifndef _WIN32
-    {
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         reachBoot(frontend);
@@ -410,7 +416,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.desktop() && frontend.session()->generation == 2, "Partial completion write could not retry");
     }
 #endif
-    {
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
@@ -449,7 +455,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     shared->sessions->load(profile, *shared->content)->state.draft.body == "Logoff draft retry",
                 "Explicit logoff retry failed");
     }
-    {
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0)))); enter(frontend); links(frontend);
         frontend.desktop()->buttons().activate("hud_sendmail"); frontend.update(1133);
@@ -466,7 +472,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(saved && saved->state.generation==4 && saved->state.draft.body=="Autosave draft and exit",
                 "Exit save omitted visible composer fields");
     }
-    for (const std::string_view variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
+    if (selected!=DesktopCase::Direct)for (const std::string_view variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
         auto [shared, profiles] = sharedData(variant == "control-conflict" || variant == "bad-tutorial" ? "" : variant);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
@@ -510,7 +516,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(snapshot(profiles) == files, "Gateway navigation changed storage");
         draw(frontend);
     }
-    for (const auto variant : {"bad-start"}) {
+    if (selected!=DesktopCase::Direct)for (const auto variant : {"bad-start"}) {
         auto [shared, profiles] = sharedData(variant);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         reachBoot(frontend);
@@ -524,7 +530,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.login() && !frontend.session() && snapshot(profiles) == before,
                 "Canceling desktop preparation changed saved state");
     }
-    {
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
@@ -535,7 +541,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktopClick(frontend,"msgbox_close",1122);
         require(frontend.session()->speed==1 && !frontend.desktop()->messages().visible(),"Desktop pause did not resume through its shared input owner");
     }
-    {
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData("clock-count");
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
@@ -544,7 +550,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.session()->date == date + 1,
                 "Desktop update invoked the selected session clock more than once");
     }
-    {
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData("clock-failure");
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
@@ -667,8 +673,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         desktop.buttons().get("publicserver_ok") && !desktop.takeError() && snapshot(profiles) == files,
                     "Remote replacement retained the filter editor, failed connection or saved implicitly");
         }
-        model.route = {"127.0.0.1", model.links[0]};
-        model.connected = true;
+        auto connection=session.prepareConnection({"127.0.0.1",model.links[0]},true,*shared->content);
+        session.commitConnection(connection);
         model.savedRoute = model.route;
         const auto route = model.savedRoute;
         const auto date = model.date;
@@ -682,7 +688,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     saved->state.date == date && saved->state.speed == 1,
                 "Logoff did not preserve saved route/date/speed");
     }
-    {
+    if(selected==DesktopCase::Direct) {
+        std::cout<<"Direct completion, filter ownership and checked logoff passed\n";return;
+    }
+    if (selected!=DesktopCase::Direct) {
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         const auto started = SDL_GetTicks();
@@ -737,13 +746,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
+        if (argc != 5 && !(argc==6 && (std::string_view(argv[5])=="--frontend" || std::string_view(argv[5])=="--direct")))
             return 2;
         const auto path = [](const char *x) {
             std::string_view s(x);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
-        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]),
+            argc==5?DesktopCase::All:std::string_view(argv[5])=="--frontend"?DesktopCase::Frontend:DesktopCase::Direct);
         return 0;
     } catch (const std::exception &why) {
         std::cerr << why.what() << '\n';

@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Native public bank/InterNIC entry, role routing and checked C++ publication."""
+import copy
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def prepare(root, base):
+    fixtures(root, base)
+    with zipfile.ZipFile(root / 'graphics.dat') as archive:
+        theme = archive.read('graphics/theme.txt').decode()
+    (root / 'graphics/theme.txt').write_text(theme + '\nMenuText 1 1 1\n')
+    (root / 'graphics/software/go.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
+    model = json.loads((base / 'manifest.json').read_text())
+    for name, text in [('catalog', 'Centre e\u0301 public'), ('bad-body', '\U0010ffff')]:
+        catalog, _ = translation_fixture(root / name, identity='org.example.service-text',
+            namespace='org.hackerelite.base', locale='en', messages={'public-service.internic.welcome.body': message(text)},
+            replaces=['public-service.internic.welcome.body'])
+        catalog['dependencies']['org.hackerelite.base'] = model['version']
+        write_json(root / name / 'manifest.json', catalog)
+    folder = root / 'named-bank'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('initialized-computers-v1')
+    declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
+    declaration['script'] = 'scripts/flow.lua'
+    manifest['behaviors'] = {'rule': declaration}
+    manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'rule'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / 'scripts/flow.lua').write_text((base / 'scripts/initialized_computers.lua').read_text().replace('"Uplink"', '"Lua Uplink"'))
+    folder = root / 'private-bank'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('world-authentication-v5')
+    declaration = copy.deepcopy(model['behaviors']['world.authentication'])
+    declaration['script'] = 'scripts/flow.lua'
+    manifest['behaviors'] = {'rule': declaration}
+    manifest['replacements'] = {'org.hackerelite.base:world.authentication': 'rule'}
+    write_json(folder / 'manifest.json', manifest)
+    source = (base / 'scripts/world_authentication.lua').read_text()
+    marker = 'if not running then return "offline" end'
+    assert source.count(marker) == 1
+    (folder / 'scripts/flow.lua').write_text(source.replace(marker,
+        'if host.computer_role()=="player-bank" then return "private" end\n        ' + marker))
+
+
+if __name__ == '__main__':
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
+    with tempfile.TemporaryDirectory(prefix='hacker élite public service ') as directory:
+        root = Path(directory)
+        prepare(root, base)
+        retail = [str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))] if '--retail' in sys.argv else []
+        result = subprocess.run([str(binary), str(root), str(data), str(base), str(font), *retail],
+            cwd=root, capture_output=True, text=True, timeout=180)
+        print(result.stdout, end='', flush=True)
+        assert 'public-service-private-key' not in result.stdout + result.stderr
+        assert result.returncode == 0, result.stderr
+        if '--capture' in sys.argv:
+            target = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve()
+            target.mkdir(parents=True, exist_ok=True)
+            for source in root.glob('*-entry*.bmp'):
+                shutil.copy2(source, target / source.name)
+            for source in root.glob('internic-*.bmp'):
+                shutil.copy2(source, target / source.name)

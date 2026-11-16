@@ -2003,6 +2003,31 @@
         "difficulty": "integer",
         "rank": "string"
       }
-    }
+    },
+    "public-service.internic.title": "InterNIC",
+    "public-service.internic.welcome.subtitle": "InterNet Information Center",
+    "public-service.internic.welcome.body": "Welcome to the Internet Information Center.\n\nUse of this service is free and open to all.",
+    "public-service.internic.welcome.ok": "OK",
+    "public-service.internic.menu.subtitle": "Main menu",
+    "public-service.internic.menu.browse.label": "Browse/Search",
+    "public-service.internic.menu.browse.tooltip": "Click here to use a list of all known IP's",
+    "public-service.internic.menu.admin.label": "Admin",
+    "public-service.internic.menu.admin.tooltip": "Click here to modify the database",
+    "public-service.bank.title": {
+      "format": "icu-mf1",
+      "text": "{company}",
+      "arguments": {
+        "company": "string"
+      }
+    },
+    "public-service.bank.menu.subtitle": "Welcome to our Online Banking Server",
+    "public-service.bank.menu.about.label": "About Us",
+    "public-service.bank.menu.about.tooltip": "About us",
+    "public-service.bank.menu.create.label": "Create New Account",
+    "public-service.bank.menu.create.tooltip": "Create new account",
+    "public-service.bank.menu.manage.label": "Manage Existing Account",
+    "public-service.bank.menu.manage.tooltip": "Manage existing account",
+    "public-service.bank.menu.admin.label": "Administration",
+    "public-service.bank.menu.admin.tooltip": "Access admin features"
   }
 }

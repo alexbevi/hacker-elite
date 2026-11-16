@@ -191,6 +191,7 @@ label_test_domain(resources
     image-transforms)
 
 label_test_domain(ui
+    public-service-entry-contract
     academic-page-contract
     help-page-contract
     desktop-world-contract

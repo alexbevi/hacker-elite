@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "app/public_service_page.h"
+#include "company_world_fixture.h"
+#include "game/initialized_computers.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs=std::filesystem;
+void require(bool value,const std::string &why){if(!value)throw std::runtime_error(why);}
+void check(bool value){if(!value)throw std::runtime_error(SDL_GetError());}
+std::string path(const fs::path &p){const auto value=p.u8string();return {value.begin(),value.end()};}
+struct Fixture {
+    std::unique_ptr<CatalogLoginData> shared;
+    GameSession session;
+    std::uint32_t now=0;
+    std::string internic="458.615.48.651";
+    Fixture(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,std::string name,const fs::path &retail={}) {
+        const auto home=root/(name+"-profiles");fs::create_directory(home);
+        std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
+        if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank")args.insert(args.end(),{"--pack",path(root/name)});
+        std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
+        shared=loadCatalogLogin(argv.size(),argv.data(),1,true);
+        OnboardingProfile profile{{"Agent","public-service-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),"Cannot create public service profile");
+        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](ScriptCancellation token){
+            auto state=createSession(*shared->content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
+            Test::addCompanyWorld(state);
+            if(name=="empty")state.initializedWorld.emplace();
+            else if(name!="unknown")state=prepareInitializedComputers(*shared->content,state,
+                [](auto){return std::vector<std::uint8_t>{'a','b','c','\n'};},true,token);
+            if(name=="relocated") {
+                internic=Test::companyPublic;state.initializedWorld->roles[InitializedComputerRole::InterNic]=internic;
+                state.links.push_back(internic);
+            }
+            for(unsigned i=1;i<=40;++i) {
+                auto relay=*state.findHost("234.773.0.666");relay.address="20.30.40."+std::to_string(i);
+                relay.location={30+int(i)*10,30+int(i%8)*25};relay.files.reset();
+                state.links.push_back(relay.address);state.hosts.push_back(std::move(relay));
+            }
+            require(state.gateway.files.insert({"Proxy_Disable",2,2,0,0,5,3}).has_value(),"Cannot install public service tool fixture");
+            return state;
+        },{},nullptr,shared->resources->reader());
+        session.publish(opening,*shared->content);session.state()->bootComplete=true;
+    }
+    void connect(std::string target) {
+        auto change=session.prepareConnection({"127.0.0.1",std::move(target)},true,*shared->content);session.commitConnection(change);
+    }
+    auto record(){return encodeSessionRecord(*session.state(),*shared->content);}
+};
+struct Tour {
+    SDL_Renderer &renderer;
+    Fixture &f;
+    Desktop desktop;
+    Tour(SDL_Renderer &r,Fixture &fixture):renderer(r),f(fixture),desktop(r,*f.shared,f.session,*f.session.state(),0,Desktop::Entry::Restored) {
+        desktop.start(0);click("okbutton 0 0 127.0.0.1");wait(12);
+    }
+    void frame(){desktop.update(f.now+=110);if(const auto e=desktop.takeError())throw std::runtime_error(*e);}
+    void wait(unsigned count){while(count--)frame();}
+    std::shared_ptr<Button> button(const std::string &id) {
+        auto value=desktop.buttons().get(id);require(bool(value),"Missing public service control "+id);return value;
+    }
+    void click(const std::string &id) {
+        desktop.draw();check(SDL_RenderPresent(&renderer));const auto b=button(id);float x,y;
+        check(SDL_RenderCoordinatesToWindow(&renderer,b->bounds.x+2.f,b->bounds.y+2.f,&x,&y));
+        for(const auto type:{SDL_EVENT_MOUSE_MOTION,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_EVENT_MOUSE_BUTTON_UP}) {
+            SDL_Event event{};event.type=type;
+            if(type==SDL_EVENT_MOUSE_MOTION){event.motion.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));event.motion.x=x;event.motion.y=y;}
+            else{event.button.windowID=SDL_GetWindowID(SDL_GetRenderWindow(&renderer));event.button.button=SDL_BUTTON_LEFT;event.button.x=x;event.button.y=y;}
+            desktop.event(event,++f.now);
+        }
+    }
+    void connect(const std::string &target,bool map=false) {
+        if(map) {
+            click("worldmap_smallmap");wait(12);
+            for(unsigned i=1;i<=40;++i) {desktop.buttons().activate("worldmap 20.30.40."+std::to_string(i));desktop.update(++f.now);}
+            desktop.buttons().activate("worldmap "+target);desktop.update(++f.now);click("worldmap_connect");
+        } else {
+            const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,target);
+            require(at!=links.end(),"Public service link missing");click("linksscreen_link "+std::to_string(at-links.begin()));
+        }
+        for(unsigned i=0;i<30 && desktop.buttons().get("dialler.number");++i)frame();
+        require(f.session.state()->connected && f.session.state()->route.back()==target && !desktop.buttons().get("worldmap_close") &&
+                    !f.session.remotePrincipal(),"Public service entry lost route/map state or fabricated login");
+        if(map)require(f.session.state()->route.size()==42,"Public service map entry lost relays");
+    }
+    void home(){click("worldmap_connect");click("disconnectedscreen_click 0 127.0.0.1");wait(12);}
+    void proxy(bool empty=false) {
+        click("hud_software");wait(6);click("hud_swmenu 3");wait(6);
+        std::string id;
+        for(const auto &row:desktop.buttons().drawing())if(row.button->id().starts_with("hud_software ")&&row.button->caption.starts_with("Proxy_Disable"))id=row.button->id();
+        require(!id.empty(),"Public service launcher lost Proxy Disable");click(id);
+        const auto task=f.session.tasks()->first("Proxy_Disable");require(bool(task),"Public service launcher did not create its task");
+        const auto suffix=" "+std::to_string(task.instance);click("proxydisable_title"+suffix);wait(empty?8:2);
+        require(f.session.proxyDisable(task) && f.session.proxyDisable(task)->phase==(empty?ProxyDisablePhase::Success:ProxyDisablePhase::Analyze) &&
+                    (empty?button("proxydisable_progress"+suffix)->caption=="Success":f.session.proxyDisable(task)->required==100),
+                "Public service Go did not observe canonical systems/native work");
+        click("proxydisable_close"+suffix);wait(2);require(!f.session.proxyDisable(task),"Public service tool Close retained task");
+    }
+};
+void capture(SDL_Renderer &renderer,PublicServicePage &page,const fs::path &file,bool menu=true) {
+    check(SDL_SetRenderDrawColor(&renderer,0,0,0,255));check(SDL_RenderClear(&renderer));page.draw();
+    std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(&renderer,nullptr),SDL_DestroySurface);
+    check(bool(pixels));
+    if(menu) {
+        bool visible=false;
+        for(int y=125;y<150 && !visible;++y)for(int x=140;x<440 && !visible;++x) {
+            std::uint8_t r,g,b,a;check(SDL_ReadSurfacePixel(pixels.get(),x,y,&r,&g,&b,&a));visible=r||g||b;
+        }
+        require(visible,"Menu text produced no pixels in its row");
+    }
+    check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
+}
+void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,const fs::path &retail) {
+    check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Public service entry",1024,768,0),SDL_DestroyWindow);check(bool(window));
+    std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    for(const auto name:{"default","catalog","named-bank","relocated","unknown"}) {
+        Fixture f(root,data,base,font,name);Tour t(*renderer,f);const auto original=f.record();
+        t.connect(f.internic);
+        require(t.button("messagescreen_maintitle")->caption=="InterNIC" && t.button("messagescreen_click 1 "+f.internic)->bounds.w==40,
+                "InterNIC native title/acknowledgement differ");
+        t.wait(20);
+        require(t.button("messagescreen_message")->caption==(std::string_view(name)=="catalog"?"Centre e\u0301 public":
+                    "Welcome to the Internet Information Center.\n\nUse of this service is free and open to all."),"InterNIC native/custom welcome differs");
+        const std::weak_ptr<Button> old=t.button("messagescreen_click 1 "+f.internic);
+        t.click("worldmap_smallmap");t.wait(12);
+        SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=SDL_GetWindowID(window.get());event.key.key=SDLK_RETURN;t.desktop.event(event,++f.now);
+        require(old.expired() && !t.desktop.buttons().get("worldmap_close") && t.desktop.buttons().get("menuscreentext 0 2 "+f.internic),
+                "InterNIC Return did not retire welcome/collapse map/publish menu");
+        t.wait(12);const auto before=f.record();t.click("menuscreentext 0 2 "+f.internic);
+        require(t.desktop.messages().visible() && f.record()==before && !f.session.remotePrincipal(),"Unsupported InterNIC destination changed state/access");
+        t.desktop.messages().close();if(std::string_view(name)!="unknown")t.proxy(true);t.home();
+        t.connect(f.session.state()->account.bank,true);t.wait(12);
+        const auto bank=f.session.state()->account.bank;
+        require(t.button("menuscreen_maintitle")->caption==(std::string_view(name)=="named-bank"?"Lua Uplink":"Uplink") &&
+                    t.button("menuscreentext 2 2 "+bank)->caption=="Manage Existing Account" && !t.desktop.buttons().get("bank_option0"),
+                "Bank public entry inferred display ownership or auto-opened Finance account access");
+        if(std::string_view(name)!="unknown")t.proxy();
+        t.click("menuscreenimage 3 6 "+bank);
+        require(t.desktop.messages().visible() && !f.session.remotePrincipal(),"Bank administration fabricated a grant");
+        t.desktop.messages().close();t.home();
+        require(f.record()==original,"Public entry, cancellation or unsupported actions changed persistent world data");
+        if(std::string_view(name)=="relocated")require(!publicServiceKind(*f.session.state(),"458.615.48.651"),"Known InterNIC role revived legacy IP routing");
+    }
+    {
+        Fixture f(root,data,base,font,"private-bank");Tour t(*renderer,f);
+        const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,f.session.state()->account.bank);
+        t.click("linksscreen_link "+std::to_string(at-links.begin()));t.wait(30);
+        require(!f.session.state()->connected && !f.session.remotePrincipal() && !f.session.security() &&
+                    !t.desktop.buttons().get("menuscreen_maintitle") && t.button("messagescreen_maintitle")->caption=="Failed to establish connection",
+                "Public bank entry bypassed selected connection admission");
+    }
+    {
+        Fixture f(root,data,base,font,"empty");Tour t(*renderer,f);const auto before=f.record();
+        const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,f.internic);
+        t.click("linksscreen_link "+std::to_string(at-links.begin()));
+        require(t.desktop.messages().visible() && !f.session.state()->connected && !t.desktop.buttons().get("dialler.number") && f.record()==before,
+                "Known-empty roles revived fixed public service entry");
+    }
+    {
+        Fixture f(root,data,base,font,"bad-body");Tour t(*renderer,f);const auto before=f.record();
+        const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,f.internic);
+        t.click("linksscreen_link "+std::to_string(at-links.begin()));
+        for(unsigned i=0;i<30 && t.desktop.buttons().get("dialler.number");++i)t.desktop.update(f.now+=110);
+        require(t.desktop.messages().visible() && !f.session.state()->connected && t.desktop.buttons().get("linksscreen_link 0") && f.record()==before,
+                "Unrenderable public entry published connection or retired old page");
+    }
+    {
+        Fixture f(root,data,base,font,"bad-image");Tour t(*renderer,f);t.connect(f.internic);t.wait(20);const auto before=f.record();
+        fs::rename(root/"graphics/menuscreenoption.tif",root/"parked-option.tif");
+        t.click("messagescreen_click 1 "+f.internic);
+        require(t.desktop.messages().visible() && t.desktop.buttons().get("messagescreen_click 1 "+f.internic) &&
+                    !t.desktop.buttons().get("menuscreen_maintitle") && f.record()==before,"Failed menu preparation lost welcome/connection or leaked controls");
+        fs::rename(root/"parked-option.tif",root/"graphics/menuscreenoption.tif");
+        require(t.desktop.takeError().has_value(),"Failed service preparation did not report its error");
+        t.desktop.messages().close();t.click("messagescreen_click 1 "+f.internic);t.frame();
+    }
+    for(const bool native:{false,true})for(const auto target:{"458.615.48.651","bank"}) {
+        if(native && retail.empty())continue;
+        Fixture f(root,data,base,font,std::string("pixels-")+target+(native?"-retail":""),native?retail:fs::path{});
+        const auto address=std::string_view(target)=="bank"?f.session.state()->account.bank:f.internic;
+        f.connect(address);ButtonManager buttons;MessageBox messages(f.shared->data,buttons,f.shared->assets->fonts,f.shared->content->catalogs(),"en",1024,768,false);
+        if(std::string_view(target)!="bank") {
+            PublicServicePage welcome(*renderer,*f.shared,buttons,messages,f.session,*f.session.state(),0);welcome.start();welcome.update(2000);
+            capture(*renderer,welcome,root/(native?"internic-welcome-retail.bmp":"internic-welcome.bmp"),false);
+        }
+        PublicServicePage page(*renderer,*f.shared,buttons,messages,f.session,*f.session.state(),0,
+            std::string_view(target)=="bank"?PublicServicePage::Entry::Initial:PublicServicePage::Entry::Menu);page.start();
+        const auto suffix=std::string("0 ")+(std::string_view(target)=="bank"?"1 ":"2 ")+address;
+        page.update(249);require(buttons.get("menuscreenimage "+suffix)->bounds.x<100,"Menu row arrived before native duration");
+        page.update(std::string_view(target)=="bank"?250:500);require(buttons.get("menuscreenimage "+suffix)->bounds.x==100,"Menu row missed native duration");
+        page.update(1000);const auto file=root/(std::string(std::string_view(target)=="bank"?"bank-entry":"internic-menu")+(native?"-retail.bmp":".bmp"));capture(*renderer,page,file);
+        const auto baseline=Detail::readFile(file,4*1024*1024);buttons.pointer(PointerAction::Move,145,130);
+        require(buttons.state(buttons.get("menuscreentext "+suffix))==ButtonState::Highlighted,"Menu text lost native hover callback");
+        capture(*renderer,page,root/"hover.bmp");require(Detail::readFile(root/"hover.bmp",4*1024*1024)==baseline,"Menu text acquired a hover color/background");
+        buttons.pointer(PointerAction::Move,105,135);capture(*renderer,page,root/"hover.bmp");
+        require(Detail::readFile(root/"hover.bmp",4*1024*1024)!=baseline,"Menu icon lost highlight art");
+        auto home=f.session.prepareConnection({"127.0.0.1"},false,*f.shared->content);f.session.commitConnection(home);f.connect(address);
+        buttons.activate("menuscreentext "+suffix);require(!page.takeRequest(),"Same-address reconnect revived stale public service controls");
+    }
+    std::cout<<"Public native entry/animation/hover, selected names/text, map/link routing, cancellation and rollback passed\n";
+}
+}
+#ifdef _WIN32
+int wmain(int argc,wchar_t *argv[]) {
+#else
+int main(int argc,char *argv[]) {
+#endif
+    try{if(argc!=5 && argc!=6)return 2;run(argv[1],argv[2],argv[3],argv[4],argc==6?fs::path(argv[5]):fs::path{});return 0;}
+    catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}
+}

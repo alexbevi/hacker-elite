@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/public_service_page.h"
+#include "ui/button_background.h"
+#include "ui/caption_reveal.h"
+#include "ui/image_texture.h"
+#include "ui/remote_text.h"
+#include <algorithm>
+#include <array>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
+RemoteText positioned(RemoteText value, SDL_Rect bounds) {
+    const int dx=bounds.x-value.bounds.x,dy=bounds.y-value.bounds.y;
+    value.bounds=bounds;
+    if (value.shaped) {
+        value.shaped->bounds.x+=dx;value.shaped->bounds.y+=dy;
+        if (value.shaped->baseline) *value.shaped->baseline+=dy;
+    }
+    return value;
+}
+}
+std::optional<PublicServiceKind> publicServiceKind(const SessionState &state,std::string_view address) {
+    if (!state.findHost(address)) return {};
+    if (state.initializedWorld) {
+        const auto role=state.initializedWorld->role(address);
+        if (role==InitializedComputerRole::InterNic) return PublicServiceKind::InterNic;
+        if (role==InitializedComputerRole::PlayerBank) return PublicServiceKind::PlayerBank;
+        return {};
+    }
+    if (address=="458.615.48.651") return PublicServiceKind::InterNic;
+    if (address==state.account.bank) return PublicServiceKind::PlayerBank;
+    return {};
+}
+struct PublicServicePage::State {
+    const CatalogLoginData &shared;
+    GameSession &session;
+    SDL_Renderer &renderer;
+    ButtonManager &buttons;
+    PublicServerControls controls;
+    RemoteTextPainter painter;
+    ButtonBackgrounds backgrounds;
+    std::weak_ptr<State> self;
+    std::vector<std::string> route;
+    std::optional<SessionInitializedWorld> roles;
+    std::uint64_t revision,access=0;
+    std::uint32_t now,startedAt;
+    PublicServiceKind kind=PublicServiceKind::InterNic;
+    bool started=false,failed=false,welcome=false,reference;
+    std::string company;
+    std::vector<RemoteText> text;
+    std::vector<std::shared_ptr<Button>> rows,icons;
+    std::array<std::unique_ptr<ImageTexture>,3> images;
+    CatalogSelection body;
+    std::unique_ptr<CaptionReveal> reveal;
+    std::optional<PublicServiceRequest> request;
+    std::optional<std::string> error;
+    State(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,GameSession &game,
+          const SessionState &snapshot,std::uint32_t time,Entry entry)
+        : shared(s),session(game),renderer(r),buttons(b),
+          controls(s.data,s.content->catalogs(),s.assets->fonts,s.locale,s.localized,{&b,&m}),
+          painter(r,s.assets->fonts,s.assets->theme),backgrounds(r,s.assets->theme),route(snapshot.route),
+          roles(snapshot.initializedWorld),revision(game.revision()),now(time),startedAt(time),
+          reference(!s.localized && s.locale=="en") {
+        const auto target=publicServiceKind(snapshot,route.empty()?"":route.back());
+        if (!snapshot.connected || route.size()<2 || !target || (entry==Entry::Menu && *target!=PublicServiceKind::InterNic))
+            throw std::logic_error("Public service page requires its prepared destination");
+        kind=*target;welcome=kind==PublicServiceKind::InterNic && entry==Entry::Initial;
+        if (kind==PublicServiceKind::PlayerBank) {
+            const auto *computer=snapshot.findComputer(route.back());
+            company=computer?computer->company:formatSessionText(*s.content,s.locale,snapshot.findHost(route.back())->owner);
+        }
+    }
+    bool registered() const {
+        return std::ranges::all_of(controls.registrations(),[&](const auto &b){return buttons.contains(b);});
+    }
+    bool current() const {
+        const auto *state=session.state();
+        return state && state->bootComplete && session.revision()==revision && state->connected &&
+            session.remoteAccessEpoch()==access && state->route==route && state->initializedWorld==roles;
+    }
+    bool live() const { return started && !failed && registered() && current(); }
+    CatalogSelection lookup(std::string_view key) const {
+        const auto prefix=kind==PublicServiceKind::InterNic?"public-service.internic.":"public-service.bank.";
+        const auto id=std::string("org.hackerelite.base:")+prefix+std::string(key);
+        if (kind==PublicServiceKind::PlayerBank && key=="title")
+            return shared.content->catalogs().format(shared.locale,id,{{"company",company}});
+        return shared.content->catalogs().lookup(shared.locale,id);
+    }
+    RemoteText prepare(std::string_view key,RemoteTextStyle style,SDL_Rect bounds) const {
+        return prepareRemoteText(shared.data,shared.assets->fonts,lookup(key),style,bounds,reference);
+    }
+    std::shared_ptr<Button> label(std::string id,RemoteText value) {
+        auto button=controls.add(std::move(id),value.bounds);button->caption=value.text;
+        text.push_back(std::move(value));return button;
+    }
+    void action(const std::shared_ptr<Button> &button,PublicServiceRequest intent) {
+        button->on(PointerAction::Up,[weak=self,intent](Button &){
+            if (const auto s=weak.lock();s && s->live() && !s->controls.messages().visible())s->request=intent;
+        });
+        button->on(PointerAction::Down,[weak=self](Button &b){
+            if(const auto s=weak.lock();s && s->live())s->buttons.press(s->buttons.get(b.id()));
+        });
+        button->on(PointerAction::Move,[weak=self](Button &b){
+            if(const auto s=weak.lock();s && s->live())s->buttons.hover(s->buttons.get(b.id()),s->now);
+        });
+    }
+    void present() {
+        label(welcome?"messagescreen_maintitle":"menuscreen_maintitle",prepare("title",RemoteTextStyle::Title,{80,60,350,25}));
+        label(welcome?"messagescreen_subtitle":"menuscreen_subtitle",
+            prepare(welcome?"welcome.subtitle":"menu.subtitle",RemoteTextStyle::Subtitle,{80,80,350,20}));
+        if (welcome) {
+            body=lookup("welcome.body");
+            (void)prepareRemoteText(shared.data,shared.assets->fonts,body,RemoteTextStyle::Body,{50,120,400,245},reference);
+            auto empty=body;empty.message.text.clear();
+            label("messagescreen_message",prepareRemoteText(shared.data,shared.assets->fonts,empty,RemoteTextStyle::Body,{50,120,400,245},reference));
+            reveal=std::make_unique<CaptionReveal>(shared.data);reveal->start(body.message.text,now,2000);
+            auto button=label("messagescreen_click 1 "+route.back(),prepare("welcome.ok",RemoteTextStyle::Button,{300,370,40,20}));
+            button->tooltip=lookup("welcome.ok").message.text;buttons.validateTooltip(button->tooltip);
+            action(button,PublicServiceRequest::Menu);return;
+        }
+        const std::array paths{"menuscreenoption.tif","menuscreenoption_h.tif","menuscreenoption_c.tif"};
+        for (unsigned i=0;i<paths.size();++i) {
+            auto image=decodeTiff(shared.resources->read("graphics/"+std::string(paths[i])),paths[i]);image.setAlpha(.85f);
+            images[i]=std::make_unique<ImageTexture>(renderer,image);
+        }
+        controls.add("menuscreeninterface",{0,0,0,0});
+        const unsigned count=kind==PublicServiceKind::InterNic?2:4;
+        for (unsigned i=0;i<count;++i) {
+            const auto next=kind==PublicServiceKind::InterNic?std::array{2,3}[i]:std::array{1,4,2,6}[i];
+            const auto key=std::string("menu.")+(kind==PublicServiceKind::InterNic?std::array{"browse","admin"}[i]:
+                std::array{"about","create","manage","admin"}[i]);
+            const auto suffix=std::to_string(i)+" "+std::to_string(next)+" "+route.back();
+            auto icon=controls.add("menuscreenimage "+suffix,{-350,120+30*int(i),16,16});
+            auto row=label("menuscreentext "+suffix,prepare(key+".label",RemoteTextStyle::MenuOption,{-300,115+30*int(i),300,32}));
+            const auto tooltip=lookup(key+".tooltip").message.text;buttons.validateTooltip(tooltip);icon->tooltip=row->tooltip=tooltip;
+            action(icon,PublicServiceRequest::Unavailable);action(row,PublicServiceRequest::Unavailable);
+            icons.push_back(std::move(icon));rows.push_back(std::move(row));
+        }
+    }
+};
+PublicServicePage::PublicServicePage(SDL_Renderer &r,const CatalogLoginData &s,ButtonManager &b,MessageBox &m,
+    GameSession &game,const SessionState &snapshot,std::uint32_t now,Entry entry)
+    : _state(std::make_shared<State>(r,s,b,m,game,snapshot,now,entry)) {
+    _state->self=_state;
+    ButtonManager::Replacement replacement(b,std::span<const std::shared_ptr<Button>>{});
+    _state->present();replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+}
+PublicServicePage::~PublicServicePage() { _state->started=false; }
+void PublicServicePage::start() noexcept {
+    if(_state->started)return;
+    _state->access=_state->session.remoteAccessEpoch();_state->started=true;
+}
+PublicServiceKind PublicServicePage::kind() const { return _state->kind; }
+bool PublicServicePage::isWelcome() const { return _state->welcome; }
+bool PublicServicePage::event(const SDL_Event &event,std::uint32_t now) {
+    auto &s=*_state;s.now=now;
+    if (s.live() && s.welcome && !s.controls.messages().visible() && event.type==SDL_EVENT_KEY_DOWN &&
+        event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer)) && (event.key.key==SDLK_RETURN || event.key.key==SDLK_KP_ENTER)) {
+        s.request=PublicServiceRequest::Menu;return true;
+    }
+    return s.buttons.event(s.renderer,event);
+}
+void PublicServicePage::update(std::uint32_t now) {
+    auto &s=*_state;s.now=now;if(!s.live())return;
+    try {
+        if (s.reveal && s.reveal->active()) {
+            s.reveal->update(now);auto value=s.body;value.message.text=s.reveal->text();
+            auto text=prepareRemoteText(s.shared.data,s.shared.assets->fonts,value,RemoteTextStyle::Body,{50,120,400,245},s.reference);
+            s.buttons.get("messagescreen_message")->caption=text.text;s.text[2]=std::move(text);
+        }
+        for (unsigned i=0;i<s.rows.size();++i) {
+            const auto duration=(i+1)*(1000/static_cast<unsigned>(s.rows.size())),elapsed=now-s.startedAt;
+            if (elapsed>=0x80000000U)continue;
+            const auto position=[&](int origin,int distance) {
+                return elapsed>=duration?origin+distance:origin+static_cast<int>(static_cast<double>(elapsed)*static_cast<float>(double(distance)/duration));
+            };
+            s.icons[i]->bounds={position(-350,450),position(120+30*int(i),10),16,16};
+            s.rows[i]->bounds={position(-300,440),position(115+30*int(i),10),300,32};
+        }
+    } catch (...) {s.failed=true;s.error="Public service presentation failed";}
+}
+bool PublicServicePage::animating() const {
+    const auto &s=*_state;return s.live() && ((s.reveal && s.reveal->active()) || (!s.rows.empty() && s.now-s.startedAt<1000));
+}
+std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
+    const auto request=std::exchange(_state->request,{});return _state->live()?request:std::nullopt;
+}
+void PublicServicePage::showMessage(const CatalogSelection &title,const CatalogSelection &body,std::uint32_t now) {
+    if(!_state->live())throw std::logic_error("Public service message requires its current page");
+    _state->controls.show(title,body,now);
+}
+std::optional<std::string> PublicServicePage::takeError() {
+    auto &s=*_state;
+    if(s.error)s.controls.show(s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.title"),
+        s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.body"),s.now);
+    return std::exchange(s.error,{});
+}
+const std::vector<std::shared_ptr<Button>> &PublicServicePage::registrations() const { return _state->controls.registrations(); }
+void PublicServicePage::draw() {
+    auto &s=*_state;if(!s.registered() || (s.started && !s.current()))return;
+    const bool clipped=SDL_RenderClipEnabled(&s.renderer);SDL_Rect old{};check(SDL_GetRenderClipRect(&s.renderer,&old));
+    struct Restore {SDL_Renderer &r;bool clipped;SDL_Rect old;~Restore(){SDL_SetRenderClipRect(&r,clipped?&old:nullptr);}} restore{s.renderer,clipped,old};
+    s.painter.draw(s.text[0]);s.painter.draw(s.text[1]);
+    if(s.welcome) {
+        s.painter.draw(s.text[2]);const auto &ack=s.text[3];check(SDL_SetRenderClipRect(&s.renderer,&ack.bounds));
+        s.backgrounds.button(ack.bounds,s.buttons.state(s.buttons.get("messagescreen_click 1 "+s.route.back())));s.painter.draw(ack);
+    } else for(unsigned i=0;i<s.rows.size();++i) {
+        const auto &icon=s.icons[i];
+        if(icon->bounds.x>=0) {check(SDL_SetRenderClipRect(&s.renderer,&icon->bounds));
+            s.images[static_cast<unsigned>(s.buttons.state(icon))]->draw(icon->bounds.x,icon->bounds.y,ImageDrawMode::Opaque);}
+        if(s.rows[i]->bounds.x>=0)s.painter.draw(positioned(s.text[2+i],s.rows[i]->bounds));
+    }
+}
+} // namespace HackerElite

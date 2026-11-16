@@ -111,6 +111,19 @@ budget. Keep those vector masks separate. Restore-only Frontend fixtures prepare
 known company/population/social/initialized/offer/schedule facts before checking
 that an absent mask is never read. Missing-fact migration has separate owner checks.
 
+The Desktop driver accepts --frontend for navigation/InterNIC/logoff and --direct
+for direct completion/filter/logoff ownership. Its default command retains the
+complete matrix. The Python/CTest watchdogs allow 420/450 seconds for its repeated
+complete-world openings. Connection-changing fixtures use prepareConnection and
+commitConnection so security authority matches the route, including before logoff.
+
+public-service-entry-contract owns public bank/InterNIC map/link entry, selected
+names/text/admission, motion/hover pixels, scope retirement and preparation
+rollback. Its driver accepts --capture DIR and optional --retail DIR. Retail
+resources are read locally with the windows-linux dataset layout; the test binary
+still runs on macOS. This checks assets and the standalone renderer, not execution
+of the native Linux program.
+
 ## Controller assertion ownership
 
 Separate text selection from a controller's full workflow when reviewing repeated

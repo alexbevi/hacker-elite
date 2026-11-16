@@ -8854,12 +8854,17 @@ endpoint lookup and zero-system work. [Opening/tool mapping and checks](docs/evi
 record default/custom local windows, built-in remote work, relocated Help and
 opening rollback/preservation. MS8d3b2c3a now checks real local/public/test/Internal
 Desktop work and exact default/custom fresh-process recurrence. Bank Finance
-covers Go setup/cancel, while bank/InterNIC public entry and remaining role UI
-outcomes stay open. [UI acceptance and native entry findings](docs/evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
+covers Go setup/cancel. [UI acceptance and native entry findings](docs/evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
 include the bank customer UserID difficulty 100, distinct from admin PasswordScreen
 300. The [Lua metadata correction](docs/evidence/initialized-computers.md#bank-customer-userid-correction)
-now supplies 100 for missing banks, preserving older/custom known facts. Public
-bank/InterNIC controllers remain separate work.
+now supplies 100 for missing banks, preserving older/custom known facts.
+PublicServicePage now implements the bank public menu and InterNIC welcome/menu,
+with Desktop map/link routing and atomic replacement. GenerateInterNIC,
+GeneratePublicBankServer and the shared MessageScreen/MenuScreen callbacks
+establish the page order, captions, reveal, motion and icon-only hover rendering.
+Bank titles retain Lua's canonical company name; entry creates no account grant.
+Financial/admin/search destinations remain explicitly unavailable. Full bank/
+InterNIC tool/reset/reopen acceptance remains separate. [Entry mapping and checks](docs/evidence/initialized-computers.md#public-bank-and-internic-entry).
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned

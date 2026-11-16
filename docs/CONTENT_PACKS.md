@@ -2899,7 +2899,8 @@ through the same two admitted task phases and real C++ window.
 [Evidence and checks](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening)
 cover local default/custom work, real flags, built-in remote work, relocated Help
 and missing/known opening. Supported default/custom Desktop continuation now
-passes below; bank/InterNIC entry and remaining role UI outcomes stay open.
+passes below; public bank/InterNIC entry is now implemented separately, while
+their full tool continuation and remaining role UI outcomes stay open.
 
 ### Initialized service UI acceptance
 
@@ -2919,9 +2920,9 @@ including RNG and ordered events, while changed broken initialization stays inac
 Continued UI work rejects stale selected credentials, discovers current ones and
 retains canonical service permissions. Saved bytes/timestamps remain unchanged.
 
-Bank Finance entry verifies canonical Go setup/cancel only. Generic bank map entry
-and InterNIC pages are unavailable in Desktop; their complete tool journeys remain
-MS8d3b2c3b/c. The [customer difficulty correction](#bank-customer-userid-difficulty)
+Bank Finance entry verifies canonical Go setup/cancel only. Public bank map entry
+and InterNIC pages now use the [entry controller](#public-bank-and-internic-entry);
+their complete tool journeys remain MS8d3b2c3c. The [customer difficulty correction](#bank-customer-userid-difficulty)
 now supplies native metadata for missing banks. No VM/export/schema/catalog or
 save-body contract changes are added by this acceptance slice. [Evidence and exact checks](evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence).
 
@@ -2942,6 +2943,38 @@ provider/export/file counts, null schemas and English messages are unchanged.
 The resolved gameplay SHA-256 is
 `36073883fde487cab6a85c8f36022cee339db5ef7036d805a21e5a763c0e9440`.
 [Native evidence and checks](evidence/initialized-computers.md#bank-customer-userid-correction).
+
+### Public bank and InterNIC entry
+
+PublicServicePage is a C++ UI owner for the bank's public menu and InterNIC's
+welcome/menu. Desktop selects these controllers by initialized role, preserving
+fixed-address compatibility only for unknown preparation. Known absence suppresses
+that fallback. Selected world.authentication connection admission remains in force.
+Entry adds no Guest record, authentication grant or financial identity.
+
+The bank title formats the canonical computer.company through
+org.hackerelite.base:public-service.bank.title with company:string. Lua supplies
+that raw name through the existing initialized-computer API. Unknown legacy
+computers use the host's existing owner text. The controller never infers a company
+from its displayed caption. The ordinary company generator's name-token sources
+also remain selected Lua policy.
+
+Nineteen catalog IDs under public-service.internic and public-service.bank add
+welcome/menu captions and tooltips. English inventory is now 1308. C++ owns reveal,
+row motion, icon hover art, Return/OK navigation and callback/dialog lifetime.
+Connection and page publication preflight text/images/rendering before retiring
+the old view. Bank About/Create/Manage/Admin and InterNIC Browse/Admin destinations
+give explicit unavailable feedback and retain the public page. Finance retains
+its separate owned-account route. Full bank/InterNIC task/reset/reopen acceptance
+remains open.
+
+This UI/catalog slice adds no Lua behavior, host, feature, state schema or saved
+fact. Base 0.161.0/runtime v154, 34 modules/behaviors, 69 exports, 36 runtime files,
+body 20 and the preceding gameplay SHA-256 are unchanged. The
+[entry check](../tests/public_service_entry.py) covers selected names/text/admission,
+role relocation/absence, actual map/link routes, stale callbacks, cancellation,
+preparation rollback and menu pixels. Optional --retail reads local assets on the
+macOS host. [Native mapping and limits](evidence/initialized-computers.md#public-bank-and-internic-entry).
 
 ### Connection admission
 
