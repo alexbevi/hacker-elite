@@ -121,6 +121,8 @@ BehaviorInstance::BehaviorInstance(std::string target, std::string provider, con
         std::vector<std::string> names;
         for (const auto &[name, operation] : _exports) { (void)name; names.push_back(operation.function); }
         _program->requireExports(names);
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, _label + " activation: " + error.what());
     } catch (const std::exception &error) { throw std::runtime_error(_label + " activation: " + error.what()); }
 }
 
@@ -139,6 +141,8 @@ ScriptValue BehaviorInstance::invoke(std::string_view operation, std::span<const
             throw std::runtime_error("wrong result kind (no implicit coercion)");
         }
         return result;
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, label + ": " + error.what());
     } catch (const std::exception &error) { throw std::runtime_error(label + ": " + error.what()); }
 }
 

@@ -198,7 +198,7 @@ void Frontend::enterLoading(std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Initial loading could not initialize\n");
-        _login->controls.messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+        _login->controls.messages.showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
 }
@@ -222,7 +222,7 @@ void Frontend::enterLogin(std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Return to login could not initialize its selected providers\n", stderr);
-        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
 }
@@ -235,7 +235,7 @@ void Frontend::enterAbout(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=about");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: About page could not initialize\n",stderr);
-        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
@@ -255,7 +255,7 @@ void Frontend::enterMenu(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=menu");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Menu page could not initialize\n",stderr);
-        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
@@ -305,7 +305,7 @@ void Frontend::enterMembership(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=membership");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: Membership page could not initialize\n",stderr);
-        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
@@ -325,7 +325,7 @@ void Frontend::enterRegistration(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=registration");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Registration form could not initialize\n",stderr);
-        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
@@ -348,7 +348,7 @@ void Frontend::enterGateway(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=gateway");
     } catch(const std::exception &) {
         _failed=true;std::fputs("Hacker Elite: Gateway map could not initialize\n",stderr);
-        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.map.failed"),now);
     }
 }
@@ -379,7 +379,7 @@ void Frontend::consumeGateway(std::uint32_t now) {
         : result.cleanup ? "gateway.save.cleanup"
         : result.error == OnboardingWriteError::Duplicate ? "gateway.save.duplicate" : "gateway.save.failed";
     try {
-        _gateway->messages.show(_shared->content->catalogs().lookup(_shared->locale,
+        _gateway->messages.showError(_shared->content->catalogs().lookup(_shared->locale,
             "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, std::string("org.hackerelite.base:") + id), now);
     } catch (const std::exception &) {
@@ -420,7 +420,7 @@ void Frontend::enterConnection(std::uint32_t now) {
         HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=connection");
     }catch(const std::exception &){
         _failed=true;std::fputs("Hacker Elite: Gateway connection could not initialize\n",stderr);
-        _explanation->messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        _explanation->messages.showError(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.failed"),now);
         return;
     }
@@ -542,6 +542,9 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
                  error.code() == SessionStorageCode::Conflict || error.code() == SessionStorageCode::Stale ||
                  error.code() == SessionStorageCode::Aliased || error.code() == SessionStorageCode::NotRegular)
             failure = "org.hackerelite.base:session.open.changed";
+    } catch (const ScriptError &error) {
+        if (error.reason == ScriptFailure::Instructions || error.reason == ScriptFailure::Heap || error.reason == ScriptFailure::HostCalls)
+            failure = "org.hackerelite.base:session.open.content-limit";
     } catch (const std::exception &) {
     }
     _failed = true;
@@ -714,7 +717,7 @@ void Frontend::serviceSaveNotices(std::uint32_t now) {
         _exitSaveFailed ? std::optional<std::string_view>{"org.hackerelite.base:session.exit.failed"} : _autosaveNotice;
     if (!key)
         return;
-    activeMessages().show(
+    activeMessages().showError(
         _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
         _shared->content->catalogs().lookup(_shared->locale, *key), now);
     if (_exitSaveFailed)

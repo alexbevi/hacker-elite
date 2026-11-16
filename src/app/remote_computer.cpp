@@ -450,7 +450,7 @@ std::optional<RemoteOperation> RemoteComputerPage::takeRequest() {
 bool RemoteComputerPage::takeUserIdRequest() { return std::exchange(_state->userIdRequest, false) && _state->live(); }
 std::optional<std::string> RemoteComputerPage::takeError() {
     if (_state->error)
-        _state->controls.show(_state->shared->content->catalogs().lookup(_state->shared->locale,
+        _state->controls.showError(_state->shared->content->catalogs().lookup(_state->shared->locale,
                                                                          "org.hackerelite.base:ui.action.failed.title"),
                               _state->shared->content->catalogs().lookup(_state->shared->locale,
                                                                          "org.hackerelite.base:ui.action.failed.body"),

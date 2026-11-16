@@ -299,7 +299,9 @@ struct PersonRecordPage::State {
                 auto accepted=edit.state()->findComputer(route.back())->records;
                 const auto key=edit.outcome()==RecordEditAccess::Allowed ? "updated" : edit.outcome()==RecordEditAccess::ProxyDenied ? "proxy" : "denied";
                 ButtonManager::Replacement modal(*buttons,std::span<const std::shared_ptr<Button>>{});
-                frame->controls.show(catalog(std::string(key)+".title"),catalog(std::string(key)+".body"),now);
+                const auto title=catalog(std::string(key)+".title"), body=catalog(std::string(key)+".body");
+                if(edit.outcome()==RecordEditAccess::Allowed) frame->controls.show(title,body,now);
+                else frame->controls.showError(title,body,now);
                 opened=messages->visible();
                 if(!opened)throw std::runtime_error("Record result modal was unavailable");
                 MessageBoxView view(*renderer,shared->assets->fonts,shared->assets->theme);view.draw(*messages);

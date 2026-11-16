@@ -140,7 +140,7 @@ struct HudHeader::State {
             failed = true;
             error = failure.what();
             closeOwned();
-            if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+            if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                                content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"),now))
                 ownedDialog = buttons->get("msgbox_title");
         }

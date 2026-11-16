@@ -219,6 +219,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         leave(frontend, 100003);
         removeAgent("MaskRetry");
     }
+    {
+        auto shared = sharedData("startup-budget");
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
+        reachExplanation(frontend, "BudgetFailure");
+        start(frontend);
+        require(frontend.failed() && frontend.connection() && !frontend.session() && !frontend.boot(),
+                "Budget failure installed partial session state");
+        frontend.connection()->messages.update(100000, false);
+        require(frontend.connection()->messages.text() == shared->content->catalogs().lookup(
+                    "en", "org.hackerelite.base:session.open.content-limit").message.text,
+                "Budget failure lost its actionable startup message");
+        require(frontend.connection()->buttons.get("gateway_retry") != nullptr,
+                "Budget failure lost explicit retry");
+        const auto saved = snapshot(root / "active");
+        frontend.update(100001);
+        require(snapshot(root / "active") == saved && !frontend.session(),
+                "Budget failure retried or published without consent");
+        leave(frontend, 100002);
+        removeAgent("BudgetFailure");
+    }
 #ifndef _WIN32
     {
         auto shared = sharedData();

@@ -101,7 +101,7 @@ struct LoadingSequence::State {
         timer.reset(); caption.cancel(); scene.cancel();
         if (stopped()) return;
         failed = true; error = failure.what();
-        messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+        messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
             content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
     void statusCaption(std::string_view id, std::uint32_t duration) {
@@ -348,7 +348,7 @@ void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::u
         const std::weak_ptr<State> weak=_state;
         retry->on(PointerAction::Up,[weak](Button &) { if (const auto owner=weak.lock();owner && !owner->stopped()) owner->completionRetry=true; });
     }
-    messages.close(); messages.show(state.content->catalogs().lookup(state.locale,"org.hackerelite.base:ui.action.failed.title"),
+    messages.close(); messages.showError(state.content->catalogs().lookup(state.locale,"org.hackerelite.base:ui.action.failed.title"),
         state.content->catalogs().lookup(state.locale,messageId),now);
 }
 void LoadingSequence::reportStartupFailure(std::string_view messageId, std::uint32_t now) {

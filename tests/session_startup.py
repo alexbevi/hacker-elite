@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import subprocess
+import copy
+import json
 import sys
 import tempfile
 from pathlib import Path
@@ -9,6 +11,8 @@ from desktop_assets import desktop_assets
 from gateway_boot import fixtures as boot_fixtures
 from gateway_connection import fixtures as connection_fixtures
 from tiff_probe import tiff
+from gameplay_pack_fixture import gameplay_pack
+from catalog_fixture import write_json
 
 
 def fixtures(root, base):
@@ -17,11 +21,23 @@ def fixtures(root, base):
     (root / "data").mkdir(exist_ok=True)
     (root / "data/companya.txt").write_text(''.join(f'Prefix{i}\n' for i in range(64)) + 'DiscardedFinalToken\n')
     (root / "data/companyb.txt").write_text('Research\nSystems\nDiscardedFinalToken\n')
-    (root / "data/wordlist.txt").write_text('alpha\nbravo\ncharlie\n')
+    (root / "data/wordlist.txt").write_text('alpha\nbravo\ncharlie\n' * 1250)
     (root / "data/fornames.txt").write_text('Ada\nRobin\nDiscardedFinalToken\n')
     (root / "data/surnames.txt").write_text(''.join(f'Surname{i}\n' for i in range(160)) + 'DiscardedFinalToken\n')
     (root / "data/agentaliases.txt").write_text(''.join(f'Alias{i}\n' for i in range(80)) + 'DiscardedFinalToken\n')
     boot_fixtures(root / "boot-fixtures")
+    model = json.loads((base / "manifest.json").read_text())
+    budget_pack = root / "boot-fixtures/startup-budget"
+    manifest = gameplay_pack(budget_pack)
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    manifest["requires"].append("initialized-computers-v1")
+    declaration = copy.deepcopy(model["behaviors"]["world.initialized-computers"])
+    declaration["script"] = "scripts/flow.lua"
+    declaration["limits"]["instructions"] = 10000
+    manifest["behaviors"] = {"startup": declaration}
+    manifest["replacements"] = {"org.hackerelite.base:world.initialized-computers": "startup"}
+    write_json(budget_pack / "manifest.json", manifest)
+    (budget_pack / "scripts/flow.lua").write_text('return {initialize=function(n) while true do end end}')
     pixels = bytes([255, 255, 255]) * (594 * 315)
     for name in ["worldmaplarge_mask_new", "worldmaplarge_mask_defcon"]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(594, 315, 3, pixels))

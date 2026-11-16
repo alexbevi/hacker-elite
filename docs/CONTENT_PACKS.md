@@ -5609,6 +5609,13 @@ host calls reject; all domain hosts are scoped to the one initialize invocation.
 Private script errors are suppressed at this owner. Limits are the selected
 manifest's existing bounded VM/instruction/host-call budgets.
 
+The base initializer allows 2,000,000 instructions, a 1 MiB heap and 1,024 host
+calls. Its byte-wise password-pool parser must admit resources up to the host's
+65,536-byte bound; the former 200,000-instruction limit rejected the valid retail
+24,919-byte pool. The larger bounded budget changes no rule, numeric/RNG order,
+host API or saved schema. Budget failure categories survive the sanitized C++
+boundary for startup feedback; arbitrary script error text remains private.
+
 ```text
 has_world() -> boolean
 agent_name(), agent_code(), bank_address() -> string

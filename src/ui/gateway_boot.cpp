@@ -224,7 +224,7 @@ struct GatewayBoot::State {
                 return;
             failed = true;
             error = failure.what();
-            messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+            messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
         }
     }

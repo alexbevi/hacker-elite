@@ -32,6 +32,9 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
     filtered = run([base], "-vvvvv", "--debug=sound")
     assert quiet.stdout == verbose.stdout == filtered.stdout
     assert not quiet.stderr and not filtered.stderr
+    assert "VM ready" not in run([base], "-vv", "--debug=scripts").stderr
+    ready = run([base], "-vvv", "--debug=scripts")
+    assert ready.stderr.count("VM ready") == 1 and "[scripts][v3] VM ready" in ready.stderr
     lines = verbose.stderr.splitlines()
     assert len(lines) == 2 and all(record.fullmatch(line) for line in lines)
     assert "provider=org.example.flow:sample.flow" in lines[0] and "export=run" in lines[0]
@@ -71,4 +74,16 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
     assert "require an exported invocation" in run([base], code=1).stderr
     source.write_text('return {run=function(x) for i=1,257 do host.debug("mission",1,"bounded") end return x+1 end}')
     assert "host call limit exceeded" in run([base], code=1).stderr
+    source.write_text('return {run=function(x) while true do end end}')
+    exhausted = run([base], "-v", "--debug=scripts", code=1)
+    assert "reason=instruction limit exceeded" in exhausted.stderr, exhausted.stderr
+    assert "script=scripts/flow.lua export=run" in exhausted.stderr, exhausted.stderr
+    source.write_text('return {run=function(x) error("host.script_private_marker: do not log") end}')
+    failed = run([base], "-v", "--debug=scripts", code=1)
+    diagnostics = [line for line in failed.stderr.splitlines() if line.startswith("[scripts]")]
+    assert len(diagnostics) == 1 and "line=1" in diagnostics[0]
+    assert "script_private_marker" not in diagnostics[0] and "host=none" in diagnostics[0]
+    source.write_text('return {run=function(x) host.debug("unknown",1,"private") return x end}')
+    rejected = run([base], "-v", "--debug=scripts", code=1)
+    assert "reason=host callback rejected line=1 host=debug" in rejected.stderr, rejected.stderr
 print("Selected Lua/C++ logging, attribution, filtering, validation and budgets passed")

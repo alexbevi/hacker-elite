@@ -189,11 +189,11 @@ std::optional<PublicServiceRequest> PublicServicePage::takeRequest() {
 }
 void PublicServicePage::showMessage(const CatalogSelection &title,const CatalogSelection &body,std::uint32_t now) {
     if(!_state->live())throw std::logic_error("Public service message requires its current page");
-    _state->controls.show(title,body,now);
+    _state->controls.showError(title,body,now);
 }
 std::optional<std::string> PublicServicePage::takeError() {
     auto &s=*_state;
-    if(s.error)s.controls.show(s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.title"),
+    if(s.error)s.controls.showError(s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.title"),
         s.shared.content->catalogs().lookup(s.shared.locale,"org.hackerelite.base:ui.action.failed.body"),s.now);
     return std::exchange(s.error,{});
 }

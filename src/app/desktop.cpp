@@ -255,7 +255,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
             const auto body=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body");
             if(source=="public-service" && _service)_service->showMessage(title,body,now);
-            else _messages.show(title,body,now);
+            else _messages.showError(title,body,now);
             return;
         }
         navigationFailure(why, now);
@@ -272,7 +272,7 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     if (_gateway && _gateway->reveal)
         _gateway->reveal->cancel();
     record(owner, why.what());
-    _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+    _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
                    _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"),
                    now);
 }
@@ -1300,7 +1300,7 @@ void Desktop::updateDialler(std::uint32_t now) {
         _dialTarget.clear();
         _dialAccount.reset();
         _dialMode = DialMode::Map;
-        _messages.show(
+        _messages.showError(
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
         return;
@@ -1646,7 +1646,7 @@ void Desktop::installEffect(std::uint32_t now) {
         else if (_messageOwner == MessageOwner::PublicService && _service)
             _service->showMessage(_staged->first,_staged->second,now);
         else
-            _messages.show(_staged->first, _staged->second, now);
+            _messages.showError(_staged->first, _staged->second, now);
         return;
     }
     if (_effect == Effect::Links || _effect == Effect::LinksWithTutorial) {
@@ -2314,7 +2314,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
                           : nullptr;
     if (!key)
         return;
-    _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+    _messages.showError(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
                    _shared->content->catalogs().lookup(_shared->locale, std::string("org.hackerelite.base:") + key),
                    now);
     if (_saveFailure)

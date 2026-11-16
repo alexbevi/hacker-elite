@@ -474,7 +474,7 @@ GatewayCataloguePage::GatewayCataloguePage(SDL_Renderer &renderer, const Catalog
         if (auto s = weak.lock(); s && s->interactive()) {
             try {
                 s->permitted();
-                s->controls.show(s->catalog("unavailable.title"), s->catalog("unavailable.body"), s->now);
+                s->controls.showError(s->catalog("unavailable.title"), s->catalog("unavailable.body"), s->now);
             } catch (const std::exception &why) {
                 s->report(why);
             }

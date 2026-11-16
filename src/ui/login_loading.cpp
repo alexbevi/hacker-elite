@@ -49,7 +49,7 @@ struct LoginLoading::State {
         const auto title = catalogs->lookup(locale, "org.hackerelite.base:ui.load.title");
         const auto body = catalogs->lookup(locale, bodyId);
         closeOwned();
-        if (messages->show(title, body, now)) ownedDialog = buttons->get("msgbox_title");
+        if (messages->showError(title, body, now)) ownedDialog = buttons->get("msgbox_title");
     }
 };
 
@@ -97,7 +97,7 @@ void LoginLoading::load(std::string_view name, std::uint32_t now) {
         state.failed = true;
         state.error = failure.what();
         state.closeOwned();
-        if (state.messages->show(state.failure.first, state.failure.second, now))
+        if (state.messages->showError(state.failure.first, state.failure.second, now))
             state.ownedDialog = state.buttons->get("msgbox_title");
     }
 }

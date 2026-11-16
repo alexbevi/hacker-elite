@@ -192,7 +192,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         watching = false;
         sounds.discardStaged();
         error = why.what();
-        if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
@@ -336,7 +336,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             }
             if (staged->notice) {
                 if (staged->menu || staged->anchor || staged->category ||
-                    !messages->show(staged->notice->title, staged->notice->body, now))
+                    !messages->showError(staged->notice->title, staged->notice->body, now))
                     throw std::runtime_error("Software notice could not publish");
                 dialog = buttons->get("msgbox_title");
             }

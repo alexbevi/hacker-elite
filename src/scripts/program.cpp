@@ -42,12 +42,51 @@ ScriptValue value(const HeLuaValue &raw) {
     throw std::runtime_error("Invalid primitive type from Lua bridge");
 }
 
+ScriptFailure failureReason(std::string_view error) {
+    if (error.ends_with("instruction limit exceeded")) return ScriptFailure::Instructions;
+    if (error.ends_with("Lua heap limit exceeded")) return ScriptFailure::Heap;
+    if (error.ends_with("host call limit exceeded")) return ScriptFailure::HostCalls;
+    if (error.ends_with("execution cancelled")) return ScriptFailure::Cancelled;
+    return ScriptFailure::Runtime;
+}
+
+void logFailure(const ScriptLogIdentity &identity, const std::string &script, const char *phase,
+                const char *operation, ScriptLimits limits, std::string_view error, std::string_view failedHost = {}) noexcept {
+    if (!Debug::enabled(Debug::Component::Scripts, 1)) return;
+    const char *reason = failedHost.empty() ? "Lua runtime error" : "host callback rejected";
+    switch (failureReason(error)) {
+    case ScriptFailure::Instructions: reason = "instruction limit exceeded"; break;
+    case ScriptFailure::Heap: reason = "Lua heap limit exceeded"; break;
+    case ScriptFailure::HostCalls: reason = "host call limit exceeded"; break;
+    case ScriptFailure::Cancelled: reason = "execution cancelled"; break;
+    case ScriptFailure::Runtime: break;
+    }
+    // Lua error strings may contain host-returned credentials or player text.
+    // Retain the source location and host name without copying that payload.
+    std::string_view line = "unknown";
+    if (error.starts_with(script) && error.size() > script.size() && error[script.size()] == ':') {
+        auto rest = error.substr(script.size() + 1);
+        const auto end = rest.find_first_not_of("0123456789");
+        if (end && end != rest.npos && rest[end] == ':') {
+            line = rest.substr(0, end);
+        }
+    }
+    HE_DEBUG(1, Debug::Component::Scripts,
+             "VM %s failed provider=%s behavior=%s script=%s export=%s reason=%s line=%.*s host=%.*s heap-limit=%zu instruction-limit=%llu host-call-limit=%u; VM closed",
+             phase, identity.provider.c_str(), identity.behavior.c_str(), script.c_str(), operation, reason,
+             static_cast<int>(line.size()), line.data(),
+             static_cast<int>(failedHost.empty() ? 4 : failedHost.size()), failedHost.empty() ? "none" : failedHost.data(),
+             limits.heapBytes, static_cast<unsigned long long>(limits.instructions), limits.hostCalls);
+}
+
 } // namespace
 
 struct ScriptProgram::Impl {
     std::string name;
     ScriptLogIdentity identity;
+    ScriptLimits limits;
     std::string currentExport;
+    std::string_view failedHost;
     std::vector<ScriptHostFunction> host;
     std::vector<const char *> names;
     ScriptValue scratch;
@@ -77,9 +116,11 @@ struct ScriptProgram::Impl {
             *result = raw(self.scratch);
             return 1;
         } catch (const std::exception &failure) {
+            self.failedHost = slot < self.host.size() ? std::string_view(self.host[slot].name) : std::string_view{};
             const auto length = std::min(std::strlen(failure.what()), capacity - 1);
             std::memcpy(error, failure.what(), length); error[length] = '\0';
         } catch (...) {
+            self.failedHost = slot < self.host.size() ? std::string_view(self.host[slot].name) : std::string_view{};
             constexpr char text[] = "Host callback raised an unknown exception";
             const auto length = std::min(sizeof(text) - 1, capacity - 1);
             std::memcpy(error, text, length); error[length] = '\0';
@@ -111,6 +152,7 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
             throw std::invalid_argument("Invalid script log identity");
     _impl->name = std::move(name);
     _impl->identity = std::move(identity);
+    _impl->limits = limits;
     host.push_back({"debug", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
         [owner = _impl.get()](std::span<const ScriptValue> arguments) -> ScriptValue {
             const auto component = Debug::findComponent(std::get<std::string>(arguments[0]));
@@ -141,13 +183,12 @@ ScriptProgram::ScriptProgram(std::string_view source, std::string name,
         {limits.heapBytes, limits.instructions, limits.hostCalls}, bridge, error, sizeof(error)));
     _impl->cancellation.reset();
     if (!_impl->context)
-        HE_DEBUG(1, Debug::Component::Scripts, "VM load failed provider=%s behavior=%s script=%s",
-                 _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str());
+        logFailure(_impl->identity, _impl->name, "load", "none", limits, error);
     else
-        HE_DEBUG(2, Debug::Component::Scripts, "VM ready provider=%s behavior=%s script=%s heap=%zu instructions=%llu host-calls=%u",
+        HE_DEBUG(3, Debug::Component::Scripts, "VM ready provider=%s behavior=%s script=%s heap=%zu instructions=%llu host-calls=%u",
                  _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str(),
                  limits.heapBytes, static_cast<unsigned long long>(limits.instructions), limits.hostCalls);
-    if (!_impl->context) throw std::runtime_error("Script '" + _impl->name + "' load: " + error);
+    if (!_impl->context) throw ScriptError(failureReason(error), "Script '" + _impl->name + "' load: " + error);
 }
 
 ScriptProgram::~ScriptProgram() = default;
@@ -160,21 +201,21 @@ ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const Script
     std::array<HeLuaValue, 16> converted;
     for (std::size_t i = 0; i < arguments.size(); ++i) converted[i] = raw(arguments[i]);
     _impl->currentExport = name;
+    _impl->failedHost = {};
     _impl->cancellation = std::move(cancellation); _impl->active = true;
     try {
         char error[1024];
         HeLuaValue result;
-        if (!he_lua_invoke(_impl->context.get(), name.c_str(), converted.data(), arguments.size(), &result, error, sizeof(error)))
-            throw std::runtime_error("Script '" + _impl->name + "', export '" + name + "': " + error);
+        if (!he_lua_invoke(_impl->context.get(), name.c_str(), converted.data(), arguments.size(), &result, error, sizeof(error))) {
+            logFailure(_impl->identity, _impl->name, "export", name.c_str(), _impl->limits, error, _impl->failedHost);
+            throw ScriptError(failureReason(error), "Script '" + _impl->name + "', export '" + name + "': " + error);
+        }
         auto output = value(result);
         he_lua_clear(_impl->context.get());
         _impl->scratch = {};
         _impl->active = false; _impl->cancellation.reset(); _impl->currentExport.clear();
         return output;
     } catch (...) {
-        HE_DEBUG(1, Debug::Component::Scripts, "Export failed; VM closed provider=%s behavior=%s script=%s export=%s cancelled=%u",
-                 _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str(), name.c_str(),
-                 static_cast<unsigned>(Impl::stopped(_impl.get())));
         _impl->context.reset();
         _impl->scratch = {};
         _impl->active = false; _impl->cancellation.reset(); _impl->currentExport.clear();
@@ -201,10 +242,9 @@ void ScriptProgram::requireExports(std::span<const std::string> names) {
     }
     char error[1024];
     if (!he_lua_require_exports(_impl->context.get(), pointers.data(), names.size(), error, sizeof(error))) {
-        HE_DEBUG(1, Debug::Component::Scripts, "Export contract rejected provider=%s behavior=%s script=%s declarations=%zu",
-                 _impl->identity.provider.c_str(), _impl->identity.behavior.c_str(), _impl->name.c_str(), names.size());
+        logFailure(_impl->identity, _impl->name, "contract", "none", _impl->limits, error);
         _impl->context.reset();
-        throw std::runtime_error("Script '" + _impl->name + "' exports: " + error);
+        throw ScriptError(failureReason(error), "Script '" + _impl->name + "' exports: " + error);
     }
 }
 

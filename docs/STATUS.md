@@ -18,6 +18,9 @@ rows and mission plan for their supported scope.
 [ordinary mission journeys](evidence/ordinary-missions.md) record checks and
 their limits. Historical platform results apply only to their recorded revisions.
 They do not establish full native visual, audible or gameplay parity.
+Session startup admits the bounded password resource size. Rule-limit failures
+retain explicit Retry and identify the limit through the scripts log and dialog;
+failed preparation publishes no partial session.
 
 ## Open acceptance and reported defects
 

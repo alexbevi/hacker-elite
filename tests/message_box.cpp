@@ -2,6 +2,7 @@
 
 #include "ui/message_box.h"
 #include "resources/detail.h"
+#include "debug/log.h"
 
 #include <SDL3/SDL_main.h>
 #include <cstring>
@@ -44,6 +45,17 @@ CatalogSelection synthetic(std::string text, bool legacy = true) {
 void background(SDL_Renderer &renderer) {
     check(SDL_SetRenderClipRect(&renderer, nullptr));
     check(SDL_SetRenderDrawColor(&renderer, 13, 17, 19, 255)); check(SDL_RenderClear(&renderer));
+}
+
+void diagnostics(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs) {
+    ButtonManager buttons;
+    MessageBox box(data, buttons, fonts, catalogs, "en", 1024, 768);
+    require(box.show(synthetic("Information"), synthetic("Ready\n100%"), 0), "Information box was rejected");
+    require(!box.showError(synthetic("Rejected"), synthetic("Never visible"), 0), "Modal conflict was accepted");
+    for (unsigned tick = 0; tick < 10; ++tick) box.update(tick * 100);
+    box.close();
+    require(box.showError(synthetic("Failure"), synthetic("Could not finish\nRetry"), 1000), "Error box was rejected");
+    for (unsigned tick = 0; tick < 10; ++tick) box.update(1000 + tick * 100);
 }
 
 void responses(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs) {
@@ -169,13 +181,19 @@ void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
 
 int main(int argc, char *argv[]) {
     try {
-        if (argc != 5) return 2;
+        if (argc != 5 && argc != 7) return 2;
         const auto path = [](const char *arg) { const std::string_view text(arg); return std::filesystem::path(std::u8string(text.begin(), text.end())); };
         const IcuData data(path(argv[1]));
         const auto catalogs = CatalogSet::load({path(argv[2]), path(argv[3])}, &data);
         const auto fixtures = path(argv[4]);
         const FontSet fonts(Detail::readFile(fixtures / "pseudo-primary.ttf", Detail::maxResourceBytes),
                             {Detail::readFile(fixtures / "pseudo-fallback.ttf", Detail::maxResourceBytes)});
+        if (argc == 7) {
+            require(std::string_view(argv[5]) == "--diagnostics", "Unknown message-box test mode");
+            Debug::configure({static_cast<unsigned>(std::stoul(argv[6])), Debug::allComponents});
+            diagnostics(data, fonts, catalogs);
+            return 0;
+        }
         responses(data, fonts, catalogs);
         const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
         std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite message-box contract", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));

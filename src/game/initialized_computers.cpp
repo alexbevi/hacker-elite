@@ -152,6 +152,8 @@ SessionState prepareInitializedComputers(const ContentSet &content, const Sessio
         instance->invoke("initialize", arguments, cancellation);
         invoking = false; stopped(); candidate.randomSeed = random.state();
         candidate.validate(content); stopped(); return candidate;
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Initialized-computer preparation failed: " + selected.provider);
     } catch (...) { throw std::runtime_error("Initialized-computer preparation failed: " + selected.provider); }
 }
 } // namespace HackerElite

@@ -121,7 +121,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         failed = true;
         error = why.what();
         closeOwned();
-        if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }

@@ -103,7 +103,7 @@ struct BankMenu::State {
         request.reset();
         for (auto &row : page->rows)
             row.moving = false;
-        controls.show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+        controls.showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                       content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
     void activate(std::string_view action) {
@@ -173,7 +173,7 @@ BankMenu::BankMenu(const IcuData &data, const ContentSet &content, std::string l
 }
 BankMenu::~BankMenu() = default;
 void BankMenu::showMessage(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
-    _state->controls.show(title, body, now);
+    _state->controls.showError(title, body, now);
 }
 void BankMenu::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void BankMenu::update(std::uint32_t now) {

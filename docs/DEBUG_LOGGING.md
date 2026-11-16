@@ -69,6 +69,22 @@ guesses, message bodies, attachment contents or complete save records. Diagnosti
 strings are developer text and do not enter player catalogs. Escape line breaks
 and control bytes so a script cannot forge another log record.
 
+Dialogs log the displayed title and body once after successful
+publication. Normal messages and questions use `ui` v2; errors use
+`MessageBox::showError` and v1, including through PublicServerControls. Rejected
+opens, caption reveal and repeated drawing do not log the text again. This
+applies to dialog copy, not input fields or private mail views.
+The logger's usual record-size bound and control-byte escaping still apply.
+
+VM readiness uses `scripts` v3. Person-record generation creates a scoped VM per
+record, so many readiness records during world creation are expected at that
+level. Failed loads/exports/contracts use v1 with provider, behavior, script,
+export, configured limits, source line and host name when available. Budget/cancellation reasons
+are reported explicitly. Arbitrary Lua error payloads stay private because they
+can contain host-returned credentials; the diagnostic location still identifies
+the failing code. C++ carries the failure category through initialized-computer
+preparation so startup can distinguish a limit failure from generic content errors.
+
 ## Lua contract
 
 The binding is host.debug(component, level, message), returning nil.

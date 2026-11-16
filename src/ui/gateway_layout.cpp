@@ -110,7 +110,7 @@ struct GatewayLayout::State {
             failed = true;
             requested = false;
             error = why.what();
-            if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+            if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                                content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
                 dialog = buttons->get("msgbox_title");
         }

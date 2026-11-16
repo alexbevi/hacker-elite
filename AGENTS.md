@@ -115,6 +115,9 @@ components centrally in src/debug/components.def and use HE_DEBUG with the typed
 component enum. Prefer levels 1..3 and stable transitions over repeated polls.
 Label candidates separately from committed outcomes. Do not log entered text,
 credentials, message bodies, save payloads or real-time audio callbacks.
+Log displayed dialog title/body once on publication, at v2 for normal messages
+and v1 for errors through MessageBox::showError. Keep input fields and private
+mail views out of these diagnostics; do not log caption reveal or redraws.
 
 During development, test only on the local macOS host. Local build/install and
 focused checks are sufficient for development slices and migration/tutorial

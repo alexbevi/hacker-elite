@@ -331,7 +331,7 @@ struct FileServerPage::State {
             }
             auto pending = session->prepareRemoteFileTarget(selection);
             if (pending.outcome() == FileTargetOutcome::FirewallDenied)
-                controls.show(catalog("denied.title"), catalog("denied.body"), now);
+                controls.showError(catalog("denied.title"), catalog("denied.body"), now);
             else if (changed) rebuild(page->offset);
             else if (const auto *after = pending.bankAfter()) {
                 auto candidate = prepare(*after, page->offset);

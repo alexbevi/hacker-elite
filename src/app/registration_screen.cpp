@@ -69,7 +69,7 @@ struct RegistrationScreen::State {
     void reject(const std::exception &failure) {
         if (stopped()) return;
         failed=true; error=failure.what();
-        messages->show(shared->content->catalogs().lookup(shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        messages->showError(shared->content->catalogs().lookup(shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             shared->content->catalogs().lookup(shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
     void submit() {
@@ -83,7 +83,7 @@ struct RegistrationScreen::State {
             }
             AgentRegistration draft{std::move(values[0]),std::move(values[1])};
             if (const auto issue=validationError(draft,values[2])) {
-                messages->show(lookup("error.title"),lookup(std::string("error.")+issue),now);
+                messages->showError(lookup("error.title"),lookup(std::string("error.")+issue),now);
                 return;
             }
             validate(draft);

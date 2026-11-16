@@ -10,8 +10,10 @@
 #include <functional>
 #include <memory>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -29,6 +31,14 @@ struct ScriptHostFunction {
 };
 
 struct ScriptLogIdentity { std::string behavior, provider; };
+
+enum class ScriptFailure { Runtime, Instructions, Heap, HostCalls, Cancelled };
+class ScriptError : public std::runtime_error {
+public:
+    ScriptError(ScriptFailure failure, std::string message)
+        : std::runtime_error(std::move(message)), reason(failure) {}
+    const ScriptFailure reason;
+};
 
 class ScriptProgram {
 public:

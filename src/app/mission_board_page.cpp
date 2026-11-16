@@ -360,7 +360,7 @@ struct MissionBoardPage::State {
             }
             auto pending = session->prepareMissionAdmission(id, *shared->content);
             if (pending.outcome() == MissionAdmissionOutcome::Unsupported) {
-                controls.show(catalog("unsupported.title"), catalog("unsupported.body"), now);
+                controls.showError(catalog("unsupported.title"), catalog("unsupported.body"), now);
                 return;
             }
             const auto publishWorld = [&] { publication(pending); };
@@ -468,7 +468,7 @@ void MissionBoardPage::showContactOutcome(MissionContactOutcome outcome) {
     auto &s=*_state;if (!s.interactive() || !s.page->selected) return;
     try {
         if (outcome==MissionContactOutcome::Unsupported) {
-            s.controls.show(s.catalog("unsupported.title"),s.catalog("unsupported.body"),s.now);return;
+            s.controls.showError(s.catalog("unsupported.title"),s.catalog("unsupported.body"),s.now);return;
         }
         auto target=s.catalog(outcome==MissionContactOutcome::InsufficientRating ? "contact.insufficient-rating" : "contact.denied");
         auto full=s.prepare(s.page->offset,s.page->selected,s.text(target,detailsBounds,true));

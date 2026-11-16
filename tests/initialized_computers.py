@@ -74,6 +74,9 @@ return {initialize=f}"""
         vectors.append({"seed": seed, "password": expected["passwords"][0][2], "after": expected["after"]})
     write_json(root / "vectors.json", vectors)
     (root / "words.bin").write_bytes(WORDS)
+    large = (b"alpha\nbravo\ncharlie\n" * 4000)[:65536]
+    (root / "large-words.bin").write_bytes(large)
+    write_json(root / "large-vector.json", reference([computer()], 12345, words=large))
 
 
 if __name__ == "__main__":

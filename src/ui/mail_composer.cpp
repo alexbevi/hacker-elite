@@ -323,12 +323,12 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         input.stop();
         composition.reset();
         error = why.what();
-        if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
     void reject() {
-        if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.input.rejected.title"),
+        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.input.rejected.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.input.rejected.body"), now))
             dialog = buttons->get("msgbox_title");
     }

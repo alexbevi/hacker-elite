@@ -141,7 +141,7 @@ struct BankAccountPage::State {
                 throw;
             failed = true;
             error = why.what();
-            controls.show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+            controls.showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
         }
     }
@@ -206,7 +206,7 @@ void BankAccountPage::cancel() {
         _state->cancel();
 }
 void BankAccountPage::showMessage(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
-    _state->controls.show(title, body, now);
+    _state->controls.showError(title, body, now);
 }
 BankAccountView::BankAccountView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _text(renderer, fonts, theme), _backgrounds(renderer, theme),

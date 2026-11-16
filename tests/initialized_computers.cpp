@@ -114,6 +114,21 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         }
         require(encodeSessionRecord(retained, content) == original, "Initializer changed existing canonical/physical/financial/scheduled data");
     }
+    phase = "maximum resource budget";
+    const auto largePool = bytes(root / "large-words.bin");
+    std::ifstream largeInput(root / "large-vector.json");
+    const auto expectedLarge = Json::parse(largeInput);
+    const auto large = prepareInitializedComputers(content, state, [&](auto) { return largePool; }, true);
+    require(large.randomSeed == expectedLarge.at("after") &&
+                large.findComputer("128.185.0.8")->accounts()[0].password == expectedLarge.at("passwords")[0][2].get<std::string>(),
+            "Maximum admitted password resource exhausted the VM or changed native draws");
+    phase = "budget failure classification";
+    try {
+        prepareInitializedComputers(selected("budget"), state, source, true);
+        throw std::runtime_error("Expected an instruction-budget failure");
+    } catch (const ScriptError &error) {
+        require(error.reason == ScriptFailure::Instructions, "Preparation lost the script budget failure reason");
+    }
     const auto restored = prepareInitializedComputers(content, state, source, false);
     phase = "restored/date candidates";
     require(!restored.findComputer("128.185.0.8")->records.entries()[1].field("Created"), "Restore fabricated historical Created");

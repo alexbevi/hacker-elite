@@ -133,7 +133,7 @@ struct MailReader::State {
         pendingReply.reset();
         stop();
         error = why.what();
-        if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+        if (messages->showError(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
@@ -203,7 +203,7 @@ struct MailReader::State {
                 requested = true;
             } else if (name == "reply") {
                 if (snapshot.sender.empty()) {
-                    if (messages->show(
+                    if (messages->showError(
                             content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                             content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
                         dialog = buttons->get("msgbox_title");

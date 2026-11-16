@@ -46,7 +46,7 @@ struct LoginActions::State {
         } catch (const std::exception &failure) {
             failed[index] = true;
             error = LoginActionError{destinations[index], failure.what()};
-            messages->show(failureTitle, failureBody, static_cast<std::uint32_t>(SDL_GetTicks()));
+            messages->showError(failureTitle, failureBody, static_cast<std::uint32_t>(SDL_GetTicks()));
         }
     }
 };
@@ -72,7 +72,7 @@ std::optional<LoginActionError> LoginActions::takeError() { return std::exchange
 void LoginActions::reportUnavailable(const LoginRequest &request, std::uint32_t now) {
     if (_state->cancelled) return;
     if (request.destination == LoginDestination::Options) {
-        _state->messages->show(_state->unavailableTitle, _state->unavailableBody, now); return;
+        _state->messages->showError(_state->unavailableTitle, _state->unavailableBody, now); return;
     }
     if (request.destination == LoginDestination::Load) throw std::invalid_argument("Load requests require the profile loading consumer");
     throw std::invalid_argument("New User requests require frontend screen replacement");

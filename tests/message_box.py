@@ -42,3 +42,16 @@ if __name__ == "__main__":
             check=True,
             timeout=30,
         )
+        for level in [0, 1, 2]:
+            result = subprocess.run(
+                [executable, data, base, str(root), str(Path(__file__).parent / "fixtures"),
+                 "--diagnostics", str(level)],
+                cwd=root, env=env, capture_output=True, text=True, check=True, timeout=30,
+            )
+            opened = [line for line in result.stderr.splitlines() if "Message box opened" in line]
+            assert len(opened) == level, result.stderr
+            if level:
+                assert sum("[ui][v1]" in line and "title=Failure body=Could not finish\\nRetry" in line for line in opened) == 1
+            if level == 2:
+                assert sum("[ui][v2]" in line and "title=Information body=Ready\\n100%" in line for line in opened) == 1
+            assert "Never visible" not in result.stderr, result.stderr

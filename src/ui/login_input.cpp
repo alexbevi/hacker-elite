@@ -260,7 +260,7 @@ std::unique_ptr<InputFieldPublication> LoginInput::prepareReplacements(std::span
 
 void LoginInput::reject(std::string diagnostic) {
     _error = std::move(diagnostic);
-    _messages->show(_rejectionTitle, _rejectionBody, static_cast<std::uint32_t>(SDL_GetTicks()));
+    _messages->showError(_rejectionTitle, _rejectionBody, static_cast<std::uint32_t>(SDL_GetTicks()));
 }
 
 std::unique_ptr<FieldCaptions> LoginInput::animateFields(std::string name, std::string code,

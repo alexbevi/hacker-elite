@@ -68,13 +68,16 @@ MessageBox::MessageBox(const IcuData &data, ButtonManager &buttons, const FontSe
 MessageBox::~MessageBox() = default;
 
 bool MessageBox::show(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback callback) {
-    return open(title, body, now, false, std::move(callback), {});
+    return open(title, body, now, Kind::Information, std::move(callback), {});
+}
+bool MessageBox::showError(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback callback) {
+    return open(title, body, now, Kind::Error, std::move(callback), {});
 }
 bool MessageBox::showYesNo(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback yes, Callback no) {
-    return open(title, body, now, true, std::move(yes), std::move(no));
+    return open(title, body, now, Kind::Question, std::move(yes), std::move(no));
 }
 bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
-                      bool yesNo, Callback first, Callback second) {
+                      Kind kind, Callback first, Callback second) {
     if (_buttons->get("msgbox_background")) return false;
     close();
     for (const auto id : {"msgbox_box", "msgbox_title", "msgbox_text", "msgbox_close", "msgbox_yes", "msgbox_no"})
@@ -87,6 +90,7 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     state->body = body;
     state->legacy = !_forceLocalized && reference(title) && reference(body)
         && std::all_of(_labels.begin(), _labels.end(), reference);
+    const bool yesNo = kind == Kind::Question;
     const int width = yesNo ? 300 : 200;
     const int center = _width / 2, top = _height / 3, left = center - width / 2;
     state->panel = {left, top, width, 140};
@@ -130,8 +134,10 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     }
     state->caption.start(body.message.text, now, static_cast<std::uint32_t>(count * 50));
     _state = std::move(state);
-    HE_DEBUG(2, Debug::Component::Ui, "Message box opened yes-no=%u bounds=%d,%d,%d,%d",
-             static_cast<unsigned>(yesNo), left, top, width, 140);
+    HE_DEBUG(kind == Kind::Error ? 1 : 2, Debug::Component::Ui,
+             "Message box opened kind=%s bounds=%d,%d,%d,%d title=%s body=%s",
+             kind == Kind::Error ? "error" : yesNo ? "question" : "information", left, top, width, 140,
+             title.message.text.c_str(), body.message.text.c_str());
     return true;
 }
 

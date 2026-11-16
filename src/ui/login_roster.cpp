@@ -79,7 +79,7 @@ struct LoginRoster::State {
                                               static_cast<std::uint32_t>(SDL_GetTicks()));
         } catch (const std::exception &diagnostic) {
             failed = true; error = diagnostic.what();
-            messages->show(failure.first, failure.second, static_cast<std::uint32_t>(SDL_GetTicks()));
+            messages->showError(failure.first, failure.second, static_cast<std::uint32_t>(SDL_GetTicks()));
         }
     }
 };
@@ -106,7 +106,7 @@ bool LoginRoster::refresh(ProfileListing listing) {
         }
     } catch (const std::exception &diagnostic) {
         _state->clearRows(); _state->error = diagnostic.what();
-        _state->messages->show(_state->rosterFailure.first, _state->rosterFailure.second, static_cast<std::uint32_t>(SDL_GetTicks()));
+        _state->messages->showError(_state->rosterFailure.first, _state->rosterFailure.second, static_cast<std::uint32_t>(SDL_GetTicks()));
         return false;
     }
     _state->clearRows();

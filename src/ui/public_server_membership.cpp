@@ -72,7 +72,7 @@ struct PublicServerMembership::State {
     void reject(const std::exception &failure,std::uint32_t now) {
         if (stopped()) return;
         failed = true; error = failure.what();
-        controls->show(lookup("org.hackerelite.base:ui.action.failed.title"),
+        controls->showError(lookup("org.hackerelite.base:ui.action.failed.title"),
                        lookup("org.hackerelite.base:ui.action.failed.body"),now);
     }
 };

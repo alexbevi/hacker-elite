@@ -120,6 +120,11 @@ visual, audible, physical-input or full gameplay parity.
 [Debug logging](docs/DEBUG_LOGGING.md) defines components and levels. Logging is
 disabled by default. Log bounded transitions and failures, distinguish prepared
 candidates from committed effects, and exclude secrets and entered text.
+Dialogs emit their displayed title/body once on publication: normal messages at
+v2 and explicit errors at v1. VM readiness is v3. Failed VM calls report safe
+cause categories and source locations at v1; typed budget failures survive the
+content/initialization boundary for actionable C++ startup feedback. Arbitrary
+Lua error payloads stay private. Logging changes no VM bindings or saved schema.
 
 [The native index](UPLINK-ARCHITECTURE.md) identifies the reference binary and
 links recovered contracts under docs/evidence. Ghidra proves native behavior;

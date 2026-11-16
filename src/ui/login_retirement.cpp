@@ -52,7 +52,7 @@ struct LoginRetirement::State : std::enable_shared_from_this<State> {
         const auto now = static_cast<std::uint32_t>(SDL_GetTicks());
         const bool opened = confirmation
             ? messages->showYesNo(heading, body, now, [weak] { if (const auto state = weak.lock()) state->respond(); })
-            : messages->show(heading, body, now);
+            : messages->showError(heading, body, now);
         if (!opened) throw std::runtime_error("Retirement message box is already visible");
         ownedDialog = buttons->get("msgbox_title");
     }
@@ -89,7 +89,7 @@ struct LoginRetirement::State : std::enable_shared_from_this<State> {
             }
         } catch (const std::exception &diagnostic) {
             failed = true; error = diagnostic.what();
-            messages->show(failure.first, failure.second, static_cast<std::uint32_t>(SDL_GetTicks()));
+            messages->showError(failure.first, failure.second, static_cast<std::uint32_t>(SDL_GetTicks()));
         }
     }
 };

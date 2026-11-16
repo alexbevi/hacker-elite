@@ -119,7 +119,7 @@ struct FinancePane::State {
         return prepare(value, {account.x + 10 + offsets[index], y, 256, 15}, false, true);
     }
     void show(const CatalogSelection &title, const CatalogSelection &body) {
-        if (messages->show(title, body, now))
+        if (messages->showError(title, body, now))
             dialog = buttons->get("msgbox_title");
     }
     bool publish(std::unique_ptr<Page> next) {
