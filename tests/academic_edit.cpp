@@ -187,6 +187,16 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     auto disabledEdit=disabled.session.prepareAcademicEdit(dataId, changed, content);
     require(disabledEdit.outcome()==AcademicAccess::Allowed, "Disabled Proxy rejected academic commit");
     disabled.session.commitAcademicEdit(disabledEdit, content); verify(*disabled.session.state());
+    const auto bypass=selection("bypass");
+    Fixture bypassed(bypass,root / "bypassed",{{1,5,true,false}});bypassed.login();
+    require(bypassed.session.securityComputer()->systems[1].bypassed && !bypassed.session.state()->findComputer(Test::companyInternal)->security.systems[1].bypassed,
+            "Bypass fixture lost its transient/canonical boundary");
+    auto bypassedEdit=bypassed.session.prepareAcademicEdit(dataId,changed,bypass);
+    require(bypassedEdit.outcome()==AcademicAccess::Allowed,"Live bypassed Proxy rejected academic commit");
+    bypassed.session.commitAcademicEdit(bypassedEdit,bypass);verify(*bypassed.session.state());
+    Fixture mixed(bypass,root / "mixed-proxies",{{1,5,true,false},{1,1,true,false}});mixed.login();
+    require(mixed.session.prepareAcademicEdit(dataId,changed,bypass).outcome()==AcademicAccess::ProxyDenied,
+            "Live Proxy observation stopped at a bypassed duplicate");
     for (const auto name : {"bank","record","role","route","date","account"}) {
         Fixture stale(content, root / (std::string("stale-")+name)); stale.login();
         auto edit=stale.session.prepareAcademicEdit(dataId, changed, content);
@@ -201,6 +211,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
         rejects([&] { stale.session.commitAcademicEdit(edit, content); });
         require(stale.snapshot()==captured, "Stale academic publication replaced newer facts");
     }
+    Fixture epoch(content,root / "stale-live-security");epoch.login();
+    auto epochEdit=epoch.session.prepareAcademicEdit(dataId,changed,content);
+    const auto epochBefore=epoch.snapshot();const auto access=epoch.session.remoteAccessEpoch();
+    auto trace=epoch.session.prepareSecurity(SecurityEvent::EndTrace);epoch.session.commitSecurity(trace);
+    require(epoch.snapshot()==epochBefore && epoch.session.remoteAccessEpoch()==access,"Transient security fixture changed durable facts or access");
+    rejects([&]{epoch.session.commitAcademicEdit(epochEdit,content);});
+    require(epoch.snapshot()==epochBefore,"Stale live-security edit changed canonical data");
     std::cout << "Academic permission boundaries, custom Proxy outcomes, atomic edits, stale/failed/cancelled guards and save passed\n";
 }
 }

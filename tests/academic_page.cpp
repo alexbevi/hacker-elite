@@ -127,8 +127,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         GameSession session;
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](ScriptCancellation token) {
             auto state=createSession(*shared->content,profile,source.mask(),SessionRandom(12345),token);
-            state.companyWorld.emplace();return state;
-        },{},&source);
+            state.companyWorld.emplace();
+            // This isolated academic world declares no initialized service computers.
+            state.initializedWorld.emplace();return state;
+        },{},&source,shared->resources->reader());
         session.publish(opening,*shared->content);session.state()->bootComplete=true;session.state()->speed=1;
         const auto address=*session.state()->population->academicHost;
         const auto user=custom || readOnly ? "readonly" : "readwrite", code=custom || readOnly ? "ro" : "rw";

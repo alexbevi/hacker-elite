@@ -171,7 +171,7 @@ role references one canonical computer and cannot alias the academic role.
 Records, accounts and security stay with that computer. Body 18 persists only
 the preparation fact/reference, while bodies 1..17 decode it as unknown without
 Lua, generation or writes. The storage-only change retained base/runtime identity.
-Proxy work, screens and mission generation remain separate slices. [Schema](docs/CONTENT_PACKS.md#social-security-role-storage)
+Proxy work is implemented. Social screens and mission generation remain separate slices. [Schema](docs/CONTENT_PACKS.md#social-security-role-storage)
 and [evidence](docs/evidence/social-security.md#ms8d2b1-social-role-storage).
 
 Selected `world.population` v2 adds `social_security(registered_name)` alongside
@@ -219,6 +219,19 @@ systems-changed events, retaining 32 providers/65 exports and body 18. Default
 rules preserve native BeginTrace and later Monitor observation. A custom rule can
 change those outcomes. Credential/reset recurrence and the playable task remain
 pending. [Publication contract](docs/CONTENT_PACKS.md#checked-system-disable-publication).
+
+## Social-security edit transaction
+
+Social edit publication is implemented by the separate
+[social transaction](docs/CONTENT_PACKS.md#social-security-edit-permissions-and-publication).
+Selected records.social-security-access Lua owns Commit eligibility and Proxy
+outcomes. C++ stages four raw fields in the current canonical bank, preserves
+record identity/order and credentials, and publishes after complete-world,
+session/access/live-security and cancellation checks. Social screens remain next.
+Academic and social queries share recordEditAccess's fresh activation mechanism,
+with independently replaceable targets. Both gates observe transient live bypass
+state; canonical saved systems still cannot contain bypass flags. Base
+0.162.0/runtime v155 add one provider/export without a save-body or catalog change.
 
 ## Selected security reset candidates
 

@@ -8736,7 +8736,15 @@ Base 0.154.0/runtime v148 have 31 providers/63 exports, unchanged body 18 and
 catalogs. The supported startup appends social after academic preparation to
 preserve saved facts. Native earlier fixed-service creation, interleaved record
 families and warm-up remain omitted, so seeded full-startup parity is not claimed.
-Proxy task, social UI and mission generation remain pending.
+The Proxy task and its supported initialized-target acceptance are implemented.
+MS8d4a now maps SocialSecurityScreenInterface::Create/CommitClick
+0x080b4300/0x080b49a0 to a selected social permission rule and checked C++ four-field
+publication. The native account threshold controls Commit availability, not local
+draft editing. IsRunning_Proxy/IsRunning 0x0811e400/0x0811e310 observes enabled,
+nonbypassed type-1 systems. Academic CommitClick 0x08089cb0 uses the same predicate;
+both standalone gates now observe transient live security and capture its epoch.
+Base 0.162.0/runtime v155 add one provider/export with unchanged body 20 and catalogs.
+Social screens and generated jobs remain pending. [Edit mapping and checks](docs/evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication).
 
 MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
 ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per

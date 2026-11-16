@@ -504,3 +504,78 @@ pins; the academic/population/journey driver migrations are checked separately.
 
 No native executable, retail-font raster, physical-input, audible, other-OS or
 hosted-CI result is established by these local synthetic checks.
+
+## MS8d4a edit permissions and checked publication
+
+The current Ghidra project/program, x86/gcc/base, analyzed state and pinned SHA-256
+were verified again. Manager doctor retains the known basename/path mismatch;
+exact MCP project/program and metadata identify the binary independently.
+Read-only Create/CommitClick at 0x080b4300/0x080b49a0 retain revision
+1792877132011:770c9b27:4 without unsaved changes. Create makes all four value
+fields editable and registers Commit only below security 3. Commit checks the
+Proxy before writing Social Security, D.O.B, Marital Status and Personal Status;
+Name, order and other fields are unchanged. There is no date/status validation,
+re-sort, RNG/time advance or mission consequence in this callback.
+
+Academic CommitClick 0x08089cb0 calls the same IsRunning_Proxy/IsRunning
+0x0811e400/0x0811e310 predicate. Any enabled, nonbypassed type-1 system blocks,
+including a later duplicate after an earlier bypassed entry. The standalone
+canonical saved systems prohibit bypass flags; transient descriptions retain
+those flags. The old academic kernel read canonical state and could not observe
+a bypass. Both edit kernels now read GameSession::securityComputer and capture
+the live-security epoch, alongside the complete world and session/access epochs.
+An intervening security publication rejects the old edit even when durable
+fields and access are unchanged. No saved bypass or relaxed record validation
+is introduced. There is still no installed general Proxy Bypass tool.
+
+This mixed contract maps game permission to
+org.hackerelite.base:records.social-security-access, feature
+social-security-access-v1 and one fresh permits(string, integer, boolean) query.
+Default Lua owns the security/Proxy outcomes; C++ supplies captured observations,
+stable IDs, copied field edits and checked publication. The edit operation means
+Commit eligibility, not a gate on local draft input. Future C++ Social UI owns
+focus, scan, timing, captions and result preflight. No UX Lua host is added.
+[The API](../CONTENT_PACKS.md#social-security-edit-permissions-and-publication)
+defines signatures, bounds, selection/error semantics and save behavior.
+
+recordEditAccess shares query validation/activation with academic access while
+keeping providers independent. SessionSocialSecurityEdit changes four fields in
+one canonical bank and preserves Name, unknown fields, other records, IDs/order,
+next ID, credentials, bank object, valid authority, RNG/date and other world data.
+Missing fields are added. Only RecordBank's UTF-8/NUL/field bounds constrain raw
+values. Password-bearing records are protected by the existing standalone data/
+credential boundary. Explicit saves persist accepted data under body 20; restore
+runs no access provider and restores no grant.
+
+Base 0.162.0/runtime v155 add one module/provider/export, reaching 35 behaviors,
+70 exports and 37 runtime files with null schemas. Body 20 and the 1308 English
+messages are unchanged. Numeric patches and existing export signatures are
+unchanged. The selection probe reports gameplay SHA-256
+469d7dbd0e13e7e44f6c04bebcbd94a32183da7a459b89b0dfd47c1a8ced4490.
+
+Local macOS checks:
+
+- Built social-security-edit-contract, academic-edit-contract, academic-page-contract,
+  hacker-elite-pack-probe and hacker-elite. Recompiling session creation retained
+  its existing missing-contactTerms initializer warning; the touched edit code
+  compiled without warnings.
+- Social and academic kernel checks pass default thresholds, independent raw-field
+  expectations, unchanged IDs/order/credentials and atomic denial/failure, custom
+  permission outcomes, malformed providers, cancellation, foreign/moved/consumed
+  commands, stale records/roles/routes/security and fresh-process restoration.
+  Social coverage includes two data records and a changed lexical sort value;
+  both domains check selected transient bypasses, duplicate Proxies and a security
+  publication that changes neither the encoded record nor access epoch.
+- Academic UI passes its retained controller/default/custom/failure and fresh-process
+  checks. Its isolated fixture now explicitly declares no initialized services
+  and binds the retained mounted reader for its disconnect/reset probe. Production
+  preparation and reset guards remain intact.
+- behavior-selection and gameplay-pack-probe pass. All prior academic permission
+  fixture payloads are identical after moving their builder into the shared
+  record_edit_fixture.py; the new transient-security pack is additional. Eighty-five
+  other fixture files change only exact base/runtime pins. Python/JSON syntax,
+  documentation links/anchors and complete diffs are checked.
+
+Social welcome/search/edit UI and generated paid missions remain separate.
+Synthetic admission/publication and academic UI checks do not prove social UI,
+physical input, native execution, audio or other-OS/hosted-CI parity.

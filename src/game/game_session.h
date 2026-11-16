@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_storage.h"
 #include "game/academic_access.h"
+#include "game/social_security_access.h"
 #include "game/world_link_policy.h"
 #include "game/world_authentication.h"
 #include "game/software_market.h"
@@ -110,14 +111,38 @@ class SessionAcademicEdit {
     const SessionState *state() const { return _owner ? _after.get() : nullptr; }
   private:
     friend class GameSession;
-    SessionAcademicEdit(GameSession *owner, std::uint64_t revision, std::uint64_t accessEpoch,
+    SessionAcademicEdit(GameSession *owner, std::uint64_t revision, std::uint64_t accessEpoch, std::uint64_t securityEpoch,
                         AcademicAccess outcome, std::unique_ptr<SessionState> after,
                         std::vector<std::uint8_t> before, ScriptCancellation cancellation)
-        : _owner(owner), _revision(revision), _accessEpoch(accessEpoch), _outcome(outcome),
+        : _owner(owner), _revision(revision), _accessEpoch(accessEpoch), _securityEpoch(securityEpoch), _outcome(outcome),
           _after(std::move(after)), _before(std::move(before)), _cancellation(std::move(cancellation)) {}
     GameSession *_owner;
-    std::uint64_t _revision, _accessEpoch;
+    std::uint64_t _revision, _accessEpoch, _securityEpoch;
     AcademicAccess _outcome;
+    std::unique_ptr<SessionState> _after;
+    std::vector<std::uint8_t> _before;
+    ScriptCancellation _cancellation;
+};
+// C++ preflight owns a complete record snapshot; only the four social fields
+// are published. The session outlives this move-only value.
+class SessionSocialSecurityEdit {
+  public:
+    SessionSocialSecurityEdit(const SessionSocialSecurityEdit &) = delete;
+    SessionSocialSecurityEdit &operator=(const SessionSocialSecurityEdit &) = delete;
+    SessionSocialSecurityEdit(SessionSocialSecurityEdit &&) noexcept = default;
+    SessionSocialSecurityEdit &operator=(SessionSocialSecurityEdit &&) noexcept = default;
+    SocialSecurityAccess outcome() const { return _outcome; }
+    const SessionState *state() const { return _owner ? _after.get() : nullptr; }
+  private:
+    friend class GameSession;
+    SessionSocialSecurityEdit(GameSession *owner, std::uint64_t revision, std::uint64_t accessEpoch, std::uint64_t securityEpoch,
+                        SocialSecurityAccess outcome, std::unique_ptr<SessionState> after,
+                        std::vector<std::uint8_t> before, ScriptCancellation cancellation)
+        : _owner(owner), _revision(revision), _accessEpoch(accessEpoch), _securityEpoch(securityEpoch), _outcome(outcome),
+          _after(std::move(after)), _before(std::move(before)), _cancellation(std::move(cancellation)) {}
+    GameSession *_owner;
+    std::uint64_t _revision, _accessEpoch, _securityEpoch;
+    SocialSecurityAccess _outcome;
     std::unique_ptr<SessionState> _after;
     std::vector<std::uint8_t> _before;
     ScriptCancellation _cancellation;
@@ -331,6 +356,11 @@ public:
     SessionAcademicEdit prepareAcademicEdit(RecordId id, const AcademicQualifications &fields,
                                             const ContentSet &content, ScriptCancellation cancellation = {});
     void commitAcademicEdit(SessionAcademicEdit &edit, const ContentSet &content);
+    SocialSecurityAccess socialSecurityEditAccess(const ContentSet &content, SocialSecurityAction action,
+                                                 ScriptCancellation cancellation = {});
+    SessionSocialSecurityEdit prepareSocialSecurityEdit(RecordId id, const SocialSecurityFields &fields,
+                                                       const ContentSet &content, ScriptCancellation cancellation = {});
+    void commitSocialSecurityEdit(SessionSocialSecurityEdit &edit, const ContentSet &content);
     const std::vector<SoftwareProduct> &softwareCatalogue() const;
     bool missionOfferVisible(std::uint32_t id, const SessionState *preview = nullptr);
     SessionMissionAdmission prepareMissionAdmission(std::uint32_t id, const ContentSet &content);

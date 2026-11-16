@@ -1994,7 +1994,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. The
 current `org.hackerelite.base:world.security` requires behaviors-v1 and
-world-security-v8 under base 0.161.0/runtime v154, with null state_schema.
+world-security-v8 under base 0.162.0/runtime v155, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -8385,8 +8385,9 @@ fallback; private script error text stays out of diagnostics.
 
 Default Lua permits editing below security 3 and rejects commit while a Proxy is
 running. Edit visibility and commit permission are separate queries: a Proxy
-does not hide Commit. C++ observes Proxy as any canonical type-1 security system
-that is enabled and not bypassed. Lua decides its consequence. Separately,
+does not hide Commit. C++ observes Proxy in the live selected security description
+as any type-1 system that is enabled and not bypassed. Canonical saved systems do
+not store transient bypass flags. Lua decides the consequence. Separately,
 world.authentication.permits allows records.read at security <=3 and logs.read
 at <=1 for canonical type-0 computers. Those are native menu admission rules;
 they do not create screens for other databases. A custom permission provider can
@@ -8409,9 +8410,9 @@ matching native ChangeField. Raw UTF-8/NUL/field bounds remain RecordBank's.
 SessionAcademicEdit owns an outcome, complete preview and captured encoded world.
 Preparation changes no live state and writes nothing. The controller must
 preflight the outcome and presentation before commitAcademicEdit. Commit checks
-owner, session/access epoch, cancellation, active login and the complete captured
-world, then swaps one validated record bank without throwing. Denied, foreign,
-moved, consumed, disconnected or stale edits cannot publish. A changed record,
+owner, session/access and live-security epochs, cancellation, active login and the
+complete captured world, then swaps one validated record bank without throwing.
+Denied, foreign, moved, consumed, disconnected or stale edits cannot publish. A changed record,
 replacement with the same name, bank, role, date or credentials invalidates an
 older preparation. No time/RNG, payment, logs or mission consequence is invented.
 Normal explicit save persists the accepted fields; read-only restore runs no
@@ -8428,6 +8429,51 @@ Base 0.151.0/runtime v145 include the provider/export among 30 behaviors/60 expo
 all null schemas. Numeric patches and the academic bank/edit fields are unchanged.
 The academic screens below use this kernel; type-4 claims and generation remain
 separate work. See [the evidence](evidence/academic-records.md#ms8c3a-academic-edit-kernel).
+
+### Social-security edit permissions and publication
+
+org.hackerelite.base:records.social-security-access uses social-security-access-v1,
+behaviors-v1, API 1/Lua 5.5, null state_schema and exactly
+permits(operation: string, security: integer, proxy_running: boolean) -> string.
+Operations edit/commit return allowed, access-denied or proxy-denied. The edit
+query controls eligibility for Commit; it does not prevent local draft editing.
+Default Lua allows security below 3 and rejects commit while any live type-1
+system is enabled and not bypassed. A Proxy does not hide the Commit control.
+Selected world.authentication still owns records.read menu admission separately.
+
+[socialSecurityAccess](../src/game/social_security_access.h) and academicAccess
+share the fresh query mechanism in [recordEditAccess](../src/game/record_edit_access.cpp).
+Targets and providers remain independently replaceable. No domain hosts, bank,
+credentials, RNG or clock are exposed. Limits are 256 KiB heap, 4096 instructions
+and eight host calls. Invalid feature/schema/signature/result, error, exhaustion
+or cancellation rejects without default fallback or private script error text.
+
+[GameSession](../src/game/social_security_edit.cpp) binds the operation to the
+canonical social_security.host, connected route, accepted principal, selected
+records.read permission and active gameplay selection. prepareSocialSecurityEdit
+accepts a stable RecordId and SocialSecurityFields containing number, dateOfBirth,
+maritalStatus and personalStatus. It changes only Social Security, D.O.B,
+Marital Status and Personal Status in a copied bank. Missing fields are added.
+Name, other fields/records, IDs/order/counter, credentials, time/RNG, finances and
+missions remain unchanged. There is no numeric/date/status-vocabulary validation
+or re-sorting; RecordBank's UTF-8/NUL and field bounds apply. A record needs Name
+and must contain no Password field, preserving the existing credential boundary.
+
+SessionSocialSecurityEdit owns the semantic outcome, complete preview, captured
+record and session/access/live-security epochs. Presentation must preflight before
+commitSocialSecurityEdit swaps the validated bank. Foreign, moved, consumed,
+stale, denied, disconnected or cancelled commands reject. Data edits preserve the
+canonical bank object and valid authentication/security authority. Explicit saves
+retain fields under body 20; restore activates no access provider and restores no
+transient grant. Academic edits now also bind live security and its epoch, so a
+transient bypass is observed without adding it to saved canonical systems.
+
+Base 0.162.0/runtime v155 add this provider/export: 35 modules/behaviors, 70 exports,
+37 runtime files and null schemas. English inventory 1308 and body 20 are unchanged.
+Numeric patches and existing export signatures are unchanged. Gameplay SHA-256 is
+469d7dbd0e13e7e44f6c04bebcbd94a32183da7a459b89b0dfd47c1a8ced4490.
+These are kernel/API contracts; social search/edit screens and generated jobs
+remain separate. [Native mapping and checks](evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication).
 
 ### Record-change objective storage
 

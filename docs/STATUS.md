@@ -210,7 +210,13 @@ These are future features, not unfinished ports of the original ScummVM engine:
   [Public entry evidence](evidence/initialized-computers.md#public-bank-and-internic-entry).
   [Initialized UI evidence](evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence).
   [Opening/tool evidence](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening).
-  Social search/edit and generated paid jobs follow that work. Lost-login
+  MS8d4a now adds selected social Commit/Proxy policy and checked four-field
+  publication. Default/custom permission, fields/identity/order, mixed/bypassed
+  Proxies, stale/transient-security/cancellation and fresh-process no-write checks
+  pass. Academic gates now observe live bypasses through the shared query owner;
+  academic kernel/UI and pack-selection checks pass. Base 0.162.0/runtime v155 add
+  one provider/export without changing body 20 or catalogs. Social search/edit UI
+  and generated paid jobs follow that kernel. [Edit evidence](evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication). Lost-login
   presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
   No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).

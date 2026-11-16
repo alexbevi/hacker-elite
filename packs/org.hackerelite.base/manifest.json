@@ -34,6 +34,7 @@
     "academic-record-v1",
     "world-population-v2",
     "academic-access-v1",
+    "social-security-access-v1",
     "record-change-mission-v1",
     "social-security-record-v1",
     "proxy-disable-v1",
@@ -41,7 +42,7 @@
     "initialized-computers-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.161.0",
+  "version": "0.162.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -817,6 +818,26 @@
     },
     "records.academic-access": {
       "script": "scripts/academic_access.lua",
+      "exports": {
+        "permits": {
+          "function": "permits",
+          "arguments": [
+            "string",
+            "integer",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "heap_bytes": 262144,
+        "instructions": 4096,
+        "host_calls": 8
+      },
+      "state_schema": null
+    },
+    "records.social-security-access": {
+      "script": "scripts/social_security_access.lua",
       "exports": {
         "permits": {
           "function": "permits",

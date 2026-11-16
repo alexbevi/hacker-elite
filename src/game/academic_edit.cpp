@@ -13,8 +13,8 @@ const SessionComputer &academicComputer(const SessionState &state) {
     if (!computer) throw std::logic_error("Academic computer is unavailable");
     return *computer;
 }
-bool proxyRunning(const SessionComputer &computer) {
-    return std::ranges::any_of(computer.security.systems, [](const auto &system) {
+bool proxyRunning(const SecurityComputer &computer) {
+    return std::ranges::any_of(computer.systems, [](const auto &system) {
         return system.type == 1 && system.enabled && !system.bypassed;
     });
 }
@@ -23,10 +23,12 @@ AcademicAccess GameSession::academicEditAccess(const ContentSet &content, Academ
                                               ScriptCancellation cancellation) {
     if (!_state || !_state->bootComplete || !usesGameplay(content))
         throw std::logic_error("Academic access requires the active session selection");
-    const auto &computer = academicComputer(*_state);
+    (void)academicComputer(*_state);
     const auto *principal = remotePrincipal();
     if (!principal || !permitsRemote(RemoteOperation::ReadRecords)) return AcademicAccess::AccessDenied;
-    return academicAccess(content, action, principal->security, proxyRunning(computer), std::move(cancellation));
+    const auto *computer = securityComputer();
+    if (!computer) throw std::logic_error("Record edit requires current live security");
+    return academicAccess(content, action, principal->security, proxyRunning(*computer), std::move(cancellation));
 }
 SessionAcademicEdit GameSession::prepareAcademicEdit(RecordId id, const AcademicQualifications &fields,
                                                     const ContentSet &content, ScriptCancellation cancellation) {
@@ -44,12 +46,12 @@ SessionAcademicEdit GameSession::prepareAcademicEdit(RecordId id, const Academic
         bank.setField(id, "Other", fields.other);
         after->validate(content);
     }
-    return SessionAcademicEdit(this, _revision, _accessEpoch, outcome, std::move(after),
+    return SessionAcademicEdit(this, _revision, _accessEpoch, _security ? _security->_epoch : 0, outcome, std::move(after),
                                encodeSessionRecord(*_state, content), std::move(cancellation));
 }
 void GameSession::commitAcademicEdit(SessionAcademicEdit &edit, const ContentSet &content) {
     if (edit._owner != this || edit._outcome != AcademicAccess::Allowed || !_state || !edit._after || !usesGameplay(content) ||
-        edit._revision != _revision || edit._accessEpoch != _accessEpoch ||
+        edit._revision != _revision || edit._accessEpoch != _accessEpoch || !_security || edit._securityEpoch != _security->_epoch ||
         (edit._cancellation && edit._cancellation->load()) || !remotePrincipal() ||
         encodeSessionRecord(*_state, content) != edit._before)
         throw std::logic_error("Academic edit is stale, denied, consumed or cancelled");
