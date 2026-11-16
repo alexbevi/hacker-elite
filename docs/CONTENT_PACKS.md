@@ -2959,8 +2959,17 @@ The cypher matrix uses CypherGrid's independent presentation stream and accurate
 UI clock. Reopening creates fresh cells without clearing captured canonical
 challenge levels. Grid clicks only request targeting; they cannot lock cells.
 The C++ tool mechanism can lock cells on the current live page. It grants no
-authority. Proceed authenticates the actual current count through the selected
-rule. There are no added Back, Cancel or free bypass controls.
+authority. CypherGrid prepares owned cell/RNG snapshots before lock publication.
+Discarded or failed preparations leave accepted cells and UI randomness intact;
+animation, direct locking, another publication or source destruction retires an
+older snapshot. Commit rejects foreign, stale or consumed commands before
+swapping cells/RNG without allocation. Moving transfers the proof to the new
+command. Preparation preserves the animation clock.
+Only seed-constructed grids own clonable random state. The injected callable
+constructor keeps direct animation/locking but explicitly rejects staged locks,
+because its captures may borrow mutable services. These operations are confined
+to the UI thread. Proceed authenticates the actual current count through the
+selected rule. There are no added Back, Cancel or free bypass controls.
 
 The 22 English remote.criminal.* IDs cover title, welcome, child/parent/menu
 captions, status, tooltips and explicit denied/unavailable feedback. The title

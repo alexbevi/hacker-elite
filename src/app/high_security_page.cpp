@@ -227,8 +227,10 @@ std::optional<SessionAuthentication> HighSecurityPage::authenticateCypher() {
 void HighSecurityPage::lockCypher(unsigned count) {
     if (!_state->active() || !_state->grid || count > CypherGrid::cellCount)
         throw std::logic_error("Cypher locking requires its current page and bounded count");
-    while (_state->grid->unlocked() > CypherGrid::cellCount - count)
-        _state->grid->lockRandom();
+    if (_state->grid->unlocked() > CypherGrid::cellCount - count) {
+        auto locks = _state->grid->prepareLocks(count);
+        _state->grid->commit(locks);
+    }
 }
 unsigned HighSecurityPage::unlocked() const { return _state->unlocked(); }
 HighSecurityStatus HighSecurityPage::prepareStatus(const SessionState &snapshot) const {

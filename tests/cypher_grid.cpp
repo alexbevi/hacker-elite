@@ -107,10 +107,68 @@ void timing() {
     require(grid.update([&] { return ++reads == 1 ? 100. : 2147483648.; }) &&
             grid.update([] { return 0.; }), "Out-of-range clock storage lost native integer indefinite");
 }
+void preparedLocks() {
+    const auto same = [](const auto &a, const auto &b) { return std::ranges::equal(a.cells(),b.cells()); };
+    CypherGrid grid(42), reference(42);
+    const std::vector<CypherGrid::Cell> initial(grid.cells().begin(),grid.cells().end());
+    auto pending = grid.prepareLocks(117);
+    for (unsigned i=0;i<117;++i) reference.lockRandom();
+    require(pending.current() && pending.unlocked()==303 && same(pending,reference) && grid.unlocked()==420 &&
+            std::ranges::equal(grid.cells(),initial), "Lock preparation changed its source or random order");
+    require(!grid.update([]{return 75.;}) && pending.current(), "A rejected animation tick invalidated locks");
+    grid.commit(pending);
+    require(!pending.current() && same(grid,reference), "Prepared locks did not publish once");
+    rejects([&]{grid.commit(pending);}); rejects([&]{(void)pending.cells();});
+    rejects([&]{(void)pending.unlocked();});
+    require(grid.lockRandom() && reference.lockRandom() && same(grid,reference), "Lock commit lost its staged RNG stream");
+    grid.update([]{return 100.;}); reference.update([]{return 100.;});
+    require(same(grid,reference), "Lock commit changed the animation clock or following digit draws");
+    auto unchanged = grid.prepareLocks(118);
+    const auto locked = std::ranges::find_if(grid.cells(),[](const auto &cell){return cell.locked;})-grid.cells().begin();
+    require(!grid.lock(locked/14,locked%14) && unchanged.current(), "Idempotent direct locking invalidated a preparation");
+    grid.commit(unchanged);
+    auto full = grid.prepareLocks(420);
+    while(reference.unlocked()) reference.lockRandom();
+    require(full.unlocked()==0 && same(full,reference), "Prepared completion changed retry order or digits");
+    grid.commit(full);
+    require(same(grid,reference), "Prepared completion was not published");
+    rejects([&]{grid.prepareLocks(419);}); rejects([&]{grid.prepareLocks(421);});
+    {
+        CypherGrid source(17), control(17);
+        { auto discarded=source.prepareLocks(419); require(discarded.current(),"Fresh locks are stale"); }
+        source.lockRandom();control.lockRandom();
+        require(same(source,control), "Discarding locks consumed source UI randomness");
+        auto stale=source.prepareLocks(200);
+        source.update([]{return 100.;});control.update([]{return 100.;});
+        require(!stale.current(), "Animation did not retire an older lock snapshot");
+        rejects([&]{source.commit(stale);});
+        source.lockRandom();control.lockRandom();
+        require(same(source,control), "Failed animation-stale locks changed cells or UI randomness");
+        auto direct=source.prepareLocks(200);source.lockRandom();control.lockRandom();
+        require(!direct.current(), "Direct locking did not retire an older snapshot");
+        rejects([&]{source.commit(direct);});
+        require(same(source,control), "Failed direct-stale locks changed cells");
+    }
+    {
+        CypherGrid source(31), other(31);
+        auto original=source.prepareLocks(1), moved=std::move(original);
+        require(!original.current() && moved.current(), "Moving locks retained the old command");
+        rejects([&]{other.commit(moved);});
+        require(moved.current() && other.unlocked()==420, "Foreign publication consumed or changed locks");
+        source.commit(moved);
+        require(source.unlocked()==419 && other.unlocked()==420, "Lock publication crossed grid owners");
+        auto owner=std::make_unique<CypherGrid>(31);auto retired=owner->prepareLocks(100);owner.reset();
+        require(!retired.current(), "Prepared locks retained a retired source grid");
+    }
+    unsigned draws=0;
+    CypherGrid external([&](unsigned){++draws;return 0u;});
+    rejects([&]{external.prepareLocks(1);});
+    require(draws==420 && external.unlocked()==420, "Rejected borrowed RNG preparation consumed a draw");
+}
 } // namespace
 int main() {
     try {
-        digitsAndOrder(); lockedAndNeighbors(); randomLocking(); timing();
+        digitsAndOrder(); lockedAndNeighbors(); randomLocking(); timing(); preparedLocks();
         rejects([] { CypherGrid invalid(CypherGrid::Random{}); });
         rejects([] { CypherGrid invalid([](unsigned bound) { return bound; }); });
         std::cout << "Cypher draw order, conditional RNG, locks/retries, countdown and native clock boundaries passed\n";

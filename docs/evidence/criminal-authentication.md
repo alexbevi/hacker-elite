@@ -115,6 +115,22 @@ preserving the caller's clip. The entry check independently observes bright and
 dark locked quads, unchanged gameplay state and retired controls/proofs. This
 does not establish native executable pixel equivalence.
 
+Prepared CypherGrid::Locks snapshots clone the seed constructor's owned UI RNG,
+cells and count without changing the source. Accepted snapshots preserve native
+column/row retries and digit 9, then publish cells and the continued RNG stream
+by swaps. A weak source scope and nonwrapping revision reject foreign, retired
+or changed grids. Animation and direct locks invalidate older snapshots; unchanged
+ticks and idempotent locks do not. Discarded preparations consume no source RNG.
+Injected random callables may borrow external mutable services, so their staged
+locking is explicitly unsupported. Direct callable-driven operations remain
+available. This C++ transaction adapts native immediate cell mutation so later
+task/world/view preflight can fail before accepting cells. It adds no rule,
+gameplay RNG draw, saved state or authority.
+The grid check compares staged and direct seeded streams through later locking
+and animation, and checks discard, stale/foreign/consumed/moved commands, source
+expiry, full counts and borrowed-source rejection. HighSecurityPage's tool helper
+uses the prepared operation; task/window publication remains separate work.
+
 These choices use native global NumberGenerator randomness. Game::LoadGame
 0x0805b270 reseeds libc rand from time. The standalone presentation owner uses
 a separate C++ UI RNG for digits and lock positions, as other UI randomness
@@ -140,6 +156,12 @@ all tasks. It retains the remote identity. Standalone controllers must prepare
 the destination before publication and retire callbacks/scopes with the old
 page. Reopening a cypher creates fresh digits, locks and animation time, while
 canonical captured challenge levels remain independent.
+
+RunNewLocation 0x080aed20 normally calls Create without SvbShowAllTasks. Its
+offline/private error branches subsequently invoke RunScreen, which does show
+tasks. A connection change alone is therefore not evidence that native reveals
+a hidden Decypher. Preserve the recovered RunScreen boundary when testing
+hidden work and wrong-page retirement.
 
 GenerateGlobalCriminalDatabase 0x0815e470 supplies welcome page 0, parent 1,
 UserID 2 and cypher 3, with both children returning to 1. The parent opens menu
