@@ -83,59 +83,19 @@ at threshold 1; Security is page 9 at threshold 1. Generic page 5 has type 11;
 criminal page 8 has type 16. The name dialog has the familiar 200x15 entry,
 OK/Cancel and Return/Escape bindings.
 
-HighSecurityScreenInterface::ProceedClick at 0x0809bf40 takes the maximum recorded
-security of its options. Only a value below 10 permits the configured next page;
-it publishes Valid/security, resets the challenge statuses and increments the
-player's access counter. Create at 0x0809b8c0 records the current remote security
-for the option whose page equals the previous screen, only when below 10. Any
-completed option on a monitored host starts tracing. SystemClick at 0x0809c0e0
-opens that option's page. A readonly password level 4 plus cypher level 1 therefore
-produces final level 4, not an admin upgrade.
-
-HighSecurityScreen::ResetSecurity at 0x0810eb30 writes 10 to each option and has
-one direct caller, the final Proceed. HighSecurityScreen::Save/Load at
-0x0810ec40/0x0810ecb0 serialize its option list. MenuScreenOption::Save/Load at
-0x0810fdf0/0x0810fe90 serialize both the page at 0xc4 and security at 0xc8.
-Completed challenge levels are native saved computer facts, not merely transient
-UI flags. Reconnect/removal/reset callers and explicit restore tests remain
-required before choosing standalone persistence and authority semantics.
-RunNewLocation at 0x080aed20 destroys the current interface, resets previous/current
-page and Guest/security 10, but does not reset HighSecurityScreen option facts.
-CypherScreenInterface::Remove at 0x08096ae0 removes controls, not saved challenges.
-
-CypherScreenInterface::ProceedClick at 0x08096ed0 requires NumUnLocked()==0 and
-publishes Admin/1 before returning to its configured page. Its bypass at
-0x08097000 publishes the same result directly. Cell state is 30x14, 420 total.
-CypherLock(row,column) at 0x080969a0 counts a cell once and sets its digit to 9.
-Random CypherLock at 0x08096d60 draws row R(30), column R(14), retrying locked cells.
-Cycle at 0x08096dc0 changes unlocked digits and counts locked digits down to zero.
-Update at 0x08096e70 cycles only after a strict 75 ms interval. These presentation
-details belong to a C++ controller; game permission/work remains selected policy.
-
-Decypher::SetTarget at 0x080bce80 accepts a cypher screen only while idle, moves to
-the target control, stages ApplyVariance(difficulty*42,15), starts monitored
-tracing when applicable, reveals Decyphering... and enters work. Tick at
-0x080bc680 runs only while its interface is visible. It observes the current
-cypher screen, accumulates CPU*version work, adjusts progress and locks cells.
-At completion it locks all remaining cells, enters terminal state and retires
-on a subsequent tick. Interface recreation, movement ordering and same-ID
-retarget behavior still need bounded lifetime recovery. A password-only criminal
-entry would omit a required native mechanism.
-
-The task constructor at 0x080bd400 starts idle with zero work/total. Close at
-0x080bc970 removes that task. ClickCypher at 0x08097120 dispatches the active
-cypher screen to the selected program; it does not manually solve cells. Tick
-retires an active task if the current interface has another ScreenID. It uses
-the current cypher interface rather than retaining its original host, so same-ID
-screen replacement needs an explicit native/standalone lifetime decision.
+The [authentication and Decypher contract](criminal-authentication.md) records
+the recovered authority, persistence, grid, work and interface lifetime. Final
+Proceed aggregates max(1, all option levels), opens the destination, resets the
+options and increments the saved High Security Hacks score. Partial levels
+survive reconnect and credential rotation. The 30-column, 14-row digit grid and
+running task work have separate transient lifetimes. A password-only criminal
+entry would omit a required mechanism.
 
 SetTarget instructions at 0x080bcf34..0x080bcf5f truncate difficulty*42 directly
 from x87 before ApplyVariance. ApplyVariance at 0x08143e10 computes a normal
 offset with mean 0/variation 15 and truncates total*(offset+100)/100 in x87.
-Tick at 0x080bc76f..0x080bc7a3 truncates CPU units times binary32 installed version
-without storing that product to binary32 first. Its progress width is truncated
-work/total*120; the integer percent used to reveal locked cells is also truncated.
-Independent vectors and actual task/clock tests remain required.
+The linked contract records admitted Tick arithmetic and same-class retarget
+behavior. Independent vectors and actual task/clock tests remain required.
 
 Retail SOFTWARE_UPGRADES rows 7..9 at 0x0818fda8..0x0818fdef were re-read through
 MCP. The title pointer is 0x0818f7fa, category 4, size 2 for every version.
@@ -220,9 +180,9 @@ The [mission plan](../MISSIONS_PLAN.md#implementation-sequence) uses this order:
 2. Add independent known/missing/absent role storage and selected preparation.
    Preserve known people/social/academic/initialized facts and explicit save policy.
    Resolve the existing playerConvictions projection against canonical ownership.
-3. Finish cypher/task and challenge lifetime recovery. Then add saved challenge
-   state, usable HighSecurity/cypher and selected Decypher work before opening the
-   database UI. Prove partial/full authority, scope retirement and failures.
+3. Implement the recovered cypher/task and challenge lifetime. Add saved challenge
+   state and score, usable HighSecurity/cypher and selected Decypher work before
+   opening the database UI. Prove partial/full authority, scope retirement and failures.
 4. Add search/Add/Clear with selected permissions and real Proxy work. Keep Arrest
    explicitly unavailable until its event/consequences are implemented.
 5. Validate/enable the three ordinary type-4 subtypes, then complete default/custom

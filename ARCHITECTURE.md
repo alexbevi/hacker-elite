@@ -65,6 +65,12 @@ when VM/binding/numeric semantics change. [Task arithmetic](docs/evidence/task-a
 records binary80/binary32 requirements; do not substitute host floating-point
 expressions where their stores or rounding differ.
 
+C++ presentation randomness uses a UI-owned generator, separate from saved
+gameplay RNG. World-map motion already follows this ownership. Cypher digits
+and lock positions will use the same separation; Lua work and variance use the
+session RNG. This deliberately differs from native Uplink's shared random
+stream so redraw and reveal history cannot change later gameplay draws.
+
 Only the English catalog ships. Stable semantic IDs and named arguments separate
 display text from resource paths, save keys, button IDs and raw protocol values.
 Persisted narrative references retain producer authority; catalog-only changes

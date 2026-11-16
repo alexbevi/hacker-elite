@@ -1,0 +1,144 @@
+# Criminal authentication and Decypher lifetime
+
+## Reference and scope
+
+Read-only recovery uses /Users/alex/Uplink.gpr, exact program
+/Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000, imported SHA-256
+ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
+Project/program metadata, imported hash and idle analyzed state were reverified.
+There are 6,710 functions; revision 1792877132011:770c9b27:4 has no unsaved changes.
+No Ghidra annotations, analysis changes or retail execution were performed.
+
+The [criminal foundation](criminal-records.md#database-and-entry-dependency)
+records database creation and entry pages. These reads resolve partial challenge
+persistence, task/interface lifetime and numeric details required before opening
+activation. They do not implement challenge storage, a controller or a task.
+
+## Authentication state
+
+| Function | Address | Contract |
+| --- | --- | --- |
+| HighSecurityScreen::AddSystem | 0x0810ed50 | Append an option with its child page and security 10. |
+| HighSecurityScreenInterface::Create | 0x0809b8c0 | Capture current remote security below 10 into an option whose child page equals the previous page. Existing completed options on a monitored computer start tracing. |
+| HighSecurityScreenInterface::SystemClick | 0x0809c0e0 | Open the chosen child page on the current computer. |
+| HighSecurityScreenInterface::ProceedClick | 0x0809bf40 | Compute max(1, all option security levels). Below 10 with a configured destination, set Valid/aggregate, open the destination, reset options and increment the high-security score. |
+| HighSecurityScreen::ResetSecurity | 0x0810eb30 | Set every option to 10; its only direct caller is final Proceed. |
+| UserIDScreenInterface::ProceedClick | 0x080b75b0 | A correct account sets its name/security and returns to its configured parent. Invalid credentials stay on the child page. Exact admin starts tracing. This child does not increment the high-security score. |
+| CypherScreenInterface::ProceedClick | 0x08096ed0 | All 420 cells must be locked. Set Admin/1, then return to the configured parent. |
+| RemoteInterface::RunScreen | 0x080ae120 | Reject a supplied computer different from the connected one. Destroy the old interface, retain previous/current page identity, create the new interface and show all tasks. It does not reset name/security. |
+| RemoteInterface::RunNewLocation | 0x080aed20 | Destroy the interface, reset page indices and set Guest/10. It does not clear the computer's completed challenge options. |
+| Computer::ChangeSecurityCodes | 0x0810ac40 | Rotate supported account passwords and re-enable systems; it neither visits high-security options nor resets their completion. |
+
+A completed password challenge at level 4 and cypher at level 1 produce final
+level 4. An incomplete level 10 blocks final Proceed. The initial floor of 1 also
+applies to custom zero-valued completed levels. Reconnect and credential rotation
+preserve captured partial levels. Reentering HighSecurity can therefore start
+Monitor tracing from an already completed option, without a new child success.
+Only the matching previous child can update its row, and Guest/10 does not erase
+an older completed row. Cypher-first and password-first entry retain separate
+option levels. The capture happens when the parent interface is created, not
+when its Proceed button is pressed.
+
+The native bypass callbacks are separate paths. HighSecurity bypass 0x0809be70
+sets Admin/1 and opens the destination without resetting options or incrementing
+the score. Cypher bypass 0x08097000 sets Admin/1 without requiring locked cells.
+Their existence does not authorize a free bypass control in the ordinary UI.
+
+## Saved facts and transient state
+
+| State | Native persistence | Standalone requirement |
+| --- | --- | --- |
+| Required child pages and completed levels | HighSecurityScreen Save/Load 0x0810ec40/0x0810ecb0 saves its option list; MenuScreenOption Save/Load 0x0810fdf0/0x0810fe90 saves page and security. | Preserve canonical challenge completion independently of a UI or live grant. |
+| Cypher configuration | CypherScreen Save/Load 0x0810ce20/0x0810cea0 saves next page and difficulty. | Keep difficulty separate from password difficulty; existing body 21 already does this. |
+| Digits, cell locks/count and animation timestamp | Fields of the allocated CypherScreenInterface, absent from CypherScreen Save. RunScreen constructs a fresh interface. | Transient C++ presentation state, retired with its page. |
+| Running task phase/work/target/window | TaskManager Save/Load 0x080dbaf0/0x080dbb30 writes/reads ID markers only. Interface Save/Load 0x08062fa0/0x08063010 invokes this owner. | Retain the existing transient-task restore contract. |
+| Remote page indices and name/security | RemoteInterface Save/Load 0x080addd0/0x080aea80 saves them and recreates the page. | Existing standalone opening deliberately disconnects and retires grants. This is an adaptation, not native field omission. |
+| High Security Hacks score | Player::Print 0x08165a40 names +0x358; Save 0x08165ad0 writes its four bytes; constructor 0x081664a0 initializes zero. | Add durable score tracking before claiming complete final-Proceed effects; older uncaptured totals must remain unknown. |
+
+Final Proceed uses a 32-bit ADD at 0x0809c064. Native signed score overflow wraps;
+a standalone implementation must avoid C++ signed-overflow undefined behavior.
+The score advances once on final success, not once per child or reconnect.
+
+## Grid and presentation
+
+The grid has 30 columns and 14 rows, indexed column*14+row. Constructor
+0x080975f0 draws R(10) once per cell in that order and clears locks/count/time.
+Create 0x08096b40 registers a 380x250 grid at 50,130 and Proceed at 350,380.
+DrawCypher 0x08097200 scales column/30 and row/14 to the button bounds, using
+font 6. Locked cells have a countdown brightness and quad; hover/press adds the
+outer border.
+
+CypherLock(column,row) 0x080969a0 marks an unlocked cell once, increments the
+count and sets its digit to 9. Random CypherLock 0x08096d60 draws R(30), R(14),
+retrying already locked cells; it draws nothing when all cells are locked.
+Cycle 0x08096dc0 counts locked digits down toward zero. For an unlocked digit it
+copies a right-neighbor '1' without a random draw when the current digit is not
+'1'; otherwise it draws R(10). The last column's neighbor storage is the first
+lock column, whose boolean bytes cannot equal ASCII '1'. Update
+0x08096e70 cycles once only when lastTime+75 < current accurate time, then stores
+a fresh truncated time. A new interface starts lastTime at zero, not creation time.
+
+These choices use native global NumberGenerator randomness. Game::LoadGame
+0x0805b270 reseeds libc rand from time. The standalone presentation owner will
+use a separate C++ UI RNG for digits and lock positions, as other UI randomness
+does; it must not consume saved gameplay RNG according to frame rate or reveal
+history. Lua work/variance still uses session RNG. This adaptation prevents a
+claim of complete native UI/global-RNG stream equivalence.
+
+## Decypher work and screen lifetime
+
+SetTarget 0x080bce80 acts only in idle phase and only for CypherScreen object ID
+42. It moves the controls for 1000 ms to the clicked grid's right edge minus 300,
+bottom edge, then computes ApplyVariance(truncate(difficulty*42),15), clears work,
+starts monitored tracing, reveals Decyphering... and enters work phase. There is
+no movement-completion wait before admitted work.
+
+Tick 0x080bc680 first requires its own interface to be visible. Idle does nothing.
+Work reads the current remote interface and requires ScreenID 26. Another screen
+type retires the task; a missing interface is a native assertion. The task retains
+no original computer/screen pointer for this check. Same-class replacement can
+therefore direct the old work/total to the new current cypher. Preserve that
+observable binding with checked current-page transactions, without retaining a
+stale pointer or silently adding original-endpoint cancellation.
+
+Each admitted work tick adds truncate(CPU units * installed binary32 version).
+Disassembly 0x080bc76f..0x080bc7a3 performs the multiplication in x87 and changes
+the control word for truncation, without a binary32 product store. Progress width
+is truncate(work/total*120). For incomplete work, let p=truncate(work*100/total).
+Lock random cells while locked*100/420 <= p, so the target count is
+floor(p*420/100)+1, including one cell at zero percent. Completion locks all
+remaining cells and enters terminal phase 2. The next visible admitted Tick
+retires the task. Hidden work and terminal retirement both wait for visibility.
+The [shared CPU admission](task-cpu-policy.md#arithmetic-and-timing-decisions)
+remains strict >99 ms with no elapsed catch-up multiplier.
+
+MoveTo 0x080bd0a0 moves existing controls and brings them forward; it does not
+hide or pause work. ShowInterface 0x080bbec0 recreates missing controls and raises
+them. RunScreen's SvbShowAllTasks 0x0817ad40 calls ShowInterface for every live
+task. Screen replacement can therefore reveal a hidden Decypher before its next
+admitted type check. Same-class retarget tests must control that ordering.
+Close 0x080bc970 removes the task. Task constructor 0x080bd400 initializes idle,
+zero total and zero work. Reopening a cypher creates a new grid, independently
+of saved HighSecurity completion.
+
+Work and progress instructions use the existing x87 numeric contract. The
+partial-percent sequence is 0x080bc807..0x080bc850; lock comparison is
+0x080bc860..0x080bc888. It computes locked*100/420 in extended precision and
+compares inclusively to the stored integral percent. Independent rule vectors,
+actual CPU/controller checks and paid market/tool entry remain implementation
+gates; this recovery performs no gameplay or rendering acceptance.
+
+## Ownership and implementation order
+
+C++ owns canonical levels/score, child/parent navigation, transient grants and
+cells, task registration/lifetime, movement and checked publication. Lua owns
+configured requirements and permissions, aggregate/completion policy, work and
+variance. Rules emit semantic outcomes; no page indices, navigation or animation
+hosts belong in Lua. Public host signatures remain to be defined with the
+implementation rather than inferred from native methods.
+
+Implement saved challenge/score facts and selected authority before normal
+criminal opening. New full-world creation must defer the legacy history
+initializer so selected registered criminal records own the first history;
+restored worlds preserve known history. Existing Contact bank authority and the
+candidate builder are prerequisites, not a substitute for two-part entry.
