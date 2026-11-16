@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_contact_facts.h"
+#include "company_world_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -37,6 +38,14 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
         require(encodeSessionRecord(*opening.state(), broken) == expected &&
                     storage.load(profile, broken)->record == expected,
                 "Fresh opening reran a broken provider or rewrote known facts");
+        const SessionStorage canonicalStorage(root / "canonical-profiles");
+        const auto canonical = canonicalStorage.load(profile, broken);
+        require(canonical && canonical->state.playerCriminalHistory() == "Canonical é\r\nhistory\n" &&
+                    canonical->state.playerConvictions == "None", "Fresh process lost canonical history authority");
+        auto canonicalOpening = prepareSession(canonicalStorage, broken, profile, {});
+        require(encodeSessionRecord(*canonicalOpening.state(), broken) == canonical->record &&
+                    canonicalStorage.load(profile, broken)->record == canonical->record,
+                "Canonical history restore initialized legacy facts or wrote storage");
         std::cout << "Known custom Contact facts survived a fresh process/provider change without writes\n";
         return;
     }
@@ -95,6 +104,51 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
                     !contact.securityInformation && facts.randomSeed == deletion.randomSeed,
                 "Deletion Contact facts reused the theft threshold or explanation");
     }
+    auto canonical = prepared;
+    Test::addCompanyWorld(canonical);
+    canonical.criminal = SessionCriminalDatabase{Test::companyInternal};
+    canonical.playerConvictions = "None";
+    auto &criminalBank = canonical.companyWorld->computers[1].records;
+    const auto player = criminalBank.append({{"Name", profile.registration.name}, {"Convictions", "Canonical é\r\nhistory\n"}});
+    for (const std::string &history : {"", "None", "Raw CR\r", "Actual conviction\n"}) {
+        criminalBank.setField(player, "Convictions", history);
+        const auto expected = encodeSessionRecord(canonical, content);
+        require(canonical.playerCriminalHistory() == history &&
+                    encodeSessionRecord(prepareMissionContactFacts(broken, canonical), broken) == expected,
+                "Canonical raw history used the legacy carrier or activated its initializer");
+    }
+    criminalBank.eraseField(player, "Convictions");
+    canonical.playerConvictions.reset();
+    require(!canonical.playerCriminalHistory() &&
+                !prepareMissionContactFacts(broken, canonical).playerConvictions,
+            "Missing canonical field invoked the legacy clean-history initializer");
+    auto missingTerms = canonical;
+    missingTerms.missions.front().contactTerms.reset();
+    const auto termsOnly = prepareMissionContactFacts(selected("history-error"), missingTerms);
+    require(termsOnly.missions.front().contactTerms && !termsOnly.playerConvictions && !termsOnly.playerCriminalHistory() &&
+                termsOnly.companyWorld == missingTerms.companyWorld && termsOnly.randomSeed == missingTerms.randomSeed,
+            "Missing terms also initialized or rewrote canonical history");
+    auto absentRecord = canonical;
+    absentRecord.companyWorld->computers[1].records.erase(player);
+    absentRecord.playerConvictions = "Legacy ignored";
+    require(!absentRecord.playerCriminalHistory() &&
+                prepareMissionContactFacts(broken, absentRecord).playerConvictions == "Legacy ignored",
+            "Missing canonical record used legacy history");
+    auto noRole = canonical;
+    noRole.criminal->host.reset();noRole.playerConvictions = "Legacy é\r\n";
+    require(noRole.playerCriminalHistory() == noRole.playerConvictions &&
+                prepareMissionContactFacts(broken, noRole).playerConvictions == noRole.playerConvictions,
+            "Explicit absence lost the independent legacy history carrier");
+    noRole.criminal.reset();
+    require(noRole.playerCriminalHistory() == noRole.playerConvictions, "Unknown criminal phase lost legacy history");
+    criminalBank.setField(player, "Convictions", "Canonical é\r\nhistory\n");canonical.playerConvictions = "None";
+    auto canonicalProfile = checkpoint;canonicalProfile.stage = OnboardingProfile::Stage::GatewaySelected;
+    fs::create_directory(root / "canonical-profiles");
+    const OnboardingProfiles canonicalProfiles(root / "canonical-profiles");
+    require(canonicalProfiles.create(canonicalProfile).succeeded() && canonicalProfiles.complete(canonicalProfile).succeeded(),
+            "Cannot create canonical history checkpoint");
+    canonical = prepareWorldSchedule(content, canonical, false);canonical.generation = 0;
+    SessionStorage(root / "canonical-profiles").save(canonical, content);
     const auto custom = selected("custom");
     const auto changed = prepareMissionContactFacts(custom,initial);
     const auto &answer = *changed.missionBoard->offers.front().mission.contactTerms;

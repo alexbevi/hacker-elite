@@ -23,7 +23,8 @@ SessionState prepareMissionContactFacts(const ContentSet &content, const Session
     if (result.missionBoard)
         for (auto &offer : result.missionBoard->offers)
             if (!offer.mission.contactTerms) missing.push_back(&offer.mission);
-    if (result.playerConvictions && missing.empty()) return result;
+    const bool prepareHistory = !result.playerConvictions && !(result.criminal && result.criminal->host);
+    if (!prepareHistory && missing.empty()) return result;
     const auto selected = content.behavior(missionContactFactsTarget);
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](const char *name, ScriptKind kind) {
@@ -109,7 +110,7 @@ SessionState prepareMissionContactFacts(const ContentSet &content, const Session
     };
     hosts.insert(hosts.end(), std::make_move_iterator(domain.begin()), std::make_move_iterator(domain.end()));
     auto instance = content.activate(missionContactFactsTarget, std::move(hosts), cancellation);
-    if (!result.playerConvictions)
+    if (prepareHistory)
         result.playerConvictions = std::get<std::string>(instance->invoke("convictions", {}, cancellation));
     for (auto *mission : missing) {
         stopped();

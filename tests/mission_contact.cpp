@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "company_world_fixture.h"
 #include "game/session_creation.h"
 #include "game/world_schedule.h"
 #include "profiles/onboarding_identity.h"
@@ -117,6 +118,50 @@ void rules(const ContentSet &content,const IcuData &data,const fs::path &base,co
         const auto selected=ContentSet::load({base,root/name},&data); MissionContactRule invalid(selected);
     });
 }
+void canonicalContacts(const ContentSet &content, const OnboardingProfile &profile,
+                       const fs::path &root, const SessionState &initial) {
+    struct Case {
+        std::optional<std::string> history;
+        bool record;
+        std::string legacy;
+        unsigned rank;
+        O expected;
+    };
+    const std::vector<Case> cases{
+        {"Canonical conviction\n", true, "None", 1, O::CriminalRefusal},
+        {"", true, "Stale conviction\n", 1, O::Eligible},
+        {{}, true, "None", 1, O::Unsupported},
+        {{}, false, "None", 1, O::Unsupported},
+        {"Canonical conviction\n", true, "None", 2, O::Eligible}};
+    unsigned index = 0;
+    for (const auto &test : cases) {
+        auto state = initial;
+        Test::addCompanyWorld(state);
+        state.criminal = SessionCriminalDatabase{Test::companyInternal};
+        state.playerConvictions = test.legacy;state.uplinkRating = test.rank;
+        if (test.record) {
+            RecordFields fields{{"Name", profile.registration.name}};
+            if (test.history) fields["Convictions"] = *test.history;
+            state.companyWorld->computers[1].records.append(std::move(fields));
+        }
+        const auto directory = root / ("canonical-" + std::to_string(index++));
+        fs::create_directory(directory);
+        auto checkpoint = profile;checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+        OnboardingProfiles profiles(directory);
+        require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+                "Cannot create canonical Contact checkpoint");
+        const SessionStorage storage(directory);
+        state.generation = 0;storage.save(state, content);
+        const auto record = storage.load(profile, content)->record;
+        GameSession game;auto opening = prepareSession(storage, content, profile, {});game.publish(opening, content);
+        authenticate(game, content);
+        auto contact = game.prepareMissionContact(2, content);
+        require(contact.outcome() == test.expected && game.state()->playerConvictions == test.legacy &&
+                    storage.load(profile, content)->record == record,
+                "Live Contact used stale legacy history, invented canonical fields or rewrote storage");
+        game.commitMissionContact(contact);
+    }
+}
 void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resume) {
     const auto content=ContentSet::load({base},&data);
     const auto custom=ContentSet::load({base,root/"custom"},&data);
@@ -146,6 +191,7 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
     for (auto &host : initial.hosts) if (host.address=="128.185.0.4") host.display=0;
     initial=prepareWorldSchedule(content,initial,false);
     rules(content,data,base,root,offer);
+    canonicalContacts(content,profile,root,initial);
     initial.generation=0;
     storage.save(initial,content);
     GameSession session;

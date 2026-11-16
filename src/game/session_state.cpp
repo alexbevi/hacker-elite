@@ -83,6 +83,14 @@ const SessionComputer *SessionState::findComputer(std::string_view address) cons
     const auto found = std::ranges::find(companyWorld->computers, address, &SessionComputer::address);
     return found == companyWorld->computers.end() ? nullptr : &*found;
 }
+std::optional<std::string> SessionState::playerCriminalHistory() const {
+    if (!criminal || !criminal->host) return playerConvictions;
+    const auto *computer = findComputer(*criminal->host);
+    if (!computer) return std::nullopt;
+    const auto *record = computer->records.first("Name", profile.registration.name);
+    const auto *value = record ? record->field("Convictions") : nullptr;
+    return value ? std::optional(*value) : std::nullopt;
+}
 bool SessionState::isInternalServices(std::string_view address) const {
     if (initializedWorld) return initializedWorld->role(address) == InitializedComputerRole::UplinkInternal;
     return address == "128.185.0.8";

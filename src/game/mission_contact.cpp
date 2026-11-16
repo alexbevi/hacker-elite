@@ -181,7 +181,7 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
     require(found != offers.end(), "Contact offer is no longer available");
     auto rule = std::make_unique<MissionContactRule>(content,std::move(cancellation));
     auto eligibility = found->mission.data == "ALL" ? MissionContactOutcome::Unsupported :
-                       rule->eligible(_state->uplinkRating,found->minimumRating,_state->playerConvictions);
+                       rule->eligible(_state->uplinkRating,found->minimumRating,_state->playerCriminalHistory());
     if (eligibility == MissionContactOutcome::Eligible && !found->mission.contactTerms)
         eligibility = MissionContactOutcome::Unsupported;
     auto opening = std::make_unique<MissionContactState>(MissionContactState{&content,_revision,_accessEpoch,id,

@@ -242,6 +242,8 @@ struct SessionState {
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.
     const SessionComputer *findComputer(std::string_view address) const;
+    // A present criminal role owns history; unknown/absent roles use the legacy carrier.
+    std::optional<std::string> playerCriminalHistory() const;
     // C++ service/controller binding. Only an unknown phase retains the legacy
     // fixed-address screen binding; known absence never revives it.
     bool isInternalServices(std::string_view address) const;

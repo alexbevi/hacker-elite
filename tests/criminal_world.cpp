@@ -154,6 +154,17 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
         require(prepared.playerConvictions==legacy.playerConvictions &&
                     prepared.findComputer(*prepared.criminal->host)->records.first("Name","Agent")->fields.at("Convictions")==history,
                 "Default initialization overwrote known legacy registered history");
+        const auto before = encodeSessionRecord(legacy, content);
+        rejects([&]{prepareCriminalWorld(customContent, legacy, unavailable);});
+        require(encodeSessionRecord(legacy, content) == before, "Rejected migration changed known history or caller state");
+        const auto preserved = prepareCriminalWorld(selected("preserve"), legacy, unavailable);
+        require(preserved.playerCriminalHistory() == history && preserved.playerConvictions == history,
+                "Custom migration could not preserve known legacy history through public hosts");
+        auto edited = prepared;
+        const auto id = edited.findComputer(*edited.criminal->host)->records.first("Name", "Agent")->id;
+        edited.companyWorld->computers.back().records.setField(id, "Convictions", "Later edit\n");
+        require(prepareCriminalWorld(selected("module-error"), edited, unavailable).playerCriminalHistory() == "Later edit\n",
+                "Known canonical history was revalidated against a stale compatibility carrier");
     }
     const auto original=encodeSessionRecord(state,content);
     for (const auto name:{"module-error","module-host","missing-world","double-world","double-role","old-computer",

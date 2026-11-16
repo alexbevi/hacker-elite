@@ -81,6 +81,7 @@ return nil end
 return {initialize=f}'''
     sources = {
         'custom': custom,
+        'preserve': custom.replace('host.record_field("lua-criminal",player,"Extra","custom field")', 'host.record_field("lua-criminal",player,"Extra","custom field");if host.legacy_convictions_known() then host.record_field("lua-criminal",player,"Convictions",host.legacy_convictions()) end'),
         'empty': 'return {initialize=function(n) host.world();return nil end}',
         'paths': default.replace('data/wordlist.txt', 'data/criminal-words.txt'),
         'module-error': 'error("criminal-world-private-marker")',

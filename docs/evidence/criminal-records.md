@@ -424,3 +424,37 @@ replacement without activation, source access, record/RNG changes or file writes
 The public API is [the current pack contract](../CONTENT_PACKS.md#selected-criminal-world-preparation).
 This mechanism does not activate criminal session opening or supply two-part
 login, challenge grants/completion, Decypher, editing, Arrest or mission offers.
+
+## MS8e3c1 canonical registered history
+
+A fresh exact-program read of RecordGenerator::GetCriminal 0x08152800 confirms
+that PLAYER maps to the registered handle before Name lookup in the criminal
+bank. ContactScreenInterface::SetMission 0x080950d0 calls that lookup, requires
+Convictions and counts LF bytes. Exactly-minimum rank plus at least one LF
+exposes refusal; higher rank passes. Missing record/field asserts natively.
+GetRecordFromName 0x0811d8f0 builds a Name query after MakeSafeField 0x0811ca20
+replaces semicolons with periods. GetRecord 0x0811d590 returns the first query
+result, including when several records match. The standalone typed bank lookup
+uses exact saved Name bytes, an explicit extension of its raw-field contract
+rather than the native query-language sanitization. These reads retain the
+pinned x86/gcc identity and revision above.
+
+SessionState::playerCriminalHistory projects the registered record's raw field
+from the canonical role. Contact passes this owned optional string to selected
+eligibility. Missing canonical data remains unknown; known empty remains known.
+Fact preparation suppresses its legacy convictions export for a present role,
+even with missing canonical fields, while independently preparing missing terms.
+Unknown/absent roles retain legacy history as an explicit standalone compatibility
+choice. No bank field is generated merely to make Contact succeed.
+
+A new role candidate must preserve a known compatibility carrier's history.
+Default Lua copies it through the existing public host, and custom candidates
+that lose it reject without publication. Already known roles skip initialization
+and this migration check, retaining later edits over stale compatibility bytes.
+Live Contact tests deliberately conflict the two sources, including missing
+records/fields and higher-rank behavior. Fact and migration checks cover raw
+empty/CR/LF/UTF-8 bytes, independent terms, failing legacy initializers, custom
+preservation/rejection and fresh-process restoration without file writes.
+The [current ownership contract](../CONTENT_PACKS.md#canonical-player-criminal-history)
+adds no script API, provider, runtime or save schema. Normal criminal opening,
+two-part authentication and playable mission mechanisms remain subsequent work.

@@ -358,6 +358,9 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         require(declared, "Company-world initializer omitted world declaration");
         candidate.randomSeed = random.state();
         candidate.validate(content);
+        require(!criminal || !state.playerConvictions || !candidate.criminal->host ||
+                    candidate.playerCriminalHistory() == state.playerConvictions,
+                "Criminal preparation must preserve known player history");
         stopped();
         return candidate;
     } catch (...) {

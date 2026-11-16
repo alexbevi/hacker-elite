@@ -850,8 +850,10 @@ mission() -> boolean
 ```
 
 [prepareMissionContactFacts](../src/game/mission_contact_facts.cpp) validates and
-copies the input. When convictions are unknown it invokes convictions once.
-It then invokes mission for each unknown assigned mission in stored order,
+copies the input. Without a present canonical criminal role, an unknown legacy
+player_convictions carrier invokes convictions once. A present role suppresses
+that initializer even when the canonical record/field is missing. It then invokes
+mission for each unknown assigned mission in stored order,
 followed by each unknown offer in board order. A known object, including a zero
 ceiling with absent answers, is never regenerated. Known convictions, including
 an empty string, are never regenerated. If everything is known, it does not
@@ -5515,13 +5517,40 @@ raw fields and other world values. Older engines reject this version. Read-only
 probes expose only the role reference; private record and credential payloads
 remain excluded.
 
-This storage-only slice adds no provider, VM host, catalog or gameplay identity
-change. Runtime v157/base 0.164.0 and null schemas remain unchanged. The existing
-player_convictions carrier still round-trips independently. The next selected
-world/authority slice must resolve its relationship to canonical registered
-history before activating criminal gameplay. No world generation, password-only
-entry, cypher cells/task, editing or criminal offer is enabled here.
+Role/cypher storage adds no rule or authentication grant. The legacy
+player_convictions carrier still round-trips independently; a present role's
+[canonical bank owns live history](#canonical-player-criminal-history).
+[Selected world preparation](#selected-criminal-world-preparation) supplies
+missing candidates. Normal opening activation, two-part entry, cypher work,
+editing and criminal offers remain separate gates.
 [Native mapping and checks](evidence/criminal-records.md#ms8e3a-role-and-cypher-storage).
+
+### Canonical player criminal history
+
+A present criminal role makes its canonical RecordBank the history authority.
+SessionState::playerCriminalHistory resolves the first Name equal to the registered
+handle and returns its raw Convictions field. A missing computer, record or field
+is unknown; a present empty string stays known. Typed lookup preserves exact
+saved Name bytes; native text-query sanitization is outside this API. It does not
+inspect a fixed IP, raw database caption, account grant or cypher setup.
+C++ copies the observation;
+selected missions.contact owns eligibility and newline counting through its
+existing known/value inputs. Default unknown-history handling is unsupported,
+without a clean-history fallback.
+
+Unknown or deliberately absent criminal roles retain the legacy player_convictions
+observation. Supporting an absent database with independent legacy character
+history is a standalone compatibility choice, not a native missing-database
+success path. The carrier remains saved, but a present role ignores it and
+Contact preparation never synchronizes it from the bank or initializes a missing
+bank field. Missing mission terms can still be prepared independently.
+Pure codec inspection and restored opening do not rewrite either owner.
+
+[Native mapping and checks](evidence/criminal-records.md#ms8e3c1-canonical-registered-history)
+cover conflicting values, unknown versus empty data, live Contact, custom migration
+and fresh-process no-write restoration. Automatic criminal-world activation and
+the two-part login remain subsequent work. No Lua API, provider, catalog, runtime
+contract or save-body version changes in this authority correction.
 
 ### Initialized-computer role storage
 
@@ -6535,8 +6564,11 @@ record/session validation applies. No raw containers or pointers are exposed.
 legacy_convictions_known distinguishes an unknown compatibility carrier from
 known empty/raw bytes. legacy_convictions rejects unknown. Default Lua copies
 known legacy bytes into the new registered Convictions field, leaving the carrier
-unchanged. Canonical bank authority and missing-field behavior precede opening
-activation; this candidate provider is not a second active history initializer.
+unchanged. C++ rejects a missing-phase candidate with a present role if its
+registered history would differ from the known legacy carrier. This migration
+integrity check applies to default and custom providers. Known phases skip it,
+so later canonical edits remain authoritative while the compatibility carrier
+can retain older bytes. Opening/authentication integration is still pending.
 
 Default Lua chooses Government, retail endpoint/name/security, independent
 password/cypher difficulties and the wordlist path. It creates admin/readwrite

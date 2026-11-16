@@ -22,6 +22,7 @@ mission=function()
 end}'''
     variants = {
         'custom': custom,
+        'history-error': source.replace('convictions = function() return "None" end', 'convictions = function() error("Canonical history must skip legacy initialization") end'),
         'decline': 'return {convictions=function() return "None" end,mission=function() return false end}',
         'module-error': 'error("broken contact provider")',
         'module-host': 'host.mission_text("file")\n' + source,
@@ -81,10 +82,10 @@ if __name__ == '__main__':
         fixtures(root,base)
         (root / 'profiles').mkdir()
         for mode in ['prepare','resume']:
-            before = {p.name:(p.read_bytes(),p.stat().st_mtime_ns) for p in (root/'profiles').iterdir()}
+            before = {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in ['profiles','canonical-profiles'] for p in (root/folder).glob('*')}
             result = subprocess.run([str(binary),str(data),str(base),str(root),mode],capture_output=True,text=True,timeout=90)
             assert 'contact-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
             if mode == 'resume':
-                assert before == {p.name:(p.read_bytes(),p.stat().st_mtime_ns) for p in (root/'profiles').iterdir()}
+                assert before == {str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in ['profiles','canonical-profiles'] for p in (root/folder).glob('*')}
             print(result.stdout,end='')
