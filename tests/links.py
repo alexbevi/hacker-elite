@@ -59,7 +59,7 @@ def fixtures(root, base):
         target = root / ("links-" + name)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.links"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.171.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.172.0"}
         if name != "feature":
             manifest["requires"].append("world-link-policy-v1")
         if name == "requires":
@@ -77,7 +77,7 @@ def fixtures(root, base):
     for name in ["feature", "filter-feature", "target"]:
         target = root / ("links-retired-" + name)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.171.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.172.0"}
         if name == "target":
             manifest["replacements"] = {"org.hackerelite.base:desktop.links": "sample.flow"}
         else:
@@ -92,13 +92,13 @@ def fixtures(root, base):
         messages={key: message("A\u0301" * 100)},
         replaces=[key],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.171.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.172.0"
     write_json(target / "manifest.json", manifest)
 
     target = root / "links-byte-names"
     manifest, _ = translation_fixture(target, namespace="org.hackerelite.base", locale="en",
                                        messages={key: message("Literal[.] ÉNAME")}, replaces=[key])
-    manifest["dependencies"]["org.hackerelite.base"] = "0.171.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.172.0"
     write_json(target / "manifest.json", manifest)
 
     target = root / "links-full-names"
@@ -109,7 +109,7 @@ def fixtures(root, base):
         messages={key: message("X" * 70 + "Needle")},
         replaces=[key],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.171.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.172.0"
     write_json(target / "manifest.json", manifest)
 
 

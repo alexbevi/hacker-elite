@@ -123,6 +123,19 @@ void logs() {
     invalid[0].original.reset();
     rejects([&] { FinancialLogBank::restore(invalid); });
     const auto before = bank;
+    FinancialBank accounts(1);
+    accounts.insert(account(12));
+    accounts.insert({99, CurrentFinancialAccount{}});
+    accounts.appendLog(12, log);
+    require(std::get<OwnedFinancialAccount>(accounts.find(12)->value).logs.entries()[0].visible == log &&
+                accounts.previousNumber() == 99, "Owned log append changed account order or cursor");
+    const auto accepted = accounts;
+    rejects([&] { accounts.appendLog(99, log); });
+    rejects([&] { accounts.appendLog(13, log); });
+    auto badLog = log;
+    badLog.date = 0;
+    rejects([&] { accounts.appendLog(12, badLog); });
+    require(accounts == accepted, "Rejected owned/current log append changed accounts");
     for (unsigned problem = 0; problem < 5; ++problem) {
         auto bad = log;
         if (problem == 0)

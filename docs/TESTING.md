@@ -237,7 +237,16 @@ independent pointer tree, retains cursor/zero/signed keys, rejects invalid resto
 order and checks duplicate/capacity/value rollback. Raw log cases cover independent
 visible/original ownership, sparse slots, optional data and bounds. Build only
 financial-bank-contract and run its same-named CTest for that mechanism. It does
-not establish financial world/save/Lua integration or playable bank missions.
+not establish selected world preparation or playable bank missions.
+
+financial-world-contract owns the selected financial preparation API and default
+Lua bank/account/history rules. Its Python reference uses independent rational
+binary80/binary32 arithmetic and pointer trees for numeric/order/RNG expectations.
+Custom Lua names/resources/terms, rejected/cancelled candidates, an 80-person
+cohort and fresh-process known/empty restoration are covered without UI. Build
+financial-world-contract and run its same-named CTest for this boundary. Changes
+to the shared company-world dispatcher also select its affected existing domain
+checks. Normal-opening and playable account acceptance remain separate.
 
 For financial world/reference or body-23 changes, session-record-contract owns
 typed fields, credentials/person references, account/list order, current-money

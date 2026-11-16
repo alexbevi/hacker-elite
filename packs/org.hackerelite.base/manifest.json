@@ -44,10 +44,11 @@
     "criminal-world-v1",
     "high-security-v2",
     "decypher-v1",
-    "criminal-edit-v1"
+    "criminal-edit-v1",
+    "financial-world-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.171.0",
+  "version": "0.172.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1146,6 +1147,25 @@
         "heap_bytes": 262144,
         "instructions": 1000000,
         "host_calls": 32
+      },
+      "state_schema": null
+    },
+    "world.financial": {
+      "script": "scripts/financial_world.lua",
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "string",
+            "boolean"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 8000000,
+        "host_calls": 65536
       },
       "state_schema": null
     }

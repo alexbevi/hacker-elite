@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "financial_world_fixture.h"
+#include "debug/log.h"
+#include "game/game_date.h"
+#include "game/session_creation.h"
+#include "game/session_storage.h"
+#include "game/world_population.h"
+#include "profiles/onboarding_identity.h"
+#include <atomic>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+using Json = nlohmann::json;
+void require(bool value, const char *why) {
+    if (!value)
+        throw std::runtime_error(why);
+}
+template <class F> void rejects(F operation) {
+    try {
+        operation();
+    } catch (const std::exception &e) {
+        require(std::string_view(e.what()).find("financial-private-marker") == std::string_view::npos,
+                "Financial failure exposed private script errors");
+        return;
+    }
+    throw std::runtime_error("Expected financial preparation rejection");
+}
+Image mask() { return {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; }
+Json observation(const SessionState &state, std::size_t firstComputer, std::size_t firstCompany) {
+    Json banks = Json::array(), people = Json::array(), computers = Json::array(), companies = Json::array();
+    for (const auto &bank : state.financial->banks) {
+        Json accounts = Json::array();
+        for (const auto &account : bank.accounts.entries()) {
+            if (const auto *owned = std::get_if<OwnedFinancialAccount>(&account.value)) {
+                Json logs = Json::array();
+                for (const auto &pair : owned->logs.entries()) {
+                    require(pair.visible == pair.original && pair.visible.has_value(),
+                            "Seeded log copies differ");
+                    const auto &log = *pair.visible;
+                    logs.push_back({log.date,
+                                    log.source,
+                                    log.owner,
+                                    log.type,
+                                    log.suspicious,
+                                    {*log.data[0], *log.data[1], *log.data[2]}});
+                }
+                accounts.push_back({account.number, owned->person, owned->balance, owned->loan, logs});
+            } else
+                accounts.push_back({account.number, "current"});
+        }
+        const auto previous = bank.accounts.previousNumber();
+        banks.push_back({bank.host, previous ? Json(*previous) : Json(nullptr), accounts});
+    }
+    for (const auto &person : state.financial->people) {
+        Json references = Json::array();
+        for (const auto &ref : person.accounts)
+            references.push_back({ref.bank, ref.number});
+        people.push_back({person.person, person.creditRating,
+                          person.currentAccount ? Json(*person.currentAccount) : Json(nullptr), references});
+    }
+    for (std::size_t i = firstComputer; i < state.companyWorld->computers.size(); ++i) {
+        const auto &computer = state.companyWorld->computers[i];
+        const auto &host = *state.findHost(computer.address);
+        Json systems = Json::array(), records = Json::array();
+        for (const auto &system : computer.security.systems)
+            systems.push_back({system.type, system.level, system.enabled, system.bypassed});
+        for (const auto &record : computer.records.entries())
+            records.push_back({record.id, record.fields});
+        computers.push_back({computer.address, computer.name, computer.company, host.location.x,
+                             host.location.y, computer.security.type, computer.security.speed,
+                             computer.security.action, computer.loginDifficulty, systems,
+                             host.files ? Json(host.files->memory().size()) : Json(nullptr), records});
+    }
+    for (std::size_t i = firstCompany; i < state.companyWorld->companies.size(); ++i) {
+        const auto &c = state.companyWorld->companies[i];
+        companies.push_back(
+            {c.name, c.mailbox, c.publicHost, c.type, c.size, c.growth, c.alignment, c.mailboxTargetable});
+    }
+    return {{"after", state.randomSeed},
+            {"banks", banks},
+            {"people", people},
+            {"computers", computers},
+            {"companies", companies}};
+}
+void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
+    IcuData icu(data);
+    const auto content = ContentSet::load({base}, &icu);
+    const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / name}, &icu); };
+    const OnboardingProfile profile{{"Agent", "financial-private-key"},
+                                    {3, true},
+                                    OnboardingProfile::Stage::GatewayConnected,
+                                    captureOnboardingIdentity(content)};
+    const CompanyWorldSource unavailable{
+        []() -> Image { throw std::runtime_error("Unexpected financial mask access"); },
+        [](std::string_view) -> std::vector<std::uint8_t> {
+            throw std::runtime_error("Unexpected financial resource access");
+        }};
+    if (restart) {
+        const auto changed = selected("module-error");
+        for (const auto name : {"default", "custom", "empty"}) {
+            SessionStorage storage(root / "saved" / name);
+            const auto saved = storage.load(profile, changed);
+            require(saved && saved->state.financial, "Fresh process lost financial preparation");
+            require(encodeSessionRecord(prepareFinancialWorld(changed, saved->state, unavailable, true),
+                                        changed) == saved->record,
+                    "Known financial world activated changed provider or altered complete record");
+        }
+        std::cout << "Fresh process retained known financial worlds without sources or writes\n";
+        return;
+    }
+    auto state = createSession(content, profile, mask(), SessionRandom(12345));
+    Test::addFinancialWorld(state);
+    state.financial.reset();
+    state.date = GameDate::fromFields({2010, 4, 1, 0, 0, 0})->seconds();
+    state.randomSeed = 12345;
+    state.generation = 1;
+    state.validate(content);
+    std::ofstream(root / "baseline.json")
+        << Json{{"bank", state.account.bank}, {"number", state.account.number}}.dump();
+    std::vector<std::string> reads;
+    int masks = 0;
+    const CompanyWorldSource source{[&] {
+                                        ++masks;
+                                        return mask();
+                                    },
+                                    [&](std::string_view key) {
+                                        reads.emplace_back(key);
+                                        std::string bytes;
+                                        if (key.ends_with("a.txt"))
+                                            bytes = "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota "
+                                                    "Kappa Lambda Mu Nu Xi Omicron Pi discarded\n";
+                                        else if (key.ends_with("b.txt"))
+                                            bytes = "Net Systems Labs discarded\n";
+                                        else if (key.ends_with("words.txt") || key == "data/wordlist.txt")
+                                            bytes = "alpha bravo charlie\n";
+                                        else
+                                            throw std::runtime_error("Unexpected financial resource");
+                                        return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+                                    }};
+    const auto retains = [&](const SessionState &before, SessionState after, const ContentSet &rules) {
+        after.hosts.resize(before.hosts.size());
+        after.companyWorld->computers.resize(before.companyWorld->computers.size());
+        after.companyWorld->companies.resize(before.companyWorld->companies.size());
+        after.financial = before.financial;
+        after.randomSeed = before.randomSeed;
+        require(encodeSessionRecord(after, rules) == encodeSessionRecord(before, rules),
+                "Financial candidate altered original people, player money, credentials or world facts");
+    };
+    Json vectors;
+    std::ifstream(root / "vectors.json") >> vectors;
+    Json results = Json::array();
+    for (const auto &vector : vectors) {
+        auto input = state;
+        input.randomSeed = vector.at("seed").get<std::uint32_t>();
+        for (auto &host : input.hosts)
+            host.location = {12, 13};
+        reads.clear();
+        masks = 0;
+        const auto result = prepareFinancialWorld(content, input, source, vector.at("initial").get<bool>());
+        require(masks == 1 && reads == std::vector<std::string>{"data/companya.txt", "data/companyb.txt",
+                                                                "data/wordlist.txt"},
+                "Default source paths/cache or lazy map differs");
+        require(result.hosts.size() == state.hosts.size() + 21 && result.financial->banks.size() == 8,
+                "Default financial bank/company cohort differs");
+        retains(input, result, content);
+        results.push_back(
+            observation(result, state.companyWorld->computers.size(), state.companyWorld->companies.size()));
+    }
+    std::ofstream(root / "actual.json") << results.dump();
+    const auto customContent = selected("custom");
+    const auto custom = prepareFinancialWorld(customContent, state, unavailable, false);
+    retains(state, custom, customContent);
+    const auto &bank = custom.financial->banks.at(1).accounts;
+    require(bank.entries()[0].number == 50 && bank.entries()[1].number == 3 &&
+                bank.entries()[2].number == 6 && bank.previousNumber() == 6 &&
+                custom.financial->people.at(0).currentAccount == 1 &&
+                custom.financial->people.at(0).creditRating == -4 &&
+                custom.findComputer("lua-bank")->records.entries().at(0).fields.at("Name") == "3" &&
+                custom.financialAccount({"lua-bank", 50})->balance == -200,
+            "Custom account preorder, decimal credentials, selection or raw negative values differ");
+    const auto &logs = std::get<OwnedFinancialAccount>(bank.find(50)->value).logs.entries();
+    require(logs.size() == 1 && logs[0].visible == logs[0].original &&
+                logs[0].visible->data[2] == "Lua actor",
+            "Custom log pair lost raw fields");
+    SessionRandom random(state.randomSeed);
+    random.draw(7, 7);
+    require(custom.randomSeed == random.state(), "Custom RNG was not staged");
+    reads.clear();
+    const auto paths = prepareFinancialWorld(selected("paths"), state, source, false);
+    require(reads == std::vector<std::string>{"data/lua-a.txt", "data/lua-b.txt", "data/lua-words.txt"} &&
+                paths.financial == prepareFinancialWorld(content, state, source, false).financial,
+            "Lua-selected token/password paths were overridden");
+    const auto empty = prepareFinancialWorld(selected("empty"), state, unavailable, false);
+    require(empty.financial && empty.financial->banks.empty() && empty.randomSeed == state.randomSeed,
+            "Explicit empty provider fabricated financial facts");
+    auto noRole = state;
+    noRole.initializedWorld->roles.clear();
+    const auto absent = prepareFinancialWorld(content, noRole, unavailable, true);
+    require(absent.financial && absent.financial->banks.empty() && absent.randomSeed == noRole.randomSeed,
+            "Missing current-bank role consumed RNG/resources or fabricated a bank");
+    auto unknown = state;
+    unknown.population.reset();
+    rejects([&] { prepareFinancialWorld(content, unknown, unavailable, false); });
+    unknown.financial.emplace();
+    require(prepareFinancialWorld(selected("module-error"), unknown, unavailable, false).financial ==
+                unknown.financial,
+            "Known empty facts required unrelated missing phases");
+    unknown = state;
+    unknown.initializedWorld.reset();
+    rejects([&] { prepareFinancialWorld(content, unknown, unavailable, false); });
+    unknown = state;
+    unknown.companyWorld.reset();
+    rejects([&] { prepareFinancialWorld(content, unknown, unavailable, false); });
+    const auto original = encodeSessionRecord(state, content);
+    for (const auto name : {"module-error",    "module-host",     "missing-world",  "double-world",
+                            "old-bank",        "wrong-type",      "unknown-person", "duplicate-account",
+                            "missing-terms",   "duplicate-terms", "bad-selection",  "overflow-credit",
+                            "current-account", "current-log",     "unknown-date",   "bad-key",
+                            "late-error",      "budget",          "feature",        "signature",
+                            "schema",          "missing-export",  "names-exhausted"}) {
+        rejects([&] { prepareFinancialWorld(selected(name), state, source, false); });
+        require(encodeSessionRecord(state, content) == original,
+                "Failed candidate changed original state/RNG");
+    }
+    auto cancellation = std::make_shared<std::atomic_bool>(true);
+    rejects([&] { prepareFinancialWorld(content, state, source, false, cancellation); });
+    cancellation->store(false);
+    const CompanyWorldSource cancelSource{source.mask, [&](std::string_view key) {
+                                              cancellation->store(true);
+                                              return source.read(key);
+                                          }};
+    rejects([&] { prepareFinancialWorld(content, state, cancelSource, false, cancellation); });
+    require(encodeSessionRecord(state, content) == original, "Cancelled candidate changed state");
+    auto cohort = state;
+    cohort.population->people.clear();
+    cohort.population->nextPersonId = 81;
+    const auto person = state.population->people.front();
+    for (PersonId i = 1; i <= 80; ++i) {
+        auto value = person;
+        value.id = i;
+        value.name = "Person " + std::to_string(i);
+        cohort.population->people.push_back(std::move(value));
+    }
+    Debug::configure({1, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Scripts)});
+    const auto full = prepareFinancialWorld(content, cohort, source, true);
+    Debug::configure({});
+    require(full.financial->people.size() == 80, "Default budgets rejected native-size person cohort");
+    fs::create_directory(root / "saved");
+    for (const auto &[name, value] : std::vector<std::pair<std::string, SessionState>>{
+             {"default", prepareFinancialWorld(content, state, source, true)},
+             {"custom", custom},
+             {"empty", empty}}) {
+        const auto path = root / "saved" / name;
+        fs::create_directory(path);
+        auto checkpoint = profile;
+        checkpoint.stage = OnboardingProfile::Stage::GatewaySelected;
+        OnboardingProfiles profiles(path);
+        require(profiles.create(checkpoint).succeeded() && profiles.complete(checkpoint).succeeded(),
+                "Cannot create checkpoint");
+        SessionStorage storage(path);
+        auto saved = value;
+        saved.generation = 0;
+        storage.save(saved, name == "custom" ? customContent : content);
+    }
+    std::cout << "Default/custom financial candidates, source selection, atomic failures and 80-person "
+                 "initialization passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 4 && argc != 5)
+            throw std::runtime_error("Expected ICU, base, fixture root and optional restart");
+        run(argv[1], argv[2], argv[3], argc == 5);
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << "Financial world contract: " << error.what() << '\n';
+        return 1;
+    }
+}

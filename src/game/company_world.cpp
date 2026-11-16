@@ -4,6 +4,7 @@
 #include "game/academic_record.h"
 #include "game/social_security_record.h"
 #include "game/criminal_record.h"
+#include "game/game_date.h"
 #include "resources/detail.h"
 #include <algorithm>
 #include <cmath>
@@ -23,9 +24,9 @@ std::int32_t integer(const ScriptValue &value, std::int32_t minimum = INT32_MIN,
     return static_cast<std::int32_t>(number);
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
-enum class PopulationDomain { Companies, People, SocialSecurity, Criminal };
+enum class PopulationDomain { Companies, People, SocialSecurity, Criminal, Financial };
 SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
-                                    const CompanyWorldSource &source, ScriptCancellation cancellation) {
+                                    const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) throw std::runtime_error("Company-world generation cancelled");
     };
@@ -34,30 +35,36 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
     const bool companies = domain == PopulationDomain::Companies;
     const bool social = domain == PopulationDomain::SocialSecurity;
     const bool criminal = domain == PopulationDomain::Criminal;
+    const bool financial = domain == PopulationDomain::Financial;
     const auto known = [&] {
         switch (domain) {
         case PopulationDomain::Companies: return state.companyWorld.has_value();
         case PopulationDomain::People: return state.population.has_value();
         case PopulationDomain::SocialSecurity: return state.socialSecurity.has_value();
         case PopulationDomain::Criminal: return state.criminal.has_value();
+        case PopulationDomain::Financial: return state.financial.has_value();
         }
         return false;
     };
     if (known()) return state;
     require(companies || state.companyWorld.has_value(), "Population requires known company facts");
-    require(!(social || criminal) || state.population.has_value(), "Record preparation requires known people");
-    const auto target = companies ? companyWorldTarget : criminal ? criminalWorldTarget : worldPopulationTarget;
+    require(!(social || criminal || financial) || state.population.has_value(), "Record preparation requires known people");
+    require(!financial || state.initializedWorld.has_value(), "Financial preparation requires known initialized roles");
+    const auto target = companies ? companyWorldTarget : criminal ? criminalWorldTarget :
+                        financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
     const auto matches = [&](std::string_view name, std::vector<ScriptKind> arguments) {
         const auto operation = selected.declaration.exports.find(std::string(name));
         return operation != selected.declaration.exports.end() && operation->second.arguments == arguments && operation->second.result == ScriptKind::Nil;
     };
-    require(selected.requirements.contains(companies ? "company-world-v1" : criminal ? "criminal-world-v1" : "world-population-v2") && !selected.declaration.stateSchema &&
-                selected.declaration.exports.size() == (companies || criminal ? 1 : 2) &&
-                matches("initialize", companies ? std::vector<ScriptKind>{} : std::vector{ScriptKind::String}) &&
-                (companies || criminal || matches("social_security", {ScriptKind::String})),
+    require(selected.requirements.contains(companies ? "company-world-v1" : criminal ? "criminal-world-v1" : financial ? "financial-world-v1" : "world-population-v2") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == (companies || criminal || financial ? 1 : 2) &&
+                matches("initialize", companies ? std::vector<ScriptKind>{} : financial ?
+                    std::vector{ScriptKind::String, ScriptKind::Boolean} : std::vector{ScriptKind::String}) &&
+                (companies || criminal || financial || matches("social_security", {ScriptKind::String})),
             companies ? "Company world requires company-world-v1 and stateless initialize() -> nil" :
                 criminal ? "Criminal world requires criminal-world-v1 and stateless initialize(string) -> nil" :
+                financial ? "Financial world requires financial-world-v1 and stateless initialize(string, boolean) -> nil" :
                 "Population requires world-population-v2 and stateless initialize/social_security(string) -> nil");
     std::optional<Image> mask;
     const auto map = [&]() -> const Image & {
@@ -68,11 +75,12 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         }
         return *mask;
     };
-    if (!(social || criminal)) (void)map();
+    if (!(social || criminal || financial)) (void)map();
     auto candidate = state;
     if (companies) candidate.companyWorld.emplace();
     else if (social) candidate.socialSecurity.emplace();
     else if (criminal) candidate.criminal.emplace();
+    else if (financial) candidate.financial.emplace();
     else candidate.population.emplace();
     auto &world = *candidate.companyWorld;
     SessionRandom random(state.randomSeed);
@@ -345,17 +353,181 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                 }});
         }
     }
+    std::set<PersonId> financialPeople;
+    if (financial) {
+        const auto person = [&](const ScriptValue &value) -> const SessionPerson & {
+            writing();
+            const auto id = std::get<std::int64_t>(value);
+            require(id > 0 && std::uint64_t(id) <= UINT32_MAX, "Invalid financial person ID");
+            const auto &people = state.population->people;
+            const auto found = std::ranges::find(people, static_cast<PersonId>(id), &SessionPerson::id);
+            require(found != people.end(), "Unknown financial person");
+            return *found;
+        };
+        const auto moneyBank = [&](const ScriptValue &address) -> FinancialBank & {
+            writing();
+            auto &banks = candidate.financial->banks;
+            const auto found = std::ranges::find(banks, string(address), &SessionFinancialBank::host);
+            require(found != banks.end(), "Unknown financial bank");
+            return found->accounts;
+        };
+        const auto current = [&]() -> std::string {
+            active();
+            const auto found = state.initializedWorld->roles.find(InitializedComputerRole::PlayerBank);
+            return found == state.initializedWorld->roles.end() ? std::string{} : found->second;
+        };
+        const auto serial = [&](const ScriptValue &value) {
+            const auto result = std::get<std::int64_t>(value);
+            require(result > 0 && std::uint64_t(result) <= UINT32_MAX, "Invalid financial date");
+            return std::uint32_t(result);
+        };
+        declarations.push_back({"company_count", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue { active(); return std::int64_t(state.companyWorld->companies.size()); }});
+        declarations.push_back({"company_name", {ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); const auto index = integer(a[0], 0);
+                require(std::size_t(index) < state.companyWorld->companies.size(), "Financial company index is out of range");
+                return state.companyWorld->companies[index].name;
+            }});
+        declarations.push_back({"person_count", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue { active(); return std::int64_t(state.population->people.size()); }});
+        declarations.push_back({"person_id", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); const auto index = integer(a[0], 0);
+                require(std::size_t(index) < state.population->people.size(), "Financial person index is out of range");
+                return std::int64_t(state.population->people[index].id);
+            }});
+        declarations.push_back({"person_name", {ScriptKind::Integer}, ScriptKind::String,
+            [person](std::span<const ScriptValue> a) -> ScriptValue { return person(a[0]).name; }});
+        declarations.push_back({"current_bank", {}, ScriptKind::String,
+            [current](std::span<const ScriptValue>) -> ScriptValue { return current(); }});
+        declarations.push_back({"reference_current", {}, ScriptKind::Nil,
+            [&, current](std::span<const ScriptValue>) -> ScriptValue {
+                writing(); const auto address = current();
+                require(!address.empty() && !candidate.findFinancialBank(address), "Current financial bank is unavailable or already declared");
+                candidate.financial->banks.push_back({address, FinancialBank::restore({
+                    {std::int32_t(state.account.number), CurrentFinancialAccount{}}}, {})});
+                return {};
+            }});
+        declarations.push_back({"financial_bank", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                require(computer(a[0]).security.type == 8 && !candidate.findFinancialBank(string(a[0])),
+                        "Financial bank requires a new TYPE-8 computer");
+                candidate.financial->banks.push_back({string(a[0]), FinancialBank(integer(a[1]))}); return {};
+            }});
+        declarations.push_back({"financial_count", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue { writing(); return std::int64_t(candidate.financial->banks.size()); }});
+        declarations.push_back({"financial_host", {ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing(); const auto index = integer(a[0], 0);
+                require(std::size_t(index) < candidate.financial->banks.size(), "Financial bank index is out of range");
+                return candidate.financial->banks[index].host;
+            }});
+        declarations.push_back({"financial_text", {ScriptKind::String, ScriptKind::String}, ScriptKind::String,
+            [&, moneyBank](std::span<const ScriptValue> a) -> ScriptValue {
+                moneyBank(a[0]); const auto *value = candidate.findComputer(string(a[0]));
+                require(value, "Financial computer is unavailable");
+                if (string(a[1]) == "company") return value->company;
+                require(string(a[1]) == "name", "Unknown financial text field"); return value->name;
+            }});
+        declarations.push_back({"financial_flag", {ScriptKind::String, ScriptKind::String}, ScriptKind::Boolean,
+            [&, moneyBank](std::span<const ScriptValue> a) -> ScriptValue {
+                moneyBank(a[0]); const auto *value = candidate.findComputer(string(a[0]));
+                require(value, "Financial computer is unavailable");
+                if (string(a[1]) == "running") return value->running;
+                require(string(a[1]) == "targetable", "Unknown financial flag");
+                return candidate.findHost(string(a[0]))->targetable.value();
+            }});
+        declarations.push_back({"financial_previous", {ScriptKind::String}, ScriptKind::Integer,
+            [moneyBank](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto previous = moneyBank(a[0]).previousNumber();
+                require(previous.has_value(), "Financial allocation cursor is unknown"); return std::int64_t(*previous);
+            }});
+        declarations.push_back({"financial_has", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean,
+            [moneyBank](std::span<const ScriptValue> a) -> ScriptValue { return moneyBank(a[0]).find(integer(a[1])) != nullptr; }});
+        declarations.push_back({"financial_accounts", {ScriptKind::String}, ScriptKind::Integer,
+            [moneyBank](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(moneyBank(a[0]).entries().size()); }});
+        declarations.push_back({"financial_number", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Integer,
+            [moneyBank](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &entries = moneyBank(a[0]).entries(); const auto index = integer(a[1], 0);
+                require(std::size_t(index) < entries.size(), "Financial account index is out of range");
+                return std::int64_t(entries[index].number);
+            }});
+        declarations.push_back({"financial_owner", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing(); const auto value = candidate.financialAccount({string(a[0]), integer(a[1])});
+                require(value.has_value(), "Unknown financial account"); return std::string(value->owner);
+            }});
+        declarations.push_back({"financial_value", {ScriptKind::String, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing(); const auto value = candidate.financialAccount({string(a[0]), integer(a[1])});
+                require(value.has_value(), "Unknown financial account");
+                if (string(a[2]) == "balance") return std::int64_t(value->balance);
+                require(string(a[2]) == "loan", "Unknown financial value"); return std::int64_t(value->loan);
+            }});
+        declarations.push_back({"financial_account", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+            ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&, person, moneyBank](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = computer(a[0]); auto &bank = moneyBank(a[0]); const auto id = person(a[1]).id;
+                const auto number = integer(a[2]), security = integer(a[4], 0);
+                auto nextBank = bank; auto records = value.records;
+                nextBank.insert({number, OwnedFinancialAccount{id, integer(a[5]), integer(a[6]), {}}});
+                const auto key = std::to_string(number);
+                records.insertSorted({{"Name", key}, {"Password", string(a[3])}, {"Security", std::to_string(security)},
+                                      {"Account Number", key}}, "Name");
+                auto &people = candidate.financial->people;
+                const auto found = std::ranges::find(people, id, &SessionPersonFinancial::person);
+                auto facts = found == people.end() ? SessionPersonFinancial{id, 0, {}, {}} : *found;
+                require(facts.accounts.size() < 256, "Financial person account limit exceeded");
+                facts.accounts.push_back({string(a[0]), number});
+                if (found == people.end()) people.push_back(std::move(facts)); else *found = std::move(facts);
+                bank = std::move(nextBank); value.records = std::move(records); return {};
+            }});
+        declarations.push_back({"financial_person", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&, person](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto id = person(a[0]).id; const auto index = integer(a[2], -1), credit = integer(a[1]);
+                require(financialPeople.emplace(id).second, "Financial person terms were already declared");
+                auto &people = candidate.financial->people;
+                auto found = std::ranges::find(people, id, &SessionPersonFinancial::person);
+                if (found == people.end()) { people.push_back({id, 0, {}, {}}); found = std::prev(people.end()); }
+                found->creditRating = credit;
+                found->currentAccount = index < 0 ? std::nullopt : std::optional(std::uint32_t(index)); return {};
+            }});
+        declarations.push_back({"financial_log", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+            ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
+            ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+            [&, moneyBank, serial](std::span<const ScriptValue> a) -> ScriptValue {
+                computer(a[0]); moneyBank(a[0]).appendLog(integer(a[1]), FinancialLog{serial(a[2]), string(a[3]), string(a[4]),
+                    integer(a[5]), integer(a[6]), {string(a[7]), string(a[8]), string(a[9])}}); return {};
+            }});
+        declarations.push_back({"world_date", {}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue>) -> ScriptValue { active(); return std::int64_t(state.date); }});
+        declarations.push_back({"date", std::vector(6, ScriptKind::Integer), ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); const auto date = GameDate::fromFields({integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), integer(a[4]), integer(a[5])});
+                require(date && date->seconds(), "Invalid financial calendar fields"); return std::int64_t(date->seconds());
+            }});
+        declarations.push_back({"advance_date", std::vector(4, ScriptKind::Integer), ScriptKind::Integer,
+            [&, serial](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); const auto result = std::int64_t(serial(a[0])) + std::int64_t(integer(a[1])) * 86400 +
+                    std::int64_t(integer(a[2])) * 3600 + std::int64_t(integer(a[3])) * 60;
+                require(result > 0 && std::uint64_t(result) <= UINT32_MAX, "Financial date is out of range"); return result;
+            }});
+    }
     hosts.insert(hosts.end(), std::make_move_iterator(declarations.begin()), std::make_move_iterator(declarations.end()));
     try {
         auto instance = content.activate(target, std::move(hosts), cancellation);
         math.begin();
         invoking = true;
-        const std::array<ScriptValue, 1> arguments{candidate.profile.registration.name};
-        instance->invoke(social ? "social_security" : "initialize", companies ? std::span<const ScriptValue>{} : std::span<const ScriptValue>(arguments), cancellation);
+        const std::array<ScriptValue, 2> arguments{candidate.profile.registration.name, initial};
+        instance->invoke(social ? "social_security" : "initialize", companies ? std::span<const ScriptValue>{} :
+            std::span<const ScriptValue>(arguments).first(financial ? 2 : 1), cancellation);
         invoking = false;
         math.end();
         stopped();
         require(declared, "Company-world initializer omitted world declaration");
+        if (financial) for (const auto &person : candidate.financial->people)
+            require(financialPeople.contains(person.person), "Financial initializer omitted person terms");
         candidate.randomSeed = random.state();
         candidate.validate(content);
         require(!criminal || !state.playerConvictions || !candidate.criminal->host ||
@@ -364,6 +536,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         stopped();
         return candidate;
     } catch (...) {
+        if (financial) throw std::runtime_error("Financial world generation failed: " + selected.provider);
         if (criminal) throw std::runtime_error("Criminal world generation failed: " + selected.provider);
         if (!companies) throw std::runtime_error("Population generation failed: " + selected.provider);
         throw;
@@ -385,5 +558,9 @@ SessionState prepareSocialSecurity(const ContentSet &content, const SessionState
 SessionState prepareCriminalWorld(const ContentSet &content, const SessionState &state,
                                   const CompanyWorldSource &source, ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::Criminal, content, state, source, std::move(cancellation));
+}
+SessionState prepareFinancialWorld(const ContentSet &content, const SessionState &state,
+                                   const CompanyWorldSource &source, bool initial, ScriptCancellation cancellation) {
+    return prepareGeneratedWorld(PopulationDomain::Financial, content, state, source, std::move(cancellation), initial);
 }
 } // namespace HackerElite

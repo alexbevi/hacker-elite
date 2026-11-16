@@ -101,6 +101,13 @@ void FinancialBank::insert(FinancialAccount account) {
     _accounts.insert(_accounts.begin() + begin, std::move(account));
     _previousNumber = number;
 }
+void FinancialBank::appendLog(std::int32_t number, FinancialLog log) {
+    const auto found = std::ranges::find(_accounts, number, &FinancialAccount::number);
+    require(found != _accounts.end());
+    auto *owned = std::get_if<OwnedFinancialAccount>(&found->value);
+    require(owned);
+    owned->logs.append(std::move(log));
+}
 void FinancialBank::validate() const {
     require(_accounts.size() <= maxAccounts);
     std::vector<std::string> keys;

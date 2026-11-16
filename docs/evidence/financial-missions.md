@@ -3,8 +3,9 @@
 ## Scope and reference
 
 This recovery establishes the dependencies for ordinary type-3 balance, loan and
-transfer-tracing jobs. It enables no financial generator, account mutation or
-mission type. Type 7 account-change jobs, bank robbery investigations, account
+transfer-tracing jobs. Selected missing-world preparation implements the supported
+bank/account/history subset below; no financial mission type is enabled.
+Type 7 account-change jobs, bank robbery investigations, account
 creation/closure UI, loan mutations and bank administration need separate recovery.
 
 Read-only MCP project, metadata, Program Information, analysis and function calls
@@ -23,7 +24,9 @@ program separately. No annotations, binary changes or native execution occurred.
 | --- | --- | --- |
 | WorldGenerator::GenerateRandomWorld | `0x0815abb0` | Creates 30 ordinary companies, seven bank companies, 50 people and 30 agents before 20 mission attempts. This is native order, not the standalone opening order. |
 | WorldGenerator::GenerateCompany_Bank | `0x0815a9a0` | Uses GenerateBankName and GenerateCompany with company type 3, size from normal 4/4, growth 10/20 and alignment 0/50, then creates its public bank server. Size/growth have binary32 stores before integer conversion. |
+| WorldGenerator::GenerateCompany | `0x0815a770` | Creates company facts, public/internal servers, central mainframe, LAN and size/20 extra computers, an employer Person at the public server and Grow(0). Bank companies use this ordinary factory before adding their bank server. The standalone subset omits mainframe/LAN/extra factories and the native employer Person. |
 | NameGenerator::GenerateBankName | `0x081409b0` | Delegates to GenerateCompanyName. Bank names therefore use the company token mechanism, not a separate fixed list of bank captions. |
+| NameGenerator::GenerateCompanyName | `0x08140830` | Uses the shared A/B token pools, draws A then B, composes the bounded 64-byte name and removes A while retaining B. A saved list of kept names cannot reconstruct previously discarded A tokens. |
 | WorldGenerator::GeneratePublicBankServer | `0x08157500` | Creates BankComputer, TYPE 8, company-owned International Bank name, generated location, trace speed 5/action 9 and ordered level-5 Proxy/Monitor. Customer UserID difficulty is 100. The initialized Uplink bank uses this factory but is separately marked not targetable. |
 | BankComputer::BankComputer | `0x081096f0` | Constructs the ordinary computer and an account tree, then seeds PreviousAccountNumber with R(999999). |
 | BankComputer::GenerateUniqueAccountNumber | `0x081091b0` | Adds R(999999) to the saved counter; formats its decimal key and repeats only on collision. It does not select an unused vector index. |
@@ -64,6 +67,64 @@ traversal by TYPE bitmask, targetable and running, excluding Government owners.
 It draws from the resulting order. If none match, it chooses a random company and
 generates a computer. That fallback is a world mutation requiring its own supported
 contract. A custom known-empty world must not silently acquire a fabricated bank.
+
+## Selected financial preparation
+
+[The public preparation contract](../CONTENT_PACKS.md#selected-financial-world-preparation)
+maps the recovered rules to `org.hackerelite.base:world.financial`,
+`financial-world-v1` and stateless `initialize(string, boolean) -> nil`.
+[Lua](../../packs/org.hackerelite.base/scripts/financial_world.lua) owns company
+names/token paths, cohort counts/order, placement, security, passwords, allocation
+draws/collisions, credit, cash/loan and seeded history. [C++](../../src/game/company_world.cpp)
+supplies candidate-only operations and validates complete canonical references.
+The eleven existing numeric hosts preserve explicit binary80/binary32 operations;
+no arithmetic or RNG algorithm was added to the VM.
+The Lua normal helper computes each binary32 running sum plus the 31-bit random
+fraction exactly in binary64, then performs the recovered binary32 store. That
+sum needs at most 35 significant bits. Final scaling/clamping remains extended.
+Constants and unchanged history mean/variation are reused within the invocation
+to fit the existing numeric scratch bound for the supported cohort.
+
+The supported bank-company factory creates public/type-1, internal/type-2 and
+bank/type-8 computers. It retains their supported location, normal/security,
+internal FileBank/admin and bank-constructor/password draws. It consumes the
+bank's complex admin-password generation but does not fabricate a PasswordScreen,
+voice or cypher identity from it. Mainframes, LANs, extra computers, employer
+Persons, native Grow/stock effects and NPC remembered account codes remain absent.
+The existing initialized current account is referenced without changing its money,
+credentials, logs or unknown allocation cursor. Each captured person receives one
+owned account, an ordered reference, current index zero and credit facts.
+
+This separate phase has explicit standalone adaptations:
+
+- Fresh Lua name pools exclude exact existing company names. Native uses shared
+  continuation pools; the saved kept names cannot recover discarded A tokens.
+  The provider retains discarded/kept name draws, pool removal/reload and bounded
+  composition within its supported phase. Exhausted names fail without retries
+  that fabricate another pool. Custom providers can choose paths or Lua lists.
+- Eligible bank order is declaration order, not full native computer-tree order.
+  Account selection within each bank retains native decimal-key preorder.
+  An empty eligible pool fails rather than using the unsupported computer factory.
+- The explicit initial flag selects 24 February 2010 for prehistory; otherwise
+  history begins at the captured saved date. This allows fresh-world prehistory
+  despite the standalone's later phase and avoids backdating legacy saves. Logs
+  stop strictly before 24 March, do not transfer money, and retain the initiating
+  person's data3 on both sides. Native all-zero date steps remain possible within
+  the selected invocation budget.
+
+These differences and omitted factory draws prevent a full native startup/RNG
+parity claim. Normal-opening integration is a separate checkpoint. Known financial
+facts skip selected activation and sources. Unknown facts publish only as a fully
+validated candidate; errors/cancellation retain the caller and RNG. No financial
+mission, customer UI, transfer or log-edit mechanism is enabled here.
+
+[The preparation check](../../tests/financial_world.py) uses an independent exact
+rational normal/store implementation and pointer trees to compare complete
+supported company/computer/account/credential/history results and final RNG.
+It separately exercises custom literal names/terms/current selection, resource
+paths, failures, cancellation, the 80-person cohort and fresh-process known/empty
+restoration under an erroring replacement. Storage bytes/mtimes are read-only on
+restart. This is synthetic macOS contract coverage, not retail gameplay or UI parity.
 
 ## Ordinary financial generation
 
@@ -246,8 +307,8 @@ collection caps. World/reference and save-format validation remain separate.
 permutations of seven signed/zero/multiple-digit keys against a separate pointer
 tree, tests cursor/order restoration and duplicate/capacity rollback, and checks
 paired logs, holes, raw data and failure preservation. It exercises the internal
-C++ mechanism on macOS. World/record checks below cover its session integration;
-financial Lua hosts/providers, account UI and live offers remain separate work.
+C++ mechanism on macOS. World/record and selected-provider checks below cover its
+session integration. Account UI and live offers remain separate work.
 
 ## Financial world and records
 
@@ -273,7 +334,7 @@ decode does no generation, RNG, historical transaction replay or storage write.
 Encoding validates complete references and uses the existing checksum, size bound
 and two-slot publication. Financial facts participate in canonical world equality.
 TYPE-8 public-host references require a declared financial bank, not a type/name
-guess. The VM, pack providers, schema declarations and catalog remain unchanged.
+guess. This representation adds no serialized VM locals or provider-state schema.
 
 [Record checks](../../tests/session_record.cpp) cover typed fields, canonical
 references, current-account reads, raw log pairs, body-22 conversion and malformed
@@ -307,15 +368,16 @@ configurable through Lua resources or authored token lists, including bank names
 Native startup ordering cannot be reproduced by silently rerunning generation
 against known saved companies or people.
 
-The proposed independent preparation target is
-`org.hackerelite.base:world.financial`, with an initialize entry point and bounded
-candidate operations for new bank/account/reference/log facts. Type-3 claims
+The independent preparation target is
+`org.hackerelite.base:world.financial`, with the
+[implemented initialization contract](../CONTENT_PACKS.md#selected-financial-world-preparation)
+for new bank/account/reference/log candidates. Type-3 claims
 would use `org.hackerelite.base:missions.financial` through the existing selected
 mail dispatcher. `missions.generate`, `missions.board`, `missions.contact`,
 `world.authentication` and `world.security` should extend their existing owners,
-without a parallel reward or authentication path. These two new IDs are planning
-names, not registered APIs; signatures, features, state schemas and runtime
-versions must be defined and checked with their implementation slices.
+without a parallel reward or authentication path. `missions.financial` remains
+a planning name, not a registered API. Its signature, feature and runtime contract
+must be defined and checked with the claim slice.
 
 Financial missions need typed bank/account/mode references and a stored receiver
 identity for TraceTransfer. Body 23 retains account/reference/counter/credit/log

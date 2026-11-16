@@ -68,6 +68,8 @@ class FinancialBank {
     // Lua chooses the number. Successful creation publishes it as the cursor;
     // unknown cursors and duplicate numbers reject without changing the bank.
     void insert(FinancialAccount account);
+    // Raw account logs cannot be appended through the current-account reference.
+    void appendLog(std::int32_t number, FinancialLog log);
     void validate() const;
     bool operator==(const FinancialBank &) const = default;
 

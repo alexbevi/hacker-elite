@@ -231,6 +231,13 @@ if(BUILD_TESTING)
     add_test(NAME high-security-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/high_security.py"
         "$<TARGET_FILE:high-security-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(high-security-contract PROPERTIES TIMEOUT 90)
+    add_executable(financial-world-contract tests/financial_world.cpp)
+    target_link_libraries(financial-world-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets financial-world-contract)
+    add_test(NAME financial-world-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/financial_world.py"
+        "$<TARGET_FILE:financial-world-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(financial-world-contract PROPERTIES TIMEOUT 180)
+
     add_executable(criminal-world-contract tests/criminal_world.cpp)
     target_link_libraries(criminal-world-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets criminal-world-contract)

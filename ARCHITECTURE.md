@@ -81,7 +81,9 @@ ordered account references and raw paired logs. The player's current-account
 entry references the existing money/log owner. The independent financial domain
 retains unknown versus prepared-empty state; decoding never generates accounts.
 [The storage contract](docs/CONTENT_PACKS.md#financial-world-storage) defines its
-references and bounds. Selected preparation and financial missions follow separately.
+references and bounds. [Selected preparation](docs/CONTENT_PACKS.md#selected-financial-world-preparation)
+lets Lua choose banks, account terms and history in one checked candidate. Normal
+opening integration, account views and financial missions follow separately.
 
 ## Scripts and content
 
