@@ -332,6 +332,7 @@ struct Tour {
     void accept(const SessionMissionOffer &job) {
         showOffer(job);
         const auto balance = session.state()->account.balance;
+        auto assignments = session.state()->missions;
         if (job.mission.type == 4) {
             click("bbs_contact");
             const auto transcript = [&] {
@@ -356,7 +357,8 @@ struct Tour {
             click("bbs_accept");
         }
         wait(12);
-        require(session.state()->missions.size() == 1 && session.state()->missions.front() == job.mission &&
+        assignments.push_back(job.mission);
+        require(session.state()->missions == assignments &&
                     session.state()->account.balance == balance, "Board acceptance changed terms or paid early");
         disconnect();
     }
@@ -489,7 +491,12 @@ struct Tour {
         capture(std::string(prefix) + "reply");
         click("email_close");
     }
-    struct RecurringFilter { std::optional<std::uint32_t> type; std::string target; bool automatic=false; };
+    struct RecurringFilter {
+        std::optional<std::uint32_t> type;
+        std::string target;
+        bool automatic=false;
+        std::optional<int> period=std::nullopt, payment=std::nullopt;
+    };
     SessionMissionOffer recurring(bool custom, std::string_view prefix, RecurringFilter filter) {
         internal(); click("menuscreentext 1 4 128.185.0.8"); wait(12);
         const auto before = session.state()->missionBoard->offers;
@@ -509,13 +516,13 @@ struct Tour {
             require(std::ranges::find(offers, old.mission.id, [](const auto &o) { return o.mission.id; }) != offers.end(),
                     "Recurring generation removed an earlier available offer");
         const auto found = std::ranges::find_if(offers, newVisible);
-        require(found != offers.end() && (!custom || found->mission.payment == 777),
+        require(found != offers.end() && (filter.payment ? found->mission.payment==*filter.payment : !custom || found->mission.payment == 777),
                 "Recurring offer lost its selected Lua terms");
         const auto job = *found;
         const auto event = std::ranges::find(session.state()->worldSchedule->events, WorldEventKind::MissionGeneration,
                                              &WorldEvent::kind);
         require(event != session.state()->worldSchedule->events.end() &&
-                    event->date == job.date - 1 + (custom ? 1800 : 43200),
+                    event->date == job.date - 1 + filter.period.value_or(custom ? 1800 : 43200),
                 "Default/custom cadence did not use the clock-mutated prior event date");
         const auto row = found - offers.begin();
         require(row < 12, "New live offer is outside the first board page");
@@ -726,19 +733,20 @@ void academicJourney(Tour &t,const std::string &scenario,bool custom,const fs::p
     std::cout<<scenario<<" board/Contact/hack/search/retry/edit/mail/payment passed reward="<<reward<<'\n';
 }
 void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::path &home,bool restart,
-                   const std::string &restoredHash) {
+                   const std::string &restoredHash,bool reselected,const ContentSet *nextContent) {
     auto &session=t.session;auto &state=*session.state();const auto &content=*t.shared.content;
     const auto target=*state.socialSecurity->host;
     if(restart) {
         Json expected;std::ifstream(home/"expected.json")>>expected;
-        require(restoredHash==expected.at("record_sha256").get<std::string>(),"Social restart changed complete saved record");
+        require(restoredHash==expected.at(reselected?"reselected_record_sha256":"record_sha256").get<std::string>(),
+                "Social restart changed complete saved record");
         verify(state,expected);
         require(!state.connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),
                 "Social restart retained transient authority or tasks");
         GameSession continuation;
         auto opening=prepareSession(*t.shared.sessions,content,state.profile,{}, {},nullptr,t.shared.resources->reader());
         continuation.publish(opening,content);continuation.state()->bootComplete=true;
-        require(academicContinuation(continuation,content)==expected.at("continuation_hashes"),
+        require(academicContinuation(continuation,content)==expected.at(reselected?"reselected_continuation_hashes":"continuation_hashes"),
                 "Social restart changed world/RNG/queue at three controlled generation boundaries");
         t.views(expected,"restart-social-");
         t.personRecord(target,expected.at("record").get<std::string>(),true);
@@ -746,7 +754,23 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
                 {"ss_num","Social Security"},{"ss_dob","D.O.B"},{"ss_marital","Marital Status"},{"ss_personal","Personal Status"}})
             require(t.button(id)->caption==expected.at("fields").at(key).get<std::string>(),"Social restored UI lost saved field bytes");
         t.capture("restart-social-record");t.click("ss_close");t.wait(12);t.disconnect();
-        std::cout<<scenario<<" fresh-process paid fields, Finance/Status/reply and exact recurring projection passed"<<std::endl;
+        const auto saved=state.missions.front();t.assignedBrief(saved,"restart-social-catalog");
+        require(formatSessionText(content,"en",saved.description).starts_with("Saved catalog"),
+                "Catalog-only restart did not change the saved social description");
+        for(unsigned i=0;i<(reselected?2u:1u);++i) {
+            const auto live=t.recurring(custom,reselected?"reselected-social-":"restart-social-",
+                {.type=4,.target=target,.period=reselected?std::optional(900):std::nullopt,
+                 .payment=reselected?std::optional(888):std::nullopt});
+            require(live.mission.recordChange && ((!custom && !reselected) ||
+                live.mission.recordChange->firstFragment==(reselected?"Reselected status é":"Lua status é")),
+                "Restart social generation lost the active objective rule");
+            if(custom || reselected)
+                require(formatSessionText(content,"en",live.mission.details).find(live.mission.recordChange->firstFragment)!=std::string::npos,
+                        "Selected social brief omitted its raw UTF-8 objective");
+            t.accept(live);t.assignedBrief(live.mission,reselected?"reselected-social-assigned":"restart-social-assigned");
+        }
+        std::cout<<scenario<<" fresh-process paid fields, catalog, exact projections and "
+            <<(reselected?"two reselected":"live")<<" social assignments passed"<<std::endl;
         return;
     }
     t.starter();
@@ -816,8 +840,39 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
         {"reward",reward},{"balance",balance+reward},{"score",nextScore},{"rank",4},{"rank_name","Confident"},
         {"neuro_score",nextNeuro},{"neuro_rank",neuroRank},{"neuro_name",neuroName},{"logs",logs+1},
         {"messages",messages+1+(neuroRank!=oldNeuro)},{"reply_id",reply}};
-    verify(state,expected);t.views(expected,"social-");t.desktop.storeState();session.save(*t.shared.sessions,content);
-    expected["record_sha256"]=recordHash(state,content);expected["continuation_hashes"]=academicContinuation(session,content);
+    verify(state,expected);t.views(expected,"social-");
+    const auto beforeRecurrence=state.findComputer(target)->records;
+    const auto live=t.recurring(custom,"social-",{4,target});
+    require(live.mission.recordChange && (!custom || live.mission.recordChange->firstFragment=="Lua status é"),
+            "Live social generation lost selected objective policy");
+    if(custom)require(formatSessionText(content,"en",live.mission.details).find("Lua status é")!=std::string::npos,
+                      "Custom social brief omitted its raw UTF-8 objective");
+    auto resetBank=beforeRecurrence;
+    for(const auto account:{"admin","readwrite","readonly"}) {
+        const auto *before=resetBank.first("Name",account);
+        const auto *after=state.findComputer(target)->records.first("Name",account);
+        require(before && after && after->field("Password"),"Recurring social reset lost an account");
+        resetBank.setField(before->id,"Password",*after->field("Password"));
+    }
+    require(resetBank==state.findComputer(target)->records,"Social recurrence changed data beyond reset passwords");
+    expected["bank_hash"]=bankHash(resetBank);
+    expected["scheduled_id"]=live.mission.id;expected["scheduled_title"]=live.mission.data;
+    expected["scheduled_payment"]=live.mission.payment;expected["scheduled_date"]=live.date;
+    expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;verify(state,expected);
+    t.accept(live);t.assignedBrief(live.mission,"social-recurring-assigned");
+    expected["assigned_id"]=live.mission.id;expected["scheduled_fragment"]=live.mission.recordChange->firstFragment;
+    expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;
+    verify(state,expected);t.desktop.storeState();session.save(*t.shared.sessions,content);
+    expected["record_sha256"]=recordHash(state,content);
+    require(nextContent,"Social journey lacks its reselected continuation provider");
+    GameSession changed;
+    auto opening=prepareSession(*t.shared.sessions,*nextContent,state.profile,{}, {},nullptr,t.shared.resources->reader());
+    changed.publish(opening,*nextContent);changed.state()->bootComplete=true;
+    expected["reselected_record_sha256"]=recordHash(*changed.state(),*nextContent);
+    require(expected["reselected_record_sha256"]==recordHash(state,*nextContent),
+            "Rule reselection changed known saved social facts");
+    expected["reselected_continuation_hashes"]=academicContinuation(changed,*nextContent);
+    expected["continuation_hashes"]=academicContinuation(session,content);
     std::ofstream out(home/"expected.json");out<<expected.dump(2);out.close();require(!out.fail(),"Cannot save social expectations");
     std::cout<<scenario<<" generated/Contact/password/Proxy/edit/retry/paid mission passed reward="<<reward<<std::endl;
 }
@@ -1081,19 +1136,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
     std::vector<std::string> args{"test", "--login", std::move(variant), utf8(retail.empty() ? root : retail), utf8(data), utf8(base),
         "--profiles", utf8(home), "--fallback", utf8(font)};
-    if (custom) args.insert(args.end(), {"--pack", utf8(root / "custom")});
+    if (custom) args.insert(args.end(), {"--pack", utf8(root / (social && reselected ? "retained-custom" : "custom"))});
     if (initialized && restart && !custom) args.insert(args.end(), {"--pack",utf8(root/"changed-initializer")});
     if (initialized && reselected) args.insert(args.end(), {"--pack",utf8(root/"changed-reset")});
     if (academic && restart) args.insert(args.end(), {"--pack",utf8(root/"catalog-after-save")});
+    if (social && restart) args.insert(args.end(), {"--pack",utf8(root/"social-catalog-after-save")});
+    if (social && reselected) args.insert(args.end(), {"--pack",utf8(root/(custom?"changed-social-custom":"changed-social"))});
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    std::unique_ptr<const ContentSet> socialReselected;
+    if(social && !restart) {
+        std::vector<fs::path> packs{base,root/(custom?"changed-social-custom":"changed-social"),root/"social-catalog-after-save"};
+        if(custom)packs.push_back(root/"retained-custom");
+        socialReselected=std::make_unique<const ContentSet>(ContentSet::load(packs,&shared->data));
+    }
     OnboardingProfile profile;
     GameSession session;
     if (restart) {
         require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot reload journey profile");
         const CompanyWorldSource knownSource{[]()->Image{throw std::runtime_error("Known initialized restore read a map");},
             [](auto)->std::vector<std::uint8_t>{throw std::runtime_error("Known initialized restore read source data");}};
-        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},initialized?&knownSource:nullptr,shared->resources->reader());
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},initialized||social?&knownSource:nullptr,shared->resources->reader());
         session.publish(opening, *shared->content);
     } else {
         profile = {{"Agent", "mission-journey-private-key"}, {3, true},
@@ -1139,7 +1202,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
-    if (social) { socialJourney(t,scenario,custom,home,restart,restoredHash);return; }
+    if (social) { socialJourney(t,scenario,custom,home,restart,restoredHash,reselected,socialReselected.get());return; }
     if (academic) { academicJourney(t,scenario,custom,home,restart,restoredHash);return; }
     if (restart) {
         std::ifstream input(home / "expected.json"); const auto expected = Json::parse(input);

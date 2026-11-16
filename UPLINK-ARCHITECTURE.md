@@ -8771,8 +8771,12 @@ remain separate from acceptance. MS8d5b1 now checks default/custom paid social
 play, exact fresh-process records, four saved fields and three controlled
 world/RNG/queue projections through the existing controllers and selected rules.
 [Paid journey evidence](docs/evidence/social-security.md#ms8d5b1-paid-social-journey)
-records the synthetic checks and their limits. Live social recurrence, changed
-rule/catalog selection and retail saved presentation remain MS8d5b2.
+records the synthetic checks and their limits. MS8d5b2 checks actual recurring
+assignments before/after restart, catalog-only captions and both saved origins
+under a new Lua objective/payment/cadence. Full future records and live assigned
+briefs match; local retail-asset saved views pass without writes.
+[Live acceptance](docs/evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection)
+adds no runtime/API/schema change and does not establish native executable parity.
 
 MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
 ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per

@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Complete generated paid jobs through Desktop and verify a fresh process."""
 import copy
+from contextlib import nullcontext
+import shutil
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -10,7 +13,32 @@ import tempfile
 from desktop import fixtures
 from tiff_probe import tiff
 from catalog_selection_fixture import translation_fixture
-from catalog_fixture import write_json
+from catalog_fixture import write_json, replace_text
+
+
+SOCIAL_DETAILS = {'format': 'icu-mf1', 'text':
+    'Set Personal Status to {status} for {person}.\n{location}\n{address}\nReply to {contact}.',
+    'arguments': {key: 'string' for key in ['status', 'person', 'location', 'address', 'contact']}}
+
+
+def social_live_rule(source, namespace, status):
+    source = source.replace('        local kind = mission_type(rank)',
+        '        local kind = mission_type(rank); if not initial and rank >= 4 then kind = 4 end')
+    source = source.replace('            local family = host.random(0, 2)',
+        '            local family = host.random(0, 2); if not initial then family = 1 end')
+    start = source.index('local function social_security(')
+    end = source.index('local function attempts(', start)
+    rule = source[start:end]
+    rule = rule.replace('    local status = subtype == 0 and "Deceased" or "Employed"',
+        '    local status = subtype == 0 and "Deceased" or "Employed"\n'
+        f'    if not initial then status = "{status}" end')
+    rule = rule.replace('prefix .. "details." .. variant)',
+        f'initial and prefix .. "details." .. variant or "{namespace}:missions.social.details")')
+    rule = rule.replace('    host.offer_text(id, "details", "person", person)',
+        '    host.offer_text(id, "details", "person", person)\n'
+        '    if not initial then host.offer_text(id, "details", "status", status) end')
+    assert status in rule and '"status", status' in rule
+    return source[:start] + rule + source[end:]
 
 
 def prepare(root, base, academic=False, reset_schedule=False, initialized=False, social=False):
@@ -94,6 +122,8 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
                 original = original.replace('        qualification = qualifications[host.random(1, #qualifications)]',
                     '        qualification = qualifications[host.random(1, #qualifications)]\n'
                     '        if not initial then qualification = "Lua qualification é" end')
+            if social:
+                original = social_live_rule(original, 'org.example.paid-missions', 'Lua status é')
         elif target == 'world.mail':
             original = original.replace('  local amount, body = payment, "completed.full"',
                                         '  local amount, body = payment, "completed.full"\n'
@@ -128,11 +158,55 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
                              'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
     if academic or social:
         custom['requires'].append('world-population-v2')
+    if social:
+        custom['default_locale'] = 'en'
+        custom['catalogs'] = {'en': 'locales/en.json'}
+        (folder/'locales').mkdir()
+        write_json(folder/'locales/en.json', {'format_version': 1, 'locale': 'en',
+            'messages': {'missions.social.details': SOCIAL_DETAILS}})
     if reset_schedule:
         custom['requires'].append('security-reset-v1')
     if initialized:
         custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v1', 'security-reset-v1']
     (folder / 'manifest.json').write_text(json.dumps(custom))
+    if social:
+        retained = root/'retained-custom'
+        shutil.copytree(folder, retained)
+        retained_manifest = copy.deepcopy(custom)
+        del retained_manifest['behaviors']['missions.generate']
+        del retained_manifest['replacements']['org.hackerelite.base:missions.generate']
+        write_json(retained/'manifest.json', retained_manifest)
+        (retained/'scripts/population.lua').write_text('error("Known social world must not run population")')
+        from gameplay_pack_fixture import gameplay_pack
+        changed = gameplay_pack(root/'changed-social')
+        changed['id'] = 'org.example.changed-social'
+        changed['requires'] += ['mission-generation-v6', 'messageformat-v1']
+        changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
+        declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
+        declaration['script'] = 'scripts/flow.lua'
+        changed['behaviors'] = {'rule': declaration}
+        changed['replacements'] = {'org.hackerelite.base:missions.generate': 'rule'}
+        write_json(root/'changed-social/manifest.json', changed)
+        source = (base/manifest['behaviors']['missions.generate']['script']).read_text()
+        source = source.replace('initial and date or date + 720 * 60', 'initial and date or date + 900')
+        source = source.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
+            '    local acceptance = 2; host.random(0, 1)')
+        source = source.replace('    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100',
+            '    payment = 888')
+        source = social_live_rule(source, changed['id'], 'Reselected status é')
+        (root/'changed-social/scripts/flow.lua').write_text(source)
+        write_json(root/'changed-social/locales/en.json', {'format_version': 1, 'locale': 'en',
+            'messages': {'missions.social.details': SOCIAL_DETAILS}})
+        shutil.copytree(root/'changed-social', root/'changed-social-custom')
+        changed['dependencies'][custom['id']] = custom['version']
+        write_json(root/'changed-social-custom/manifest.json', changed)
+        messages = json.loads((base/'locales/en.json').read_text())['messages']
+        keys = ['missions.social-security.description.'+kind for kind in ['deceased', 'identity']]
+        catalog, _ = translation_fixture(root/'social-catalog-after-save',
+            identity='org.example.saved-social-catalog', namespace='org.hackerelite.base', locale='en',
+            messages={key: replace_text(messages[key], 'Saved catalog : '+messages[key]) for key in keys}, replaces=keys)
+        catalog['dependencies']['org.hackerelite.base'] = manifest['version']
+        write_json(root/'social-catalog-after-save/manifest.json', catalog)
     if initialized:
         from gameplay_pack_fixture import gameplay_pack
         folder = root / 'changed-initializer'
@@ -184,7 +258,11 @@ if __name__ == '__main__':
     if '--retail' in sys.argv:
         index = sys.argv.index('--retail')
         retail = [sys.argv[index + 1], str(Path(sys.argv[index + 2]).resolve(strict=True))]
-    with tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
+    fixture = os.environ.get('HE_MISSION_FIXTURE')
+    if fixture:
+        fixture = str(Path(fixture).resolve())
+        Path(fixture).mkdir(parents=True, exist_ok=False)
+    with nullcontext(fixture) if fixture else tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
         prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv,
                 initialized='--initialized' in sys.argv, social='--social' in sys.argv)
@@ -212,6 +290,12 @@ if __name__ == '__main__':
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
+            if '--social' in sys.argv:
+                result = subprocess.run([*command, 'reselected', *retail], cwd=root, capture_output=True, text=True, timeout=600)
+                print(result.stdout, end='', flush=True)
+                assert 'mission-journey-private-key' not in result.stdout + result.stderr
+                assert result.returncode == 0, result.stderr
+                assert snapshots(root / (scenario + '-profiles')) == before, 'Reselected social rule wrote storage'
             if '--initialized' in sys.argv:
                 if scenario.endswith('custom'):
                     custom_path = root / 'custom/manifest.json'

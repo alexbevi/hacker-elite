@@ -222,7 +222,6 @@ These are future features, not unfinished ports of the original ScummVM engine:
   restoration pass locally. Retail rendering exposed and verified the corrected
   graphics/photos resource key shared with academic screens. The English catalog
   now has 1344 entries; gameplay/runtime/save contracts remain unchanged.
-  Paid social mission acceptance remains MS8d5.
   [Screen evidence](evidence/social-security.md#ms8d4b-social-screens) and
   [edit evidence](evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication). Lost-login
   presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
@@ -237,9 +236,14 @@ These are future features, not unfinished ports of the original ScummVM engine:
   editing, deferred rewards and Finance/Status/mail pass locally. Fresh processes
   restore all four fields, match full records and three controlled world/RNG/queue
   projections, and leave profile bytes/names/mtimes unchanged. The affected file
-  and academic journeys also pass. Live social recurrence, changed rule/catalog
-  selection and retail saved presentation remain MS8d5b2.
+  and academic journeys also pass. MS8d5b2 now adds live social assignment before
+  and after restart, changed catalog captions and both saved origins under a new
+  fifteen-minute Lua rule, payment and UTF-8 objective. Three complete future
+  record comparisons and two further assigned briefs match the active selection.
+  Synthetic and retail-asset saved views pass without profile writes. The ordinary
+  social-family acceptance gate is complete; View Logs remains separate.
   [Paid social evidence](evidence/social-security.md#ms8d5b1-paid-social-journey).
+  [Live social and reselection evidence](evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection).
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.

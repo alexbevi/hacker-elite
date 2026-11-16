@@ -183,5 +183,19 @@ HE_MISSION_CAPTURE to a directory for BMP captures. HE_MISSION_TASK_DEBUG enable
 only task diagnostics at level 2; it is off by default. The controller harness
 consumes sound commands as Frontend does without playing audio. These synthetic
 checks do not establish audible output, retail rendering, physical input or
-native gameplay parity. Live social recurrence and changed-rule acceptance are
-separate from the controlled projections.
+native gameplay parity.
+
+The social journey also accepts recurring work before saving, reopens its brief
+under changed catalog text and accepts further work after a fresh-process reload.
+A separate fresh process reselects a fifteen-minute social generator with a
+different UTF-8 objective and payment. It compares three full-record projections
+under that selection and accepts two further live jobs. Controlled projections
+and live-frame observations have separate assertions. Saved profile bytes, names
+and mtimes remain unchanged after each inspection.
+
+Set HE_MISSION_FIXTURE to a new directory to retain the generated packs and paid
+saves for diagnosis. Existing directories are rejected. The default still uses
+an automatically removed temporary directory. Optional --retail windows-linux DIR
+uses retail resources for the saved phases on the macOS host; it does not execute
+the retail binary. The synthetic fallback font supports the fixture's é glyph;
+arbitrary Unicode font coverage is a separate contract.

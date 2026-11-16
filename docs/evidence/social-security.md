@@ -868,3 +868,94 @@ contracts are unchanged. Python syntax, local document targets and diff checks
 also pass. These checks do not execute the native binary, play audio or prove
 physical input, retail rendering or full native gameplay/RNG-stream parity.
 MS8d5b2 remains open; the parent MS8d5b/MS8d5 gates are incomplete.
+
+## MS8d5b2 live recurrence and rule reselection
+
+This acceptance extends the paid journey using the same native generation,
+Contact, security-reset and type-4 contracts. No production rule, host, catalog,
+runtime identity or save schema changes. The fixtures exercise selected Lua
+through ContentSet::activate and retain C++ board/Contact/brief/navigation owners.
+
+After payment, each origin waits for a new visible social offer through actual
+Desktop frames. The default uses its twelve-hour cadence and native subtype
+selection. The custom provider chooses social work at the earned rank, a
+thirty-minute cadence, payment 777 and raw Personal Status objective Lua status é.
+Its private catalog takes the objective as a named argument. Both origins accept
+the generated job through Contact and open the assigned brief before an explicit
+disconnected save. Earlier offers and the previous paid result remain checked.
+Across recurrence, the complete social bank comparison allows only the three
+system-account Password fields to rotate through the recovered reset mechanism.
+Person data, other account fields, IDs, order and next ID must stay intact.
+
+The saved assignment and all four paid record fields reopen in a new process.
+A catalog-only pack changes the saved description to a Saved catalog caption.
+The selected generator supplies another live social offer, accepted and opened
+in the same C++ assigned-mission UI. The custom brief must contain its raw UTF-8
+objective. Restoring forbids source-map/token reads for known world facts.
+
+A second fresh process selects a new generator with a fifteen-minute cadence,
+payment 888 and raw objective Reselected status é. Both default and custom saved
+origins retain their known world, paid result, assignment and pending queue phase.
+Each origin computes the complete restored record and three future generation-
+boundary hashes under this new selection before its original process exits.
+The new process must match those hashes, including world, RNG and the entire
+event queue, before UI inspection. It then accepts and opens two further social
+assignments through actual frames, checking the new objective/payment/cadence.
+The assignment assertion compares the full prior vector plus the accepted job.
+
+The retained custom pack removes its generation replacement explicitly and
+keeps its other providers/catalog. Its population provider throws if invoked for
+known facts. The new generator declares a dependency on that retained pack so
+saved private text remains authorized. The default-origin replacement needs only
+the base dependency. No hidden default fallback or namespace bypass is added.
+The driver compares profile file bytes, names and mtimes after each fresh process.
+Controlled hash projections prove repeatable standalone continuation; they are
+separate from the live UI observations and native executable parity.
+
+### MS8d5b2 checks and limits
+
+The local macOS mission-journey-contract target builds without warnings. The
+expanded registered default/custom journey passes in 1319.78 seconds:
+
+```sh
+cmake --build --preset dev --target mission-journey-contract
+HE_MISSION_FIXTURE=/tmp/he-social-recurrence-fixture-20261116 HE_MISSION_CAPTURE=/tmp/he-social-recurrence-captures ctest --preset dev -R '^social-mission-journey-contract$' --output-on-failure
+```
+
+Each origin completes its paid setup, save, normal fresh process and reselected
+fresh process. The same retained saves also pass restart and reselected modes
+with Windows/Linux-layout retail resources on the macOS host. These use the
+same binary, ICU data, base pack, fallback font and scenario arguments as the
+registered driver, adding:
+
+```text
+restart windows-linux /Users/alex/Downloads/gog_uplink_hacker_elite_2.0.0.4-extracted/data/noarch/game
+reselected windows-linux /Users/alex/Downloads/gog_uplink_hacker_elite_2.0.0.4-extracted/data/noarch/game
+```
+
+The retail wrapper uses the driver's snapshots helper before and after each
+phase, comparing profile file names, bytes and nanosecond mtimes. All four
+default/custom retail phases pass. Saved field and assigned-brief captures were
+inspected for both origins, including payment 888, the reselected UTF-8 objective,
+changed saved caption and relocated custom endpoint. The default paid person's
+saved photo index is 0 and shows the native placeholder; the custom person's
+retail portrait renders normally.
+
+An earlier attempt used ø in the new fixture objective and failed the synthetic
+font's missing-glyph check. The retained objective now uses é, already present in
+the test font. This preserves a distinct UTF-8 rule outcome without asserting
+arbitrary Unicode font coverage. No production font or renderer change is made.
+HE_MISSION_FIXTURE retains a new fixture directory for diagnosis; the normal
+driver still removes its temporary directory. Existing directories are rejected.
+
+Python syntax, generated pack/catalog loading, local document targets and diff
+checks pass. The file and academic journey results from MS8d5b1 remain applicable;
+their empty-assignment acceptance assertion is equivalent under the new full-
+vector comparison. No other gameplay suite or app build is required for these
+harness/fixture changes. The runtime v156/base 0.163.0, 35 providers/70 exports,
+1352-message shipped catalog and body 20 remain unchanged.
+
+MS8d5b2 closes the ordinary social-family acceptance gate. It does not execute
+native Uplink or prove native startup/RNG-stream, physical-input or audible
+parity. View Logs, generic Records, lost-login presentation and other mission
+families retain their separate owners and scope. No other-OS or hosted check ran.

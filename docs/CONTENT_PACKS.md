@@ -1234,8 +1234,15 @@ completion callback. The [paid social journey](evidence/social-security.md#ms8d5
 checks default/custom earned access, purchased Proxy Disable, Contact, retry,
 record editing and deferred rewards through the C++ UI. Fresh processes restore
 all four fields and match complete saved records and three controlled recurring
-world/RNG/queue projections without profile writes. Live social recurrence,
-changed live rule/catalog selection and retail saved presentation remain MS8d5b2.
+world/RNG/queue projections without profile writes.
+The [live social acceptance](evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection)
+also checks recurring assignments before/after process restart, changed catalog
+captions and both saved origins under a new fifteen-minute generator. Its UTF-8
+objective and payment reach the existing C++ brief UI, with three exact future
+record comparisons and unchanged profile files. A retained custom pack removes
+its generation replacement explicitly; the new provider declares the dependency
+needed to authorize its saved private text. Local retail-asset views also pass.
+This changes acceptance coverage, not the public API or saved schema.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is
