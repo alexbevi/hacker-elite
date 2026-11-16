@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_storage.h"
 #include "game/academic_access.h"
+#include "game/criminal_edit.h"
 #include "game/social_security_access.h"
 #include "game/world_link_policy.h"
 #include "game/world_authentication.h"
@@ -414,6 +415,10 @@ public:
     SessionAcademicEdit prepareAcademicEdit(RecordId id, const AcademicQualifications &fields,
                                             const ContentSet &content, ScriptCancellation cancellation = {});
     void commitAcademicEdit(SessionAcademicEdit &edit, const ContentSet &content);
+    bool canEditCriminalRecords(const ContentSet &content, ScriptCancellation cancellation = {});
+    SessionCriminalEdit prepareCriminalEdit(RecordId id, CriminalEditAction action, const std::string &conviction,
+                                           const ContentSet &content, ScriptCancellation cancellation = {});
+    void commitCriminalEdit(SessionCriminalEdit &edit, const ContentSet &content);
     SocialSecurityAccess socialSecurityEditAccess(const ContentSet &content, SocialSecurityAction action,
                                                  ScriptCancellation cancellation = {});
     SessionSocialSecurityEdit prepareSocialSecurityEdit(RecordId id, const SocialSecurityFields &fields,

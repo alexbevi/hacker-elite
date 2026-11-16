@@ -43,10 +43,11 @@
     "criminal-record-v1",
     "criminal-world-v1",
     "high-security-v2",
-    "decypher-v1"
+    "decypher-v1",
+    "criminal-edit-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.169.0",
+  "version": "0.170.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1115,6 +1116,36 @@
         "heap_bytes": 262144,
         "instructions": 50000,
         "host_calls": 4096
+      },
+      "state_schema": null
+    },
+    "records.criminal-edit": {
+      "script": "scripts/criminal_edit.lua",
+      "exports": {
+        "change": {
+          "function": "change",
+          "arguments": [
+            "string",
+            "integer",
+            "boolean",
+            "boolean",
+            "string",
+            "string"
+          ],
+          "result": "nil"
+        },
+        "can_edit": {
+          "function": "can_edit",
+          "arguments": [
+            "integer"
+          ],
+          "result": "boolean"
+        }
+      },
+      "limits": {
+        "heap_bytes": 262144,
+        "instructions": 1000000,
+        "host_calls": 32
       },
       "state_schema": null
     }

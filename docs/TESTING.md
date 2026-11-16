@@ -249,3 +249,14 @@ complete record and checks unchanged storage bytes/mtimes. The ordinary
 criminal-world-contract retains the independent native metadata/record/RNG vectors.
 Frontend creation and known-world restore remain in session-startup-contract;
 its restore fixtures prepare all known phases before hiding their mask.
+
+criminal-edit-contract compares 896 independent Python Add/Clear candidates with
+selected Lua, including security/Proxy gates, absent/empty fields, literal None
+and raw newlines. C++ cases cover legacy bytes, field/value bounds, fresh VMs,
+malformed/late-error/budget/cancellation cases, canonical partial/full authority,
+custom permissions, checked bank-only publication and stale/foreign/moved/reset
+commands. An in-session save changes generation without invalidating a candidate;
+publication writes no storage. A new process reopens default/custom saved edits
+under an erroring provider, checks the expected disconnected world and retains
+saved bytes/mtimes. This is a rule/kernel check; it does not exercise record
+controls, physical input or an actual Proxy task.

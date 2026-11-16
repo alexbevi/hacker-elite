@@ -42,12 +42,12 @@ def fixtures(root, base):
         model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=translated, replaces=list(entries))
         model["requires"].append("messageformat-v1")
-        model["dependencies"]["org.hackerelite.base"] = "0.169.0"
+        model["dependencies"]["org.hackerelite.base"] = "0.170.0"
         write_json(directory / "manifest.json", model)
     for name, feature in [("feature", "desktop-gateway-layout-v1"), ("target", None)]:
         directory = root / ("layout-retired-" + name)
         model = gameplay_pack(directory)
-        model["dependencies"] = {"org.hackerelite.base": "0.169.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.170.0"}
         if feature:
             model["requires"].append(feature)
         model["behaviors"] = {"old.layout": {

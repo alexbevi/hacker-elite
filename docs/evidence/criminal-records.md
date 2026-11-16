@@ -101,8 +101,8 @@ Retail SOFTWARE_UPGRADES rows 7..9 at 0x0818fda8..0x0818fdef were re-read throug
 MCP. The title pointer is 0x0818f7fa, category 4, size 2 for every version.
 Versions 1/2/3 cost 3000/5000/8000. These match the existing selected market data.
 The [catalogue evidence](software-market.md#catalogue-construction) owns the table
-layout and [row record](software-catalogue.json). Market availability currently
-does not imply an implemented Decypher task.
+layout and [row record](software-catalogue.json). The [purchased Decypher task](criminal-authentication.md#task-controls-and-targeting)
+consumes these installed versions.
 
 ## Search and mutations
 
@@ -121,6 +121,30 @@ anywhere, it discards the previous text and uses only the input. Otherwise it
 uses previous text, a newline and the input. An empty input has no separate
 rejection. A missing Convictions field is not created. The input still clears.
 Proxy denial uses Error / Denied access by Proxy Server and changes no record.
+Clear's Record::ChangeField(char*,char*) call is 0x0811cc20. It calls AddField
+when Convictions is absent, unlike Add's explicit GetField guard. A missing field
+therefore remains absent after Add but becomes None after Clear. Fresh exact
+program reads of these callbacks and ChangeField retain the pinned identity and
+revision above.
+
+Selected records.criminal-edit maps this mixed contract to a pure edit-permission
+query and owned change candidates. Lua owns the security/Proxy and raw-history
+policy; C++ validates the current canonical data record and publishes only its
+Convictions field after complete-world/access/security guards. The explicit
+full-principal and noncredential-record checks are standalone integrity boundaries,
+not new native callback branches. C++ owns selection, input clearing after an
+accepted Add, caption retention/refresh and dialogs. There is no UI host or extra
+success outcome. The [public API](../CONTENT_PACKS.md#criminal-edit-rules-and-publication)
+keeps controller and Arrest/offer work separate.
+
+The [kernel check](../../tests/criminal_edit.py) compares 896 independent default
+candidates, then tests custom permissions/content, fresh VMs, malformed contracts,
+module/phase/late errors, budget/cancellation and canonical checked publication.
+It verifies raw bytes/field limits, bank-only changes, retained account/trace and
+history authority, stale/foreign/moved commands and separate-process saved edits
+without provider activation or writes. It does not exercise native execution,
+record controls, physical input, actual Proxy work or paid criminal missions.
+
 HistoryDraw at 0x080961c0 always calls textbutton_draw with the highlighted flag.
 
 Arrest counts newline bytes in Convictions and accepts only more than one newline

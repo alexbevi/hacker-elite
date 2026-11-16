@@ -6423,6 +6423,62 @@ unchanged. The base has 36 Lua providers/scripts, 72 exports and 38 runtime pack
 files including manifest/catalog. [Mapping and checks](evidence/criminal-records.md#ms8e2-selected-criminal-record-rules)
 keep this candidate API separate from criminal access/editing and offer generation.
 
+### Criminal edit rules and publication
+
+org.hackerelite.base:records.criminal-edit requires criminal-edit-v1,
+behaviors-v1 and null state_schema. Its exports are:
+
+```text
+can_edit(security: integer) -> boolean
+change(action: string, security: integer, proxy_running: boolean,
+       history_known: boolean, history: string, conviction: string) -> nil
+```
+
+CriminalEditRule activates a fresh selected VM for every call. can_edit is a pure
+permission query without domain hosts. change accepts add or clear and exposes
+only publish(outcome: string, write_history: boolean, history: string) -> nil.
+Exactly one candidate is required. Outcomes are allowed, access-denied or
+proxy-denied. A false write flag requires empty output bytes and preserves an
+absent or existing field. Denied outcomes cannot carry writes. Module-time
+publication, wrong signatures/results, malformed candidates, errors, budgets and
+observed cancellation reject without fallback. Failure retires the rule object;
+VM locals are never retained between queries. No bank, credentials, UI, RNG or
+clock is exposed. The default limits are 256 KiB heap, 1,000,000 instructions
+and 32 host calls. Input/output text retains raw external bytes, excluding NUL,
+within RecordBank's 32 KiB value bound.
+
+Default Lua permits editing below security 3 and denies changes while a Proxy
+is running. Proxy observation comes from the current selected security description:
+an enabled, non-bypassed type-1 system. Add replaces history containing exact,
+case-sensitive None anywhere; otherwise it appends LF and the input. Empty input
+is accepted. Add leaves a missing history field absent. Clear writes exact None,
+including when the field was missing. A byte comparison preserves this literal
+substring rule in the restricted VM. Custom providers may change permission,
+Proxy, replacement, append and missing-field outcomes through the same API.
+
+GameSession binds a command to its canonical criminal role/current route, a full
+principal and the existing selected records.read permission. Data records must
+have Name and no Password, an explicit integrity boundary protecting credential
+records. prepareCriminalEdit captures owned before/after worlds and applies only
+the selected optional Convictions write in the copied bank. It preserves IDs,
+order/counter, other fields, compatibility history, credentials, date/RNG and
+score. The canonical registered-history projection observes accepted edits.
+
+commitCriminalEdit rechecks owner/registry/session/access/security identity,
+cancellation, active full principal and the complete captured world by value.
+Only storage generation is ignored. It swaps the validated bank without Lua,
+allocation, extra RNG or storage writes, retaining live generation. Denied,
+foreign, moved, consumed, reset, disconnected or stale commands cannot publish.
+Known edits reopen under a changed provider without invoking this rule or
+restoring grants. Record/body and provider-state schemas are unchanged.
+
+C++ owns search navigation/timing, selection, input clearing, refresh and dialogs.
+An accepted Add clears input even when no field was written; Clear does not clear
+input. Native success has no extra modal. These are controller responsibilities,
+not rule hosts. Search/Add/Clear controls and real Proxy/UI acceptance remain a
+separate checkpoint; criminal offers and Arrest remain unavailable.
+[Native contract](evidence/criminal-records.md#search-and-mutations).
+
 ### Academic edit permissions and publication
 
 `org.hackerelite.base:records.academic-access` uses academic-access-v1,
