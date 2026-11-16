@@ -20,14 +20,16 @@ constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
 [[noreturn]] void fail(SessionRecordCode code = SessionRecordCode::InvalidFields) { throw SessionRecordError(code); }
 void require(bool condition) { if (!condition) fail(); }
 void fields(const Json &value, std::initializer_list<const char *> keys, const char *extra = nullptr,
-            const char *secondExtra = nullptr, const char *thirdExtra = nullptr, const char *fourthExtra = nullptr) {
+            const char *secondExtra = nullptr, const char *thirdExtra = nullptr, const char *fourthExtra = nullptr,
+            const char *fifthExtra = nullptr) {
     require(value.is_object() && value.size() == keys.size() + (extra ? 1 : 0) + (secondExtra ? 1 : 0) +
-            (thirdExtra ? 1 : 0) + (fourthExtra ? 1 : 0));
+            (thirdExtra ? 1 : 0) + (fourthExtra ? 1 : 0) + (fifthExtra ? 1 : 0));
     for (auto key : keys) require(value.contains(key));
     if (extra) require(value.contains(extra));
     if (secondExtra) require(value.contains(secondExtra));
     if (thirdExtra) require(value.contains(thirdExtra));
     if (fourthExtra) require(value.contains(fourthExtra));
+    if (fifthExtra) require(value.contains(fifthExtra));
 }
 void rejectNuls(const Json &value) {
     if (value.is_string()) require(value.get_ref<const std::string &>().find('\0') == std::string::npos);
@@ -361,6 +363,13 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
             {"type", company.type}, {"size", company.size}, {"growth", company.growth}, {"alignment", company.alignment},
             {"mailbox_targetable", company.mailboxTargetable}});
     for (const auto &computer : world.computers) {
+        Json challenges = nullptr;
+        if (computer.highSecurity) {
+            challenges = Json::array();
+            for (const auto &challenge : *computer.highSecurity)
+                challenges.push_back({{"kind", challenge.kind == SecurityChallengeKind::Password ? "password" : "cypher"},
+                                      {"security", challenge.security}});
+        }
         auto systems = Json::array();
         for (const auto &system : computer.security.systems)
             systems.push_back({{"type", system.type}, {"level", system.level}, {"enabled", system.enabled}});
@@ -368,6 +377,7 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
             {"running", computer.running}, {"externally_open", computer.externallyOpen},
             {"login_difficulty", computer.loginDifficulty}, {"records", recordsJson(computer.records)},
             {"cypher_difficulty", computer.cypherDifficulty ? Json(*computer.cypherDifficulty) : Json(nullptr)},
+            {"high_security", std::move(challenges)},
             {"security", {{"type", computer.security.type}, {"speed", computer.security.speed},
                 {"action", computer.security.action}, {"systems", std::move(systems)}}}});
     }
@@ -385,7 +395,8 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
         }),
         array(value.at("computers"), [version](const Json &item) {
             fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "security"},
-                   version >= 15 ? "records" : "accounts", version >= 21 ? "cypher_difficulty" : nullptr);
+                   version >= 15 ? "records" : "accounts", version >= 21 ? "cypher_difficulty" : nullptr,
+                   version >= 22 ? "high_security" : nullptr);
             const auto &security = item.at("security");
             fields(security, {"type", "speed", "action", "systems"});
             SessionComputer result{string(item.at("address")), string(item.at("name")), string(item.at("company")),
@@ -407,6 +418,15 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
             }
             if (version >= 21 && !item.at("cypher_difficulty").is_null())
                 result.cypherDifficulty = signed32(item.at("cypher_difficulty"));
+            if (version >= 22 && !item.at("high_security").is_null()) {
+                result.highSecurity = array(item.at("high_security"), [](const Json &challenge) {
+                    fields(challenge, {"kind", "security"});
+                    const auto kind = string(challenge.at("kind"));
+                    require(kind == "password" || kind == "cypher");
+                    return SessionSecurityChallenge{kind == "password" ? SecurityChallengeKind::Password : SecurityChallengeKind::Cypher,
+                                                    signed32(challenge.at("security"))};
+                });
+            }
             return result;
         })};
 }
@@ -519,6 +539,7 @@ Json stateJson(const SessionState &state) {
         {"social_security", state.socialSecurity ? Json{{"host", state.socialSecurity->host ? Json(*state.socialSecurity->host) : Json(nullptr)}} : Json(nullptr)},
         {"initialized_world", state.initializedWorld ? initializedWorldJson(*state.initializedWorld) : Json(nullptr)},
         {"criminal", state.criminal ? Json{{"host", state.criminal->host ? Json(*state.criminal->host) : Json(nullptr)}} : Json(nullptr)},
+        {"high_security_hacks", state.highSecurityHacks ? Json(*state.highSecurityHacks) : Json(nullptr)},
         {"loan_interest_next", state.worldSchedule ? Json(nullptr) : Json(*state.loanInterestNext)},
         {"world_schedule", state.worldSchedule ? scheduleJson(*state.worldSchedule) : Json(nullptr)},
         {"player_convictions", state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
@@ -539,7 +560,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             "remote_files_initialized", "world_next_update", "mail", "mission_board", "loan_interest_next",
             "company_world", "world_schedule", "player_convictions"}, version >= 16 ? "population" : nullptr,
             version >= 18 ? "social_security" : nullptr, version >= 20 ? "initialized_world" : nullptr,
-            version >= 21 ? "criminal" : nullptr);
+            version >= 21 ? "criminal" : nullptr, version >= 22 ? "high_security_hacks" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -559,6 +580,7 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
     result.profile = std::move(profile);
+    if (version >= 22 && !value.at("high_security_hacks").is_null()) result.highSecurityHacks = signed32(value.at("high_security_hacks"));
     if (version >= 21 && !value.at("criminal").is_null()) result.criminal = criminalDatabaseValue(value.at("criminal"));
     if (version >= 20 && !value.at("initialized_world").is_null())
         result.initializedWorld = initializedWorldValue(value.at("initialized_world"));
@@ -663,7 +685,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 21}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 22}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -684,7 +706,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 21))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 22))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

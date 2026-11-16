@@ -12,7 +12,8 @@ No Ghidra annotations, analysis changes or retail execution were performed.
 The [criminal foundation](criminal-records.md#database-and-entry-dependency)
 records database creation and entry pages. These reads resolve partial challenge
 persistence, task/interface lifetime and numeric details required before opening
-activation. They do not implement challenge storage, a controller or a task.
+activation. Standalone storage is described below; the controller and task remain
+unimplemented.
 
 ## Authentication state
 
@@ -48,16 +49,23 @@ Their existence does not authorize a free bypass control in the ordinary UI.
 
 | State | Native persistence | Standalone requirement |
 | --- | --- | --- |
-| Required child pages and completed levels | HighSecurityScreen Save/Load 0x0810ec40/0x0810ecb0 saves its option list; MenuScreenOption Save/Load 0x0810fdf0/0x0810fe90 saves page and security. | Preserve canonical challenge completion independently of a UI or live grant. |
+| Required child pages and completed levels | HighSecurityScreen Save/Load 0x0810ec40/0x0810ecb0 saves its option list; MenuScreenOption Save/Load 0x0810fdf0/0x0810fe90 saves page and security. | Body 22 preserves canonical requirements/levels independently of a UI or live grant. |
 | Cypher configuration | CypherScreen Save/Load 0x0810ce20/0x0810cea0 saves next page and difficulty. | Keep difficulty separate from password difficulty; existing body 21 already does this. |
 | Digits, cell locks/count and animation timestamp | Fields of the allocated CypherScreenInterface, absent from CypherScreen Save. RunScreen constructs a fresh interface. | Transient C++ presentation state, retired with its page. |
 | Running task phase/work/target/window | TaskManager Save/Load 0x080dbaf0/0x080dbb30 writes/reads ID markers only. Interface Save/Load 0x08062fa0/0x08063010 invokes this owner. | Retain the existing transient-task restore contract. |
 | Remote page indices and name/security | RemoteInterface Save/Load 0x080addd0/0x080aea80 saves them and recreates the page. | Existing standalone opening deliberately disconnects and retires grants. This is an adaptation, not native field omission. |
-| High Security Hacks score | Player::Print 0x08165a40 names +0x358; Save 0x08165ad0 writes its four bytes; constructor 0x081664a0 initializes zero. | Add durable score tracking before claiming complete final-Proceed effects; older uncaptured totals must remain unknown. |
+| High Security Hacks score | Player::Print 0x08165a40 names +0x358; Save 0x08165ad0 writes its four bytes; constructor 0x081664a0 initializes zero. | Body 22 preserves the optional signed score; initialization and final-Proceed increment remain pending. Older uncaptured totals stay unknown. |
 
 Final Proceed uses a 32-bit ADD at 0x0809c064. Native signed score overflow wraps;
 a standalone implementation must avoid C++ signed-overflow undefined behavior.
 The score advances once on final success, not once per child or reconnect.
+
+The [standalone storage contract](../CONTENT_PACKS.md#high-security-challenge-and-score-storage)
+uses optional per-computer SessionSecurityChallenge vectors and independent
+SessionState::highSecurityHacks. It represents supported child mechanisms by
+semantic kind instead of native page indices. Null and known-empty requirements
+remain distinct. Pure older decoding leaves both facts unknown; selected
+preparation and live challenge publication remain unimplemented.
 
 ## Grid and presentation
 

@@ -19,7 +19,8 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.worldNextUpdate, s.loanInterestNext, s.profile, s.gateway, s.account,
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
-                        s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal);
+                        s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
+                        s.highSecurityHacks);
     };
     return facts(*this) == facts(other);
 }
@@ -213,6 +214,18 @@ void SessionState::validate(const ContentSet &content) const {
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
                     computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0 &&
                     (!computer.cypherDifficulty || *computer.cypherDifficulty >= 0));
+            if (computer.highSecurity) {
+                require(computer.highSecurity->size() <= 2);
+                std::set<SecurityChallengeKind> kinds;
+                for (const auto &challenge : *computer.highSecurity) {
+                    require(challenge.security >= 0 && kinds.emplace(challenge.kind).second);
+                    switch (challenge.kind) {
+                    case SecurityChallengeKind::Password: break;
+                    case SecurityChallengeKind::Cypher: require(computer.cypherDifficulty.has_value()); break;
+                    default: require(false);
+                    }
+                }
+            }
             for (const auto &system : computer.security.systems)
                 require(system.type >= 0 && system.level >= 0 && !system.bypassed);
             (void)computer.accounts();

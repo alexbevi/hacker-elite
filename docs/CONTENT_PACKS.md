@@ -1376,7 +1376,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 21, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 22, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -1388,7 +1388,7 @@ inventing an available job. Acceptance transfers the same identity.
 
 Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
 Session preparation fills only that missing state; normal explicit saves write
-body 21. A changed provider cannot refill an already known-empty bank. These are
+body 22. A changed provider cannot refill an already known-empty bank. These are
 canonical world values, not persistent provider state; non-null state_schema
 remains unsupported. The HESESS01 envelope/checksum is unchanged.
 
@@ -4112,7 +4112,7 @@ body 20 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 21.
+The normal encoder rejects an unprepared unknown deadline and writes body 22.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -5372,7 +5372,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..20 and normal saves emit body 21. Bodies 9/10 require
+conversion accepts bodies 1..21 and normal saves emit body 22. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -5394,6 +5394,7 @@ Body 18 rejects the tag. Pure older decoding does not seed its phase or change
 credentials/RNG; selected opening preparation supplies only missing scheduling.
 Body 20 adds the independent [initialized-computer preparation fact](#initialized-computer-role-storage).
 Body 21 adds the independent [criminal role and cypher metadata](#criminal-database-role-and-cypher-storage).
+Body 22 adds [high-security requirements, partial levels and score](#high-security-challenge-and-score-storage).
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -5504,15 +5505,15 @@ Every body-21 canonical computer also requires `cypher_difficulty`, null for
 unknown setup or a nonnegative signed-32 integer. Zero is a known value. This
 field is separate from login_difficulty, which continues to describe password
 work. A known criminal role does not imply known cypher configuration, completed
-challenges or an authentication grant. Saved challenge levels will have a
-separate authority contract before playable entry is enabled.
+challenges or an authentication grant. [Saved challenge facts](#high-security-challenge-and-score-storage)
+have a separate owner; live authority and playable entry remain pending.
 
 Bodies 1..20 decode both additions as unknown. They never infer the role from
 Global Criminal Database, a retail address, Convictions fields or password
 difficulty. New keys under older versions, missing keys in body 21, wrong types,
 negative/overflow difficulties and dangling/aliased roles reject. Pure decoding
 runs no Lua, consumes no RNG and writes nothing. Normal explicit saves write
-body 21 with the unchanged envelope/checksum, preserving banks, stable IDs,
+body 22 with the unchanged envelope/checksum, preserving banks, stable IDs,
 raw fields and other world values. Older engines reject this version. Read-only
 probes expose only the role reference; private record and credential payloads
 remain excluded.
@@ -5524,6 +5525,38 @@ player_convictions carrier still round-trips independently; a present role's
 missing candidates. Normal opening activation, two-part entry, cypher work,
 editing and criminal offers remain separate gates.
 [Native mapping and checks](evidence/criminal-records.md#ms8e3a-role-and-cypher-storage).
+
+### High-security challenge and score storage
+
+HESESS01 body 22 requires `state.high_security_hacks` and `high_security` on
+all canonical computers. Each is independently nullable for uncaptured facts.
+A known score is a signed-32 integer, including negative values produced by
+native wrapping. Historical totals in older saves remain unknown. This storage
+change does not initialize a new game's zero score or increment it.
+
+A known high_security value is an ordered array of objects with exactly `kind`
+and `security`. Supported kinds are `password` and `cypher`, each appearing at
+most once. Security is a nonnegative signed-32 integer; zero is known and values
+at or above 10 remain representable. A cypher requirement needs known
+cypher_difficulty on that same computer. An empty array is a known empty
+requirement set; null is unknown. C++ imposes these mechanism/reference limits
+without inserting native requirements or choosing success thresholds.
+
+The computer owns both requirements and completed levels independently of any
+criminal role, connection or transient grant. Semantic kind identities replace
+native child-page indices; UI navigation remains C++. Digits, locks, task work,
+remote pages and live authority are not serialized here. The high-security score
+belongs to SessionState independently of any one computer or requirement list.
+
+Bodies 1..21 decode both additions as unknown without inference, Lua, RNG or
+writes. Body 22 requires both keys, even when null; older bodies reject them.
+Unknown kinds, duplicate requirements, missing/extra fields, invalid types/ranges
+and cypher requirements without metadata reject during encoding and decoding.
+Normal saves write body 22 with the existing envelope/checksum and slot-generation
+contract. Known fields retain their order and values under provider changes.
+Selected preparation, permissions, final reset/score increment and the entry
+controller remain separate work. No public Lua API changes in this storage step.
+[Native persistence and deliberate adaptations](evidence/criminal-authentication.md#saved-facts-and-transient-state).
 
 ### Canonical player criminal history
 
@@ -5580,7 +5613,7 @@ never creates a missing Created field or substitutes the restore date.
 
 Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
 RNG or writes. The new field under an older body and a missing field under body 20
-reject. Normal saves emit body 21 with the existing envelope/checksum; older
+reject. Normal saves emit body 22 with the existing envelope/checksum; older
 engines reject this version. Read-only probes expose only the preparation/role
 references, without record/password payloads. No provider, VM host, catalog entry
 or gameplay fingerprint changes in this storage-only checkpoint.
@@ -6519,7 +6552,7 @@ Social mission generation remains gated on Proxy/tool/edit mechanisms. See
 `org.hackerelite.base:world.criminal` uses criminal-world-v1, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Its sole export is
 `initialize(registered_name: string) -> nil`. It is independent of the existing
-world.population exports. Numeric/RNG semantics and body 21 are unchanged.
+world.population exports. Numeric/RNG semantics are unchanged.
 
 [prepareCriminalWorld](../src/game/company_world.cpp) validates/copies a session
 and activates the selected provider only when criminal preparation is unknown.

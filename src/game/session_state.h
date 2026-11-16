@@ -48,6 +48,12 @@ struct SessionComputerAccount {
     std::int32_t security = 0;
     bool operator==(const SessionComputerAccount &) const = default;
 };
+enum class SecurityChallengeKind { Password, Cypher };
+struct SessionSecurityChallenge {
+    SecurityChallengeKind kind;
+    std::int32_t security;
+    bool operator==(const SessionSecurityChallenge &) const = default;
+};
 struct SessionComputer {
     std::string address, name, company;
     SecurityComputer security{0, 0, 0, {}};
@@ -56,6 +62,8 @@ struct SessionComputer {
     RecordBank records;
     // Separate from password difficulty. Missing means no captured cypher setup.
     std::optional<std::int32_t> cypherDifficulty{};
+    // Null is uncaptured setup; an empty vector is a prepared requirement set.
+    std::optional<std::vector<SessionSecurityChallenge>> highSecurity{};
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts() const;
     void addAccount(SessionComputerAccount account);
@@ -240,6 +248,8 @@ struct SessionState {
     std::optional<SessionInitializedWorld> initializedWorld;
     // Independent from existing population and social/initialized preparation.
     std::optional<SessionCriminalDatabase> criminal{};
+    // Historical totals in older worlds are unknown, independently of challenges.
+    std::optional<std::int32_t> highSecurityHacks{};
     // Compare canonical facts without treating a storage-only save as a world change.
     bool sameWorld(const SessionState &other) const;
     // Borrowed until hosts change or this value is replaced.
