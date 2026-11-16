@@ -215,9 +215,52 @@ of saved HighSecurity completion.
 Work and progress instructions use the existing x87 numeric contract. The
 partial-percent sequence is 0x080bc807..0x080bc850; lock comparison is
 0x080bc860..0x080bc888. It computes locked*100/420 in extended precision and
-compares inclusively to the stored integral percent. Independent rule vectors,
-actual CPU/controller checks and paid market/tool entry remain implementation
-gates; this recovery performs no gameplay or rendering acceptance.
+compares inclusively to the stored integral percent. The selected rule below
+implements these candidates. Actual CPU/controller checks and paid market/tool
+entry remain implementation gates; recovery alone proves no gameplay or rendering
+acceptance.
+
+### Selected Decypher candidates
+
+Read-only reinspection of SetTarget 0x080bce80, Tick 0x080bc680 and
+ApplyVariance 0x08143e10 confirms the rule boundary. SetTarget loads difficulty
+with FILD, multiplies by binary32 42.0 at 0x081a21ac and performs a truncating
+signed-32 FISTP at 0x080bcf56 before ApplyVariance. Its percentage is 15.
+Tick loads integer CPU units directly, multiplies by the installed binary32
+version without a product store, truncates to signed 32 bits and adds with
+wrapping ADD at 0x080bc7a3. Partial percentage multiplies completed work by 100
+before dividing by required work and truncating. The inclusive lock comparison
+uses binary64 constants 100 and 420 at 0x081a21b0/0x081a21b8. No binary32
+work/ratio store is present. The decompiler's float casts do not establish such
+a store. Variance uses the [recovered twelve-draw/live-final-sum contract](password-breaker.md#numeric-and-rng-ledger).
+
+Zero-denominator percent conversion produces signed integer indefinite under
+the recovered masked/truncating x87 profile. A negative required total combined
+with smaller completed work can instead produce an incomplete integral percent
+at or above 100. The native loop then keeps requesting locks after all 420 cells
+are locked. CypherLock changes nothing at capacity, so that branch cannot
+terminate. The default Lua provider rejects this unsupported arithmetic case
+before publication rather than claiming completion or hanging. Normal positive
+work retains the native inclusive threshold, including its first zero-percent
+cell. This is a deliberate error-path adaptation; no native execution was run.
+
+[DecypherRule](../../src/game/decypher.h) and selected tasks.decypher expose
+owned target/work candidates through the [public API](../CONTENT_PACKS.md#decypher-work-candidates).
+Lua owns required work, variance/draw order, trace request, signed arithmetic,
+completion and desired locked count. C++ validates supported count/range/phase
+bounds, supplies scoped numeric operations and returns a copied RNG candidate.
+Every query activates a fresh selected VM. There are no page, UI timing,
+coordinate, live-authority or storage hosts. Live task/publication and purchased
+entry remain separate gates.
+
+The [rule check](../../tests/decypher.py) compares candidates with independent
+rational binary80/binary32-store vectors, including every partial percentage,
+zero CPU/version fractions, signed wrapping, integer indefinite, all-lock
+boundaries and unsupported native loops. Target vectors compare required work,
+trace and the final twelve-draw RNG state. Custom outcomes, fresh VMs, module
+and invocation phases, malformed contracts/candidates, provider errors, budgets,
+cancellation and discarded input RNG have separate checks. This establishes
+candidate behavior, not a working task or native gameplay parity.
 
 ## Ownership and implementation order
 

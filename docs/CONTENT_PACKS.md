@@ -2734,6 +2734,61 @@ record schema and gameplay digest are unchanged by this C++/catalog-only slice.
 This stateless one-shot rule does not close L3 recurring gameplay or T5b physical
 window/listening acceptance.
 
+## Decypher work candidates
+
+org.hackerelite.base:tasks.decypher requires decypher-v1, behaviors-v1 and null
+state_schema. Runtime v162/base 0.169.0 add this API without changing numeric
+patches, the English catalogue or record body 22:
+
+~~~text
+target(difficulty: integer, monitor_running: boolean) -> nil
+advance(required: integer, completed: integer, units: integer,
+        version: number, locked: integer) -> nil
+~~~
+
+[DecypherRule](../src/game/decypher.h) activates a fresh selected VM for each
+query. Target receives a nonnegative signed-32 difficulty and a copied session
+RNG. Its domain hosts are random31() -> integer and
+required(work: integer, trace: boolean) -> nil. Required must be called exactly
+once; further random draws after it reject. Its owned result includes the final
+RNG candidate. Neither the input RNG nor a live session changes on preparation,
+failure or discard. The default multiplies difficulty by 42, truncates to signed
+32 bits, then evaluates native fifteen-percent variance with twelve ordered
+draws. The selected trace request defaults to the captured Monitor observation.
+
+Advance has no RNG host. publish(completed: integer, outcome: string,
+locked: integer) -> nil supplies exactly one progress or complete candidate.
+Required/completed and their results retain the full signed-32 range, including
+native overflow and integer-indefinite conversions. Units are 0..INT32_MAX;
+version is the installed finite binary32 value greater than zero and at most
+1000. Locked is a count in 0..420 and publication cannot reduce the captured
+count. C++ checks these mechanism bounds without choosing completion or imposing
+the default work/lock formula. A custom complete result can retain fewer cells;
+the separate selected cypher authentication still observes the actual grid.
+
+The default adds truncate(units * version) with signed-32 wrapping. Reaching
+required work requests all cells and completion. Otherwise it uses the native
+truncated percent and inclusive locked*100/420 comparison, including one locked
+cell at zero percent. Zero-denominator conversion retains native integer
+indefinite. Negative-work arithmetic that leaves an incomplete percentage at or
+above 100 would loop forever in native code after locking all cells. The default
+provider explicitly rejects that unsupported case without publishing work/cells.
+
+Both queries expose the existing scoped binary80 helpers and explicit binary32
+store. The default implements integer-indefinite conversion in Lua; the shared
+ext_truncate host remains strict. Domain/numeric hosts are unavailable at module
+load; target and advance cannot call each other's publication hosts. Wrong signatures/results, duplicate
+publication, phase violations, provider errors, budget exhaustion and observed
+cancellation retire the rule without fallback or accepted effects. The base
+limits each VM to 256 KiB heap, 50,000 instructions and 4,096 host calls.
+
+These are rule candidates only. C++ still owns visibility/admission, task phases,
+current-page resolution, cell coordinates/UI randomness, movement, progress
+geometry, text/audio and checked live publication. No task, launcher, UI host,
+saved provider state, grant or forced save is introduced here. Purchased tool
+integration and normal criminal opening remain separate gates.
+[Native arithmetic and checks](evidence/criminal-authentication.md#selected-decypher-candidates).
+
 ## High-security challenge policy
 
 org.hackerelite.base:world.high-security requires high-security-v2, behaviors-v1

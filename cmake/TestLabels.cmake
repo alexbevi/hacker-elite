@@ -56,6 +56,7 @@ label_test_domain(gateway
     gateway-definitions-probe)
 
 label_test_domain(security
+    decypher-contract
     initialized-authority-contract
     initialized-service-journey-contract
     access-code-contract
