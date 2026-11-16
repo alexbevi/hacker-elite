@@ -31,6 +31,7 @@ def fixtures(root, base):
         "retired-v3": "return nil",
         "retired-v4": "return nil",
         "retired-v5": "return nil",
+        "retired-v6": "return nil",
         "module-error": "return nil",
         "canonical-custom": "return nil",
         "canonical-index": "return nil",
@@ -44,9 +45,9 @@ def fixtures(root, base):
     for name, body in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.172.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.173.0"}
         if name != "feature":
-            manifest["requires"].append("world-authentication-" + name.removeprefix("retired-") if name.startswith("retired-") else "world-authentication-v6")
+            manifest["requires"].append("world-authentication-" + name.removeprefix("retired-") if name.startswith("retired-") else "world-authentication-v7")
         if name == "requires":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)

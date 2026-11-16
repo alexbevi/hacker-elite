@@ -31,6 +31,13 @@
 namespace HackerElite {
 class GatewayDefinitions;
 struct CompanyWorldSource;
+// Owned read snapshot, not an access grant. Requery under the current remote scope.
+struct RemoteBankAccount {
+    FinancialAccountReference reference;
+    std::string owner, company;
+    std::int32_t balance, loan;
+    bool operator==(const RemoteBankAccount &) const = default;
+};
 enum class SessionOrigin { Created, Restored };
 struct SessionOpenResult {
     SessionOrigin origin;
@@ -407,6 +414,9 @@ public:
     // scope, or a retired/cancelled authentication rule.
     const RemotePrincipal *remotePrincipal();
     bool permitsRemote(RemoteOperation operation);
+    // Resolve the authenticated login record's account at the connected bank.
+    // Finance's selected current account is never changed by this read.
+    std::optional<RemoteBankAccount> remoteBankAccount();
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);

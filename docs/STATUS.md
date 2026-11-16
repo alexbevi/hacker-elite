@@ -49,7 +49,8 @@ unsupported operations must remain explicit. Financial account/type-3 dependenci
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical
 world/reference/save integration are implemented. Selected Lua financial preparation
 now runs during new/missing-state opening and preserves known financial worlds.
-Customer account access/views are next. Financial offers remain unavailable.
+Customer account reads have selected permission and canonical principal binding;
+customer page integration is next. Financial offers remain unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

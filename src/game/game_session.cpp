@@ -14,6 +14,7 @@
 #include "game/bank_loan_interest.h"
 #include "game/company_world.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -283,6 +284,23 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
         if (!_authentication->checkActive()) revokeAuthentication();
         throw;
     }
+}
+std::optional<RemoteBankAccount> GameSession::remoteBankAccount() {
+    if (!permitsRemote(RemoteOperation::ReadBankAccount)) return {};
+    const auto &address = _state->route.back();
+    const auto *computer = _state->findComputer(address);
+    if (!computer || !_state->findFinancialBank(address)) return {};
+    const auto *record = computer->records.first("Name", _remoteAccess->_principal.name);
+    const auto *key = record ? record->field("Account Number") : nullptr;
+    if (!key) return {};
+    std::int32_t number;
+    const auto parsed = std::from_chars(key->data(), key->data() + key->size(), number);
+    if (parsed.ec != std::errc{} || parsed.ptr != key->data() + key->size() || *key != std::to_string(number))
+        return {};
+    const FinancialAccountReference reference{address, number};
+    const auto account = _state->financialAccount(reference);
+    if (!account) return {};
+    return RemoteBankAccount{reference, std::string(account->owner), computer->company, account->balance, account->loan};
 }
 TaskHandle GameSession::startTutorial(const ContentSet &content, std::string locale) {
     if (!_state || !_state->bootComplete || !_tasks)

@@ -3081,7 +3081,7 @@ Decypher uses the task contract above.
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,
-world-authentication-v6 and null state_schema. It exports exactly:
+world-authentication-v7 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
@@ -3143,8 +3143,42 @@ query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
 publication. The unknown-phase initialized account adapter does not support mutable
 remote record banks. Known phases use canonical records and role authority below.
-world-authentication-v1/v2/v3/v4/v5 are rejected; examples and checks use v6. Existing standalone saves remain structurally compatible
+world-authentication-v1/v2/v3/v4/v5/v6 are rejected; examples and checks use v7. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
+
+### Customer bank account authority
+
+The v7 operation vocabulary adds `bank.account.read` without changing exports,
+hosts or state_schema. Default Lua permits it at security <=10 on the PlayerBank
+role and on otherwise unassigned canonical TYPE-8 computers. Other bank operations
+remain unsupported. Numeric customer names/passwords already use the canonical
+account/credential queries and each bank's login difficulty. Human owner text is
+not a login identity. A replacement may change the permission threshold or deny it.
+
+[GameSession::remoteBankAccount](../src/game/game_session.cpp) queries that selected
+permission under a current full remote principal. It then requires a declared
+canonical financial bank at the connected endpoint, looks up the principal's
+exact Record Name, and resolves its Account Number as a canonical signed-32 decimal
+key in that bank. TYPE alone, a remembered code, a public connection, an unpublished
+login or a custom principal without a matching account record supplies no account.
+Unknown/empty financial domains return no result, without an implicit player-account
+fallback. Partial, stale, disconnected or retired authentication supplies no result.
+Permission errors retire the grant and propagate a sanitized failure without fallback.
+
+The returned RemoteBankAccount owns a reference, raw human owner/company and current
+signed balance/loan values. It is a read snapshot, not an access token. Controllers
+must keep their page/session/access lifetime and requery for later polls. Subsequent
+queries see current values; existing returned strings/numbers do not alias mutable
+world storage. Equal account numbers at different banks remain distinct. A current
+account tag reads SessionAccount; it never duplicates or selects a second money
+owner. This query changes no Finance selection, account, RNG, route, log or save.
+The selected bank.loan-terms query remains the APR authority for the observed loan.
+
+This is the runtime prerequisite for customer pages. Bank public/management routing,
+UserID/menu/account view integration and their presentation acceptance follow
+separately. Native login logs, statements, transfers, loans, account creation/closure
+and admin authentication remain unsupported. [Evidence](evidence/financial-missions.md#customer-account-access)
+records native page destinations, thresholds, record binding and lifetime.
 
 ### Criminal and cypher child authority
 

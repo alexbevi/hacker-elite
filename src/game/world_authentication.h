@@ -18,7 +18,8 @@ enum class RemoteOperation {
     ReadLogs,
     OpenConsole,
     ReadRecords,
-    ListLinks
+    ListLinks,
+    ReadBankAccount
 };
 std::string_view remoteOperationName(RemoteOperation operation);
 struct RemotePrincipal {

@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "financial_world_fixture.h"
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include <algorithm>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *why) {
+    if (!value)
+        throw std::runtime_error(why);
+}
+struct Fixture {
+    const ContentSet &content;
+    SessionStorage storage;
+    OnboardingProfile profile;
+    GameSession game;
+    Fixture(const ContentSet &c, const fs::path &home, int level = 3, int phase = 2)
+        : content(c), storage(home), profile{{"Agent", "bank-access-private-key"},
+                                             {3, true},
+                                             OnboardingProfile::Stage::GatewaySelected,
+                                             captureOnboardingIdentity(c)} {
+        fs::create_directory(home);
+        OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+                "Cannot create account checkpoint");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(storage, content, profile, [&](auto) {
+            auto state =
+                createSession(content, profile, {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                              SessionRandom(12345));
+            state.account.number = 50;
+            state.codes.clear();
+            Test::addFinancialWorld(state);
+            auto &computer = state.companyWorld->computers[1];
+            require(computer.records.setField(computer.records.first("Name", "50")->id, "Security",
+                                              std::to_string(level)),
+                    "Cannot set fixture security");
+            if (phase == 0)
+                state.financial.reset();
+            else if (phase == 1)
+                state.financial.emplace();
+            return state;
+        });
+        game.publish(opening, content);
+        game.state()->bootComplete = true;
+    }
+    void connect(std::string address = Test::companyInternal) {
+        auto connection = game.prepareConnection({"127.0.0.1", std::move(address)}, true, content);
+        game.commitConnection(connection);
+        require(!game.remoteBankAccount(), "Connection alone granted account access");
+    }
+    void login(std::string_view password = "private-bank-password-50") {
+        auto prepared = game.prepareAuthentication("50", password);
+        require(prepared.has_value(), "Canonical numeric credentials failed");
+        require(!game.remoteBankAccount(), "Unpublished authentication exposed account data");
+        game.commitAuthentication(*prepared);
+    }
+};
+void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
+    IcuData icu(data);
+    const auto content = ContentSet::load({base}, &icu);
+    const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / name}, &icu); };
+    if (restart) {
+        const auto changed = selected("deny");
+        const OnboardingProfile profile{{"Agent", "bank-access-private-key"},
+                                        {3, true},
+                                        OnboardingProfile::Stage::GatewayConnected,
+                                        captureOnboardingIdentity(content)};
+        const SessionStorage storage(root / "persisted");
+        const auto saved = storage.load(profile, changed);
+        require(saved.has_value(), "Missing saved account checkpoint");
+        auto opening = prepareSession(storage, changed, profile, {});
+        require(encodeSessionRecord(*opening.state(), changed) == saved->record,
+                "Read-only restore altered the complete record");
+        GameSession game;
+        game.publish(opening, changed);
+        require(!game.remoteBankAccount() && !game.remotePrincipal() && !game.state()->connected,
+                "Restore recreated a transient bank grant");
+        auto connection = game.prepareConnection({"127.0.0.1", Test::companyInternal}, true, changed);
+        game.commitConnection(connection);
+        auto login = game.prepareAuthentication("50", "private-bank-password-50");
+        require(login.has_value(), "Changed permission provider lost canonical login");
+        game.commitAuthentication(*login);
+        require(!game.remoteBankAccount() && storage.load(profile, changed)->record == saved->record,
+                "Changed live permission was ignored or wrote saved accounts");
+        std::cout
+            << "Fresh bank restore retained exact financial facts and required new selected authorization\n";
+        return;
+    }
+    Fixture ordinary(content, root / "ordinary");
+    const auto finance = ordinary.game.state()->account;
+    ordinary.connect();
+    require(!ordinary.game.prepareAuthentication("Saved owner é", "private-bank-password-50") &&
+                !ordinary.game.prepareAuthentication("50", "wrong"),
+            "Owner text or wrong password authenticated");
+    ordinary.login();
+    const auto before = encodeSessionRecord(*ordinary.game.state(), content);
+    const auto read = ordinary.game.remoteBankAccount();
+    require(read == std::optional(RemoteBankAccount{
+                        {Test::companyInternal, 50}, "Saved owner é", "Fixture Company", -200, 3000}) &&
+                ordinary.game.bankLoanRate(read->loan) == 20 && ordinary.game.state()->account == finance &&
+                encodeSessionRecord(*ordinary.game.state(), content) == before,
+            "Remote numeric account read changed Finance, world/RNG, or returned the wrong owner/terms");
+    auto &bank = ordinary.game.state()->financial->banks[0].accounts;
+    auto entries = bank.entries();
+    std::get<OwnedFinancialAccount>(entries[0].value).balance = -900;
+    bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+    require(ordinary.game.remoteBankAccount()->balance == -900 && read->balance == -200,
+            "Account read cached stale money or returned borrowed storage");
+    ordinary.connect(finance.bank);
+    ordinary.login("bank-access-private-key");
+    const auto current = ordinary.game.remoteBankAccount();
+    require(current && current->reference == FinancialAccountReference{finance.bank, 50} &&
+                current->owner == "Agent" && current->balance == finance.balance &&
+                current->loan == finance.loan && ordinary.game.state()->account == finance,
+            "Equal numbers at different banks aliased, or remote access retargeted Finance");
+    ordinary.game.state()->account.balance += 123;
+    require(ordinary.game.remoteBankAccount()->balance == finance.balance + 123,
+            "Current account tag duplicated live money");
+    ordinary.game.state()->route.back() = Test::companyInternal;
+    require(!ordinary.game.remoteBankAccount(), "Forged route retained a different bank's grant");
+    for (const auto level : {10, 11}) {
+        Fixture boundary(content, root / ("level-" + std::to_string(level)), level);
+        boundary.connect();
+        boundary.login();
+        require(boundary.game.remoteBankAccount().has_value() == (level == 10),
+                "Customer menu threshold is not inclusive 10");
+    }
+    for (const auto phase : {0, 1}) {
+        Fixture missing(content, root / ("phase-" + std::to_string(phase)), 3, phase);
+        missing.connect();
+        missing.login();
+        require(!missing.game.remoteBankAccount(),
+                "TYPE-8 credentials fabricated unknown/empty financial data");
+    }
+    Fixture stale(content, root / "stale");
+    stale.connect();
+    stale.login();
+    const auto epoch = stale.game.remoteAccessEpoch();
+    auto &records = stale.game.state()->companyWorld->computers[1].records;
+    records.setField(records.first("Name", "50")->id, "Password", "changed");
+    require(!stale.game.remoteBankAccount() && stale.game.remoteAccessEpoch() > epoch,
+            "Changed canonical credentials retained a bank read grant");
+    const auto allowed = selected("allow");
+    Fixture custom(allowed, root / "custom", 11);
+    custom.connect();
+    custom.login();
+    require(custom.game.remoteBankAccount().has_value(), "C++ duplicated the default security threshold");
+    const auto alias = selected("alias");
+    Fixture foreign(alias, root / "foreign");
+    foreign.connect();
+    foreign.login();
+    require(!foreign.game.remoteBankAccount(),
+            "Custom principal without an Account Number resolved another account");
+    const auto broken = selected("error");
+    Fixture error(broken, root / "failed");
+    error.connect();
+    error.login();
+    const auto unchanged = encodeSessionRecord(*error.game.state(), broken);
+    bool failed = false;
+    try {
+        (void)error.game.remoteBankAccount();
+    } catch (const std::exception &e) {
+        require(std::string_view(e.what()).find("bank-access-private-marker") == std::string_view::npos,
+                "Private permission payload escaped");
+        failed = true;
+    }
+    require(failed && !error.game.remotePrincipal() &&
+                encodeSessionRecord(*error.game.state(), broken) == unchanged,
+            "Permission error fell back, retained a grant or changed canonical accounts");
+    Fixture saved(content, root / "persisted");
+    saved.connect();
+    saved.login();
+    require(saved.game.remoteBankAccount().has_value(), "Cannot read account before saving");
+    auto disconnected = saved.game.prepareConnection({"127.0.0.1"}, false, content);
+    saved.game.commitConnection(disconnected);
+    require(!saved.game.remoteBankAccount(), "Disconnect retained account authority");
+    saved.game.save(saved.storage, content);
+    std::cout << "Numeric customer principals, exact bank/account reads, Lua permissions, scope retirement "
+                 "and read-only money passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 4 && argc != 5)
+            return 2;
+        run(argv[1], argv[2], argv[3], argc == 5);
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "Financial access: " << e.what() << '\n';
+        return 1;
+    }
+}

@@ -231,6 +231,14 @@ arbitrary Unicode font coverage is a separate contract.
 
 ## Financial account values
 
+financial-access-contract owns the authenticated customer read boundary. It checks
+numeric principals versus human owners, equal numbers at different banks, current
+money reads, selected/default thresholds, missing financial facts, stale authority,
+provider failure and disconnected fresh-process restore under changed permissions.
+Build financial-access-contract and run its same-named CTest. Pair it with
+world-authentication-contract when changing the operation vocabulary, feature or
+shared credential/permission rules. These checks do not exercise customer pages.
+
 financial-bank-contract checks the internal C++ account/log value owner without
 packs, resources or session opening. It compares decimal-key preorder against an
 independent pointer tree, retains cursor/zero/signed keys, rejects invalid restore

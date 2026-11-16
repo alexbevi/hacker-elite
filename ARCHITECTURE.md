@@ -84,8 +84,10 @@ retains unknown versus prepared-empty state; decoding never generates accounts.
 references and bounds. [Selected preparation](docs/CONTENT_PACKS.md#selected-financial-world-preparation)
 lets Lua choose banks, account terms and history in one checked candidate. Opening
 prepares unknown financial facts before offers, preserving known worlds and using
-an explicit history policy for new versus restored sessions. Account views and
-financial missions follow separately.
+an explicit history policy for new versus restored sessions. Remote customer reads
+bind the selected permission and live principal to the login record's exact bank/
+account reference, independently of Finance's current-account owner. Customer page
+integration and financial missions follow separately.
 
 ## Scripts and content
 

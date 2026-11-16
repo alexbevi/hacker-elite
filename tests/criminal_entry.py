@@ -40,7 +40,7 @@ def packs(root, base):
             source = source.replace('host.require("password", 10)', '').replace('host.require("cypher", 10)', '')
         (folder/'scripts/flow.lua').write_text(source)
         if name=='custom':
-            m['requires'].append('world-authentication-v6')
+            m['requires'].append('world-authentication-v7')
             d=copy.deepcopy(model['behaviors']['world.authentication']);d['script']='scripts/auth.lua'
             m['behaviors']['auth']=d;m['replacements']['org.hackerelite.base:world.authentication']='auth'
             (folder/'scripts/auth.lua').write_text((base/'scripts/world_authentication.lua').read_text().replace(

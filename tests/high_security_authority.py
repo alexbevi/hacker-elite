@@ -35,7 +35,7 @@ def fixtures(root, base):
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-authentication-v6")
+        manifest["requires"].append("world-authentication-v7")
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
         declaration["script"] = "scripts/flow.lua"

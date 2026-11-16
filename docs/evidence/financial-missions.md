@@ -142,6 +142,49 @@ saved canonical record, including financial facts, then exercise recurring offer
 without rewriting the profile. These are local synthetic macOS checks; customer
 account UI, retail execution and native gameplay parity remain unverified.
 
+## Customer account access
+
+Fresh reads of the same pinned Linux program and saved revision establish the
+customer path. These are native control/data-flow observations, not native execution.
+
+| Qualified Linux function | Address | Observed contract |
+| --- | --- | --- |
+| WorldGenerator::GeneratePublicBankServer | `0x08157500` | Public page 0 has About/Create/Manage/Admin destinations 1/4/2/6, all threshold 10. Customer UserID page 2 has difficulty 100 and next page 3. Management page 3 has View Account/View Statement/Transfer/Loans/Done destinations 12/11/7/10/0, all threshold 10. |
+| UserIDScreenInterface::ProceedClick | `0x080b75b0` | Require a connected player, truncate name/code to 127/63 bytes and query the actual computer RecordBank. Invalid credentials reveal the existing error without navigation. Success installs the entered numeric customer name and record Security, plays login.wav, appends a computer login log and runs the configured next page. Exact admin starts a trace; ordinary numeric customer names do not take that login branch. Password-target Monitor tracing remains separate. |
+| MenuScreenInterface::Create | `0x080a4830` | Dim an option with no callbacks when the current security is greater than its threshold. Equality is permitted. Enabled icon/text rows use the recovered three images and callbacks. Management's five movements use successive 200 ms durations. |
+| MenuScreenInterface::ClickMenuScreenOption | `0x080a5060` | Resolve the endpoint from the control's stable identity and run its declared next page unless -1. Captions are not routing identities. |
+| AccountScreenInterface::Create | `0x0808a4a0` | Require BankComputer object ID 0x1b, resolve the current remote Name to a login record, read Account Number and look up that bank's exact decimal tree key. Missing record/field clears the retained account and returns without building the page. A null tree account has Unknown identity placeholders. It does not use the player's selected account or human owner as the login key. |
+| AccountScreenInterface::Update | `0x0808a0a0` | Observe the retained account's signed balance/loan and APR thresholds with strict wall-clock >5-second polling. No money mutation occurs. Creation displays owner/number immediately and invokes Update; the existing C++ view retains its explicit first-poll adaptation. |
+| AccountScreenInterface::CloseClick / EscapeKeyPressed | `0x0808ab00`, `0x0808ab70` | Follow the configured next page 3 on the same connected bank. Escape calls the close path. |
+| UserIDScreenInterface::Remove / AccountScreenInterface::Remove | `0x080b6840`, `0x0808a3f0` | Retire the page's own controls, including its known-code rows or account fields. |
+| RemoteInterface::RunScreen / RunNewLocation | `0x080ae120`, `0x080aed20` | Screen replacement rejects another computer, retires the old page and creates the chosen page without resetting security. New-location replacement resets Guest/10 before creating the destination. Thus management/account/public navigation within the same bank differs from disconnect/reconnect. |
+
+[The permission/read contract](../CONTENT_PACKS.md#customer-bank-account-authority)
+maps threshold policy to existing selected world.authentication, feature
+world-authentication-v7 and operation bank.account.read. Exports, hosts and null
+provider state remain unchanged. Lua owns whether a security level can read;
+C++ owns current scope, exact record/account binding, canonical financial-bank
+integrity and owned read values. The runtime identity changes for the added
+operation vocabulary. Body 23, numeric patches and English catalog are unchanged.
+
+The canonical financial schema requires the numeric login Name and Account Number
+to agree with an existing financial account. Unknown/malformed native records do
+not fabricate a standalone account or silently select the player's current one.
+The query returns no result for unknown/empty financial facts, a missing account
+record, partial/stale authority or a denied permission. Native login logs remain
+unsupported; no computer-log success is fabricated by the existing authentication
+mechanism. Public/UserID/management/account controller integration follows this
+runtime prerequisite. Bank admin, creation/closure, statement, transfer and loan
+operations remain gated separately.
+
+[The focused access check](../../tests/financial_access.py) exercises canonical
+numeric credentials, inclusive default threshold 10, custom permission overrides,
+equal account numbers at two banks, copied/current money reads without Finance
+retargeting, unknown/empty financial facts, foreign principals, stale credentials/
+routes, provider failure and fresh-process restore under a denying replacement.
+Read-only saved bytes/mtimes and complete record preservation are checked separately
+from transient reauthentication. This does not establish customer UI or gameplay parity.
+
 ## Ordinary financial generation
 
 RecordGenerator::GenerateRecords `0x081549f0` passes canonical age through social,
