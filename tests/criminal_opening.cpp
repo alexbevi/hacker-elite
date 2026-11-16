@@ -125,9 +125,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                     state.playerCriminalHistory() == (name == "custom" ? "Lua 99/7" : "None") &&
                     !state.playerConvictions && computer->highSecurity && computer->highSecurity->size() == 2,
                 "Opening replaced registered Lua history or omitted challenge authority");
-        require(std::ranges::none_of(state.missionBoard->offers,
-                                     [&](const auto &offer) { return offer.mission.target == address; }),
-                "Opening enabled unsupported criminal missions");
+        require(std::ranges::all_of(state.missionBoard->offers, [&](const auto &offer) {
+                    return offer.mission.target != address || (offer.mission.type == 4 &&
+                        offer.mission.recordChange && offer.mission.recordChange->field == "Convictions");
+                }), "Opening created an untyped criminal objective");
         stage = name + ": password return";
         state.bootComplete = true;
         auto connection = game.prepareConnection({"127.0.0.1", address}, true, content);

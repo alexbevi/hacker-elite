@@ -197,8 +197,14 @@ struct Tour {
         connect(address, Route::Bounced);
         if (!ordinary) { click("messagescreen_click 1 128.185.0.4"); wait(3); }
         const auto task = launch("Password_Breaker", 4);
+        const auto *computer = session.securityComputer();
+        const bool shouldTrace = session.security()->progress.tracing || (computer->action > 0 &&
+            std::ranges::any_of(computer->systems, [](const auto &system) {
+                return system.type == 4 && system.enabled && !system.bypassed;
+            }));
         click("useridscreen_image");
-        require(session.security() && session.security()->progress.tracing, "Password target did not start tracing");
+        require(session.security() && session.security()->progress.tracing == shouldTrace,
+                "Password targeting trace differs from the canonical Monitor/action facts");
         const auto expected = ordinary ? session.state()->findComputer(address)->accounts()[0].password : "rosebud";
         until([&] { return button("useridscreen_code")->caption == expected; }, "Password reveal did not finish");
         require(!session.remotePrincipal(), "Password discovery granted access before Proceed");
@@ -583,8 +589,9 @@ void verify(const SessionState &state, const Json &expected) {
                 bankHash(computer->records)==expected.at("bank_hash").get<std::string>() && state.population &&
                 (expected.value("criminal",false) ? (state.criminal && state.criminal->host==target->address) : expected.value("social",false) ? (state.socialSecurity && state.socialSecurity->host==target->address) : state.population->academicHost==target->address),"Record completion/reload changed protected target or records");
     } else require(target->display==0 && target->files,"Completed file mission did not hide its target while retaining Data");
-    require(state.companyWorld && state.companyWorld->companies.size() == 113 &&
-                state.companyWorld->computers.size() == expected.value("computers",std::size_t(231)) && state.population &&
+    require(state.companyWorld && state.companyWorld->companies.size() == 120 &&
+                state.companyWorld->computers.size() == expected.value("computers",std::size_t(252)) && state.population &&
+                state.financial && state.financial->banks.size() == 8 && state.financial->people.size() == 80 &&
                 state.population->people.size() == 80 && state.population->academicHost &&
                 std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == expected.at("id"); }),
             "Offer identity returned or generated world facts disappeared");

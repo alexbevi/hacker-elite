@@ -82,8 +82,10 @@ entry references the existing money/log owner. The independent financial domain
 retains unknown versus prepared-empty state; decoding never generates accounts.
 [The storage contract](docs/CONTENT_PACKS.md#financial-world-storage) defines its
 references and bounds. [Selected preparation](docs/CONTENT_PACKS.md#selected-financial-world-preparation)
-lets Lua choose banks, account terms and history in one checked candidate. Normal
-opening integration, account views and financial missions follow separately.
+lets Lua choose banks, account terms and history in one checked candidate. Opening
+prepares unknown financial facts before offers, preserving known worlds and using
+an explicit history policy for new versus restored sessions. Account views and
+financial missions follow separately.
 
 ## Scripts and content
 

@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "debug/log.h"
+#include "game/game_date.h"
+#include "game/game_session.h"
+#include "game/initialized_computers.h"
+#include "game/session_creation.h"
+#include "game/world_population.h"
+#include "profiles/onboarding_identity.h"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+std::string stage = "load";
+void require(bool value, const char *why) {
+    if (!value)
+        throw std::runtime_error(why);
+}
+Image mask() { return {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; }
+void checkpoint(const fs::path &home, OnboardingProfile profile) {
+    fs::create_directory(home);
+    profile.stage = OnboardingProfile::Stage::GatewaySelected;
+    OnboardingProfiles profiles(home);
+    require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+            "Cannot create profile");
+}
+std::size_t logCount(const SessionState &state) {
+    std::size_t count = 0;
+    for (const auto &bank : state.financial->banks)
+        for (const auto &account : bank.accounts.entries())
+            if (const auto *owned = std::get_if<OwnedFinancialAccount>(&account.value))
+                count += owned->logs.entries().size();
+    return count;
+}
+void verify(const SessionState &state, bool custom, bool initial) {
+    require(state.financial && state.population && state.population->people.size() == 80 &&
+                state.financial->people.size() == 80 && state.financial->banks.size() == (custom ? 2 : 8),
+            "Opening omitted supported financial population");
+    require(state.companyWorld->companies.size() == (custom ? 114 : 120) &&
+                state.companyWorld->computers.size() == (custom ? 232 : 252) && state.hosts.size() <= 256,
+            "Opening lost company/computer cohort or exceeded the supported host bound");
+    const auto *bank = state.findFinancialBank(state.account.bank);
+    require(bank && !bank->previousNumber() &&
+                std::holds_alternative<CurrentFinancialAccount>(bank->find(state.account.number)->value) &&
+                state.financialAccount({state.account.bank, std::int32_t(state.account.number)})->balance ==
+                    state.account.balance,
+            "Opening lost current account alias or inferred its cursor");
+    for (const auto &person : state.financial->people) {
+        require(person.accounts.size() == 1 && person.currentAccount == 0,
+                "Default/custom person list differs");
+        if (custom)
+            require(person.creditRating == (initial ? 13 : 17) &&
+                        person.accounts[0].bank == "lua-opening-bank" &&
+                        state.financialAccount(person.accounts[0])->balance == 700,
+                    "Custom financial provider or opening-origin flag was overridden");
+    }
+    if (!custom)
+        require(initial ? logCount(state) > 0 : logCount(state) == 0,
+                "Fresh history or non-backdated legacy policy differs");
+}
+void run(const fs::path &data, const fs::path &base, const fs::path &root, bool restart) {
+    IcuData icu(data);
+    const auto defaults = ContentSet::load({base}, &icu);
+    const OnboardingProfile profile{{"Agent", "financial-opening-private-key"},
+                                    {3, true},
+                                    OnboardingProfile::Stage::GatewayConnected,
+                                    captureOnboardingIdentity(defaults)};
+    const auto selected = [&](std::string_view name) {
+        return name == "default" ? defaults : ContentSet::load({base, root / name}, &icu);
+    };
+    const CompanyWorldSource source{mask, [&](std::string_view key) {
+                                        std::ifstream file(root / key, std::ios::binary);
+                                        require(bool(file), "Missing financial opening resource");
+                                        return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(file),
+                                                                         {});
+                                    }};
+    const CompanyWorldSource forbidden{
+        []() -> Image { throw std::runtime_error("Known opening read a map"); },
+        [](auto) -> std::vector<std::uint8_t> { throw std::runtime_error("Known opening read a resource"); }};
+    if (restart) {
+        const auto changed = selected("module-error");
+        for (const auto name : {"default", "custom", "empty", "legacy-default", "legacy-custom"}) {
+            stage = std::string(name) + ": restart";
+            const SessionStorage storage(root / (std::string("saved-") + name));
+            const auto stored = storage.load(profile, changed);
+            require(stored && stored->state.financial, "Saved opening lost financial facts");
+            auto opening = prepareSession(storage, changed, profile, {}, {}, &forbidden);
+            require(encodeSessionRecord(*opening.state(), changed) == stored->record,
+                    "Changed/erroring provider altered a known opening");
+            GameSession game;
+            game.publish(opening, changed);
+            require(!game.state()->connected && !game.remoteIdentity() && game.tasks()->snapshot().empty() &&
+                        storage.load(profile, changed)->record == stored->record,
+                    "Fresh opening restored transient authority or rewrote storage");
+        }
+        std::cout << "Known populated/empty financial openings retained exact records under an erroring "
+                     "replacement\n";
+        return;
+    }
+    auto seed = createSession(defaults, profile, mask(), SessionRandom(12345), {},
+                              SessionCreationFacts::PendingWorld);
+    const auto original = seed;
+    for (const auto name : {"default", "custom", "empty"}) {
+        stage = std::string(name) + ": new preparation";
+        const auto rules = selected(name);
+        const auto home = root / (std::string("saved-") + name);
+        checkpoint(home, profile);
+        const SessionStorage storage(home);
+        auto opening = prepareSession(storage, rules, profile, [&](auto) { return seed; }, {}, &source);
+        require(seed.sameWorld(original) && seed.generation == 0 && !fs::exists(home / "Agent.state0"),
+                "Preparation mutated its factory value or saved implicitly");
+        const auto &prepared = *opening.state();
+        require(prepared.account == seed.account && prepared.profile == seed.profile,
+                "Financial opening changed current player money or identity");
+        if (std::string_view(name) == "empty")
+            require(prepared.financial && prepared.financial->banks.empty() &&
+                        prepared.financial->people.empty(),
+                    "Selected empty financial provider was ignored");
+        else
+            verify(prepared, std::string_view(name) == "custom", true);
+        require(prepared.missionBoard && prepared.worldSchedule && prepared.worldSchedule->events.size() > 0,
+                "Financial phase prevented initial offers or recurring schedule preparation");
+        GameSession game;
+        stage = std::string(name) + ": new publication";
+        if (std::string_view(name) == "default") {
+            const auto captured = prepared;
+            fs::create_directory(home / "Agent.state0");
+            bool failed = false;
+            try {
+                game.publish(opening, rules);
+            } catch (const SessionStorageError &e) {
+                failed = e.code() == SessionStorageCode::NotRegular;
+            }
+            require(failed && !game.state() && opening.state() && opening.state()->sameWorld(captured) &&
+                        opening.state()->generation == 0,
+                    "Failed first save consumed or changed the complete financial candidate");
+            fs::remove(home / "Agent.state0");
+        }
+        game.publish(opening, rules);
+        require(game.state()->generation == 1 && storage.load(profile, rules)->state.sameWorld(*game.state()),
+                "First save did not retain the complete financial world");
+    }
+    stage = "legacy: captured world";
+    auto legacy = prepareCompanyWorld(defaults, seed, source);
+    legacy = preparePopulation(defaults, legacy, source);
+    legacy = prepareSocialSecurity(defaults, legacy, source);
+    legacy = prepareInitializedComputers(defaults, legacy, source.read, false);
+    legacy = prepareCriminalWorld(defaults, legacy, source);
+    legacy.date = GameDate::fromFields({2010, 4, 1, 0, 0, 0})->seconds();
+    require(!legacy.financial, "Legacy fixture already prepared financial facts");
+    for (const auto name : {"default", "custom"}) {
+        stage = std::string(name) + ": legacy preparation";
+        const auto rules = selected(name);
+        const auto home = root / (std::string("saved-legacy-") + name);
+        checkpoint(home, profile);
+        const SessionStorage storage(home);
+        auto saved = legacy;
+        storage.save(saved, rules);
+        const auto stored = storage.load(profile, rules)->record;
+        auto opening = prepareSession(storage, rules, profile, {}, {}, &source);
+        verify(*opening.state(), std::string_view(name) == "custom", false);
+        require(opening.state()->account == legacy.account &&
+                    opening.state()->initializedWorld == legacy.initializedWorld &&
+                    opening.state()->population == legacy.population &&
+                    opening.state()->criminal == legacy.criminal &&
+                    storage.load(profile, rules)->record == stored,
+                "Legacy preparation changed known owners or wrote storage");
+        GameSession game;
+        game.publish(opening, rules);
+        require(storage.load(profile, rules)->record == stored, "Legacy publication saved implicitly");
+        game.save(storage, rules);
+    }
+    stage = "failed financial preparation";
+    const auto failing = selected("late-error");
+    const auto home = root / "failed";
+    checkpoint(home, profile);
+    const auto before = legacy;
+    bool failed = false;
+    try {
+        prepareSession(SessionStorage(home), failing, profile, [&](auto) { return legacy; }, {}, &source);
+    } catch (const std::exception &e) {
+        require(std::string_view(e.what()).find("financial-opening-private-marker") == std::string_view::npos,
+                "Private provider payload escaped");
+        failed = true;
+    }
+    require(failed && legacy.sameWorld(before) && legacy.generation == 0 &&
+                !fs::exists(home / "Agent.state0") && !fs::exists(home / "Agent.state1"),
+            "Failed financial opening published partial state, RNG or storage");
+    std::cout
+        << "Full default/custom financial opening, legacy policy, first-save retry and rollback passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 5)
+            return 2;
+        Debug::configure({1, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Scripts)});
+        run(argv[1], argv[2], argv[3], std::string_view(argv[4]) == "restart");
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "Financial opening " << stage << ": " << e.what() << '\n';
+        return 1;
+    }
+}

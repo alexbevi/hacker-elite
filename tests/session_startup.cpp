@@ -321,6 +321,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         saved = prepareSocialSecurity(*shared->content, saved, source);
         saved = prepareInitializedComputers(*shared->content, saved, source.read, false);
         saved = prepareCriminalWorld(*shared->content, saved, source);
+        saved = prepareFinancialWorld(*shared->content, saved, source, false);
         saved = prepareHighSecurityFacts(*shared->content, saved);
         saved = prepareInitialMissionOffers(*shared->content, saved);
         saved = prepareWorldSchedule(*shared->content, saved, false);

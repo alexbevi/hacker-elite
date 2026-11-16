@@ -246,7 +246,11 @@ Custom Lua names/resources/terms, rejected/cancelled candidates, an 80-person
 cohort and fresh-process known/empty restoration are covered without UI. Build
 financial-world-contract and run its same-named CTest for this boundary. Changes
 to the shared company-world dispatcher also select its affected existing domain
-checks. Normal-opening and playable account acceptance remain separate.
+checks. financial-opening-contract covers the complete normal opening, explicit
+new/legacy history policy, known/empty restoration under changed providers and
+first-save retry. Select session-startup-contract for Frontend publication and a
+paid mission journey when new world phases change target/RNG/offer ordering.
+Playable customer-account acceptance remains separate.
 
 For financial world/reference or body-23 changes, session-record-contract owns
 typed fields, credentials/person references, account/list order, current-money

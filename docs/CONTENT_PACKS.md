@@ -1219,8 +1219,8 @@ input or audio parity.
 
 Financial type-3 objectives and generation remain unsupported. Ordinary account
 facts have a [world/save representation](#financial-world-storage) and
-[selected preparation API](#selected-financial-world-preparation). Normal-opening
-integration and playable bank access remain separate work.
+[selected preparation API](#selected-financial-world-preparation) used during
+normal opening. Playable bank access remains separate work.
 The [native financial contract](evidence/financial-missions.md) separates live
 Balance/Loan predicates from TraceTransfer's money/log mutations. Its proposed
 mission provider and live transfer operations remain planning, not exposed hosts.
@@ -5980,7 +5980,7 @@ independent of company, person, initialized-computer and criminal preparation.
 Bodies 1..22 decode it as unknown without deriving accounts, choosing counters,
 running Lua, drawing RNG or writing files. Body 23 rejects a missing key; older
 bodies reject the added key. The [selected initializer](#selected-financial-world-preparation)
-prepares missing facts explicitly; normal opening does not call it yet.
+prepares missing facts during normal opening with an explicit new/legacy policy.
 
 The object has exactly banks and people arrays, each bounded to 256. Each bank
 has exactly host, previous_number and accounts. Host references one distinct
@@ -6047,8 +6047,9 @@ API 1/Lua 5.5, null state_schema and exactly
 candidate. It activates the selected provider only for unknown financial facts;
 known empty or populated facts skip providers, resources and RNG. Missing
 preparation requires known company, population and initialized-role domains.
-The caller supplies initial explicitly. This API is not yet called by normal
-session opening. It grants no connection, UI or account authority.
+The caller supplies initial explicitly. Normal session opening invokes it after
+criminal preparation and before challenge facts, mail and initial offers. It
+grants no connection, UI or account authority.
 
 Call world once before declarations, then return explicit nil. Common company-world
 resource, numeric, RNG, placement and new-object hosts retain their bounds. The
@@ -6130,6 +6131,34 @@ RNG parity. [Native evidence and deliberate adaptations](evidence/financial-miss
 define the supported subset. Provider errors, invalid output, limits and cancellation
 discard the whole candidate, including RNG, without fallback or caller mutation.
 
+### Financial session opening
+
+With an explicit world source, prepareSession runs financial preparation after
+company/population/social/initialized/criminal facts and before high-security
+facts, mail, initial offers and schedules. SessionOrigin::Created supplies initial=true;
+restored unknown facts use false. Missing-state preparation therefore starts history
+at the saved date. Known financial domains, including prepared empty, skip the
+selected initializer and all its source/RNG access. A source-free structural
+opening retains unknown facts; decode never creates a world phase.
+
+The default supported full world now has 120 companies, 252 canonical computers,
+eight declared banks including the existing player bank, and financial facts for
+all 80 generated people. New bank-company internal servers participate in existing
+supported target selection. The extra phase changes subsequent initial offers and
+RNG; earlier saved offers remain authoritative rather than being regenerated.
+No type-3 offer, customer account view, admin identity or transfer is enabled.
+
+Preparation and restored publication perform no implicit storage write. First
+new-world publication saves the complete candidate once. A first-save failure
+retains the prepared financial world for retry without another Lua run. A later
+provider/source failure discards the whole opening. Explicit saves persist the new
+phase using the existing body-23 contract. Restore starts disconnected with no
+transient tasks or account grant. Active provider selection owns later rules, while
+known saved banks, money, credentials, history and RNG retain their canonical values.
+The [opening check](../tests/financial_opening.py) covers default/custom/empty worlds,
+new/legacy origin, failed first-save retry and changed-provider fresh-process records.
+The VM, provider signature and record schema are unchanged by this integration.
+
 ### Criminal session opening
 
 Frontend creates a starter candidate with SessionCreationFacts::PendingWorld.
@@ -6139,8 +6168,8 @@ standalone starter/probe mode retains its existing complete-starter behavior.
 A caller supplying already known compatibility history keeps that known fact.
 
 With a world source, prepareSession prepares companies, population, social,
-initialized computers and criminal facts in that order. It then prepares missing
-high-security requirements before initial offer admission and Contact facts.
+initialized computers and criminal facts in that order. Financial preparation
+follows before missing high-security requirements, initial offer admission and Contact facts.
 The default criminal provider supplies its registered Name/Convictions record;
 a custom provider can change those fields through the same selected API.
 A present canonical role suppresses the legacy Contact convictions export.
@@ -6156,8 +6185,8 @@ without tasks, grants or implicit storage writes. New publication saves the
 complete candidate once. Provider/source errors discard preparation without
 fallback or partial publication. Live authentication consumes the canonical role;
 password success alone remains a partial identity until both challenges finish.
-Criminal search/edit uses the controller below. Arrest and criminal mission
-offers remain separate mechanisms.
+Criminal search/edit uses the controller below. Typed criminal offers use the
+existing selected generator and deferred mail path. Arrest remains unsupported.
 No script host, provider state, record schema or runtime identity is added by
 this opening integration.
 

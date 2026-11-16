@@ -97,6 +97,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
         *state = prepareInitializedComputers(content, *state, worldSource->read, origin == SessionOrigin::Created, cancellation);
         *state = prepareCriminalWorld(content, *state, *worldSource, cancellation);
+        *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
     }
     *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);

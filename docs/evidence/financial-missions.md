@@ -113,7 +113,8 @@ This separate phase has explicit standalone adaptations:
   the selected invocation budget.
 
 These differences and omitted factory draws prevent a full native startup/RNG
-parity claim. Normal-opening integration is a separate checkpoint. Known financial
+parity claim. [Normal opening](../CONTENT_PACKS.md#financial-session-opening)
+uses this phase after criminal preparation and before initial offers. Known financial
 facts skip selected activation and sources. Unknown facts publish only as a fully
 validated candidate; errors/cancellation retain the caller and RNG. No financial
 mission, customer UI, transfer or log-edit mechanism is enabled here.
@@ -125,6 +126,21 @@ It separately exercises custom literal names/terms/current selection, resource
 paths, failures, cancellation, the 80-person cohort and fresh-process known/empty
 restoration under an erroring replacement. Storage bytes/mtimes are read-only on
 restart. This is synthetic macOS contract coverage, not retail gameplay or UI parity.
+
+[Opening integration](../../tests/financial_opening.py) checks the complete supported
+cohort, existing player money, Lua literal banks/terms, explicit initial versus
+legacy history policy, first-save retry and late-provider failure. Fresh-process
+opening uses an erroring replacement and forbidden sources to verify known
+populated/empty worlds retain complete saved records without writes. The extra
+bank-company targets and RNG consumption intentionally change newly generated
+offers. Existing saved offers are not reseeded. Native financial generation still
+precedes people/records in the full native setup, so this separate standalone
+ordering remains a documented adaptation rather than full seeded-world parity.
+Frontend startup and default/custom ordinary paid UI journeys pass with the enlarged
+world and changed initial offers. Fresh-process journeys compare the complete
+saved canonical record, including financial facts, then exercise recurring offers
+without rewriting the profile. These are local synthetic macOS checks; customer
+account UI, retail execution and native gameplay parity remain unverified.
 
 ## Ordinary financial generation
 
