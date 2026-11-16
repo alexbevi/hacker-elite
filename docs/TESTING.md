@@ -199,3 +199,14 @@ an automatically removed temporary directory. Optional --retail windows-linux DI
 uses retail resources for the saved phases on the macOS host; it does not execute
 the retail binary. The synthetic fallback font supports the fixture's é glyph;
 arbitrary Unicode font coverage is a separate contract.
+
+## Criminal record candidates
+
+Build criminal-record-contract and run its same-named CTest for selected raw
+fields and conditional RNG, independently of world insertion or UI. The Python
+model uses exact rationals and explicit binary80/binary32 stores; a cheap search
+selects probability/count/conviction boundaries before constructing final vectors.
+The C++ check compares fields and RNG, then tests selected list/input changes,
+fresh VM locals, signature/feature errors and failure/cancellation retirement.
+Academic/social record contracts own the shared field-validation regressions.
+Neither the rule check nor an app build proves criminal gameplay or persistence.

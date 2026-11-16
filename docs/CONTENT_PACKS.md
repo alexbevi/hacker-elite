@@ -8412,6 +8412,55 @@ fields/RNG with the canonical role and the rest of world preparation. Proxy work
 record screens and generated social missions remain separate. See
 [native evidence and checks](evidence/social-security.md#ms8d2a-selected-record-rules).
 
+### Selected criminal-record generation
+
+`org.hackerelite.base:records.criminal` uses criminal-record-v1, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Base 0.164.0/runtime v157 adds this provider
+and the rating input to the shared person-record mechanism. It exposes exactly:
+
+| Export | Arguments | Result |
+| --- | --- | --- |
+| generate | name: string, age: integer, uplink_rating: integer | nil |
+| registered | name: string | nil |
+
+[CriminalRecordRule](../src/game/criminal_record.h) transports one captured name,
+age 0..150, nonnegative signed-32 Uplink rating and a nonzero session RNG seed.
+The caller supplies zero for the native ordinary-person rating. C++ treats these
+as inputs; selected Lua decides their effect. The C++ result is owned fields plus
+the final RNG seed. It does not allocate a durable record ID, insert into a bank,
+prepare a criminal role, mutate a session or save. World insertion remains a later slice.
+
+Each operation activates the selected provider through ContentSet::activate with
+a fresh VM. Hosts are field(key,value), inclusive signed-32 random(low,high),
+random31() and the same eleven extended-math bindings as academic records.
+Field/RNG declarations require the active export; module-time calls reject.
+C++ requires the exact captured Name, distinct field keys and RecordBank's
+UTF-8/NUL/count/key/value limits. Convictions is optional for custom candidates;
+C++ imposes no conviction strings, table, probability or count policy. No resource,
+bank, credentials, clock or UI host is exposed. Limits are 1 MiB heap, 100,000
+instructions and 2,048 host calls, plus the existing numeric-node bound.
+
+The default follows [the native record contract](evidence/criminal-records.md#records).
+Rating zero uses the 20% ordinary branch and age/count draws; nonzero rating uses
+the 40% agent branch. Each conviction attempt consumes twelve normal draws,
+including IDs 4..7 that append nothing. Successful rows retain trailing newlines;
+no rows produce exact None. Raw lists, legacy spellings and all decisions live
+in Lua. Rating plus its extra draw wraps as native signed 32-bit before the
+positive-count guard. A very large positive count can exceed invocation budgets;
+it fails without a candidate rather than silently truncating the list. registered
+emits the supplied Name and Convictions=None without RNG. Replacements may change
+both exports and lists.
+
+Invalid features/signatures/schema, provider errors, invalid fields/RNG, budgets
+or cancellation reject the candidate and retire a failed invocation owner. No
+fallback is called. Invalid caller age/rating/name/seed rejects before invocation.
+Academic/social signatures and behavior remain unchanged; all share candidate
+validation and fresh-VM lifetime. There is no persisted provider state, new save
+field or catalog message. Body 20 and the 1352-message shipped catalog remain
+unchanged. The base has 36 Lua providers/scripts, 72 exports and 38 runtime pack
+files including manifest/catalog. [Mapping and checks](evidence/criminal-records.md#ms8e2-selected-criminal-record-rules)
+keep this candidate API separate from criminal access/editing and offer generation.
+
 ### Academic edit permissions and publication
 
 `org.hackerelite.base:records.academic-access` uses academic-access-v1,

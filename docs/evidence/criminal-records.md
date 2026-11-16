@@ -235,3 +235,70 @@ Local document targets, provenance/address review and diff checks pass. This
 documentation-only checkpoint needs no build or gameplay suite. It does not
 execute native Uplink or establish a playable criminal family, full startup/RNG
 parity, standalone partial-challenge persistence or any arrest consequence.
+
+## MS8e2 selected criminal record rules
+
+The recovered record generator maps to org.hackerelite.base:records.criminal,
+criminal-record-v1. Lua owns the raw conviction lists, ordinary/agent gate,
+attempt count, normal draws, skipped IDs and exact None/trailing-newline output.
+registered emits Name/None without RNG. The [public contract](../CONTENT_PACKS.md#selected-criminal-record-generation)
+defines name/age/rating inputs and bounded candidate hosts explicitly; it does
+not expose native pointers or use a UI script.
+
+CriminalRecordRule supplies the extra captured Uplink-rating argument through
+the shared PersonRecordRule mechanism. Academic/social keep their existing
+name/age signatures. C++ validates the selected feature/schema/signatures,
+input ranges, exact Name, raw fields, invocation/cancellation and owned RNG
+candidate. It contains no conviction table or generation choice. Each call
+activates a fresh selected VM; no provider locals survive. No world record, ID,
+role, screen, assignment or save is changed by this candidate API.
+
+The agent-count addition at 0x0815480e is a 32-bit LEA followed by signed TEST/JLE
+at 0x08154811..0x08154813. Default Lua therefore wraps rating+R(2) before the
+positive-count loop. INT32_MAX plus one consumes its two gate/count draws and
+produces None. A huge positive count instead hits invocation limits and rejects
+without returning partial fields/RNG. Custom providers may handle the same
+nonnegative signed-32 rating without that default loop.
+
+Runtime v157/base 0.164.0 adds one provider, two exports and one Lua script:
+36 providers/scripts, 72 exports, 38 manifest/script/catalog runtime files.
+All schemas stay null, the English catalog remains 1352 and records remain body
+20. Existing Lua providers are unchanged. Eighty-five existing test files advance
+only their exact active base dependency pin. Criminal role/world preparation,
+playerConvictions projection, cypher access, editing and generation remain gated.
+
+### MS8e2 checks and limits
+
+Local macOS checks pass:
+
+```sh
+cmake --preset dev
+cmake --build --preset dev --target criminal-record-contract academic-record-contract social-security-record-contract hacker-elite-pack-probe hacker-elite
+ctest --preset dev -R '^(criminal-record-contract|academic-record-contract|social-security-record-contract|behavior-selection|gameplay-pack-probe)$' --output-on-failure
+```
+
+All five selected tests pass in 16.06 seconds. The criminal driver compares 234
+vectors against an independent Python rational/binary80/binary32 RNG model.
+They cover both probability boundaries, all thirteen conviction IDs for both
+branches, zero attempts, positive attempts that append nothing, trailing newlines,
+age boundaries, ordinary/agent ratings, extreme seeds and signed count wrapping.
+Fields and final RNG must both match. The registered export consumes no draw.
+Separate replacements change raw lists, use all three inputs, author UTF-8/CRLF
+fields, omit Convictions and prove fresh VM locals. Invalid declarations,
+module-time host calls, private late errors, large default work and cancellation
+reject without fallback or revival. Shared malformed-field/RNG validation remains
+owned by the academic/social contracts; both regressions pass unchanged.
+
+The initial test compilation required explicit JSON conversions under the
+project's JSON configuration. That driver-only error is corrected. The final
+focused build and app build pass without warnings. Source and staged manifests,
+catalogs, 38 runtime files and resolved gameplay identity match. The selected
+digest is cc3461d84f5ffd0c2f1f169fd300419be68df60eed784beae995626d3b2fe8d0.
+Python/JSON syntax, pin-only payload comparisons, document targets and staged
+diff checks pass.
+
+These are pure rule, binding, candidate-validation and staging checks. They do
+not establish criminal world insertion or save/reload, usable cypher/editing,
+paid criminal gameplay, native startup/RNG-stream or UI/audio/physical parity.
+The existing paid journeys were not replayed for an unused record provider and
+version-only fixture pins. No other-OS, VM/container or hosted check ran.

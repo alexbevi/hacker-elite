@@ -25,8 +25,10 @@ PersonRecordRule::PersonRecordRule(const ContentSet &content, Contract contract,
         const auto found = exports.find(std::string(name));
         return found != exports.end() && found->second.arguments == arguments && found->second.result == ScriptKind::Nil;
     };
+    std::vector inputs{ScriptKind::String, ScriptKind::Integer};
+    if (contract.inputs == GenerationInputs::NameAgeAndRating) inputs.push_back(ScriptKind::Integer);
     require(selected.requirements.contains(std::string(contract.feature)) && !selected.declaration.stateSchema &&
-            exports.size() == 2 && matches("generate", {ScriptKind::String, ScriptKind::Integer}) &&
+            exports.size() == 2 && matches("generate", inputs) &&
             matches("registered", {ScriptKind::String}));
 }
 bool PersonRecordRule::checkActive() {

@@ -8790,6 +8790,15 @@ challenge facts, checked authority, controllers and task lifetime. No role or
 offer is enabled by this recovery; cypher/lifetime and arrest consequences retain
 separate gates in the mission plan.
 
+MS8e2 maps GenerateRecord_Criminal and the registered-player criminal fields to
+selected records.criminal under criminal-record-v1. Lua owns lists, conditional
+draws and signed 32-bit count wrapping; C++ transports name/age/rating through
+the shared name-bound field/RNG candidate validator. Runtime v157/base 0.164.0
+have 36 providers/72 exports with unchanged catalog and body 20. The independent
+234-vector rule check, custom lists and affected academic/social/selection checks
+pass. [API and checks](docs/evidence/criminal-records.md#ms8e2-selected-criminal-record-rules)
+do not enable a criminal role, insert records, grant access or generate offers.
+
 MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
 ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per
 visible call, with separate NumSystems*50/*100 phases. It starts monitored tracing

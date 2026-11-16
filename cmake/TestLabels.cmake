@@ -164,6 +164,7 @@ label_test_domain(session
     social-security-edit-contract
     academic-record-contract
     social-security-record-contract
+    criminal-record-contract
     session-record-probe
     session-creation-contract
     session-creation-probe

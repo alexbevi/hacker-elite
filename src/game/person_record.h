@@ -21,15 +21,17 @@ class PersonRecordRule {
     bool checkActive();
 
   protected:
+    enum class GenerationInputs { NameAndAge, NameAgeAndRating };
     struct Contract {
         std::string_view target, feature;
         bool extendedMath;
+        GenerationInputs inputs = GenerationInputs::NameAndAge;
     };
     PersonRecordRule(const ContentSet &content, Contract contract, ScriptCancellation cancellation);
-
-  private:
     PersonRecordCandidate prepare(std::string_view operation, std::span<const ScriptValue> arguments,
                                   std::string_view name, std::uint32_t randomSeed);
+
+  private:
     const ContentSet *_content;
     std::string _target, _provider;
     ScriptCancellation _cancellation;
