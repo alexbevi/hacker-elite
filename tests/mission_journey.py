@@ -20,6 +20,32 @@ SOCIAL_DETAILS = {'format': 'icu-mf1', 'text':
     'Set Personal Status to {status} for {person}.\n{location}\n{address}\nReply to {contact}.',
     'arguments': {key: 'string' for key in ['status', 'person', 'location', 'address', 'contact']}}
 
+CRIMINAL_DETAILS = {'format': 'icu-mf1', 'text':
+    'Add conviction {conviction} for {person}.\n{location}\n{address}\nReply to {contact}.',
+    'arguments': {key: 'string' for key in ['conviction', 'person', 'location', 'address', 'contact']}}
+
+
+def criminal_live_rule(source, namespace, conviction):
+    source = source.replace('        local kind = mission_type(rank)',
+        '        local kind = mission_type(rank); if not initial and rank >= 5 then kind = 4 end')
+    source = source.replace('            local family = host.random(0, 2)',
+        '            local family = host.random(0, 2); if not initial then family = 2 end')
+    start = source.index('local function criminal(')
+    end = source.index('\nlocal function ', start+1)
+    rule = source[start:end]
+    rule = rule.replace('    local subtype = host.random(0, 2)',
+        '    local subtype = host.random(0, 2); if not initial then subtype = 0 end')
+    line = '    local conviction = ({"Robbery", "High tech fraud", "None"})[subtype + 1]'
+    assert line in rule
+    rule = rule.replace(line, line+f'\n    if not initial then conviction = "{conviction}" end')
+    rule = rule.replace('prefix .. "public", prefix .. "details." .. variant)',
+        f'prefix .. "public", initial and prefix .. "details." .. variant or "{namespace}:missions.criminal.details")')
+    rule = rule.replace('    host.offer_text(id, "details", "person", person)',
+        '    host.offer_text(id, "details", "person", person)\n'
+        '    if not initial then host.offer_text(id, "details", "conviction", conviction) end')
+    assert '"conviction", conviction' in rule
+    return source[:start]+rule+source[end:]
+
 
 def social_live_rule(source, namespace, status):
     source = source.replace('        local kind = mission_type(rank)',
@@ -27,7 +53,7 @@ def social_live_rule(source, namespace, status):
     source = source.replace('            local family = host.random(0, 2)',
         '            local family = host.random(0, 2); if not initial then family = 1 end')
     start = source.index('local function social_security(')
-    end = source.index('local function attempts(', start)
+    end = source.index('\nlocal function ', start+1)
     rule = source[start:end]
     rule = rule.replace('    local status = subtype == 0 and "Deceased" or "Employed"',
         '    local status = subtype == 0 and "Deceased" or "Employed"\n'
@@ -41,11 +67,11 @@ def social_live_rule(source, namespace, status):
     return source[:start] + rule + source[end:]
 
 
-def prepare(root, base, academic=False, reset_schedule=False, initialized=False, social=False):
+def prepare(root, base, academic=False, reset_schedule=False, initialized=False, social=False, criminal=False):
     fixtures(root, base)
     (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
-    if initialized or social:
+    if initialized or social or criminal:
         (root / 'graphics/software/go.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     for name, width, height in [('userid', 220, 120), ('proceed', 80, 15), ('proceed_h', 80, 15), ('proceed_c', 80, 15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
@@ -63,9 +89,14 @@ def prepare(root, base, academic=False, reset_schedule=False, initialized=False,
         (root / 'data/custom-initialized.txt').write_text('delta\n')
     if academic or social:
         targets.append(('world.population', 'population.lua'))
+    if academic or social or criminal:
         (root / 'graphics/photos').mkdir()
         for index in range(21):
             (root / f'graphics/photos/image{index}.tif').write_bytes(tiff(128, 160, 3, bytes([40+index*8,50,100])*128*160))
+    if criminal:
+        targets.append(('world.criminal', 'criminal.lua'))
+        from criminal_entry import entry_assets
+        entry_assets(root)
     for target, file in targets:
         declaration = copy.deepcopy(manifest['behaviors'][target])
         original = (base / declaration['script']).read_text()
@@ -107,7 +138,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
             original = original.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
                                         '    local acceptance = 2; host.random(0, 1)')
             rounding = '    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100'
-            assert original.count(rounding) == 3
+            assert original.count(rounding) == 4
             original = original.replace(rounding, '    payment = 777')
             original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
                                         '    size = 4\n    local title = "Lua-owned-brief-" .. host.random(0, 99998)')
@@ -124,6 +155,8 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
                     '        if not initial then qualification = "Lua qualification é" end')
             if social:
                 original = social_live_rule(original, 'org.example.paid-missions', 'Lua status é')
+            if criminal:
+                original = criminal_live_rule(original, 'org.example.paid-missions', 'Lua conviction é')
         elif target == 'world.mail':
             original = original.replace('  local amount, body = payment, "completed.full"',
                                         '  local amount, body = payment, "completed.full"\n'
@@ -132,9 +165,12 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
                                         '  local difficulty = host.mission(index, "difficulty")\n'
                                         '  if host.contact(index) ~= internal then difficulty = difficulty + 4 end')
             original = original.replace('neuro_score + 5 +', 'neuro_score + 37 +')
-            if academic or social:
+            if academic or social or criminal:
                 original = original.replace('neuro_score - 5 +', 'neuro_score + 37 +')
             assert 'amount = amount + 17' in original and 'difficulty = difficulty + 4' in original
+        elif target == 'world.criminal':
+            original = original.replace('"785.234.87.124"', '"77.8.9.12"').replace(
+                '"Global Criminal Database"', '"Lua Criminal Store"')
         elif target == 'world.population':
             original = original.replace('"443.65.765.2"', '"77.8.9.10"').replace(
                 '"International Academic Database"', '"Lua Academic Store"')
@@ -156,8 +192,15 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                              'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
-    if academic or social:
+    if academic or social or criminal:
         custom['requires'].append('world-population-v2')
+    if criminal:
+        custom['requires'].append('criminal-world-v1')
+        custom['default_locale'] = 'en'
+        custom['catalogs'] = {'en': 'locales/en.json'}
+        (folder/'locales').mkdir()
+        write_json(folder/'locales/en.json', {'format_version': 1, 'locale': 'en',
+            'messages': {'missions.criminal.details': CRIMINAL_DETAILS}})
     if social:
         custom['default_locale'] = 'en'
         custom['catalogs'] = {'en': 'locales/en.json'}
@@ -207,6 +250,44 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
             messages={key: replace_text(messages[key], 'Saved catalog : '+messages[key]) for key in keys}, replaces=keys)
         catalog['dependencies']['org.hackerelite.base'] = manifest['version']
         write_json(root/'social-catalog-after-save/manifest.json', catalog)
+    if criminal:
+        retained = root/'retained-custom'
+        shutil.copytree(folder, retained)
+        retained_manifest = copy.deepcopy(custom)
+        del retained_manifest['behaviors']['missions.generate']
+        del retained_manifest['replacements']['org.hackerelite.base:missions.generate']
+        write_json(retained/'manifest.json', retained_manifest)
+        (retained/'scripts/criminal.lua').write_text('error("Known criminal world must not run initialization")')
+        from gameplay_pack_fixture import gameplay_pack
+        changed = gameplay_pack(root/'changed-criminal')
+        changed['id'] = 'org.example.changed-criminal'
+        changed['requires'] += ['mission-generation-v7', 'messageformat-v1']
+        changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
+        declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
+        declaration['script'] = 'scripts/flow.lua'
+        changed['behaviors'] = {'rule': declaration}
+        changed['replacements'] = {'org.hackerelite.base:missions.generate': 'rule'}
+        write_json(root/'changed-criminal/manifest.json', changed)
+        source = (base/manifest['behaviors']['missions.generate']['script']).read_text()
+        source = source.replace('initial and date or date + 720 * 60', 'initial and date or date + 900')
+        source = source.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
+            '    local acceptance = 2; host.random(0, 1)')
+        source = source.replace('    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100',
+            '    payment = 888')
+        source = criminal_live_rule(source, changed['id'], 'Reselected conviction é')
+        (root/'changed-criminal/scripts/flow.lua').write_text(source)
+        write_json(root/'changed-criminal/locales/en.json', {'format_version': 1, 'locale': 'en',
+            'messages': {'missions.criminal.details': CRIMINAL_DETAILS}})
+        shutil.copytree(root/'changed-criminal', root/'changed-criminal-custom')
+        changed['dependencies'][custom['id']] = custom['version']
+        write_json(root/'changed-criminal-custom/manifest.json', changed)
+        messages = json.loads((base/'locales/en.json').read_text())['messages']
+        keys = ['missions.criminal.description.'+kind for kind in ['rival', 'hacker', 'clear']]
+        catalog, _ = translation_fixture(root/'criminal-catalog-after-save',
+            identity='org.example.saved-criminal-catalog', namespace='org.hackerelite.base', locale='en',
+            messages={key: replace_text(messages[key], 'Saved catalog : '+messages[key]) for key in keys}, replaces=keys)
+        catalog['dependencies']['org.hackerelite.base'] = manifest['version']
+        write_json(root/'criminal-catalog-after-save/manifest.json', catalog)
     if initialized:
         from gameplay_pack_fixture import gameplay_pack
         folder = root / 'changed-initializer'
@@ -265,12 +346,14 @@ if __name__ == '__main__':
     with nullcontext(fixture) if fixture else tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
         prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv,
-                initialized='--initialized' in sys.argv, social='--social' in sys.argv)
+                initialized='--initialized' in sys.argv, social='--social' in sys.argv, criminal='--criminal' in sys.argv)
         scenarios = ['social-default','social-custom'] if '--social' in sys.argv else (['initialized-default', 'initialized-custom'] if '--initialized' in sys.argv else (
             ['reset-default', 'reset-custom'] if '--reset-schedule' in sys.argv else (
             ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
             ['encrypted-default', 'encrypted-custom'] if '--encrypted' in sys.argv else (
             ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom'])))))
+        if '--criminal' in sys.argv:
+            scenarios = ['criminal-default', 'criminal-custom']
         if '--scenario' in sys.argv:
             scenario = sys.argv[sys.argv.index('--scenario') + 1]
             assert scenario in scenarios, scenario
@@ -278,7 +361,7 @@ if __name__ == '__main__':
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
             result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True,
-                                    timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social']) else 360)
+                                    timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 360)
             print(result.stdout, end='', flush=True)
             assert 'mission-journey-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
@@ -286,16 +369,16 @@ if __name__ == '__main__':
                 (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
             before = snapshots(root / (scenario + '-profiles'))
             result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
-                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social']) else 90)
+                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 90)
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
-            if '--social' in sys.argv:
+            if '--social' in sys.argv or '--criminal' in sys.argv:
                 result = subprocess.run([*command, 'reselected', *retail], cwd=root, capture_output=True, text=True, timeout=600)
                 print(result.stdout, end='', flush=True)
                 assert 'mission-journey-private-key' not in result.stdout + result.stderr
                 assert result.returncode == 0, result.stderr
-                assert snapshots(root / (scenario + '-profiles')) == before, 'Reselected social rule wrote storage'
+                assert snapshots(root / (scenario + '-profiles')) == before, 'Reselected record rule wrote storage'
             if '--initialized' in sys.argv:
                 if scenario.endswith('custom'):
                     custom_path = root / 'custom/manifest.json'

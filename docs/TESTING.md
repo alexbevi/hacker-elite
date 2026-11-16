@@ -282,3 +282,23 @@ failure retirement. Academic/social/file generation checks retain shared host,
 capacity and malformed-offer coverage. Dependency/feature-only fixture updates
 use byte-replacement and syntax checks rather than their unrelated UI suites.
 This contract does not prove paid criminal gameplay or recurring UI acceptance.
+
+criminal-mission-journey-contract uses the mission-journey-contract target with
+mission_journey.py --criminal. Default/custom scenarios earn Intermediate rank
+through paid file work, buy Decypher and Proxy Disable, and complete a generated
+criminal job through Contact, actual password/cypher work, Proxy denial/work,
+Add/Clear, incomplete retry and deferred rewards. Full-bank comparisons protect
+credentials, unrelated records and IDs. Finance, Status and employer mail show
+the paid consequences. This is an extended acceptance path; ordinary controller
+and generator edits use their focused owner checks above.
+
+Both scenarios accept a recurring assignment before saving. Fresh processes
+compare the complete saved record, three controlled world/RNG/queue projections,
+restored history and briefs under changed catalog text, then accept more live
+work. Reselection changes cadence to fifteen minutes, payment and a UTF-8
+conviction and produces two further assignments through the existing C++ UI.
+Known custom criminal facts reopen under an erroring initializer and forbidden
+world sources. Saved profile bytes and mtimes remain unchanged. Use --scenario
+criminal-default or criminal-custom for one case, HE_MISSION_CAPTURE for BMPs
+and optional --retail windows-linux DIR for saved views with retail assets on
+macOS. These checks do not prove native execution, physical input or audio parity.

@@ -669,6 +669,9 @@ if(BUILD_TESTING)
     add_test(NAME social-mission-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_journey.py"
         "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --social)
     set_tests_properties(social-mission-journey-contract PROPERTIES TIMEOUT 2700 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME criminal-mission-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_journey.py"
+        "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --criminal)
+    set_tests_properties(criminal-mission-journey-contract PROPERTIES TIMEOUT 2700 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME security-reset-journey-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mission_journey.py"
         "$<TARGET_FILE:mission-journey-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --reset-schedule)
     set_tests_properties(security-reset-journey-contract PROPERTIES TIMEOUT 2700 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")

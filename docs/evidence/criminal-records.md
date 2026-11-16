@@ -257,8 +257,45 @@ singleton/player, duplicate-name, absent/empty/case-sensitive/max-size fields an
 unknown/absent roles. Custom candidates change terms/fragments/cadence through
 the same API; phase/late errors and retired v6 reject without candidate/RNG
 publication. Existing academic/social/file checks retain their own contracts.
-Paid criminal missions, repeated recurrence and changed-rule save/reload/UI
-acceptance remain separate work; generator checks do not establish them.
+The paid journey below checks gameplay and saved continuation separately from
+these generator comparisons.
+
+## Paid missions and saved continuation
+
+[The journey driver](../../tests/mission_journey.py) supports --criminal with
+criminal-default and criminal-custom. Paid file work earns Intermediate rank
+and funds actual Decypher/Proxy Disable purchases. Password Breaker and Decypher
+work drive the two-part entry, followed by the recovered scan, Proxy denial/work,
+Add or Clear, incomplete retry and deferred payment. Complete-bank edit checks
+protect IDs, unrelated fields and credentials. Later recurrence permits the
+reset owner's password updates while comparing all other fields. Finance,
+Status and employer mail present the accepted reward and rating consequences.
+The fixture supplies discovered real relay links to allow the native work/trace
+timing; it does not establish native world generation or route/input parity.
+
+The default paid case adds High tech fraud. The custom case clears a record at
+a relocated Lua-owned database and changes rewards. Its later live generator
+supplies a UTF-8 conviction, brief, payment and cadence through the existing
+providers and C++ controls. Both save an accepted recurring assignment.
+Fresh processes compare the complete saved record and three controlled
+world/RNG/queue projections at generation boundaries. Actual later assignments
+also reach the board, Contact and mission brief under the live frame clock.
+The controlled projections and live UI observations have separate assertions.
+
+Catalog-only changes replace the saved descriptions without changing known
+facts. Another selected generator uses fifteen-minute recurrence, payment 888
+and a different UTF-8 conviction; both saved origins produce two further
+assignments through the same controls. Custom known criminal facts skip an
+erroring initializer, and known-world source reads are forbidden. Restores start
+disconnected without grants or tasks; another actual entry presents saved
+history. Profile bytes and mtimes remain unchanged during all inspection phases.
+
+Both synthetic journeys and retail-asset saved views pass on macOS. Record/photo
+and authored UTF-8 brief captures were inspected with the standalone software
+renderer. Existing default file and custom social journeys also pass. No shipped
+rule, VM API or saved schema changes in this acceptance work.
+Native executable, physical input and audible parity remain unverified. Arrest,
+Logs, Security and broader mission families retain their separate mechanisms.
 
 ## Ownership and next bounded work
 
@@ -547,5 +584,6 @@ reopen in another process under erroring criminal providers and forbidden
 sources, without record or storage changes. The Frontend startup owner checks
 new opening and known-world restore. Existing independent criminal vectors own
 native field/RNG comparisons; these checks do not establish native full-world
-RNG, physical-input, audible or full gameplay parity. Criminal record editing,
-Arrest and ordinary criminal offers remain unsupported.
+RNG, physical-input, audible or full gameplay parity. Criminal record editing and
+ordinary offers use the controller, generator and paid journey contracts above.
+Arrest remains unsupported.

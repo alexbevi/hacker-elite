@@ -1206,8 +1206,16 @@ objectives through record_offer and preserves their IDs, terms, text recipes and
 fragments in body 22. Completion reuses the existing deferred record evaluator
 and mail rewards. [The focused generation check](../tests/criminal_mission_generation.py)
 compares independent default numeric/RNG/filter/text vectors and selected custom
-terms, scoped failures and candidate rollback. Paid criminal UI, repeated live
-recurrence and changed-rule save/reload acceptance remain separate work.
+terms, scoped failures and candidate rollback. The
+[paid criminal journey](evidence/criminal-records.md#paid-missions-and-saved-continuation)
+checks earned rank/purchases, actual two-part tool entry, Proxy/Add/Clear,
+retry/rewards and recurring assignments. Default/custom saved history, complete
+records and controlled world/RNG/queue continuations survive process restart.
+Changed catalogs and a reselected fifteen-minute rule with a different UTF-8
+objective/payment reach the existing C++ UI. Known facts skip initialization,
+and profile files remain unchanged during inspections. Retail-asset saved views
+are checked locally on macOS; this does not establish native execution, physical
+input or audio parity.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is
@@ -6496,8 +6504,8 @@ restoring grants. Record/body and provider-state schemas are unchanged.
 C++ owns search navigation/timing, selection, input clearing, refresh and dialogs.
 An accepted Add clears input even when no field was written; Clear does not clear
 input. Native success has no extra modal. These are controller responsibilities,
-not rule hosts. The controller below presents these operations; criminal offers
-and Arrest remain unavailable.
+not rule hosts. The controller below presents these operations; ordinary offers
+use missions.generate. Arrest remains unavailable.
 [Native contract](evidence/criminal-records.md#search-and-mutations).
 
 ### Criminal record presentation

@@ -8,6 +8,7 @@
 #include "debug/log.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -398,6 +399,33 @@ struct Tour {
         for(unsigned i=0;i<100 && desktop.messages().text()!=expected;++i)frame(101,expected);
         require(desktop.messages().text()==expected,"Social Commit used wrong result");click("msgbox_close");
     }
+    void criminalRecord(const std::string &address,const std::string &person) {
+        connect(address,Route::Long);
+        require(button("messagescreen_maintitle")->caption==session.state()->findComputer(address)->name,
+                "Criminal welcome ignored canonical role/name");
+        click("messagescreen_click 1 "+address);click("highsecurity_systemtitle 0");
+        const auto password=session.state()->findComputer(address)->accounts().front().password;
+        const auto breaker=launch("Password_Breaker",4);click("useridscreen_image");
+        until([&]{return button("useridscreen_code")->caption==password;},"Criminal password discovery failed");
+        require(!session.remotePrincipal(),"Password discovery granted full criminal access");
+        if(session.passwordBreaker(breaker))click("passwordbreaker_close "+std::to_string(breaker.instance));
+        click("useridscreen_proceed");
+        require(session.remoteIdentity() && !session.remotePrincipal(),"Criminal UserID bypassed two-part authentication");
+        click("highsecurity_systemtitle 1");
+        const auto decypher=launch("Decypher",4);click("cypherscreen_cypher");
+        until([&]{return session.decypher(decypher) && session.decypher(decypher)->phase==DecypherPhase::Finished;},
+              "Purchased Decypher did not finish real criminal work");
+        require(desktop.currentCypher() && desktop.currentCypher()->unlocked()==0 && !session.remotePrincipal(),
+                "Decypher lost cells or granted authority before Proceed");
+        capture("criminal-decypher");click("decypher_close "+std::to_string(decypher.instance));
+        click("cypherscreen_proceed");click("highsecurity_proceed");wait(12);
+        require(session.remotePrincipal() && session.permitsRemote(RemoteOperation::ReadRecords),"Full criminal login did not grant record access");
+        click("menuscreentext 0 7 "+address);click("name 0 0");key(SDLK_ESCAPE);text(person);key(SDLK_RETURN);
+        until([&]{return button("criminal_name")->caption==person;},"Criminal scan did not find generated person");
+    }
+    void criminalChange(const SessionRecordChange &objective) {
+        click(objective.firstFragment=="None"?"criminal_clear":"criminal_newconvictionadd");
+    }
     void editAcademic(const SessionMission &mission,const std::string &value) {
         const auto &objective=*mission.recordChange;
         const auto field=objective.field=="University" ? "academic_uniquals" : "academic_otherquals";
@@ -553,10 +581,10 @@ void verify(const SessionState &state, const Json &expected) {
         const auto *computer=state.findComputer(target->address);
         require(target->display==expected.at("target_display") && !target->targetable.value_or(true) && computer &&
                 bankHash(computer->records)==expected.at("bank_hash").get<std::string>() && state.population &&
-                (expected.value("social",false) ? (state.socialSecurity && state.socialSecurity->host==target->address) : state.population->academicHost==target->address),"Record completion/reload changed protected target or records");
+                (expected.value("criminal",false) ? (state.criminal && state.criminal->host==target->address) : expected.value("social",false) ? (state.socialSecurity && state.socialSecurity->host==target->address) : state.population->academicHost==target->address),"Record completion/reload changed protected target or records");
     } else require(target->display==0 && target->files,"Completed file mission did not hide its target while retaining Data");
     require(state.companyWorld && state.companyWorld->companies.size() == 113 &&
-                state.companyWorld->computers.size() == 230 && state.population &&
+                state.companyWorld->computers.size() == expected.value("computers",std::size_t(231)) && state.population &&
                 state.population->people.size() == 80 && state.population->academicHost &&
                 std::ranges::none_of(state.missionBoard->offers, [&](const auto &o) { return o.mission.id == expected.at("id"); }),
             "Offer identity returned or generated world facts disappeared");
@@ -876,6 +904,166 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
     std::ofstream out(home/"expected.json");out<<expected.dump(2);out.close();require(!out.fail(),"Cannot save social expectations");
     std::cout<<scenario<<" generated/Contact/password/Proxy/edit/retry/paid mission passed reward="<<reward<<std::endl;
 }
+void criminalJourney(Tour &t,const std::string &scenario,bool custom,const fs::path &home,bool restart,
+                   const std::string &restoredHash,bool reselected,const ContentSet *nextContent) {
+    auto &session=t.session;auto &state=*session.state();const auto &content=*t.shared.content;
+    const auto target=*state.criminal->host;
+    if(restart) {
+        Json expected;std::ifstream(home/"expected.json")>>expected;
+        require(restoredHash==expected.at(reselected?"reselected_record_sha256":"record_sha256").get<std::string>(),
+                "Criminal restart changed complete saved record");
+        verify(state,expected);
+        require(!state.connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),
+                "Criminal restart retained transient authority or tasks");
+        GameSession continuation;
+        auto opening=prepareSession(*t.shared.sessions,content,state.profile,{}, {},nullptr,t.shared.resources->reader());
+        continuation.publish(opening,content);continuation.state()->bootComplete=true;
+        require(academicContinuation(continuation,content)==expected.at(reselected?"reselected_continuation_hashes":"continuation_hashes"),
+                "Criminal restart changed world/RNG/queue at three controlled generation boundaries");
+        t.views(expected,"restart-criminal-");
+        t.criminalRecord(target,expected.at("record").get<std::string>());
+        require(t.button("criminal_history")->caption==expected.at("fields").at("Convictions").get<std::string>(),
+                "Criminal restored UI lost saved history");
+        t.capture("restart-criminal-record");t.click("criminal_close");t.wait(12);t.disconnect();
+        const auto saved=state.missions.front();t.assignedBrief(saved,"restart-criminal-catalog");
+        require(formatSessionText(content,"en",saved.description).starts_with("Saved catalog"),
+                "Catalog-only restart did not change the saved criminal description");
+        for(unsigned i=0;i<(reselected?2u:1u);++i) {
+            const auto live=t.recurring(custom,reselected?"reselected-criminal-":"restart-criminal-",
+                {.type=4,.target=target,.period=reselected?std::optional(900):std::nullopt,
+                 .payment=reselected?std::optional(888):std::nullopt});
+            require(live.mission.recordChange && ((!custom && !reselected) ||
+                live.mission.recordChange->firstFragment==(reselected?"Reselected conviction é":"Lua conviction é")),
+                "Restart criminal generation lost the active objective rule");
+            if(custom || reselected)
+                require(formatSessionText(content,"en",live.mission.details).find(live.mission.recordChange->firstFragment)!=std::string::npos,
+                        "Selected criminal brief omitted its raw UTF-8 objective");
+            t.accept(live);t.assignedBrief(live.mission,reselected?"reselected-criminal-assigned":"restart-criminal-assigned");
+        }
+        std::cout<<scenario<<" fresh-process paid fields, catalog, exact projections and "
+            <<(reselected?"two reselected":"live")<<" criminal assignments passed"<<std::endl;
+        return;
+    }
+    const auto computerCount=state.companyWorld->computers.size();
+    t.starter();
+    for(unsigned paid=0;state.uplinkRating<5 && paid<24;++paid) {
+        t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
+        const auto &offers=state.missionBoard->offers;
+        const auto end=offers.begin()+std::min<std::size_t>(12,offers.size());
+        const auto found=std::find_if(offers.begin(),end,[&](const auto &offer) {
+            const auto &m=offer.mission;
+            if((m.type!=1 && m.type!=2) || offer.acceptRating>static_cast<int>(state.uplinkRating) || !session.missionOfferVisible(m.id))return false;
+            const auto *host=state.findHost(m.target);
+            return host && host->files && std::ranges::any_of(host->files->entries(),[&](const auto &f){return f && f->data.title==m.data && f->data.encrypted==0;});
+        });
+        std::optional<SessionMissionOffer> selected;
+        if(found!=end)selected=*found;
+        else {t.disconnect();selected=t.recurring(custom,"criminal-earn-",{.type=2,.automatic=true});}
+        const auto job=*selected;t.accept(job);t.hack(job.mission.target,true);
+        const auto data=job.mission.type==2?t.erase(job.mission.target,job.mission.data,custom):t.copy(job.mission.target,job.mission.data);
+        t.disconnect();t.submit(job.mission.id,job.mission.type==2?std::nullopt:std::optional(data));
+        if(job.mission.type==1)t.clearLocal(job.mission.data);
+        std::cout<<scenario<<" earned work "<<paid+1<<" rank="<<state.uplinkRating<<" score="<<state.mail->uplinkScore<<std::endl;
+    }
+    require(state.uplinkRating==5 && state.mail->uplinkScore>=35,"Criminal board access was not earned through paid missions");
+    t.internal();t.click("menuscreentext 2 6 128.185.0.8");t.wait(10);
+    for(const auto *title:{"Proxy_Disable","Decypher"}) {
+        std::string row;
+        for(const auto &item:t.desktop.buttons().drawing())if(item.button->id().starts_with("SWsale ") && item.button->caption.starts_with(title))row=item.button->id();
+        require(!row.empty(),"Market lost required criminal tool");const auto balance=state.account.balance;
+        t.click(row);t.click("swsales_accept");t.wait(12);
+        require(state.account.balance==balance-3000 && std::ranges::any_of(state.gateway.files.entries(),[&](const auto &file){return file && file->data.title==title && file->data.version==1;}),
+                "Earned funds did not purchase criminal tool v1");
+    }
+    t.disconnect();
+    t.internal();t.click("menuscreentext 1 4 128.185.0.8");t.wait(12);
+    const auto &offers=state.missionBoard->offers;
+    const auto end=offers.begin()+std::min<std::size_t>(12,offers.size());
+    const auto found=std::find_if(offers.begin(),end,[&](const auto &offer){return offer.mission.type==4 && offer.mission.target==target && session.missionOfferVisible(offer.mission.id);});
+    std::optional<SessionMissionOffer> selected;
+    if(found!=end)selected=*found;else{t.disconnect();selected=t.recurring(custom,"criminal-first-",{4,target});}
+    const auto job=*selected;require(job.mission.recordChange && job.mission.recordChange->field=="Convictions","Criminal job lost native objective");
+    t.accept(job);const auto objective=*job.mission.recordChange;
+    const auto targetDisplay=state.findHost(target)->display;
+    const auto bankBefore=state.findComputer(target)->records;const auto *person=bankBefore.first("Name",objective.record);
+    require(person,"Criminal target person is missing");
+    const auto firstReply=state.mail->nextMessageId;t.submit(job.mission.id,{},Tour::Submission::Retry);
+    require(state.findComputer(target)->records==bankBefore,"Incomplete criminal claim mutated its bank");
+    const auto incomplete=std::ranges::find_if(state.messages,[&](const auto &m){return m.id>=firstReply && m.sender==job.mission.contact && m.body.key=="org.hackerelite.base:mail.incomplete.not-changed";});
+    require(incomplete!=state.messages.end(),"Criminal retry lost its native reply");
+    t.click("hud_message "+std::to_string(incomplete-state.messages.begin()));
+    t.until([&]{return t.button("email_body box")->caption.find("You haven't changed the data yet")!=std::string::npos;},"Criminal retry did not reach mail UI");
+    t.capture("criminal-retry");t.click("email_close");
+    t.criminalRecord(target,objective.record);
+    t.click("criminal_newconvictiontext");t.key(SDLK_ESCAPE);t.text(objective.firstFragment);
+    t.criminalChange(objective);
+    constexpr std::string_view denied="Denied access by Proxy Server";
+    require(t.desktop.messages().visible(),"Criminal edit bypassed native Proxy");
+    for(unsigned i=0;i<100 && t.desktop.messages().text()!=denied;++i)t.frame(101,denied);
+    require(t.desktop.messages().text()==denied && state.findComputer(target)->records==bankBefore &&
+        t.button("criminal_newconvictiontext")->caption==objective.firstFragment,"Proxy denial changed criminal bank or input");
+    t.click("msgbox_close");t.disableProxy();
+    require(session.remotePrincipal(),"Proxy work lost full criminal authority");
+    const auto principal=*session.remotePrincipal();const auto tracing=session.security()->progress;
+    t.criminalChange(objective);
+    require(!t.desktop.messages().visible() && session.remotePrincipal() && *session.remotePrincipal()==principal &&
+        session.security()->progress==tracing,"Criminal edit added a success modal or changed authority/trace");
+    require(t.button("criminal_newconvictiontext")->caption==(objective.firstFragment=="None"?"None":""),"Criminal Add/Clear input publication differs");
+    auto expectedBank=bankBefore;expectedBank.setField(person->id,"Convictions",objective.firstFragment);
+    require(state.findComputer(target)->records==expectedBank,"Criminal UI changed credentials, other fields or stable IDs");
+    t.capture("criminal-updated");t.click("criminal_close");t.wait(12);t.disconnect();
+    const auto balance=state.account.balance,score=state.mail->uplinkScore,neuro=state.mail->neuromancerScore;
+    const auto logs=state.account.logs.size(),messages=state.messages.size();const auto oldNeuro=state.neuromancerRating;
+    const auto reply=state.mail->nextMessageId;t.submit(job.mission.id);
+    const auto reward=custom?794:job.mission.payment;
+    const int nextScore=score+int(job.mission.difficulty)+(custom?4:0),nextNeuro=neuro+(custom?37:-5);
+    require(nextScore>=35 && nextScore<60,"Criminal paid score escaped the expected Intermediate range");
+    constexpr std::array thresholds{-1024,-512,-128,-32,-16,0,32,64,256,1024,2048};
+    constexpr std::array names{"Morally bankrupt","Sociopathic","Indiscriminate","Notorious","Untrustworthy","Neutral","Aggressive","Single minded","Activist","Anarchic","Revolutionary"};
+    unsigned neuroRank=0;for(unsigned i=0;i<thresholds.size();++i)if(nextNeuro>=thresholds[i])neuroRank=i;
+    const auto *neuroName=names[neuroRank];
+    const auto &bank=state.findComputer(target)->records;const auto *record=bank.find(person->id);
+    Json expected{{"criminal",true},{"type",4},{"id",job.mission.id},{"target",target},{"target_display",targetDisplay},
+        {"record",objective.record},{"bank_hash",bankHash(bank)},{"fields",record->fields},{"contact",job.mission.contact},
+        {"reward",reward},{"balance",balance+reward},{"score",nextScore},{"rank",5},{"rank_name","Intermediate"},{"computers",computerCount},
+        {"neuro_score",nextNeuro},{"neuro_rank",neuroRank},{"neuro_name",neuroName},{"logs",logs+1},
+        {"messages",messages+1+(neuroRank!=oldNeuro)},{"reply_id",reply}};
+    verify(state,expected);t.views(expected,"criminal-");
+    const auto beforeRecurrence=state.findComputer(target)->records;
+    const auto live=t.recurring(custom,"criminal-",{4,target});
+    require(live.mission.recordChange && (!custom || live.mission.recordChange->firstFragment=="Lua conviction é"),
+            "Live criminal generation lost selected objective policy");
+    if(custom)require(formatSessionText(content,"en",live.mission.details).find("Lua conviction é")!=std::string::npos,
+                      "Custom criminal brief omitted its raw UTF-8 objective");
+    auto resetBank=beforeRecurrence;
+    for(const auto account:{"admin","readwrite","readonly"}) {
+        const auto *before=resetBank.first("Name",account);
+        const auto *after=state.findComputer(target)->records.first("Name",account);
+        require(before && after && after->field("Password"),"Recurring criminal reset lost an account");
+        resetBank.setField(before->id,"Password",*after->field("Password"));
+    }
+    require(resetBank==state.findComputer(target)->records,"Criminal recurrence changed data beyond reset passwords");
+    expected["bank_hash"]=bankHash(resetBank);
+    expected["scheduled_id"]=live.mission.id;expected["scheduled_title"]=live.mission.data;
+    expected["scheduled_payment"]=live.mission.payment;expected["scheduled_date"]=live.date;
+    expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;verify(state,expected);
+    t.accept(live);t.assignedBrief(live.mission,"criminal-recurring-assigned");
+    expected["assigned_id"]=live.mission.id;expected["scheduled_fragment"]=live.mission.recordChange->firstFragment;
+    expected["messages"]=state.messages.size();expected["loan"]=state.account.loan;
+    verify(state,expected);t.desktop.storeState();session.save(*t.shared.sessions,content);
+    expected["record_sha256"]=recordHash(state,content);
+    require(nextContent,"Criminal journey lacks its reselected continuation provider");
+    GameSession changed;
+    auto opening=prepareSession(*t.shared.sessions,*nextContent,state.profile,{}, {},nullptr,t.shared.resources->reader());
+    changed.publish(opening,*nextContent);changed.state()->bootComplete=true;
+    expected["reselected_record_sha256"]=recordHash(*changed.state(),*nextContent);
+    require(expected["reselected_record_sha256"]==recordHash(state,*nextContent),
+            "Rule reselection changed known saved criminal facts");
+    expected["reselected_continuation_hashes"]=academicContinuation(changed,*nextContent);
+    expected["continuation_hashes"]=academicContinuation(session,content);
+    std::ofstream out(home/"expected.json");out<<expected.dump(2);out.close();require(!out.fail(),"Cannot save criminal expectations");
+    std::cout<<scenario<<" generated/Contact/password/Proxy/edit/retry/paid mission passed reward="<<reward<<std::endl;
+}
 WorldEvent initializedResetEvent(const SessionState &state) {
     const auto &events=state.worldSchedule->events;
     const auto found=std::ranges::find(events,WorldEventKind::SecurityReset,&WorldEvent::kind);
@@ -1129,6 +1317,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const bool encrypted = scenario.starts_with("encrypted-");
     const bool academic = scenario.starts_with("academic-");
     const bool social = scenario.starts_with("social-");
+    const bool criminal = scenario.starts_with("criminal-");
     const bool reset = scenario.starts_with("reset-");
     const bool initialized = scenario.starts_with("initialized-");
     const auto home = root / (scenario + "-profiles");
@@ -1136,12 +1325,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
     std::vector<std::string> args{"test", "--login", std::move(variant), utf8(retail.empty() ? root : retail), utf8(data), utf8(base),
         "--profiles", utf8(home), "--fallback", utf8(font)};
-    if (custom) args.insert(args.end(), {"--pack", utf8(root / (social && reselected ? "retained-custom" : "custom"))});
+    if (custom) args.insert(args.end(), {"--pack", utf8(root / ((social || criminal) && reselected ? "retained-custom" : "custom"))});
     if (initialized && restart && !custom) args.insert(args.end(), {"--pack",utf8(root/"changed-initializer")});
     if (initialized && reselected) args.insert(args.end(), {"--pack",utf8(root/"changed-reset")});
     if (academic && restart) args.insert(args.end(), {"--pack",utf8(root/"catalog-after-save")});
     if (social && restart) args.insert(args.end(), {"--pack",utf8(root/"social-catalog-after-save")});
     if (social && reselected) args.insert(args.end(), {"--pack",utf8(root/(custom?"changed-social-custom":"changed-social"))});
+    if(criminal && restart)args.insert(args.end(),{"--pack",utf8(root/"criminal-catalog-after-save")});
+    if(criminal && reselected)args.insert(args.end(),{"--pack",utf8(root/(custom?"changed-criminal-custom":"changed-criminal"))});
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
     std::unique_ptr<const ContentSet> socialReselected;
@@ -1150,13 +1341,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if(custom)packs.push_back(root/"retained-custom");
         socialReselected=std::make_unique<const ContentSet>(ContentSet::load(packs,&shared->data));
     }
+    std::unique_ptr<const ContentSet> criminalReselected;
+    if(criminal && !restart) {
+        std::vector<fs::path> packs{base,root/(custom?"changed-criminal-custom":"changed-criminal"),root/"criminal-catalog-after-save"};
+        if(custom)packs.push_back(root/"retained-custom");
+        criminalReselected=std::make_unique<const ContentSet>(ContentSet::load(packs,&shared->data));
+    }
     OnboardingProfile profile;
     GameSession session;
     if (restart) {
         require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot reload journey profile");
         const CompanyWorldSource knownSource{[]()->Image{throw std::runtime_error("Known initialized restore read a map");},
             [](auto)->std::vector<std::uint8_t>{throw std::runtime_error("Known initialized restore read source data");}};
-        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},initialized||social?&knownSource:nullptr,shared->resources->reader());
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},initialized||social||criminal?&knownSource:nullptr,shared->resources->reader());
         session.publish(opening, *shared->content);
     } else {
         profile = {{"Agent", "mission-journey-private-key"}, {3, true},
@@ -1183,7 +1380,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto restoredHash = restart ? recordHash(*session.state(), *shared->content) : std::string{};
     // This isolated reset scenario supplies a known target link before the UI opens.
     if(reset&&!restart) session.state()->links.push_back(resetTarget(*session.state()));
-    if(social && !restart) {
+    if((social || criminal) && !restart) {
         // Discovered real relay links make room for native password and Proxy work.
         for(const auto &host:session.state()->hosts)
             if(host.address.find('.')!=host.address.npos && std::ranges::find(session.state()->links,host.address)==session.state()->links.end())session.state()->links.push_back(host.address);
@@ -1202,6 +1399,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
+    if(criminal){criminalJourney(t,scenario,custom,home,restart,restoredHash,reselected,criminalReselected.get());return;}
     if (social) { socialJourney(t,scenario,custom,home,restart,restoredHash,reselected,socialReselected.get());return; }
     if (academic) { academicJourney(t,scenario,custom,home,restart,restoredHash);return; }
     if (restart) {

@@ -33,6 +33,7 @@ label_test_domain(missions
     encrypted-mission-journey-contract
     academic-mission-journey-contract
     social-mission-journey-contract
+    criminal-mission-journey-contract
     mission-board-contract
     file-mission-contract
     mission-board-page-contract
@@ -283,6 +284,7 @@ set_property(TEST
     tutorial-replay-contract
     academic-mission-journey-contract
     social-mission-journey-contract
+    criminal-mission-journey-contract
     security-reset-journey-contract
     initialized-service-journey-contract
     test-machine-contract

@@ -20,9 +20,8 @@ their limits. Historical platform results apply only to their recorded revisions
 They do not establish full native visual, audible or gameplay parity.
 Normal opening prepares canonical criminal records and two-part login authority.
 Criminal search/Add/Clear controls use checked canonical edits and selected
-permissions. Ordinary criminal offers use the selected generator; their paid,
-recurring save/reload/UI acceptance remains open. Arrest, Logs and Security remain
-unavailable.
+permissions. Default/custom ordinary criminal jobs pass paid, recurring and
+changed-rule save/reload/UI checks. Arrest, Logs and Security remain unavailable.
 Session startup admits the bounded password resource size. Rule-limit failures
 retain explicit Retry and identify the limit through the scripts log and dialog;
 failed preparation publishes no partial session.
