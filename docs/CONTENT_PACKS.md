@@ -2802,11 +2802,43 @@ choose different aggregation, principal and reset levels.
 The [body-22 storage contract](#high-security-challenge-and-score-storage) owns
 durable requirements/levels and the independent optional score. These queries
 do not initialize or increment that score. Known saved facts are supplied to
-review/finish directly; neither operation calls initialize. Live account and
-partial/final grant authority, checked publication, score counting, C++ entry
-screens and normal criminal opening remain pending. The new API supplies no
-second active authentication path.
+review/finish directly; neither operation calls initialize. GameSession publishes
+these candidates through the checked C++ mechanism below. C++ entry screens and
+normal criminal opening remain pending.
 [Native control flow and adaptations](evidence/criminal-authentication.md).
+
+### Checked high-security publication
+
+GameSession::prepareHighSecurityReview takes a live HighSecurityPresentation and
+the actual previous child from C++ navigation. It passes the retained remote
+identity's level, or Guest/10, and the current selected Monitor state to review.
+Identity origin does not restrict which previous child can capture that level.
+Each requested trace evaluates selected world.security in order against the
+preceding candidate progress/RNG. Zero requests run no security event. Levels,
+trace state and any selected RNG/schedule changes publish together.
+
+prepareHighSecurityFinish returns a SessionHighSecurityChange containing final
+levels and an optional full SessionAuthentication for permission/view preflight.
+A custom deny may still edit levels. A grant stages exactly one C++ score
+increment when the historical total is known, with native signed-32 wrap;
+unknown totals stay unknown. Newly created players start at zero. Child success,
+review, denial, reconnect and credential reset do not increment this count.
+
+Both preparations capture the complete canonical world, account authority,
+connection, registration and access/security epochs. The page's active predicate
+must check its original registrations, including replacement and retirement.
+commitHighSecurity rechecks the page and captured facts, then publishes by moves
+and swaps without Lua or further draws. Closed/expired views, cancellation and
+stale, foreign, moved or consumed commands cannot publish. Observed retirement
+and cancellation remain latched. Failed preparation/preflight leaves accepted
+levels, score, trace and access unchanged. Record/file bank objects retain their
+addresses. Final grants become full operation authority only at publication.
+
+Save/reopen retains levels and score, restores disconnected and recreates no
+grant. Known requirements skip initialization even under a replacement provider;
+subsequent review/finish use the active selection. These operations add no Lua
+hosts, feature, VM-contract change or saved field. A playable parent/child
+controller and Decypher remain separate work.
 
 ## Remote authentication and permissions
 
@@ -2930,8 +2962,9 @@ The selected reset rule receives the criminal role, so relocated TYPE-0 criminal
 computers rotate admin/readwrite/readonly with the same native password draws.
 Reset publication preserves challenge levels and score, and invalidates exposed
 account identities. Existing fixed-address reset compatibility remains unchanged.
-Checked parent review/final aggregation, score counting and the C++ entry screens
-remain pending; these child APIs do not enable playable criminal entry.
+[Checked parent/final publication](#checked-high-security-publication) supplies
+the final authority boundary. C++ entry screens remain pending; these mechanisms
+do not yet enable playable criminal entry.
 
 ### Initialized authority and known absence
 
@@ -5662,8 +5695,9 @@ editing and criminal offers remain separate gates.
 HESESS01 body 22 requires `state.high_security_hacks` and `high_security` on
 all canonical computers. Each is independently nullable for uncaptured facts.
 A known score is a signed-32 integer, including negative values produced by
-native wrapping. Historical totals in older saves remain unknown. This storage
-change does not initialize a new game's zero score or increment it.
+native wrapping. Historical totals in older saves remain unknown. Pure decoding
+never initializes or increments it; new-player creation starts at zero and
+checked final publication counts successful grants.
 
 A known high_security value is an ordered array of objects with exactly `kind`
 and `security`. Supported kinds are `password` and `cypher`, each appearing at
@@ -5686,8 +5720,9 @@ and cypher requirements without metadata reject during encoding and decoding.
 Normal saves write body 22 with the existing envelope/checksum and slot-generation
 contract. Known fields retain their order and values under provider changes.
 Selected requirement preparation and partial identities are implemented in the
-[child authority contract](#criminal-and-cypher-child-authority). Final publication,
-score counting and the entry controller remain pending. No public Lua API changes in this storage step.
+[child authority contract](#criminal-and-cypher-child-authority), and final grants
+use [checked publication](#checked-high-security-publication). The entry controller
+remains pending. These mechanisms retain the body-22 schema.
 [Native persistence and deliberate adaptations](evidence/criminal-authentication.md#saved-facts-and-transient-state).
 
 ### Canonical player criminal history

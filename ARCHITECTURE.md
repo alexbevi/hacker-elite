@@ -52,8 +52,11 @@ game clocks and recurring schedules belong to game rules and saved world state.
 Authentication tracks entry scope separately from a principal's name and level.
 Configured high-security password/cypher identities remain partial and cannot
 authorize remote operations. Lua supplies identity and level; C++ binds a cypher
-proof to the live page, connection and unchanged cell count. Parent/final
-publication remains gated until its checked mechanism is implemented.
+proof to the live page, connection and unchanged cell count. Parent review stages
+levels and ordered trace requests together. Final publication stages selected
+levels/principal with one known-score increment, preserving unknown history.
+Both recheck the full world and live page before publishing; entry controllers
+remain separate work.
 
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,

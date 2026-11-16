@@ -59,6 +59,34 @@ def fixtures(root, base):
     gameplay_pack(folder)
     write_json(folder / "manifest.json", manifest)
     (folder / "scripts/flow.lua").write_text("return {initialize=function(k)while true do end end,review=function(c,s,m)return nil end,finish=function()host.deny();return nil end}")
+    high = (base / "scripts/high_security.lua").read_text()
+    high_sources = {
+        "high-denied": 'return {initialize=function(k)return nil end,review=function(c,s,m)return nil end,finish=function()host.level(0,7);host.deny();return nil end}',
+        "high-review-error": high.replace('review = function(returned_kind, security, monitor_running)', 'review = function(returned_kind, security, monitor_running) host.level(0,3);error("high-authority-private-marker")'),
+        "high-finish-error": high.replace('finish = function()', 'finish = function() host.level(0,3);host.grant("Private",1);error("high-authority-private-marker")'),
+        "high-reselected": 'return {initialize=function(k)error("high-authority-private-marker") end,review=function(c,s,m)return nil end,finish=function()host.level(0,2);host.grant("Changed é",5);return nil end}',
+        "high-two-traces": 'return {initialize=function(k)return nil end,review=function(c,s,m)host.trace(0);host.trace(1);return nil end,finish=function()host.deny();return nil end}',
+    }
+    for name, source in high_sources.items():
+        folder = root / name
+        gameplay_pack(folder)
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(source)
+    folder = root / "trace-draws"
+    trace_manifest = gameplay_pack(folder)
+    trace_manifest["id"] = "org.example.trace"
+    trace_manifest["requires"].append("world-security-v8")
+    trace_manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    trace_declaration = copy.deepcopy(model["behaviors"]["world.security"])
+    trace_declaration["script"] = "scripts/flow.lua"
+    trace_manifest["behaviors"] = {"security": trace_declaration}
+    trace_manifest["replacements"] = {"org.hackerelite.base:world.security": "security"}
+    write_json(folder / "manifest.json", trace_manifest)
+    (folder / "scripts/flow.lua").write_text((base / "scripts/world_security.lua").read_text().replace(
+        'elseif event == "trace-request" then begin_trace()',
+        'elseif event == "trace-request" then begin_trace(); deadline=deadline+host.random31()%17').replace(
+        'elseif event == "systems-changed" then',
+        'elseif event == "systems-changed" then error("Unexpected fake security event")'))
     expected = reference([computer(type=0, address="10.20.30.41", role="criminal",
         systems=[[1, 1, False, False], [4, 1, True, False]],
         accounts=[[1, "admin"], [2, "readwrite"], [3, "readonly"]])], 12345)

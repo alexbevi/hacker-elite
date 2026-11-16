@@ -8,6 +8,7 @@
 #include <atomic>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <nlohmann/json.hpp>
 #include <source_location>
 
@@ -31,11 +32,18 @@ Resources::Reader reader(const fs::path &root) {
 SessionComputer &computer(SessionState &state) {
     return *std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
 }
+const SessionComputer &computer(const SessionState &state) {
+    return *std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
+}
 struct View final : CypherTargetPresentation {
     bool live = true;
     unsigned remaining = 0;
     bool active() const noexcept override { return live; }
     unsigned unlocked() const noexcept override { return remaining; }
+};
+struct ParentView final : HighSecurityPresentation {
+    bool live = true;
+    bool active() const noexcept override { return live; }
 };
 enum class TargetRole { Criminal, Academic };
 struct Fixture {
@@ -53,6 +61,7 @@ struct Fixture {
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
             auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
+            require(state.highSecurityHacks == 0, "A new player did not start with zero high-security hacks");
             Test::addCompanyWorld(state);
             auto &target = computer(state);
             target.name = "Moved Criminal Store";
@@ -82,6 +91,155 @@ struct Fixture {
         session.commitConnection(pending);
     }
 };
+void publication(const ContentSet &content, const fs::path &base, const IcuData &data, const fs::path &root) {
+    const std::vector<SessionSecurityChallenge> partial{{SecurityChallengeKind::Password,4},{SecurityChallengeKind::Cypher,1}};
+    const auto selected = [&](const char *name) { return ContentSet::load({base, root / name}, &data); };
+    auto view = std::make_shared<ParentView>();
+    Fixture f(content, root / "final-saved", root); f.connect();
+    auto &state = *f.session.state();
+    const auto original = state;
+    auto empty = f.session.prepareHighSecurityReview(view);
+    require(empty.state().sameWorld(original), "Guest reentry changed requirements or world progress");
+    f.session.commitHighSecurity(empty);
+    auto denied = f.session.prepareHighSecurityFinish(view);
+    require(!denied.authentication() && denied.state().sameWorld(original), "Incomplete entry produced a grant or reset");
+    f.session.commitHighSecurity(denied);
+    auto password = f.session.prepareAuthentication("readonly", "read-private"); f.session.commitAuthentication(*password);
+    auto stop = f.session.prepareSecurity(SecurityEvent::EndTrace); f.session.commitSecurity(stop);
+    require(!f.session.security()->progress.tracing, "Cannot stop the fixture's initial trace");
+    auto review = f.session.prepareHighSecurityReview(view, SecurityChallengeKind::Password);
+    require(computer(review.state()).highSecurity->front().security == 4 &&
+            computer(state).highSecurity->front().security == 10 && !f.session.security()->progress.tracing &&
+            review.state().highSecurityHacks == 7, "Parent preflight leaked levels/trace/score");
+    auto competing = f.session.prepareHighSecurityReview(view, SecurityChallengeKind::Password);
+    f.session.commitHighSecurity(review);
+    require(computer(state).highSecurity->front().security == 4 && f.session.security()->progress.tracing &&
+            state.randomSeed == original.randomSeed && !f.session.remotePrincipal(), "Parent capture/trace publication differs");
+    rejects([&] { f.session.commitHighSecurity(competing); });
+    rejects([&] { f.session.commitHighSecurity(review); });
+    {
+        auto token = std::make_shared<std::atomic_bool>(false);
+        auto pending = f.session.prepareHighSecurityReview(view, {}, token);
+        token->store(true); rejects([&] { f.session.commitHighSecurity(pending); });
+        token->store(false); rejects([&] { f.session.commitHighSecurity(pending); });
+    }
+    {
+        auto pending = f.session.prepareHighSecurityReview(view);
+        view->live = false; rejects([&] { f.session.commitHighSecurity(pending); }); view->live = true;
+        rejects([&] { f.session.commitHighSecurity(pending); });
+        auto dying = std::make_shared<ParentView>();
+        auto expired = f.session.prepareHighSecurityReview(dying); dying.reset();
+        rejects([&] { f.session.commitHighSecurity(expired); });
+    }
+    {
+        auto pending = f.session.prepareHighSecurityReview(view);
+        ++state.account.balance;
+        const auto changed = state;
+        rejects([&] { f.session.commitHighSecurity(pending); });
+        require(state.sameWorld(changed), "Stale full-world preparation changed accepted facts");
+        --state.account.balance;
+    }
+    auto cells = std::make_shared<View>(); auto target = f.session.openCypherTarget(cells);
+    auto cypher = f.session.prepareCypherAuthentication(target); f.session.commitAuthentication(*cypher); target.close();
+    auto previousPage = f.session.prepareHighSecurityReview(view, SecurityChallengeKind::Password);
+    require(previousPage.state().findComputer(Test::companyInternal)->highSecurity->front().security == 1,
+            "Parent capture incorrectly required an identity from the same child kind");
+    auto returned = f.session.prepareHighSecurityReview(view, SecurityChallengeKind::Cypher); f.session.commitHighSecurity(returned);
+    require(computer(state).highSecurity == partial, "Two child returns lost independent completion");
+    {
+        const auto accepted = state;
+        auto token = std::make_shared<std::atomic_bool>(false);
+        auto pending = f.session.prepareHighSecurityFinish(view, token);
+        token->store(true); rejects([&] { f.session.commitHighSecurity(pending); });
+        require(state.sameWorld(accepted) && !f.session.remotePrincipal(), "Cancelled final publication changed world or access");
+        auto closed = f.session.prepareHighSecurityFinish(view);
+        view->live = false; rejects([&] { f.session.commitHighSecurity(closed); }); view->live = true;
+        auto stale = f.session.prepareHighSecurityFinish(view);
+        ++state.highSecurityHacks.value();
+        rejects([&] { f.session.commitHighSecurity(stale); }); --state.highSecurityHacks.value();
+    }
+    {
+        Fixture other(content, root / "foreign-parent", root, {}, partial); other.connect();
+        auto pending = f.session.prepareHighSecurityFinish(view);
+        rejects([&] { other.session.commitHighSecurity(pending); });
+        auto old = other.session.prepareHighSecurityFinish(view);
+        auto home = other.session.prepareConnection({"127.0.0.1"},false,content); other.session.commitConnection(home);
+        rejects([&] { other.session.commitHighSecurity(old); });
+        require(other.session.state()->highSecurityHacks == 7 && !other.session.remotePrincipal(),
+                "Foreign/replaced connection accepted a final grant/count");
+    }
+    const auto before = state;
+    auto finish = f.session.prepareHighSecurityFinish(view);
+    require(finish.authentication() && finish.authentication()->principal() == RemotePrincipal{"Valid",4} &&
+            f.session.permitsRemote(*finish.authentication(), RemoteOperation::ReadRecords) &&
+            !f.session.permitsRemote(*finish.authentication(), RemoteOperation::ReadLogs) &&
+            finish.state().highSecurityHacks == 8 && state.sameWorld(before) && !f.session.remotePrincipal(),
+            "Final preflight leaked state or lost readonly max aggregation");
+    auto duplicate = f.session.prepareHighSecurityFinish(view);
+    auto moved = std::move(finish);
+    rejects([&] { f.session.commitHighSecurity(finish); });
+    const auto *bank = &computer(state).records;
+    f.session.commitHighSecurity(moved);
+    require(state.highSecurityHacks == 8 && computer(state).highSecurity->front().security == 10 &&
+            computer(state).highSecurity->back().security == 10 && f.session.remotePrincipal() &&
+            f.session.remotePrincipal()->security == 4 && f.session.permitsRemote(RemoteOperation::ReadRecords) &&
+            !f.session.permitsRemote(RemoteOperation::AdministerHost) && &computer(state).records == bank &&
+            computer(state).records == computer(before).records,
+            "Final publication lost reset, count, readonly authority or bank ownership");
+    rejects([&] { f.session.commitHighSecurity(duplicate); });
+    auto repeat = f.session.prepareHighSecurityFinish(view);
+    require(!repeat.authentication() && repeat.state().highSecurityHacks == 8, "Repeated Proceed incremented reset challenges");
+    f.session.commitHighSecurity(repeat);
+    auto home = f.session.prepareConnection({"127.0.0.1"}, false, content); f.session.commitConnection(home);
+    f.session.save(SessionStorage(f.home), content);
+    for (const bool unknown : {false,true}) {
+        Fixture score(content, root / (unknown ? "unknown-score" : "wrapped-score"), root, {}, partial); score.connect();
+        auto &world = *score.session.state();
+        if (unknown) world.highSecurityHacks.reset(); else world.highSecurityHacks = std::numeric_limits<std::int32_t>::max();
+        auto pending = score.session.prepareHighSecurityFinish(view); score.session.commitHighSecurity(pending);
+        require(unknown ? !world.highSecurityHacks : world.highSecurityHacks == std::numeric_limits<std::int32_t>::min(),
+                "Final count guessed unknown history or lost native signed-32 wrap");
+    }
+    {
+        const auto c = selected("high-denied");
+        Fixture g(c, root / "denied-levels", root, {}, partial); g.connect();
+        auto pending = g.session.prepareHighSecurityFinish(view);
+        require(!pending.authentication() && pending.state().findComputer(Test::companyInternal)->highSecurity->front().security == 7,
+                "Custom denied finish discarded its level penalty");
+        g.session.commitHighSecurity(pending);
+        require(computer(*g.session.state()).highSecurity->front().security == 7 && g.session.state()->highSecurityHacks == 7 &&
+                !g.session.remotePrincipal(), "Denied finish published a grant/count or lost level writes");
+    }
+    for (const bool finishError : {false,true}) {
+        const auto c = selected(finishError ? "high-finish-error" : "high-review-error");
+        Fixture g(c, root / (finishError ? "finish-error" : "review-error"), root, {}, partial); g.connect();
+        const auto accepted = *g.session.state();
+        if (finishError) rejects([&] { g.session.prepareHighSecurityFinish(view); });
+        else rejects([&] { g.session.prepareHighSecurityReview(view, SecurityChallengeKind::Password); });
+        require(g.session.state()->sameWorld(accepted) && !g.session.remotePrincipal(), "Late rule failure leaked candidate writes");
+    }
+    {
+        const auto c = selected("trace-draws");
+        Fixture g(c, root / "zero-traces", root); g.connect();
+        const auto accepted = *g.session.state();
+        auto pending = g.session.prepareHighSecurityReview(view); g.session.commitHighSecurity(pending);
+        require(g.session.state()->sameWorld(accepted), "Zero trace requests ran a fake event or consumed RNG");
+    }
+    {
+        const auto c = ContentSet::load({base,root/"high-two-traces",root/"trace-draws"}, &data);
+        Fixture g(c, root / "trace-order", root, {}, partial); g.connect();
+        SessionRandom rng(g.session.state()->randomSeed);
+        const auto first = rng.draw(0,INT32_MAX)%17;
+        const auto second = rng.draw(0,INT32_MAX)%17;
+        const auto expected = g.session.security()->progress.deadline + first + second;
+        auto pending = g.session.prepareHighSecurityReview(view);
+        require(pending.state().randomSeed == rng.state(), "Multiple trace requests did not consume ordered candidate draws");
+        g.session.commitHighSecurity(pending);
+        require(g.session.state()->randomSeed == rng.state() && g.session.security()->progress.deadline == expected,
+                "Trace requests restarted from accepted progress or consumed draws at commit");
+    }
+    std::cout << "Checked parent capture, ordered traces, final reset/grant/count, stale scopes and custom denial passed\n";
+}
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
     const IcuData data(dataPath);
     const auto content = ContentSet::load({base}, &data);
@@ -107,9 +265,23 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
             session.commitAuthentication(*pending);
             require(!session.permitsRemote(RemoteOperation::ReadRecords), "Restored password child became full access");
         }
+        const auto changed = selected("high-reselected");
+        const auto home = root / "final-saved";
+        OnboardingProfile profile; require(OnboardingProfiles(home).load("Agent",profile).succeeded(), "Final profile missing");
+        auto opening = prepareSession(SessionStorage(home),changed,profile,{}, {},nullptr,reader(root));
+        GameSession restored; restored.publish(opening,changed);
+        require(restored.state()->highSecurityHacks == 8 && computer(*restored.state()).highSecurity->front().security == 10 &&
+                !restored.remoteIdentity(), "Saved final count/reset or disconnected authority changed on restart");
+        auto route = restored.prepareConnection({"127.0.0.1",Test::companyInternal},true,changed); restored.commitConnection(route);
+        auto view = std::make_shared<ParentView>();
+        auto pending = restored.prepareHighSecurityFinish(view); restored.commitHighSecurity(pending);
+        require(restored.remotePrincipal() && *restored.remotePrincipal() == RemotePrincipal{"Changed é",5} &&
+                restored.state()->highSecurityHacks == 9 && computer(*restored.state()).highSecurity->front().security == 2,
+                "Restart used saved policy or reran initialization instead of selected finish");
         std::cout << "Fresh-process configuration/score/history restoration and partial-access denial passed\n";
         return;
     }
+    publication(content, base, data, root);
     Fixture f(content, root / "default-saved", root);
     auto &state = *f.session.state();
     require(computer(state).highSecurity == std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password,10},{SecurityChallengeKind::Cypher,10}} &&

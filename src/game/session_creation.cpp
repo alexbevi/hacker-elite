@@ -140,6 +140,7 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     const auto gateway = resolveGatewayLocations(content, profile.gateway.defcon, cancellation)[profile.gateway.index];
     validateSessionInitializer(content);
     SessionState state;
+    state.highSecurityHacks = 0;
     state.profile = profile;
     Phase phase = Phase::None;
     bool hardware = false, statistics = false, account = false;

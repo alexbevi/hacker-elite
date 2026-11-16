@@ -238,6 +238,9 @@ void GameSession::commitAuthentication(SessionAuthentication &value) {
         _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication preparation is stale, consumed or inactive");
     if (value._security) commitSecurity(*value._security);
+    publishAuthentication(value);
+}
+void GameSession::publishAuthentication(SessionAuthentication &value) noexcept {
     value._cypherTarget.reset();
     _remoteAccess.emplace(std::move(value));
     _remoteAccess->_epoch = ++_accessEpoch;

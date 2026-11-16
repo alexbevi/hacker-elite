@@ -55,7 +55,7 @@ Their existence does not authorize a free bypass control in the ordinary UI.
 | Digits, cell locks/count and animation timestamp | Fields of the allocated CypherScreenInterface, absent from CypherScreen Save. RunScreen constructs a fresh interface. | Transient C++ presentation state, retired with its page. |
 | Running task phase/work/target/window | TaskManager Save/Load 0x080dbaf0/0x080dbb30 writes/reads ID markers only. Interface Save/Load 0x08062fa0/0x08063010 invokes this owner. | Retain the existing transient-task restore contract. |
 | Remote page indices and name/security | RemoteInterface Save/Load 0x080addd0/0x080aea80 saves them and recreates the page. | Existing standalone opening deliberately disconnects and retires grants. This is an adaptation, not native field omission. |
-| High Security Hacks score | Player::Print 0x08165a40 names +0x358; Save 0x08165ad0 writes its four bytes; constructor 0x081664a0 initializes zero. | Body 22 preserves the optional signed score; initialization and final-Proceed increment remain pending. Older uncaptured totals stay unknown. |
+| High Security Hacks score | Player::Print 0x08165a40 names +0x358; Save 0x08165ad0 writes its four bytes; constructor 0x081664a0 initializes zero. | Body 22 preserves the optional signed score. New-player creation starts at zero; checked final publication increments known totals. Older uncaptured totals stay unknown. |
 
 Final Proceed uses a 32-bit ADD at 0x0809c064. Native signed score overflow wraps;
 a standalone implementation must avoid C++ signed-overflow undefined behavior.
@@ -159,13 +159,27 @@ Child publication cannot authorize an operation or increment the saved score.
 Native UserID Login effects remain on password success; cypher success emits
 no extra UserID Login event.
 
+GameSession now stages parent capture/trace and final levels/grant in checked
+commands. The parent uses the actual previous child and retained identity level;
+it does not require that identity to originate from that child. Requested traces
+chain selected world.security progress/RNG in order. Zero requests run no event.
+The final grant counts once in C++, with signed-32 wrap and no guessed historical
+total; new-player creation starts the counter at zero. A denied custom finish can
+still publish level changes. Commands retain complete-world/connection/account
+guards and a weak live-page registration scope. Commit rechecks both before
+swapping facts and publishing access, with no Lua or further draws. This is an
+atomic standalone adaptation of native final Proceed's sequential grant,
+navigation, reset and increment. C++ controllers still need to preflight their
+destination before invoking it; no criminal entry screen is enabled here.
+
 Missing requirements on a known canonical criminal role use selected
 initialization before authentication capture. Known configurations skip it,
 without rerolling records or changing RNG/score. The reset rule receives the
 canonical criminal role so relocated databases retain the native three-account
 password rotation while preserving partial levels. This role mapping is a
 standalone content API, not native support for arbitrary address relocation.
-Parent review/final publication, score counting and controllers remain pending.
+Checked parent/final publication supplies score counting and full authority;
+the entry controllers remain pending.
 
 Parent capture uses the actual previous child and retained remote security,
 not the origin of that identity. UserID Create does not reset security. Controller

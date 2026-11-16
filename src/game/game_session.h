@@ -23,6 +23,7 @@
 #include "game/proxy_disable_task.h"
 #include "scripts/program.h"
 #include <functional>
+#include <stdexcept>
 #include <utility>
 
 namespace HackerElite {
@@ -209,6 +210,33 @@ private:
     std::shared_ptr<CypherTargetState> _cypherTarget{};
     unsigned _unlocked = 0;
 };
+class HighSecurityPresentation {
+public:
+    virtual ~HighSecurityPresentation() = default;
+    // Check this page's registrations, including replacement and retirement.
+    virtual bool active() const noexcept = 0;
+};
+// One parent review or final outcome. The session outlives this command; its
+// page must remain active until publication. A denied finish may still edit levels.
+class SessionHighSecurityChange {
+public:
+    SessionHighSecurityChange(const SessionHighSecurityChange &) = delete;
+    SessionHighSecurityChange &operator=(const SessionHighSecurityChange &) = delete;
+    SessionHighSecurityChange(SessionHighSecurityChange &&) noexcept = default;
+    const SessionState &state() const {
+        if (!_change) throw std::logic_error("Consumed high-security preparation");
+        return _change->state();
+    }
+    const SessionAuthentication *authentication() const { return _change && _grant ? &*_grant : nullptr; }
+private:
+    friend class GameSession;
+    SessionHighSecurityChange(std::unique_ptr<SessionSecurityChange> change, std::weak_ptr<HighSecurityPresentation> view)
+        : _change(std::move(change)), _view(std::move(view)) {}
+    std::unique_ptr<SessionSecurityChange> _change;
+    std::weak_ptr<HighSecurityPresentation> _view;
+    std::optional<SessionAuthentication> _grant;
+    bool _retired = false;
+};
 // One prepared removal. The borrowed session outlives it; moves consume the old
 // handle. No live state changes until commit, and commit never reevaluates Lua.
 class SessionLinkRemoval {
@@ -355,6 +383,13 @@ public:
     CypherTarget openCypherTarget(std::shared_ptr<CypherTargetPresentation> view);
     std::optional<SessionAuthentication> prepareCypherAuthentication(const CypherTarget &target);
     void commitAuthentication(SessionAuthentication &authentication);
+    // Navigation supplies the actual previous child, independently of the
+    // retained identity's origin. No child means initial entry/reconnection.
+    SessionHighSecurityChange prepareHighSecurityReview(std::shared_ptr<HighSecurityPresentation> view,
+        std::optional<SecurityChallengeKind> returnedChild = {}, ScriptCancellation cancellation = {});
+    SessionHighSecurityChange prepareHighSecurityFinish(std::shared_ptr<HighSecurityPresentation> view,
+        ScriptCancellation cancellation = {});
+    void commitHighSecurity(SessionHighSecurityChange &change);
     // Borrowed until the next access/connection/session operation. Includes a
     // partial child identity; this observation cannot authorize an operation.
     const RemotePrincipal *remoteIdentity();
@@ -434,6 +469,9 @@ private:
                                                                     std::optional<FileTargetPosition> position);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
+    void publishAuthentication(SessionAuthentication &authentication) noexcept;
+    SessionHighSecurityChange prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
+        ScriptCancellation cancellation);
     bool highSecurityRequired() const;
     bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;

@@ -3,9 +3,11 @@
 #include "debug/log.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
+#include "game/high_security.h"
 #include "game/session_creation.h"
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <limits>
 #include <type_traits>
 
@@ -68,6 +70,7 @@ struct SessionSecurityChange::Data {
         std::size_t computer;
         bool records;
         std::optional<SecurityComputer> description;
+        bool highSecurity = false;
     };
     struct Computers {
         std::vector<Computer> changes;
@@ -75,6 +78,7 @@ struct SessionSecurityChange::Data {
         ScriptCancellation cancellation;
         bool reset = false, cancelled = false, revokeAccess = false;
         std::vector<std::string> lostLogins;
+        bool score = false;
     };
     GameSession *session;
     SecurityEvent event;
@@ -378,9 +382,10 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
             const auto &before = d.before->companyWorld->computers[i];
             const auto &after = d.after->companyWorld->computers[i];
             const bool records = before.records != after.records;
-            if (!records && before.security == after.security) continue;
+            const bool highSecurity = before.highSecurity != after.highSecurity;
+            if (!records && !highSecurity && before.security == after.security) continue;
             const auto existing = _security->_computers.find(before.address);
-            if (existing == _security->_computers.end()) throw std::runtime_error("Reset computer description is missing");
+            if (existing == _security->_computers.end()) throw std::runtime_error("Computer publication description is missing");
             auto description = existing->second;
             if (before.security != after.security) {
                 description = _security->_rule.describe(before.address,_security->_bank,&after.security, _security->initializedFacts(before.address));
@@ -398,12 +403,92 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
                     description->systems[s].bypassed = old.bypassed;
                 }
             }
-            publication.changes.push_back({i,records,std::move(description)});
+            publication.changes.push_back({i,records,std::move(description),highSecurity});
             if (records && d.before->connected && before.address == d.before->route.back()) publication.revokeAccess = true;
         }
     }
     d.before->validate(*_security->_content);
     d.computers = std::move(publication);
+}
+SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
+                                                               ScriptCancellation cancellation) {
+    if (!view || !view->active() || (cancellation && cancellation->load()) || !security() || !_state->bootComplete ||
+        !_authentication->checkActive() || !_security->_rule.checkActive() || !highSecurityRequired() ||
+        _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
+        throw std::logic_error("High-security preparation requires a current configured page");
+    const auto *computer = _state->findComputer(_state->route.back());
+    if (!computer || !computer->highSecurity)
+        throw std::logic_error("High-security requirements are unknown");
+    auto data = std::make_unique<SessionSecurityChange::Data>();
+    data->session = this; data->owner = _security; data->revision = _revision;
+    data->epoch = _security->_epoch; data->access = _accessEpoch;
+    data->event = SecurityEvent::SystemsChanged;
+    data->inputs = SessionSecurityChange::Data::Inputs(*_state);
+    data->before = std::make_unique<SessionState>(*_state);
+    data->after = std::make_unique<SessionState>(*_state);
+    data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
+    auto change = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
+    return SessionHighSecurityChange(std::move(change), std::move(view));
+}
+SessionHighSecurityChange GameSession::prepareHighSecurityReview(std::shared_ptr<HighSecurityPresentation> view,
+        std::optional<SecurityChallengeKind> returnedChild, ScriptCancellation cancellation) {
+    auto result = prepareHighSecurityChange(std::move(view), cancellation);
+    auto &d = *result._change->_data;
+    const auto address = d.before->route.back();
+    const auto *identity = remoteIdentity();
+    const auto *description = securityComputer();
+    if (!description) throw std::logic_error("High-security target has no security authority");
+    const bool monitor = std::ranges::any_of(description->systems, [](const auto &s) {
+        return s.type == 4 && s.enabled && !s.bypassed;
+    });
+    const auto review = reviewHighSecurity(*_security->_content, *d.before->findComputer(address)->highSecurity,
+                                          returnedChild, identity ? identity->security : 10, monitor, cancellation);
+    std::ranges::find(d.after->companyWorld->computers, address, &SessionComputer::address)->highSecurity = review.challenges;
+    if (review.traceRequests) {
+        d.accounts = securityAccounts(*d.before);
+        const SecurityContext context{*description, d.accounts, d.before->date, {}};
+        for (unsigned i = 0; i < review.traceRequests; ++i) {
+            const auto trace = _security->_rule.evaluate(SecurityEvent::TraceRequest, context,
+                d.connection->snapshot.progress, SessionRandom(d.after->randomSeed));
+            if (trace.caught) throw std::runtime_error("High-security trace cannot publish caught consequences");
+            d.connection->snapshot = {trace.state, trace.remaining};
+            d.after->randomSeed = trace.random.state();
+            d.after->worldNextUpdate = trace.state.nextUpdate;
+        }
+    }
+    d.after->validate(*_security->_content);
+    prepareComputerPublication(*result._change, std::move(cancellation), false);
+    if (!currentSecurity(*result._change)) throw std::runtime_error("High-security review became stale or cancelled");
+    return result;
+}
+SessionHighSecurityChange GameSession::prepareHighSecurityFinish(std::shared_ptr<HighSecurityPresentation> view,
+                                                               ScriptCancellation cancellation) {
+    auto result = prepareHighSecurityChange(std::move(view), cancellation);
+    auto &d = *result._change->_data;
+    const auto address = d.before->route.back();
+    const auto finish = finishHighSecurity(*_security->_content, *d.before->findComputer(address)->highSecurity, cancellation);
+    std::ranges::find(d.after->companyWorld->computers, address, &SessionComputer::address)->highSecurity = finish.challenges;
+    if (finish.principal) {
+        if (d.after->highSecurityHacks)
+            d.after->highSecurityHacks = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(*d.after->highSecurityHacks) + 1u);
+        result._grant.emplace(SessionAuthentication(this, _revision, _accessEpoch,
+            d.before->profile.registration, d.before->route, *finish.principal));
+    }
+    d.after->validate(*_security->_content);
+    prepareComputerPublication(*result._change, std::move(cancellation), false);
+    d.computers->score = true;
+    if (!currentSecurity(*result._change)) throw std::runtime_error("High-security finish became stale or cancelled");
+    return result;
+}
+void GameSession::commitHighSecurity(SessionHighSecurityChange &change) {
+    const auto view = change._view.lock();
+    if (!view || !view->active()) change._retired = true;
+    if (!change._change || change._retired ||
+        (change._grant && !currentAuthentication(*change._grant)))
+        throw std::logic_error("High-security preparation is stale, consumed or retired");
+    commitSecurity(*change._change);
+    if (change._grant) publishAuthentication(*change._grant);
+    change._change.reset();
 }
 SessionSecurityChange GameSession::prepareSecurityReset(ScriptCancellation cancellation) {
     return prepareSecurityReset(std::nullopt,std::move(cancellation));
@@ -686,15 +771,18 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         static_assert(std::is_nothrow_swappable_v<std::optional<SecurityComputer>> &&
                       std::is_nothrow_swappable_v<std::optional<SessionCompanyWorld>>);
         static_assert(std::is_nothrow_swappable_v<RecordBank>);
+        static_assert(std::is_nothrow_swappable_v<std::optional<std::vector<SessionSecurityChallenge>>>);
         for (auto &value : d.computers->changes) {
             auto &computer = _state->companyWorld->computers[value.computer];
             auto &after = d.after->companyWorld->computers[value.computer];
             if (value.records) std::swap(computer.records,after.records);
+            if (value.highSecurity) computer.highSecurity.swap(after.highSecurity);
             for (std::size_t i = 0; i < computer.security.systems.size(); ++i)
                 computer.security.systems[i].enabled = after.security.systems[i].enabled;
             _security->_computers.find(computer.address)->second.swap(value.description);
         }
         _authentication->commitWorld(d.computers->authority);
+        if (d.computers->score) _state->highSecurityHacks = d.after->highSecurityHacks;
         if (d.computers->revokeAccess && d.outcome != SecurityCaughtOutcome::Disconnect) revokeAuthentication();
     }
     if (d.world) {
