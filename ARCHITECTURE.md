@@ -81,8 +81,8 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1 through version-19 standalone records
-decode structurally in memory without Lua or writes. Current records use body 20
+supports stateless providers only. Version-1 through version-20 standalone records
+decode structurally in memory without Lua or writes. Current records use body 21
 and persist the canonical ordered generation/reset/expiry/interest queue when known.
 The interest compatibility view derives from that queue; unprepared worlds retain
 a nonzero interest deadline without a queue. Optional company/computer facts retain
@@ -107,6 +107,21 @@ the pending deadline, are preserved. A saved board,
 including an empty one, is preserved. Its domain state is not a serialized Lua VM.
 Original retail records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
+
+## Criminal role and cypher storage
+
+SessionState preserves an independent optional criminal-database role in body 21.
+Unknown, prepared-absent and a canonical computer address are distinct. The role
+owns no second bank or authentication state. SessionComputer stores optional
+cypher difficulty separately from password difficulty; an absent value means
+unknown setup. C++ validates the saved references, role separation and numeric
+bounds. Lua will choose the role, accounts, records and challenge configuration
+through selected world preparation in the next slice. Pure legacy decoding
+infers none of these facts and runs no Lua or RNG. The existing playerConvictions
+carrier remains unchanged until canonical history authority is connected.
+This storage alone enables no criminal login, task, edit or mission offer.
+See [the save contract](docs/CONTENT_PACKS.md#criminal-database-role-and-cypher-storage)
+and [native evidence](docs/evidence/criminal-records.md#ms8e3a-role-and-cypher-storage).
 
 ## Initialized-computer preparation storage
 

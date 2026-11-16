@@ -71,6 +71,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"player_convictions",state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
         {"social_security",state.socialSecurity ? Json{{"host",state.socialSecurity->host ? Json(*state.socialSecurity->host) : Json(nullptr)}} : Json(nullptr)},
         {"initialized_world", std::move(initialized)},
+        {"criminal",state.criminal ? Json{{"host",state.criminal->host ? Json(*state.criminal->host) : Json(nullptr)}} : Json(nullptr)},
         {"remote_files_initialized",state.remoteFilesInitialized},{"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
         {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
         {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},

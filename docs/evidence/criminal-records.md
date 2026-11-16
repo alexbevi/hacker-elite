@@ -302,3 +302,66 @@ not establish criminal world insertion or save/reload, usable cypher/editing,
 paid criminal gameplay, native startup/RNG-stream or UI/audio/physical parity.
 The existing paid journeys were not replayed for an unused record provider and
 version-only fixture pins. No other-OS, VM/container or hosted check ran.
+
+## MS8e3a role and cypher storage
+
+The native constructor and challenge contracts above establish two independent
+facts. GenerateGlobalCriminalDatabase 0x0815e470 creates the canonical database,
+while password and cypher pages each receive difficulty 180. Equal defaults do
+not make those difficulties one field. HighSecurityScreen option security is a
+third saved fact; its authority and reset contract remains a separate slice.
+This checkpoint reuses the verified program identity above and adds no new
+native or executable-parity claim.
+
+SessionCriminalDatabase stores only an optional canonical host reference.
+SessionState.criminal is independently optional, preserving unknown preparation,
+prepared absence and a present role. The existing SessionComputer/RecordBank
+owns accounts, raw Convictions, deleted-ID gaps and record order. Its new optional
+cypherDifficulty is independent of loginDifficulty. C++ owns transport and
+integrity. Lua will own role selection, difficulties, sources/accounts and
+selected field insertion during world preparation. No Lua host, provider or UI
+controller is added by persistence alone.
+
+HESESS01 body 21 requires criminal and per-computer cypher_difficulty. Older
+bodies decode both as unknown without inference, Lua, RNG or file writes.
+Present references must resolve to a canonical computer and cannot alias
+academic, social or initialized roles. Known absence needs no company world.
+Difficulty is null or a nonnegative int32, with zero and INT32_MAX retained.
+These are standalone integrity limits, not a new native work formula.
+
+The codec checks unknown/absent/present distinctions, separate difficulty values,
+private bank bytes/IDs, independent legacy playerConvictions, malformed shapes,
+missing/extra fields, numeric types/bounds, dangling roles and all initialized
+role collisions. Existing legacy conversions remove only the new fields before
+exercising their original version-specific rejection and preservation assertions.
+The CLI matrix checks legacy role absence and current-body framing. Fresh
+processes inspect and explicitly save custom metadata/history through alternating
+slots, compare the complete state, retain original slots after failed publication
+and retry, and preserve profile bytes/names/mtimes during inspection. Sanitized
+probe output exposes the role only, excluding new private bank contents.
+
+Selected local macOS checks build session-record-contract,
+session-storage-contract, hacker-elite-session-probe,
+hacker-elite-session-storage-probe, hacker-elite-pack-probe and
+company-world-contract, then run:
+
+```sh
+ctest --preset dev -R '^(session-record-contract|session-record-probe|session-storage-contract|session-storage-probe|company-world-contract)$' --output-on-failure
+```
+
+The company check separately verifies Lua-selected name sources/composition.
+The four non-storage-probe CTests pass. The storage probe ran 17 cases; 16 passed,
+and the new unknown/absent case initially used the fixture generation instead
+of the supplied saved generation in its expectation. After correcting that
+expectation, its named rerun passes both phases:
+
+```sh
+SDL_AUDIO_DRIVER=dummy /usr/local/bin/python3 tests/session_storage.py build/dev/hacker-elite-session-storage-probe build/dev/hacker-elite-session-probe build/dev/hacker-elite-pack-probe build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base SessionStorage.test_criminal_preparation_unknown_and_known_absent_survive
+```
+
+The remaining passing checks were not repeated. Python syntax, new local links
+and the complete diff also pass inspection. No world initializer, canonical
+player-history projection, authentication grant, saved challenge levels, cypher task, criminal
+editing or offer is enabled here. Runtime v157/base 0.164.0, the 1352-message
+catalog and null provider schemas remain unchanged. This storage check does not
+establish visual, audible, paid-gameplay or native executable parity.

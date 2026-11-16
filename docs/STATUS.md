@@ -252,11 +252,16 @@ These are future features, not unfinished ports of the original ScummVM engine:
   raw lists and signed count wrapping pass 234 independent vectors; custom lists,
   API/error/budget/cancellation and academic/social regressions pass. Runtime v157/
   base 0.164.0 have 36 providers/72 exports, unchanged body 20 and catalog.
-  Roles, partial/final authority, Decypher, editing and generation stay gated
-  behind their own checks; arrest
-  needs a separate saved event and real consequences.
+  MS8e3a adds body-21 storage for an independent criminal role and optional
+  cypher difficulty, separate from password difficulty. Codec/CLI, legacy and
+  fresh-process publication/retry/no-write checks pass. Selected world/history
+  authority and playable entry remain subsequent gates.
+  Role activation, partial/final authority, Decypher, editing and generation stay
+  gated behind their own checks; arrest needs a separate saved event and real
+  consequences.
   [Criminal foundation](evidence/criminal-records.md#ms8e1-native-record-foundation).
   [Selected criminal records](evidence/criminal-records.md#ms8e2-selected-criminal-record-rules).
+  [Criminal role storage](evidence/criminal-records.md#ms8e3a-role-and-cypher-storage).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing

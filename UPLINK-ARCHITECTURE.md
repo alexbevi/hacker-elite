@@ -8799,6 +8799,14 @@ have 36 providers/72 exports with unchanged catalog and body 20. The independent
 pass. [API and checks](docs/evidence/criminal-records.md#ms8e2-selected-criminal-record-rules)
 do not enable a criminal role, insert records, grant access or generate offers.
 
+MS8e3a maps the database identity and distinct password/cypher difficulty to
+C++ SessionCriminalDatabase and optional SessionComputer.cypherDifficulty.
+Body 21 preserves unknown/absent/canonical roles and independent challenge setup;
+legacy decoding infers neither and runs no Lua/RNG. Canonical banks remain their
+single owner. The unchanged playerConvictions carrier awaits explicit history
+projection ownership before activation. [Storage contract and checks](docs/evidence/criminal-records.md#ms8e3a-role-and-cypher-storage)
+add no new rule, authentication grant, controller or offer.
+
 MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
 ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per
 visible call, with separate NumSystems*50/*100 phases. It starts monitored tracing

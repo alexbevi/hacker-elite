@@ -188,7 +188,8 @@ void SessionState::validate(const ContentSet &content) const {
                     ((role == InitializedComputerRole::Gateway) == (address == "127.0.0.1")) &&
                     (role != InitializedComputerRole::PlayerBank || address == account.bank) &&
                     (!population || population->academicHost != address) &&
-                    (!socialSecurity || socialSecurity->host != address));
+                    (!socialSecurity || socialSecurity->host != address) &&
+                    (!criminal || criminal->host != address));
         }
     }
     if (companyWorld) {
@@ -209,7 +210,8 @@ void SessionState::validate(const ContentSet &content) const {
                     addresses.emplace(computer.address).second && !computer.name.empty() && text(computer.name, 63) &&
                     names.emplace(computer.name).second && companies.contains(computer.company) &&
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
-                    computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
+                    computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0 &&
+                    (!computer.cypherDifficulty || *computer.cypherDifficulty >= 0));
             for (const auto &system : computer.security.systems)
                 require(system.type >= 0 && system.level >= 0 && !system.bypassed);
             (void)computer.accounts();
@@ -238,6 +240,11 @@ void SessionState::validate(const ContentSet &content) const {
     if (socialSecurity && socialSecurity->host) {
         require(findComputer(*socialSecurity->host));
         require(!population || population->academicHost != socialSecurity->host);
+    }
+    if (criminal && criminal->host) {
+        require(findComputer(*criminal->host));
+        require(!population || population->academicHost != criminal->host);
+        require(!socialSecurity || socialSecurity->host != criminal->host);
     }
     require(!gateway.definition.empty() && text(gateway.definition, 127) && !gateway.cpus.empty() && gateway.cpus.size() <= 32
         && gateway.memory && gateway.memory <= 65536 && gateway.modem && gateway.modem <= 100000

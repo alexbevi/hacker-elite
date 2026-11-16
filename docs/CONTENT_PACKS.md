@@ -1434,7 +1434,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 20, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 21, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -1446,7 +1446,7 @@ inventing an available job. Acceptance transfers the same identity.
 
 Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
 Session preparation fills only that missing state; normal explicit saves write
-body 20. A changed provider cannot refill an already known-empty bank. These are
+body 21. A changed provider cannot refill an already known-empty bank. These are
 canonical world values, not persistent provider state; non-null state_schema
 remains unsupported. The HESESS01 envelope/checksum is unchanged.
 
@@ -4170,7 +4170,7 @@ body 20 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 20.
+The normal encoder rejects an unprepared unknown deadline and writes body 21.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -7915,7 +7915,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..19 and normal saves emit body 20. Bodies 9/10 require
+conversion accepts bodies 1..20 and normal saves emit body 21. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -7936,6 +7936,7 @@ Body 19 adds the typed [security-reset event](#scheduled-security-resets).
 Body 18 rejects the tag. Pure older decoding does not seed its phase or change
 credentials/RNG; selected opening preparation supplies only missing scheduling.
 Body 20 adds the independent [initialized-computer preparation fact](#initialized-computer-role-storage).
+Body 21 adds the independent [criminal role and cypher metadata](#criminal-database-role-and-cypher-storage).
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -8032,6 +8033,41 @@ company size/type and account security are nonnegative. These are standalone
 integrity limits, not recovered population or generation policy. Credentials
 belong in the private record and must not appear in diagnostics.
 
+### Criminal-database role and cypher storage
+
+HESESS01 body 21 requires `state.criminal`. Null means preparation is unknown.
+An object with exactly `host` means prepared. A null host means known absent;
+a string references one canonical computer in company_world. Known absence
+needs no generated company world. A present role cannot alias academic, social
+or any initialized role, including gateway. C++ checks references and UTF-8/NUL
+integrity, without requiring a fixed address, raw name, owner, TYPE or record
+contents. It owns no duplicate bank, accounts or fields.
+
+Every body-21 canonical computer also requires `cypher_difficulty`, null for
+unknown setup or a nonnegative signed-32 integer. Zero is a known value. This
+field is separate from login_difficulty, which continues to describe password
+work. A known criminal role does not imply known cypher configuration, completed
+challenges or an authentication grant. Saved challenge levels will have a
+separate authority contract before playable entry is enabled.
+
+Bodies 1..20 decode both additions as unknown. They never infer the role from
+Global Criminal Database, a retail address, Convictions fields or password
+difficulty. New keys under older versions, missing keys in body 21, wrong types,
+negative/overflow difficulties and dangling/aliased roles reject. Pure decoding
+runs no Lua, consumes no RNG and writes nothing. Normal explicit saves write
+body 21 with the unchanged envelope/checksum, preserving banks, stable IDs,
+raw fields and other world values. Older engines reject this version. Read-only
+probes expose only the role reference; private record and credential payloads
+remain excluded.
+
+This storage-only slice adds no provider, VM host, catalog or gameplay identity
+change. Runtime v157/base 0.164.0 and null schemas remain unchanged. The existing
+player_convictions carrier still round-trips independently. The next selected
+world/authority slice must resolve its relationship to canonical registered
+history before activating criminal gameplay. No world generation, password-only
+entry, cypher cells/task, editing or criminal offer is enabled here.
+[Native mapping and checks](evidence/criminal-records.md#ms8e3a-role-and-cypher-storage).
+
 ### Initialized-computer role storage
 
 HESESS01 body 20 requires `state.initialized_world`. Null means that this
@@ -8044,7 +8080,7 @@ Prepared-empty can coexist with an unknown company world. Nonempty roles require
 canonical computers in company_world and never create or mark that world generated.
 
 C++ rejects unknown role keys, wrong shapes/types, duplicate keys or addresses,
-missing canonical references and aliases with academic/social database roles.
+missing canonical references and aliases with academic/social/criminal database roles.
 Only gateway can reference 127.0.0.1, and gateway must reference that local address.
 A local canonical computer requires that reference. player-bank must reference the
 existing SessionAccount bank address. Other remote addresses and all raw names,
@@ -8060,7 +8096,7 @@ never creates a missing Created field or substitutes the restore date.
 
 Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
 RNG or writes. The new field under an older body and a missing field under body 20
-reject. Normal saves emit body 20 with the existing envelope/checksum; older
+reject. Normal saves emit body 21 with the existing envelope/checksum; older
 engines reject this version. Read-only probes expose only the preparation/role
 references, without record/password payloads. No provider, VM host, catalog entry
 or gameplay fingerprint changes in this storage-only checkpoint.

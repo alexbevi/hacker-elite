@@ -145,6 +145,74 @@ class SessionStorage(unittest.TestCase):
                     0o600,
                 )
 
+    def test_criminal_preparation_unknown_and_known_absent_survive(self):
+        for generation, fact in [(5, None), (8, {"host": None})]:
+            body = records.version7(self.body)
+            body["version"] = 21
+            state = body["state"]
+            state.update(population=None, company_world=None, mission_board=None,
+                         world_schedule=None, loan_interest_next=state["date"] + 1,
+                         player_convictions=None, social_security=None, initialized_world=None, criminal=fact)
+            for mission in state["missions"]:
+                mission["contact_terms"] = None
+            original = self.write(0, generation, body).read_bytes()
+            self.assertEqual(self.invoke(readonly=True)["criminal"], fact)
+            saved = self.invoke("--save-current", generation)
+            self.assertEqual(saved["criminal"], fact)
+            self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
+            wire = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
+            expected = copy.deepcopy(state)
+            expected["generation"] = generation + 1
+            self.assertEqual(wire["state"], expected)
+            self.assertEqual(self.invoke(readonly=True)["criminal"], fact)
+
+    def test_criminal_role_and_distinct_difficulties_survive_fresh_process_saves(self):
+        body = records.version7(self.body)
+        body["version"] = 21
+        state = body["state"]
+        target = next(host for host in state["hosts"] if host["address"] == "128.185.0.4")
+        target["targetable"] = False
+        password = "criminal-storage-private-password"
+        world = {"companies": [{"name": "Lua Justice Owner", "mailbox": "", "public_host": "",
+                  "type": 0, "size": 0, "growth": 0, "alignment": 0, "mailbox_targetable": False}],
+                 "computers": [{"address": target["address"], "name": "Lua Justice Store", "company": "Lua Justice Owner",
+                  "security": {"type": 0, "speed": 10, "action": 9,
+                               "systems": [{"type": 1, "level": 1, "enabled": False}]},
+                  "login_difficulty": 123, "cypher_difficulty": 456, "running": True, "externally_open": True,
+                  "records": {"next_id": 10, "entries": [
+                      {"id": 1, "fields": {"Name": "admin", "Password": password, "Security": "1"}},
+                      {"id": 7, "fields": {"Name": "Agent", "Convictions": "Lua history é\r\n"}}]}}]}
+        fact = {"host": target["address"]}
+        state.update(population=None, company_world=world, mission_board=None,
+                     world_schedule=None, loan_interest_next=state["date"] + 1,
+                     player_convictions="Legacy history", social_security=None, initialized_world=None, criminal=fact)
+        for mission in state["missions"]:
+            mission["contact_terms"] = None
+        original = self.write(0, 5, body).read_bytes()
+        loaded = self.invoke(readonly=True)
+        self.assertEqual(loaded["criminal"], fact)
+        self.assertNotIn(password, json.dumps(loaded))
+        self.assertNotIn("Lua history", json.dumps(loaded))
+        peer = self.profiles / "Agent.state1"
+        peer.mkdir()
+        self.invoke("--save-current", 5, error="not-regular")
+        self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
+        peer.rmdir()
+        for slot, generation in [(1, 6), (0, 7)]:
+            self.invoke("--save-current", generation - 1)
+            wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
+            expected = copy.deepcopy(state)
+            expected["generation"] = generation
+            self.assertEqual(wire["version"], 21)
+            self.assertEqual(wire["state"], expected)
+            before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}
+            restored = self.invoke(readonly=True)
+            self.assertEqual(restored["criminal"], fact)
+            self.assertNotIn(password, json.dumps(restored))
+            self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}, before)
+            if slot == 1:
+                self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
+
     def test_initialized_preparation_unknown_and_known_empty_survive(self):
         for generation, fact in [(5, None), (8, {"roles": {}})]:
             body = records.version7(self.body)
@@ -195,6 +263,8 @@ class SessionStorage(unittest.TestCase):
         for mission in state["missions"]:
             mission["contact_terms"] = None
         original = self.write(0, 5, body).read_bytes()
+        for computer in world["computers"]:
+            computer["cypher_difficulty"] = None
         loaded = self.invoke(readonly=True)
         self.assertEqual(loaded["initialized_world"], fact)
         for slot, generation in [(1, 6), (0, 7)]:
@@ -203,7 +273,7 @@ class SessionStorage(unittest.TestCase):
                 self.assertEqual(saved[key], loaded[key])
             self.assertNotIn(password, json.dumps(saved))
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 20)
+            self.assertEqual(wire["version"], 21)
             self.assertEqual(wire["state"]["initialized_world"], fact)
             self.assertEqual(wire["state"]["company_world"], world)
             self.assertEqual(self.invoke(readonly=True)["initialized_world"], fact)
@@ -230,7 +300,7 @@ class SessionStorage(unittest.TestCase):
             self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
             self.assertEqual(self.invoke(readonly=True)["social_security"], fact)
             wire = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 20)
+            self.assertEqual(wire["version"], 21)
             self.assertEqual(wire["state"]["social_security"], fact)
 
     def test_social_role_and_canonical_records_survive_fresh_process_saves(self):
@@ -257,6 +327,8 @@ class SessionStorage(unittest.TestCase):
         for mission in state["missions"]:
             mission["contact_terms"] = None
         original = self.write(0, 5, body).read_bytes()
+        for computer in world["computers"]:
+            computer["cypher_difficulty"] = None
         loaded = self.invoke(readonly=True)
         self.assertEqual(loaded["social_security"], fact)
         self.assertNotIn(password, json.dumps(loaded))
@@ -266,7 +338,7 @@ class SessionStorage(unittest.TestCase):
                 self.assertEqual(saved[key], loaded[key])
             self.assertNotIn(password, json.dumps(saved))
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 20)
+            self.assertEqual(wire["version"], 21)
             self.assertEqual(wire["state"]["generation"], generation)
             self.assertEqual(wire["state"]["social_security"], fact)
             self.assertEqual(wire["state"]["company_world"], world)
@@ -295,7 +367,7 @@ class SessionStorage(unittest.TestCase):
         self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
         for slot, generation in [(1, 6), (0, 7)]:
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 20)
+            self.assertEqual(wire["version"], 21)
             self.assertEqual(wire["state"]["population"], population)
             self.assertEqual(wire["state"]["generation"], generation)
             self.assertEqual(self.invoke(readonly=True)["generation"], generation)
@@ -317,7 +389,7 @@ class SessionStorage(unittest.TestCase):
         restored = self.invoke(readonly=True)
         self.assertEqual(restored["loan_interest_next"], saved["loan_interest_next"])
         body = json.loads((self.profiles / "Agent.state1").read_bytes()[8:-4])
-        self.assertEqual(body["version"], 20)
+        self.assertEqual(body["version"], 21)
         self.assertEqual(body["state"]["loan_interest_next"], saved["loan_interest_next"])
 
     def test_record_change_objectives_survive_fresh_process_saves(self):
@@ -339,7 +411,7 @@ class SessionStorage(unittest.TestCase):
             self.assertEqual(saved["random_state"], loaded["random_state"])
             self.assertEqual(saved["date"], loaded["date"])
             wire = json.loads((self.profiles / f"Agent.state{slot}").read_bytes()[8:-4])
-            self.assertEqual(wire["version"], 20)
+            self.assertEqual(wire["version"], 21)
             self.assertEqual(wire["state"]["missions"], state["missions"])
             self.assertEqual(wire["state"]["generation"], generation)
             restored = self.invoke(readonly=True)
@@ -376,7 +448,7 @@ class SessionStorage(unittest.TestCase):
         self.write(0, 1)
         changes = []
         body = copy.deepcopy(self.body)
-        body["version"] = 21
+        body["version"] = 22
         changes.append((records.record(body), "version"))
         body = copy.deepcopy(self.body)
         body["profile"]["registration"]["password"] = "another code"

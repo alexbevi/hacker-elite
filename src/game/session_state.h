@@ -72,6 +72,8 @@ struct SessionComputer {
     std::int32_t loginDifficulty = 0;
     bool running = true, externallyOpen = true;
     RecordBank records;
+    // Separate from password difficulty. Missing means no captured cypher setup.
+    std::optional<std::int32_t> cypherDifficulty{};
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts() const;
     void addAccount(SessionComputerAccount account);
@@ -121,6 +123,11 @@ struct SessionSocialSecurity {
     // the canonical computer; records and accounts remain owned by that computer.
     std::optional<std::string> host;
     bool operator==(const SessionSocialSecurity &) const = default;
+};
+struct SessionCriminalDatabase {
+    // The bank and challenge metadata belong to the canonical computer.
+    std::optional<std::string> host;
+    bool operator==(const SessionCriminalDatabase &) const = default;
 };
 struct SessionCode {
     std::string address, value;
@@ -248,6 +255,8 @@ struct SessionState {
     std::optional<SessionSocialSecurity> socialSecurity;
     // Independent preparation phase. Null is unknown; an empty map is prepared.
     std::optional<SessionInitializedWorld> initializedWorld;
+    // Independent from existing population and social/initialized preparation.
+    std::optional<SessionCriminalDatabase> criminal{};
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.
