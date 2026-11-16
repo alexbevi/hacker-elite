@@ -579,3 +579,123 @@ Local macOS checks:
 Social welcome/search/edit UI and generated paid missions remain separate.
 Synthetic admission/publication and academic UI checks do not prove social UI,
 physical input, native execution, audio or other-OS/hosted-CI parity.
+
+
+## MS8d4b social screens
+
+The exact reference project/program, hash, language, base and function revision
+above were rechecked read-only. Manager instances reports Uplink on port 8089;
+the known doctor basename/path disagreement remains. Independent project/program
+metadata identifies /Users/alex/Uplink.gpr and /Linux/uplink.bin.x86. No native
+executable was run or Ghidra annotation changed.
+
+The social controller contract was followed through the generator, Script17,
+SetSearchName, Update, UpdateScreen, DetailsDraw, Close and Escape callbacks.
+MessageScreenInterface::Create at 0x080a5400 and textbutton_draw at 0x080554b0
+establish two shared presentation details:
+
+- Welcome headings are at 80,60 and 80,80; the 400x245 body at 50,120 reveals
+  over 2000 ms. The button is centered on x=320 at y=370, height 20, with width
+  strlen(caption)*10+20. Log in is therefore 80 pixels wide at x=280 for both
+  academic and social screens. Start the test remains 160 pixels wide.
+- Social DetailsDraw supplies a true border argument to textbutton_draw. All
+  four values and the passive Name therefore keep borders without pointer focus.
+  Name is at 180,145,200,15 below its heading at y=130. The four other headings
+  are at y=170/210/250/290; values at y=185/225/265/305, each 200x15. They are
+  single-line inputs. Commit and Done retain the recovered bounds above.
+
+button_assignbitmap 0x08053020 calls Options::ThemeFilename 0x080fb4a0 before
+RsArchiveFileOpen. The default theme resolves photos/imageN.tif to
+graphics/photos/imageN.tif. The retail graphics.dat contains image0 through
+image20 at that path. The shared controller previously read the unprefixed key;
+synthetic fixtures masked that error. The corrected direct resource key and all
+three affected fixtures now use graphics/photos. Custom theme-directory lookup
+is not introduced by this change. A local asset probe decoded image0 as 128x160,
+81920 RGBA bytes, CRC32 42a0553a.
+
+The generator's fixed Social Security Database title applies to welcome,
+UserID, menu, search and record pages independently of the computer's raw name.
+The menu has Search Records to page 5 at security 3 and View Logs to page 4 at
+security 1, with empty native option tooltips. Script17 opens page 6 using
+OK 17 -1; Cancel returns to page 2. Search skips only the three exact system
+account names. Update tests visibility and a truncated accurate-time difference
+strictly over 100 ms, presents one candidate before comparison, and preserves
+bank order. A known person supplies Name and four values, missing fields empty.
+An unknown person changes only photo0, retaining captions. Matching stops the
+query on that cursor; exhausting the final candidate leaves its captions and
+an absent cursor, then clears the query on the next admitted update without
+advancing the last scan tick.
+
+This is UI/mechanism work. [PersonRecordPage](../../src/app/person_record_page.h)
+now owns both academic and social scan/input/publication lifetimes, with kind
+specific field specifications, catalog selection and typed edit-kernel calls.
+Desktop retains independent ticks and chooses the saved canonical role, including
+a custom Lua address. RemoteComputerPage owns welcome/login/menu. LoginInput
+BoxedText shares existing single-line input/IME handling and draws permanent
+borders. No UX Lua behavior, new host, schema or second game rule is added.
+Selected world.authentication and records.social-security-access retain admission
+and Commit/Proxy decisions. Both record kinds preflight all row/result glyphs
+and the modal before publishing their checked bank edit. Retired/hidden frames
+cannot scan or apply callbacks. Done and unfocused Escape return without edits;
+focused Escape clears a draft. Only accepted bytes are saved.
+
+Standalone differences remain explicit: UTF-8 queries stop at a whole grapheme
+within 127 bytes; invalid glyph/control-character row values fail presentation
+without changing the canonical bank. Native assertions and missing resources
+become generic action errors with the old usable frame retained. The raw four
+field kernel still accepts arbitrary bounded UTF-8 values and adds no date,
+number, marriage or employment validation. Generic Records and View Logs remain
+unavailable. Generated social offers are still gated on MS8d5.
+
+The 36 English remote.social-security.* entries increase the catalog to 1344.
+The gameplay fingerprint remains
+469d7dbd0e13e7e44f6c04bebcbd94a32183da7a459b89b0dfd47c1a8ced4490.
+Base 0.162.0, runtime v155, 35 providers/70 exports, 37 runtime files, null
+schemas and body 20 are unchanged. Company raw names and name sources remain
+owned by selected Lua world.companies; this catalog title does not change them.
+
+
+### Local screen checks
+
+The local macOS build passed for academic-page-contract,
+social-security-page-contract and hacker-elite. These selected checks passed:
+
+```sh
+ctest --preset dev -R '^academic-page-contract$' --output-on-failure
+ctest --preset dev -R '^(configured-input-contract|login-input-contract)$' --output-on-failure
+SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/social_security_page.py build/dev/social-security-page-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --capture /tmp/he-social-ui-captures --retail /Users/alex/Downloads/gog_uplink_hacker_elite_2.0.0.4-extracted/data/noarch/game
+```
+
+base-catalog-contract and gameplay-pack-probe also passed in the earlier combined
+selection; their inputs did not change after those results. The social driver
+passed thirteen initial scenarios, default/custom fresh-process
+synthetic views and both saved views with retail graphics/fonts/photos. All
+profile files retain exact bytes and mtimes across each reopening. Assertions
+cover strict 100/101-ms and hidden-frame scan gates, unknown-person retained
+captions, ASCII matching, unmatched/long UTF-8 queries, four single-line Tab/IME drafts,
+read-only input/discard, native readonly search denial, custom role/admission/edit
+rules, absent-role entry denial, catalog/provider/photo/result failures, stale
+bank rejection and disconnected callback/input cleanup. Full-bank comparison
+preserves other records, credentials, IDs and order. Default Commit first reports
+Proxy denial; the real launcher/Go/native work completes over forty map relays,
+disables Proxy alone and preserves the accepted login before a successful edit.
+Pause does not prevent field editing or Commit. The saved disabled Proxy also
+starts a trace on reconnect, so the restart uses the same real long route.
+The custom policy intentionally permits readonly Commit with an enabled Proxy.
+No C++ or test-side security flag patch grants the default success.
+
+Pixel assertions require visible text inside all five value rows and permanent
+borders, independently of captions. The default retail record capture was also
+visually inspected for the title, photograph, headings, field geometry, visible
+edited text, borders and actions. Public tests retain synthetic assets only.
+The paid academic journey fixture only moves its photo directory to the corrected
+key; its remaining source bytes are identical. Its Python syntax and the owning
+academic UI check pass, without replaying the unrelated paid mission sequence.
+Catalog-only identity was independently checked with the pack probe; the digest
+and 35 providers remain unchanged. Python syntax, local document targets and
+diff whitespace checks pass.
+
+These checks run the standalone controllers on macOS with synthetic or retail
+resource bytes. They do not execute retail Uplink, establish native full-game
+parity, exercise physical input/IME or audible output, enable generated social
+missions, or test Windows/Linux execution or hosted CI.

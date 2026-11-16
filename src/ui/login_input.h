@@ -13,7 +13,7 @@
 
 namespace HackerElite {
 
-enum class InputFieldStyle { LoginName, LoginCode, Text, Password, TextArea };
+enum class InputFieldStyle { LoginName, LoginCode, Text, BoxedText, Password, TextArea };
 struct InputFieldBinding { std::string id; InputFieldStyle style; };
 struct InputConfiguration {
     std::vector<InputFieldBinding> fields;

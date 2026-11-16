@@ -194,6 +194,7 @@ label_test_domain(resources
 label_test_domain(ui
     public-service-entry-contract
     academic-page-contract
+    social-security-page-contract
     help-page-contract
     desktop-world-contract
     desktop-contract

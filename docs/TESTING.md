@@ -151,3 +151,20 @@ scenarios. The current Finance/Hardware checks retain these owners:
 Changing a caption provider does not require replaying every navigation step.
 Keep controller-specific layout checks where bounds, text or timing can fail;
 retain the affected workflow when the change touches its transitions or lifetime.
+
+
+## Social record screens
+
+Build social-security-page-contract and run the same-named CTest for the C++
+welcome/UserID/menu/search and four-field workflow. Its selected Lua fixtures
+supply people, social roles, fields, account admission and edit outcomes.
+The default case earns write access through the real Proxy Disable launcher,
+work clock and canonical security transaction over a long actual map route.
+The custom case changes the endpoint, owner, raw name and permission policy.
+The check also covers read-only drafts, strict scan boundaries, unknown-person
+caption retention, hidden/stale/retired forms, catalog/photo/provider failures,
+IME bytes, field/border pixels and fresh-process UI restoration without writes.
+The driver accepts --capture DIRECTORY and optional --retail DIRECTORY to
+present the saved synthetic default/custom worlds with Windows/Linux-layout
+retail assets on the macOS host. This does not execute the native binary or
+prove physical-input, audible or full native gameplay parity.

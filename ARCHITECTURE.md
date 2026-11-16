@@ -233,6 +233,20 @@ with independently replaceable targets. Both gates observe transient live bypass
 state; canonical saved systems still cannot contain bypass flags. Base
 0.162.0/runtime v155 add one provider/export without a save-body or catalog change.
 
+## Shared person-record screens
+
+[PersonRecordPage](src/app/person_record_page.h) now owns the academic and social
+search, scan, photos, drafts and result preflight. Its kind supplies native field
+IDs and geometry, catalog prefix and the corresponding selected edit kernel.
+The bank/cursor, scan publication, input lifetime and modal transaction have one
+owner. Desktop retains separate academic/social presentation ticks and resolves
+the saved canonical roles before constructing a page. RemoteComputerPage owns
+welcome/UserID/menu; LoginInput supplies multiline academic fields and bordered
+single-line social fields. Lua decides admission and edit/Proxy outcomes through
+the existing selected providers. This UI change adds no gameplay host, saved
+state or runtime contract. [Social evidence](docs/evidence/social-security.md#ms8d4b-social-screens)
+records the native differences and remaining unsupported destinations.
+
 ## Selected security reset candidates
 
 [SecurityResetRule](src/game/security_reset.h) evaluates selected
@@ -380,7 +394,7 @@ allowing noncredential data changes without revoking login or tracing. Complete
 world snapshots still detect stale data edits and prepared effects. Base
 0.148.0/runtime v143 add one game-permission provider/export, for 29 behaviors/59
 exports, with unchanged body 16 and catalogs at that checkpoint. The C++
-AcademicPage now supplies the timed search, photo/qualification view and atomic
+PersonRecordPage now supplies the timed search, photo/qualification view and atomic
 edit/result preflight. RemoteComputerPage and Desktop own welcome, login, menu
 and replacement. Multiline fields share LoginInput focus, grapheme editing and
 IME mechanisms. Base 0.149.0 adds 34 English entries with unchanged runtime v143,

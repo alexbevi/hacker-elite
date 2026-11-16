@@ -556,7 +556,7 @@ diff checks pass.
 
 Read-only reads retain the exact project/program identity and revision above.
 The already recovered academic screen/Commit contracts are implemented through
-[AcademicPage](../../src/app/academic_page.h), RemoteComputerPage and Desktop.
+[PersonRecordPage](../../src/app/person_record_page.h), RemoteComputerPage and Desktop.
 Additional bounded reads resolve generic keyboard, border and bitmap behavior:
 
 | Qualified function | Address | Contract |
@@ -573,7 +573,7 @@ Additional bounded reads resolve generic keyboard, border and bitmap behavior:
 ### Controller and ownership
 
 Desktop recognizes population.academic_host, including a Lua-selected custom
-address, and connects its welcome, UserID and two-option menu. AcademicPage owns
+address, and connects its welcome, UserID and two-option menu. PersonRecordPage owns
 the search dialog, clocked traversal, person/photo lookup, qualified fields,
 focus and result preflight. View Logs has an explicit unavailable result; no
 log bank or bypass tool is invented. The new kind is excluded from the existing

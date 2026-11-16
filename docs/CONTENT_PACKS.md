@@ -8475,6 +8475,43 @@ Numeric patches and existing export signatures are unchanged. Gameplay SHA-256 i
 These are kernel/API contracts; social search/edit screens and generated jobs
 remain separate. [Native mapping and checks](evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication).
 
+### Social-security screens
+
+The C++ [PersonRecordPage](../src/app/person_record_page.h) shares the academic
+search/scan and checked result owner with a SocialSecurity kind. Desktop resolves
+the saved social_security.host role, including custom Lua addresses and raw
+names, through RemoteComputerPage welcome, UserID and the two-option menu.
+The social screen title is catalog text, independently of raw computer identity.
+View Logs and the separate generic Records screen remain unavailable.
+
+The bank-order scan, strict over-100-ms presentation gate, ASCII-only comparison,
+127-byte whole-grapheme query capture and unknown-person photo0 fallback follow
+the academic contract above. The two native interface clocks remain independent. Photos resolve to the
+default-theme graphics/photos/imageN.tif resource keys, matching native
+button_assignbitmap through Options::ThemeFilename.
+A detached or retired frame does not scan. Fields are Social Security, D.O.B,
+Marital Status and Personal Status, with the native ss_* control identities.
+All four drafts remain editable regardless of Commit permission. They use
+LoginInput BoxedText: single-line text, permanent borders, existing Tab/grapheme/
+IME ownership and no newline insertion. Name is a passive bordered caption.
+The shared single-line renderer rejects control characters and unavailable glyphs
+without replacing fields or changing the bank; the raw record kernel does not
+introduce date, number or status validation.
+
+Selected records.social-security-access supplies Commit eligibility and live
+Proxy outcomes. C++ preflights every row and result before checked publication.
+Done or unfocused Escape discards drafts; focused Escape clears a field.
+Only accepted raw record bytes persist. Reopen starts disconnected and recreates
+search/fields from the canonical saved bank, without storing scan/focus/drafts.
+The 36 remote.social-security.* English entries own captions, headings, tooltips
+and results. value uses one named string argument value; title is plain.
+English inventory is 1344. Base 0.162.0, runtime v155, 35 providers/70 exports,
+37 runtime files, null schemas and body 20 remain unchanged. Catalog-only changes
+do not change the gameplay fingerprint. The recovered Log in button is 80 pixels
+wide in both academic and social welcome screens. Test Machine retains its
+160-pixel Start the test button. [Evidence](evidence/social-security.md#ms8d4b-social-screens)
+records native mappings and the local verification scope.
+
 ### Record-change objective storage
 
 MS8c4a adds C++ SessionRecordChange, owned by an assignment or available offer.
@@ -8663,7 +8700,7 @@ and [paid acceptance](evidence/academic-records.md#ms8c5c-paid-academic-journey)
 
 ### Academic screens and text areas
 
-The C++ [AcademicPage](../src/app/academic_page.h) owns search, the timed record
+The C++ [PersonRecordPage](../src/app/person_record_page.h) owns search, the timed record
 scan, editable qualification fields, photos, focus and result presentation.
 [RemoteComputerPage](../src/app/remote_computer.cpp) supplies the welcome/UserID
 and two-option menu. Desktop identifies the saved population.academic_host role,

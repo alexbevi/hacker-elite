@@ -6,15 +6,17 @@
 #include "ui/message_box.h"
 
 namespace HackerElite {
-class AcademicPage {
+enum class PersonRecordKind { Academic, SocialSecurity };
+class PersonRecordPage {
   public:
     // Shared services/session and the Desktop's retained scan clock outlive this page.
-    AcademicPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
-                 GameSession &session, std::uint32_t now, std::uint32_t &scanTick);
-    ~AcademicPage();
-    AcademicPage(const AcademicPage &) = delete;
-    AcademicPage &operator=(const AcademicPage &) = delete;
+    PersonRecordPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons, MessageBox &messages,
+                 GameSession &session, PersonRecordKind kind, std::uint32_t now, std::uint32_t &scanTick);
+    ~PersonRecordPage();
+    PersonRecordPage(const PersonRecordPage &) = delete;
+    PersonRecordPage &operator=(const PersonRecordPage &) = delete;
     void start() noexcept;
+    PersonRecordKind kind() const;
     bool event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void draw();

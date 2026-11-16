@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "app/academic_page.h"
+#include "app/person_record_page.h"
 #include "ui/image_texture.h"
 #include "ui/login_input.h"
 #include "ui/public_server_controls.h"
@@ -9,12 +9,24 @@
 #include <ctime>
 #include <iterator>
 #include <utility>
+#include <type_traits>
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view prefix = "org.hackerelite.base:remote.academic.";
-constexpr std::array fields{"academic_collegequals", "academic_uniquals", "academic_otherquals"};
-constexpr std::array keys{"College", "University", "Other"};
+struct FieldSpec {
+    const char *id, *key, *heading, *catalog;
+    SDL_Rect bounds;
+    InputFieldStyle style;
+};
+constexpr std::array academicFields{
+    FieldSpec{"academic_collegequals","College","academic_collegequalstitle","record.college",{180,165,200,105},InputFieldStyle::TextArea},
+    FieldSpec{"academic_uniquals","University","academic_uniqualstitle","record.university",{180,285,200,30},InputFieldStyle::TextArea},
+    FieldSpec{"academic_otherquals","Other","academic_otherqualstitle","record.other",{180,340,200,30},InputFieldStyle::TextArea}};
+constexpr std::array socialFields{
+    FieldSpec{"ss_num","Social Security","ss_numtitle","record.number",{180,185,200,15},InputFieldStyle::BoxedText},
+    FieldSpec{"ss_dob","D.O.B","ss_dobtitle","record.date-of-birth",{180,225,200,15},InputFieldStyle::BoxedText},
+    FieldSpec{"ss_marital","Marital Status","ss_maritaltitle","record.marital-status",{180,265,200,15},InputFieldStyle::BoxedText},
+    FieldSpec{"ss_personal","Personal Status","ss_personaltitle","record.personal-status",{180,305,200,15},InputFieldStyle::BoxedText}};
 void check(bool ok) { if (!ok) throw std::runtime_error(SDL_GetError()); }
 struct DrawState {
     SDL_Renderer *renderer;
@@ -46,7 +58,7 @@ std::string lower(std::string value) {
     return value;
 }
 }
-struct AcademicPage::State {
+struct PersonRecordPage::State {
     SDL_Renderer *renderer;
     const CatalogLoginData *shared;
     ButtonManager *buttons;
@@ -60,39 +72,55 @@ struct AcademicPage::State {
     RemotePrincipal principal;
     std::uint64_t revision, access, generation = 0;
     std::uint32_t now, *scanTick;
+    PersonRecordKind kind;
+    std::span<const FieldSpec> fields;
     RecordBank captured;
     std::optional<RecordId> cursor;
     std::optional<std::string> query;
     std::optional<std::string> error;
     bool started = false, returning = false, failed = false;
     State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game,
-          std::uint32_t time, std::uint32_t &tick)
+          PersonRecordKind type, std::uint32_t time, std::uint32_t &tick)
         : renderer(&r), shared(&s), buttons(&b), messages(&m), session(&game),
           painter(r,s.assets->fonts,s.assets->theme), backgrounds(r,s.assets->theme),
-          revision(game.revision()), access(game.remoteAccessEpoch()), now(time), scanTick(&tick) {
+          revision(game.revision()), access(game.remoteAccessEpoch()), now(time), scanTick(&tick), kind(type),
+          fields(type==PersonRecordKind::Academic ? std::span<const FieldSpec>(academicFields) : std::span<const FieldSpec>(socialFields)) {
         const auto *state=game.state();
         const auto *account=game.remotePrincipal();
         if (!state || !state->bootComplete || !game.usesGameplay(*s.content) || !state->connected || state->route.size()<2 ||
-            !state->population || state->population->academicHost!=state->route.back() || !account ||
+            !role(*state) || role(*state)!=state->route.back() || !account ||
             !game.permitsRemote(RemoteOperation::ReadRecords))
-            throw std::logic_error("Academic page requires its current role and access");
+            throw std::logic_error("Person record page requires its current role and access");
         route=state->route; principal=*account;
+    }
+    bool social() const {return kind==PersonRecordKind::SocialSecurity;}
+    std::optional<std::string> role(const SessionState &state) const {
+        if(social())return state.socialSecurity ? state.socialSecurity->host : std::nullopt;
+        return state.population ? state.population->academicHost : std::nullopt;
+    }
+    std::string id(std::string_view suffix) const {return std::string(social()?"ss_":"academic_")+std::string(suffix);}
+    const char *submit() const {return social()?"OK 17 -1":"OK 16 -1";}
+    SDL_Rect nameBounds() const {return {180,social()?145:130,200,15};}
+    RecordEditAccess editAccess() const {
+        return social()?session->socialSecurityEditAccess(*shared->content,SocialSecurityAction::Edit)
+                       :session->academicEditAccess(*shared->content,AcademicAction::Edit);
     }
     bool scope() {
         const auto *state=session->state();
         const auto *account=session->remotePrincipal();
         return state && account && *account==principal && revision==session->revision() && access==session->remoteAccessEpoch() &&
-            state->connected && state->route==route && state->population && state->population->academicHost==route.back();
+            state->connected && state->route==route && role(*state)==route.back();
     }
-    bool live() { return started && !returning && scope(); }
+    bool live() { return started && !returning && scope() && frame &&
+        std::ranges::all_of(frame->controls.registrations(),[&](const auto &b){return buttons->contains(b);}); }
     bool interactive() { return live() && !messages->visible(); }
     const RecordBank &bank() const {
         const auto *computer=session->state()->findComputer(route.back());
-        if (!computer) throw std::logic_error("Academic bank is unavailable");
+        if (!computer) throw std::logic_error("Person record bank is unavailable");
         return computer->records;
     }
     CatalogSelection catalog(std::string_view key, const MessageArguments &args = {}) const {
-        const auto id=std::string(prefix)+std::string(key);
+        const auto id=std::string(social()?"org.hackerelite.base:remote.social-security.":"org.hackerelite.base:remote.academic.")+std::string(key);
         return args.empty() ? shared->content->catalogs().lookup(shared->locale,id)
                             : shared->content->catalogs().format(shared->locale,id,args);
     }
@@ -129,13 +157,13 @@ struct AcademicPage::State {
         for (const auto &record : value.entries()) {
             if (!eligible) { if (record.id==after) eligible=true; continue; }
             const auto *name=record.field("Name");
-            if (!name) throw std::runtime_error("Academic search encountered a record without Name");
+            if (!name) throw std::runtime_error("Person record search encountered a record without Name");
             if (*name!="admin" && *name!="readwrite" && *name!="readonly") return record.id;
         }
         return {};
     }
     std::unique_ptr<ImageTexture> photo(std::int32_t index) {
-        const auto path="photos/image"+std::to_string(index)+".tif";
+        const auto path="graphics/photos/image"+std::to_string(index)+".tif";
         return std::make_unique<ImageTexture>(*renderer,decodeTiff(shared->resources->read(path),path));
     }
     void render(Frame &f) {
@@ -145,7 +173,7 @@ struct AcademicPage::State {
             check(SDL_SetRenderClipRect(renderer,&part.control->bounds));
             if (part.background) backgrounds.button(part.control->bounds,buttons->state(part.control));
             painter.draw(part.text);
-            if (part.control->id()=="academic_name") {
+            if (part.control->id()==id("name")) {
                 check(SDL_SetRenderClipRect(renderer,&part.control->bounds));
                 const auto color=shared->assets->theme.color("TextBorder").rgb();
                 check(SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,255));
@@ -158,13 +186,13 @@ struct AcademicPage::State {
         f.input->draw(std::time(nullptr));
     }
     void prepare(bool search) {
-        if (generation==UINT64_MAX || !scope()) throw std::logic_error("Academic page replacement is stale");
+        if (generation==UINT64_MAX || !scope()) throw std::logic_error("Person record page replacement is stale");
         const auto token=generation+1;
         ButtonManager::Replacement replacement(*buttons,frame ? frame->controls.registrations() : std::vector<std::shared_ptr<Button>>{});
         auto f=std::make_unique<Frame>(*shared,*buttons,*messages);
-        const auto title=catalog("title",{{"computer",session->state()->findComputer(route.back())->name}});
-        label(*f,search ? "dialogscreen_maintitle" : "academic_maintitle",title,RemoteTextStyle::Title,{80,60,350,25});
-        label(*f,search ? "dialogscreen_subtitle" : "academic_subtitle",catalog(search ? "search.subtitle" : "record.subtitle"),
+        const auto title=social()?catalog("title"):catalog("title",{{"computer",session->state()->findComputer(route.back())->name}});
+        label(*f,search ? "dialogscreen_maintitle" : id("maintitle"),title,RemoteTextStyle::Title,{80,60,350,25});
+        label(*f,search ? "dialogscreen_subtitle" : id("subtitle"),catalog(search ? "search.subtitle" : "record.subtitle"),
               RemoteTextStyle::Subtitle,{80,80,350,20});
         if (search) {
             const std::array<SDL_Rect,4> bounds{{{120,170,260,4},{120,266,260,4},{120,170,4,100},{380,170,4,100}}};
@@ -175,36 +203,35 @@ struct AcademicPage::State {
             }
             auto field=f->controls.add("name 0 0",{150,200,200,15}); field->caption=catalog("search.placeholder").message.text;
             field->tooltip=catalog("search.tooltip").message.text; buttons->validateTooltip(field->tooltip); buttons->makeEditable(field->id());
-            auto ok=label(*f,"OK 16 -1",catalog("search.ok"),RemoteTextStyle::Button,{150,240,80,15},true);
+            auto ok=label(*f,submit(),catalog("search.ok"),RemoteTextStyle::Button,{150,240,80,15},true);
             tip(ok,"search.ok.tooltip");
             action(ok,token,[weak=self,token](Button &) { if (auto s=weak.lock(); s && token==s->generation && s->interactive()) s->search(); });
             auto cancel=label(*f,"Cancel 2 -1",catalog("search.cancel"),RemoteTextStyle::Button,{270,240,80,15},true);
             tip(cancel,"search.cancel.tooltip");
             action(cancel,token,[weak=self,token](Button &) { if (auto s=weak.lock(); s && token==s->generation && s->interactive()) s->returning=true; });
-            input(*f,{{{"name 0 0",InputFieldStyle::Text}},"OK 16 -1"});
+            input(*f,{{{"name 0 0",InputFieldStyle::Text}},submit()});
         } else {
-            auto image=f->controls.add("academic_photo",{30,130,128,160});
+            auto image=f->controls.add(id("photo"),{30,130,128,160});
             image->tooltip=catalog("record.photo.tooltip").message.text; buttons->validateTooltip(image->tooltip);
             action(image,token,{});
             f->photo=photo(0);
-            label(*f,"academic_name",catalog("record.name"),RemoteTextStyle::ClippedText,{180,130,200,15});
-            constexpr std::array headingIds{"academic_collegequalstitle","academic_uniqualstitle","academic_otherqualstitle"};
-            constexpr std::array headingKeys{"record.college","record.university","record.other"};
-            constexpr std::array heights{105,30,30}; constexpr std::array ys{165,285,340};
-            InputConfiguration config{{},"academic_noop"};
-            for (std::size_t i=0;i<3;++i) {
-                auto heading=label(*f,headingIds[i],catalog(headingKeys[i]),RemoteTextStyle::Button,{180,ys[i]-15,200,15},true);
+            if(social())label(*f,"ss_nametitle",catalog("record.name"),RemoteTextStyle::Button,{180,130,200,15},true);
+            label(*f,id("name"),catalog(social()?"record.loading":"record.name"),RemoteTextStyle::ClippedText,nameBounds());
+            InputConfiguration config{{},id("noop")};
+            for (const auto &spec:fields) {
+                auto heading=label(*f,spec.heading,catalog(spec.catalog),RemoteTextStyle::Button,
+                    {spec.bounds.x,spec.bounds.y-15,spec.bounds.w,15},true);
                 action(heading,token,{});
-                auto field=f->controls.add(fields[i],{180,ys[i],200,heights[i]}); buttons->makeEditable(field->id());
-                config.fields.push_back({fields[i],InputFieldStyle::TextArea});
-                action(field,token,{});
+                auto field=f->controls.add(spec.id,spec.bounds);buttons->makeEditable(field->id());
+                if(social())field->caption=catalog("record.loading").message.text;
+                config.fields.push_back({spec.id,spec.style});action(field,token,{});
             }
-            if (session->academicEditAccess(*shared->content,AcademicAction::Edit)==AcademicAccess::Allowed) {
-                auto commit=label(*f,"academic_commit",catalog("record.commit"),RemoteTextStyle::Button,{30,335,128,15},true);
+            if (editAccess()==RecordEditAccess::Allowed) {
+                auto commit=label(*f,id("commit"),catalog("record.commit"),RemoteTextStyle::Button,{30,335,128,15},true);
                 tip(commit,"record.commit.tooltip");
                 action(commit,token,[weak=self,token](Button &) { if (auto s=weak.lock(); s && token==s->generation && s->interactive()) s->commit(); });
             }
-            auto done=label(*f,"academic_close",catalog("record.done"),RemoteTextStyle::Button,{30,355,128,15},true);
+            auto done=label(*f,id("close"),catalog("record.done"),RemoteTextStyle::Button,{30,355,128,15},true);
             tip(done,"record.done.tooltip");
             action(done,token,[weak=self,token](Button &) { if (auto s=weak.lock(); s && token==s->generation && s->interactive()) s->returning=true; });
             input(*f,std::move(config));
@@ -215,7 +242,7 @@ struct AcademicPage::State {
     }
     void search() {
         try {
-            if (!session->permitsRemote(RemoteOperation::ReadRecords)) throw std::runtime_error("Academic search denied");
+            if (!session->permitsRemote(RemoteOperation::ReadRecords)) throw std::runtime_error("Person record search denied");
             auto value=buttons->get("name 0 0")->caption;
             if (value.size()>127) {
                 const TextBuffer validated(shared->data,value);
@@ -225,7 +252,7 @@ struct AcademicPage::State {
             auto capturedBank=bank(); auto first=next(capturedBank,{}); auto requested=lower(std::move(value));
             prepare(false);
             captured=std::move(capturedBank); cursor=first; query=first ? std::optional(std::move(requested)) : std::nullopt;
-        } catch (...) { error="Academic search preparation failed"; }
+        } catch (...) { error="Person record search preparation failed"; }
     }
     void update() {
         if (!live() || !query) return;
@@ -233,11 +260,12 @@ struct AcademicPage::State {
         if (elapsed<=100 || elapsed>=0x80000000U) return;
         try {
             DrawState restore(*renderer);
-            if (bank()!=captured) throw std::runtime_error("Academic search bank changed");
+            if (bank()!=captured) throw std::runtime_error("Person record search bank changed");
             if (!cursor) { query.reset(); return; }
             const auto *record=captured.find(*cursor); const auto *name=record ? record->field("Name") : nullptr;
-            if (!name) throw std::runtime_error("Academic search record changed");
-            const auto &people=session->state()->population->people;
+            if (!name) throw std::runtime_error("Person record search record changed");
+            const std::vector<SessionPerson> empty;
+            const auto &people=session->state()->population ? session->state()->population->people : empty;
             const auto person=std::ranges::find(people,*name,&SessionPerson::name);
             auto image=photo(person==people.end() ? 0 : person->photo);
             std::unique_ptr<InputFieldPublication> edit;
@@ -245,50 +273,62 @@ struct AcademicPage::State {
             std::string caption;
             if (person!=people.end()) {
                 caption=*name;
-                shownName=text(catalog("value",{{"value",caption}}),RemoteTextStyle::ClippedText,{180,130,200,15});
-                std::array<InputFieldReplacement,3> values;
-                for (std::size_t i=0;i<3;++i) values[i]={fields[i],record->field(keys[i]) ? *record->field(keys[i]) : std::string{}};
+                shownName=text(catalog("value",{{"value",caption}}),RemoteTextStyle::ClippedText,nameBounds());
+                std::vector<InputFieldReplacement> values;
+                for(const auto &spec:fields)values.push_back({spec.id,record->field(spec.key)?*record->field(spec.key):std::string{}});
                 edit=frame->input->prepareReplacements(values);
-                if (!edit->current()) throw std::runtime_error("Academic fields changed during preparation");
+                if (!edit->current()) throw std::runtime_error("Person record fields changed during preparation");
             }
             auto following=*query==lower(*name) ? cursor : next(captured,cursor);
             if (shownName) {
-                auto &label=*std::ranges::find_if(frame->labels,[](const auto &part) { return part.control->id()=="academic_name"; });
+                auto &label=*std::ranges::find_if(frame->labels,[&](const auto &part) { return part.control->id()==id("name"); });
                 label.control->caption.swap(caption); std::swap(label.text,*shownName); edit->publish();
             }
             frame->photo=std::move(image);
             if (*query==lower(*name)) query.reset();
             cursor=following; *scanTick=now;
-        } catch (...) { failed=true; query.reset(); error="Academic scan presentation failed"; }
+        } catch (...) { failed=true; query.reset(); error="Person record scan presentation failed"; }
     }
     void commit() {
         if (!cursor || failed) return;
         bool opened=false;
         try {
             DrawState restore(*renderer);
-            if (bank()!=captured) throw std::runtime_error("Academic form bank changed");
-            AcademicQualifications fieldsValue{buttons->get(fields[0])->caption,buttons->get(fields[1])->caption,buttons->get(fields[2])->caption};
-            auto edit=session->prepareAcademicEdit(*cursor,fieldsValue,*shared->content);
-            auto accepted=edit.state()->findComputer(route.back())->records;
-            const auto key=edit.outcome()==AcademicAccess::Allowed ? "updated" : edit.outcome()==AcademicAccess::ProxyDenied ? "proxy" : "denied";
-            ButtonManager::Replacement modal(*buttons,std::span<const std::shared_ptr<Button>>{});
-            frame->controls.show(catalog(std::string(key)+".title"),catalog(std::string(key)+".body"),now);
-            opened=messages->visible();
-            if (!opened) throw std::runtime_error("Academic result modal was unavailable");
-            MessageBoxView view(*renderer,shared->assets->fonts,shared->assets->theme); view.draw(*messages);
-            if (edit.outcome()==AcademicAccess::Allowed) { session->commitAcademicEdit(edit,*shared->content); std::swap(captured,accepted); }
-            modal.commit(ButtonManager::Replacement::Interaction::Retain);
-        } catch (...) { if (opened) messages->close(); error="Academic commit preparation failed"; }
+            if (bank()!=captured) throw std::runtime_error("Person record form bank changed");
+            const auto present=[&](auto &edit) {
+                auto accepted=edit.state()->findComputer(route.back())->records;
+                const auto key=edit.outcome()==RecordEditAccess::Allowed ? "updated" : edit.outcome()==RecordEditAccess::ProxyDenied ? "proxy" : "denied";
+                ButtonManager::Replacement modal(*buttons,std::span<const std::shared_ptr<Button>>{});
+                frame->controls.show(catalog(std::string(key)+".title"),catalog(std::string(key)+".body"),now);
+                opened=messages->visible();
+                if(!opened)throw std::runtime_error("Record result modal was unavailable");
+                MessageBoxView view(*renderer,shared->assets->fonts,shared->assets->theme);view.draw(*messages);
+                if(edit.outcome()==RecordEditAccess::Allowed) {
+                    if constexpr(std::is_same_v<std::remove_cvref_t<decltype(edit)>,SessionAcademicEdit>)
+                        session->commitAcademicEdit(edit,*shared->content);
+                    else session->commitSocialSecurityEdit(edit,*shared->content);
+                    std::swap(captured,accepted);
+                }
+                modal.commit(ButtonManager::Replacement::Interaction::Retain);
+            };
+            const auto value=[&](std::size_t i){return buttons->get(fields[i].id)->caption;};
+            if(social()) {
+                auto edit=session->prepareSocialSecurityEdit(*cursor,{value(0),value(1),value(2),value(3)},*shared->content);present(edit);
+            } else {
+                auto edit=session->prepareAcademicEdit(*cursor,{value(0),value(1),value(2)},*shared->content);present(edit);
+            }
+        } catch (...) { if (opened) messages->close(); error="Person record commit preparation failed"; }
     }
 };
-AcademicPage::AcademicPage(SDL_Renderer &renderer,const CatalogLoginData &shared,ButtonManager &buttons,MessageBox &messages,
-                           GameSession &session,std::uint32_t now,std::uint32_t &scanTick)
-    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now,scanTick)) {
+PersonRecordPage::PersonRecordPage(SDL_Renderer &renderer,const CatalogLoginData &shared,ButtonManager &buttons,MessageBox &messages,
+                           GameSession &session,PersonRecordKind kind,std::uint32_t now,std::uint32_t &scanTick)
+    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,kind,now,scanTick)) {
     _state->self=_state; _state->prepare(true);
 }
-AcademicPage::~AcademicPage() = default;
-void AcademicPage::start() noexcept { _state->started=true; }
-bool AcademicPage::event(const SDL_Event &event,std::uint32_t now) {
+PersonRecordPage::~PersonRecordPage() = default;
+PersonRecordKind PersonRecordPage::kind() const {return _state->kind;}
+void PersonRecordPage::start() noexcept { _state->started=true; }
+bool PersonRecordPage::event(const SDL_Event &event,std::uint32_t now) {
     auto &s=*_state; s.now=now;
     if (!s.live()) return false;
     if (s.frame->input->event(event)) return true;
@@ -298,10 +338,10 @@ bool AcademicPage::event(const SDL_Event &event,std::uint32_t now) {
     }
     return false;
 }
-void AcademicPage::update(std::uint32_t now) { _state->now=now; _state->update(); }
-void AcademicPage::draw() { auto &s=*_state; if (s.scope()) s.render(*s.frame); }
-bool AcademicPage::animating() const { auto &s=*_state; return s.live() && (s.query || s.frame->input->animating()); }
-bool AcademicPage::takeMenuRequest() { return std::exchange(_state->returning,false); }
-std::optional<std::string> AcademicPage::takeError() { return std::exchange(_state->error,{}); }
-std::vector<std::shared_ptr<Button>> AcademicPage::registrations() const { return _state->frame->controls.registrations(); }
+void PersonRecordPage::update(std::uint32_t now) { _state->now=now; _state->update(); }
+void PersonRecordPage::draw() { auto &s=*_state; if (s.scope()) s.render(*s.frame); }
+bool PersonRecordPage::animating() const { auto &s=*_state; return s.live() && (s.query || s.frame->input->animating()); }
+bool PersonRecordPage::takeMenuRequest() { return std::exchange(_state->returning,false); }
+std::optional<std::string> PersonRecordPage::takeError() { return std::exchange(_state->error,{}); }
+std::vector<std::shared_ptr<Button>> PersonRecordPage::registrations() const { return _state->frame->controls.registrations(); }
 } // namespace HackerElite

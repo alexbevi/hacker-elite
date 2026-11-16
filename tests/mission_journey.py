@@ -35,9 +35,9 @@ def prepare(root, base, academic=False, reset_schedule=False, initialized=False)
         (root / 'data/custom-initialized.txt').write_text('delta\n')
     if academic:
         targets.append(('world.population', 'population.lua'))
-        (root / 'photos').mkdir()
+        (root / 'graphics/photos').mkdir()
         for index in range(21):
-            (root / f'photos/image{index}.tif').write_bytes(tiff(128, 160, 3, bytes([40+index*8,50,100])*128*160))
+            (root / f'graphics/photos/image{index}.tif').write_bytes(tiff(128, 160, 3, bytes([40+index*8,50,100])*128*160))
     for target, file in targets:
         declaration = copy.deepcopy(manifest['behaviors'][target])
         original = (base / declaration['script']).read_text()

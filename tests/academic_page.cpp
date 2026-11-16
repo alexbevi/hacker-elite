@@ -66,7 +66,7 @@ void timing(SDL_Renderer &renderer,const CatalogLoginData &shared,GameSession &s
     ButtonManager buttons;
     MessageBox messages(shared.data,buttons,shared.assets->fonts,shared.content->catalogs(),"en",1024,768);
     std::uint32_t tick=0;
-    auto page=std::make_unique<AcademicPage>(renderer,shared,buttons,messages,session,0,tick);page->start();
+    auto page=std::make_unique<PersonRecordPage>(renderer,shared,buttons,messages,session,PersonRecordKind::Academic,0,tick);page->start();
     auto field=buttons.get("name 0 0");
     // Programmatic search captions still pass the same controller preparation.
     field->caption="ZOë EXáMPLE";buttons.activate("OK 16 -1");

@@ -154,7 +154,7 @@ Desktop::~Desktop() {
     _account.reset();
     _bankView.reset();
     _bank.reset();
-    _academic.reset();
+    _records.reset();
     _files.reset();
     _gateways.reset();
     _help.reset();
@@ -441,10 +441,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 stageMessage("desktop.destination.unavailable");
             else {
                 prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" ? "userid" :
-                                  kind == "academic" ? "academic-welcome" : kind == "test-machine" ? "test-welcome" :
+                                  kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
                                   kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : "about");
                 if (_nextConnection->candidate.connected &&
-                    (kind == "internal-services" || kind == "company-internal" || kind == "test-machine" || kind == "academic"))
+                    (kind == "internal-services" || kind == "company-internal" || kind == "test-machine" || kind == "academic" || kind == "social-security"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
                 _effect = Effect::Connect;
             }
@@ -458,7 +458,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         else throw std::logic_error("Unsupported public service navigation");
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
-            (destination() != "internal-services" && destination() != "company-internal" && destination() != "test-machine" && destination() != "academic"))
+            (destination() != "internal-services" && destination() != "company-internal" && destination() != "test-machine" && destination() != "academic" && destination() != "social-security"))
             throw std::runtime_error("Remote page requires its current connection");
         if (action == "userid" && _computer->isWelcome()) _effect = Effect::RemoteUserId;
         else if (action == "login" && _computer->isUserId() && _remoteCredentials) {
@@ -476,6 +476,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             }
         } else if (action == "page" && !_computer->isUserId() && _remoteOperation) {
             const auto prefix = destination() == "academic" ? "remote.academic." :
+                                destination() == "social-security" ? "remote.social-security." :
                                 destination() == "company-internal" ? "remote.company." :
                                 destination() == "test-machine" ? "remote.test." : "remote.internal.";
             const bool permitted=_session->permitsRemote(*_remoteOperation);
@@ -491,15 +492,15 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else if (permitted && *_remoteOperation == RemoteOperation::ListFiles &&
                      (destination() == "test-machine" || destination() == "company-internal"))
                 _effect = Effect::Files;
-            else if (permitted && *_remoteOperation == RemoteOperation::ReadRecords && destination() == "academic")
-                _effect = Effect::Academic;
+            else if (permitted && *_remoteOperation == RemoteOperation::ReadRecords && (destination() == "academic" || destination() == "social-security"))
+                _effect = Effect::Records;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
     } else if ((source == "software-market" || source == "file-server" || source == "mission-board" ||
-                source == "help" || source == "gateway-catalogue" || source == "academic") &&
+                source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security") &&
                action == "menu") {
         if (!_session->state()->connected ||
-            (source == "academic" ? (!_academic || destination() != "academic")
+            (source == "academic" || source == "social-security" ? (!_records || destination() != source)
              : source == "gateway-catalogue" ? (!_gateways || destination() != "internal-services")
              : source == "help"            ? (!_help || destination() != "internal-services")
              : source == "mission-board"   ? (!_board || destination() != "internal-services")
@@ -836,6 +837,7 @@ std::string Desktop::destination(std::string_view address) const {
         if (*kind == RemoteComputerKind::Uplink) return "internal-services";
         if (*kind == RemoteComputerKind::TestMachine) return "test-machine";
         if (*kind == RemoteComputerKind::Academic) return "academic";
+        if (*kind == RemoteComputerKind::SocialSecurity) return "social-security";
         return "company-internal";
     }
     if (const auto kind=publicServiceKind(*model,address))
@@ -883,6 +885,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "internal-services" && page != "userid") ||
         (kind == "company-internal" && page != "userid") ||
         (kind == "academic" && page != "academic-welcome") ||
+        (kind == "social-security" && page != "social-welcome") ||
         (kind == "internic" && page != "internic-welcome") ||
         (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
@@ -913,7 +916,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _service->registrations();
     if (_market)
         return _market->registrations();
-    if (_academic) return _academic->registrations();
+    if (_records) return _records->registrations();
     if (_files) return _files->registrations();
     if (_board) return _board->registrations();
     if (_contact) return _contact->registrations();
@@ -929,7 +932,7 @@ void Desktop::clearRemote() {
     _service.reset();
     _contact.reset();
     _gateways.reset();
-    _academic.reset();
+    _records.reset();
     _files.reset();
     _help.reset();
     _board.reset();
@@ -969,7 +972,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    if (!live() || (!connection && !fromWelcome && !_market && !_files && !_academic && !_board && !_contact && !_help && !_gateways &&
+    if (!live() || (!connection && !fromWelcome && !_market && !_files && !_records && !_board && !_contact && !_help && !_gateways &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -1031,7 +1034,7 @@ void Desktop::installFiles(std::uint32_t now) {
     _files->start();
     replacement.commit();
 }
-void Desktop::installAcademic(std::uint32_t now) {
+void Desktop::installRecords(std::uint32_t now) {
     auto removed=remoteRegistrations();
     const auto animation=_expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
@@ -1039,11 +1042,13 @@ void Desktop::installAcademic(std::uint32_t now) {
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    auto next=std::make_unique<AcademicPage>(*_renderer,*_shared,_buttons,_messages,*_session,now,_academicScanTick);
+    auto next=std::make_unique<PersonRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,
+        destination()=="social-security"?PersonRecordKind::SocialSecurity:PersonRecordKind::Academic,now,
+        destination()=="social-security"?_socialScanTick:_academicScanTick);
     next->draw();
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
-    clearRemote(); _academic=std::move(next); _academic->start();
+    clearRemote(); _records=std::move(next); _records->start();
     replacement.commit();
 }
 void Desktop::installBoard(std::uint32_t now) {
@@ -1596,7 +1601,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::Public || _effect == Effect::Connect) {
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
         if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu") {installPublicService(now,_nextConnection.get());return;}
-        if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome") {
+        if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome" || _nextPublic == "social-welcome") {
             installComputer(now,_nextConnection.get(),_nextPublic != "userid" ?
                 RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;
         }
@@ -1613,7 +1618,7 @@ void Desktop::installEffect(std::uint32_t now) {
         installGateways(now);
         return;
     }
-    if (_effect == Effect::Academic) { installAcademic(now); return; }
+    if (_effect == Effect::Records) { installRecords(now); return; }
     if (_effect == Effect::Board) { installBoard(now); return; }
     if (_effect == Effect::Files) {
         installFiles(now);
@@ -1874,9 +1879,9 @@ void Desktop::consume(std::uint32_t now) {
         if (auto question=_contact->takeQuestionRequest()) answerContact(*question,now);
         if (_contact) if (auto error=_contact->takeError()) {record("desktop.contact",*error);_boardFailure=true;}
     }
-    if (_academic) {
-        if (auto error=_academic->takeError()) { record("desktop.academic",*error); _fileFailure=true; }
-        if (_academic->takeMenuRequest()) request("academic","menu",now);
+    if (_records) {
+        if (auto error=_records->takeError()) { record("desktop.records",*error); _fileFailure=true; }
+        if (_records->takeMenuRequest()) request(_records->kind()==PersonRecordKind::Academic?"academic":"social-security","menu",now);
     }
     if (_files) {
         if (auto error = _files->takeError()) {
@@ -2073,7 +2078,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _account->setEventTime(now);
     if (_contact) _contact->setEventTime(now);
     for (const auto &tool : _fileTools) tool->setEventTime(now);
-    if (_academic && _academic->event(event,now)) { consume(now); serviceErrors(now); return; }
+    if (_records && _records->event(event,now)) { consume(now); serviceErrors(now); return; }
     if (_files && _files->event(event, now)) {
         consume(now);
         serviceErrors(now);
@@ -2174,7 +2179,7 @@ void Desktop::update(std::uint32_t now) {
         _service->update(now);
     if (_market)
         _market->update(now);
-    if (_academic) _academic->update(now);
+    if (_records) _records->update(now);
     if (_files) _files->update(now);
     if (_board) _board->update(now);
     if (_contact) _contact->update(now);
@@ -2371,7 +2376,7 @@ bool Desktop::animating() const {
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_market && _market->animating()) ||
             (_service && _service->animating()) ||
-            (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_academic && _academic->animating()) || (_gateways && _gateways->animating()) ||
+            (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
 }
@@ -2430,7 +2435,7 @@ void Desktop::draw() {
         _contact->draw();
     else if (_market)
         _market->draw();
-    else if (_academic) _academic->draw();
+    else if (_records) _records->draw();
     else if (_files) _files->draw();
     else if (_bank)
         _bankView->draw(*_bank);

@@ -40,7 +40,7 @@
 #include "app/mission_contact_page.h"
 #include "app/gateway_catalogue_page.h"
 #include "app/help_page.h"
-#include "app/academic_page.h"
+#include "app/person_record_page.h"
 
 namespace HackerElite {
 class Desktop {
@@ -95,7 +95,7 @@ private:
         Gateways,
         RemoteMenu,
         Files,
-        Academic,
+        Records,
         Public,
         PublicService,
         Local,
@@ -144,7 +144,7 @@ private:
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
     void installMarket(std::uint32_t now);
     void installFiles(std::uint32_t now);
-    void installAcademic(std::uint32_t now);
+    void installRecords(std::uint32_t now);
     void installBoard(std::uint32_t now);
     void installContact(std::uint32_t id, std::uint32_t now);
     void answerContact(MissionContactQuestion question, std::uint32_t now);
@@ -204,8 +204,8 @@ private:
     std::unique_ptr<PublicServicePage> _service;
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<FileServerPage> _files;
-    std::unique_ptr<AcademicPage> _academic;
-    std::uint32_t _academicScanTick = 0;
+    std::unique_ptr<PersonRecordPage> _records;
+    std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::unique_ptr<MissionBoardPage> _board;
     std::unique_ptr<MissionContactPage> _contact;
     std::unique_ptr<HelpPage> _help;

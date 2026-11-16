@@ -8746,6 +8746,17 @@ both standalone gates now observe transient live security and capture its epoch.
 Base 0.162.0/runtime v155 add one provider/export with unchanged body 20 and catalogs.
 Social screens and generated jobs remain pending. [Edit mapping and checks](docs/evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication).
 
+MS8d4b [connects social welcome/search/edit screens](docs/evidence/social-security.md#ms8d4b-social-screens).
+PersonRecordPage shares the academic scan and checked result owner while
+preserving native SocialSecurityScreenInterface geometry, four single-line
+fields, permanent value borders and its independent presentation tick.
+RemoteComputerPage and Desktop select the saved social role and own welcome,
+UserID/menu/replacement. The social title is fixed catalog text; raw identity
+and selected admission/edit/Proxy rules remain gameplay data and Lua decisions.
+MessageScreenInterface::Create 0x080a5400 also corrects academic Log in to its
+80-pixel native button width. No runtime, save or rule API changes. View Logs,
+generic Records and generated social jobs remain separate.
+
 MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
 ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per
 visible call, with separate NumSystems*50/*100 phases. It starts monitored tracing

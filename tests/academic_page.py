@@ -81,8 +81,8 @@ if __name__ == '__main__':
         root=Path(temporary); fixtures(root,base); packs(root,base)
         for name,w,h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
             (root / f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
-        (root / 'photos').mkdir()
-        for i in range(3): (root / f'photos/image{i}.tif').write_bytes(tiff(128,160,3,bytes([40+i*60,50,100])*128*160))
+        (root / 'graphics/photos').mkdir()
+        for i in range(3): (root / f'graphics/photos/image{i}.tif').write_bytes(tiff(128,160,3,bytes([40+i*60,50,100])*128*160))
         font = Path(__file__).resolve().parent / 'fixtures/calendar-fallback.ttf'
         command=[str(binary),str(root),str(data),str(base),str(font)]
         result=subprocess.run(command,capture_output=True,text=True,timeout=180)

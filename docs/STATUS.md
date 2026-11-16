@@ -215,8 +215,16 @@ These are future features, not unfinished ports of the original ScummVM engine:
   Proxies, stale/transient-security/cancellation and fresh-process no-write checks
   pass. Academic gates now observe live bypasses through the shared query owner;
   academic kernel/UI and pack-selection checks pass. Base 0.162.0/runtime v155 add
-  one provider/export without changing body 20 or catalogs. Social search/edit UI
-  and generated paid jobs follow that kernel. [Edit evidence](evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication). Lost-login
+  one provider/export without changing body 20 or catalogs. MS8d4b now connects
+  social welcome/login/menu/search and four single-line fields through the shared
+  C++ person-record controller. Real Proxy-earned edits, default/custom/read-only
+  permissions, failure/lifetime guards, pixels and fresh-process no-write UI
+  restoration pass locally. Retail rendering exposed and verified the corrected
+  graphics/photos resource key shared with academic screens. The English catalog
+  now has 1344 entries; gameplay/runtime/save contracts remain unchanged.
+  Generated social paid jobs remain MS8d5.
+  [Screen evidence](evidence/social-security.md#ms8d4b-social-screens) and
+  [edit evidence](evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication). Lost-login
   presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
   No social generator is enabled yet.
   See [social-security evidence](evidence/social-security.md).
