@@ -13,7 +13,7 @@ The [criminal foundation](criminal-records.md#database-and-entry-dependency)
 records database creation and entry pages. These reads resolve partial challenge
 persistence, task/interface lifetime and numeric details required before opening
 activation. Standalone storage and entry controllers are implemented below;
-the purchased Decypher task remains separate work.
+the purchased Decypher task and its bounded acceptance are implemented below.
 
 ## Authentication state
 
@@ -129,7 +129,7 @@ gameplay RNG draw, saved state or authority.
 The grid check compares staged and direct seeded streams through later locking
 and animation, and checks discard, stale/foreign/consumed/moved commands, source
 expiry, full counts and borrowed-source rejection. HighSecurityPage's tool helper
-uses the prepared operation; task/window publication remains separate work.
+and Decypher task publication use the same prepared operation.
 
 These choices use native global NumberGenerator randomness. Game::LoadGame
 0x0805b270 reseeds libc rand from time. The standalone presentation owner uses
@@ -196,7 +196,7 @@ without storage writes. Its optional --capture and --retail paths inspect the
 standalone renderer with local retail assets on macOS. Purchased Decypher work,
 physical input, audible output and native executable parity are outside this
 check. Record/log/security operations show explicit unavailable feedback; normal
-criminal opening remains gated on the usable tool.
+criminal opening remains a separate integration slice.
 
 ## Decypher work and screen lifetime
 
@@ -273,8 +273,7 @@ completion and desired locked count. C++ validates supported count/range/phase
 bounds, supplies scoped numeric operations and returns a copied RNG candidate.
 Every query activates a fresh selected VM. There are no page, UI timing,
 coordinate, live-authority or storage hosts. The following C++ coordinator
-connects these candidates to purchased work. Broader playable-tool acceptance
-remains a separate gate.
+connects these candidates to purchased work.
 
 The [rule check](../../tests/decypher.py) compares candidates with independent
 rational binary80/binary32-store vectors, including every partial percentage,
@@ -312,6 +311,24 @@ on hover, then draws green 1.5-factor, blue factor and alpha 0.6. Text uses font
 ID 5 at x+5,y+3+height/2. BorderDraw 0x080bcb70 supplies normal/hover/pressed
 gradients with alpha 0.85; hovered/pressed borders add a 0.3/0.3/0.7 outline.
 
+CPU row Svb_column_click 0x0817c780 resolves the indexed task and calls
+SvbShowTask 0x0817aea0, dispatching CreateInterface. CreateInterface returns
+immediately when already visible. IsInterfaceVisible 0x080bbe30 checks the border
+registration. Missing controls are recreated at the initial bounds with Select
+target and width 120; retained work/phase are not reset or reflected in that
+initial caption. RemoveInterface 0x080bc0e0 removes controls without removing the
+task. Tick 0x080bc680 checks visibility before both work and terminal retirement.
+
+SvbShowAllTasks 0x0817ad40 instead invokes each task's ShowInterface;
+Decypher::ShowInterface 0x080bbec0 recreates missing controls and raises all four.
+RemoteInterface::RunScreen 0x080ae120 creates its new page before calling this
+show-all operation. RunNewLocation 0x080aed20 creates an initial page without
+show-all on the normal path. Its offline/private error branches later invoke
+RunScreen. Desktop's connected-computer installation therefore requests task
+reveal only for navigation without a new connection, before admitted task
+work. A hidden task can survive reconnect, then be shown by page navigation and
+retired on its next visible admitted tick if the current page is not a cypher.
+
 The C++ task and window use a current-page resolver. Target preparation chains
 selected Decypher RNG before requested TraceRequest evaluation, then validates
 the source/window and complete world. Work does not copy the world or consume
@@ -330,7 +347,10 @@ storage, without tasks, cell state or remote grants. The movement check samples
 999 and 1000 ms while admitted work continues. Optional retail-asset captures run
 the standalone renderer on macOS. These checks do not execute the native binary
 or establish physical input, audible output or full native pixel equivalence.
-Broader CPU/hidden/revealed tool acceptance remains separate.
+The acceptance mode also buys Decypher through the actual Internal Services
+market, checks CPU recreation and hidden/finished ticks, then exercises navigation
+and fresh same-ID work. Hide setup removes the native registrations through
+ButtonManager; no player-facing hide control is invented.
 
 ## Ownership and implementation order
 

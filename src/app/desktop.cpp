@@ -1041,7 +1041,8 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote(); _computer=std::move(next); _computer->start();
-    _attachTaskViews=true;
+    // New connections create their initial page without showing hidden tasks.
+    _attachTaskViews = !connection;
     replacement.commit();
 }
 void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind) {

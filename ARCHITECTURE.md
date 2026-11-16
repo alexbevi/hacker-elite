@@ -61,8 +61,9 @@ levels/principal with one known-score increment, preserving unknown history.
 Both recheck the full world and live page before publishing. Desktop and
 HighSecurityPage own welcome, parent, UserID, cypher and menu transitions;
 weak page proofs cannot keep retired controls alive. The transient grid uses
-presentation time and RNG. Normal criminal-world activation remains gated on
-broader playable Decypher acceptance.
+presentation time and RNG. Purchased Decypher work and bounded controller
+acceptance are implemented. Normal criminal-world opening remains a separate
+integration slice.
 
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,

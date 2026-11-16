@@ -57,7 +57,8 @@ if __name__=='__main__':
         (root/'graphics/software/dec.tif').write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         retail=[str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []
-        modes=['ui','restart'] if retail else ['kernel','ui','restart']
+        modes=['ui','acceptance','restart'] if retail else ['kernel','ui','acceptance','restart']
+        if '--acceptance-only' in sys.argv: modes=['acceptance']
         for mode in modes:
             before={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}
             result=subprocess.run(command+[mode]+retail,capture_output=True,text=True,timeout=240)

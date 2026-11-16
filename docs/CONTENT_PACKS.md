@@ -2787,7 +2787,7 @@ current-page resolution, cell coordinates/UI randomness, movement, progress
 geometry, text/audio and checked live publication. No task, launcher, UI host,
 saved provider state, grant or forced save is introduced by the rule API.
 The task/controller integration below consumes these candidates. Normal criminal
-opening remains gated on playable acceptance.
+opening remains a separate integration slice.
 [Native arithmetic and checks](evidence/criminal-authentication.md#selected-decypher-candidates).
 
 ### Decypher task and current-page publication
@@ -2812,6 +2812,14 @@ Another live cypher can therefore receive the old work, while a non-cypher page
 retires a working task. Hidden ticks defer both work and retirement. Finished
 tasks retire on the next visible admitted tick. C++ performs no movement wait;
 the one-second window movement and caption reveal use presentation time.
+
+CPU-row Show recreates missing Decypher controls with the native initial
+Select target caption and width 120, retaining task phase/work and the current
+grid. Showing a visible task leaves its controls intact. Recreated work updates
+the width on its next admitted tick without inventing a new working caption.
+Page navigation reveals hidden tasks before the next admitted tick; normal
+connection installation does not. Removing controls alone hides the task;
+Close removes it. No extra player-facing hide control is added.
 
 Work prepares selected progress/count, cloned grid cells/UI RNG and the window
 packet before publication. Guards cover registry/session/task/access/security
@@ -2926,7 +2934,7 @@ do not initialize or increment that score. Known saved facts are supplied to
 review/finish directly; neither operation calls initialize. GameSession publishes
 these candidates through the checked C++ mechanism below. The
 [entry controller](#criminal-entry-presentation) presents those outcomes.
-Normal criminal opening remains gated on the usable Decypher task.
+Normal criminal opening remains a separate integration slice.
 [Native control flow and adaptations](evidence/criminal-authentication.md).
 
 ### Checked high-security publication
@@ -2982,7 +2990,7 @@ grant. Known requirements skip initialization even under a replacement provider;
 subsequent review/finish use the active selection. These operations add no Lua
 hosts or saved fields. The satisfaction query above supplies a separate rule
 observation for status presentation. C++ owns the entry presentation below;
-the purchased Decypher task remains separate work.
+the [purchased task](#decypher-task-and-current-page-publication) consumes the selected work rule.
 
 ### Criminal entry presentation
 
@@ -3024,8 +3032,9 @@ captions, status, tooltips and explicit denied/unavailable feedback. The title
 takes a named computer argument. Reference English uses retail status/Proceed
 bitmaps; changed captions use the existing text renderer. Lua gains no UI hosts,
 providers, exports or saved fields. Catalog-only changes retain gameplay identity.
-Search Records, View Logs and Security execution, normal criminal opening and
-the purchased Decypher task remain gated on their mechanisms.
+Search Records, View Logs and Security execution and normal criminal opening
+remain gated on their mechanisms. The purchased Decypher uses the task contract
+above.
 [Native mapping and checks](evidence/criminal-authentication.md#entry-navigation).
 
 ## Remote authentication and permissions
