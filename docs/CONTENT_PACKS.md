@@ -1230,7 +1230,12 @@ difficulty and rank; briefs take location/address/person/contact. Raw record and
 field/status identities remain Lua data. The English inventory becomes 1352;
 no provider, export, runtime file or save field is added. Existing type-4 deferred
 record evaluation and mail rewards handle completion; there is no second social
-completion callback. Paid/recurring UI acceptance remains a separate MS8d5b gate.
+completion callback. The [paid social journey](evidence/social-security.md#ms8d5b1-paid-social-journey)
+checks default/custom earned access, purchased Proxy Disable, Contact, retry,
+record editing and deferred rewards through the C++ UI. Fresh processes restore
+all four fields and match complete saved records and three controlled recurring
+world/RNG/queue projections without profile writes. Live social recurrence,
+changed live rule/catalog selection and retail saved presentation remain MS8d5b2.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is

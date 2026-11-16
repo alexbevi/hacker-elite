@@ -795,3 +795,76 @@ API, arithmetic and save-codec checks. They do not prove native executable/RNG
 stream parity, the full startup population, actual paid social play, UI/audio/
 physical-input parity, recurring process continuation, another OS or hosted CI.
 MS8d5b remains required before the parent MS8d5 milestone is complete.
+
+
+## MS8d5b1 paid social journey
+
+This acceptance uses the recovered social generator, shared type-4 predicate/
+mail rewards, social controller and Proxy work/reset contracts above. No new
+native behavior or Ghidra annotations are introduced. The base scripts, public
+API, runtime v156/base 0.163.0, 35 providers/70 exports, catalog and body 20 stay
+unchanged. Changes are in the owning Desktop journey harness and its fixtures.
+
+The new social-mission-journey-contract follows the actual board, Contact,
+software market, password discovery, record search, Proxy Disable, four-field
+Commit, mission reply, deferred delivery, Finance, Status and employer mail.
+The starter assignment and further generated paid file jobs must earn Confident
+rank before the social board can expose its native difficulty-4 work. Proxy
+Disable v1 is bought for 3000 through the market. The fixture discovers IP links
+to existing generated relay hosts, including unlisted computers. It does not add
+fake computers, grant access, write security flags, seed a social assignment or
+edit a record directly.
+An eighty-relay map route allows native password/Proxy work before the trace.
+The controller-only harness consumes pending sound commands after events and
+updates, including direct map-selection updates, as the Frontend consumer does.
+It does not test decoding, audio-device output or listening. Native queue limits
+remain in production. World-count assertions include the initialized services:
+113 companies and 230 canonical computers, with 80 generated people.
+
+The selected custom pack changes generated payments, awarded scores/rewards,
+recurrence cadence and social/academic role identities through public Lua
+providers. Its ordinary early work remains available until the required rank is
+earned. C++ navigation, timers and presentation use the same controllers.
+The fixture adapts to three payment branches and canonical type-4 target roles.
+When an initial board has no suitable Beginner job, the journey waits for actual
+scheduled work rather than depending on the former pre-social seed sequence.
+
+The social flow submits the unchanged objective first, requires a deferred retry
+with no payment/removal and reads the native incomplete reply in mail. Drafting
+the required status still gets Proxy denial until actual installed-tool work
+succeeds. The accepted edit must change only that person's Personal Status;
+credentials, other fields, records, IDs/order and next ID are compared through
+the complete bank. Completion then checks payment/log/rating/assignment/reply
+facts and their actual Finance/Status/mail captions. Target display/protection
+and its canonical role are preserved.
+
+After an explicit disconnected save, the harness records the complete encoded
+state hash and projects three controlled generation boundaries, including their
+full world/RNG/event consequences. A new process must recover the same full
+record before UI inspection and match all three projections under the same
+selection. The UI then reopens all four saved social fields and the financial/
+status/reply views. Profile file bytes, names and mtimes must stay unchanged.
+These controlled projections are deterministic mechanism checks, separate from
+live-frame recurrence and changed-rule selection in MS8d5b2.
+
+### MS8d5b1 checks and limits
+
+On the local macOS host, the focused mission-journey-contract target builds.
+These registered checks pass, each covering default and custom pack selections:
+
+- `ctest --preset dev -R '^social-mission-journey-contract$' --output-on-failure`,
+  866.35 seconds, including actual paid social jobs and fresh-process inspection.
+- `ctest --preset dev -R '^academic-mission-journey-contract$' --output-on-failure`,
+  568.63 seconds, preserving earned access, paid record edits and live/restarted
+  academic recurrence.
+- `ctest --preset dev -R '^mission-journey-contract$' --output-on-failure`,
+  261.62 seconds, preserving paid ordinary file work and restarted recurrence.
+
+The default social run earns score 15 through six file jobs after the starter;
+the custom run reaches that score through two. Both purchase the installed tool,
+finish the social job and compare its saved continuation. Synthetic captures
+inspect controller geometry and restored drafts. Manifest/runtime/catalog/save
+contracts are unchanged. Python syntax, local document targets and diff checks
+also pass. These checks do not execute the native binary, play audio or prove
+physical input, retail rendering or full native gameplay/RNG-stream parity.
+MS8d5b2 remains open; the parent MS8d5b/MS8d5 gates are incomplete.

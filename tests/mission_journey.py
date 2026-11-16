@@ -13,11 +13,11 @@ from catalog_selection_fixture import translation_fixture
 from catalog_fixture import write_json
 
 
-def prepare(root, base, academic=False, reset_schedule=False, initialized=False):
+def prepare(root, base, academic=False, reset_schedule=False, initialized=False, social=False):
     fixtures(root, base)
     (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
-    if initialized:
+    if initialized or social:
         (root / 'graphics/software/go.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     for name, width, height in [('userid', 220, 120), ('proceed', 80, 15), ('proceed_h', 80, 15), ('proceed_c', 80, 15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
@@ -33,7 +33,7 @@ def prepare(root, base, academic=False, reset_schedule=False, initialized=False)
     if initialized:
         targets = [('world.initialized-computers', 'initialized.lua'), ('world.security-reset', 'reset.lua')]
         (root / 'data/custom-initialized.txt').write_text('delta\n')
-    if academic:
+    if academic or social:
         targets.append(('world.population', 'population.lua'))
         (root / 'graphics/photos').mkdir()
         for index in range(21):
@@ -79,16 +79,16 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
             original = original.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
                                         '    local acceptance = 2; host.random(0, 1)')
             rounding = '    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100'
-            assert original.count(rounding) == 2
+            assert original.count(rounding) == 3
             original = original.replace(rounding, '    payment = 777')
             original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
                                         '    size = 4\n    local title = "Lua-owned-brief-" .. host.random(0, 99998)')
             assert 'payment = 777' in original and 'size = 4' in original
             if academic:
                 original = original.replace('        local kind = mission_type(rank)',
-                    '        local kind = mission_type(rank); if not initial then kind = 4 end')
-                original = original.replace('elseif kind == 4 and host.random(0, 2) == 0 then',
-                    'elseif kind == 4 and (host.random(0, 2) == 0 or not initial) then')
+                    '        local kind = mission_type(rank); if not initial and rank >= 3 then kind = 4 end')
+                original = original.replace('            local family = host.random(0, 2)',
+                    '            local family = host.random(0, 2); if not initial then family = 0 end')
                 original = original.replace('    local subtype = host.random(0, 3)',
                     '    local subtype = host.random(0, 3); if not initial then subtype = 3 end')
                 original = original.replace('        qualification = qualifications[host.random(1, #qualifications)]',
@@ -102,12 +102,15 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
                                         '  local difficulty = host.mission(index, "difficulty")\n'
                                         '  if host.contact(index) ~= internal then difficulty = difficulty + 4 end')
             original = original.replace('neuro_score + 5 +', 'neuro_score + 37 +')
-            if academic:
+            if academic or social:
                 original = original.replace('neuro_score - 5 +', 'neuro_score + 37 +')
             assert 'amount = amount + 17' in original and 'difficulty = difficulty + 4' in original
         elif target == 'world.population':
             original = original.replace('"443.65.765.2"', '"77.8.9.10"').replace(
                 '"International Academic Database"', '"Lua Academic Store"')
+            if social:
+                original = original.replace('"653.76.235.432"', '"77.8.9.11"').replace(
+                    '"International Social Security Database"', '"Lua Social Store"')
         elif target == 'tasks.file-deleter':
             original = original.replace('size * 9', 'size * 3')
             assert 'size * 3' in original
@@ -123,7 +126,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                              'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
-    if academic:
+    if academic or social:
         custom['requires'].append('world-population-v2')
     if reset_schedule:
         custom['requires'].append('security-reset-v1')
@@ -184,12 +187,12 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
         prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv,
-                initialized='--initialized' in sys.argv)
-        scenarios = ['initialized-default', 'initialized-custom'] if '--initialized' in sys.argv else (
+                initialized='--initialized' in sys.argv, social='--social' in sys.argv)
+        scenarios = ['social-default','social-custom'] if '--social' in sys.argv else (['initialized-default', 'initialized-custom'] if '--initialized' in sys.argv else (
             ['reset-default', 'reset-custom'] if '--reset-schedule' in sys.argv else (
             ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
             ['encrypted-default', 'encrypted-custom'] if '--encrypted' in sys.argv else (
-            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom']))))
+            ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom'])))))
         if '--scenario' in sys.argv:
             scenario = sys.argv[sys.argv.index('--scenario') + 1]
             assert scenario in scenarios, scenario
@@ -197,7 +200,7 @@ if __name__ == '__main__':
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
             result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True,
-                                    timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized']) else 360)
+                                    timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social']) else 360)
             print(result.stdout, end='', flush=True)
             assert 'mission-journey-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
@@ -205,7 +208,7 @@ if __name__ == '__main__':
                 (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
             before = snapshots(root / (scenario + '-profiles'))
             result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
-                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized']) else 90)
+                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social']) else 90)
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'

@@ -26,6 +26,7 @@ label_test_domain(missions
     deletion-mission-journey-contract
     encrypted-mission-journey-contract
     academic-mission-journey-contract
+    social-mission-journey-contract
     mission-board-contract
     file-mission-contract
     mission-board-page-contract
@@ -269,6 +270,7 @@ set_property(TEST
     encrypted-mission-journey-contract
     tutorial-replay-contract
     academic-mission-journey-contract
+    social-mission-journey-contract
     security-reset-journey-contract
     initialized-service-journey-contract
     test-machine-contract

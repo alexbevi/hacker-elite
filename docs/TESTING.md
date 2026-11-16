@@ -168,3 +168,20 @@ The driver accepts --capture DIRECTORY and optional --retail DIRECTORY to
 present the saved synthetic default/custom worlds with Windows/Linux-layout
 retail assets on the macOS host. This does not execute the native binary or
 prove physical-input, audible or full native gameplay parity.
+
+social-mission-journey-contract reuses the mission-journey-contract build target
+with mission_journey.py --social. Default/custom cases earn rank through paid
+file work, buy Proxy Disable and complete a generated social job through Contact,
+password discovery, retry, Proxy denial/work, editing, deferred payment and
+Finance/Status/mail. Fresh processes compare the complete saved record, three
+controlled recurring projections and four restored field captions. Profile
+bytes, names and mtimes must remain unchanged. File and academic journey checks
+retain their own paid workflows under the expanded generator.
+
+Use --scenario social-default or social-custom for one case and set
+HE_MISSION_CAPTURE to a directory for BMP captures. HE_MISSION_TASK_DEBUG enables
+only task diagnostics at level 2; it is off by default. The controller harness
+consumes sound commands as Frontend does without playing audio. These synthetic
+checks do not establish audible output, retail rendering, physical input or
+native gameplay parity. Live social recurrence and changed-rule acceptance are
+separate from the controlled projections.

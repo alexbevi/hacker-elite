@@ -8767,7 +8767,12 @@ typed offers/Contact terms without editing records. Runtime v156/base 0.163.0
 add eight English recipes with unchanged provider/export counts and body 20.
 The existing type-4 deferred evaluator/reward path remains authoritative.
 [Native arithmetic and mapping](docs/evidence/social-security.md#ms8d5a-selected-social-generation)
-separate this generator from pending paid/recurring UI acceptance.
+remain separate from acceptance. MS8d5b1 now checks default/custom paid social
+play, exact fresh-process records, four saved fields and three controlled
+world/RNG/queue projections through the existing controllers and selected rules.
+[Paid journey evidence](docs/evidence/social-security.md#ms8d5b1-paid-social-journey)
+records the synthetic checks and their limits. Live social recurrence, changed
+rule/catalog selection and retail saved presentation remain MS8d5b2.
 
 MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
 ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per

@@ -230,9 +230,16 @@ These are future features, not unfinished ports of the original ScummVM engine:
   and base 0.163.0. Both native subtype/filter/payment/RNG/text contracts pass
   354 independent vectors, custom-provider/error/rollback and codec checks;
   existing academic/file generation and pack selection pass. Eight English
-  recipes bring the catalog to 1352. Body 20 is unchanged. Paid/retry/recurring
-  social UI acceptance remains MS8d5b.
+  recipes bring the catalog to 1352. Body 20 is unchanged.
   [Generator evidence](evidence/social-security.md#ms8d5a-selected-social-generation).
+  MS8d5b1 now checks actual earned-rank and purchased-tool social play for default
+  and custom Lua selections. Contact/password/search, retry, Proxy denial/work,
+  editing, deferred rewards and Finance/Status/mail pass locally. Fresh processes
+  restore all four fields, match full records and three controlled world/RNG/queue
+  projections, and leave profile bytes/names/mtimes unchanged. The affected file
+  and academic journeys also pass. Live social recurrence, changed rule/catalog
+  selection and retail saved presentation remain MS8d5b2.
+  [Paid social evidence](evidence/social-security.md#ms8d5b1-paid-social-journey).
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
