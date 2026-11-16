@@ -65,8 +65,8 @@ The [standalone storage contract](../CONTENT_PACKS.md#high-security-challenge-an
 uses optional per-computer SessionSecurityChallenge vectors and independent
 SessionState::highSecurityHacks. It represents supported child mechanisms by
 semantic kind instead of native page indices. Null and known-empty requirements
-remain distinct. Pure older decoding leaves both facts unknown; selected
-preparation and live challenge publication remain unimplemented.
+remain distinct. Pure older decoding leaves both facts unknown. Selected
+preparation and checked challenge publication preserve that distinction.
 
 ## Grid and presentation
 
@@ -87,12 +87,50 @@ lock column, whose boolean bytes cannot equal ASCII '1'. Update
 0x08096e70 cycles once only when lastTime+75 < current accurate time, then stores
 a fresh truncated time. A new interface starts lastTime at zero, not creation time.
 
+Update disassembly 0x08096e7f..0x08096ebb adds 75 as a wrapping 32-bit ADD,
+compares the signed result with the accurate clock, calls Cycle once and samples
+the clock again. It sets x87 truncation before FISTP into the signed timestamp.
+Out-of-range storage uses integer indefinite under masked x87 exceptions.
+EclGetAccurateTime 0x08177bb0 derives fractional milliseconds from gettimeofday;
+the cycle gate must therefore admit 75.001 after zero, while rejecting 75.
+
+[CypherGrid](../../src/ui/cypher_grid.h) implements these transient digits,
+conditional draws, idempotent/random locks, countdown and sampled-clock updates.
+Its seed constructor owns an independent Mersenne Twister UI stream; its bounded
+callable constructor lets a presentation owner supply that same UI service.
+No session, saved RNG, game clock, Lua host, principal or persisted field is
+available to the model. Coordinates preserve column*14+row. The final column
+always draws rather than interpreting native adjacent lock bytes as ASCII '1'.
+The focused [grid contract](../../tests/cypher_grid.cpp) checks conditional draw
+counts/positions, occupied-coordinate retries, completion/countdown, fractional
+and fresh-sample deadlines, no catch-up and signed timestamp conversions.
+Grid drawing and page/controller lifetime remain separate acceptance work.
+
 These choices use native global NumberGenerator randomness. Game::LoadGame
-0x0805b270 reseeds libc rand from time. The standalone presentation owner will
-use a separate C++ UI RNG for digits and lock positions, as other UI randomness
+0x0805b270 reseeds libc rand from time. The standalone presentation owner uses
+a separate C++ UI RNG for digits and lock positions, as other UI randomness
 does; it must not consume saved gameplay RNG according to frame rate or reveal
 history. Lua work/variance still uses session RNG. This adaptation prevents a
 claim of complete native UI/global-RNG stream equivalence.
+
+## Entry navigation
+
+HighSecurity SystemClick 0x0809c0e0 reads the selected option's configured child
+page and calls RunScreen on the same computer. UserID Create 0x080b69b0 registers
+the name/code inputs, Proceed, known-code rows and targeting image. Cypher Create
+0x08096b40 registers its matrix and Proceed. Neither Create registers Back or
+Cancel. Successful child Proceed returns to its configured parent; failed
+credentials or an unfinished grid stay on the child page. The BackClick found
+at 0x0808f850 belongs to CompanyInfo, not these entry forms. This inspection does
+not establish global keyboard navigation; it does not justify adding a child
+Back/Cancel control.
+
+RunScreen 0x080ae120 rejects a supplied different computer, removes/deletes the
+old interface, updates previous/current page, creates the destination and shows
+all tasks. It retains the remote identity. Standalone controllers must prepare
+the destination before publication and retire callbacks/scopes with the old
+page. Reopening a cypher creates fresh digits, locks and animation time, while
+canonical captured challenge levels remain independent.
 
 ## Decypher work and screen lifetime
 

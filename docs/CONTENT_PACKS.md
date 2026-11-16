@@ -2958,6 +2958,13 @@ publication emits no UserID Login event; parent review owns its trace requests.
 Connection/session changes, modified metadata, closed views and cancellation
 reject stale publication. Restore recreates no partial or full grant.
 
+The C++ CypherGrid owns transient digit/lock animation and samples the accurate
+presentation clock twice for an admitted cycle. Its UI random stream is separate
+from saved gameplay RNG. It exposes no pack API or serialized state. Native
+navigation, draw order and timing are recorded in the
+[cypher evidence](evidence/criminal-authentication.md#grid-and-presentation);
+page drawing and entry-controller wiring remain pending.
+
 The selected reset rule receives the criminal role, so relocated TYPE-0 criminal
 computers rotate admin/readwrite/readonly with the same native password draws.
 Reset publication preserves challenge levels and score, and invalidates exposed

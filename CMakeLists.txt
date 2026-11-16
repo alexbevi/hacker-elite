@@ -61,7 +61,7 @@ target_link_libraries(hacker-elite-resources PRIVATE miniz TIFF::tiff hacker-eli
 add_library(hacker-elite-fonts STATIC src/ui/font.cpp src/ui/font_set.cpp src/ui/font_cascade.cpp)
 target_include_directories(hacker-elite-fonts PUBLIC src)
 target_link_libraries(hacker-elite-fonts PRIVATE freetype harfbuzz hacker-elite-debug)
-add_library(hacker-elite-ui STATIC src/ui/image_texture.cpp src/ui/text_renderer.cpp
+add_library(hacker-elite-ui STATIC src/ui/image_texture.cpp src/ui/text_renderer.cpp src/ui/cypher_grid.cpp
     src/ui/theme.cpp src/ui/login_preview.cpp src/ui/caption_reveal.cpp src/ui/button_manager.cpp src/ui/button_flash.cpp
     src/ui/tooltip.cpp src/ui/text_box.cpp src/ui/legacy_text.cpp src/ui/button_background.cpp
     src/ui/world_map_viewport.cpp src/ui/world_map_layout.cpp src/ui/map_route.cpp src/ui/scroll_bar.cpp)
@@ -865,6 +865,9 @@ if(BUILD_TESTING)
     add_executable(world-map-layout-contract tests/world_map_layout.cpp)
     target_link_libraries(world-map-layout-contract PRIVATE hacker-elite-ui)
     list(APPEND project_targets world-map-layout-contract)
+    add_executable(cypher-grid-contract tests/cypher_grid.cpp)
+    target_link_libraries(cypher-grid-contract PRIVATE hacker-elite-ui)
+    list(APPEND project_targets cypher-grid-contract)
     add_executable(image-transforms tests/image_transforms.cpp)
     target_link_libraries(image-transforms PRIVATE hacker-elite-resources)
     list(APPEND project_targets image-transforms)
@@ -1351,6 +1354,8 @@ if(BUILD_TESTING)
     set_tests_properties(world-map-viewport-contract PROPERTIES TIMEOUT 150 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME world-map-layout-contract COMMAND world-map-layout-contract)
     set_tests_properties(world-map-layout-contract PROPERTIES TIMEOUT 30)
+    add_test(NAME cypher-grid-contract COMMAND cypher-grid-contract)
+    set_tests_properties(cypher-grid-contract PROPERTIES TIMEOUT 10)
     add_test(NAME image-transforms COMMAND image-transforms)
     set_tests_properties(image-transforms PROPERTIES TIMEOUT 10)
     add_test(NAME font-contract
