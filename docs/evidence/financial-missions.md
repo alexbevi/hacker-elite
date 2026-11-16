@@ -33,6 +33,7 @@ program separately. No annotations, binary changes or native execution occurred.
 | Agent::CreateNewAccount | `0x08101950` | Calls Person creation, then remembers the generated account/password code on that agent. This is not a grant to the player. |
 | BankAccount::GetAccount | `0x08108230` | Resolves a real VLocation/BankComputer and exact account-tree key; missing location, wrong class or missing key returns null. |
 | RecordGenerator::GetFinancial | `0x08152550` | Resolves the person and their first account-list entry, then resolves that real account. Missing person/list entry/account asserts. |
+| Person::Save / Load | `0x08163d60`, `0x08163f10` | Persist the current-account index at +0x100 and ordered account references at +0xec. Rating::Save `0x081668f0` retains signed credit rating at Rating+0x94. GetFinancial explicitly reads list entry zero, independently of current selection. |
 | BankAccount::Save / Load | `0x08107af0`, `0x08107bf0` | Persist owner, password, security, number, signed balance, loan and the owned LogBank. Native save import is outside the standalone contract. |
 
 Financial account owner is a person's name. The login principal is its decimal
@@ -222,10 +223,10 @@ does not draw RNG or retry creation.
 
 OwnedFinancialAccount holds a nonzero person reference, signed balance/loan and
 raw logs. Password and Security have no second fields here. CurrentFinancialAccount
-is an alternative tag with no money or logs; its later session binding must
-resolve the existing SessionAccount. A bank permits at most one such tag. The
-world integration must still validate canonical people, endpoint/account identity,
-credentials, cross-bank uniqueness of that tag and person account lists.
+is an alternative tag with no money or logs; its session binding resolves the
+existing SessionAccount. A bank permits at most one such tag. The world owner
+validates canonical people, endpoint/account identity, credentials and account
+lists before accepting these values.
 
 FinancialLogBank appends at the slot extent, preparing independent visible and
 original copies before publication. Its value representation retains holes,
@@ -245,22 +246,57 @@ collection caps. World/reference and save-format validation remain separate.
 permutations of seven signed/zero/multiple-digit keys against a separate pointer
 tree, tests cursor/order restoration and duplicate/capacity rollback, and checks
 paired logs, holes, raw data and failure preservation. It exercises the internal
-C++ mechanism on macOS. No financial Lua host/provider, SessionState field,
-codec change, account UI or live financial offer is delivered by this mechanism.
+C++ mechanism on macOS. World/record checks below cover its session integration;
+financial Lua hosts/providers, account UI and live offers remain separate work.
+
+## Financial world and records
+
+[SessionFinancialWorld](../../src/game/session_state.h) binds these banks to
+canonical computers and person IDs. [The financial owner](../../src/game/session_financial.cpp)
+checks credentials, person-list order/current selection, ownership and live
+references. FinancialAccountSummary reads owned money or the existing current
+SessionAccount and derives the name from the canonical person/profile. It has
+no caption parsing, implicit bank fallback or duplicate current money/log owner.
+The original player's purchase logs remain in their existing representation.
+
+The native raw owner string is adapted to a generated-person reference for
+ordinary owned accounts and an explicit current-player reference tag. This
+supports the recovered ordinary population and one existing player account;
+additional player accounts, arbitrary free-form account owners and NPC remembered
+bank codes remain separate work. Historical log payloads remain raw rather than
+being treated as live account references or credential authority.
+
+The [body-23 schema](../CONTENT_PACKS.md#financial-world-storage) stores optional
+financial preparation independently from population/initialized facts, preserving
+known-empty domains and unknown allocation cursors. Old bodies retain unknown;
+decode does no generation, RNG, historical transaction replay or storage write.
+Encoding validates complete references and uses the existing checksum, size bound
+and two-slot publication. Financial facts participate in canonical world equality.
+TYPE-8 public-host references require a declared financial bank, not a type/name
+guess. The VM, pack providers, schema declarations and catalog remain unchanged.
+
+[Record checks](../../tests/session_record.cpp) cover typed fields, canonical
+references, current-account reads, raw log pairs, body-22 conversion and malformed
+wire rejection. [Storage checks](../../tests/session_storage.cpp) include financial
+facts in failed first save, partial-write/stale retry and restoration. The
+[process driver](../../tests/session_storage.py) independently authors unknown,
+empty and populated worlds, then compares complete saved bodies across process
+loads/saves, failure/retry and read-only byte/mtime snapshots. These checks cover
+storage integrity, not selected financial generation or playable banking.
 
 ## Standalone ownership and implementation gates
 
 The [mission sequence](../MISSIONS_PLAN.md#implementation-sequence) splits this
 family before enabling it. Current SessionAccount owns only the player's money,
-loan and immutable purchase-log subset. SessionPerson has no account list or
-credit-rating fact. SessionComputer's canonical RecordBank can retain credentials,
-but it cannot stand in for financial accounts. The account view is bound to the
+loan and immutable purchase-log subset. SessionFinancialWorld owns separate
+ordered account lists/credit for generated people. SessionComputer's RecordBank
+owns credentials and the financial bank owns money. The account view is bound to the
 current player account. Session validation admits mission types 1/2/4 only.
 
-C++ must own bank/account identities, allocation counters, ordered references,
-the single balance/loan authority, paired log storage and checked cross-owner
-publication. Preserve the existing player's account and known credentials rather
-than creating a second copy. Legacy unknown counter/history facts must remain
+C++ owns bank/account identities, allocation counters, ordered references,
+the single balance/loan authority and paired log storage. Live selected preparation
+must use checked cross-owner publication and retain the existing player's account
+and known credentials. Legacy unknown counter/history facts must remain
 unknown until an explicit selected preparation policy supplies only missing
 facts. Pure decode must not seed accounts, replay transfers or consume RNG.
 
@@ -282,8 +318,8 @@ names, not registered APIs; signatures, features, state schemas and runtime
 versions must be defined and checked with their implementation slices.
 
 Financial missions need typed bank/account/mode references and a stored receiver
-identity for TraceTransfer. Accounts, references, counters, credit and logs need
-bounded save fields; Lua VM locals are not durable state. C++ controls account
+identity for TraceTransfer. Body 23 retains account/reference/counter/credit/log
+facts; Lua VM locals are not durable state. C++ controls account
 login/menu/view/statement flow and presentation timing. Reuse the current bank
 catalog where meaning and named arguments match; proposed financial narrative
 keys belong under `org.hackerelite.base:missions.financial.*`. Raw modes, numbers,

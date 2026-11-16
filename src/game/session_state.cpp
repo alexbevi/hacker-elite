@@ -20,7 +20,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
-                        s.highSecurityHacks);
+                        s.highSecurityHacks, s.financial);
     };
     return facts(*this) == facts(other);
 }
@@ -236,7 +236,8 @@ void SessionState::validate(const ContentSet &content) const {
             if (company.publicHost.empty()) continue;
             const auto publicHost = std::ranges::find(companyWorld->computers, company.publicHost, &SessionComputer::address);
             require(publicHost != companyWorld->computers.end() && publicHost->company == company.name &&
-                    (publicHost->security.type == 1 || hasRole(InitializedComputerRole::UplinkPublic, publicHost->address)));
+                    (publicHost->security.type == 1 || hasRole(InitializedComputerRole::UplinkPublic, publicHost->address) ||
+                     (publicHost->security.type == 8 && findFinancialBank(publicHost->address))));
         }
     }
     if (population) {
@@ -269,6 +270,7 @@ void SessionState::validate(const ContentSet &content) const {
     for (const auto *values : {&gateway.security, &gateway.upgrades})
         for (const auto &value : *values) require(text(value, 127));
     gateway.files.validate();
+    if (financial) financial->validate(*this);
     require(findHost(account.bank) && account.number <= 2147483647 && account.loan >= 0);
     require(account.logs.size() <= 256);
     for (const auto &log : account.logs) {

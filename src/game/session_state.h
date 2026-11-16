@@ -5,6 +5,7 @@
 #include "game/world_point.h"
 #include "game/file_bank.h"
 #include "game/record_bank.h"
+#include "game/financial_bank.h"
 #include "game/recent_hacks.h"
 #include "game/mission_claim.h"
 #include "game/world_security.h"
@@ -16,6 +17,7 @@
 namespace HackerElite {
 class ContentSet;
 struct CatalogSelection;
+struct SessionState;
 struct SessionText {
     // Engine-stamped producer target; catalog authority follows its frozen provider.
     std::string behavior, key;
@@ -108,6 +110,34 @@ struct SessionPopulation {
     std::vector<SessionPerson> people;
     std::optional<std::string> academicHost;
     bool operator==(const SessionPopulation &) const = default;
+};
+struct FinancialAccountReference {
+    std::string bank;
+    std::int32_t number = 0;
+    bool operator==(const FinancialAccountReference &) const = default;
+};
+struct SessionFinancialBank {
+    std::string host;
+    FinancialBank accounts;
+    bool operator==(const SessionFinancialBank &) const = default;
+};
+struct SessionPersonFinancial {
+    PersonId person = 0;
+    std::int32_t creditRating = 0;
+    std::optional<std::uint32_t> currentAccount;
+    std::vector<FinancialAccountReference> accounts;
+    bool operator==(const SessionPersonFinancial &) const = default;
+};
+struct SessionFinancialWorld {
+    std::vector<SessionFinancialBank> banks;
+    std::vector<SessionPersonFinancial> people;
+    void validate(const SessionState &state) const;
+    bool operator==(const SessionFinancialWorld &) const = default;
+};
+struct FinancialAccountSummary {
+    // Borrowed until the session's people/profile are replaced or modified.
+    std::string_view owner;
+    std::int32_t balance, loan;
 };
 struct SessionSocialSecurity {
     // A prepared domain can deliberately have no database. The role identifies
@@ -251,12 +281,18 @@ struct SessionState {
     std::optional<SessionCriminalDatabase> criminal{};
     // Historical totals in older worlds are unknown, independently of challenges.
     std::optional<std::int32_t> highSecurityHacks{};
+    // Independent preparation. Unknown and prepared-empty worlds differ.
+    std::optional<SessionFinancialWorld> financial{};
     // Compare canonical facts without treating a storage-only save as a world change.
     bool sameWorld(const SessionState &other) const;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.
     const SessionComputer *findComputer(std::string_view address) const;
+    // Borrowed until financial facts change or this state is replaced.
+    const FinancialBank *findFinancialBank(std::string_view address) const;
+    // Reads the canonical current account for its reference tag, never a copy.
+    std::optional<FinancialAccountSummary> financialAccount(const FinancialAccountReference &reference) const;
     // A present criminal role owns history; unknown/absent roles use the legacy carrier.
     std::optional<std::string> playerCriminalHistory() const;
     // C++ service/controller binding. Only an unknown phase retains the legacy

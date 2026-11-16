@@ -2,6 +2,7 @@
 #include "game/session_storage.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
+#include "financial_world_fixture.h"
 #include <fstream>
 #include <iostream>
 #if defined(__unix__) || defined(__APPLE__)
@@ -52,6 +53,8 @@ void run(const ContentSet &content, const fs::path &root) {
     auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
     state.socialSecurity.emplace();
     state.initializedWorld.emplace();
+    Test::addFinancialWorld(state);
+    const auto financial = state.financial;
     const auto random = state.randomSeed, date = state.date;
 #if defined(__unix__) || defined(__APPLE__)
     {
@@ -59,14 +62,16 @@ void run(const ContentSet &content, const fs::path &root) {
         rejects([&] { storage.save(state, content); }, SessionStorageCode::Io);
     }
     require(state.generation == 0 && state.randomSeed == random && state.date == date &&
-        state.socialSecurity && !state.socialSecurity->host && state.initializedWorld && state.initializedWorld->roles.empty()
-        && !storage.load(profile, content), "Failed first save changed or published the candidate");
+        state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
+        state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
+        && state.financial == financial && !storage.load(profile, content), "Failed first save changed or published the candidate");
 #endif
     auto first = storage.save(state, content);
     require(state.generation == 1 && first.slot == 0 && !first.cleanup, "Initial generation was not published");
     const auto firstBytes = bytes(root / "Agent.state0");
     auto stale = state;
     state.account.balance = 4567; state.bootComplete = true; state.draft.body = "Pending Unicode draft 👩🏽‍💻";
+    state.financial->people[0].creditRating = -13;
     auto second = storage.save(state, content);
     require(state.generation == 2 && second.slot == 1 && bytes(root / "Agent.state0") == firstBytes, "Save changed the selected slot");
     const auto secondBytes = bytes(root / "Agent.state1");
@@ -75,7 +80,9 @@ void run(const ContentSet &content, const fs::path &root) {
     auto restored = storage.load(profile, content);
     require(restored && restored->slot == 1 && !restored->recovered && restored->state.account.balance == 4567
         && restored->state.bootComplete && restored->state.draft.body == state.draft.body &&
-        restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld,
+        restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld &&
+        restored->state.financial == state.financial &&
+        restored->state.financialAccount({state.account.bank, std::int32_t(state.account.number)})->balance == 4567,
         "Restart lost saved changes");
     state.draft.body += " retained across failure";
 #if defined(__unix__) || defined(__APPLE__)

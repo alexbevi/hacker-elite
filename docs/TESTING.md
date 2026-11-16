@@ -239,6 +239,17 @@ visible/original ownership, sparse slots, optional data and bounds. Build only
 financial-bank-contract and run its same-named CTest for that mechanism. It does
 not establish financial world/save/Lua integration or playable bank missions.
 
+For financial world/reference or body-23 changes, session-record-contract owns
+typed fields, credentials/person references, account/list order, current-money
+aliasing, raw logs, unknown/empty and malformed-wire boundaries. Its compatibility
+fixtures explicitly start with uncaptured hack history; known score vectors remain
+separate. session-storage-contract checks financial facts through failed/stale
+publication and retry. The two financial cases in session-storage-probe author
+complete records independently and compare fresh-process saved bodies plus
+read-only bytes/mtimes. Probe output continues to hide credentials and raw history.
+Select those named methods for a financial-only scenario; use the record/storage
+matrices when the shared wire parser or version boundary changes.
+
 ## Criminal record candidates
 
 Build criminal-record-contract and run its same-named CTest for selected raw

@@ -46,9 +46,9 @@ and [test-selection policy](TESTING.md).
 Use [AUDIT](../AUDIT.md) for gaps and [MISSIONS_PLAN](MISSIONS_PLAN.md) for the
 active sequence. Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
-are [recovered](evidence/financial-missions.md); C++ account/log values are checked.
-Canonical world/reference and save integration are next. Financial offers remain
-unavailable. Release signing, notarization,
+are [recovered](evidence/financial-missions.md); C++ account/log values and canonical
+world/reference/save integration are implemented. Selected Lua financial preparation
+is next. Financial offers remain unavailable. Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 
 ## Historical checks

@@ -76,6 +76,13 @@ pack selection owns live rules. Native retail save import and arbitrary
 serialized provider state remain unsupported. Exact versions and conversion
 rules live in [Saves and compatibility](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
+Financial banks bind canonical computer credentials to person-owned accounts,
+ordered account references and raw paired logs. The player's current-account
+entry references the existing money/log owner. The independent financial domain
+retains unknown versus prepared-empty state; decoding never generates accounts.
+[The storage contract](docs/CONTENT_PACKS.md#financial-world-storage) defines its
+references and bounds. Selected preparation and financial missions follow separately.
+
 ## Scripts and content
 
 The base pack is `org.hackerelite.base`. Default and custom rules use

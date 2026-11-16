@@ -3,6 +3,7 @@
 #include "contact_record_fixture.h"
 #include "record_bank_fixture.h"
 #include "company_world_fixture.h"
+#include "financial_world_fixture.h"
 #include "game/session_record.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -34,6 +35,7 @@ std::vector<std::uint8_t> wireFrame(const Json &body) {
 }
 // Only explicit fixture downgrades discard fields added after their target body.
 void stripHighSecurityStorage(Json &body) {
+    body["state"].erase("financial");
     body["state"].erase("high_security_hacks");
     auto &world = body["state"]["company_world"];
     if (world.is_object())
@@ -106,6 +108,122 @@ void wireRejections(SessionState state, const ContentSet &content) {
     reject(moved, SessionRecordCode::InvalidFields);
     std::cout << "Checked " << cases.size() + 1 << " malformed wire cases\n";
 }
+void financialRecords(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    const auto unknown = encodeSessionRecord(state, content);
+    state.financial.emplace();
+    const auto empty = encodeSessionRecord(state, content);
+    auto restored = decodeSessionRecord(empty, state.profile, content);
+    require(empty != unknown && restored.financial && restored.financial->banks.empty() &&
+                restored.financial->people.empty() && !decodeSessionRecord(unknown, state.profile, content).financial,
+            "Unknown and prepared-empty financial facts were conflated");
+    Test::addFinancialWorld(state);
+    const auto bytes = encodeSessionRecord(state, content);
+    restored = decodeSessionRecord(bytes, state.profile, content);
+    require(restored.sameWorld(state) && restored.financial == state.financial &&
+                encodeSessionRecord(restored, content) == bytes,
+            "Financial records, account/list order, raw logs or unrelated world changed on reload");
+    const FinancialAccountReference current{state.account.bank, std::int32_t(state.account.number)};
+    require(restored.financialAccount(current)->balance == state.account.balance &&
+                restored.financialAccount(current)->owner == state.profile.registration.name &&
+                restored.financialAccount({Test::companyInternal, 50})->owner == "Saved owner é" &&
+                restored.financialAccount({Test::companyInternal, 3})->loan == -7 &&
+                !restored.financialAccount({Test::companyPublic, 50}),
+            "Financial observations normalized raw values, used captions or invented a bank fallback");
+    restored.account.balance = 1234;
+    restored.account.loan = 4567;
+    require(restored.financialAccount(current)->balance == 1234 && restored.financialAccount(current)->loan == 4567 &&
+                restored.financial == state.financial,
+            "The current-account reference retained a second money owner");
+    auto changed = state;
+    changed.financial->people[0].currentAccount = 0;
+    require(!changed.sameWorld(state), "Financial selection escaped canonical world comparison");
+    changed = state;
+    auto accounts = changed.financial->banks[0].accounts.entries();
+    auto &owned = std::get<OwnedFinancialAccount>(accounts[0].value);
+    auto logs = owned.logs.entries();
+    logs[0].original->data[2] = "changed original";
+    owned.logs = FinancialLogBank::restore(logs);
+    changed.financial->banks[0].accounts = FinancialBank::restore(accounts, 6);
+    require(!changed.sameWorld(state), "Original log changes escaped canonical world comparison");
+    changed = state;
+    changed.companyWorld->companies[0].publicHost = Test::companyInternal;
+    changed.validate(content);
+    changed.financial.reset();
+    rejects([&] { encodeSessionRecord(changed, content); }, SessionRecordCode::InvalidFields);
+
+    const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    require(body["version"] == 23 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
+                body["state"]["financial"]["banks"][1]["accounts"][0].size() == 2,
+            "Financial fields used an old body or serialized duplicate current-account money");
+    auto legacy = body;
+    legacy["version"] = 22;
+    rejects([&] { decodeSessionRecord(wireFrame(legacy), state.profile, content); }, SessionRecordCode::InvalidFields);
+    legacy["state"].erase("financial");
+    const auto legacyBytes = wireFrame(legacy);
+    auto expected = state;
+    expected.financial.reset();
+    const auto old = decodeSessionRecord(legacyBytes, state.profile, content);
+    require(old.sameWorld(expected) && !old.financialAccount(current) && wireFrame(legacy) == legacyBytes,
+            "Body-22 decoding guessed financial state, generated records or changed accepted facts");
+    const auto reject = [&](const Json &value) {
+        rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    const std::vector<std::pair<const char *, Json>> invalid{
+        {"/state/financial", false}, {"/state/financial/banks", Json::object()},
+        {"/state/financial/banks/0/host", "missing"},
+        {"/state/financial/banks/0/host", Test::companyPublic},
+        {"/state/financial/banks/0/previous_number", 1.0},
+        {"/state/financial/banks/0/previous_number", 2147483648LL},
+        {"/state/financial/banks/0/accounts/0/number", 50.0},
+        {"/state/financial/banks/0/accounts/0/kind", "player"},
+        {"/state/financial/banks/0/accounts/0/person", 0},
+        {"/state/financial/banks/0/accounts/0/person", 8},
+        {"/state/financial/banks/0/accounts/0/person", 9},
+        {"/state/financial/banks/0/accounts/0/balance", 2147483648LL},
+        {"/state/financial/banks/0/accounts/0/loan", -2147483649LL},
+        {"/state/financial/banks/0/accounts/0/logs/0/original", nullptr},
+        {"/state/financial/banks/0/accounts/0/logs/0/visible/date", 0},
+        {"/state/financial/banks/0/accounts/0/logs/0/visible/type", 6.0},
+        {"/state/financial/banks/0/accounts/0/logs/0/visible/data", Json::array({"one", "two"})},
+        {"/state/financial/banks/0/accounts/0/logs/0/visible/data/0", false},
+        {"/state/financial/banks/0/accounts/0/logs/0/original/owner", std::string(128, 'x')},
+        {"/state/financial/banks/1/accounts/0/balance", 99},
+        {"/state/financial/people/0/person", 8},
+        {"/state/financial/people/0/person", 9},
+        {"/state/financial/people/0/credit_rating", 1.0},
+        {"/state/financial/people/0/current_account", nullptr},
+        {"/state/financial/people/0/current_account", 2},
+        {"/state/financial/people/0/current_account", 0.0},
+        {"/state/financial/people/0/accounts/0/bank", state.account.bank},
+        {"/state/financial/people/0/accounts/0/number", 3},
+        {"/state/financial/people/0/accounts/0/number", "6"},
+        {"/state/company_world/computers/1/security/type", 2},
+        {"/state/company_world/computers/1/records/entries/1/fields/Account Number", "050"},
+        {"/state/initialized_world", nullptr},
+    };
+    for (const auto &[path, value] : invalid) {
+        auto forged = body;
+        forged[Json::json_pointer(path)] = value;
+        try { reject(forged); }
+        catch (const std::exception &) { throw std::runtime_error(std::string("Financial wire rejection failed at ") + path); }
+    }
+    auto forged = body; forged["state"].erase("financial"); reject(forged);
+    forged = body; forged["state"]["financial"]["banks"][0]["accounts"][0] =
+        {{"number", 50}, {"kind", "current"}}; reject(forged);
+    forged = body; forged["state"]["financial"]["banks"][1]["accounts"][0] =
+        {{"number", state.account.number}, {"kind", "owned"}, {"person", 7},
+         {"balance", state.account.balance}, {"loan", state.account.loan}, {"logs", Json::array()}}; reject(forged);
+    forged = body; forged["state"]["financial"]["banks"][0].erase("previous_number"); reject(forged);
+    forged = body; forged["state"]["financial"]["banks"].push_back(forged["state"]["financial"]["banks"][0]); reject(forged);
+    forged = body; forged["state"]["financial"]["people"][0]["accounts"][1] =
+        forged["state"]["financial"]["people"][0]["accounts"][0]; reject(forged);
+    forged = body; forged["state"]["financial"]["people"][0]["accounts"].erase(1);
+    forged["state"]["financial"]["people"][0]["current_account"] = 0; reject(forged);
+    forged = body; forged["state"]["financial"]["banks"][0]["accounts"][0]["logs"] =
+        Json(std::vector<Json>(FinancialLogBank::maxSlots + 1, {{"visible", nullptr}, {"original", nullptr}})); reject(forged);
+    require(encodeSessionRecord(state, content) == bytes, "Malformed financial wire changed the caller's world");
+}
 void companyWorldRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.playerConvictions.reset();
@@ -139,7 +257,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 22, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 23, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
@@ -366,7 +484,7 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == encoded,
             "Social role, canonical bank identity/fields or unrelated world facts changed");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 22 && body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
+    require(body["version"] == 23 && body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
             "Social role used an old body or duplicate bank representation");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -446,7 +564,7 @@ void initializedWorldRecords(SessionState state, const ContentSet &content) {
                 restored.worldSchedule == state.worldSchedule && encodeSessionRecord(restored, content) == encoded,
             "Initialized roles changed canonical banks, missing Created, identities, flags or existing world data");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 22 && body["state"]["initialized_world"]["roles"].size() == 6 &&
+    require(body["version"] == 23 && body["state"]["initialized_world"]["roles"].size() == 6 &&
                 body["state"]["initialized_world"]["roles"]["gateway"] == "127.0.0.1",
             "Initialized facts were duplicated or written under an old body");
     const auto reject = [&](const Json &value) {
@@ -521,7 +639,7 @@ void criminalDatabaseRecords(SessionState state, const ContentSet &content) {
                 restored.playerConvictions == state.playerConvictions && encodeSessionRecord(restored, content) == encoded,
             "Criminal role, distinct difficulties, bank identities or raw history changed on reload");
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 22 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
+    require(body["version"] == 23 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
                 body["state"]["company_world"]["computers"][0]["cypher_difficulty"].is_null(),
             "Criminal storage used an old body or inferred missing cypher setup");
     const auto reject = [&](const Json &changed) {
@@ -602,7 +720,7 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
     computer.highSecurity = {{SecurityChallengeKind::Password, 4}, {SecurityChallengeKind::Cypher, 10}};
     const auto encoded = encodeSessionRecord(state, content);
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 22 && body["state"]["company_world"]["computers"][0]["high_security"].is_null(),
+    require(body["version"] == 23 && body["state"]["company_world"]["computers"][0]["high_security"].is_null(),
             "Challenge storage used an old body or inferred missing configuration");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -631,7 +749,7 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
     malformed = body;
     malformed["state"]["company_world"]["computers"][1]["high_security"].push_back({{"kind", "password"}, {"security", 1}});
     reject(malformed);
-    auto previous = body; previous["version"] = 21; reject(previous);
+    auto previous = body; previous["state"].erase("financial"); previous["version"] = 21; reject(previous);
     previous["state"].erase("high_security_hacks"); reject(previous);
     stripHighSecurityStorage(previous);
     const auto legacyBytes = wireFrame(previous);
@@ -654,7 +772,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 22 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 23 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -691,7 +809,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
     const auto resetBytes = encodeSessionRecord(resetState,content);
     auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
-    require(resetBody["version"] == 22 && resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
+    require(resetBody["version"] == 23 && resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
                 decodeSessionRecord(resetBytes,state.profile,content).worldSchedule == resetState.worldSchedule,
             "Body-19 reset kind or queue order did not round trip");
     auto oldReset = resetBody; oldReset["version"] = 18; stripCriminalStorage(oldReset); oldReset["state"].erase("initialized_world"); reject(oldReset);
@@ -889,6 +1007,8 @@ void contactRecords(SessionState state, const ContentSet &content) {
 void run(const ContentSet &content, const ContentSet &withState, const std::filesystem::path &destination) {
     OnboardingProfile agent{{"Agent", "M9-private-secret"}, {3, true}, OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     auto state = createSession(content, agent, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
+    // Legacy conversion cases start with uncaptured totals; known scores have their own vectors.
+    state.highSecurityHacks.reset();
     scheduleRecords(state, content);
     wireRejections(state, content);
     companyWorldRecords(state, content);
@@ -897,6 +1017,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     initializedWorldRecords(state, content);
     criminalDatabaseRecords(state, content);
     highSecurityRecords(state, content);
+    financialRecords(state, content);
     contactRecords(state, content);
     deletionRecords(state, content);
     recordChangeObjectives(state, content);

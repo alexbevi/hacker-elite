@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/session_state.h"
+#include <algorithm>
+#include <map>
+#include <set>
+#include <stdexcept>
+
+namespace HackerElite {
+namespace {
+void require(bool value) {
+    if (!value)
+        throw std::runtime_error("Invalid financial world fields or references");
+}
+const SessionPerson *person(const SessionState &state, PersonId id) {
+    if (!state.population)
+        return nullptr;
+    const auto found = std::ranges::find(state.population->people, id, &SessionPerson::id);
+    return found == state.population->people.end() ? nullptr : &*found;
+}
+} // namespace
+const FinancialBank *SessionState::findFinancialBank(std::string_view address) const {
+    if (!financial)
+        return nullptr;
+    const auto found = std::ranges::find(financial->banks, address, &SessionFinancialBank::host);
+    return found == financial->banks.end() ? nullptr : &found->accounts;
+}
+std::optional<FinancialAccountSummary>
+SessionState::financialAccount(const FinancialAccountReference &reference) const {
+    const auto *bank = findFinancialBank(reference.bank);
+    const auto *entry = bank ? bank->find(reference.number) : nullptr;
+    if (!entry)
+        return {};
+    if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value)) {
+        const auto *owner = person(*this, owned->person);
+        if (owner)
+            return FinancialAccountSummary{owner->name, owned->balance, owned->loan};
+    } else if (reference.bank == account.bank && reference.number >= 0 &&
+               std::uint32_t(reference.number) == account.number) {
+        return FinancialAccountSummary{profile.registration.name, account.balance, account.loan};
+    }
+    return {};
+}
+void SessionFinancialWorld::validate(const SessionState &state) const {
+    require(banks.size() <= 256 && people.size() <= 256);
+    std::map<std::string_view, const FinancialBank *, std::less<>> byHost;
+    for (const auto &bank : banks) {
+        const auto *computer = state.findComputer(bank.host);
+        require(computer && computer->security.type == 8 && byHost.emplace(bank.host, &bank.accounts).second);
+        bank.accounts.validate();
+        require((!state.population || state.population->academicHost != bank.host) &&
+                (!state.socialSecurity || state.socialSecurity->host != bank.host) &&
+                (!state.criminal || state.criminal->host != bank.host));
+        const auto role = state.initializedWorld ? state.initializedWorld->role(bank.host) : std::nullopt;
+        require(!role || *role == InitializedComputerRole::PlayerBank);
+        std::set<std::string> credentials;
+        for (const auto &record : computer->records.entries()) {
+            if (!record.field("Password"))
+                continue;
+            const auto *name = record.field("Name"), *number = record.field("Account Number");
+            require(name && number && *name == *number && credentials.emplace(*name).second);
+        }
+        require(credentials.size() == bank.accounts.entries().size());
+        for (const auto &entry : bank.accounts.entries()) {
+            require(credentials.contains(std::to_string(entry.number)));
+            const bool current = bank.host == state.account.bank && entry.number >= 0 &&
+                                 std::uint32_t(entry.number) == state.account.number;
+            if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry.value)) {
+                require(!current && person(state, owned->person));
+            } else {
+                require(current && role == InitializedComputerRole::PlayerBank);
+            }
+        }
+        if (bank.host == state.account.bank) {
+            require(state.account.number <= INT32_MAX);
+            const auto *entry = bank.accounts.find(std::int32_t(state.account.number));
+            require(entry && std::holds_alternative<CurrentFinancialAccount>(entry->value));
+        }
+    }
+    using Key = std::pair<std::string, std::int32_t>;
+    std::set<Key> references;
+    std::set<PersonId> ids;
+    for (const auto &facts : people) {
+        require(
+            person(state, facts.person) && ids.emplace(facts.person).second && facts.accounts.size() <= 256 &&
+            (facts.accounts.empty() ? !facts.currentAccount
+                                    : facts.currentAccount && *facts.currentAccount < facts.accounts.size()));
+        for (const auto &reference : facts.accounts) {
+            const auto bank = byHost.find(reference.bank);
+            const auto *entry = bank == byHost.end() ? nullptr : bank->second->find(reference.number);
+            const auto *owned = entry ? std::get_if<OwnedFinancialAccount>(&entry->value) : nullptr;
+            require(owned && owned->person == facts.person &&
+                    references.emplace(reference.bank, reference.number).second);
+        }
+    }
+    for (const auto &bank : banks)
+        for (const auto &entry : bank.accounts.entries())
+            if (std::holds_alternative<OwnedFinancialAccount>(entry.value))
+                require(references.contains({bank.host, entry.number}));
+}
+} // namespace HackerElite

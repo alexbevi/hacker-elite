@@ -1217,15 +1217,17 @@ and profile files remain unchanged during inspections. Retail-asset saved views
 are checked locally on macOS; this does not establish native execution, physical
 input or audio parity.
 
-Financial type-3 objectives and ordinary financial accounts remain unsupported.
+Financial type-3 objectives and generation remain unsupported. Ordinary account
+facts have a [world/save representation](#financial-world-storage); selected
+financial-world preparation and playable bank access remain separate work.
 The [native financial contract](evidence/financial-missions.md) separates live
 Balance/Loan predicates from TraceTransfer's money/log mutations. Its proposed
-provider IDs and account operations are planning only, not exposed hosts or
-accepted save fields. Current generation must keep those outcomes unavailable
+provider IDs and account operations are planning only, not exposed hosts.
+Current generation must keep those outcomes unavailable
 without rerolling them into supported jobs.
 The internal [financial account/log values](evidence/financial-missions.md#financial-bank-value-mechanism)
-add no Lua host, provider, feature, state schema or record field. Their current-account
-alternative is reserved for binding the existing player account, not copying it.
+add no Lua host, provider, feature or provider-state schema. Their current-account
+alternative binds the existing player account without copying money or logs.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is
@@ -1417,7 +1419,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 22, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 23, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -4518,7 +4520,7 @@ body 20 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 22.
+The normal encoder rejects an unprepared unknown deadline and writes body 23.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -5778,7 +5780,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..21 and normal saves emit body 22. Bodies 9/10 require
+conversion accepts bodies 1..22 and normal saves emit body 23. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -5801,6 +5803,7 @@ credentials/RNG; selected opening preparation supplies only missing scheduling.
 Body 20 adds the independent [initialized-computer preparation fact](#initialized-computer-role-storage).
 Body 21 adds the independent [criminal role and cypher metadata](#criminal-database-role-and-cypher-storage).
 Body 22 adds [high-security requirements, partial levels and score](#high-security-challenge-and-score-storage).
+Body 23 adds the independent [financial world](#financial-world-storage).
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -5935,7 +5938,7 @@ editing and criminal offers remain separate gates.
 
 ### High-security challenge and score storage
 
-HESESS01 body 22 requires `state.high_security_hacks` and `high_security` on
+HESESS01 bodies 22/23 require `state.high_security_hacks` and `high_security` on
 all canonical computers. Each is independently nullable for uncaptured facts.
 A known score is a signed-32 integer, including negative values produced by
 native wrapping. Historical totals in older saves remain unknown. Pure decoding
@@ -5957,16 +5960,82 @@ remote pages and live authority are not serialized here. The high-security score
 belongs to SessionState independently of any one computer or requirement list.
 
 Bodies 1..21 decode both additions as unknown without inference, Lua, RNG or
-writes. Body 22 requires both keys, even when null; older bodies reject them.
+writes. Bodies 22/23 require both keys, even when null; older bodies reject them.
 Unknown kinds, duplicate requirements, missing/extra fields, invalid types/ranges
 and cypher requirements without metadata reject during encoding and decoding.
-Normal saves write body 22 with the existing envelope/checksum and slot-generation
+Normal saves write body 23 with the existing envelope/checksum and slot-generation
 contract. Known fields retain their order and values under provider changes.
 Selected requirement preparation and partial identities are implemented in the
 [child authority contract](#criminal-and-cypher-child-authority), and final grants
 use [checked publication](#checked-high-security-publication). The
 [entry controller](#criminal-entry-presentation) retains the body-22 schema.
 [Native persistence and deliberate adaptations](evidence/criminal-authentication.md#saved-facts-and-transient-state).
+
+### Financial world storage
+
+HESESS01 body 23 requires `state.financial`. Null means financial preparation is
+unknown; an object with empty banks/people is prepared empty. This domain is
+independent of company, person, initialized-computer and criminal preparation.
+Bodies 1..22 decode it as unknown without deriving accounts, choosing counters,
+running Lua, drawing RNG or writing files. Body 23 rejects a missing key; older
+bodies reject the added key. There is no financial initializer or script API yet.
+
+The object has exactly banks and people arrays, each bounded to 256. Each bank
+has exactly host, previous_number and accounts. Host references one distinct
+canonical TYPE-8 computer. previous_number is a nullable signed-32 allocation
+cursor; unknown stays unknown, independently of existing accounts. accounts
+retains native decimal-key tree preorder, not numeric order or the RecordBank's
+sorted credential order. Duplicate numbers and invalid preorder reject.
+
+Each account has a signed-32 number and a semantic kind:
+
+| Kind | Other fields | Authority |
+| --- | --- | --- |
+| current | None. Money, person, credential or log fields are forbidden. | Must match the existing player account's bank/number and canonical player-bank initialized role. Reads use SessionAccount and the registered profile name. |
+| owned | person, balance, loan, logs | person is a canonical nonzero generated-person ID. Balance/loan are signed-32 raw values, including negative values. logs owns paired raw slots. |
+
+Every bank entry needs exactly one Password-bearing canonical record whose Name
+and Account Number equal its decimal number. Every such bank credential needs a
+financial entry. Password/Security remain in RecordBank; no second credential copy
+is serialized. A bank at the current player's bank must include its current tag,
+and an owned entry cannot duplicate that endpoint/number. Distinct canonical banks
+can have equal account numbers. Financial banks cannot double as other initialized
+services or academic/social/criminal roles. A company's public_host may reference
+TYPE 8 only when that computer is a canonical financial bank; TYPE alone does not
+grant that capability. Customer/admin UI and permissions remain separate mechanisms.
+
+Each people entry has exactly person, credit_rating, current_account and accounts.
+person must exist once in the population and occur once in this array.
+credit_rating is signed-32 raw data, separate from the player's existing rating.
+accounts is an ordered array of exactly bank/number objects, bounded to 256.
+Every reference resolves to an owned account belonging to that same person;
+duplicates, foreign ownership and orphan owned accounts reject. A nonempty list
+requires an in-range unsigned-32 current_account index. An empty list requires
+null. List order is retained separately from bank preorder. Omitted people in a
+prepared financial domain have no declared financial facts; decoding does not
+create them. Other player-owned accounts and native NPC remembered-code behavior
+are not implemented by this representation.
+
+An owned account's logs array has at most 4096 slots. Every slot has exactly
+visible and original, each null or a raw log. A visible log requires an original;
+holes and original-only slots remain at their indices. A raw log has exactly
+date, source, owner, type, suspicious and data. Date is nonzero unsigned-32;
+type/suspicious are signed-32. Source is at most 23 bytes and owner at most 127.
+data is exactly three nullable UTF-8 strings of at most 32768 bytes each. Null and
+allocated empty strings differ. Text rejects embedded NUL. Original values are
+independent of visible edits. Historical source/data strings do not grant access
+or require a still-existing counterpart account. The current player's existing
+catalog-backed purchase logs remain in SessionAccount and are not guessed into
+raw logs. No log editing, transfer or investigation rule is introduced here.
+
+SessionState owns this domain and includes all fields in sameWorld comparisons,
+ignoring only storage generation. C++ validates it before encoding and after
+decoding. Normal saves use the unchanged HESESS01 envelope/checksum, 4 MiB record
+limit and two-slot publication. The VM, providers, features, catalog and gameplay
+selection are unchanged; this adds no provider-state schema or serialized locals.
+Known financial values survive selection changes without initialization. Selected
+missing-state preparation, Lua authoring and type-3 objectives follow separately.
+See [native findings and checks](evidence/financial-missions.md#financial-world-and-records).
 
 ### Criminal session opening
 
@@ -6054,7 +6123,7 @@ never creates a missing Created field or substitutes the restore date.
 
 Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
 RNG or writes. The new field under an older body and a missing field under body 20
-reject. Normal saves emit body 22 with the existing envelope/checksum; older
+reject. Normal saves emit body 23 with the existing envelope/checksum; older
 engines reject this version. Read-only probes expose only the preparation/role
 references, without record/password payloads. No provider, VM host, catalog entry
 or gameplay fingerprint changes in this storage-only checkpoint.
