@@ -67,7 +67,8 @@ if __name__ == "__main__":
         root = Path(directory)
         fixtures(root, base)
         subprocess.run(
-            [str(binary), str(data), str(base), str(root), str(examples)],
+            [str(binary), str(data), str(base), str(root), str(examples)]
+            + (["--benchmark"] if "--benchmark" in sys.argv else []),
             check=True,
             timeout=120,
         )

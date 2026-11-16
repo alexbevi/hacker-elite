@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/access_codes.h"
+#include "game/company_world.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "loan_interest_fixture.h"
+#include <chrono>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <map>
 #include <source_location>
@@ -39,7 +42,8 @@ struct Fixture {
     fs::path home;
     OnboardingProfile profile;
     GameSession session;
-    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation token = {})
+    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation token = {},
+            const CompanyWorldSource *worldSource = nullptr)
         : content(selected), home(std::move(directory)), profile{{"Agent", "interest-private-key"},
                                                                  {3, true},
                                                                  OnboardingProfile::Stage::GatewaySelected,
@@ -54,7 +58,7 @@ struct Fixture {
                 return createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
                                      SessionRandom(12345), cancellation);
             },
-            token);
+            token, worldSource);
         session.publish(opening, content);
         session.state()->bootComplete = true;
     }
@@ -262,6 +266,77 @@ void failures(const IcuData &data, const ContentSet &content, const fs::path &ba
         require(stale.encoded() == changed, "Stale candidate replaced a changed canonical field");
     }
 }
+void staleWorldFields(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "stale-world-fields");
+    f.due();
+    const auto original = *f.session.state();
+    const std::pair<const char *, std::function<void(SessionState &)>> changes[]{
+        {"profile release", [](auto &s) { s.profile.identity->releases.begin()->second = "9.8.7"; }},
+        {"host facts", [](auto &s) { s.hosts.front().targetable = !s.hosts.front().targetable.value_or(false); }},
+        {"message arguments", [](auto &s) { s.messages.front().body.arguments["changed"] = std::int64_t(1); }},
+        {"saved route", [](auto &s) { s.savedRoute.push_back("127.0.0.1"); }},
+        {"draft", [](auto &s) { s.draft.body = "intervening edit"; }},
+        {"offer identity", [](auto &s) { ++s.missionBoard->nextMissionId; }},
+        {"event identity", [](auto &s) { ++s.worldSchedule->nextSequence; }},
+        {"population phase", [](auto &s) { if (s.population) s.population.reset(); else s.population.emplace(); }},
+        {"social phase", [](auto &s) { if (s.socialSecurity) s.socialSecurity.reset(); else s.socialSecurity.emplace(); }},
+        {"criminal phase", [](auto &s) { if (s.criminal) s.criminal.reset(); else s.criminal.emplace(); }},
+    };
+    for (const auto &[name, mutate] : changes) {
+        auto pending = f.session.prepareWorldUpdate();
+        auto &state = *f.session.state();
+        mutate(state);
+        const auto changed = state;
+        bool rejected = false;
+        try { f.session.commitSecurity(pending); }
+        catch (const std::exception &) { rejected = true; }
+        require(rejected, std::string("Stale world accepted: ") + name);
+        require(state.sameWorld(changed) && state.generation == changed.generation,
+                "Rejected world candidate published partial effects");
+        state = original;
+    }
+}
+void benchmark(const ContentSet &content, const fs::path &root) {
+    const CompanyWorldSource source{
+        [] { return Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; },
+        [](std::string_view key) {
+            std::string data;
+            if (key == "data/wordlist.txt") data = "alpha\nbravo\ncharlie\n";
+            else {
+                const std::map<std::string_view, std::string_view> pools{
+                    {"data/companya.txt", "Company"}, {"data/companyb.txt", "Suffix"},
+                    {"data/fornames.txt", "First"}, {"data/surnames.txt", "Last"},
+                    {"data/agentaliases.txt", "Alias"}};
+                const auto prefix = pools.at(key);
+                for (unsigned i = 0; i < 160; ++i) data += std::string(prefix) + std::to_string(i) + '\n';
+            }
+            return std::vector<std::uint8_t>(data.begin(), data.end());
+        }};
+    Fixture f(content, root / "benchmark", {}, &source);
+    auto &state = *f.session.state();
+    state.worldNextUpdate = state.date;
+    const auto snapshot = state;
+    const auto encoded = encodeSessionRecord(snapshot, content);
+    const auto measure = [](const char *name, unsigned count, auto operation) {
+        const auto start = std::chrono::steady_clock::now();
+        for (unsigned i = 0; i < count; ++i) operation();
+        const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        std::cout << name << ": " << ms / count << " ms/operation (" << count << ")\n";
+    };
+    std::cout << "Synthetic world: " << state.hosts.size() << " hosts, "
+              << (state.population ? state.population->people.size() : 0) << " people\n";
+    measure("Encoded world guard", 32, [&] { require(encodeSessionRecord(state, content) == encoded, "Guard changed"); });
+    measure("Value world guard", 32, [&] { require(state.sameWorld(snapshot), "Guard changed"); });
+    measure("Ordinary update", 128, [&] {
+        auto change = f.session.prepareWorldUpdate();
+        f.session.commitSecurity(change);
+    });
+    measure("World dispatch", 16, [&] {
+        state.worldNextUpdate = state.date - 1;
+        auto change = f.session.prepareWorldUpdate();
+        f.session.commitSecurity(change);
+    });
+}
 void mailOrder(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "mail-order");
     f.due();
@@ -287,15 +362,21 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
 #endif
     try {
-        if (argc != 5)
+        if (argc != 5 && argc != 6)
             return 2;
         const IcuData data{fs::path(argv[1])};
         const fs::path base(argv[2]), root(argv[3]), examples(argv[4]);
         const auto content = ContentSet::load({base}, &data);
+        if (argc == 6) {
+            if (fs::path(argv[5]) != fs::path("--benchmark")) return 2;
+            benchmark(content, root);
+            return 0;
+        }
         defaults(content, root);
         catchUp(content, root);
         selected(data, base, root, examples);
         failures(data, content, base, root);
+        staleWorldFields(content, root);
         mailOrder(content, root);
         return 0;
     } catch (const std::exception &error) {
