@@ -1217,6 +1217,13 @@ and profile files remain unchanged during inspections. Retail-asset saved views
 are checked locally on macOS; this does not establish native execution, physical
 input or audio parity.
 
+Financial type-3 objectives and ordinary financial accounts remain unsupported.
+The [native financial contract](evidence/financial-missions.md) separates live
+Balance/Loan predicates from TraceTransfer's money/log mutations. Its proposed
+provider IDs and account operations are planning only, not exposed hosts or
+accepted save fields. Current generation must keep those outcomes unavailable
+without rerolling them into supported jobs.
+
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is
 distinct from failure. Invalid references/data, module/export errors, budgets or

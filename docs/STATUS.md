@@ -45,7 +45,9 @@ and [test-selection policy](TESTING.md).
 
 Use [AUDIT](../AUDIT.md) for gaps and [MISSIONS_PLAN](MISSIONS_PLAN.md) for the
 active sequence. Recover each new native contract before implementing it;
-unsupported operations must remain explicit. Release signing, notarization,
+unsupported operations must remain explicit. Financial account/type-3 dependencies
+are [recovered](evidence/financial-missions.md); canonical account storage is the
+next mission slice. Financial offers remain unavailable. Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 
 ## Historical checks

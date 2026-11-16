@@ -1,0 +1,260 @@
+# Financial accounts and missions
+
+## Scope and reference
+
+This recovery establishes the dependencies for ordinary type-3 balance, loan and
+transfer-tracing jobs. It enables no financial generator, account mutation or
+mission type. Type 7 account-change jobs, bank robbery investigations, account
+creation/closure UI, loan mutations and bank administration need separate recovery.
+
+Read-only MCP project, metadata, Program Information, analysis and function calls
+identify `/Users/alex/Uplink.gpr`, exact open `/Linux/uplink.bin.x86`,
+`x86:LE:32:default`, gcc, base `0x08048000`, 6710 functions, analyzed and idle.
+The imported SHA-256 is
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Function responses retain revision `1792877132011:770c9b27:4`, unsaved false.
+Manager status/instances identify ready PID 9614 at port 8089. Doctor retains its
+basename/full-path mismatch; exact MCP identity checks establish the responding
+program separately. No annotations, binary changes or native execution occurred.
+
+## Canonical bank and account facts
+
+| Qualified Linux function | Address | Observed contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateRandomWorld | `0x0815abb0` | Creates 30 ordinary companies, seven bank companies, 50 people and 30 agents before 20 mission attempts. This is native order, not the standalone opening order. |
+| WorldGenerator::GenerateCompany_Bank | `0x0815a9a0` | Uses GenerateBankName and GenerateCompany with company type 3, size from normal 4/4, growth 10/20 and alignment 0/50, then creates its public bank server. Size/growth have binary32 stores before integer conversion. |
+| NameGenerator::GenerateBankName | `0x081409b0` | Delegates to GenerateCompanyName. Bank names therefore use the company token mechanism, not a separate fixed list of bank captions. |
+| WorldGenerator::GeneratePublicBankServer | `0x08157500` | Creates BankComputer, TYPE 8, company-owned International Bank name, generated location, trace speed 5/action 9 and ordered level-5 Proxy/Monitor. Customer UserID difficulty is 100. The initialized Uplink bank uses this factory but is separately marked not targetable. |
+| BankComputer::BankComputer | `0x081096f0` | Constructs the ordinary computer and an account tree, then seeds PreviousAccountNumber with R(999999). |
+| BankComputer::GenerateUniqueAccountNumber | `0x081091b0` | Adds R(999999) to the saved counter; formats its decimal key and repeats only on collision. It does not select an unused vector index. |
+| BankComputer::Save / Load | `0x08108f80`, `0x08108ff0` | Persist the base computer, PreviousAccountNumber and account tree. The allocation cursor is not reconstructed from account count. |
+| BankComputer::CreateBankAccount | `0x08109500`, `0x08109300` | Creates an owned financial account and a distinct login record. Record Name and Account Number are the decimal account number; Password and Security come from the account. Inserts the record sorted by Name. Account zero warns rather than asserting. |
+| Person::CreateNewAccount | `0x08164460` | Creates security-3 account with balance cash+loan and the supplied loan, then appends the bank/account reference to that person's ordered account list. |
+| Agent::CreateNewAccount | `0x08101950` | Calls Person creation, then remembers the generated account/password code on that agent. This is not a grant to the player. |
+| BankAccount::GetAccount | `0x08108230` | Resolves a real VLocation/BankComputer and exact account-tree key; missing location, wrong class or missing key returns null. |
+| RecordGenerator::GetFinancial | `0x08152550` | Resolves the person and their first account-list entry, then resolves that real account. Missing person/list entry/account asserts. |
+| BankAccount::Save / Load | `0x08107af0`, `0x08107bf0` | Persist owner, password, security, number, signed balance, loan and the owned LogBank. Native save import is outside the standalone contract. |
+
+Financial account owner is a person's name. The login principal is its decimal
+account number. Neither is a company caption. Account credentials and balances
+must refer to the same account without copying its balance into RecordBank fields.
+BankAccount::SetBalance `0x08107980` stores the two supplied signed values
+without clamping.
+
+On the normal bounded-name path, GenerateCompany_Bank calls GenerateBankName
+once for the length check and again for the copied name. Disassembly at
+`0x0815a9a7` and `0x0815a9f3` confirms both calls. Default Lua naming must retain
+that token consumption while leaving paths, pools and composition configurable.
+
+Random account selection has a different order from login records.
+BankComputer::GetRandomAccount `0x08109090` converts its account tree to an array,
+returns null without a draw when empty, otherwise draws R(size), including a
+singleton. BTree<BankAccount*>::RecursiveConvertToDArray `0x08062c80` visits the
+current node, then its left and right subtrees. It is preorder, not sorted account
+number order. RecordBank::AddRecordSorted `0x0811c820` instead inserts before the
+first lexically greater Name. A storage design must retain both observations;
+sorting accounts numerically or using login-record order changes native choices.
+
+WorldGenerator::GetRandomComputer `0x0815a0d0` filters its native computer-index
+traversal by TYPE bitmask, targetable and running, excluding Government owners.
+It draws from the resulting order. If none match, it chooses a random company and
+generates a computer. That fallback is a world mutation requiring its own supported
+contract. A custom known-empty world must not silently acquire a fabricated bank.
+
+## Ordinary financial generation
+
+RecordGenerator::GenerateRecords `0x081549f0` passes canonical age through social,
+criminal, academic and financial generation in that order. Financial generation
+`0x08152980` does not use the age argument in the recovered body.
+
+R(n) denotes the native integer draw in 0..n-1. Integer conversions below truncate
+toward zero; signed_hundreds(n) is trunc(n/100)*100, not floor division.
+Normal denotes the existing twelve-draw clamped normal approximation, with the
+recovered stores and extended arithmetic rather than a library distribution.
+
+It first chooses a real TYPE-8 bank, then draws credit `c = trunc(normal(10,10))`
+and a cash factor `f = binary32(normal(1000,500))`. Loan is zero when c>=10.
+Otherwise it is
+`max(0, signed_hundreds(trunc(normal(10-c,5) * 1000)))`. It creates an account
+for the person with a generated password, cash `trunc((c-6) * f)` and that loan,
+and stores c as the person's credit rating. The cash product stays in x87
+extended precision until integer truncation; there is no product binary32 store.
+Person creation adds the loan to cash to obtain the account balance. Negative
+cash or balance must not be silently normalized away.
+
+For a positive resulting balance, the generator also seeds transaction history.
+Its cursor starts at the current world date and repeats while strictly before
+midnight 24 March 2010, as confirmed through Date::Before `0x08120f30`. Each
+iteration chooses another eligible bank/account. Empty accounts, the player
+owner and the same account skip the amount/log branch. An eligible pair draws
+an amount using binary32 normal arguments obtained from balance times binary32
+0.3 and 0.2, truncates the result and reduces it to signed multiples of 50 using
+division toward zero.
+Only a positive amount creates logs. No account balance changes occur here.
+
+The paired seeded logs have types 6/7, current history-cursor date, the originating
+bank IP, the person's name, suspicious=0, counterpart bank/account in data1 and
+the decimal amount in data2. Both data3 fields contain the initiating person's
+name. After every iteration, including skipped ones, advance the cursor by
+R(14) days, R(24) hours and R(60) minutes in that order. An all-zero step is
+possible; native adds no minimum step or retry limit.
+
+LogBank::AddLog `0x0811b7b0` appends the visible AccessLog and copies it into the
+same index of a separate original-log array. AccessLog::SetProperties
+`0x0811aef0` and its copying overload `0x0811b000` retain date, type, source,
+identity, suspicious and all three data fields. Initial history must not be
+implemented as transfers, since that would change balances and later rules.
+Initializing it after the standalone start-date warm-up would produce no native
+prehistory. Opening order and missing-state policy therefore need an explicit
+adaptation rather than a claim of native seeded-world parity.
+
+## Type-3 offer generation
+
+MissionGenerator::Generate_FindData `0x0813b7f0` selects a TYPE-8 computer and
+calls Generate_FindData_FinancialRecord `0x0813a8b0`. The latter asserts that the
+target is a BankComputer. The common numeric contract is:
+
+1. Draw d=trunc(normal(5,2)). Below 5, draw payment from normal(6000,1800), then
+   set difficulty to 5. Otherwise draw payment from normal(1200*d, variation),
+   where variation is binary32 of the extended integer mean times binary64 0.3.
+   The payment result is truncated directly from x87 to signed integer, without
+   the criminal generator's intervening binary32 result store.
+2. Draw r=R(2); automatic acceptance is min(difficulty+r,10).
+   Minimum viewing rank is min(difficulty,10). Round the integer payment to signed
+   hundreds. Maximum Contact payment truncates the extended payment*binary64 1.1.
+3. Select a real target account. Its absence asserts. An owner equal to the
+   registered player handle returns no job, without a reroll or subtype draw.
+4. Consume R(3) to select Balance, Loan or TraceTransfer.
+
+The 0.3 and 1.1 operands were read at `0x081b8988` and `0x081b29c8`. Disassembly
+at `0x0813a921..0x0813a9a2`, `0x0813aa8a..0x0813aaac` and
+`0x0813aeb1..0x0813aede` establishes truncation, stores and extended products.
+Use the existing [numeric mechanisms](task-arithmetic.md), not host double
+approximations or a different random distribution.
+
+Balance and Loan create no financial mutations. Their objective contains the
+source bank/account and exact raw mode. They use `Unused` for the third native
+completion field. Their briefs name the source owner and account number.
+
+The three native descriptions are `Find financial details of one of our
+associates`, `Client interested in financial data on an enemy` and `Trace a
+recent balance transfer`. Contact's target answer is `Nobody you would know.`
+and its money reason is `The data is highly personal, and well protected`.
+The generator supplies no separate security-information answer. Display wording
+belongs in catalogs; Balance, Loan, TraceTransfer and Unused are raw protocol data.
+
+TraceTransfer selects another eligible bank/account, rejects the same account
+and rejects either endpoint in the player's account list. These checks occur
+without rerolling. Player::IsPlayerAccount `0x08165d70` compares complete
+bank/account references, independently of owner text. Then:
+
+- Draw normal(1000000,700000), truncate and round to signed multiples of 100000.
+- Add that amount directly to the source balance before calling TransferMoney.
+- Invoke the transfer as the source account's canonical person. Retain the
+  receiver's owner name in the mission's third completion field.
+
+BankAccount::TransferMoney `0x08108360` rejects missing accounts, nonpositive
+amount or insufficient source balance. On success it debits/credits the two
+accounts and appends types 6/7 with current date, source bank IP and acting name.
+Data1 holds the counterpart reference, data2 the amount and data3 the counterpart
+owner. These data3 values differ from seeded history. The generator ignores the
+return value, so its preceding credit must not be silently rolled back merely
+because TransferMoney returns false. Disassembly at `0x0813b53e..0x0813b5ac`
+confirms the credit and unchecked call before offer construction.
+
+TransferMoney separately schedules a BankRobberyEvent two minutes later when
+the source is not a player account, the receiver is, and the actor is the player.
+That check precedes transfer validation. The generated trace job excludes both
+player endpoints and uses the source person, so it does not take this branch.
+This does not authorize a general player transfer API without robbery recovery.
+
+After a successful subtype branch, consume R(96) hours and R(60) minutes for
+backdating, even when live play discards that date. Initial offers retain it.
+Live offers receive current time in CompanyUplink::CreateMission `0x08103920`.
+The generator sets type 3, employer/contact/terms, description and public/private
+briefs, Contact target/reason text and the source bank link. It sets no due date
+or account/password code grant. Publication and offer-date insertion use the
+existing common mission path.
+
+## Deferred completion and consequences
+
+MissionGenerator::IsMissionComplete `0x081325e0` dispatches type 3 to
+IsMissionComplete_FindFinancial `0x08131400`. The evaluator parses the stored
+source reference, formats the account number as decimal and resolves the actual
+account before examining the mode. A missing account asserts, including for
+TraceTransfer; it is not a successful or ordinary incomplete claim.
+
+| Mode | Completion predicate | Incomplete response |
+| --- | --- | --- |
+| Balance | Message body contains the current signed decimal balance. | Results are not accurate. |
+| Loan | Message body contains the current signed decimal loan. | Results are not accurate. |
+| TraceTransfer | ASCII-lowercased body contains the ASCII-lowercased stored receiver name. | Named person is not responsible. |
+
+These are substring checks, without numeric parsing, token boundaries,
+attachments or a proof of account access. For example 100 can match 1000, and
+zero matches any body containing 0. Balance/loan are observed at deferred
+evaluation, not copied into the offer as immutable answers. LowerCaseString
+`0x0804fee0` changes only ASCII A..Z; it is not Unicode case folding. An unknown
+mode aborts rather than returning incomplete.
+
+Matched predicates call the common MissionCompleted `0x0812f480`; unmatched
+ones call MissionNotCompleted `0x0812f380` and keep the retry path. Common payment
+status handling pays all, signed half or no remaining money, adds difficulty to
+Uplink score, and uses NEUROMANCERCHANGE[type]. The table at `0x0818fbc0`, read
+alongside the indexed load at `0x0812f619`, has zero at type 3. Existing mail,
+assignment removal, target-link hiding and UI sound retain their current owners.
+ConsequenceGenerator::MissionCompleted `0x08123d90` has branches for types
+1/2/6/7 and no type-3 consequence. Balance/loan completion therefore introduces
+no extra news, criminal edit or retaliation mission through that dispatcher.
+
+## Standalone ownership and implementation gates
+
+The [mission sequence](../MISSIONS_PLAN.md#implementation-sequence) splits this
+family before enabling it. Current SessionAccount owns only the player's money,
+loan and immutable purchase-log subset. SessionPerson has no account list or
+credit-rating fact. SessionComputer's canonical RecordBank can retain credentials,
+but it cannot stand in for financial accounts. The account view is bound to the
+current player account. Session validation admits mission types 1/2/4 only.
+
+C++ must own bank/account identities, allocation counters, ordered references,
+the single balance/loan authority, paired log storage and checked cross-owner
+publication. Preserve the existing player's account and known credentials rather
+than creating a second copy. Legacy unknown counter/history facts must remain
+unknown until an explicit selected preparation policy supplies only missing
+facts. Pure decode must not seed accounts, replay transfers or consume RNG.
+
+Lua must own bank names and company token paths/pools, population counts,
+location/security declarations, account terms/credit/history choices, initial
+and live generation, completion predicates and economic outcomes. Names remain
+configurable through Lua resources or authored token lists, including bank names.
+Native startup ordering cannot be reproduced by silently rerunning generation
+against known saved companies or people.
+
+The proposed independent preparation target is
+`org.hackerelite.base:world.financial`, with an initialize entry point and bounded
+candidate operations for new bank/account/reference/log facts. Type-3 claims
+would use `org.hackerelite.base:missions.financial` through the existing selected
+mail dispatcher. `missions.generate`, `missions.board`, `missions.contact`,
+`world.authentication` and `world.security` should extend their existing owners,
+without a parallel reward or authentication path. These two new IDs are planning
+names, not registered APIs; signatures, features, state schemas and runtime
+versions must be defined and checked with their implementation slices.
+
+Financial missions need typed bank/account/mode references and a stored receiver
+identity for TraceTransfer. Accounts, references, counters, credit and logs need
+bounded save fields; Lua VM locals are not durable state. C++ controls account
+login/menu/view/statement flow and presentation timing. Reuse the current bank
+catalog where meaning and named arguments match; proposed financial narrative
+keys belong under `org.hackerelite.base:missions.financial.*`. Raw modes, numbers,
+person identities and resource paths are never translated captions.
+
+First enable Balance/Loan after real ordinary-account generation, login, account
+views and deferred claims work. Retain an unsupported TraceTransfer draw without
+rerolling it. Enable that subtype only after its logs, money effects and statement
+reader are implemented. General transfers, type-7 jobs, robbery/legal outcomes,
+admin voice authentication, full NPC accounts and native full-world warm-up remain
+separate gates. Account preorder, numeric/RNG vectors, rollback, changed Lua
+providers and recurring paid save/reload/UI checks belong to their owning slices.
+
+This is read-only control/data-flow and disassembly evidence. It does not prove
+standalone gameplay, native execution, visual/audio parity or another platform.
