@@ -11,6 +11,7 @@ label_test_domain(debug
 
 label_test_domain(missions
     academic-mission-generation-contract
+    social-mission-generation-contract
     record-mission-contract
     record-change-mission-contract
     world-population-contract

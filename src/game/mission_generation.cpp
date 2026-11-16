@@ -38,11 +38,11 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
     require(state.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("mission-generation-v5") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v6") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 3 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v5 and stateless commands");
+            "Mission generation requires mission-generation-v6 and stateless commands");
     auto candidate = state;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
@@ -150,6 +150,14 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
             const auto &computers = candidate.companyWorld->computers;
             const auto found = std::ranges::find(computers, *candidate.population->academicHost, &SessionComputer::address);
             require(found != computers.end(), "Unknown academic computer");
+            return std::int64_t(found - computers.begin() + 1);
+        }},
+        {"social_security_computer", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+            active();
+            if (!candidate.socialSecurity || !candidate.socialSecurity->host) return std::int64_t(0);
+            const auto &computers = candidate.companyWorld->computers;
+            const auto found = std::ranges::find(computers, *candidate.socialSecurity->host, &SessionComputer::address);
+            require(found != computers.end(), "Unknown social-security computer");
             return std::int64_t(found - computers.begin() + 1);
         }},
         {"player_name", {}, ScriptKind::String, [&](std::span<const ScriptValue>) -> ScriptValue {
@@ -380,11 +388,11 @@ MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("mission-generation-v5") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-generation-v6") && !selected.declaration.stateSchema &&
             exports.size() == 3 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
             matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
-            "Invalid mission-generation-v5 provider");
+            "Invalid mission-generation-v6 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();

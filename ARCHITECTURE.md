@@ -455,6 +455,18 @@ across three controlled due boundaries after process/catalog-only restart.
 [Generation API](docs/CONTENT_PACKS.md#initial-ordinary-mission-generation) and
 [evidence](docs/evidence/academic-records.md#ms8c5b-selected-academic-generation).
 
+MS8d5a extends the same selected generator to the canonical social role.
+Lua owns the two exact Personal Status filters, single-record selection without
+player rerolls, payment/rating arithmetic, terms, text recipes and backdating.
+The C++ social_security_computer observation exposes only the saved canonical
+role; existing record_offer/offer_contact publish typed candidates with owned
+IDs, text authority and RNG. Generation v6/runtime v156 retire v5, retain three
+export signatures and add no save field or second completion path. Base 0.163.0
+has 35 providers/70 exports, 37 runtime files and 1352 English messages. Known
+worlds/boards/queues are preserved on restore. Paid/recurring social UI acceptance
+remains MS8d5b. [Contract](docs/CONTENT_PACKS.md#initial-ordinary-mission-generation)
+and [evidence](docs/evidence/social-security.md#ms8d5a-selected-social-generation).
+
 Populated-world Desktop checks exposed complete save encoding on idle security
 updates. C++ now encodes that guard when the selected dispatch cursor changes,
 before recipients/events run. Actual dispatch retains complete-world validation;

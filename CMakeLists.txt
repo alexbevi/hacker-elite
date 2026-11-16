@@ -249,6 +249,12 @@ if(BUILD_TESTING)
     add_test(NAME academic-mission-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/academic_mission_generation.py"
         "$<TARGET_FILE:academic-mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(academic-mission-generation-contract PROPERTIES TIMEOUT 240)
+    add_executable(social-mission-generation-contract tests/social_mission_generation.cpp)
+    target_link_libraries(social-mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets social-mission-generation-contract)
+    add_test(NAME social-mission-generation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/social_mission_generation.py"
+        "$<TARGET_FILE:social-mission-generation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(social-mission-generation-contract PROPERTIES TIMEOUT 240)
     add_executable(mission-generation-contract tests/mission_generation.cpp)
     target_link_libraries(mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets mission-generation-contract)

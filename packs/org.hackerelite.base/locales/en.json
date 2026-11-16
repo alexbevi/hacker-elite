@@ -2070,6 +2070,40 @@
     "remote.social-security.record.date-of-birth": "Date of Birth",
     "remote.social-security.record.marital-status": "Marital Status",
     "remote.social-security.record.personal-status": "Personal Status",
-    "remote.social-security.record.loading": "logging on..."
+    "remote.social-security.record.loading": "logging on...",
+    "missions.social-security.description.deceased": "Falsify a Social Security document",
+    "missions.social-security.description.identity": "Create part of a new identity",
+    "missions.social-security.money": "We need to use the Social Security record very soon",
+    "missions.social-security.target": "You wouldn't recognise the name.",
+    "missions.social-security.security": "You will need to bypass the Proxy server.",
+    "missions.social-security.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment,number,::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty,number,::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    },
+    "missions.social-security.details.deceased": {
+      "text": "Break into the International Social Security Database:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nThe man below is living too easily.  Change his Personal Status to read 'Deceased'.\n\nTARGET INDIVIDUAL :\n   NAME    : {person}\n\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "format": "icu-mf1",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "contact": "string"
+      }
+    },
+    "missions.social-security.details.identity": {
+      "text": "Break into the International Social Security Database:\nTARGET COMPUTER DATA :\n   LOCATION: {location}\n   IP      : {address}\n\n\nThe man below recently passed away and we wish to use his identity ourselves. Change his Personal Status to 'Employed'.\n\nTARGET INDIVIDUAL :\n   NAME    : {person}\n\n\nSend a notice of completion to\n{contact}\n\nEND",
+      "format": "icu-mf1",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "person": "string",
+        "contact": "string"
+      }
+    }
   }
 }

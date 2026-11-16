@@ -222,11 +222,17 @@ These are future features, not unfinished ports of the original ScummVM engine:
   restoration pass locally. Retail rendering exposed and verified the corrected
   graphics/photos resource key shared with academic screens. The English catalog
   now has 1344 entries; gameplay/runtime/save contracts remain unchanged.
-  Generated social paid jobs remain MS8d5.
+  Paid social mission acceptance remains MS8d5.
   [Screen evidence](evidence/social-security.md#ms8d4b-social-screens) and
   [edit evidence](evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication). Lost-login
   presentation remains separate. See [recurrence evidence](evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence).
-  No social generator is enabled yet.
+  MS8d5a now enables selected social offers through generation v6/runtime v156
+  and base 0.163.0. Both native subtype/filter/payment/RNG/text contracts pass
+  354 independent vectors, custom-provider/error/rollback and codec checks;
+  existing academic/file generation and pack selection pass. Eight English
+  recipes bring the catalog to 1352. Body 20 is unchanged. Paid/retry/recurring
+  social UI acceptance remains MS8d5b.
+  [Generator evidence](evidence/social-security.md#ms8d5a-selected-social-generation).
   See [social-security evidence](evidence/social-security.md).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.

@@ -976,18 +976,18 @@ or writes. Body 13's shape is unchanged by this provider. See
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v5,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.152.0/runtime v146.
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v6,
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.163.0/runtime v156.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
-cursor. The thirty providers now declare 60 exports.
+cursor. The 35 providers declare 70 exports.
 
-This version adds academic offers using the recovered
-[family/subtype and numeric contract](evidence/academic-records.md#ms8c5a-academic-generator-recovery).
-Generation v4 and earlier reject at load; no compatibility fallback remains.
+This version retains academic offers and adds social-security offers using the
+recovered [family/subtype and numeric contract](evidence/social-security.md#ms8d5a-selected-social-generation).
+Generation v5 and earlier reject at load; no compatibility fallback remains.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -1009,6 +1009,7 @@ company_name(index: integer) -> string
 company_type(index: integer) -> integer
 computer_count() -> integer
 academic_computer() -> integer
+social_security_computer() -> integer
 player_name() -> string
 person_known(name: string) -> boolean
 record_count(target: integer) -> integer
@@ -1068,8 +1069,9 @@ The bank and board remain bounded to 256 entries/offers; exhausted identities
 reject. There is no implicit growth, payment or upfront award in this host.
 Lua decides terms, eligibility and whether to request generation at all.
 
-academic_computer returns the canonical computer's one-based index from the saved
-academic role, or zero when that role is unknown. It does not match English names
+academic_computer and social_security_computer return the canonical computer's
+one-based index from the corresponding saved academic/social role, or zero when
+that role is unknown or prepared absent. They do not match English names
 or create a computer. player_name returns the registered raw name. person_known
 checks exact generated person names, independently of captions and agent handles;
 its nonempty input is at most 127 bytes. The registered player is not part of that
@@ -1192,15 +1194,43 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v2/v3/v4 are retired. v3 prepended required kind to file_offer;
-v4 inserted required encrypted after size. v5 adds the canonical record
-observations and typed record-offer/Contact operations above, retaining the
-three behavior export signatures. Replacements must update their host calls and
-declare v5 explicitly. A retired feature rejects at load; an old-arity call under
-v5 fails without publishing its candidate or falling back. Base 0.152.0/runtime v146 have 30 behaviors/
-60 exports, all null schemas, and body 17. Known saved offers, Data, IDs, RNG and
-schedules restore without replaying initialization; selected live attempts use
-the current rules. No new provider state or save field is introduced.
+mission-generation-v2/v3/v4/v5 are retired. v3 prepended required kind to
+file_offer; v4 inserted required encrypted after size. v5 added canonical record
+observations and typed record-offer/Contact operations. v6 adds
+social_security_computer without changing existing hosts or the three behavior
+exports. Replacements must declare v6 explicitly. Retired features reject at
+load; invalid host calls discard the candidate without fallback. Base
+0.163.0/runtime v156 retain 35 behaviors/70 exports and null schemas. Body 20 is
+unchanged. Known saved offers, Data, IDs, RNG and schedules restore without
+replaying initialization; selected live attempts use the current rules.
+
+The default type-4 family draw now handles academic at 0 and social at 1;
+criminal at 2 remains unsupported with no retry or weight renormalization.
+An unknown/absent social role returns no offer before family-specific draws.
+With a canonical role, difficulty is max(4,trunc(normal(4,2))); payment uses a
+binary32-stored normal with mean 1200*difficulty and a binary32 variation from
+the binary64 0.3 constant, then truncation and signed rounding toward zero to
+hundreds. Acceptance is min(difficulty+R(2),10), minimum view rank is
+min(difficulty,10), and the Contact ceiling truncates the extended payment*1.1
+product using its binary64 constant.
+
+One R(2) subtype selects Personal Status not equal to Deceased for a Deceased
+objective, or equal to Deceased for an Employed objective. Equality is raw and
+case-sensitive. Missing fields do not match; present empty values may match.
+The default scans all bank records in existing order, draws one matching index
+including singleton ranges, then rejects the registered player without reroll.
+The selected Name must resolve to a canonical generated person. Both objective
+fragments contain the desired status. Generation changes neither records nor
+security. Initial jobs backdate by R(96) hours/R(60) minutes; live jobs consume
+the same draws but keep the current date. Equal-date order remains stable.
+
+The eight missions.social-security.* English entries own descriptions, public
+terms, assigned briefs and the three Contact answers. Public terms take payment,
+difficulty and rank; briefs take location/address/person/contact. Raw record and
+field/status identities remain Lua data. The English inventory becomes 1352;
+no provider, export, runtime file or save field is added. Existing type-4 deferred
+record evaluation and mail rewards handle completion; there is no second social
+completion callback. Paid/recurring UI acceptance remains a separate MS8d5b gate.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is

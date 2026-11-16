@@ -179,6 +179,51 @@ local function academic(date, employer, initial)
     end
 end
 
+local function social_security(date, employer, initial)
+    local target = host.social_security_computer()
+    if target == 0 then return end
+    local difficulty = math.max(4, truncate(normal(4.0, 2.0)))
+    local mean = difficulty * 1200
+    local payment = truncate(number(stored(normal(mean, stored(mul(integer(mean), number(0.3)))))))
+    local acceptance = math.min(10, difficulty + host.random(0, 1))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local subtype = host.random(0, 1)
+    local matches = {}
+    for index = 1, host.record_count(target) do
+        if host.record_has(target, index, "Personal Status") then
+            local value = host.record_value(target, index, "Personal Status")
+            if (subtype == 0 and value ~= "Deceased") or (subtype == 1 and value == "Deceased") then
+                matches[#matches + 1] = index
+            end
+        end
+    end
+    if #matches == 0 then return end
+    local person = host.record_value(target, matches[host.random(1, #matches)], "Name")
+    if person == host.player_name() then return end
+    if not host.person_known(person) then error("Social-security mission person is unknown") end
+    local status = subtype == 0 and "Deceased" or "Employed"
+    local variant = subtype == 0 and "deceased" or "identity"
+    local prefix = "org.hackerelite.base:missions.social-security."
+    local created = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    if not initial then created = date end
+    local id = host.record_offer(employer, target, person, "Personal Status", status, status, difficulty, payment,
+        math.min(10, difficulty), acceptance, created, "org.hackerelite.base:world.company.name",
+        prefix .. "description." .. variant, prefix .. "public", prefix .. "details." .. variant)
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
+        prefix .. "money", prefix .. "target", prefix .. "security")
+    host.offer_text(id, "employer", "company", host.company_name(employer))
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "location", host.computer_text(target, "name"))
+    host.offer_text(id, "details", "address", host.computer_text(target, "address"))
+    host.offer_text(id, "details", "person", person)
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < created then host.offer_move(id, position); break end
+    end
+end
+
 local function attempts(date, rank, count, initial, connected)
     if rank < 0 or rank > 16 then error("Unsupported generation rank") end
     local companies, targets, eligible = {}, {}, {}
@@ -205,8 +250,10 @@ local function attempts(date, rank, count, initial, connected)
             local target
             repeat target = targets[host.random(1, #targets)] until eligible[target]
             single_file(kind, date, employer, target, initial, connected)
-        elseif kind == 4 and host.random(0, 2) == 0 then
-            academic(date, employer, initial)
+        elseif kind == 4 then
+            local family = host.random(0, 2)
+            if family == 0 then academic(date, employer, initial)
+            elseif family == 1 then social_security(date, employer, initial) end
         end
     end
     return nil

@@ -8757,6 +8757,18 @@ MessageScreenInterface::Create 0x080a5400 also corrects academic Log in to its
 80-pixel native button width. No runtime, save or rule API changes. View Logs,
 generic Records and generated social jobs remain separate.
 
+MS8d5a now maps Generate_ChangeData_SocialSecurity 0x081380e0 to selected
+missions.generate. The family dispatcher at 0x0813a850 keeps academic/social/
+criminal draws 0/1/2; criminal remains a no-job branch. Social policy retains
+case-sensitive Personal Status filtering, one bank-order random choice, no
+player retry, both ordinary status objectives and the recovered payment/date
+stores. C++ exposes the canonical social role through generation v6 and stages
+typed offers/Contact terms without editing records. Runtime v156/base 0.163.0
+add eight English recipes with unchanged provider/export counts and body 20.
+The existing type-4 deferred evaluator/reward path remains authoritative.
+[Native arithmetic and mapping](docs/evidence/social-security.md#ms8d5a-selected-social-generation)
+separate this generator from pending paid/recurring UI acceptance.
+
 MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
 ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per
 visible call, with separate NumSystems*50/*100 phases. It starts monitored tracing

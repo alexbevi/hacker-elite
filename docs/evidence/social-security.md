@@ -113,7 +113,7 @@ float(1200*difficulty) and variation float((1200*difficulty)*double(0.3)); the
 clamped-low branch uses literal 4800/1440. The result is stored as binary32,
 truncated to signed int, then divided and multiplied by 100 using signed integer
 arithmetic. Acceptance is min(difficulty+R(2),10). The ceiling truncates the
-binary64 payment*1.1 product. The existing extended numeric operations are needed;
+extended payment*1.1 product with a binary64 1.1 constant. The existing extended numeric operations are needed;
 the decompiler's ROUND spelling does not imply round-to-nearest.
 
 Disassembly confirms truncating x87 control-word changes at 0x0813810b and
@@ -699,3 +699,99 @@ These checks run the standalone controllers on macOS with synthetic or retail
 resource bytes. They do not execute retail Uplink, establish native full-game
 parity, exercise physical input/IME or audible output, enable generated social
 missions, or test Windows/Linux execution or hosted CI.
+
+
+## MS8d5a selected social generation
+
+Read-only recovery revalidated the exact project/program identity above, analyzed
+state, SHA-256 and unchanged function revision 1792877132011:770c9b27:4.
+Manager status and instances identify the responding Uplink; doctor retains the
+known program basename/path mismatch. GetProjectInfo and the open inventory
+independently return /Linux/uplink.bin.x86. No native execution or annotation
+mutation was performed.
+
+Generate_ChangeData 0x0813a850 draws R(3): academic 0, social 1, criminal 2.
+Generate_ChangeData_SocialSecurity 0x081380e0, its disassembly and
+RecordBank::GetRandomRecord 0x0811d4f0 establish the complete social branch:
+
+- The first normal is 4/2, truncated with a temporary x87 toward-zero control word
+  at 0x0813810b..0x0813812d. Values below 4 use difficulty/minimum 4 and exact
+  float literals 4800/1440. The other branch at 0x081387f0 computes mean
+  1200*difficulty and variation using the binary64 0.3 at 0x081b8988, then stores
+  each as binary32. The role lookup occurs after difficulty but before payment.
+- The payment normal result stores to float at 0x08138198 before R(2) acceptance.
+  Conversion at 0x08138240 uses toward-zero, followed by signed division and
+  multiplication by 100 at 0x08138278. The Contact maximum at 0x08138631 loads
+  integer payment, multiplies by the binary64 1.1 at 0x081b29c8 in x87 and truncates
+  directly without a binary64 product store.
+- After acceptance, R(2) chooses the exact Personal Status filter, one matching
+  bank record is selected, and the player is excluded only after that draw.
+  GetRandomRecord requests R(match_count), including singleton lists. Empty
+  matches return null without drawing an index. Neither branch retries.
+- Successful selection writes Personal Status and duplicate desired-status
+  fragments into the type-4 completion objective. It adds the social computer
+  link, raw employer/mailbox and all public/assigned/Contact text, then consumes
+  the same date-backdating draws described above. Initial/running creation-date
+  publication differs; no bank, Proxy or person state is mutated.
+
+This is game policy in selected missions.generate. C++ adds the bounded active-
+invocation observation social_security_computer, returning the canonical index
+or zero for unknown/absent role, alongside academic_computer. It does not match
+fixed addresses/names, create facts, filter records, choose outcomes or grant
+access. Existing record_offer/offer_contact stage the canonical instance, IDs,
+text authority and typed objective in the copied world/RNG. Lua contains family,
+status filters, payment/difficulty, draw order, text choice and cadence. The
+standalone unknown-role path returns no offer before family-specific RNG instead
+of the native missing-target assertion. Missing Name or unresolved generated
+person still fails the whole candidate; there is no default fallback.
+
+mission-generation-v6 and runtime v156 expose the new host. Base 0.163.0 retains
+35 providers/70 exports, 37 runtime files, null schemas and body 20. Eight English
+mission entries bring the catalog to 1352. v5 and older generation requirements
+reject. Known saves retain offers/records/schedules; live generation binds the
+current selection. All test-pack exact base dependencies move to 0.163.0 without
+changing their unrelated payloads. No social-specific completion reward or
+native consequence is invented. MS8d5b still owns actual paid/retry/recurring UI
+and exact fresh-process continuation acceptance.
+
+
+### Generator checks
+
+The local macOS build passed for social-mission-generation-contract,
+academic-mission-generation-contract, mission-generation-contract,
+hacker-elite-pack-probe and hacker-elite. The focused selection passed 5/5:
+
+```sh
+ctest --preset dev -R '^(social-mission-generation-contract|academic-mission-generation-contract|mission-generation-contract|behavior-selection|gameplay-pack-probe)$' --output-on-failure
+```
+
+The social check compares 354 initial/live/unknown/absent-role vectors against an
+independent Python rational-arithmetic/RNG model with explicit binary32 stores.
+It compares all generated fields, native formatted English and Contact answers,
+ID/date order and final RNG, not just offer counts. Mixed banks include duplicate
+names, exact/lowercase Deceased, empty/missing Personal Status and 32768-byte
+values. Player-only banks exercise both statuses; no-match/player paths retain
+the independently expected draws without rerolls. Every generated state leaves
+canonical people, social role, record/file banks, balance and its caller intact
+and round-trips through body 20 exactly.
+
+The custom provider changes the role-based objective, payment, cadence, terms and
+owned text through the same public host. Module-time and cadence-time new-host
+calls, late errors, duplicate/foreign Contact terms, invalid indices/fields,
+long objective/query, missing person/Name, bad date/text/amount, cancellation,
+retired generation v5, exhausted IDs and full boards reject without partial
+publication or fallback and retire the failed owner. Existing academic and file
+vector suites pass without changing their expected arithmetic/results. Eighty-
+four existing files change only the exact base dependency pin; two other existing
+consumers also replace the generation feature declaration. Independent source
+comparison confirms unrelated fixture payloads are identical. Two owning
+generation drivers update their positive and retired-feature declarations.
+
+The selected gameplay digest is
+`de4558890cc5fb2073794894572ffdc758c285d42220908d924e77374367207a`.
+Manifest/catalog JSON, Python syntax, document links and staged-diff checks pass.
+The app build stages base 0.163.0 and the 1352-message catalog. These are rule,
+API, arithmetic and save-codec checks. They do not prove native executable/RNG
+stream parity, the full startup population, actual paid social play, UI/audio/
+physical-input parity, recurring process continuation, another OS or hosted CI.
+MS8d5b remains required before the parent MS8d5 milestone is complete.
