@@ -106,6 +106,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _passwordBreakers.reserve(TaskCpuPolicy::maxTasks);
     _traceTrackers.reserve(TaskCpuPolicy::maxTasks);
     _proxyDisablers.reserve(TaskCpuPolicy::maxTasks);
+    _decyphers.reserve(TaskCpuPolicy::maxTasks);
     _fileTools.reserve(TaskCpuPolicy::maxTasks);
     _taskViewOrder.reserve(TaskCpuPolicy::maxTasks);
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
@@ -137,6 +138,7 @@ Desktop::~Desktop() {
     _fileTools.clear();
     _traceTrackers.clear();
     _proxyDisablers.clear();
+    _decyphers.clear();
     _passwordBreakers.clear();
     _tutorials.clear();
     _software.reset();
@@ -162,6 +164,7 @@ Desktop::~Desktop() {
     _contact.reset();
     _market.reset();
     _computer.reset();
+    _highSecurity.reset();
     _service.reset();
     _public.reset();
     removeGateway();
@@ -527,7 +530,13 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                     access.permitted.push_back(_session->permitsRemote(*authentication,operation));
                 _nextRemoteAccess=std::move(access);_effect=Effect::Remote;
             }
-        } else if (action!="target") throw std::logic_error("Unsupported high-security navigation");
+        } else if (action == "target" && _highSecurity->kind() == HighSecurityPage::Kind::Cypher) {
+            const auto selected = _session->tasks()->selected();
+            if (selected) {
+                if (_session->decypher(selected)) _session->targetDecypher(selected);
+                else _session->tasks()->completeTarget(selected);
+            }
+        } else throw std::logic_error("Unsupported high-security navigation");
     } else if ((source == "software-market" || source == "file-server" || source == "mission-board" ||
                 source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security") &&
                action == "menu") {
@@ -2113,6 +2122,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     _header->setEventTime(now);
+    for (const auto &view : _decyphers) view->setEventTime(now);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
     if (_expandedActive)
@@ -2438,6 +2448,7 @@ bool Desktop::animating() const {
             std::ranges::any_of(_fileTools, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_traceTrackers, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_proxyDisablers, [](const auto &view) { return view->animating(); }) ||
+            std::ranges::any_of(_decyphers, [](const auto &view) { return view->animating(); }) ||
             std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) ||
             (_expandedActive && _expanded->animating()) || (_composer && _composer->animating()) ||
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
@@ -2538,6 +2549,8 @@ void Desktop::draw() {
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _traceTrackers)
             if (tool->task() == task) tool->draw();
+        for (const auto &tool : _decyphers)
+            if (tool->task() == task) tool->draw();
         for (const auto &tool : _proxyDisablers)
             if (tool->task() == task) tool->draw();
         for (const auto &tool : _passwordBreakers)
@@ -2619,6 +2632,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         if (_session->fileCopier(handle) || _session->fileDeleter(handle) || _session->decrypter(handle)) presentFileTool(handle, now);
         else if (_session->traceTracker(handle)) presentTraceTracker(handle, now);
         else if (_session->proxyDisable(handle)) presentProxyDisable(handle, now);
+        else if (_session->decypher(handle)) presentDecypher(handle, now);
         else if (_session->passwordBreaker(handle)) presentPasswordBreaker(handle);
         else presentTutorial(handle, now, {});
         _cpu->synchronize(tasks.snapshot(), now);
@@ -2627,6 +2641,7 @@ void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
         std::erase_if(_fileTools, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_traceTrackers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_proxyDisablers, [&](const auto &view) { return view->task() == handle; });
+        std::erase_if(_decyphers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_passwordBreakers, [&](const auto &view) { return view->task() == handle; });
         std::erase_if(_tutorials, [&](const auto &view) { return view->task() == handle; });
         if (tasks.active()) {
@@ -2658,6 +2673,15 @@ void Desktop::presentFileTool(TaskHandle task, std::uint32_t now) {
     _fileTools.push_back(std::make_unique<FileToolWindow>(
         *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, *_shared->resources,
         _buttons, *_session, task, now, _shared->localized, std::move(options)));
+    _taskViewOrder.push_back(task);
+}
+void Desktop::presentDecypher(TaskHandle task, std::uint32_t now) {
+    _decyphers.push_back(std::make_unique<DecypherWindow>(
+        *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
+        *_shared->resources, _buttons, *_session, task, now, _shared->localized, [this] {
+            const auto *page = currentCypher();
+            return page ? page->decypherGrid() : nullptr;
+        }));
     _taskViewOrder.push_back(task);
 }
 void Desktop::presentProxyDisable(TaskHandle task, std::uint32_t now) {
@@ -2696,6 +2720,13 @@ void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
                 record("file-tool", error.what());
                 _taskFailure = true;
             }
+        }
+        return;
+    }
+    if (_session->tasks()->active() && _session->decypher(handle)) {
+        if (std::ranges::none_of(_decyphers, [&](const auto &view) { return view->task() == handle; })) {
+            try { presentDecypher(handle, now); }
+            catch (const std::exception &error) { record("decypher", error.what()); _taskFailure = true; }
         }
         return;
     }
@@ -2757,6 +2788,11 @@ void Desktop::serviceTasks(std::uint32_t now) {
         }
     }
     std::erase_if(_traceTrackers, [](const auto &view) { return !view->active(); });
+    for (const auto &view : _decyphers) {
+        try { view->update(now, _messages.visible()); }
+        catch (const std::exception &error) { record("decypher", error.what()); _taskFailure = true; }
+    }
+    std::erase_if(_decyphers, [](const auto &view) { return !view->active(); });
     for (const auto &view : _proxyDisablers) {
         try { view->update(now, _messages.visible()); }
         catch (const std::exception &error) { record("proxy-disable", error.what()); _taskFailure = true; }
@@ -2787,6 +2823,7 @@ void Desktop::serviceTasks(std::uint32_t now) {
         return std::ranges::none_of(_fileTools, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_traceTrackers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_proxyDisablers, [&](const auto &view) { return view->task() == task; }) &&
+               std::ranges::none_of(_decyphers, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_tutorials, [&](const auto &view) { return view->task() == task; }) &&
                std::ranges::none_of(_passwordBreakers, [&](const auto &view) { return view->task() == task; });
     });
@@ -2824,6 +2861,8 @@ void Desktop::serviceTasks(std::uint32_t now) {
         for (const auto &view : _traceTrackers)
             if (view->task() == task) view->raise();
         for (const auto &view : _proxyDisablers)
+            if (view->task() == task) view->raise();
+        for (const auto &view : _decyphers)
             if (view->task() == task) view->raise();
         for (const auto &view : _passwordBreakers)
             if (view->task() == task) view->raise();

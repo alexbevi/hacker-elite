@@ -272,8 +272,9 @@ Lua owns required work, variance/draw order, trace request, signed arithmetic,
 completion and desired locked count. C++ validates supported count/range/phase
 bounds, supplies scoped numeric operations and returns a copied RNG candidate.
 Every query activates a fresh selected VM. There are no page, UI timing,
-coordinate, live-authority or storage hosts. Live task/publication and purchased
-entry remain separate gates.
+coordinate, live-authority or storage hosts. The following C++ coordinator
+connects these candidates to purchased work. Broader playable-tool acceptance
+remains a separate gate.
 
 The [rule check](../../tests/decypher.py) compares candidates with independent
 rational binary80/binary32-store vectors, including every partial percentage,
@@ -282,7 +283,54 @@ boundaries and unsupported native loops. Target vectors compare required work,
 trace and the final twelve-draw RNG state. Custom outcomes, fresh VMs, module
 and invocation phases, malformed contracts/candidates, provider errors, budgets,
 cancellation and discarded input RNG have separate checks. This establishes
-candidate behavior, not a working task or native gameplay parity.
+candidate behavior; the task check below owns integration, and neither establishes
+native gameplay parity.
+
+### Task controls and targeting
+
+CreateInterface 0x080bc300 registers title/icon at 265,450 with size 20x15,
+border at 285,450 with size 120x15, progress at 285,450 with size 120x13 and
+Close at 405,450 with size 13x13. The icon is software/dec.tif. Progress starts
+at width 120 with Select target, and its tooltip is Shows the progress of the
+decypher. Close uses the three close bitmaps and Close the Decypher (and stop).
+No Go control or completion caption is registered.
+
+BorderClick 0x080bc910 selects the task through SetTargetProgram. Both border
+and progress use it. ClickCypher 0x08097120 passes the current ComputerScreen
+and clicked grid to TaskManager::SetProgramTarget 0x080dbce0. That manager drops
+selection and records the last target after invoking SetTarget, even if the
+task ignores the object or is already working. Create/initial selection is
+separate from later pointer following; a launched selected task can move away
+from its creation coordinates before a frame is drawn.
+
+MoveTo 0x080bd0a0 independently animates title to x,y, border to x+20,y,
+progress to x+20,y+1 and Close to x+140,y+1. The initial progress/Close y is
+450, so their movement starts differ from simply offsetting the title's path.
+It raises all four controls. SetTarget's recovered duration is 1000 ms, with no
+work wait. ProgressDraw 0x080bc9b0 uses width/100 as its color factor, doubles it
+on hover, then draws green 1.5-factor, blue factor and alpha 0.6. Text uses font
+ID 5 at x+5,y+3+height/2. BorderDraw 0x080bcb70 supplies normal/hover/pressed
+gradients with alpha 0.85; hovered/pressed borders add a 0.3/0.3/0.7 outline.
+
+The C++ task and window use a current-page resolver. Target preparation chains
+selected Decypher RNG before requested TraceRequest evaluation, then validates
+the source/window and complete world. Work does not copy the world or consume
+gameplay RNG; it prepares the selected work/count, scoped grid snapshot and
+window packet, then rechecks session/task/access/security lifetimes and both
+presentations. The task retains no original grid/endpoint across ticks. These
+checked transactions adapt native immediate work/UI updates without moving
+navigation, animation or text policy into Lua.
+
+[The task check](../../tests/decypher_task.py) separates kernel rollback/current-page
+cases from actual Desktop launcher, target controls, movement and selected-caption
+cases. Default and custom work complete the real two-part child/final publication;
+a custom early completion retains unlocked cells and remains denied. Partial and
+completed saves reopen in another process with canonical levels and unchanged
+storage, without tasks, cell state or remote grants. The movement check samples
+999 and 1000 ms while admitted work continues. Optional retail-asset captures run
+the standalone renderer on macOS. These checks do not execute the native binary
+or establish physical input, audible output or full native pixel equivalence.
+Broader CPU/hidden/revealed tool acceptance remains separate.
 
 ## Ownership and implementation order
 

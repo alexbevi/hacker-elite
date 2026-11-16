@@ -51,7 +51,7 @@ void GameSession::prepareFileTaskTarget(SessionFileTarget &target, FileSelection
         data.outcome = FileTargetOutcome::Deleter;
         return;
     }
-    if (!tutorial(data.selected) && !passwordBreaker(data.selected) && !traceTracker(data.selected))
+    if (!tutorial(data.selected) && !passwordBreaker(data.selected) && !traceTracker(data.selected) && !decypher(data.selected))
         throw std::runtime_error("Selected task does not support file targeting");
     // These native tasks ignore a DataBank target. Keep typed identities
     // instead of retaining native untyped pointers.

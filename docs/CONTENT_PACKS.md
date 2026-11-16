@@ -2782,12 +2782,60 @@ publication, phase violations, provider errors, budget exhaustion and observed
 cancellation retire the rule without fallback or accepted effects. The base
 limits each VM to 256 KiB heap, 50,000 instructions and 4,096 host calls.
 
-These are rule candidates only. C++ still owns visibility/admission, task phases,
+These are rule candidates. C++ owns visibility/admission, task phases,
 current-page resolution, cell coordinates/UI randomness, movement, progress
 geometry, text/audio and checked live publication. No task, launcher, UI host,
-saved provider state, grant or forced save is introduced here. Purchased tool
-integration and normal criminal opening remain separate gates.
+saved provider state, grant or forced save is introduced by the rule API.
+The task/controller integration below consumes these candidates. Normal criminal
+opening remains gated on playable acceptance.
 [Native arithmetic and checks](evidence/criminal-authentication.md#selected-decypher-candidates).
+
+### Decypher task and current-page publication
+
+GameSession admits the canonical installed Decypher title and exact binary32
+version through runInstalledSoftware. C++ owns Idle/Work/Finished phases, the
+weakly attached DecypherPresentation and shared CPU dispatch. Targeting requires
+the selected task, a visible window and a live configured cypher page. A running
+task ignores another target without resetting its work, then drops selection,
+matching the native target manager. File targets are ignored and also drop
+selection. Neither operation grants access.
+
+The target operation captures canonical difficulty and Monitor state. Selected
+Decypher RNG/required-work/trace candidates run first; requested tracing then
+uses selected world.security with that candidate RNG. Window/caption preparation
+and source/world/lifetime checks precede combined publication. Target failure
+accepts no work, RNG, trace or movement. Targeting does not reset existing cells.
+
+Each visible admitted work tick resolves the current DecypherGrid anew. The
+task retains its required/completed work, not its original endpoint or page.
+Another live cypher can therefore receive the old work, while a non-cypher page
+retires a working task. Hidden ticks defer both work and retirement. Finished
+tasks retire on the next visible admitted tick. C++ performs no movement wait;
+the one-second window movement and caption reveal use presentation time.
+
+Work prepares selected progress/count, cloned grid cells/UI RNG and the window
+packet before publication. Guards cover registry/session/task/access/security
+epochs, original controls, current-grid identity, canonical authority and the
+prepared cell/window revisions. Targeting also rechecks the complete world.
+Work changes only transient task/cell/view state and takes no complete-world
+copy. Publication uses checked no-fail cell/view commits after the final guards;
+errors retire the task without accepting its candidate or calling a default
+provider. Already accepted external changes remain intact.
+
+HighSecurityPage supplies a weak grid proxy; retaining it cannot retain a retired
+page or renderer. The task owns no raw grid pointer across calls. Completion
+does not imply authentication: Proceed still asks the selected authentication
+rule about the actual locked cells, and the parent owns final aggregation/score.
+
+DecypherWindow and Desktop own launcher/CPU integration, the native four controls,
+selection/following, independent per-control movement, clipping and caption
+shaping. The base catalog IDs are decypher.ui.icon.tooltip,
+decypher.ui.status.target, decypher.ui.status.working,
+decypher.ui.progress.tooltip and decypher.ui.close.tooltip. Catalog replacement
+uses ordinary translation contributions; no Lua UX behavior or host is exposed.
+Cell/work/window state is transient. Reopening restores disconnected, with no
+task, cells or grant, while canonical challenge levels and the score retain
+their existing save contract.
 
 ## High-security challenge policy
 

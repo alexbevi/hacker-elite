@@ -55,23 +55,27 @@ def packs(root, base):
         write_json(folder/'manifest.json',m)
 
 
+def entry_assets(root):
+    for name,w,h,color in [('userid',220,120,[30,60,90]),('proceed',80,15,[20,40,60]),('proceed_h',80,15,[40,80,120]),
+            ('proceed_c',80,15,[60,120,180]),('accessdenied',100,20,[180,0,0]),('accessgranted',100,20,[0,180,0]),
+            ('menuscreenoption',16,16,[30,90,120]),('menuscreenoption_h',16,16,[40,120,180]),
+            ('menuscreenoption_c',16,16,[60,150,200]),('close_h',13,13,[50,80,90]),('close_c',13,13,[60,90,100])]:
+        (root/f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes(color)*w*h))
+    for name in ['login','done']: (root/f'sounds/{name}.wav').write_bytes(wav(b'\0\0'*22050,bits=16))
+
+
 if __name__ == '__main__':
     binary,data,base=(Path(x).resolve() for x in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix='hacker élite criminal entry ') as temp:
         root=Path(temp);fixtures(root,base);packs(root,base)
-        for name,w,h,color in [('userid',220,120,[30,60,90]),('proceed',80,15,[20,40,60]),('proceed_h',80,15,[40,80,120]),
-                ('proceed_c',80,15,[60,120,180]),('accessdenied',100,20,[180,0,0]),('accessgranted',100,20,[0,180,0]),
-                ('menuscreenoption',16,16,[30,90,120]),('menuscreenoption_h',16,16,[40,120,180]),
-                ('menuscreenoption_c',16,16,[60,150,200]),('close_h',13,13,[50,80,90]),('close_c',13,13,[60,90,100])]:
-            (root/f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes(color)*w*h))
-        for name in ['login','done']: (root/f'sounds/{name}.wav').write_bytes(wav(b'\0\0'*22050,bits=16))
+        entry_assets(root)
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
         for mode in ['prepare','restart']:
             before={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-profiles') for p in folder.rglob('*') if p.is_file()}
             retail = [str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []
             result=subprocess.run(command+[mode]+retail,capture_output=True,text=True,timeout=180)
             print(result.stdout,end='');assert 'entry-private-marker' not in result.stdout+result.stderr
-            assert result.returncode==0,result.stderr
+            assert result.returncode==0,(result.returncode,result.stderr)
             if mode=='restart':
                 assert before=={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-profiles') for p in folder.rglob('*') if p.is_file()},'Entry restore wrote storage'
         if '--capture' in sys.argv:

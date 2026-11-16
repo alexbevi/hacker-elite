@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Purchased Decypher, current-grid transactions, controls and disconnected restore."""
+import copy
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from criminal_entry import entry_assets
+from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def rule_packs(root,base):
+    model=json.loads((base/'manifest.json').read_text())
+    work='local n=c+2; host.publish(n,n>=r and "complete" or "progress",n>=r and 420 or math.max(l,math.min(420,n*7)));return nil'
+    target='host.random31();host.required(20,m);return nil'
+    wrap=lambda t,a:'return {target=function(d,m) '+t+' end,advance=function(r,c,u,v,l) '+a+' end}'
+    scripts={'custom':wrap(target,work),
+             'early':wrap(target,'host.publish(c,"complete",l);return nil'),
+             'fill-early':wrap(target,'local n=c+1;host.publish(n,n>=r and "complete" or "progress",420);return nil'),
+             'trace-order':wrap(target,work),
+             'late-error':wrap(target,'host.publish(c+1,"complete",420);error("decypher-task-private-marker")'),
+             'target-error':wrap('host.random31();host.required(20,m);error("decypher-task-private-marker")',work)}
+    for name,source in scripts.items():
+        folder=root/name;manifest=gameplay_pack(folder);manifest['requires'].append('decypher-v1')
+        manifest['dependencies']={'org.hackerelite.base':model['version']}
+        declaration=copy.deepcopy(model['behaviors']['tasks.decypher']);declaration['script']='scripts/flow.lua'
+        manifest['behaviors']={'rule':declaration};manifest['replacements']={'org.hackerelite.base:tasks.decypher':'rule'}
+        (folder/'scripts/flow.lua').write_text(source)
+        if name=='trace-order':
+            manifest['requires'].append('world-security-v8')
+            d=copy.deepcopy(model['behaviors']['world.security']);d['script']='scripts/security.lua'
+            manifest['behaviors']['security']=d;manifest['replacements']['org.hackerelite.base:world.security']='security'
+            source=(base/'scripts/world_security.lua').read_text();old='elseif event == "trace-request" then begin_trace()'
+            assert old in source
+            (folder/'scripts/security.lua').write_text(source.replace(old,'elseif event == "trace-request" then host.random31(); begin_trace()'))
+        if name=='custom':
+            key='decypher.ui.status.working';manifest['requires'].append('translations-v1')
+            manifest['translations']=[{'namespace':'org.hackerelite.base','locale':'en','path':'locales/overrides.json','replaces':[key]}]
+            write_json(folder/'locales/overrides.json',{'format_version':1,'locale':'en','messages':{key:message('Décodage')}})
+        write_json(folder/'manifest.json',manifest)
+    folder=root/'bad-caption';key='decypher.ui.status.working'
+    manifest,_=translation_fixture(folder,namespace='org.hackerelite.base',locale='en',messages={key:message('\U0010ffff')},replaces=[key])
+    manifest['dependencies']={'org.hackerelite.base':model['version']}
+    write_json(folder/'manifest.json',manifest)
+
+
+if __name__=='__main__':
+    binary,data,base=(Path(x).resolve() for x in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix='hacker élite Decypher task ') as directory:
+        root=Path(directory);fixtures(root,base);entry_assets(root);rule_packs(root,base)
+        (root/'graphics/software/dec.tif').write_bytes(tiff(20,15,3,bytes([20,120,200])*20*15))
+        command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
+        retail=[str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve())] if '--retail' in sys.argv else []
+        modes=['ui','restart'] if retail else ['kernel','ui','restart']
+        for mode in modes:
+            before={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()}
+            result=subprocess.run(command+[mode]+retail,capture_output=True,text=True,timeout=240)
+            print(result.stdout,end='');assert 'decypher-task-private-marker' not in result.stdout+result.stderr
+            assert result.returncode==0,(mode,result.returncode,result.stderr)
+            if mode=='restart':
+                assert before=={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for folder in root.glob('*-saved') for p in folder.rglob('*') if p.is_file()},'Restore wrote saved storage'
+        if '--capture' in sys.argv:
+            out=Path(sys.argv[sys.argv.index('--capture')+1]);out.mkdir(parents=True,exist_ok=True)
+            for path in root.glob('*.bmp'):shutil.copyfile(path,out/path.name)

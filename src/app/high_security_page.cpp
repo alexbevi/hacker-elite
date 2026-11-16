@@ -16,6 +16,46 @@ void check(bool ok) {
 }
 } // namespace
 struct HighSecurityPage::State : CypherTargetPresentation {
+    struct PreparedCells final : DecypherCells {
+        std::weak_ptr<State> owner;
+        CypherGrid::Locks locks;
+        PreparedCells(std::weak_ptr<State> value, CypherGrid::Locks pending)
+            : owner(std::move(value)), locks(std::move(pending)) {}
+        bool current() const noexcept override {
+            const auto s = owner.lock();
+            return s && s->active() && locks.current();
+        }
+        void publish() noexcept override {
+            const auto s = owner.lock();
+            s->grid->commit(locks);
+        }
+    };
+    struct Grid final : DecypherGrid {
+        std::weak_ptr<State> owner;
+        explicit Grid(std::weak_ptr<State> value) : owner(std::move(value)) {}
+        bool active() const noexcept override {
+            const auto s = owner.lock();
+            return s && s->grid && s->active();
+        }
+        unsigned unlocked() const noexcept override {
+            const auto s = owner.lock();
+            return s && s->grid ? s->grid->unlocked() : CypherGrid::cellCount;
+        }
+        DecypherPosition anchor() const override {
+            const auto s = owner.lock();
+            if (!s || !s->active()) throw std::logic_error("Retired Decypher grid");
+            const auto &b = s->buttons.get("cypherscreen_cypher")->bounds;
+            const auto x = std::int64_t(b.x) + b.w - 300, y = std::int64_t(b.y) + b.h;
+            if (x < INT32_MIN || x > INT32_MAX || y < INT32_MIN || y > INT32_MAX)
+                throw std::runtime_error("Cypher anchor is out of range");
+            return {int(x), int(y)};
+        }
+        std::unique_ptr<DecypherCells> prepareLocks(unsigned locked) override {
+            const auto s = owner.lock();
+            if (!s || !s->active() || !s->grid) throw std::logic_error("Retired Decypher grid");
+            return std::make_unique<PreparedCells>(owner, s->grid->prepareLocks(locked));
+        }
+    };
     struct Source final : HighSecurityPresentation {
         std::weak_ptr<State> owner;
         explicit Source(std::weak_ptr<State> value) : owner(std::move(value)) {}
@@ -34,6 +74,7 @@ struct HighSecurityPage::State : CypherTargetPresentation {
     ButtonBackgrounds backgrounds;
     std::weak_ptr<State> self;
     std::shared_ptr<HighSecurityPresentation> source;
+    std::shared_ptr<DecypherGrid> taskGrid;
     std::vector<std::string> route;
     std::uint64_t revision;
     Kind kind;
@@ -196,6 +237,7 @@ HighSecurityPage::HighSecurityPage(SDL_Renderer &renderer, const CatalogLoginDat
                                      uiSeed, std::move(clock))) {
     _state->self = _state;
     _state->source = std::make_shared<State::Source>(_state);
+    if (kind == Kind::Cypher) _state->taskGrid = std::make_shared<State::Grid>(_state);
     ButtonManager::Replacement replacement(buttons, {});
     _state->build(snapshot);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -218,6 +260,7 @@ std::optional<HighSecurityPage::Request> HighSecurityPage::takeRequest() {
     return _state->active() ? value : std::nullopt;
 }
 std::shared_ptr<HighSecurityPresentation> HighSecurityPage::presentation() const { return _state->source; }
+std::shared_ptr<DecypherGrid> HighSecurityPage::decypherGrid() const { return _state->taskGrid; }
 std::optional<SessionAuthentication> HighSecurityPage::authenticateCypher() {
     if (!_state->active() || !_state->grid)
         throw std::logic_error("Cypher authentication requires its current page");

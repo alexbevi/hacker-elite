@@ -2133,6 +2133,11 @@
     "remote.criminal.denied.title": "Error",
     "remote.criminal.denied.body": "Access denied",
     "remote.criminal.unavailable.title": "Unavailable",
-    "remote.criminal.unavailable.body": "This operation is not available yet."
+    "remote.criminal.unavailable.body": "This operation is not available yet.",
+    "decypher.ui.icon.tooltip": "Decypher",
+    "decypher.ui.status.target": "Select target",
+    "decypher.ui.status.working": "Decyphering...",
+    "decypher.ui.progress.tooltip": "Shows the progress of the decypher",
+    "decypher.ui.close.tooltip": "Close the Decypher (and stop)"
   }
 }

@@ -30,6 +30,7 @@ class HighSecurityPage {
     bool animating() const;
     std::optional<Request> takeRequest();
     std::shared_ptr<HighSecurityPresentation> presentation() const;
+    std::shared_ptr<DecypherGrid> decypherGrid() const;
     std::optional<SessionAuthentication> authenticateCypher();
     // C++ tool mechanism only; clicking the grid never locks cells.
     void lockCypher(unsigned count);

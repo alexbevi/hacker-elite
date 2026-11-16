@@ -20,6 +20,7 @@
 #include "game/file_copier_task.h"
 #include "game/file_deleter_task.h"
 #include "game/decrypter_task.h"
+#include "game/decypher_task.h"
 #include "game/proxy_disable_task.h"
 #include "scripts/program.h"
 #include <functional>
@@ -353,6 +354,9 @@ public:
     void attachFileCopier(TaskHandle handle, std::shared_ptr<FileCopierPresentation> view);
     const DecrypterState *decrypter(TaskHandle handle) const;
     void attachDecrypter(TaskHandle handle, std::shared_ptr<DecrypterPresentation> view);
+    const DecypherState *decypher(TaskHandle handle) const;
+    void attachDecypher(TaskHandle handle, std::shared_ptr<DecypherPresentation> view);
+    void targetDecypher(TaskHandle handle);
     const ProxyDisableState *proxyDisable(TaskHandle handle) const;
     void attachProxyDisable(TaskHandle handle, std::shared_ptr<ProxyDisablePresentation> view);
     void goProxyDisable(TaskHandle handle);
@@ -456,6 +460,8 @@ private:
     TaskHandle addTraceTrackerTask(float version);
     class FileCopierTask;
     class DecrypterTask;
+    class DecypherTask;
+    TaskHandle addDecypherTask(const ContentSet &content, float version);
     class ProxyDisableTask;
     TaskHandle addProxyDisableTask(const ContentSet &content, float version);
     TaskHandle addDecrypterTask(const ContentSet &content, float version);

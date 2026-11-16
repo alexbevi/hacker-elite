@@ -151,6 +151,16 @@ resource layout on the local macOS host. Synthetic checks observe grid brightnes
 and unchanged gameplay state. Cells are locked through the C++ tool mechanism;
 this does not exercise a purchased Decypher task or prove native pixel equivalence.
 
+decypher-task-contract owns the purchased task's selected-rule/RNG/trace/cell
+transaction, current-page replacement, hidden work/retirement, ignored targets
+and failure rollback. Its UI and separate-process phases exercise actual purchase,
+launcher controls, target selection, the 999/1000 ms movement boundary, default/custom
+work, full two-part entry and disconnected restore without storage writes.
+The driver accepts --capture DIR and optional --retail DIR for Windows/Linux-layout
+assets on the macOS host. This is standalone execution, not native retail parity.
+ASan/UBSan checks of this target and criminal-entry-contract cover the borrowed
+button-manager cleanup boundary as well as their ordinary scenarios.
+
 Separate text selection from a controller's full workflow when reviewing repeated
 scenarios. The current Finance/Hardware checks retain these owners:
 

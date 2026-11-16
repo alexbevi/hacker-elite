@@ -62,7 +62,7 @@ Both recheck the full world and live page before publishing. Desktop and
 HighSecurityPage own welcome, parent, UserID, cypher and menu transitions;
 weak page proofs cannot keep retired controls alive. The transient grid uses
 presentation time and RNG. Normal criminal-world activation remains gated on
-the usable Decypher task.
+broader playable Decypher acceptance.
 
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,
@@ -90,9 +90,11 @@ expressions where their stores or rounding differ.
 
 C++ presentation randomness uses a UI-owned generator, separate from saved
 gameplay RNG. World-map motion and the transient CypherGrid digit/lock mechanism
-follow this ownership; Lua work and variance use the session RNG. Entry rendering
-and Decypher task integration remain pending. This differs from native Uplink's
-shared random stream so redraw and reveal history cannot change later gameplay draws.
+follow this ownership; Lua work and variance use the session RNG. This differs
+from native Uplink's shared random stream so redraw and reveal history cannot
+change later gameplay draws. The purchased Decypher uses weak current-page
+resolution and staged cell/window publication. Its native one-second movement
+does not suspend admitted work.
 
 Only the English catalog ships. Stable semantic IDs and named arguments separate
 display text from resource paths, save keys, button IDs and raw protocol values.
