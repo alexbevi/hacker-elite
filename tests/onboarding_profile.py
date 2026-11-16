@@ -118,7 +118,7 @@ class ProfileRead(unittest.TestCase):
                 self.assertEqual(
                     result["profile"],
                     {
-                        "format": "scummvm-uplink.onboarding.v1",
+                        "format": "uplink.onboarding.v1",
                         "name": "Agent",
                         "name_hex": b"Agent".hex(),
                         "stage": 1,

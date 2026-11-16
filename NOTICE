@@ -1,13 +1,9 @@
 Hacker Elite is an independent reimplementation of Uplink.
 Project code is licensed under GPL-3.0-or-later. See COPYING.
 
-Initial engine adaptations came from ScummVM Uplink and common/random.cpp,
-principally revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e, following the
-initial capture at 156591e135ce2a5c840f91b4398f46c16b8bbb80. These include
-resource/UI helpers, caption animation, profiles, dates/RNG, session storage,
-frontend/Desktop controllers and their adapted tests. Original notices remain
-in adapted files. LICENSES/ScummVM-COPYRIGHT.txt preserves upstream credits.
-No ScummVM runtime or build dependency is required.
+SessionRandom adapts ScummVM common/random.cpp at revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
+Its source notice and LICENSES/ScummVM-COPYRIGHT.txt retain upstream attribution.
 
 Original Uplink wording and recovered game content are attributed to
 Introversion Software; adaptation does not re-license that material. Native

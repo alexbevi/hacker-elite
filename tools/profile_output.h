@@ -43,7 +43,7 @@ inline nlohmann::json profileOutput(const ProfileListing &listing) {
 inline nlohmann::json onboardingOutput(const OnboardingReadResult &result, const OnboardingProfile &profile) {
     nlohmann::json output{{"profile", nullptr}, {"error", nullptr}};
     if (result.succeeded()) {
-        output["profile"] = {{"format", profile.identity ? "hacker-elite.onboarding.v1" : "scummvm-uplink.onboarding.v1"},
+        output["profile"] = {{"format", profile.identity ? "hacker-elite.onboarding.v1" : "uplink.onboarding.v1"},
             {"name", profileText(profile.registration.name)}, {"name_hex", profileHex(profile.registration.name)},
             {"stage", static_cast<unsigned>(profile.stage)},
             {"gateway", {{"index", profile.gateway.index}, {"defcon", profile.gateway.defcon}}}, {"gameplay_identity", nullptr}};

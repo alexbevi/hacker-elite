@@ -51,9 +51,9 @@
     "en": "locales/en.json"
   },
   "provenance": {
-    "author": "ScummVM Uplink and Hacker Elite contributors; native wording from Introversion Software",
+    "author": "Hacker Elite contributors; native wording from Introversion Software",
     "license": "GPL-3.0-or-later for the source-derived catalog adaptation; native text is not re-licensed",
-    "source": "Adapted from ScummVM Uplink; original game text by Introversion Software."
+    "source": "Uplink behavior recovered from native executables; original game text by Introversion Software."
   },
   "script_api": 1,
   "lua": "5.5",
