@@ -79,7 +79,7 @@ end
 local function abandon()
   if host.mission_count() ~= 1 then return "unsupported" end
   local kind = host.mission(0, "type")
-  if kind ~= 1 and kind ~= 2 and kind ~= 4 then return "unsupported" end
+  if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 then return "unsupported" end
   local employer = host.employer_name(0)
   if employer == "" and host.contact(0) == internal then employer = "Uplink" end
   if employer == "" then return "unsupported" end
@@ -122,8 +122,11 @@ return {
     while i < host.mission_count() do
       if host.contact(i) == host.mailbox() and host.has_claim(i) then
         local kind = host.mission(i, "type")
-        if kind ~= 1 and kind ~= 2 and kind ~= 4 then return "unsupported" end
-        local outcome = kind == 4 and host.record_result(i) or host.file_result(i)
+        if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 then return "unsupported" end
+        local outcome
+        if kind == 4 then outcome = host.record_result(i)
+        elseif kind == 3 then outcome = host.financial_result(i)
+        else outcome = host.file_result(i) end
         if outcome == "completed" then
           if not award(i) then return "unsupported" end
         elseif outcome == "missing-file" then
@@ -135,6 +138,8 @@ return {
           reply(host.contact(i), "incomplete.subject", "incomplete.not-deleted")
         elseif outcome == "unchanged" then
           reply(host.contact(i), "incomplete.subject", "incomplete.not-changed")
+        elseif outcome == "inaccurate" then
+          reply(host.contact(i), "incomplete.subject", "incomplete.inaccurate")
         elseif outcome == "rejected" then
           reply(host.contact(i), "incomplete.subject", "incomplete.rejected")
         elseif outcome == "unsupported" then

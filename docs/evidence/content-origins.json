@@ -4286,6 +4286,19 @@
       "catalogs": {
         "public-service.bank.userid.subtitle": "Native customer UserID page 2 subtitle: Log in. Existing UserID fields and bank management/account captions are reused."
       }
+    },
+    "financial-mission-claims": {
+      "evidence": "docs/evidence/financial-missions.md#deferred-completion-and-consequences",
+      "native": {
+        "predicate": "MissionGenerator::IsMissionComplete_FindFinancial 0x08131400",
+        "retry": "MissionGenerator::MissionNotCompleted 0x0812f380",
+        "completion": "MissionGenerator::MissionCompleted 0x0812f480",
+        "failure": "MissionGenerator::MissionFailed 0x0812f100"
+      },
+      "mapping": "Selected missions.financial-query owns Balance/Loan predicates; world.mail owns common outcome candidates. C++ retains typed objectives, delivery-time values and atomic publication. Body 24 stores objectives without answers.",
+      "catalogs": {
+        "mail.incomplete.inaccurate": "Native failed Balance/Loan reason plus the existing MissionNotCompleted automated-response suffix."
+      }
     }
   }
 }

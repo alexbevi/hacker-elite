@@ -229,6 +229,19 @@ uses retail resources for the saved phases on the macOS host; it does not execut
 the retail binary. The synthetic fallback font supports the fixture's é glyph;
 arbitrary Unicode font coverage is a separate contract.
 
+## Financial claims
+
+financial-mission-contract owns the selected Balance/Loan query and its connection
+to deferred mail. Independent signed substring vectors cover zero, extremes,
+negative signs and non-token matches. The same driver checks Lua-authored objectives,
+custom predicates/rewards, delivery-time value changes, retry, full/half/paid terms,
+stale/late rollback and separate-process continuation under current/reselected rules.
+It compares complete saved records and retains profile bytes/mtimes during inspection.
+Build its target and run the same-named CTest. Pair it with world-mail-contract and
+session-mail-contract for dispatcher changes, mission-board-contract for authoring/
+admission changes, and the record/storage owners for persisted-objective changes.
+Default generated financial jobs and their paid UI journeys have separate acceptance.
+
 ## Financial account values
 
 financial-access-contract owns the authenticated customer read boundary. It checks

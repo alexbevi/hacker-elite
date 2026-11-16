@@ -197,6 +197,12 @@ struct SessionRecordChange {
     std::string record, field, firstFragment, secondFragment;
     bool operator==(const SessionRecordChange &) const = default;
 };
+enum class FinancialQueryMode { Balance, Loan };
+struct SessionFinancialQuery {
+    std::int32_t account = 0;
+    FinancialQueryMode mode = FinancialQueryMode::Balance;
+    bool operator==(const SessionFinancialQuery &) const = default;
+};
 struct SessionMission {
     std::uint32_t id = 0, type = 0, difficulty = 0;
     std::int32_t payment = 0;
@@ -207,6 +213,7 @@ struct SessionMission {
     // Unknown for older content; a known object may contain absent native answers.
     std::optional<SessionMissionContact> contactTerms;
     std::optional<SessionRecordChange> recordChange{};
+    std::optional<SessionFinancialQuery> financialQuery{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

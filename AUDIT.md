@@ -1,6 +1,6 @@
 # Implementation audit
 
-Updated 2026-11-14 against `1c37442` and the live Ghidra reference.
+Updated 2026-11-16 against the working tree and live Ghidra reference.
 Scope: full-game capabilities beyond the completed migration/tutorial path.
 
 **Overall capability checklist: 40% (17/42 done).** Each numbered row has equal
@@ -8,7 +8,7 @@ weight; partial work earns no credit. This measures delivered capabilities, not
 effort, function coverage or full native parity. Keep the checklist stable;
 record scope changes when adding, splitting or removing rows.
 
-17 Done, 6 Partial, 19 Open. Done means the stated scope is implemented with
+17 Done, 8 Partial, 17 Open. Done means the stated scope is implemented with
 recorded checks; Partial means a usable subset; Open means no usable implementation.
 
 | # | Capability | Status | Delivered scope / remaining work |
@@ -38,7 +38,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 23 | File-copy missions | Partial | Preassigned claims/rewards work; general jobs and ALL targets absent. |
 | 24 | File-deletion missions | Open | Targets, completion and consequences. |
 | 25 | Database-change missions | Open | Academic, criminal and other record contracts. |
-| 26 | Financial missions | Open | [Type-3 dependencies, account/reference/log storage, selected Lua opening and authenticated customer views](docs/evidence/financial-missions.md) are implemented. Objectives/claims, generation and playable jobs remain open. Type-7 changes and general transfers need separate recovery. |
+| 26 | Financial missions | Partial | [Canonical banks, authenticated customer views, Lua-authored Balance/Loan objectives and deferred claims](docs/evidence/financial-missions.md) are implemented. Ordinary generation and paid UI acceptance remain open. TraceTransfer, type-7 changes and general transfers need their own mechanisms/recovery. |
 | 27 | Trace/destruction missions | Open | Trace-user and remove-computer contracts. |
 | 28 | Story and news | Open | ARC/Arunmor, plot events and news progression. |
 | 29 | NPC/company simulation and mail | Partial | Bounded mail outcomes; agent/economy simulation and incoming attachments absent. |

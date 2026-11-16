@@ -412,7 +412,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
     in.missions[0].mission.employer.key = "org.hackerelite.base:missing.employer";
     rejects([&] { rule.process(MailEvent::Recipient, in); });
     require(rule.checkActive(), "Bad caller input retired healthy mail policy");
-    for (const auto variant : {"signature", "feature", "schema", "module", "retired-v2", "retired-v3", "retired-v4"})
+    for (const auto variant : {"signature", "feature", "schema", "module", "retired-v2", "retired-v3", "retired-v4", "retired-v6"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &icu);
             MailRule invalid(selected);

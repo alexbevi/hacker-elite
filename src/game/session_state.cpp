@@ -290,27 +290,40 @@ void SessionState::validate(const ContentSet &content) const {
     }
     ids.clear();
     const auto missionFields = [&](const SessionMission &mission) {
-        require(mission.id && (mission.type == 1 || mission.type == 2 || mission.type == 4) && mission.difficulty <= 65535 && ids.emplace(mission.id).second
-            && findHost(mission.target) && text(mission.data, 63) && text(mission.displayFile, 127) && text(mission.contact, 127));
+        require(mission.id &&
+                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4) &&
+                mission.difficulty <= 65535 && ids.emplace(mission.id).second && findHost(mission.target) &&
+                text(mission.data, 63) && text(mission.displayFile, 127) && text(mission.contact, 127));
         const auto argumentMatches = [&](std::string_view key, std::string_view expected) {
             const auto found = mission.details.arguments.find(key);
             const auto value = found == mission.details.arguments.end() ? nullptr : std::get_if<std::string>(&found->second);
             return value && *value == expected;
         };
         require(argumentMatches("contact", mission.contact));
+        require(mission.type == 4 || !mission.recordChange);
+        require(mission.type == 3 || !mission.financialQuery);
         if (mission.type == 4) {
             require(mission.recordChange && mission.data.empty() && mission.displayFile.empty() && text(mission.target, 63));
             const auto &change = *mission.recordChange;
             require(!change.record.empty() && text(change.record, 63) && !change.field.empty() && text(change.field, 63)
                 && text(change.firstFragment, 63) && text(change.secondFragment, 63));
+        } else if (mission.type == 3) {
+            require(mission.financialQuery && mission.data.empty() && mission.displayFile.empty() &&
+                    text(mission.target, 23));
+            const auto mode = mission.financialQuery->mode;
+            require(mode == FinancialQueryMode::Balance || mode == FinancialQueryMode::Loan);
         } else {
             require(!mission.recordChange && argumentMatches("target_file", mission.displayFile));
         }
-        display(mission.employer); display(mission.description); display(mission.details); addresses(mission.links);
+        display(mission.employer);
+        display(mission.description);
+        display(mission.details);
+        addresses(mission.links);
         if (mission.contactTerms)
             for (const auto *answer : {&mission.contactTerms->moneyReason, &mission.contactTerms->targetInformation,
                                        &mission.contactTerms->securityInformation})
-                if (*answer) display(**answer);
+                if (*answer)
+                    display(**answer);
     };
     for (const auto &mission : missions) missionFields(mission);
     draft.validate();

@@ -52,7 +52,10 @@ now runs during new/missing-state opening and preserves known financial worlds.
 Customer login/menu/account views use selected permissions and canonical principal
 binding. Default/custom password work, scoped navigation/polling, failed-view
 preservation and disconnected fresh-process inspection pass locally. Financial
-objectives/claims and offer generation are next; financial offers remain unavailable.
+objectives/claims now support Lua-authored Balance/Loan jobs through deferred mail.
+Default/custom predicates/rewards, signed substring rules, retry, failed/stale
+publication and fresh-process state checks pass locally. Ordinary financial offer
+generation and paid UI acceptance are next; default financial offers remain unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

@@ -365,6 +365,56 @@ ConsequenceGenerator::MissionCompleted `0x08123d90` has branches for types
 1/2/6/7 and no type-3 consequence. Balance/loan completion therefore introduces
 no extra news, criminal edit or retaliation mission through that dispatcher.
 
+### Standalone Balance/Loan claims
+
+Fresh reads of IsMissionComplete_FindFinancial, IsMissionComplete, MissionCompleted,
+MissionNotCompleted, MissionFailed and ConsequenceGenerator::MissionCompleted on
+the pinned program/revision confirm this dispatch and consequence boundary.
+MissionFailed `0x0812f100` applies -2*difficulty Uplink score and the ordinary failure
+message to type 3; only type 20 takes its fine/legal branch. No account mutation,
+refund or Neuromancer change appears in that path.
+
+[The authoring/storage/query contract](../CONTENT_PACKS.md#financial-mission-objectives-and-claims)
+maps the supported objectives to C++ SessionFinancialQuery and body 24. The existing
+target retains the bank; account is signed-32 and mode is Balance or Loan. The unused
+third native slot has no standalone field. The codec does not parse a native source
+reference, cache an answer or look up an account. Bodies 1..23 retain existing facts
+without generating objectives. Missing/invalid/cross-family fields and unsupported
+modes reject structurally; absent account facts are a separate delivery-time result.
+
+Selected missions.board under mission-board-v4 authors type-3 offers through
+offer plus offer_financial. Default admission uses the existing rank, Contact and
+upfront-payment path. The selected missions.financial-query provider under
+financial-mission-v1 receives only the captured claim/objective and delivery-time
+balance/loan observations. Default Lua preserves exact contact/description and
+signed-decimal substring matching. A missing source returns unsupported as the
+standalone adaptation of the native assertion. It cannot produce an incomplete
+response or a partial reward through the default dispatcher.
+
+world.mail under world-mail-v7 observes the query through financial_result and
+owns retry text, payment, scores, hiding and completion. C++ SessionMail captures
+values from the candidate's canonical financial domain; no remote grant or saved
+customer selection is required. Existing complete-world publication guards cover
+account changes between preparation and commit. The predicate has no mutation,
+RNG, clock, UI or storage host and activates a fresh selected instance per query.
+Its custom policy is distinct from the default native comparison.
+
+The English catalog adds mail.incomplete.inaccurate from the native failed numeric
+predicate and existing automated-response suffix. Other common response/reward
+catalog IDs are reused. No new UI provider/controller or provider-state schema is
+introduced. Ordinary generation and TraceTransfer remain gated separately.
+
+[The financial claim check](../../tests/financial_mission.py) covers independent
+signed/zero/extreme/substring vectors, Lua authoring, custom predicates/rewards,
+delivery-time changes, retries, common payment statuses and zero moral delta.
+It checks stale and late-failure rollback, missing accounts and separate-process
+default/custom continuation under saved and changed live predicates. Complete
+saved records and unchanged profile bytes/mtimes remain independent assertions.
+[Record validation](../../tests/session_record.cpp) covers typed assignments/offers,
+body-23 preservation and malformed fields/modes; [storage inspection](../../tests/session_storage.py)
+covers signed-key projection and explicit subsequent saves. These are synthetic
+local macOS checks, not generated paid UI journeys or native execution parity.
+
 ## Financial bank value mechanism
 
 [FinancialBank](../../src/game/financial_bank.h) owns account values in native

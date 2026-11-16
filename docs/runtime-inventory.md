@@ -2,13 +2,14 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.174.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v167`, 41 Lua providers/scripts and 83 exports.
-The English catalogue has 1417 messages. All state schemas are null. Every VM
+The base manifest is 0.175.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v168`, 42 Lua providers/scripts and 84 exports.
+The English catalogue has 1418 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 23
+logging configuration is absent from content identity and saves. Record body 24
 stores canonical company/computer facts, ordered world-event deadlines and
-optional Contact terms/player-conviction/financial data and type-1/2/4 missions. Type 4 has
+optional Contact terms/player-conviction/financial data and type-1/2/3/4 missions.
+Type 3 retains bank/account/mode objectives and observes values at deferred delivery. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
 Lua authoring and deferred completion now use the same checked mail path as file claims. Selected preparation supplies
 missing facts, preserving known values and RNG. Desktop's C++ MissionContactPage
@@ -65,6 +66,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
 | missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
 | missions.record-change | evaluate | Fresh read-only record predicate over a captured computer bank and exact objective field. Selected world.mail turns its result into completion/reply candidates. |
+| missions.financial-query | evaluate | Fresh read-only Balance/Loan predicate over delivery-time account values and the captured claim. world.mail owns reward/reply candidates. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, next_deadline | Initial/live theft/deletion/academic/social/criminal offers, encryption, terms, selection, placement and cadence. Known boards/schedules restore without reseeding. |
@@ -117,8 +119,9 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
 | [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
 | [Record-change evaluation](../src/game/record_change_mission.cpp) | computer_known, record_exists, field_present, field_value, contains. Read-only captured bank and objective-field scope; fresh VM per query. |
-| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, record_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
-| [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_contact |
+| [Financial mission evaluation](../src/game/financial_mission.cpp) | account_known, balance, loan, contains. Only the delivery-time objective account is visible; each query activates a fresh selected provider. |
+| [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, record_result, financial_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
+| [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_financial, offer_contact |
 | [Initialized-computer preparation](../src/game/initialized_computers.cpp) | has_world, agent_name, agent_code, bank_address, account_number, date_part, host_exists, has_computer, has_company, resource, random, random31, company, computer, system, account, account_field, role. Captured facts and scoped candidate declarations only; known phases skip activation/resources. |
 | [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population initialize adds person, agent, academic, academic_record, registered_record. social_security instead adds company_exists, person_count, person_id, person_name, person_age, social, account_field, social_record, social_registered_record. Queries read captured facts; new-object writes and nested selected record RNG remain candidate-only. |
 | [High-security candidates](../src/game/high_security.cpp) | require during initialize; count, kind, security, level during review/finish; trace during review; grant/deny during finish. Fresh captured queries only, without live grants, world mutation, time/RNG, credentials or UX hosts. |
@@ -168,8 +171,8 @@ and numeric patches are part of gameplay identity.
 | --- | --- |
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
 | Mounted data reader | [Resources::Reader](../src/resources/resources.h) retains one mount's archive owners, absolute root and loose index across owner reload/destruction. Loose bytes are still read on demand. SessionSecurity binds it by value for selected reset reads; opening callbacks remain synchronous and unretained. No mount, callback or resource byte payload is saved. |
-| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social/initialized/criminal/financial facts, Contact/conviction facts and high-security requirements/levels/score. Current [record body 23](../src/game/session_record.cpp) retains these canonical facts and typed type-4 objectives. Bodies 1..22 decode structurally without Lua or writes. Selected preparation fills implemented missing domains before live use; financial preparation runs after criminal facts and before initial offers with an explicit new/legacy history policy. World preparation needs the application's explicit dataset/mask source. |
-| Rule instances | All 41 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
+| Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social/initialized/criminal/financial facts, Contact/conviction facts and high-security requirements/levels/score. Current [record body 24](../src/game/session_record.cpp) retains these canonical facts and typed type-3/4 objectives. Bodies 1..23 decode structurally without Lua or writes. Selected preparation fills implemented missing domains before live use; financial preparation runs after criminal facts and before initial offers with an explicit new/legacy history policy. World preparation needs the application's explicit dataset/mask source. |
+| Rule instances | All 42 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 17. |
 | Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 17. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |
 | Contact presentation | [MissionContactPage](../src/app/mission_contact_page.cpp) owns transient FIFO/reveal, fourteen rows, choices and context-bound callbacks. [Desktop](../src/app/desktop.cpp) preflights text, board and notifications before publishing selected outcomes. No UI Lua behavior/host or implicit save exists. |

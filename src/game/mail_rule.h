@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "game/file_mission.h"
 #include "game/file_delete_mission.h"
+#include "game/file_mission.h"
+#include "game/financial_mission.h"
 #include "game/record_change_mission.h"
 
 namespace HackerElite {
@@ -20,6 +21,7 @@ struct MailMission {
     std::vector<std::string> targetableLinks;
     std::string employerName;
     std::optional<bool> targetFilePresent;
+    std::optional<FinancialMissionValues> financialAccount{};
 };
 using MailText = SessionText;
 struct MailResponse {

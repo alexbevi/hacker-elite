@@ -175,7 +175,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     const auto overflow = variant("full");
     rejects([&] { prepareMissionBoard(overflow, absent); }, "full or its ID space");
     for (const auto name : {"no-declaration", "duplicate", "bad-host-phase", "bad-date", "bad-host", "bad-argument",
-                            "bad-field", "bad-reference", "init-error", "bad-signature", "no-feature", "old-feature"}) {
+                            "bad-field", "bad-reference", "init-error", "bad-signature", "no-feature", "old-feature", "retired-v3"}) {
         rejects([&] {
             const auto selected = variant(name);
             prepareMissionBoard(selected, absent);
@@ -211,6 +211,9 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     legacy["state"].erase("population");
     legacy["state"].erase("social_security");
     legacy["state"].erase("initialized_world");
+    legacy["state"].erase("criminal");
+    legacy["state"].erase("high_security_hacks");
+    legacy["state"].erase("financial");
     legacy["state"].erase("loan_interest_next");
     legacy["state"].erase("company_world");
     legacy["state"].erase("world_schedule");

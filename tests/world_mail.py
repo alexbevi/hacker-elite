@@ -76,6 +76,7 @@ def fixtures(root, base):
         "retired-v2": "",
         "retired-v3": "",
         "retired-v4": "",
+        "retired-v6": "",
         "deletion-reward": "",
         **{name: "" for name in ("abandon-custom", "abandon-error", "abandon-unsupported", "abandon-index",
                                 "abandon-duplicate", "abandon-complete", "abandon-omit", "abandon-budget")},
@@ -85,7 +86,7 @@ def fixtures(root, base):
         selected = gameplay_pack(folder)
         selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         if name != "feature":
-            selected["requires"].append(name.replace("retired", "world-mail") if name.startswith("retired-") else "world-mail-v6")
+            selected["requires"].append(name.replace("retired", "world-mail") if name.startswith("retired-") else "world-mail-v7")
         contract = copy.deepcopy(declaration)
         contract["script"] = "scripts/flow.lua"
         if name == "signature":

@@ -57,7 +57,7 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
         {"route", {{ScriptKind::String, ScriptKind::String}, ScriptKind::String}},
         {"process", {{ScriptKind::String}, ScriptKind::String}},
         {"targetable", {{ScriptKind::String}, ScriptKind::String}}};
-    require(selected.requirements.contains("world-mail-v6") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("world-mail-v7") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == exports.size());
     for (const auto &[name, expected] : exports) {
         const auto found = selected.declaration.exports.find(name);
@@ -151,6 +151,19 @@ MailRule::MailRule(const ContentSet &content, ScriptCancellation cancellation)
             return std::string(recordOutcomes[static_cast<unsigned>(
                 evaluateRecordChange(*_content, m, draft, *claim, bank, _cancellation))]);
         }});
+    hosts.push_back(
+        {"financial_result",
+         {ScriptKind::Integer},
+         ScriptKind::String,
+         [this](std::span<const ScriptValue> a) -> ScriptValue {
+             const auto &facts = mission(a[0]);
+             const auto &draft = _input->submission.draft;
+             const auto claim = std::ranges::find(draft.claims, facts.mission.id, &MissionClaim::mission);
+             require(claim != draft.claims.end());
+             constexpr std::array outcomes{"unmatched", "inaccurate", "completed", "rejected", "unsupported"};
+             return std::string(outcomes[static_cast<unsigned>(evaluateFinancialMission(
+                 *_content, facts.mission, draft, *claim, facts.financialAccount, _cancellation))]);
+         }});
     hosts.push_back(
         {"rating", {ScriptKind::String}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {
              active();

@@ -153,7 +153,7 @@ void financialRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(changed, content); }, SessionRecordCode::InvalidFields);
 
     const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 23 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
+    require(body["version"] == 24 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
                 body["state"]["financial"]["banks"][1]["accounts"][0].size() == 2,
             "Financial fields used an old body or serialized duplicate current-account money");
     auto legacy = body;
@@ -257,7 +257,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 23, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 24, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
@@ -484,7 +484,8 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == encoded,
             "Social role, canonical bank identity/fields or unrelated world facts changed");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 23 && body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
+    require(body["version"] == 24 &&
+                body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
             "Social role used an old body or duplicate bank representation");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -564,7 +565,7 @@ void initializedWorldRecords(SessionState state, const ContentSet &content) {
                 restored.worldSchedule == state.worldSchedule && encodeSessionRecord(restored, content) == encoded,
             "Initialized roles changed canonical banks, missing Created, identities, flags or existing world data");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 23 && body["state"]["initialized_world"]["roles"].size() == 6 &&
+    require(body["version"] == 24 && body["state"]["initialized_world"]["roles"].size() == 6 &&
                 body["state"]["initialized_world"]["roles"]["gateway"] == "127.0.0.1",
             "Initialized facts were duplicated or written under an old body");
     const auto reject = [&](const Json &value) {
@@ -639,7 +640,7 @@ void criminalDatabaseRecords(SessionState state, const ContentSet &content) {
                 restored.playerConvictions == state.playerConvictions && encodeSessionRecord(restored, content) == encoded,
             "Criminal role, distinct difficulties, bank identities or raw history changed on reload");
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 23 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
+    require(body["version"] == 24 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
                 body["state"]["company_world"]["computers"][0]["cypher_difficulty"].is_null(),
             "Criminal storage used an old body or inferred missing cypher setup");
     const auto reject = [&](const Json &changed) {
@@ -720,7 +721,8 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
     computer.highSecurity = {{SecurityChallengeKind::Password, 4}, {SecurityChallengeKind::Cypher, 10}};
     const auto encoded = encodeSessionRecord(state, content);
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 23 && body["state"]["company_world"]["computers"][0]["high_security"].is_null(),
+    require(body["version"] == 24 &&
+                body["state"]["company_world"]["computers"][0]["high_security"].is_null(),
             "Challenge storage used an old body or inferred missing configuration");
     const auto reject = [&](const Json &value) {
         rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
@@ -772,7 +774,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 23 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 24 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -809,8 +811,10 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
     const auto resetBytes = encodeSessionRecord(resetState,content);
     auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
-    require(resetBody["version"] == 23 && resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
-                decodeSessionRecord(resetBytes,state.profile,content).worldSchedule == resetState.worldSchedule,
+    require(resetBody["version"] == 24 &&
+                resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
+                decodeSessionRecord(resetBytes, state.profile, content).worldSchedule ==
+                    resetState.worldSchedule,
             "Body-19 reset kind or queue order did not round trip");
     auto oldReset = resetBody; oldReset["version"] = 18; stripCriminalStorage(oldReset); oldReset["state"].erase("initialized_world"); reject(oldReset);
     auto duplicateReset = resetBody;
@@ -935,6 +939,77 @@ void recordChangeObjectives(SessionState state, const ContentSet &content) {
     }
     std::cout << "Typed record objectives, raw fields/fragments and body-16 compatibility passed\n";
 }
+void financialObjectives(SessionState state, const ContentSet &content) {
+    state.generation = 1;
+    Test::addFinancialWorld(state);
+    const auto original = encodeSessionRecord(state, content);
+    auto legacy = Json::parse(original.begin() + 8, original.end() - 4);
+    legacy["version"] = 23;
+    const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
+    require(old.sameWorld(state) && old.financial == state.financial,
+            "Body-23 inspection created financial objectives or changed financial facts");
+    auto &mission = state.missions.front();
+    mission.type = 3;
+    mission.target = Test::companyInternal;
+    mission.data.clear();
+    mission.displayFile.clear();
+    mission.details = {
+        mission.details.behavior, "org.example.session:record.details", {{"contact", mission.contact}}};
+    mission.financialQuery = SessionFinancialQuery{INT32_MIN, FinancialQueryMode::Balance};
+    auto offered = mission;
+    offered.id = state.missionBoard->nextMissionId++;
+    offered.financialQuery = SessionFinancialQuery{0, FinancialQueryMode::Loan};
+    state.missionBoard->offers.push_back({offered, state.date, offered.description, 3, 4});
+    const auto encoded = encodeSessionRecord(state, content);
+    const auto restored = decodeSessionRecord(encoded, state.profile, content);
+    require(restored.sameWorld(state) && encodeSessionRecord(restored, content) == encoded,
+            "Financial assignment/offer objectives or unrelated world changed on reload");
+    const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
+    const auto reject = [&](const Json &changed) {
+        rejects([&] { decodeSessionRecord(wireFrame(changed), state.profile, content); },
+                SessionRecordCode::InvalidFields);
+    };
+    for (const auto &[path, value] : std::vector<std::pair<std::string, Json>>{
+             {"/version", 23},
+             {"/state/missions/0/financial_query", nullptr},
+             {"/state/missions/0/financial_query", Json::array()},
+             {"/state/missions/0/financial_query/account", 2147483648LL},
+             {"/state/missions/0/financial_query/account", -2147483649LL},
+             {"/state/missions/0/financial_query/account", 1.0},
+             {"/state/missions/0/financial_query/account", "50"},
+             {"/state/missions/0/financial_query/mode", "balance"},
+             {"/state/missions/0/financial_query/mode", "TraceTransfer"},
+             {"/state/missions/0/financial_query/mode", true},
+             {"/state/missions/0/financial_query/extra", "unsupported"},
+             {"/state/missions/0/record_change", Json::object()},
+             {"/state/missions/0/type", 1},
+             {"/state/missions/0/type", 4},
+             {"/state/missions/0/data", "fake-file"},
+             {"/state/missions/0/display_file", "fake-file"},
+             {"/state/mission_board/offers/0/mission/financial_query", Json::object()}}) {
+        auto changed = body;
+        changed[Json::json_pointer(path)] = value;
+        reject(changed);
+    }
+    for (const auto field : {"account", "mode"}) {
+        auto changed = body;
+        changed["state"]["missions"][0]["financial_query"].erase(field);
+        reject(changed);
+    }
+    auto missing = body;
+    missing["state"]["missions"][0].erase("financial_query");
+    reject(missing);
+    auto invalid = state;
+    invalid.missions.front().financialQuery.reset();
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state;
+    invalid.missions.front().financialQuery->mode = static_cast<FinancialQueryMode>(2);
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    invalid = state;
+    invalid.missions.front().recordChange.emplace();
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    std::cout << "Typed financial objectives, signed keys, rejected modes and body-23 preservation passed\n";
+}
 void contactRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
     state.playerConvictions.reset();
@@ -1021,6 +1096,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     contactRecords(state, content);
     deletionRecords(state, content);
     recordChangeObjectives(state, content);
+    financialObjectives(state, content);
     rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
     state.generation = 42; state.bootComplete = true; state.connected = true;
     state.route.push_back("128.185.0.8"); state.savedRoute = {"127.0.0.1", "128.185.0.4"};

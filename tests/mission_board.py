@@ -50,6 +50,7 @@ if __name__ == "__main__":
             "bad-signature": source,
             "no-feature": source,
             "old-feature": source,
+            "retired-v3": source,
             "admit-error": source.replace('return "accepted"', 'error("admission failed")'),
             "admit-unknown": source.replace('return "accepted"', 'return "maybe"'),
             "admit-denied-pay": source.replace('return "accepted"',
@@ -68,9 +69,12 @@ if __name__ == "__main__":
                     "integer"
                 ]
             if name == "no-feature":
-                manifest["requires"].remove("mission-board-v3")
+                manifest["requires"].remove("mission-board-v4")
             if name == "old-feature":
-                manifest["requires"] = ['mission-board-v1' if x == 'mission-board-v3' else x
+                manifest["requires"] = ['mission-board-v1' if x == 'mission-board-v4' else x
+                                        for x in manifest["requires"]]
+            if name == "retired-v3":
+                manifest["requires"] = ['mission-board-v3' if x == 'mission-board-v4' else x
                                         for x in manifest["requires"]]
             (folder / "manifest.json").write_text(json.dumps(manifest))
         result = subprocess.run(

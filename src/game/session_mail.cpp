@@ -50,6 +50,10 @@ MailInput mailInput(const SessionState &after, MailSubmission submission, MailEv
             if (mission.type == 4)
                 if (const auto *computer = after.findComputer(mission.target))
                     input.recordBanks.try_emplace(mission.target, computer->records);
+            if (mission.type == 3 && mission.financialQuery)
+                if (const auto account =
+                        after.financialAccount({mission.target, mission.financialQuery->account}))
+                    facts.financialAccount = FinancialMissionValues{account->balance, account->loan};
             for (const auto &address : mission.links) {
                 const auto *host = after.findHost(address);
                 if (!host || !host->targetable) throw std::runtime_error("Mission link targetability is unsupported");

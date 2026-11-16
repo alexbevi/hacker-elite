@@ -89,7 +89,10 @@ bind the selected permission and live principal to the login record's exact bank
 account reference, independently of Finance's current-account owner. Desktop owns
 the public/UserID/management/account page flow and prepares views before publishing
 login authority. Pages retain the connection/principal scope; same-bank navigation
-preserves authentication and disconnect retires it. Financial missions follow separately.
+preserves authentication and disconnect retires it. Type-3 objectives retain a
+bank/account/mode rather than an answer. SessionMail captures current account
+values at delivery for the selected read-only financial predicate, then stages
+the common reward/reply/removal candidate. Generation and transfer tracing follow separately.
 
 ## Scripts and content
 

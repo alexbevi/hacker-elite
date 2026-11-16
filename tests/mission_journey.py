@@ -187,7 +187,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         (folder / declaration['script']).write_text(original)
     custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
               'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
-              'behaviors-v1', 'mission-generation-v7', 'world-mail-v6', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
+              'behaviors-v1', 'mission-generation-v7', 'world-mail-v7', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
               'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',

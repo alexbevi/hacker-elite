@@ -19,8 +19,8 @@
     "file-copier-v1",
     "file-deleter-v1",
     "file-mission-v1",
-    "world-mail-v6",
-    "mission-board-v3",
+    "world-mail-v7",
+    "mission-board-v4",
     "gateway-catalogue-v1",
     "bank-loan-interest-v2",
     "debug-log-v1",
@@ -45,10 +45,11 @@
     "high-security-v2",
     "decypher-v1",
     "criminal-edit-v1",
-    "financial-world-v1"
+    "financial-world-v1",
+    "financial-mission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.174.0",
+  "version": "0.175.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1166,6 +1167,25 @@
         "heap_bytes": 8388608,
         "instructions": 8000000,
         "host_calls": 65536
+      },
+      "state_schema": null
+    },
+    "missions.financial-query": {
+      "script": "scripts/financial_mission.lua",
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "string",
+            "integer",
+            "string"
+          ],
+          "result": "string"
+        }
       },
       "state_schema": null
     }

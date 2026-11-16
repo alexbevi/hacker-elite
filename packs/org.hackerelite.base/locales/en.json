@@ -2214,6 +2214,7 @@
     "decypher.ui.status.working": "Decyphering...",
     "decypher.ui.progress.tooltip": "Shows the progress of the decypher",
     "decypher.ui.close.tooltip": "Close the Decypher (and stop)",
-    "public-service.bank.userid.subtitle": "Log in"
+    "public-service.bank.userid.subtitle": "Log in",
+    "mail.incomplete.inaccurate": "Could you please verify your results.  We have reason to believe they are not accurate.\n\nTHIS IS AN AUTOMATED RESPONSE.  PLEASE DO NOT REPLY."
   }
 }

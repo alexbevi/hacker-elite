@@ -293,14 +293,25 @@ Json missionJson(const SessionMission &mission) {
         result["record_change"] = {{"record", change.record}, {"field", change.field},
                                    {"first_fragment", change.firstFragment}, {"second_fragment", change.secondFragment}};
     }
+    if (mission.financialQuery) {
+        const auto &query = *mission.financialQuery;
+        result["financial_query"] = {
+            {"account", query.account},
+            {"mode", query.mode == FinancialQueryMode::Balance ? "Balance" : "Loan"}};
+    }
     return result;
 }
 SessionMission missionValue(const Json &item, unsigned version) {
     const auto kind = unsigned32(item.at("type"));
-    require(kind == 1 || (kind == 2 && version >= 14) || (kind == 4 && version >= 17));
+    require(kind == 1 || (kind == 2 && version >= 14) || (kind == 3 && version >= 24) ||
+            (kind == 4 && version >= 17));
     if (version >= 13)
-        fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target",
-                      "data", "display_file", "links", "payment_status", "contact_terms"}, kind == 4 ? "record_change" : nullptr);
+        fields(item,
+               {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details",
+                "target", "data", "display_file", "links", "payment_status", "contact_terms"},
+               kind == 4   ? "record_change"
+               : kind == 3 ? "financial_query"
+                           : nullptr);
     else fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target", "data", "display_file", "links"}, version >= 7 ? "payment_status" : nullptr);
     SessionMission result{unsigned32(item.at("id")), unsigned32(item.at("type")), unsigned32(item.at("difficulty")), signed32(item.at("payment")),
             text(item.at("employer"), version), text(item.at("description"), version), text(item.at("details"), version),
@@ -312,6 +323,15 @@ SessionMission missionValue(const Json &item, unsigned version) {
         fields(change, {"record", "field", "first_fragment", "second_fragment"});
         result.recordChange = SessionRecordChange{string(change.at("record")), string(change.at("field")),
             string(change.at("first_fragment")), string(change.at("second_fragment"))};
+    }
+    if (kind == 3) {
+        const auto &query = item.at("financial_query");
+        fields(query, {"account", "mode"});
+        const auto mode = string(query.at("mode"));
+        require(mode == "Balance" || mode == "Loan");
+        result.financialQuery =
+            SessionFinancialQuery{signed32(query.at("account")),
+                                  mode == "Balance" ? FinancialQueryMode::Balance : FinancialQueryMode::Loan};
     }
     return result;
 }
@@ -770,7 +790,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0 && value.loanInterestNext);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 23}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{
+            {"version", 24}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -791,7 +812,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 23))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 24))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
