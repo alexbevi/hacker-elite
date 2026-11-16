@@ -40,10 +40,11 @@
     "proxy-disable-v1",
     "security-reset-v1",
     "initialized-computers-v1",
-    "criminal-record-v1"
+    "criminal-record-v1",
+    "criminal-world-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.164.0",
+  "version": "0.165.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1011,6 +1012,24 @@
         "heap_bytes": 1048576,
         "instructions": 100000,
         "host_calls": 2048
+      },
+      "state_schema": null
+    },
+    "world.criminal": {
+      "script": "scripts/criminal_world.lua",
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 4194304,
+        "instructions": 1000000,
+        "host_calls": 32768
       },
       "state_schema": null
     }

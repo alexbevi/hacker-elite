@@ -64,6 +64,16 @@ Global Criminal Database, Government owner, address 785.234.87.124, trace speed 
 trace action 9 and targetable false. It adds Monitor type 1 and Proxy type 4,
 both level 1 with data -1. Accounts are admin/readwrite/readonly, security 1/2/4.
 The first two use GenerateComplexPassword; readonly uses GeneratePassword.
+GenerateValidMapPos 0x08155fd0 runs before account generation. It draws x from
+0..592 and y from 0..313 until the mask red channel is nonzero, then rejects
+locations within one pixel in both axes. After 33 occupied attempts it accepts
+the last land position. GenerateComplexPassword 0x0813fe10 consumes a discarded
+pool word for the eight-byte length check, a second copied word, R(5), then
+R(8)/R(26) mutation pairs. Its padded eight-byte buffer ends at the first NUL;
+mutations beyond an earlier NUL remain invisible. GeneratePassword 0x0813fd80
+selects a valid pool index. The supported dense pool has no index holes.
+[Shared password recovery](proxy-disable.md#ms8d3a3a-selected-reset-candidates)
+records the disassembly and exceptional assertion path.
 
 The welcome enters HighSecurity page 1. It lists UserID/password page 2 and
 elliptic-curve cypher page 3, then proceeds to main menu page 4. Both challenges
@@ -365,3 +375,52 @@ player-history projection, authentication grant, saved challenge levels, cypher 
 editing or offer is enabled here. Runtime v157/base 0.164.0, the 1352-message
 catalog and null provider schemas remain unchanged. This storage check does not
 establish visual, audible, paid-gameplay or native executable parity.
+
+## MS8e3b selected criminal world candidates
+
+The pinned project/program, language/compiler/base/hash and idle analyzed state
+were reverified before reading GenerateGlobalCriminalDatabase 0x0815e470,
+GenerateValidMapPos 0x08155fd0, GenerateComplexPassword 0x0813fe10,
+GeneratePassword 0x0813fd80 and GenerateRecords_Player 0x08153720. The responding
+program remains /Linux/uplink.bin.x86, revision 1792877132011:770c9b27:4, without
+unsaved changes. No Ghidra annotations or analysis were changed.
+
+Selected world.criminal maps the recovered database/password setup and calls
+selected records.criminal for captured people and the registered handle. Lua
+chooses raw metadata, difficulty, passwords/resources, cohort/order, sorting and
+legacy history copying. C++ reuses the scoped world builder to validate new
+objects and stable bank IDs, and returns the whole candidate with RNG. Existing
+companies/computers, people, independent phases and banks remain read-only.
+An already known phase skips activation and sources, including known absence.
+The independent provider preserves world.population's existing exports.
+
+The default uses the native raw values/accounts and Name insertion above.
+A known legacy playerConvictions value, including empty bytes, replaces the
+new registered Convictions field in Lua. Unknown legacy history uses the selected
+registered rule. This preserves known facts without installing a second active
+initializer. The canonical bank/history projection and opening activation are
+separate work. Supported phases do not reproduce the native interleaving of
+social, criminal, academic and financial generation, so they retain a supported
+deterministic stream rather than claim full native startup RNG equivalence.
+
+[criminal_world.py](../../tests/criminal_world.py) models placement, discarded and
+copied password draws, padded mutation buffers, exact criminal fields and sorted
+insertion independently. Nine vectors combine three seeds with ordinary,
+occupied-first-position and short-password inputs. Its model reuses the
+independent rational/binary80/binary32 criminal arithmetic reference.
+[criminal_world.cpp](../../tests/criminal_world.cpp) compares every resulting
+record ID/field and final RNG, metadata, accounts, challenge difficulties and
+existing complete session bytes after removing only the appended candidate.
+
+Custom selection changes endpoints, names/owners, independent difficulties,
+sources, cohort/filter/order, sort key, nested raw fields and RNG. A new-record
+field patch uses its returned stable ID. Invalid exports/features/schema,
+module/late/nested errors, budgets, old-computer/record writes, duplicate setup,
+unknown IDs/history, invalid keys and cancellation discard the candidate.
+Default legacy-history preservation and deliberate absence have separate checks.
+Explicit default/custom/absent saves reopen in a fresh process under an erroring
+replacement without activation, source access, record/RNG changes or file writes.
+
+The public API is [the current pack contract](../CONTENT_PACKS.md#selected-criminal-world-preparation).
+This mechanism does not activate criminal session opening or supply two-part
+login, challenge grants/completion, Decypher, editing, Arrest or mission offers.

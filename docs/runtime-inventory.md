@@ -2,11 +2,11 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.164.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v157`, 36 Lua providers/scripts and 72 exports.
+The base manifest is 0.165.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v158`, 37 Lua providers/scripts and 73 exports.
 The English catalogue has 1352 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 20
+logging configuration is absent from content identity and saves. Record body 21
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction data and type-1/2/4 missions. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
@@ -75,7 +75,8 @@ none owns a screen, input focus, animation or UI audio.
 | records.social-security-access | permits | Commit-control eligibility and Proxy commit outcomes. Local draft editing remains C++ UI flow. Fresh query, no bank or UI hosts. |
 | records.academic | generate, registered | Raw academic field content and conditional qualification RNG. Candidate fields/RNG are inserted by selected population preparation. |
 | records.social-security | generate, registered | Raw social fields, status pools and five-draw RNG order. Selected social preparation inserts the candidates. |
-| records.criminal | generate, registered | Raw conviction lists, ordinary/agent probability/counts and conditional RNG. Returns a candidate only; criminal world preparation is not connected. |
+| records.criminal | generate, registered | Raw conviction lists, ordinary/agent probability/counts and conditional RNG. Supplies nested criminal-world candidates; opening activation is pending. |
+| world.criminal | initialize | Independent criminal metadata/accounts, password sources/draws, cohort/order, selected ordinary/registered records and known legacy history copying. Returns a world/RNG candidate; opening/history authority is pending. |
 | world.population | initialize, social_security | Human names/pools, devices, Government/academic declarations and selected qualifications; independent social computer/accounts, captured cohort selection and selected social records. |
 | world.companies | initialize | Company names/pools, population, ownership/mailbox/target facts, security and credentials. |
 
@@ -221,6 +222,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [records.criminal](../packs/org.hackerelite.base/scripts/criminal_record.lua) | [criminal_record.cpp](../src/game/criminal_record.cpp), shared [PersonRecordRule](../src/game/person_record.cpp) candidate validation | [criminal-record-contract](../tests/criminal_record.py), [API](CONTENT_PACKS.md#selected-criminal-record-generation), [evidence](evidence/criminal-records.md#ms8e2-selected-criminal-record-rules) |
 | [tasks.proxy-disable](../packs/org.hackerelite.base/scripts/proxy_disable.lua) | [proxy_disable.cpp](../src/game/proxy_disable.cpp), captured candidates; [proxy_disable_task.cpp](../src/game/proxy_disable_task.cpp)/[window](../src/ui/proxy_disable_window.cpp), transient work/controls/timer; [session_security.cpp](../src/game/session_security.cpp), checked publication | [proxy-disable-contract](../tests/proxy_disable.py), [session-system-security-contract](../tests/session_system_security.py), [proxy-disable-task-contract](../tests/proxy_disable_task.py), [evidence](evidence/proxy-disable.md) |
 | [world.initialized-computers](../packs/org.hackerelite.base/scripts/initialized_computers.lua) | [initialized_computers.cpp](../src/game/initialized_computers.cpp) | [initialized-computers-contract](../tests/initialized_computers.py), [API](CONTENT_PACKS.md#selected-initialized-computer-candidates), [opening integration](CONTENT_PACKS.md#initialized-opening-and-local-tool-routing), [UI acceptance](CONTENT_PACKS.md#initialized-service-ui-acceptance), [evidence](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening) |
+| [world.criminal](../packs/org.hackerelite.base/scripts/criminal_world.lua) | [company_world.cpp](../src/game/company_world.cpp), [world_population.h](../src/game/world_population.h) candidate preparation | [criminal-world-contract](../tests/criminal_world.py), [API](CONTENT_PACKS.md#selected-criminal-world-preparation), [evidence](evidence/criminal-records.md#ms8e3b-selected-criminal-world-candidates) |
 | [world.population](../packs/org.hackerelite.base/scripts/world_population.lua) | [company_world.cpp](../src/game/company_world.cpp), [world_population.h](../src/game/world_population.h), [session opening](../src/game/game_session.cpp) | [world-population-contract](../tests/world_population.py), [social-security-world-contract](../tests/social_security_world.py), [academic evidence](evidence/academic-records.md#ms8c2b-selected-population), [social evidence](evidence/social-security.md#ms8d2b2-selected-world-preparation) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp), [missing-file preparation](../src/game/session_files.cpp) and raw identity queries | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |

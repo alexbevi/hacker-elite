@@ -9023,6 +9023,78 @@ families, warm-up and portable RNG still preclude native seeded-world parity.
 Social mission generation remains gated on Proxy/tool/edit mechanisms. See
 [native mapping and default/custom checks](evidence/social-security.md#ms8d2b2-selected-world-preparation).
 
+### Selected criminal world preparation
+
+`org.hackerelite.base:world.criminal` uses criminal-world-v1, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Its sole export is
+`initialize(registered_name: string) -> nil`. It is independent of the existing
+world.population exports. Numeric/RNG semantics and body 21 are unchanged.
+
+[prepareCriminalWorld](../src/game/company_world.cpp) validates/copies a session
+and activates the selected provider only when criminal preparation is unknown.
+Missing preparation requires known company and population facts. Known absence
+or a known role skips activation and source access. The candidate appends new
+companies/hosts/computers; existing people, banks, IDs, roles, files, missions and
+fields remain read-only. RNG publishes only with a valid complete candidate.
+Provider errors, malformed output, budgets and cancellation fail without fallback
+or caller mutation. Session opening does not call this API until canonical history
+and authentication ownership are connected.
+
+Call world once before declarations and return explicit nil. The company-generation
+resource, numeric, RNG, land/occupied and new-object creation hosts retain their
+bounds and resource precedence. These additional hosts exist during initialize:
+
+```text
+company_exists(name: string) -> boolean
+person_count() -> integer
+person_id(index: integer) -> integer
+person_name(id: integer) -> string
+person_age(id: integer) -> integer
+person_rating(id: integer) -> integer
+criminal(address: string) -> nil
+cypher(address: string, difficulty: integer) -> nil
+account_field(address, account, field, value: string) -> nil
+criminal_record(id: integer, sort_field: string) -> integer
+criminal_registered_record(sort_field: string) -> integer
+record_field(address: string, record: integer, field, value: string) -> nil
+legacy_convictions_known() -> boolean
+legacy_convictions() -> string
+```
+
+Queries observe captured pre-invocation facts. Person indices are zero-based;
+IDs are stable saved PersonId values. person_rating returns captured agent rating
+or zero for an ordinary person, independently of targetability. Lua owns cohort
+filtering/order and sort keys. criminal declares one role referencing a computer
+created by this invocation. cypher sets that new computer's optional nonnegative
+int32 difficulty once, independently of password difficulty. Omitting it leaves
+unknown setup. Neither declaration grants access or completes a challenge.
+
+The record hosts activate selected records.criminal for the captured person or
+registered handle with staged RNG. Its Name-bound fields are inserted into the
+new role's bank with the supplied sort field, returning the stable new RecordId.
+Existing records must contain that field; equal values retain order.
+account_field addresses a new Password-bearing account by Name. record_field
+patches a field by ID only in a computer created by this invocation. Final
+record/session validation applies. No raw containers or pointers are exposed.
+
+legacy_convictions_known distinguishes an unknown compatibility carrier from
+known empty/raw bytes. legacy_convictions rejects unknown. Default Lua copies
+known legacy bytes into the new registered Convictions field, leaving the carrier
+unchanged. Canonical bank authority and missing-field behavior precede opening
+activation; this candidate provider is not a second active history initializer.
+
+Default Lua chooses Government, retail endpoint/name/security, independent
+password/cypher difficulties and the wordlist path. It creates admin/readwrite
+complex passwords, then a simple readonly password, ordinary records in captured
+person order and the registered record, sorted by Name. Missing Government yields
+prepared absence without mask/resource access or RNG. Sources, password algorithms
+and cohort/order are replaceable; custom providers may use Lua tables alone.
+The supported phase follows existing population/social preparation instead of
+interleaving all native record families, so it does not claim full startup RNG
+parity. [Native mapping and candidate checks](evidence/criminal-records.md#ms8e3b-selected-criminal-world-candidates)
+cover defaults, replacements, legacy history, rollback and fresh-process retention.
+No criminal login, cypher task, editing or offer is enabled here.
+
 ### Selected company generation
 
 `org.hackerelite.base:world.companies` uses company-world-v1, behaviors-v1,
