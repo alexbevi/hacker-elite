@@ -216,8 +216,9 @@ public:
     // Check this page's registrations, including replacement and retirement.
     virtual bool active() const noexcept = 0;
 };
-// One parent review or final outcome. The session outlives this command; its
-// page must remain active until publication. A denied finish may still edit levels.
+// One parent review, authenticated child return or final outcome. The session
+// outlives it; the source page remains active until publication.
+// A denied finish may still edit levels.
 class SessionHighSecurityChange {
 public:
     SessionHighSecurityChange(const SessionHighSecurityChange &) = delete;
@@ -227,14 +228,14 @@ public:
         if (!_change) throw std::logic_error("Consumed high-security preparation");
         return _change->state();
     }
-    const SessionAuthentication *authentication() const { return _change && _grant ? &*_grant : nullptr; }
+    const SessionAuthentication *authentication() const { return _change && _authentication ? &*_authentication : nullptr; }
 private:
     friend class GameSession;
     SessionHighSecurityChange(std::unique_ptr<SessionSecurityChange> change, std::weak_ptr<HighSecurityPresentation> view)
         : _change(std::move(change)), _view(std::move(view)) {}
     std::unique_ptr<SessionSecurityChange> _change;
     std::weak_ptr<HighSecurityPresentation> _view;
-    std::optional<SessionAuthentication> _grant;
+    std::optional<SessionAuthentication> _authentication;
     bool _retired = false;
 };
 // One prepared removal. The borrowed session outlives it; moves consume the old
@@ -387,6 +388,10 @@ public:
     // retained identity's origin. No child means initial entry/reconnection.
     SessionHighSecurityChange prepareHighSecurityReview(std::shared_ptr<HighSecurityPresentation> view,
         std::optional<SecurityChallengeKind> returnedChild = {}, ScriptCancellation cancellation = {});
+    // Consumes a fresh child result, including Login effects and cypher proof.
+    // The source child remains registered while its parent is preflighted.
+    SessionHighSecurityChange prepareHighSecurityReturn(std::shared_ptr<HighSecurityPresentation> source,
+        SessionAuthentication authentication, ScriptCancellation cancellation = {});
     SessionHighSecurityChange prepareHighSecurityFinish(std::shared_ptr<HighSecurityPresentation> view,
         ScriptCancellation cancellation = {});
     void commitHighSecurity(SessionHighSecurityChange &change);
@@ -471,7 +476,9 @@ private:
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     void publishAuthentication(SessionAuthentication &authentication) noexcept;
     SessionHighSecurityChange prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
-        ScriptCancellation cancellation);
+        ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed = {});
+    void prepareHighSecurityCapture(SessionHighSecurityChange &change, std::optional<SecurityChallengeKind> returnedChild,
+        std::int32_t security, ScriptCancellation cancellation);
     bool highSecurityRequired() const;
     bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
     bool currentCypherAuthentication(const SessionAuthentication &authentication) const;

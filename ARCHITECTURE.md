@@ -53,7 +53,10 @@ Authentication tracks entry scope separately from a principal's name and level.
 Configured high-security password/cypher identities remain partial and cannot
 authorize remote operations. Lua supplies identity and level; C++ binds a cypher
 proof to the live page, connection and unchanged cell count. Parent review stages
-levels and ordered trace requests together. Final publication stages selected
+levels and ordered trace requests together. Authenticated child return combines
+the unpublished identity, Login security effects and parent capture/tracing;
+destination preflight retains the original source registrations until commit.
+Final publication stages selected
 levels/principal with one known-score increment, preserving unknown history.
 Both recheck the full world and live page before publishing; entry controllers
 remain separate work.

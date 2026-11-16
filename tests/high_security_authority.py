@@ -89,6 +89,16 @@ def fixtures(root, base):
         'elseif event == "trace-request" then begin_trace(); deadline=deadline+host.random31()%17').replace(
         'elseif event == "systems-changed" then',
         'elseif event == "systems-changed" then error("Unexpected fake security event")'))
+    folder = root / "return-order"
+    gameplay_pack(folder)
+    order_manifest = copy.deepcopy(trace_manifest)
+    order_manifest["id"] = "org.example.return"
+    write_json(folder / "manifest.json", order_manifest)
+    (folder / "scripts/flow.lua").write_text((base / "scripts/world_security.lua").read_text().replace(
+        'elseif event == "trace-request" then begin_trace()',
+        'elseif event == "trace-request" then begin_trace();deadline=(deadline*3+host.random31()%17+31)%4294967296').replace(
+        'elseif event == "login" then',
+        'elseif event == "login" then deadline=(deadline*3+host.random31()%17+17)%4294967296'))
     expected = reference([computer(type=0, address="10.20.30.41", role="criminal",
         systems=[[1, 1, False, False], [4, 1, True, False]],
         accounts=[[1, "admin"], [2, "readwrite"], [3, "readonly"]])], 12345)

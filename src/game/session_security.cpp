@@ -411,7 +411,7 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
     d.computers = std::move(publication);
 }
 SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
-                                                               ScriptCancellation cancellation) {
+        ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed) {
     if (!view || !view->active() || (cancellation && cancellation->load()) || !security() || !_state->bootComplete ||
         !_authentication->checkActive() || !_security->_rule.checkActive() || !highSecurityRequired() ||
         _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
@@ -419,6 +419,11 @@ SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr
     const auto *computer = _state->findComputer(_state->route.back());
     if (!computer || !computer->highSecurity)
         throw std::logic_error("High-security requirements are unknown");
+    if (seed) {
+        if (!currentSecurity(*seed) || !seed->_data->before || !_state->sameWorld(*seed->_data->before))
+            throw std::logic_error("Child security preparation is stale or consumed");
+        return SessionHighSecurityChange(std::move(seed), std::move(view));
+    }
     auto data = std::make_unique<SessionSecurityChange::Data>();
     data->session = this; data->owner = _security; data->revision = _revision;
     data->epoch = _security->_epoch; data->access = _accessEpoch;
@@ -433,16 +438,33 @@ SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr
 SessionHighSecurityChange GameSession::prepareHighSecurityReview(std::shared_ptr<HighSecurityPresentation> view,
         std::optional<SecurityChallengeKind> returnedChild, ScriptCancellation cancellation) {
     auto result = prepareHighSecurityChange(std::move(view), cancellation);
+    const auto *identity = remoteIdentity();
+    prepareHighSecurityCapture(result, returnedChild, identity ? identity->security : 10, std::move(cancellation));
+    return result;
+}
+SessionHighSecurityChange GameSession::prepareHighSecurityReturn(std::shared_ptr<HighSecurityPresentation> source,
+        SessionAuthentication authentication, ScriptCancellation cancellation) {
+    if (!currentAuthentication(authentication) || authentication._access == SessionAuthentication::Access::Full)
+        throw std::logic_error("High-security return requires a current child authentication");
+    const auto child = authentication._access == SessionAuthentication::Access::PasswordChild
+        ? SecurityChallengeKind::Password : SecurityChallengeKind::Cypher;
+    auto result = prepareHighSecurityChange(std::move(source), cancellation, std::move(authentication._security));
+    prepareHighSecurityCapture(result, child, authentication._principal.security, std::move(cancellation));
+    if (!currentAuthentication(authentication)) throw std::runtime_error("Child return proof became stale");
+    result._authentication.emplace(std::move(authentication));
+    return result;
+}
+void GameSession::prepareHighSecurityCapture(SessionHighSecurityChange &result,
+        std::optional<SecurityChallengeKind> returnedChild, std::int32_t security, ScriptCancellation cancellation) {
     auto &d = *result._change->_data;
     const auto address = d.before->route.back();
-    const auto *identity = remoteIdentity();
     const auto *description = securityComputer();
     if (!description) throw std::logic_error("High-security target has no security authority");
     const bool monitor = std::ranges::any_of(description->systems, [](const auto &s) {
         return s.type == 4 && s.enabled && !s.bypassed;
     });
-    const auto review = reviewHighSecurity(*_security->_content, *d.before->findComputer(address)->highSecurity,
-                                          returnedChild, identity ? identity->security : 10, monitor, cancellation);
+    const auto review = reviewHighSecurity(*_security->_content, *d.after->findComputer(address)->highSecurity,
+                                          returnedChild, security, monitor, cancellation);
     std::ranges::find(d.after->companyWorld->computers, address, &SessionComputer::address)->highSecurity = review.challenges;
     if (review.traceRequests) {
         d.accounts = securityAccounts(*d.before);
@@ -459,7 +481,6 @@ SessionHighSecurityChange GameSession::prepareHighSecurityReview(std::shared_ptr
     d.after->validate(*_security->_content);
     prepareComputerPublication(*result._change, std::move(cancellation), false);
     if (!currentSecurity(*result._change)) throw std::runtime_error("High-security review became stale or cancelled");
-    return result;
 }
 SessionHighSecurityChange GameSession::prepareHighSecurityFinish(std::shared_ptr<HighSecurityPresentation> view,
                                                                ScriptCancellation cancellation) {
@@ -471,7 +492,7 @@ SessionHighSecurityChange GameSession::prepareHighSecurityFinish(std::shared_ptr
     if (finish.principal) {
         if (d.after->highSecurityHacks)
             d.after->highSecurityHacks = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(*d.after->highSecurityHacks) + 1u);
-        result._grant.emplace(SessionAuthentication(this, _revision, _accessEpoch,
+        result._authentication.emplace(SessionAuthentication(this, _revision, _accessEpoch,
             d.before->profile.registration, d.before->route, *finish.principal));
     }
     d.after->validate(*_security->_content);
@@ -484,10 +505,10 @@ void GameSession::commitHighSecurity(SessionHighSecurityChange &change) {
     const auto view = change._view.lock();
     if (!view || !view->active()) change._retired = true;
     if (!change._change || change._retired ||
-        (change._grant && !currentAuthentication(*change._grant)))
+        (change._authentication && !currentAuthentication(*change._authentication)))
         throw std::logic_error("High-security preparation is stale, consumed or retired");
     commitSecurity(*change._change);
-    if (change._grant) publishAuthentication(*change._grant);
+    if (change._authentication) publishAuthentication(*change._authentication);
     change._change.reset();
 }
 SessionSecurityChange GameSession::prepareSecurityReset(ScriptCancellation cancellation) {

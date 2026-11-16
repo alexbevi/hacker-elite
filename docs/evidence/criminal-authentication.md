@@ -205,6 +205,17 @@ Child publication cannot authorize an operation or increment the saved score.
 Native UserID Login effects remain on password success; cypher success emits
 no extra UserID Login event.
 
+The checked child-return candidate consumes an unpublished child result and
+stages its identity, parent capture and tracing together. Password return reuses
+the already prepared Login security candidate before evaluating parent traces;
+cypher return retains its live source/count proof without adding Login. This
+preserves the recovered native order while allowing destination preflight to
+fail without accepting the child result first. The controller must retain the
+source registrations until publication, then retire the child. The result stays
+partial and does not increment the score. This is a C++ transaction mechanism;
+the Lua contracts and saved schema are unchanged. General parent review still
+uses the retained identity independently of its originating child.
+
 GameSession now stages parent capture/trace and final levels/grant in checked
 commands. The parent uses the actual previous child and retained identity level;
 it does not require that identity to originate from that child. Requested traces

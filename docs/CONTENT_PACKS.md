@@ -2835,6 +2835,27 @@ Each requested trace evaluates selected world.security in order against the
 preceding candidate progress/RNG. Zero requests run no security event. Levels,
 trace state and any selected RNG/schedule changes publish together.
 
+prepareHighSecurityReturn consumes one fresh SessionAuthentication from a
+password/cypher child and the live source page's HighSecurityPresentation. It
+stages that child identity, parent capture and tracing in one command. Password
+returns retain the child's prepared Login security effects before parent trace
+requests; cypher returns retain their original page/count proof and add no Login
+event. The child kind comes from this fresh operation. The separate review API
+still captures retained identity from the actual previous page without requiring
+a new same-kind login.
+
+The child result is consumed even if return preparation fails. Ordinary full
+authentication and stale/foreign child results are rejected. The command's
+authentication() preview remains partial; it cannot authorize an operation.
+The controller prepares its parent from the candidate state and selected
+satisfaction facts while keeping the source child and its original controls
+registered. Failure or discarded preflight publishes neither the identity nor
+its levels, Login/trace progress or RNG. commitHighSecurity rechecks the source
+page, child proof and captured authority before publishing them together. Only
+then may the controller retire the source page. Accepted partial identities
+release the child proof so they survive the return. Score counting remains final
+Proceed's responsibility.
+
 prepareHighSecurityFinish returns a SessionHighSecurityChange containing final
 levels and an optional full SessionAuthentication for permission/view preflight.
 A custom deny may still edit levels. A grant stages exactly one C++ score
@@ -2842,7 +2863,7 @@ increment when the historical total is known, with native signed-32 wrap;
 unknown totals stay unknown. Newly created players start at zero. Child success,
 review, denial, reconnect and credential reset do not increment this count.
 
-Both preparations capture the complete canonical world, account authority,
+These preparations capture the complete canonical world, account authority,
 connection, registration and access/security epochs. The page's active predicate
 must check its original registrations, including replacement and retirement.
 commitHighSecurity rechecks the page and captured facts, then publishes by moves
