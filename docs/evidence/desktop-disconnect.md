@@ -16,13 +16,6 @@ instances and doctor were checked. Doctor retains the known basename/qualified
 program mismatch; exact MCP metadata identifies the open program. No native
 execution, annotations or binary changes were made.
 
-The read-only source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-[Six source hashes](../source-revisions/2026-11-04-desktop-disconnect.json) identify
-Desktop, world_map and gateway reference bytes without replacing the initial
-inventory. Desktop matches the previously adopted desktop revision; map/gateway
-match the initial inventory. Existing notices remain. Transactional preparation,
-selected host bindings and synthetic tests are authored here.
-
 | Qualified Linux anchor | Address | Recovered contract |
 | --- | --- | --- |
 | WorldMapInterface::ConnectClick | 0x08086ed0 | Connected branch remembers mode, disconnects/resets, runs new location then page 1, and restores large mode when needed. No extra disconnect cue. |

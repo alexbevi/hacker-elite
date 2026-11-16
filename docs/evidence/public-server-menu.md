@@ -1,6 +1,6 @@
 # Public-server menu
 
-L1c2 retires this historical provider API. [C++ menu ownership](cpp-public-server-menu.md)
+L1c2 retires this historical provider API. C++ menu ownership
 records the current controller, catalogs, movement and compatibility.
 
 M8b2 replaces the About page's pending destination with two moving public-server
@@ -40,14 +40,10 @@ Other computer menus, inaccessible options and security filtering are outside th
 
 ## Source and standalone mapping
 
-The [six-file source record](../source-revisions/2026-11-03-public-server-menu.json)
-compares native-facing layout, images, drawing/dispatch and MainMenu lifetime at
-clean inspected HEAD `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` with the preserved
-original inventory. The three read-only images are shared by both icons. Alpha is
-prepared at 0.85, while drawing uses opaque RGB and the control clip, as in the
-source's default image path. The source manager suppresses drawing while a
-control's top-left is negative; standalone retains that boundary. Reference menu
-labels draw unclipped; custom/localized labels use measured Unicode regions.
+Both menu icons share the three read-only images. Metadata alpha is 0.85;
+drawing uses opaque RGB and the control clip. Controls with a negative top-left
+are suppressed. Reference menu labels are unclipped; Unicode labels use measured
+regions.
 
 [PublicServerMenu](../../src/ui/public_server_menu.h) owns controls, movements,
 selected VM and tooltip/dialog work. Images load only when selected presentation
@@ -71,7 +67,7 @@ Base `0.12.0`/runtime v12 add `public-server-menu-v1`, a behavior/script, five n
 catalog entries and authored membership feedback. Prior temporary menu feedback
 is removed. Lua/numeric patches, script API 1 and dependency/toolchain pins stay
 fixed. No persistent schema is added. The
-[pack guide](../CONTENT_PACKS.md#implemented-m8b2-public-server-menu) defines the API.
+[pack guide](../script-boundary.md#accepted-ownership) defines the API.
 
 ## Checks and limits
 
@@ -89,3 +85,11 @@ Installed/runtime results are recorded in [historical slice log](../STATUS.md#hi
 These checks do not establish original-executable raster/timing or audible parity,
 whole-language typography, membership/registration completion, world generation,
 persistence or other-platform execution. Retail assets/captures remain outside Git.
+
+
+## Additional native disassembly
+
+MenuScreenInterface::Create uses x87 truncation before FISTP at
+0x080a49d9 through 0x080a49fe. Movement displacement likewise truncates before
+origin addition at 0x08178da7 through 0x08178dc5. The decompiler's ROUND spelling
+does not establish nearest rounding.

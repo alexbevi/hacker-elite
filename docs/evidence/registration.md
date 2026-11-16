@@ -1,6 +1,6 @@
 # Registration form and draft submission
 
-L1c4 retires this historical provider API. [C++ registration ownership](cpp-registration.md)
+L1c4 retires this historical provider API. C++ registration ownership
 records the current controller, validation, catalogs and compatibility.
 
 M8b4b connects membership Continue to the live Name/password/confirmation form.
@@ -48,12 +48,9 @@ are at 80,60 and 80,80; body at 80,270,360x100; Done at 270,400,100x20.
 
 ## Source and standalone mapping
 
-The [source revision](../source-revisions/2026-11-03-registration.json) compares
-registration, profile and menu inputs against the immutable initial inventory.
-Source RegistrationInterface adds read-only Profiles::checkNewAgent after native
-validation. MainMenu::acceptRegistration owns a copy and requests gateway
-selection. The later gateway owns profile creation. Later controller autosave,
-session and field-limit changes are outside this slice.
+Registration checks duplicate agent names after native field validation.
+Frontend retains an owned registration copy; the later gateway checkpoint
+creates the profile.
 
 [RegistrationScreen](../../src/app/registration_screen.h) combines the selected
 scoped VM, prepared form, existing LoginInput and concrete drawing owners.
@@ -66,7 +63,7 @@ engine Return stays available. Owner cancellation drops pending drafts.
 
 The historical default registration.lua
 owns limits, validation order, selected placeholder comparison and feedback IDs.
-The [pack contract](../CONTENT_PACKS.md#implemented-m8b4b-registration) defines the
+The [pack contract](../script-boundary.md#accepted-ownership) defines the
 public host surface. Custom replacements use the same preparation and integrity
 checks, with no default fallback. Text is scoped to the selected provider and
 its dependencies. Passwords and entered text never appear in diagnostics.
@@ -76,8 +73,7 @@ draft limits, nonempty password, fresh directory preflight and one acceptance
 per visit. The directory is explicit: missing/unreadable storage reports io;
 it is never created. ASCII-insensitive .usr-prefix/.tmp/.state0/.state1 names,
 including non-file entries, reserve a name. Direct filesystem status checks also
-catch case/normalization aliases for those exact suffixes. There is no ScummVM
-target prefix.
+catch case/normalization aliases for those exact suffixes. There is no engine target prefix.
 This advisory check does not reserve a filename; later writes must check again.
 Portable device names and trailing spaces are rejected, extending the source
 storage guard. No Unicode normalization or case folding is imposed on values.
@@ -100,3 +96,10 @@ storage. Existing input
 contracts cover grapheme masking, IME and palette pixels. Build/contract results
 are recorded in [historical slice log](../STATUS.md#historical-checks). Native runtime raster/timing, audible parity, full
 language coverage and other operating systems remain unverified.
+
+
+## Additional native disassembly
+
+Script33 disassembly 0x08060eb8 through 0x08060f31 copies 0x40 Name bytes to
+EBP-0x8e, then zeros EBP-0x4f, leaving 63. Password/confirmation copy 0x21 bytes
+to EBP-0x2d/-0x4e and zero EBP-0xd/-0x2e, leaving 32 each.

@@ -1,8 +1,7 @@
 # Public-server About page and acknowledgement handoff
 
-L1c1 retires this historical About provider API. [C++ About ownership](cpp-public-server-about.md)
+L1c1 retires this historical About provider API. C++ About ownership
 records the current owner, catalogs, embedded lifetime and compatibility.
-
 
 M8b1 opens the first public-server page after acknowledgement and supplies its
 native title/body/OK presentation through selected Lua/catalogs. The next menu
@@ -42,15 +41,9 @@ step through the existing verified text renderer. Font roles reuse the pinned
 
 ## Source and standalone mapping
 
-The [source record](../source-revisions/2026-11-03-public-server-about.json)
-compares public-server/remote pages, first-loading, controller/MainMenu and the
-engine loop with the original inventory at clean inspected source HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. The source calls menu.update, consumes
-its request, then updates button animations. Its controller opens About directly
-without implementing native Script32 world generation. Standalone adopts that
-UI-only destination, consuming after the active loading update and preparing the
-selected candidate before removing loading. Failure leaves loading and Return
-usable with common feedback, without an automatic retry loop or default fallback.
+The onboarding destination is a UI-only About page, not native Script32 world
+generation. Destination preparation completes before removing loading. Failure
+retains loading and Return with explicit feedback; it does not retry each frame.
 
 The source preloads all three menu images before first showing About. Standalone
 About consumes none of them, so those reads are deferred to M8b2's actual menu
@@ -89,7 +82,7 @@ navigation. The engine-owned Return control stays available after provider error
 Base `0.11.0`/runtime v11 add the handoff/About features, behavior/script and six
 catalog IDs. Lua/numeric patches, script API 1 and dependency/toolchain pins are
 unchanged. No persistent state schema is added. The
-[pack guide](../CONTENT_PACKS.md#implemented-m8b1-public-server-about) records exact
+[pack guide](../script-boundary.md#accepted-ownership) records exact
 exports, hosts, scope/range limits, suppression and compatibility contracts.
 
 ## Checks and limits

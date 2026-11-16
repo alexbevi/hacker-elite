@@ -1,8 +1,5 @@
 # Prepared HUD toolbar
 
-Historical M11a2a record. [L1d2](cpp-hud-toolbar.md) retires this Lua API and
-records the current C++ owner and checks.
-
 M11a2a supplies six rendered/input controls with owned navigation intents. Actual
 pane/menu consumers and desktop entry remain separate work.
 
@@ -45,12 +42,8 @@ a claim of submillisecond native runtime parity.
 | finance / finance | Finances | Show your financial situation |
 | send-mail / newmail | New Mail | Send an email |
 
-Each stem uses .tif, _h.tif and _c.tif. Captions/tooltips are catalog text;
-stable action IDs and resource paths are not translated. The
-[three-path source comparison](../source-revisions/2026-11-04-hud-toolbar.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e and reference HUD/header
-and ButtonAnimation contracts. No full HUD/Desktop, panes/launcher, Common, save
-backend or audio is copied.
+Image stems use .tif, _h.tif and _c.tif. Captions/tooltips are catalog text;
+action IDs and resource paths remain independent of display text.
 
 ## Standalone ownership and policy
 
@@ -85,8 +78,8 @@ Base 0.25.0/runtime v25 add desktop-toolbar-v1; v24 gameplay records reject
 unchanged. API 1, wire formats, Lua/numeric patches and dependency/toolchain pins
 stay fixed. Base catalogs include native text and authored en-xa strings. Custom
 providers use the same selected API. See the
-[pack guide](../CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar) and
-[provenance](cpp-hud-toolbar.md).
+[pack guide](../script-boundary.md#accepted-ownership) and
+provenance.
 
 ## Checks and limits
 
@@ -110,3 +103,11 @@ personal saves. Native raster/timing/audio/gameplay parity, notification rows,
 CPU/tasks, actual panes/launcher, compact map, Links, frontend desktop entry,
 startup save/retry and checked logoff remain outside this result. The original
 checkout and captured source bytes remain unchanged.
+
+
+## Additional native disassembly
+
+Movement multiplies by stored float at 0x08178da7, selects truncation at
+0x08178db1, converts at 0x08178dba and adds the origin at 0x08178dc3. The y path
+repeats at 0x08178dd8/0x08178de2/0x08178deb/0x08178df4. Standalone uint32 UI
+milliseconds and half-range wrap/prestart guarding do not establish fractional-time parity.

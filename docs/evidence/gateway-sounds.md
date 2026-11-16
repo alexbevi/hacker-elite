@@ -1,9 +1,9 @@
 # M10d4b gateway and boot sounds
 
 Historical implementation record: L1c7 and L1c9 move connection/boot cues into C++.
-[The current boot record](cpp-gateway-boot.md) supersedes these Lua sound grants.
+[The current boot record](gateway-boot.md) supersedes these Lua sound grants.
 
-L1c7 retires the historical gateway provider API. [C++ gateway connection](cpp-gateway-connection.md)
+L1c7 retires the historical gateway provider API. [C++ gateway connection](gateway-connection.md)
 records current ownership and checks; boot remains separately selected.
 
 Selected gateway/boot Lua now requests native one-shot cues through the shared
@@ -41,12 +41,9 @@ the strict >109-ms gate. This slice retains that cadence and the existing
 presentation timer/order model. It does not claim device latency or native
 interleaving within UI publication.
 
-[The four-path source record](../source-revisions/2026-11-04-gateway-sounds.json)
-compares clean source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e against the
-original working-tree inventory. GatewayConnectionInterface requests reverse,
-arrival and accepted digits, with silent acknowledgement. GatewayBootInterface
-requests done after registering a row; save retry calls completion without
-rerunning checks. No ScummVM mixer/controller implementation is copied.
+Gateway connection requests departure, arrival and accepted-digit cues, with
+silent acknowledgement. Boot requests done after registering a row. Retrying
+completion storage does not rerun checks or replay their cues.
 
 Source preloads all effects at startup. Standalone preloads eleven gateway keys
 on accepted connection entry and done on boot entry. Native failed loads may
@@ -68,7 +65,7 @@ Lua owns keys, gain and cue timing. SoundCommandQueue centralizes the shared
 publication and appends after success. Validation, export failure, queue overflow,
 script error or cancellation drops undrained requests. Loading completion/failure
 also clears queued requests before retained retry. Keys/gains and unavailable/
-no-voice outcomes follow the [existing sound contract](../CONTENT_PACKS.md#implemented-m10d4a-initial-connection-sounds).
+no-voice outcomes follow the [existing sound contract](../script-boundary.md#accepted-ownership).
 No host performs resource or device I/O inside Lua.
 
 Frontend checks Return before draining connection/boot requests, then consumes
@@ -86,7 +83,7 @@ The resolved base gameplay SHA-256 is
 `24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
 API 1, save wire versions and catalog compatibility stay fixed. Previous gameplay
 records reject read-only. No persistent sound queue or provider state is added.
-[Base provenance](cpp-gateway-boot.md)
+[Base provenance](gateway-boot.md)
 records the policy/mechanism mapping.
 
 ## Checks and limits

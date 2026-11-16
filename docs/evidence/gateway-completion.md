@@ -33,13 +33,9 @@ to the same callback. Closing Error leaves Retry. A retry attempts storage only;
 updates do not replay phases or retry writes. Success removes scene/status/retry
 controls and emits one GatewayConnected request.
 
-The nine-path [source record](../source-revisions/2026-11-03-gateway-completion.json)
-compares these contracts with the immutable inventory and clean source HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. The controller's next action opens a
-GameSession before choosing boot/desktop. GameSession::open restores a valid session
-or creates and persists one before publishing it. Those state/RNG/save dependencies
-belong to M9; no placeholder boot/session is created here. Later controller autosave,
-preferences and source session serialization remain excluded.
+Opening restores a valid session or creates and persists one before live
+publication. bootComplete then selects boot or Desktop; the UI does not create
+a placeholder session to skip those dependencies.
 
 ## Storage and integrity
 
@@ -86,7 +82,7 @@ Retry label/tooltip are source-engine strings, not native Script93 wording. Othe
 completion feedback is authored in English and the LTR pseudo-locale under
 `gateway.completion.*`. Retry text/layout and tooltip are prepared with the candidate
 screen. The old `gateway.connection.completion-unavailable` entry is removed.
-[The pack guide](../CONTENT_PACKS.md#implemented-m8b7c-checked-completion) defines
+[The pack guide](../script-boundary.md#accepted-ownership) defines
 ownership and compatibility. No Lua source, host signature, API, runtime tag, record schema or toolchain/
 dependency pin changes. Base 0.18.1 identifies the required UI catalog update.
 Runtime v18 gameplay identities remain compatible; a resolved-selection comparison

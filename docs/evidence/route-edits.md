@@ -1,13 +1,10 @@
 # Expanded-map route edits and loading
 
-Historical API. [L1d5](cpp-expanded-map.md) records current C++ ownership,
+Historical API. [L1d5](expanded-map.md) records current C++ ownership,
 retirement and checks.
 
-M11b2b consumes disconnected location edits, planned-route reset and saved-route
-loading. Native connection/dialling, cached access and tracing remain separate.
-The source remains read-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; the
-[two-path record](../source-revisions/2026-11-04-route-edits.json) identifies the
-unchanged world_map inputs.
+Route edits cover disconnected locations, planned-route reset and saved-route
+loading. Dialling, authenticated access and tracing have separate owners.
 
 ## Native contract
 

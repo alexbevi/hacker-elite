@@ -26,8 +26,8 @@ not recovered in this slice.
 
 The source checkout was at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
 `engines/uplink/image.cpp` still matches the original source inventory. Its
-ManagedSurface scale uses bilinear filtering; it is not the oracle for native
-area reduction or periodic borders. No ScummVM implementation code was copied.
+Native area reduction and periodic borders require their own oracle; generic
+bilinear scaling is not equivalent.
 
 ## Public algorithm provenance
 

@@ -112,7 +112,7 @@ ten-archive datasets using SDL Cocoa/Metal and dummy audio. Both sets' archive
 sizes/hashes remained unchanged. Installed application startup/close also passed
 with empty temporary profiles/preferences for both resource variants. Those are
 macOS executions, not Windows or Linux platform results. No personal save was
-opened. The original ScummVM HEAD/status and all 153 recorded hashes match.
+opened.
 
 Computer Use is disabled in this session. T5b retains a physical default/custom
 walkthrough and listening check. Scripted events/pixel assertions do not prove

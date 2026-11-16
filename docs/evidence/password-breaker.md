@@ -19,8 +19,7 @@ No Ghidra mutation or retail process execution occurred.
 Decompiler control flow, vtable bytes, full Tick/SetTarget and numeric disassembly
 establish the contract below. The ELF symbol gives HACKDIFFICULTY_SECURITYMODIFIER
 address `0x081a3f20` and size 44. Those 44 bytes and the five numeric constants
-below match MCP reads byte-for-byte through ELF32 PT_LOAD mapping. The ScummVM
-checkout supplies no Password Breaker implementation to import.
+below match MCP reads byte-for-byte through ELF32 PT_LOAD mapping.
 
 ## Launch and target
 
@@ -329,7 +328,6 @@ No task window, actual UserID click routing, launcher capability, character-lock
 sound or trace is exposed here. T8a4 supplies the C++ presentation/route; T8b
 supplies security. Password-only screens and mutable account banks remain
 unsupported. Base/runtime v106 and body-5 storage stay unchanged.
-
 
 ## T8a4 C++ tool and UserID route
 

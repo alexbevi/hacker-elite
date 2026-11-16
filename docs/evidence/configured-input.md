@@ -24,16 +24,10 @@ No Ghidra mutation was made.
 | `GciDrawText` / `GciFallbackDrawText` | `0x081742c0` / `0x08176630` | Unloaded font 2 resolves to default 5, using the existing small face. |
 | `opengl_initialise` | `0x08051970` | Disables GL_BLEND; password drawing does not enable it. White RGB remains opaque. |
 
-The [registration reference](../../UPLINK-ARCHITECTURE.md#agent-registration-form)
-records generated widget types/order and native geometry. The
-[source record](../source-revisions/2026-11-03-configured-input.json) compares
-registration.cpp, button.cpp and button_manager.cpp at clean inspected HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` with the original inventory.
-Source Text/Password roles clear Background across the field; Password uses white
-glyphs/border. Text uses DefaultText/TextBorder and the existing cursor/wrap path.
-Login Name/Code retain PasswordBoxBackground, DefaultText and right-column coverage.
-Editable registration order and retained callback activation are source mechanisms.
-Later field-limit/reset additions are not imported.
+The [registration reference](../../UPLINK-ARCHITECTURE.md#native-contract-index)
+records native widget types/order and geometry. Text/Password roles clear their
+field background; Password uses white glyphs/border. Login Name/Code retain
+PasswordBoxBackground, DefaultText and right-column coverage.
 
 ## Standalone contract
 

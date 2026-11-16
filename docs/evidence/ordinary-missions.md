@@ -19,8 +19,7 @@ while exact-program MCP reads succeed. Imported metadata and a fresh disk hash
 agree on SHA-256
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 Function reads retain revision `1792877132011:770c9b27:3`, unsaved false.
-The standalone source baseline is `1c37442`; the ScummVM reference remains
-read-only and clean. No annotations, repairs, native execution or retail content
+The standalone source baseline is `1c37442`. No annotations, repairs, native execution or retail content
 imports were performed.
 
 ## Where offers come from

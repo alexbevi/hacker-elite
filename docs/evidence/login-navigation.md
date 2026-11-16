@@ -1,6 +1,6 @@
 # Selected login navigation requests
 
-L1b2 retires this historical UI API. [C++ login navigation](cpp-login-navigation.md)
+L1b2 retires this historical UI API. C++ login navigation
 records the current controller, catalog mapping and compatibility boundary.
 
 M6c2b binds Proceed, New User and Options through selected content providers.
@@ -26,12 +26,10 @@ Exact-path MCP queries succeeded. No Ghidra mutation was made.
 | `LoginInterface::NewGameClick` | `0x080ec110` | Clears tooltip with one space, sets first-time state, runs screen 3, schedules script 30 after 2000 ms, then requests enabled main music. |
 | `LoginInterface::OptionsClick` | `0x080eaf00` | Runs screen 4, with no Name/Code read or tooltip update. |
 
-[Source review](../source-revisions/2026-11-03-login-navigation.json) compares
-login/MainMenu/controller inputs against the initial inventory. ScummVM owns a
-single pending request, replaces it on submission and consumes it after dispatch.
-Only Load owns a username. Its standalone counterpart preserves full UTF-8 Name
-rather than reproducing the native fixed-buffer assertion. Invalid UTF-8/NUL
-requests fail explicitly; they are never truncated or logged.
+Navigation owns one pending request, replaced on submission and consumed
+after dispatch. Only Load carries a username. The standalone request preserves
+full UTF-8 Name rather than reproducing a native fixed-buffer assertion.
+Invalid UTF-8/NUL fails explicitly; it is never truncated or logged.
 
 ## Content mapping
 

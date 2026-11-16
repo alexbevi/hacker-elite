@@ -1,6 +1,6 @@
 # Selected-provider login Exit
 
-L1b1 retires this historical API and reminder example. [C++ login Exit](cpp-login-exit.md)
+L1b1 retires this historical API and reminder example. C++ login Exit
 records current ownership, close/cancellation behavior and compatibility.
 
 M6c2a binds Exit through the content-pack path and stops the application after a
@@ -29,12 +29,6 @@ Name, runs loading screen 2 and schedules script 91; `NewGameClick` at `0x080ec1
 clears the tooltip, sets first-time state, runs screen 3 and schedules script 30.
 Those destinations need later profile/onboarding work; they are not implemented
 as successful no-ops here.
-
-[The source record](../source-revisions/2026-11-03-login-exit.json) compares login,
-request and engine-loop inputs with the initial inventory. Source login routes
-Exit through an owned request, consumed immediately after control dispatch.
-Later source controller save-before-exit behavior remains for session/desktop
-stages. No Common or generic future request layer is imported.
 
 ## Pack and host contract
 

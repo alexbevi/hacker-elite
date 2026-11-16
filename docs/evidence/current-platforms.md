@@ -29,7 +29,7 @@ The new SDK container has no bind mounts. Its source archive contains 1,175
 files, all verified byte for byte against the committed archive. Eleven cached
 dependency archives are verified and used through the normal pinned CMake
 dependency declarations. This is not a fresh-download or byte-identical
-system-package claim. The original ScummVM checkout is not a build dependency.
+system-package claim. No external engine checkout is a build dependency.
 
 - Ubuntu image digest fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852.
 - Linux 7.0.14-linuxkit, Docker engine 29.9.2, GCC/G++ package

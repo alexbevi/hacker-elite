@@ -1,8 +1,7 @@
 # Selected first-time startup
 
-L1b6 retires this historical startup API. [C++ startup routing](cpp-startup-routing.md)
+L1b6 retires this historical startup API. C++ startup routing
 records the current owner, settings-only retry and compatibility.
-
 
 M8c2 connects the checked preference store to live startup and successful screen
 transitions. Recovered policy is selected Lua; directory selection, checked I/O,
@@ -26,15 +25,10 @@ No native runtime execution or Ghidra mutation was performed.
 | LoginInterface::NewGameClick, 0x080ec110 | Set true, enter screen 3 and start its timer; music is a separate dependency. |
 | ScriptLibrary::Script42, 0x0805fd80 | Ensure the local HUD exists, clear first-time, then enter remote page 6. |
 
-The [two-path source comparison](../source-revisions/2026-11-04-startup-routing.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. MenuController scopes
-preferences to its explicit target. An absent flag uses the active roster;
-listing failure prevents selection. Writes follow screen installation. New User
-sets true; explicit return, successful resume, gateway completion, boot completion
-and logoff clear false. These extra return/resume/connected boundaries are deliberate
-source policy differences from the proven native Script42 boundary. The void
-ConfigManager flush does not provide checked publication or recoverable I/O errors.
-No configuration backend is copied.
+Absent first-time preferences use the active roster; listing failure prevents
+selection. Writes follow screen installation. New User sets true; explicit return,
+resume, gateway/boot completion and logoff clear false. Extra clears deliberately
+extend the proven native Script42 boundary. Storage reports write failures.
 
 ## Standalone ownership
 
@@ -45,7 +39,7 @@ after(event) returns the flag to persist for one successful transition. C++ supp
 validated saved/roster observations and known event names. The default Lua preserves
 native bootstrap/saved selection and the source's transition mapping. Custom rules
 use the same APIs; errors never fall back. Exact signatures and events are in the
-[content guide](../CONTENT_PACKS.md#implemented-m8c2-startup-routing).
+[content guide](../script-boundary.md#accepted-ownership).
 
 Main selects SDL_GetPrefPath("HackerElite", "HackerElite") for configured live
 launches with --profiles. SDL's [official contract](https://wiki.libsdl.org/SDL3/SDL_GetPrefPath)

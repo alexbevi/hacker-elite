@@ -29,13 +29,8 @@ report saved revision 1792877132011:770c9b27:3 with no unsaved changes.
   it updates animations, calls SgUpdate and invokes the app update virtual.
   Music is outside the game-speed clock gate.
 
-[The source record](../source-revisions/2026-11-04-frontend-music.json) inspects
-uplink.cpp, main_menu.cpp and the two Create methods at clean source HEAD
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Source main requests include New User and
-Load. The engine services startup after controller creation and before the first
-draw, then after caption animations on each loop. One audio owner survives menu,
-onboarding, boot, Desktop and logoff. A music-load error ends the engine run.
-No source tests or native executable were run in this slice.
+One standalone audio owner survives login, onboarding, boot, Desktop and
+logoff. Music loading and lifecycle are separate from the active screen.
 
 ## Standalone integration
 

@@ -9,9 +9,7 @@ Information and analysis status verify `/Users/alex/Uplink.gpr`, program
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 Manager status/instances show the ready Uplink GUI; doctor's known basename/path
 mismatch does not prevent exact-path reads. No Ghidra mutation or retail process
-execution occurred. The source CPU display was compared
-[read-only](../source-revisions/2026-11-10-task-arithmetic.json); it supplies no
-task scheduler or numeric implementation to import.
+execution occurred.
 
 Fresh decompilation and full disassembly of SvbCycle 0x0817b060,
 SvbChangePriority 0x0817b150, SvbCompensatePriorities 0x0817b380,

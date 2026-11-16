@@ -1,6 +1,6 @@
 # Initial connection diagrams and movement
 
-Historical implementation record: L1c8 [moves this flow into C++](cpp-initial-loading.md)
+Historical implementation record: L1c8 [moves this flow into C++](initial-loading.md)
 and retires the UI Lua API. Versioned contracts below describe the earlier slice.
 
 M8a3 extends selected New User loading through the local computer/key and arriving
@@ -51,18 +51,11 @@ Strict timer equality and actual-dispatch time remain the M8a2 contract.
 
 ## Source and standalone mapping
 
-The [source record](../source-revisions/2026-11-03-loading-scene.json) compares
-first-loading, button animation and rendering with the initial inventory at
-source HEAD `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`, clean. Source code supplies
-the macOS resource variant and horizontal covered-pixel adaptation. No ScummVM
-graphics, global animation registry, dialler or audio implementation is imported.
-The source notice remains in LoadingScene's implementation.
-
 The same selected `org.hackerelite.base:onboarding.initial-loading` behavior owns
 phase order, waits, geometry and movement in the retired Lua module.
 No new string or persistent-state schema is introduced. Base `0.9.0`, scene
 feature `initial-loading-scene-v1` and runtime v9 describe the added hosts. The
-[pack guide](../CONTENT_PACKS.md#implemented-m8a3-loading-scene) specifies signatures,
+[pack guide](../script-boundary.md#accepted-ownership) specifies signatures,
 ID/range/count limits, staging and custom replacement. Earlier v1-only custom
 rules retain their caption/wait capability without scene hosts.
 

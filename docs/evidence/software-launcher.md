@@ -1,6 +1,6 @@
 # Installed-software launcher
 
-Historical M12c2 API. [L1d11](cpp-software-launcher.md) replaces the Lua controller
+Historical M12c2 API. L1d11 replaces the Lua controller
 with C++ and preserves the native/source contracts below.
 
 M12c2 migrates the launcher through selected org.hackerelite.base:desktop.software.
@@ -42,19 +42,13 @@ hover with a visible program row and closing do not request it.
 ToggleSubMenu sets currentsubmenu and requests its cue even when its fresh scan
 finds no entries. IsVisibleSubMenu then returns false, so repeated hover rescans
 and replays. An unavailable-category hover cannot clear that selected ID because
-its removal branch requires a visible submenu. Default Lua preserves these
-control-flow consequences while open. The ScummVM adapter's early empty-list return skipped
-them; C++ no longer infers category selection or cue eligibility from row count.
+its removal branch requires a visible submenu. The C++ launcher preserves these
+control-flow consequences while open. An earlier empty-list return skipped them;
+category selection and cue eligibility are independent of row count.
 Retirement starts fresh view/provider state, as in the source adapter. It does
 not retain the native static category marker left by an empty menu across reopen.
 
 ## Source adapter and pack mapping
-
-[Source comparison](../source-revisions/2026-11-06-software-launcher.json) records
-the launcher, HUD/Desktop, model and shared drawing/input references at clean
-source revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Later mail, mission,
-autosave and exit changes in consulted files are excluded. The original notice
-remains in [SoftwareLauncher](../../src/ui/software_launcher.cpp).
 
 The source model contains applications but lacks arbitrary native category
 metadata. Default Lua maps only the three verified starting titles. An unmapped
@@ -102,7 +96,7 @@ there is no new decoder or startup preload dependency.
 Base 0.52.0/runtime v52 version the new hosts and selected behavior. Dependencies,
 toolchains, Lua numeric patches, saved fields/schemas and wire versions stay
 fixed. v51 records require their previous runtime/content; translations retain
-gameplay identity. The [pack guide](../CONTENT_PACKS.md#implemented-m12c2-software-launcher)
+gameplay identity. The [pack guide](../script-boundary.md#accepted-ownership)
 defines the new API rather than treating native functions as an authoring API.
 
 ## Checks and limits

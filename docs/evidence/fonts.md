@@ -33,8 +33,7 @@ passed to Advance; the decompiler's incomplete signature hides that argument.
 
 Source `engines/uplink/fonts.cpp` and `fonts.h` at
 `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` match their initial inventory hashes.
-The standalone implementation replaces TTFFont/BdfFont adapters with owned
-FreeType data; no ScummVM framework or implementation file was copied.
+The standalone implementation owns its FreeType data.
 
 ## Selected dependency and ownership
 

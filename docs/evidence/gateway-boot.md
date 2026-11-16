@@ -1,6 +1,6 @@
 # Selected gateway boot
 
-Historical implementation record: L1c9 [moves boot into C++](cpp-gateway-boot.md)
+Historical implementation record: L1c9 moves boot into C++
 and retires its Lua API. Earlier versioned contracts remain below.
 
 M9c2a implements one scoped OS download/check screen and its completion intent.
@@ -40,13 +40,9 @@ or change actual session hardware.
 
 ## Source and standalone mapping
 
-The [five-path comparison](../source-revisions/2026-11-03-gateway-boot.json) records
-clean source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. GatewayBootInterface
-provides the source screen, timers, bar/check geometry and engine-only Return to
-login. ButtonAnimation supplies float32 velocity/truncated displacement. Controller
-reads establish a separate session-open/save and desktop boundary. The C++ source
-notice is retained. Source completion save/retry, Common/OSystem, desktop and audio
-are excluded from this slice.
+C++ owns boot timers, bar/check geometry and Return to login. Movement uses
+binary32 velocity with truncated displacement. Session open/save and Desktop
+publication remain separate checked boundaries.
 
 [GatewayBoot](../../src/ui/gateway_boot.h) owns a transient selected behavior, timer,
 presentation, controls and messages. Fonts/content outlive it; view caches borrow
@@ -56,7 +52,7 @@ threshold and row policy; `boot.*` catalogs own the wording. C++ owns bounded ho
 geometry, formatting/layout, resize mechanism and scoped callback lifetime. New Text
 presentation preserves the small-font native baseline/default text colour.
 
-The [public API](../CONTENT_PACKS.md#implemented-m9c2a-gateway-boot) stages one
+The [public API](../script-boundary.md#accepted-ownership) stages one
 presentation or completion effect per exported invocation, plus an optional wait.
 Preparation resolves authorized selected-provider/dependency text, checks typed
 percent formatting and localized layout before publication. Invalid scripts/results
@@ -75,7 +71,7 @@ Base 0.21.0/runtime v21 identify the added behavior/host contract. Script API 1,
 Lua 5.5.1 and its numeric patches, toolchains/dependencies and both wire formats
 are unchanged. Gameplay fingerprints change, so v20 checkpoints fail compatibility
 until an explicit migration exists. Catalog-only changes remain compatible.
-The [pack inventory](cpp-gateway-boot.md)
+The pack inventory
 records native strings and the integer percent-pattern adaptation.
 
 ## Verification boundary
@@ -95,3 +91,11 @@ Configured Linux/GCC and Windows/MSVC jobs are not execution results. This slice
 establishes selected presentation, not native raster/audio/runtime parity, completed
 onboarding startup or desktop gameplay. done.wav is intentionally pending M10;
 there is no fabricated audio-success callback or extra audio owner.
+
+
+## Additional native disassembly
+
+Script40 sets x87 rounding bits 0xc at 0x0805ff9e and uses FISTP at
+0x0805ffa7 before reading percent at 0x0805ffad. Width*100/200 truncation equals
+width/2 over the retained 0..200 bar. Hardware claims are caption text, not reads
+or mutations of session hardware.

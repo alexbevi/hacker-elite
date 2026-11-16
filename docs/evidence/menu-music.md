@@ -43,21 +43,17 @@ were changed.
   0x080e9ca0 stops on sound_musicenabled == 0 and requests main otherwise.
   A different-playlist request/four-second fade exists but is outside this slice.
 
-[The source record](../source-revisions/2026-11-04-menu-music.json) checks
-AudioManager and menu_music.h at clean source HEAD
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The source records pending intent and
-starts on update, before first draw when integrated. It preserves intent while
-disabled, resets index on disable, skips unready/active playback and advances
-only when the owned looping stream is inactive. The selected default preserves
-that supported source model. It does not implement native Options or native
-immediate request timing. Source tests were inspected, not executed here.
+The standalone music owner stages intent, preserves it while disabled and
+starts on update. Disable resets the index. It advances only when its owned
+looping stream is inactive. This deliberate timing model does not implement
+native Options or native immediate request timing.
 
 Native failed loads may be retried by later idle updates. Source propagates a
 Common::Error that stops its run. Standalone stops/cancels the music owner and
 reports one sanitized error. It becomes inert; retry requires a fresh owner.
 No native automatic retry, multi-playlist fade or generic playlist registry is
-claimed. [Base provenance](cpp-menu-music.md)
-records the rule/host/state mapping. No ScummVM playlist manager or mixer is copied.
+claimed. [Native origins](content-origins.json)
+records the rule/host/state mapping. Music presentation is owned by C++.
 
 ## Policy, mechanism and content identity
 

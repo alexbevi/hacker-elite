@@ -1,6 +1,6 @@
 # Composer address picker
 
-Historical composer provider contract. [L1d13](cpp-mail-composer.md) moves its
+Historical composer provider contract. [L1d13](mail-composer.md) moves its
 fixed actions, prefill and picker policy into C++; catalogs remain translatable.
 Desktop navigation is still pending retirement.
 
@@ -39,13 +39,8 @@ and publish the exact destination at completion. Native zero intervals become
 
 ## Source comparison and standalone mapping
 
-[Ten reference paths](../source-revisions/2026-11-06-mail-address-book.json) record
-composer, Desktop, control/animation, model and focused tests at clean source
-revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The source adapter uses the
-saved SessionMission.contact list, preserves order/duplicates and removes only
-its scoped picker controls. Files pending in the initial inventory are included.
-The original source remains unchanged; file picking and mission execution are
-excluded.
+The address picker uses saved SessionMission.contact values in order and
+preserves duplicates. Closing removes only its scoped controls.
 
 Selected desktop.compose Lua owns To toggle, row order, empty presentation,
 movement durations and selection intent. MailComposer captures current raw
@@ -89,7 +84,7 @@ extend outside the viewport. Base 0.56.0/runtime v56 version the new hosts/expor
 Dependencies, toolchains, Lua numeric patches and saved fields/schema/wire
 versions stay fixed. v55 records need prior runtime/content; translation-only
 contributions retain gameplay identity. See the
-[pack API](../CONTENT_PACKS.md#implemented-m13c1-address-picker).
+[pack API](../script-boundary.md#accepted-ownership).
 
 ## Verification boundary
 

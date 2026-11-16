@@ -35,11 +35,6 @@ therefore preserve highlight when the mouse moves over its bar. Removing a sourc
 control leaves the tooltip's owned text/reveal intact. Removing the tooltip
 target or clearing the manager cancels it without completion work.
 
-[The revision record](../source-revisions/2026-11-03-tooltips.json) compares five
-consulted source files with the initial inventory. The original checkout stayed
-clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. Later reset/text-limit additions,
-generic animation queues and movement/resize are excluded.
-
 ## Standalone ownership and presentation
 
 ButtonManager owns optional CPU [Tooltip](../../src/ui/tooltip.h) state configured

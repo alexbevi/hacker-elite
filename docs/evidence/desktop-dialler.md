@@ -1,6 +1,6 @@
 # Prepared gameplay dialler
 
-Historical API. [L1d6](cpp-desktop-dialler.md) records current C++ ownership,
+Historical API. L1d6 records current C++ ownership,
 retirement and checks.
 
 M11b3b1 supplies the selected keypad owner needed by Desktop connection routing.
@@ -18,13 +18,6 @@ Reads use saved revision 1792877132011:770c9b27:3, unsaved false. Manager status
 instances/doctor were checked. Doctor retains the known basename/qualified-name
 mismatch; exact MCP metadata identifies the open program. No native execution,
 annotations or input changes were performed.
-
-The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-[The source record](../source-revisions/2026-11-04-desktop-dialler.json) preserves
-the initial inventory and identifies phone_dialler.* and Desktop reference bytes.
-The widget matches the initial inventory and was already migrated for onboarding.
-Its notice remains. The new owner, public script surface and synthetic fixtures
-are authored here; no Common, AudioManager or App singleton is imported.
 
 | Qualified Linux anchor | Address | Recovered contract |
 | --- | --- | --- |

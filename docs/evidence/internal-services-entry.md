@@ -87,7 +87,7 @@ callbacks when the current security exceeds the row threshold. Other rows bind
 both icon and text. Eight rows use successive 125 ms arrival intervals.
 `ClickMenuScreenOption` at `0x080a5060` carries the internal page and host,
 then calls RunScreen; labels are not lookup keys. The existing
-[C++ bank/public menu evidence](cpp-bank-menu.md) records shared geometry/art.
+[C++ bank/public menu evidence](bank-menu.md) records shared geometry/art.
 This UI gate alone must not be the authority for future game operations.
 
 ## Standalone implementation boundary

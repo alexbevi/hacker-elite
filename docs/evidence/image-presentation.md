@@ -20,12 +20,6 @@ reported saved state; no annotations or program state were changed.
 | `Image::SetAlpha` `0x08174dd0` | Overwrites pixel alpha. Disassembly explicitly sets x87 round-toward-zero before conversion of alpha times 255; it does not scale existing pixel alpha. Implemented in M3b2. |
 | `Image::Scale` `0x081755c0` | Delegates RGBA unsigned-byte resizing to `gluScaleImage` and replaces the owned buffer/dimensions. M3b2 adapts the public SGI RGBA filter without a GLU runtime dependency. |
 
-Source `engines/uplink/image.cpp` delegates copying, source-alpha blending and
-clipping to `ManagedSurface`. Its image tests establish alpha-zero opaque draws,
-partial bounds clipping and retained pixel ownership. The inspected source HEAD
-was `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`; image source bytes still match the
-original [inventory](../source-manifest.json). No source code was copied.
-
 ## SDL owner and application path
 
 [ImageTexture](../../src/ui/image_texture.h) copies CPU RGBA data once into an

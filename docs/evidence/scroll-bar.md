@@ -1,10 +1,7 @@
 # Shared scrollbar mechanism
 
-M11b4a supplies a prepared C++ scrollbar and renderer for the next Links slice.
-It does not remove the live list's filter/scroll threshold rejection.
-[Eight reference paths](../source-revisions/2026-11-05-scroll-bar.json) identify
-source revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The original checkout
-and captured inventory remain unchanged.
+ScrollBar is a prepared C++ input/rendering mechanism. Its caller owns the
+list's filtering and scroll-admission policy.
 
 ## Native identity
 
@@ -50,7 +47,7 @@ The caller supplies already selected tooltip strings; this component introduces
 no display prose or catalog fallback. Internal control identities are separate.
 
 Public setIndex clamps and notifies even at an unchanged index, matching the
-ScummVM adapter rather than native's raw setter. setNumItems retains a valid index
+standalone adapter rather than native's raw setter. setNumItems retains a valid index
 and notifies only if it exceeds max(0,count-window), also matching the source.
 Arrow handlers do not notify at a limit. Empty/short lists use a full-track thumb,
 avoiding native zero-count division. Large window/count ratios clamp before integer
@@ -97,7 +94,6 @@ No retail assets, fonts, native execution or personal profiles are required.
 Live long Links/filtering, other list types, keyboard/wheel/repeat policies, native
 interactive/GL parity, other platforms and allocation/GPU fault injection remain
 outside this slice. CI configuration does not establish a remote platform pass.
-
 
 M11b4b2 retains callbacks in a prepared shared cell. Notifications preserve the
 callable's mutable state and can keep it alive through self-retirement without a

@@ -26,13 +26,9 @@ queries work. No Ghidra mutation or native executable run was performed.
 | Month table | `0x08205ca0` | 144 bytes contain January through December, NUL-padded. |
 | Date::Date | `0x08121da0` | Initializes separate fields, including year 1000; no 1970 serial representation. |
 
-The [five-path source record](../source-revisions/2026-11-03-game-calendar.json)
-compares working-tree bytes with the original inventory. The source is clean at
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. Its GameDate stores unsigned 32-bit
-seconds from logical 1 January 1970 using this 360-day calendar. GameSession::create
-uses that conversion for its February-to-March warmup; it is a real initialization
-dependency. Source/native inspection does not establish equivalent RNG consumption
-or world generation. Those remain later M9a work.
+Standalone GameDate uses uint32 seconds from logical 1 January 1970 in the
+recovered 360-day calendar. Its conversion alone does not establish equivalent
+world generation or RNG consumption.
 
 ## Standalone ownership
 

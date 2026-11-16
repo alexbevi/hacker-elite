@@ -15,13 +15,9 @@ Manager status/instances identified the ready MCP process; doctor reported the
 known program-basename/path mismatch. Project and program were verified directly
 through MCP. No Ghidra changes were made.
 
-The read-only ScummVM reference was clean at
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. Message-box ownership, gradient sampling
-and ASCII wrapping adapt `engines/uplink/message_box.cpp`, `button.cpp` and
-`text.cpp`; the drawing/dispatch source was checked against native functions.
-Copied implementation notices remain in the C++ source. The source's save-error
-helper is outside this slice. The [revision record](../source-revisions/2026-11-03-message-boxes.json) documents
-source drift and the excluded helpers. The original inventory remains intact.
+Adapted message-box ownership, gradient sampling and ASCII wrapping retain
+their source copyright/license notices. Native drawing/dispatch findings are
+recorded separately from these standalone mechanisms.
 
 ## Recovered contract
 

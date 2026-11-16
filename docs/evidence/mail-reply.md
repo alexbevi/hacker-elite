@@ -1,7 +1,7 @@
 # Reply prefill
 
-Historical provider contract. [L1d12](cpp-mail-reader.md) moves reader actions
-to C++ and [L1d13](cpp-mail-composer.md) moves composer prefill. Catalogs remain
+Historical provider contract. [L1d12](mail-reader.md) moves reader actions
+to C++ and [L1d13](mail-composer.md) moves composer prefill. Catalogs remain
 translatable; Desktop navigation remains pending retirement.
 
 M13b2 hands a current reader's Reply action to the selected composer and reveals
@@ -37,14 +37,6 @@ CaptionReveal mechanism is reused here. Native global animation speed/options
 are not newly implemented by this slice.
 
 ## Source comparison and mapping
-
-[Twelve reference paths](../source-revisions/2026-11-06-mail-reply.json) identify
-current reader/composer, Desktop/local ownership, caption implementation, scroll
-text and focused tests at clean source revision
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. This includes current bytes of mail files
-pending in the initial inventory. Source composeMail truncates To/Subject/body
-at the editor byte limits, then schedules 1 ms/default/1000 ms reveals. The
-original source remains unchanged. Pickers, dispatch and missions are excluded.
 
 Selected desktop.mail Lua resolves the captured sender/subject through saved
 SessionText producer authority. Catalog IDs desktop.mail.reply.subject and
@@ -93,7 +85,7 @@ Base 0.55.0/runtime v55 version hosts, composer exports and default policy.
 Dependencies, toolchains, Lua numeric patches and saved fields/schema/wire
 versions stay fixed. v54 records need their prior runtime/content. Translation-only
 contributions preserve gameplay identity. See the
-[pack API](../CONTENT_PACKS.md#implemented-m13b2-reply-prefill).
+[pack API](../script-boundary.md#accepted-ownership).
 
 ## Verification boundary
 

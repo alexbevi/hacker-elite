@@ -14,12 +14,8 @@ The saved revision was `1792877132011:770c9b27:3`, without unsaved changes.
 Manager status/instances responded; doctor retained the known basename/path
 mismatch. Exact project/program identity was verified through MCP.
 
-The read-only source was clean at
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
-[The revision record](../source-revisions/2026-11-03-login-input.json) compares
-manager, login, field drawing and wrapping inputs with the initial inventory.
-The source's later per-field textLimit/reset additions are excluded. This slice
-reuses the existing standalone Unicode mechanisms instead of Common key types.
+Login editing reuses the standalone Unicode mechanisms; input ownership and
+field bounds remain C++ responsibilities.
 
 ## Native contract
 

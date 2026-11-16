@@ -1,12 +1,7 @@
 # Agent status inspection
 
-Historical M12b API. [L1d10](cpp-status-pane.md) replaces the Lua controller
+Historical M12b API. L1d10 replaces the Lua controller
 with C++ and preserves the native/source contracts below.
-
-M12b migrates the source's read-only status snapshot through a selected provider.
-[Source comparison](../source-revisions/2026-11-06-status-pane.json) records the
-status/local/Desktop, caption service and session inputs. Later mail, mission,
-autosave and exit changes in consulted files are excluded.
 
 ## Native reference
 
@@ -54,8 +49,8 @@ existing saved indices and owns bounded reads, formatting, scoped controls and
 the shared CaptionReveal/RemoteText mechanisms. Lua owns the label tables,
 supported default ranges, grade rule, initial legal caption and reveal rates.
 Thirty-five catalog IDs contain all new static text, templates and rating labels.
-The [pack guide](../CONTENT_PACKS.md#implemented-m12b-status-inspection) defines
-the authoring API; [provenance](cpp-status-pane.md)
+The [pack guide](../script-boundary.md#accepted-ownership) defines
+the authoring API; provenance
 maps individual native string addresses to catalog IDs.
 
 The default provider rejects unsupported rating indices before publication,

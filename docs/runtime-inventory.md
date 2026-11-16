@@ -200,10 +200,9 @@ rules and text to the pinned Linux reference. The recovery notes cover computer
 names and tutorial/mail/banking additions, including deliberate adaptations.
 Current APIs and release identity are recorded above; origins do not prove
 native runtime/raster/audio parity.
-The [source manifest and dated comparisons](migration-source.md) remain the
-authority for copied ScummVM inputs. That checkout is read-only. Sparse files
-and copied Data now exist beyond the original source model; native code-bank
-display ordering still uses the documented byte-sort adapter. General account
+Copied-code attribution remains in [NOTICE](../NOTICE). Sparse files and copied
+Data are supported; native code-bank display ordering uses the documented
+byte-sort adapter. General account
 banks, overdraft/legal effects, mutable logs and gateway exchange remain separate
 unsupported operations.
 

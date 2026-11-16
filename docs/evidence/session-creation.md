@@ -31,13 +31,6 @@ executable run was performed.
 | Computer::GenerateAccessCode | `0x08109bd0` | Opaque NAME/CODE single-quote syntax, without added escaping. Credentials are storage data, not display templates. |
 | Script33 / Agent::GiveLink | `0x08060ea0` / `0x08100cf0` | Native welcome text/attachment and test mission. Link delivery prepends and marks displayed. The source subset's resulting five-link order is preserved explicitly in Lua. |
 
-The [twelve-path source record](../source-revisions/2026-11-03-session-creation.json)
-compares inspected bytes with the immutable inventory at clean source HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. It separates adapted model/validation
-from reference-only profile, image and gateway-definition code. Common/Graphics,
-source save backends, interface inheritance, clock/autosave and native save import
-are not copied.
-
 This creates the source's six-host/one-account subset. It samples an ordered
 precomputed land list, uses the portable M9a2 RNG and omits native world simulation,
 record banks, additional generated companies/accounts/missions and intervening draws.

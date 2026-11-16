@@ -24,15 +24,9 @@ analysis verify the responding program. Reads use saved revision
 - SgPlaySound 0x08173680 retains the native quarter chunk gain and one-shot
   playback. This is a sample gain, independent of the new user master volume.
 
-[The seven-path source record](../source-revisions/2026-11-04-audio-settings.json)
-checks clean source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. UplinkEngine
-first calls Engine::syncSoundSettings, then mutes music for global mute OR
-music_mute and passes !music_mute to AudioManager::setMusicEnabled. AudioManager
-stops/reset its index only when enabled changes to false. Global mute keeps the
-active channel. Engine reads separate music_volume/sfx_volume and global mute;
-Mixer's master range is 0..256. base/commandLine.cpp defaults both volumes to 192,
-global mute false and music_mute false. A registered sfx_mute key is not consumed
-by this source synchronization path; no separate effects-enable setting is added.
+Global mute preserves the active music channel. Disabling music stops it and
+resets its index; music/effects volume remain separate settings. These standalone
+preference mechanisms do not implement the native Options screen.
 
 The inspected UplinkEngine file differs from its captured baseline for checked
 exit/controller updates; its audio synchronization code is unchanged. Inherited
@@ -42,8 +36,7 @@ uses the recorded baseline commit.
 These source master controls are distinct from native per-track/per-effect gains.
 Standalone now uses the source 192/256 master defaults, replacing the temporary
 unity frontend masters from M10c/d. The AudioOutput mechanism still defaults to
-unity for direct callers. No ScummVM config backend, mixer or global namespace
-is copied. Native options-file import remains unsupported.
+unity for direct callers. Native options-file import remains unsupported.
 
 ## Storage and application
 

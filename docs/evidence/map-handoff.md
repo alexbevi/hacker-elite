@@ -17,13 +17,6 @@ checked. Doctor retains the known qualified-name mismatch; exact MCP project
 and program metadata identify the open program. No native execution or annotation
 was performed.
 
-The clean read-only source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-[Five hashes](../source-revisions/2026-11-04-map-handoff.json) retain the initial
-inventory and identify the reference bytes. world_map.cpp/.h match the original
-inventory; Desktop/HUD match the already-adopted desktop source record. Existing
-migrated map/control notices remain. Registration transactions and integration
-are authored here; no ScummVM framework, interface class or backend is copied.
-
 | Qualified Linux anchor | Address | Recovered contract |
 | --- | --- | --- |
 | WorldMapInterface::FullScreenClick | 0x08087170 | Run local screen none, then create mode 2. |
@@ -118,7 +111,7 @@ future SDL upgrade. It does not establish equivalent native Uplink GL sampling.
 
 Target org.hackerelite.base:desktop.navigation retains start/request exports and
 transient state_schema null. The opt-in desktop-map-v1 feature adds set_map and
-play_sound during live request calls. The [pack guide](../CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff)
+play_sound during live request calls. The [pack guide](../script-boundary.md#accepted-ownership)
 defines exact arguments, ordering, bounds and events.
 
 Default map expand/close requests stage the matching mode and close.wav at 0.25.

@@ -1,9 +1,5 @@
 # Prepared HUD notification rows
 
-Historical M11a2b record. [L1d3](cpp-hud-notifications.md) retires this Lua API
-and records the current C++ control/sound owner and checks.
-
-
 M11a2b prepares ordered mail/mission icons, localized hover and selected Lua
 open/close intents. No detail pane or completed desktop is published here.
 
@@ -39,12 +35,9 @@ source HUD::update also refreshes only while unpaused. UI movement is serviced
 independently. Fractional native accurate time is not reproduced by caller uint32
 milliseconds; the half-range prestart/wrap guard is a standalone convention.
 
-The [four-path source comparison](../source-revisions/2026-11-04-hud-notifications.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. HUD refresh recreates each
-missing slot, independently of old count. Desktop forwards requests to separately
-owned panes. HUD/header and ButtonAnimation establish control lifetime and motion.
-Full HUD/Desktop, readers, mission detail, Common, audio and save backends are not
-copied. Native sounds are observed, not implemented by this slice.
+Notification refresh creates each missing slot independently of old count.
+Desktop forwards pane requests; control retirement and motion follow UI owner
+lifetime. Arrival cues have a separate publication/playback contract.
 
 ## Standalone mechanism and policy
 
@@ -90,8 +83,8 @@ content or creates a fake reader.
 
 Base 0.26.0/runtime v26 add desktop-notifications-v1; preceding v25 gameplay records
 reject unchanged. API 1, wire versions, Lua/numeric patches and pins remain fixed.
-See the [pack contract](../CONTENT_PACKS.md#implemented-m11a2b-hud-notifications) and
-[provenance](cpp-hud-notifications.md).
+See the [pack contract](../script-boundary.md#accepted-ownership) and
+provenance.
 
 ## Checks and limits
 

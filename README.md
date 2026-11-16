@@ -5,7 +5,7 @@ Ghidra establishes native behavior; selected Lua providers implement game rules,
 and C++ owns UI/UX flow, mechanisms and validated state publication. Display text
 uses external catalogs. Only English ships with the project.
 
-The ScummVM migration and all three tutorial chapters are implemented. Remaining
+Standalone onboarding and all three tutorial chapters are implemented. Remaining
 input, audio and interactive acceptance checks are tracked in
 [development status](docs/STATUS.md), alongside future game features. This is
 still a partial reimplementation, not a complete Uplink replacement.
@@ -66,7 +66,7 @@ cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON
 ```
 
 Set that option back to `OFF` when populating a new dependency. Builds need
-neither the ScummVM checkout nor Ghidra. Pins do not imply byte-identical builds
+neither an external engine checkout nor Ghidra. Pins do not imply byte-identical builds
 across SDKs and machines. Dependency choices and numeric patches are documented
 in [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -136,14 +136,13 @@ only the probe or contract target needed for the issue.
 | Document | Purpose |
 | --- | --- |
 | [STATUS](docs/STATUS.md) | Current scope, open acceptance, future work and access to retired plans/checks. |
-| [Game audit](AUDIT.md) / [missions plan](docs/MISSIONS_PLAN.md) | Broader game capabilities and the next planned code slice, MS1. |
+| [Game audit](AUDIT.md) / [missions plan](docs/MISSIONS_PLAN.md) | Game capabilities and current mission-development work. |
 | [ARCHITECTURE](ARCHITECTURE.md) | Dependencies, build decisions, structure and runtime ownership. |
-| [UPLINK-ARCHITECTURE](UPLINK-ARCHITECTURE.md) | Native contracts and historical ScummVM mappings. |
+| [UPLINK-ARCHITECTURE](UPLINK-ARCHITECTURE.md) | Reference binary identity and a native-contract index. |
 | [Script boundary](docs/script-boundary.md) | Lua/C++ ownership and recurring gameplay acceptance. |
 | [Runtime inventory](docs/runtime-inventory.md) | Active rules, host owners, checks and persistent/transient state. |
 | [Content packs](docs/CONTENT_PACKS.md) | Manifests, replacement, script APIs, catalogs and saves. |
 | [Native evidence](docs/evidence/README.md) | Focused recovery records and deliberate adaptations. |
-| [Source imports](docs/migration-source.md) | Read-only ScummVM baseline, source mappings and copied-code attribution. |
 
 GPL-3.0-or-later; see [COPYING](COPYING) and [NOTICE](NOTICE). Installed runtime
 content includes scripts, English catalogs and license notices, excluding tests,

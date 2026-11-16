@@ -54,11 +54,6 @@ arithmetic. Calling it does not dispatch or change pointer, press, hover or
 tooltip state. The future launcher can observe blank releases through this query
 while the shared manager still owns normal dispatch once.
 
-[Source comparison](../source-revisions/2026-11-06-launcher-input.json) records
-the inspected manager/callback/launcher inputs at clean source revision
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Original notices remain in the adapted
-manager. No ScummVM framework, later mail reader or task subsystem is imported.
-
 There are no Lua hosts, rules, strings or persistent fields in this slice.
 Base 0.51.0/runtime v51 and gameplay identity remain fixed. The future selected
 software provider will own category mapping, grouping, presentation, timing and

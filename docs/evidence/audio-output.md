@@ -30,15 +30,9 @@ Fresh decompilation establishes these native boundaries:
   only on success and requests infinite playback. SgStopMod 0x081735c0 halts,
   frees and clears the module. A failed replacement leaves old music stopped.
 
-[The four-path source comparison](../source-revisions/2026-11-04-audio-output.json)
-checks audio.cpp/.h and the source sounds/music tests at unchanged clean HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. Source tests cover overlap, active
-volume/mute, selective sample replacement, voice exhaustion and teardown while
-unowned music continues. They were inspected, not executed here. Standalone
-owns its device and uses SDL3 streams, retaining the recovered failure/ownership
-contracts without importing a ScummVM mixer, stream adapter or callback framework.
-[M10b evidence](wav-effects.md) supplies the effect gain and request anchors;
-those game-policy defaults remain deferred.
+Standalone owns its device and SDL streams. [WAV effects](wav-effects.md)
+record effect gain and request anchors. Device ownership and failure checks
+do not establish physical audible output.
 
 ## SDL ownership and scheduling
 

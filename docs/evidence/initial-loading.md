@@ -1,6 +1,6 @@
 # New User entry and initial loading
 
-Historical implementation record: L1c8 [moves this flow into C++](cpp-initial-loading.md)
+Historical implementation record: L1c8 moves this flow into C++
 and retires the UI Lua API. Versioned contracts below describe the earlier slice.
 
 M8a2 makes selected New User navigation enter the initial loading view and lets
@@ -31,11 +31,8 @@ The overloaded text_draw name was resolved by address, separating it from the
 coordinate/string overload at `0x080555c0`. Native status wording is
 `Establishing connection to UPLINK public access server...`.
 
-The [source comparison](../source-revisions/2026-11-03-initial-loading.json)
-reviews first-loading, login/menu/controller and button drawing. Its return-to-login
-helper supplies the label/tooltip and navigation extension; those words are not
-recovered native UI. Standalone code keeps candidate preparation before replacement
-without importing the source hierarchy, global timers, preferences, audio or world.
+Return-to-login wording/navigation is a standalone extension, not recovered
+native UI. Destination preparation precedes screen replacement.
 
 ## Ownership and content contract
 
@@ -54,14 +51,14 @@ Its former Lua rule owned
 the 2000-ms wait, native caption ID and 1500-ms reveal. Runtime v8 records the new
 host/invocation contract; Lua/numeric patches, API 1 and dependency pins stay fixed.
 Current examples/fixtures depend on base `0.8.0`. Provenance installs in
-[initial-loading evidence](cpp-initial-loading.md).
+initial-loading evidence.
 
 `wait` and `reveal_status` stage at most one of each per exported call. A successful
 explicit nil return commits them; failed calls discard them and cancel that VM's
 timer/caption work. Scoped catalog lookup, typed integer ranges, UTF-8/glyph/layout
 validation and a 65536-byte rendering limit remain C++ integrity checks. Previously
 accepted visible state is retained with common failure feedback; no default rule
-runs after custom failure. The [pack guide](../CONTENT_PACKS.md#implemented-m8a2-initial-loading-flow)
+runs after custom failure. The [pack guide](../script-boundary.md#accepted-ownership)
 specifies signatures, ranges and authoring examples.
 
 There is one owned timer, no global callback registry. Strict elapsed comparison

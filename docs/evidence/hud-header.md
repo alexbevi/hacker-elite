@@ -1,6 +1,6 @@
 # Prepared HUD header
 
-Historical implementation record: L1d1 [moves header routing into C++](cpp-hud-header.md)
+Historical implementation record: L1d1 moves header routing into C++
 and retires this UI Lua API. Earlier versioned results remain below.
 
 M11a1 prepares the date/location, logoff and speed/pause portion of the desktop HUD.
@@ -38,14 +38,9 @@ runtime execution or Ghidra mutation was performed.
 | hud_location | 170,3,90,15 | Passive themed, centered address |
 | hud_speed 0..3 | 263+17*i,3,15,15 | hud/speedN.tif and _h/_c variants |
 
-The [nine-path source comparison](../source-revisions/2026-11-04-hud-header.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. HUD/Desktop references
-establish shared lifetime and request boundaries. Interface image loading applies
-alpha 0.85; Button::setImages defaults blend false and Image::draw copies pixels
-without blending. Header icons use opaque drawing under their clipped bounds. Reference text centers
-with separate integer half-widths and baseline y + h/2 + 2. Source HUD refreshes
-while unpaused and emits Desktop::requestLogoff rather than saving itself. Its
-full HUD/Desktop, Common, backend, map and audio are not copied.
+Header images draw opaquely under their clipped bounds despite image alpha
+metadata of 0.85. Text centers with separate integer half-widths and baseline
+y + h/2 + 2. Logoff is a Desktop request, not a save performed by the header.
 
 ## Standalone ownership and policy
 
@@ -85,7 +80,7 @@ Base 0.24.0/runtime v24 add desktop-header-v1 and reject preceding v23 gameplay
 identity unchanged. API 1, wire versions, Lua/numeric patches and dependency/toolchain
 pins stay fixed. Native header tooltips/pause text belong to hud.* catalogs, including
 en-xa; protocol addresses remain independent of translation. The
-[pack guide](../CONTENT_PACKS.md#implemented-m11a1-hud-header) defines exact hosts,
+[pack guide](../script-boundary.md#accepted-ownership) defines exact hosts,
 scopes and custom-provider behavior.
 
 ## Checks and limits

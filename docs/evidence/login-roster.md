@@ -1,6 +1,6 @@
 # Ordered roster and selected agent rule
 
-L1b3 retires this historical UI API and example. [C++ roster selection](cpp-login-roster.md)
+L1b3 retires this historical UI API and example. C++ roster selection
 records the current owner, fixed masked filler, catalogs and compatibility.
 
 M7a2b connects read-only discovery to live rows and a selected Lua rule. Profiles
@@ -28,10 +28,6 @@ no new scrolling, sorting, deduplication or empty-name filter. The existing
 [caption mechanism evidence](field-captions.md) supplies timing, keyboard edits,
 Proceed snapshots, removal and cancellation. Selection does not load a profile,
 validate credentials or bypass the existing Proceed rule.
-
-[Source review](../source-revisions/2026-11-03-login-roster.json) compares login,
-manager and text drawing inputs with the initial inventory. ScummVM profile codecs,
-retirement and its flat SaveFileManager namespace are not imported here.
 
 ## Directory and text boundary
 

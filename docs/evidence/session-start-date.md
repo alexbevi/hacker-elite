@@ -23,11 +23,6 @@ native executable run was performed.
 | Date::SetDate / Before | `0x08121490` / `0x08120f30` | SetDate stores second/minute/hour/day/month/year and normalizes through AdvanceSecond(0). Before compares those fields lexically with strict less-than, so equality ends warmup. |
 | NumberGenerator::RandomNumber | `0x08143e80` | Calls libc rand, scales through floating point and clamps the result below the supplied positive upper bound. It is not the source engine's integer generator. |
 
-The [five-path source record](../source-revisions/2026-11-03-session-start-date.json)
-compares session implementation/tests and records Common RNG inputs separately.
-The checkout remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
-Common files were outside the original inventory and have no baseline hash.
-
 Source GameSession::create generates its supported hosts/account first, then
 advances from 24 February until at least 24 March with daily + hour + minute
 increments. It omits world simulation, mission generation and their RNG draws.

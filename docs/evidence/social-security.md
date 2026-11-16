@@ -229,7 +229,7 @@ stale system/bank state and cancellation at the owning boundary.
 
 This checkpoint used manager status/instances/doctor and exact-path Ghidra
 metadata, options, function, memory and disassembly reads. No binary, project
-annotation or original ScummVM checkout was changed. Local Markdown link/anchor
+annotation was changed. Local Markdown link/anchor
 and staged diff checks cover this documentation-only slice. No build or gameplay
 suite is needed because no implementation changes.
 
@@ -580,7 +580,6 @@ Social welcome/search/edit UI and generated paid missions remain separate.
 Synthetic admission/publication and academic UI checks do not prove social UI,
 physical input, native execution, audio or other-OS/hosted-CI parity.
 
-
 ## MS8d4b social screens
 
 The exact reference project/program, hash, language, base and function revision
@@ -654,7 +653,6 @@ Base 0.162.0, runtime v155, 35 providers/70 exports, 37 runtime files, null
 schemas and body 20 are unchanged. Company raw names and name sources remain
 owned by selected Lua world.companies; this catalog title does not change them.
 
-
 ### Local screen checks
 
 The local macOS build passed for academic-page-contract,
@@ -699,7 +697,6 @@ These checks run the standalone controllers on macOS with synthetic or retail
 resource bytes. They do not execute retail Uplink, establish native full-game
 parity, exercise physical input/IME or audible output, enable generated social
 missions, or test Windows/Linux execution or hosted CI.
-
 
 ## MS8d5a selected social generation
 
@@ -754,7 +751,6 @@ changing their unrelated payloads. No social-specific completion reward or
 native consequence is invented. MS8d5b still owns actual paid/retry/recurring UI
 and exact fresh-process continuation acceptance.
 
-
 ### Generator checks
 
 The local macOS build passed for social-mission-generation-contract,
@@ -795,7 +791,6 @@ API, arithmetic and save-codec checks. They do not prove native executable/RNG
 stream parity, the full startup population, actual paid social play, UI/audio/
 physical-input parity, recurring process continuation, another OS or hosted CI.
 MS8d5b remains required before the parent MS8d5 milestone is complete.
-
 
 ## MS8d5b1 paid social journey
 

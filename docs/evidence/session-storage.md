@@ -24,14 +24,10 @@ stream and handles failure before its successful disconnect/reset and routing.
 These confirm the native stream/lifecycle boundary, not two-slot generation rules.
 See the earlier [record evidence](session-record.md) for the full load mapping.
 
-The [five-path source comparison](../source-revisions/2026-11-03-session-storage.json)
-records clean source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Source
-session_save.cpp checks the connected agent, selects the greatest valid generation
-from two slots, rejects equal generations and requires the caller's generation to
-match before saving. It increments only after successful finalization. The model
-and GameSession::open establish restore-before-create and save-before-live-publication.
-These contracts are adapted; the Common SaveFileManager/serializer and native or
-UPLKSESS import are excluded. The GPL notice remains in the new storage source.
+Standalone storage selects the greatest valid generation from two slots,
+rejects equal generations and checks the caller's generation before saving.
+Generation advances only after successful publication. Restore precedes creation;
+new state saves before live publication. Native and UPLKSESS import are unsupported.
 
 ## Store contract
 

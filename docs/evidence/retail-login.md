@@ -40,7 +40,7 @@ JPEG, PNG, zlib and GLU files are identified by hashes, not inferred release nam
 
 The standalone Linux installation is the GCC 12 Debug build checked in
 [M14b1](linux-build.md). The macOS application matches the validated Release
-artifact on x86_64 macOS 26.7.1/AppleClang 21. No ScummVM services are involved.
+artifact on x86_64 macOS 26.7.1/AppleClang 21.
 
 ## English frame and Exit
 

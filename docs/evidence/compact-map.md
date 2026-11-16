@@ -1,8 +1,5 @@
 # Prepared compact map
 
-Historical M11a3a record. [L1d4](cpp-compact-map.md) retires this Lua API and
-records current C++ ownership and checks.
-
 M11a3a prepares an ordinary/DEFCON compact map with native geometry, connected
 route presentation and selected Lua timing/action intents. The frontend still
 stops before real desktop entry. Expansion and disconnection consumers are absent.
@@ -45,17 +42,12 @@ x+width-1/y+height-1. Pointer bounds retain the existing inclusive event edge.
 
 ## Standalone ownership and pack mapping
 
-[CompactMap](../../src/ui/compact_map.h) preflights the selected bitmap, fonts,
-text, selected VM and control conflicts before registration. It reuses standalone
-resources/TIFF/scaling, fonts, gradients, controls and dialogs. The
-[three-path source comparison](../source-revisions/2026-11-04-compact-map.json)
-records read-only world_map.* and button.cpp inspection; no extra backend is copied.
-Only the saved variant's bitmap is loaded, without fallback to the other variant.
-Image alpha metadata is 0.85; the copied texture draws opaquely as in existing image
-buttons. A standard local integer line walker carries stipple phase across segments,
-excludes final endpoints and covers two minor-axis pixels. This replaces the source
-Graphics::Primitives dependency; it is not a native OpenGL pixel oracle.
-Caller clip and blend state are restored.
+[CompactMap](../../src/ui/compact_map.h) preflights bitmap, fonts, text and control
+conflicts before registration. Only the saved variant's bitmap loads; there is
+no variant fallback. Images draw opaquely with alpha metadata 0.85. The local
+integer line walker carries stipple phase across segments, excludes final
+endpoints and covers two minor-axis pixels. It is not a native OpenGL pixel
+oracle. Drawing restores caller clip and blend state.
 
 Candidate drawing uses a copied projection even if the stable owner has an older
 live session. After destination preflight/publication, scalar-only start() binds
@@ -82,8 +74,8 @@ mode must explicitly define transient phase/VM handoff.
 
 Base 0.27.0/runtime v27 add desktop-compact-map-v1 and three catalog IDs. Preceding
 v26 gameplay records reject unchanged. API 1, wire formats and pins remain fixed.
-See [pack contract](../CONTENT_PACKS.md#implemented-m11a3a-compact-map) and
-[provenance](cpp-compact-map.md).
+See [pack contract](../script-boundary.md#accepted-ownership) and
+provenance.
 
 ## Checks and limits
 
@@ -102,3 +94,11 @@ Build/install/backend/retail-resource results and exact commands are recorded in
 Native diagonal GL rasterization, trace/revelation/upgrades, actual expansion/
 disconnection, audio, desktop entry and full gameplay remain unimplemented or
 unverified. Resource checks do not prove native runtime or retail-font parity.
+
+
+## Additional native disassembly
+
+Update sets x87 truncation at 0x08084b84, converts elapsed at 0x08084b8d,
+compares with 100 at 0x08084b96 and branches strictly greater at 0x08084b99.
+Standalone projection, line walking and uint32 wrapping time do not establish
+native OpenGL or fractional-time pixel parity.

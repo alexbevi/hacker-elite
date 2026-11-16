@@ -15,13 +15,6 @@ changes. Manager status/instances responded; doctor retained the known program
 basename/path mismatch. Exact identity was verified through MCP. No Ghidra or
 source-checkout writes were made.
 
-The ScummVM reference was clean at
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
-[The revision record](../source-revisions/2026-11-03-login-pointer.json) compares
-consulted files with the initial inventory. Login/menu geometry is unchanged;
-later editing/reset and save-error additions remain excluded. The standalone
-manager adapts pointer/lifetime mechanisms without Common services.
-
 ## Recovered behavior
 
 | Function | Address | Contract |

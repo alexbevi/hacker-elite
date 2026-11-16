@@ -29,15 +29,6 @@ Fresh decompilation establishes these boundaries:
   reporting incompatible/corrupt saves. It reseeds native libc RNG from time;
   standalone restoration deliberately retains its owned portable RNG instead.
 
-The [five-path source record](../source-revisions/2026-11-03-session-record.json)
-compares inspected bytes with the original inventory at clean source HEAD
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Source session_save.cpp serializes the
-supported fields with Common::Serializer, checks identity/integrity and selects
-between generation-bearing slots. GameSession::open restores before considering
-creation and publishes live state only after a successful read or first save.
-These inform standalone field/integrity contracts. Common transports, source
-UPLKSESS, Redshirt/native world import and the source file publisher are excluded.
-
 ## Record and ownership
 
 [session_record.h](../../src/game/session_record.h) returns owned bytes or a complete

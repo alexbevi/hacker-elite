@@ -17,12 +17,9 @@ retains its basename/full-path mismatch; exact-path MCP reads work. No program,
 annotation, type or source-checkout mutation occurred. This is not native execution.
 
 Fresh RunTutorial1, HasCompletedCurrentSection, Tick, NextClick and RunMenu reads
-agree with the [T1a ledger](tutorial-steps.json) and [transition index](tutorial-transitions.md).
-CreateInterface and [T1b](tutorial-task-lifecycle.md) establish restart/lifetime.
-The standalone baseline is edfe0a0. The source still reports Tutorial unavailable;
-its desktop/launcher paths were
-compared [read-only](../source-revisions/2026-11-10-tutorial-progression.json).
-No ScummVM tutorial implementation was imported.
+agree with the [step ledger](tutorial-steps.json) and [transition index](tutorial-transitions.md).
+CreateInterface and [task lifecycle](tutorial-task-lifecycle.md) establish restart
+and ownership.
 
 | Native function | Address | Rule/mechanism mapping |
 | --- | --- | --- |

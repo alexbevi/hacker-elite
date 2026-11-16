@@ -1,12 +1,7 @@
 # Memory inspection
 
-Historical M12a3 API. [L1d9](cpp-memory-pane.md) replaces the Lua controller
+Historical M12a3 API. L1d9 replaces the Lua controller
 with C++ and preserves the native/source contracts below.
-
-M12a3 adds the read-only local Memory pane. The
-[source comparison](../source-revisions/2026-11-06-memory-pane.json) records the
-memory/local/Desktop, session and drawing inputs. Later mail/mission/autosave
-changes in consulted source files are excluded.
 
 ## Native reference
 
@@ -57,7 +52,7 @@ org.hackerelite.base:desktop.memory through ContentSet. Lua reads a bounded
 inventory snapshot, maps slots to file groups, chooses styles and first/last
 boundaries, supplies catalog IDs/typed arguments and requests highlight/close.
 C++ owns geometry, validation, atomic presentation, scroll controls and SDL
-textures. [The pack API](../CONTENT_PACKS.md#implemented-m12a3-memory-inspection)
+textures. [The pack API](../script-boundary.md#accepted-ownership)
 defines the extension independently of the native function layout.
 
 The pane uses the existing local replacement transaction. Failed preparation
@@ -89,7 +84,7 @@ minimum three digits and fixed one-decimal, half-even numbers. The
 [official ICU skeleton reference](https://unicode-org.github.io/icu/userguide/format_parse/numbers/skeletons.html)
 defines their syntax. Base 0.50.0/runtime v50 version the new hosts/formatter
 contract without saved fields or wire changes. Translation-only changes preserve
-gameplay identity. [Provenance](cpp-memory-pane.md)
+gameplay identity. Provenance
 lists the ten catalog IDs and source/native adapters.
 
 ## Checks and limits

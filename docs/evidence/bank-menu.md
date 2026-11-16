@@ -1,10 +1,7 @@
 # Account dial and bank management menu
 
-M11b3d2 connects the financial row to the existing selected gameplay dialler and
-opens Manage Existing Account. It implements that five-choice menu; account
-overview is M11b3d3. [Eight source paths](../source-revisions/2026-11-05-bank-menu.json)
-identify the inspected ScummVM revision, 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-The original source checkout and initial inventory remain unchanged.
+The financial row dials the current account and opens the five-choice Manage
+Existing Account menu. Account overview is a separate page.
 
 ## Native identity and recovered contract
 
@@ -87,8 +84,8 @@ map/quick links remain unavailable, retaining their existing state/error contrac
 Runtime v45/base 0.45.0 capture the four account hosts, bank menu behavior and
 mode/binding changes. API 1, Lua/numeric patches, save fields, schemas and wire
 formats stay fixed. Older gameplay identities reject read-only; catalog-only edits
-remain compatible. [Pack API](../CONTENT_PACKS.md#implemented-m11b3d2-account-dial-and-bank-menu)
-and [provenance](cpp-bank-menu.md) define
+remain compatible. [Pack API](../script-boundary.md#accepted-ownership)
+and provenance define
 the new extension contract independently of Ghidra's native evidence.
 
 ## Verification boundaries

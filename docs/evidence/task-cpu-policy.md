@@ -25,11 +25,9 @@ Fresh decompilation and full disassembly cover these functions:
 | Svb_increase_click | 0x0817c5e0 | Change by stored double +0.2, compensate and update CPU controls. |
 | Svb_decrease_click | 0x0817c670 | Change by stored double -0.2, compensate and update CPU controls. |
 
-The [task lifecycle](tutorial-task-lifecycle.md) supplies reachable Interface
+The [task lifecycle](tutorial-task-lifecycle.md) establishes reachable Interface
 ordering, clock source and ownership. The [numeric ledger](task-arithmetic.md)
-fixes each explicit store and intermediate operation. Source HUD was compared
-[read-only](../source-revisions/2026-11-10-task-cpu-policy.json); no source
-implementation is imported.
+fixes explicit stores and intermediate operations.
 
 ## Arithmetic and timing decisions
 

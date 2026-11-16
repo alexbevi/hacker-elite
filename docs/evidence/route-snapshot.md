@@ -1,6 +1,6 @@
 # Expanded-map route snapshot
 
-Historical API. [L1d5](cpp-expanded-map.md) records current C++ ownership,
+Historical API. [L1d5](expanded-map.md) records current C++ ownership,
 retirement and checks.
 
 M11b2a implements Save independently of route editing/loading. The acceptance
@@ -25,13 +25,9 @@ No binary execution, symbol mutation or annotation was performed.
 | WorldMapInterface::SaveCurrentConnection | 0x08082500 | Delete the previous saved-list data, empty it, then copy every connection hop in order into separately allocated 24-byte address buffers. Localhost is included. No filesystem/save call occurs. |
 | EclRegisterCaptionChange | 0x08178780 | Call the timed overload with strlen(text) * 50 ms and the supplied callback. |
 
-The source saveClick copies SessionState::route into savedRoute and animates the
-same caption. Its session field is already serialized by the standalone format.
-Native stores this list in the map owner, whereas the adopted source stores it
-in session state; this slice preserves the source's persisted snapshot boundary.
-It does not claim exact native save-file compatibility. The
-[source record](../source-revisions/2026-11-04-route-snapshot.json) identifies the
-unchanged world_map inputs against the initial inventory.
+Native stores the route snapshot in the map owner. Standalone persists it in
+SessionState::savedRoute. This deliberate lifetime/storage choice does not
+establish native save-file compatibility.
 
 ## Pack and host mapping
 

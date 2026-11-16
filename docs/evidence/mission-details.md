@@ -31,9 +31,8 @@ then requests the remaining payment and additional data. These bytes are in
 `desktop.mission.reply.*` catalogs. They describe a draft claim. Reply itself
 does not evaluate the mission.
 
-The [source record](../source-revisions/2026-11-10-mission-details.json) captures
-read-only ScummVM inputs. MissionPane reuses the standalone MailReader's caption,
-scroll, ownership and failure mechanisms. License notices are retained.
+MissionPane reuses the standalone MailReader's caption, scrolling, ownership
+and failure mechanisms.
 
 ## Ownership and content mapping
 

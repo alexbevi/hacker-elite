@@ -22,14 +22,10 @@ other checks pass. No native runtime execution or Ghidra mutation was performed.
 | LoginInterface::NewGameClick, 0x080ec110 | Set true before screen 3 and the initial timer. Playlist activation is outside this transport slice. |
 | ScriptLibrary::Script42, 0x0805fd80 | Ensure the local HUD exists, clear first-time, then enter remote page 6. |
 
-The [two-path source comparison](../source-revisions/2026-11-04-firsttime-preferences.json)
-records clean source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. MenuController
-reads/writes only its explicit target ConfigManager domain. Absent flags use the
-active roster; a listing error prevents startup selection. New User writes true
-after screen installation; explicit return/resume/completion/logoff clear false.
-These extra return/resume clears are source policy differences from the proven
-native Script42 boundary. ConfMan's void flush is not checked disk publication.
-No configuration backend is imported.
+Absent first-time flags use the active roster; a listing error prevents startup
+selection. New User sets true after installing its screen. Explicit return,
+resume, completion and logoff clear false. These extra clears deliberately
+extend the native Script42 boundary; persistence is checked separately.
 
 ## Storage and ownership
 

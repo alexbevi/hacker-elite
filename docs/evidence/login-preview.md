@@ -29,7 +29,7 @@ No repair, annotation or other Ghidra mutation was needed.
 Source theme/font/login files and the theme tests at
 `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` still match their initial inventory
 hashes. The standalone implementations were written against these contracts;
-no ScummVM framework or implementation file was copied.
+they use standalone resource and rendering owners.
 
 ## Theme and font ownership
 

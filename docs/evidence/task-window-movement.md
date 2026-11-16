@@ -30,10 +30,6 @@ Game::Update gating, task identity, teardown and target lifetime. The sampled
 other task classes establish the shared interaction pattern. Tutorial is the
 current standalone implementation of a movable task window.
 
-Source comparison verified the clean ScummVM checkout at
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` and all 153 captured hashes. The C++
-gesture uses the native findings and the existing standalone UI.
-
 ## C++ mapping and held-drag extension
 
 [TaskWindowMovement](../../src/ui/task_window_movement.h) owns only gesture

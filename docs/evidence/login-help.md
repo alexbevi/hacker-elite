@@ -2,7 +2,7 @@
 
 M5c1 establishes the native help trigger and adds the shared
 [CaptionReveal](../../src/ui/caption_reveal.h) mechanism. M5c2 now connects the base/custom rule through the real UI;
-[scripted-help evidence](scripted-login-help.md) records that implementation.
+scripted-help evidence records that implementation.
 The message-box path remains M5c3. The preview still draws fully revealed text.
 
 ## Verified reference
@@ -16,14 +16,6 @@ Analysis was complete with 6,710 functions. Bundles reported saved revision
 Uplink project and exact program. Manager doctor still reports a basename/path
 mismatch; MCP identity was checked independently. No repair or Ghidra mutation.
 These findings cover the Linux retail executable, not other executable variants.
-
-The [dated source record](../source-revisions/2026-11-03-caption.json) compares
-inspected ScummVM revision `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` with the
-original inventory. Caption arithmetic/tests and login source are unchanged.
-Animation-manager drift only adds `isAnimating`; it is excluded. Later save-error
-message-box work is also excluded. Source remained clean and read-only. Adapted
-implementation/tests retain their GPL notices; the upstream developer notice is
-preserved in [ScummVM-COPYRIGHT.txt](../../LICENSES/ScummVM-COPYRIGHT.txt).
 
 | Native anchor | Verified contract |
 | --- | --- |
@@ -75,7 +67,7 @@ future base Lua provider owns the reading pace; a host operation computes a
 duration from its requested pace and validated cluster count.
 
 The integer uint32 clock, one timestamp per update, future-start guard and wrap
-handling follow the existing ScummVM adaptation. Durations and observation gaps
+handling are standalone clock adaptations. Durations and observation gaps
 must stay below 2^31 ms. This does not reproduce native fractional clock origins,
 separate clock samples or all signed-overflow cases. Absolute float-clock rounding
 remains significant at large uptimes; reducing to elapsed integer time first

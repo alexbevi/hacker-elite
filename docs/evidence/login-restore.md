@@ -1,8 +1,7 @@
 # Compatible login restoration
 
-L1b5 retires this historical feedback/restore UI API. [C++ load ownership](cpp-login-loading.md)
+L1b5 retires this historical feedback/restore UI API. [C++ load ownership](login-loading.md)
 records the current controller, catalogs and compatibility.
-
 
 M7c3a connects Proceed to the existing explanation and session/boot destinations.
 The acceptance boundary is prepare-before-publication with retained explicit retry,
@@ -25,13 +24,9 @@ Exact project/program metadata and Program Information verify the responding bin
 | App::LoadGame(), 0x0804e450 | Consume, free and clear the pending name once. |
 | App::LoadGame(char *), 0x0804de90 | Select native save streams; failed open returns to login, failed Game load rebuilds Game, successful ordinary load restores world/dynamics and disconnects/resets before routing by player flags. |
 
-The [two-path source comparison](../source-revisions/2026-11-03-login-restore.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. LoginInterface::proceed
-snapshots Name without Code. MenuController::handleRequest reads temporary owned
-onboarding state, prepares the selected explanation or opens the connected session,
-then promotes profile/request/screen state. The source engine uses UPLKONBD and its
-own session formats; neither those formats nor HEONBD01/HESESS01 are native world
-saves. This slice reuses standalone owners without copying another ScummVM backend.
+Proceed captures Name without Code, prepares the decoded destination and
+publishes only after successful loading. HEONBD01/HESESS01 and legacy UPLKONBD
+are standalone engine formats, not native retail world saves.
 
 No Ghidra mutation or native runtime execution was performed. Native timer/loading
 presentation, music, World import and broader platform variants remain unverified.
@@ -52,7 +47,7 @@ failure or suppression. Providers lacking the opt-in retain decode-only feedback
 The former `scripts/login_load_feedback.lua` rule
 requests restore on ready and maps other outcomes to catalogs. New legacy-import,
 gameplay-mismatch, state-unavailable and destination-failed bodies are authored
-feedback, not native text. The [pack guide](../CONTENT_PACKS.md#implemented-m7c3a-login-restoration)
+feedback, not native text. The [pack guide](../script-boundary.md#accepted-ownership)
 defines status/stage semantics and custom authoring. Credentials remain in C++.
 
 [Frontend](../../src/app/frontend.cpp) retains a pending profile separately from its

@@ -1,8 +1,7 @@
 # Selected profile load feedback
 
-L1b5 retires this historical feedback/restore UI API. [C++ load ownership](cpp-login-loading.md)
+L1b5 retires this historical feedback/restore UI API. C++ load ownership
 records the current controller, catalogs and compatibility.
-
 
 M7c2 replaces blanket Load-unavailable feedback with fresh read-only validation
 and selected Lua status/stage messages. It does not restore state. M7c3 depends
@@ -25,13 +24,9 @@ metadata/options/function queries verified the correct program. No mutation was 
 | `App::LoadGame()` | `0x0804e450` | Uses, frees and clears the owned pending name. |
 | `App::LoadGame(char *)` | `0x0804de90` | Selects native save streams; failed open returns to login. Failed Game loading rebuilds Game; success restores world/dynamics/connections. |
 
-The source `Profiles::loadOnboarding` validates temporary decoded state and any
-completion before publication. `MenuController::handleRequest` checks that result
-before restoring registration/gateway and changing screens. Its error path reaches
-`MainMenu::failRequest`, which consumes the request and asks the current screen
-to show an error. The [source record](../source-revisions/2026-11-03-login-loading.json)
-compares these files with the original inventory. No backend, session promotion
-or later save-error helper is imported.
+Login validates temporary decoded state/completion and prepares the destination
+before publishing a replacement. Loading failure retains the accepted screen
+and explicit feedback.
 
 The source-owned `UPLKONBD` schema is distinct from native world saves. The
 [M7c1 reader](onboarding-reader.md) defines its supported bytes and transport.
@@ -58,7 +53,7 @@ version and corruption/inconsistency. No password, Code, Name, path or gateway
 location enters the feedback VM. Provenance installs with the base pack in
 [login-loading evidence](login-loading.md).
 
-The [pack guide](../CONTENT_PACKS.md#implemented-m7c2-selected-load-feedback)
+The [pack guide](../script-boundary.md#accepted-ownership)
 defines exact statuses and scoped `show_message`. The host stages at most one
 plain message until explicit successful nil return. Errors discard it, disable
 the selected context and use common engine feedback without calling the default

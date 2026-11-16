@@ -1,6 +1,6 @@
 # Public-server membership
 
-L1c3 retires this historical provider API. [C++ membership ownership](cpp-public-server-membership.md)
+L1c3 retires this historical provider API. C++ membership ownership
 records the current controller, catalogs, handoff and compatibility.
 
 M8b3 opens the native membership description from the public-server menu. Cancel
@@ -41,15 +41,9 @@ localized values use measured Unicode layout/fallback within the same regions.
 
 ## Source and standalone mapping
 
-The [seven-file source record](../source-revisions/2026-11-03-public-server-membership.json)
-compares clean inspected HEAD `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` with the
-preserved original inventory. PublicServerPage owns MenuImages values containing
-shared handles and passes them into each replacement page. Cancel restarts menu
-entry movement without another load. Returning to login destroys those pages.
-Standalone retains accepted CPU images in Frontend across this onboarding visit,
-gives each screen fresh controls/movement/textures and releases the bundle on
-successful Return to login. M8b2's deliberate first-load boundary remains the
-actual menu consumer. Candidates publish no replacement bundle on failure.
+Frontend retains accepted CPU menu images across an onboarding visit. Each
+replacement page has fresh controls, movement and textures; successful Return
+to login releases the bundle. Failure publishes no replacement image bundle.
 
 The source maps Continue to a post-dispatch registration-form request. That form
 remains M8b4. Later source autosave/logoff/error and field-limit changes are outside
@@ -74,7 +68,7 @@ Base `0.13.0`/runtime v13 add `public-server-membership-v1`, its behavior/script
 six native catalog IDs and authored registration feedback. Prior membership
 feedback is removed. Lua/numeric patches, script API 1, dependency/toolchain pins
 and saved schemas are unchanged. The
-[pack guide](../CONTENT_PACKS.md#implemented-m8b3-membership) defines exact hosts,
+[pack guide](../script-boundary.md#accepted-ownership) defines exact hosts,
 scoping, limits and custom replacement.
 
 ## Checks and limits

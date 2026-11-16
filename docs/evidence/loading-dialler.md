@@ -1,6 +1,6 @@
 # Initial dialling and acknowledgement
 
-Historical implementation record: L1c8 [moves this flow into C++](cpp-initial-loading.md)
+Historical implementation record: L1c8 [moves this flow into C++](initial-loading.md)
 and retires the UI Lua API. Versioned contracts below describe the earlier slice.
 
 M8a4 extends selected New User loading through the keypad, digit sequence,
@@ -84,19 +84,13 @@ fallback. Retained control identities protect other registrations during removal
 Visible redial retains geometry/caption; hide/show creates fresh controls. The
 view retains its images/textures. Return has priority above scene/widget art.
 
-The [pack guide](../CONTENT_PACKS.md#implemented-m8a4-dialler-presentation) specifies
+The [pack guide](../script-boundary.md#accepted-ownership) specifies
 host signatures and bounds. Uptime exposes only the caller's uint32 tick during
 an exported invocation. Prefixes are limited to 63 printable ASCII bytes, avoiding
 native's 64-byte buffer assertion and separating protocol rendering from localized
 catalog text. This API does not support Unicode network addresses. Square diagonal
 coverage follows the source's two-row pen at x+1,y+1 through x+size-2,y+size-2,
 with clipping and RGB 77,128,255. No native OpenGL raster parity is claimed.
-
-The [source record](../source-revisions/2026-11-03-loading-dialler.json) compares
-PhoneDialler, first-loading and button/highlight code at the clean inspected source
-HEAD with the original inventory. Widget geometry/lifetime and diagonal sampling
-retain source notices. No Common UI, App singleton, audio or world services are
-imported. Policy/text are authored in the selected base Lua/catalogs.
 
 ## Checks and limits
 

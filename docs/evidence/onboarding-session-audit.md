@@ -10,13 +10,9 @@ save triggers. This does not accept audio, other platforms, native saves, persis
 Lua mission state or full-world simulation. Their boundaries are listed below;
 none is inferred from a green build.
 
-The [source comparison](../source-revisions/2026-11-04-onboarding-session-audit.json)
-checks the current SessionState fields, open/save/logoff/clock boundaries and source
-serializer at clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The source's
-Common binary serializer includes a version-1 date conversion. That converter is
-not imported into the standalone identity-bearing JSON format. Native findings
-come from the linked slice evidence; this verification-only audit makes no fresh
-Ghidra or native-execution claim.
+The standalone identity-bearing JSON format does not import an older binary
+date converter. Native findings come from the linked contracts; this audit
+records checks without asserting fresh native execution.
 
 ## M8 requirements
 

@@ -32,12 +32,6 @@ from its consumed request. The source writer validates data, rechecks reservatio
 encodes its own UPLKONBD record and checks write/finalize errors before forwarding.
 Its controller prepares the connection destination before replacing the map.
 
-The eight-path [revision record](../source-revisions/2026-11-03-gateway-publication.json)
-compares these inputs with the immutable original inventory. Source HEAD is clean
-at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`; later controller session/autosave
-work and the ScummVM save backend are excluded. Existing source tests inform the
-retry/no-overwrite contracts; their framework and injected backend are not copied.
-
 ## Standalone record v1
 
 [OnboardingProfiles](../../src/profiles/onboarding_profile.h) retains the legacy

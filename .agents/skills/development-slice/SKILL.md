@@ -11,11 +11,8 @@ state one observable acceptance condition. Choose the smallest change with an
 outcome the user can review. Completed migration plans are historical context,
 not a standing instruction to resume old queues.
 
-Inspect Git status and preserve unrelated work. For source imports, inspect the
-read-only source checkout and use
-[migration-source.md](../../../docs/migration-source.md) and its manifest to
-detect source drift. Read pending source files as well as committed code. Keep
-the original checkout unchanged and preserve copied-file notices/provenance.
+Inspect Git status and preserve unrelated work. Retain copyright/license
+notices in adapted files and compact attribution in NOTICE.
 
 Before changing native behavior, use
 [ghidra-uplink](../ghidra-uplink/SKILL.md) to establish its contract. A build-only
@@ -28,8 +25,8 @@ controllers need a split. Do not add UX Lua hosts or count a custom UI flow as
 the required recurring gameplay/save/reload acceptance. When retiring an API,
 update its manifest/features, runtime identity, installation, checks and
 save-compatibility claims in the same slice; preserve useful C++ UI contracts.
-Replace ScummVM services at their actual boundaries; do not build a general
-Common compatibility layer or import unrelated subsystems. Extract rule/text
+Keep platform/library services at their actual boundaries; do not import another
+engine or build a compatibility framework. Extract rule/text
 ownership according to the architecture rather than adding a second English
 literal or duplicate C++/script implementation.
 
@@ -52,8 +49,10 @@ Windows/Linux testing, host provisioning and CI require a new explicit user
 request. Missing cross-platform results do not block slices or plan retirement.
 Preserve existing build/CI configuration.
 
-Update architecture decisions, native mappings and public contracts when they
-change. Update STATUS.md when scope, an open check or a reported defect changes.
+Update architecture decisions, native mappings and public contracts in place
+when they change. Do not append per-slice reports, version histories or test
+transcripts to these documents or NOTICE. Update STATUS.md when scope, an open
+check or a reported defect changes.
 Keep exact per-slice checks and limitations in the commit body when needed or
 the final report; do not recreate a progress diary. Record durable recovery
 findings in tracked evidence; temporary output must not be their only source.

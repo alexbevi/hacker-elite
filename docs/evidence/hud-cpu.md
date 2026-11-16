@@ -51,12 +51,9 @@ Text-draw disassembly confirms vertices at 0x0817cd0b/20/38/4d, glEnd at
 preserves the background behind the title, following the existing source adapter.
 This does not establish full OpenGL/raster/font parity, including alpha state.
 
-The [two-path comparison](../source-revisions/2026-11-04-hud-cpu.json) records clean
-source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. HUD creates the same controls;
-Button's CPU styles leave title background untouched, render white text without
-control clipping and use the existing gradient without a border. The shared
-standalone gradient generator retains that implementation and its GPL notice.
-No scheduler, full HUD/Desktop, Common, audio or save backend is copied.
+CPU title controls leave the background untouched and render white text
+without control clipping. The gradient has no border. The standalone gradient
+mechanism retains its copyright/license notice.
 
 ## Standalone mapping
 
@@ -79,7 +76,7 @@ Base keys hud.cpu.title and hud.cpu.scale own visible text. Internal svb_* IDs a
 not translated or shown as tooltips. There is no game rule, Lua target/host, session
 reference or save schema. Base 0.26.0/runtime v26, gameplay fingerprint, API 1,
 wire formats and pins remain unchanged. Catalog-only replacements use normal
-contributions. See the [catalog guide](../CONTENT_PACKS.md#implemented-m11a2c-cpu-labels)
+contributions. See the [catalog guide](../script-boundary.md#accepted-ownership)
 and [provenance](content-origins.json).
 
 ## Checks and limits

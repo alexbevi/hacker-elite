@@ -1,8 +1,7 @@
 # Notification arrival sounds
 
-Historical M10d6 record. [L1d3](cpp-hud-notifications.md) retires this Lua API
+Historical M10d6 record. [L1d3](hud-notifications.md) retires this Lua API
 and records the current C++ control/sound owner and checks.
-
 
 M10d6 closes the source-supported HUD cue gap found by the migration audit.
 Default desktop.notifications requests one newmail.wav cue per newly registered
@@ -35,13 +34,9 @@ runs only while unpaused. This slice preserves that source-model timing adapter.
 
 ## Source and pack mapping
 
-[The comparison](../source-revisions/2026-11-06-notification-sounds.json) records
-source HUD/audio, Desktop and focused inputs at clean revision
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. HUD refresh requests sounds only for new
-registrations. The source audio cache loads ahead of playback and skips uncached
-keys. Standalone EffectPlayback instead prepares lazily and remembers unavailable
-keys once, as already implemented for scene cues. Native failed loads can retry
-on a later request. That error-path difference remains explicit.
+EffectPlayback prepares samples lazily and remembers unavailable keys once.
+Native failed loads can retry on a later request. That error-path difference
+remains explicit; notification controls publish before their cue is consumed.
 
 Selected desktop.notifications now exports arrive(kind,index,id) -> nil. C++
 invokes it only when preparing a missing control. Lua chooses a cue or silence;

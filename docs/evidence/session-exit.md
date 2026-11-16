@@ -22,14 +22,10 @@ its other checks pass. No Ghidra mutation or native runtime execution was used.
 | App::SaveGame, 0x0804d880 | Skips NEWAGENT; native temporary serialization/encryption/copy has unchecked open/copy failure returns. Standalone uses its existing checked two-slot format. |
 | App::Update, 0x0804dad0; Script51, 0x0805e770 | Special dead/end-game/return save paths were inspected but remain excluded: their world states are unimplemented. |
 
-The [four-path source comparison](../source-revisions/2026-11-04-session-exit.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Metaengine explicitly
-binds SAVEQUIT to F12. The engine gates quit/launcher return/SAVEQUIT/selected Exit
-through prepareExit before ordinary UI dispatch. Failure cancels quit and continues
-processing. The controller captures supported desktop state and rejects close
-when saving fails. GameSession::save preserves connection/route; logoff separately
-saves a disconnected copy. No ScummVM keymapper, compatibility layer or save backend
-is copied. The checked failure boundary is stronger than native F12's unchecked save.
+Standalone F12/quit handling uses checked save-before-exit. Failure keeps
+processing rather than closing. Save preserves connection/route; logoff saves
+a disconnected copy. This checked failure boundary is stronger than native
+F12's unchecked save.
 
 ## Standalone contract
 
@@ -56,7 +52,7 @@ F12 and OS close have no new host grants and remain available independently of t
 provider. Authored English/pseudo-locale feedback belongs to the base catalogs;
 there is no native failure caption to copy. No Lua surface, base release, runtime
 contract, wire schema or gameplay fingerprint changes: base 0.30.0/runtime v30
-records remain compatible. See [pack guidance](../CONTENT_PACKS.md#implemented-m9e2-checked-shutdown).
+records remain compatible. See [pack guidance](../script-boundary.md#accepted-ownership).
 
 ## Verification and limits
 

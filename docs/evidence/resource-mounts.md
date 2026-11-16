@@ -25,12 +25,6 @@ mismatch; MCP project metadata identifies the exact full program path.
 | `RsArchiveFileOpen` `0x0817d2a0` | Tries the loose path first, then archive lookup/extraction. Returns failure if neither works. |
 | `RsArchiveFileOpen` `0x0817d3d0` | Opens the selected path with `fopen`; it does not select a different archive after that open fails. |
 
-The migration source is `engines/uplink/resources.{h,cpp}` in the sibling
-ScummVM checkout. Both files still match the original hashes in
-[source-manifest.json](../source-manifest.json). Inspected source HEAD was
-`d3ccef7b4ad859786083f2fdb557f8ee1bc3660e`; unrelated pending work was left alone.
-No source code was copied into this slice.
-
 Source `Resources::load` supplies the six-base-archive macOS variant, the
 depth-four loose index, earlier-archive priority, and clearing mounts after
 failure. `common/fs.cpp` supplies case-insensitive cached paths and the depth

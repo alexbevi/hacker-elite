@@ -11,11 +11,10 @@ and [runtime inventory](docs/runtime-inventory.md) describe the implemented boun
 
 - Read [ARCHITECTURE.md](ARCHITECTURE.md) for standalone decisions. Read the
   relevant sections of [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) for native
-  contracts and source mappings. Imported implementation claims describe ScummVM
-  until a standalone mapping explicitly replaces them.
-- Read [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md) before implementing rules,
-  script APIs, catalogs, pack loading or persisted content state. Update it in
-  the same slice that implements or changes those contracts.
+  contracts linked from its native-evidence index.
+- For rules, script APIs, catalogs, loading or saves, read the affected contract
+  in [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md) and the owning code. Update the
+  current contract in place; do not append a slice report or release ledger.
 - Read [docs/STATUS.md](docs/STATUS.md) for current scope and open acceptance.
   Follow the user's requested slice; do not restart retired migration queues.
   Inspect Git status and preserve unrelated work before editing.
@@ -23,9 +22,6 @@ and [runtime inventory](docs/runtime-inventory.md) describe the implemented boun
   behavior recovery and the [slice workflow](.agents/skills/development-slice/SKILL.md)
   to implement and finish one bounded change. Read these files directly if the
   agent does not discover repository skills automatically.
-- The original checkout is a read-only reference. Follow
-  [migration-source.md](docs/migration-source.md) when importing its code,
-  including pending and ignored documentation. Do not change its Git state.
 
 ## Work in slices
 
@@ -34,8 +30,8 @@ useful tests. Split a milestone when it contains independently reviewable
 behaviors. Fix defects exposed by the slice; keep unrelated cleanup separate.
 
 Establish the native trigger, state changes, timing, ownership and error paths
-before changing behavior. An existing ScummVM implementation is a starting point,
-not evidence that every detail matches native behavior. Record uncertainty and
+before changing behavior. Existing code is a starting point, not proof of native
+behavior. Record uncertainty and
 explicitly unsupported operations rather than inventing constants or success.
 
 Update architecture decisions when dependencies, ownership, build contracts or
@@ -87,7 +83,7 @@ modding API. Define that API explicitly from the recovered use case.
 - Follow the layout and naming of the touched module. Use C++20, standard
   containers and RAII. Prefer values and unique ownership; document borrowed
   lifetimes. Add an abstraction when a real boundary or duplicated policy needs
-  it. Avoid a replacement ScummVM compatibility layer.
+  it. Avoid a compatibility framework for another engine.
 - Keep platform and library details out of game rules. Expose narrow script
   operations with explicit inputs and outcomes. Scripts request state changes
   through validated C++ operations and use the session clock and RNG.
@@ -108,7 +104,8 @@ modding API. Define that API explicitly from the recovered use case.
 - Update `scriptRuntimeContract` when Lua, its numeric patches, binding semantics
   or the exposed VM surface change. Gameplay digests rely on that execution
   contract; do not use a per-pack digest as a resolved session identity.
-- Preserve license notices and record copied-code provenance. Keep retail
+- Preserve copyright/license notices and keep attribution in NOTICE. NOTICE is
+  not a task log. Do not create source-comparison diaries. Keep retail
   executables, archives, captures and personal saves outside tracked files.
 
 ## Verification
@@ -165,6 +162,3 @@ Use Conventional Commits for Git messages, for example
 Add a body only when it explains a reason or constraint the diff cannot show.
 Code comments remain ordinary technical prose. Auto-commit authorization
 does not include pushing or publishing.
-
-These instructions adapt the ScummVM checkout's Uplink guidance. Its Engine,
-Common, human-only commit and upstream PR conventions do not apply here.

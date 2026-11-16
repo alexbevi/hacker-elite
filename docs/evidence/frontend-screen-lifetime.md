@@ -26,14 +26,9 @@ flow without mutation.
 | `GciTimerFunc` / `GciMainLoop` | `0x08176570` / `0x08176200` | Store SDL tick+delay; dispatch at deadline strictly below current ticks, after events and before idle work. |
 | `textbutton_draw` | `0x080554b0` | Scissors to the control, clears its background, draws text and conditionally draws hover/pressed borders. |
 
-Those loading observations constrain M8a2; none of those timers or strings is
-implemented in M8a1. The source Interface destructor closes its message box and
-removes registered controls. MainMenu owns its active Interface, while source
-first-loading owns its phase clock and dialler. That lifetime boundary informs
-the new concrete owner without importing the source interface hierarchy, global
-native callback registry or Common services. The
-[source record](../source-revisions/2026-11-03-screen-lifetime.json) captures
-inspected files and their original/current hashes.
+The concrete screen owns its phase clock, dialler, dialog and controls.
+Replacement/destruction retires those callbacks. Later loading timers belong
+to their own controller, not this lifetime mechanism.
 
 ## Standalone ownership
 

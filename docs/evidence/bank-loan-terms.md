@@ -1,10 +1,8 @@
 # Bank loan terms and C++ account view
 
-L2a replaces the mixed desktop.bank-account provider with selected
-bank.loan-terms and a fixed C++ BankAccountPage. The rule is game-owned through
-BankLoanTerms/GameSession, usable without a page. No interest charge is added.
-[Two source paths](../source-revisions/2026-11-09-bank-loan-terms.json) were compared
-read-only; no new ScummVM implementation was copied. Existing notices remain.
+Selected bank.loan-terms owns the rate decision independently of a page.
+BankAccountPage is a fixed C++ view. Interest charging has its own rule and
+publication contract.
 
 ## Native reference
 

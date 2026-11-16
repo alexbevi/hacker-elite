@@ -38,14 +38,9 @@ integer halves. These are layout mechanisms; selected Lua chooses the page.
 
 ## Source and standalone decisions
 
-The read-only source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-The [seven-path comparison](../source-revisions/2026-11-04-desktop.json) records
-Desktop, HUD, MenuController, GameSession and gateway references against the
-immutable import inventory. Source kGatewayBooted enters Started, not Links.
-Source MenuController preloads login and catches failed logoff saves while retaining
-Desktop. Source GameSession saves a disconnected copy before committing it. These
-are supported source failure contracts, not evidence of native checked storage.
-No source Common, storage backend, tutorial, audio or autosave code is copied.
+Standalone checked logoff prepares login, saves a disconnected copy and retains
+Desktop on failure. These storage protections are deliberate engine contracts,
+not evidence of native checked storage.
 
 [Desktop](../../src/app/desktop.h) owns the shared controls/dialog, HUD/map/remote
 components and views. Preparation sees a completed candidate and draws its first
@@ -86,7 +81,7 @@ result. Failed requests discard prepared page/view ownership and cancel navigati
 other providers retain their own scopes. Silence suppresses default transitions.
 Custom start must supply a supported page or Links before entry can be saved.
 Allocation failure during final control registration is not a tested rollback
-contract. See the [authoring contract](../CONTENT_PACKS.md#implemented-m11a3c-desktop-navigation).
+contract. See the [authoring contract](../script-boundary.md#accepted-ownership).
 
 `desktop.gateway.*` carries native prompts/tooltips and authored tutorial feedback;
 `desktop.unavailable.*` owns default unavailable navigation text. Engine-owned

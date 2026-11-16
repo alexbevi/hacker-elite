@@ -31,15 +31,10 @@ the exact program. Decompiled functions report saved revision
 - SgInitialise 0x081737a0 allocates sixteen channels and reserves one. Clicks use
   the same fifteen available effect voices as other sounds, without stealing.
 
-[The source record](../source-revisions/2026-11-04-click-sound.json) checks audio
-and ButtonManager at clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. press()
-sets pressed state then requests mouseclick, even for repeated presses. Hover,
-release, Tab, Return/activate and editing do not synthesize that request. Dialler
-highlight is separate. The source preloads its named effects, skips unavailable
-entries and does not reopen them per press. This slice follows that preload model;
-native failed loads may be retried on later clicks. Native 32/128 gain is exactly
-0.25; the source's 64/255 mixer representation is an approximation that is not
-needed by SDL3's float stream gain. No ScummVM audio manager or mixer is copied.
+press() sets pressed state then requests mouseclick, including repeated presses.
+Hover, release, Tab, Return/activate and editing do not synthesize that request.
+Dialler highlighting is separate. Failed cached loads are not reopened per press;
+native failed loads may retry on later clicks. Native gain 32/128 is exactly 0.25.
 
 ## Selected configuration and execution
 
@@ -85,7 +80,7 @@ Resolved base gameplay SHA-256 is
 `d3c421e0134a18d09b23db49f3c0b691391145ccabf9681a24df4d98a625dd22`.
 Translation-only changes remain independent. There are no new display strings,
 retail-resource contribution fields or save-state schemas. Resource precedence
-is separate from pack selection. [Base provenance](cpp-click-sound.md)
+is separate from pack selection. Base provenance
 records the rule/host/native mapping.
 
 ## Checks and limits

@@ -27,12 +27,9 @@ repeat membership checking, so edits/reveals can change the name acted on. Nativ
 file failure adds no dialog. These recovered UI rules remain for M7b2; storage
 does not implement prompt membership, formatting or refresh.
 
-The [source comparison](../source-revisions/2026-11-03-profile-retirement.json)
-reviews Profiles/login and relevant tests. ScummVM adds checked raw stream copies
-and required preservation of existing `.state0`/`.state1` before deleting a
-profile. Standalone storage retains those protections without adopting their
-codecs, compression, flat target namespace or backend cache. Session slots are a
-source-derived extension, not part of the recovered native RetireGame.
+Standalone retirement uses checked raw copies and preserves existing .state0/
+.state1 session slots before deleting a profile. Session-slot preservation is
+an engine extension, not part of native RetireGame.
 
 ## Owned operation
 

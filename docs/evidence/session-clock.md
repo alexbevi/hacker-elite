@@ -36,12 +36,9 @@ boundary can clamp/advance the date and force World::ForceNextUpdate. This slice
 implements only the no-next-event branch; no native scheduler/world simulation is
 implied. Serial UINT32_MAX saturation is standalone storage policy.
 
-The [four-path source comparison](../source-revisions/2026-11-03-session-clock.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e and references
-GameSession::updateClock/open/reset, controller timing/lifecycle and clock regression
-contracts. Source clock uses strict thresholds, one step, zero transient last tick,
-boot gate and saturation. No extra ScummVM backend is copied. Existing standalone
-GameSession notices remain; the new rule/adapter extend those owners.
+The session clock uses strict thresholds, one admitted step, a transient
+last-tick value, a boot gate and saturation. The selected rule chooses game time;
+C++ owns deterministic dispatch and accepted publication.
 
 ## Pack and ownership mapping
 

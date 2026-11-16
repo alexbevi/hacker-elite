@@ -1,6 +1,6 @@
 # Selected retirement flow
 
-L1b4 retires this historical UI API and example. [C++ agent retirement](cpp-login-retirement.md)
+L1b4 retires this historical UI API and example. C++ agent retirement
 records the current owner, catalog contributions and compatibility.
 
 M7b2 binds Retire through one selected base/custom Lua instance. The
@@ -25,10 +25,8 @@ No Ghidra mutation was made.
 | `App::RetireGame` | `0x0804d2f0` | Optional companion then required profile copy; profile-copy success gates removal. M7b1 adds checked I/O and source-derived session protection. |
 | `create_yesnomsgbox` / `remove_msgbox` | `0x08052280` / `0x080521d0` | Title and null No callback dismiss; supplied Yes callback replaces dismissal and must close first. Existing visible boxes reject a new request. |
 
-The [source comparison](../source-revisions/2026-11-03-login-retirement.json)
-reviews login, Profiles and message-box boundaries. Later source save-error
-helpers and codecs remain excluded. Existing keyboard/edit/reveal contracts stay
-active under the box; this is mouse blocking, not focus capture.
+Keyboard editing/reveal continues beneath the retirement dialog. Its modal
+boundary blocks mouse input; it is not general focus capture.
 
 ## Default rule and ownership
 

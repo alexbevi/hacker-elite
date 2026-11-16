@@ -1,6 +1,6 @@
 # Prepared expanded map
 
-Historical API. [L1d5](cpp-expanded-map.md) records current C++ ownership,
+Historical API. L1d5 records current C++ ownership,
 retirement and checks.
 
 M11b1b2 composes the existing viewport and label solver with location markers,
@@ -19,13 +19,6 @@ Reads use saved revision 1792877132011:770c9b27:3, unsaved false. Manager status
 instances and doctor were checked. Doctor retains its qualified-name mismatch;
 MCP metadata identifies the exact program. No annotation or native execution was
 performed.
-
-The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
-[six-path record](../source-revisions/2026-11-04-expanded-map.json) compares the
-map, layout and text-button implementation with the original working-tree
-inventory. All six match. The new adapter retains the map source notice;
-existing adapted UI services retain theirs. Lua policy and synthetic fixtures are
-authored here. No Common interface, renderer or save backend is imported.
 
 ## Recovered contract
 
@@ -83,7 +76,7 @@ Callbacks retain weak owners and teardown removes only this owner's controls.
 
 Base target `org.hackerelite.base:desktop.expanded-map`, feature
 `desktop-expanded-map-v1`, supplies exactly present/advance/activate through
-ContentSet::activate. The [pack guide](../CONTENT_PACKS.md#implemented-m11b1b2-expanded-map)
+ContentSet::activate. The [pack guide](../script-boundary.md#accepted-ownership)
 records the public signatures and staged hosts. Lua chooses visibility/color,
 phase cadence and requests. C++ validates ownership, input freshness, zoom and
 connection constraints. Provider errors discard effects, cancel once, retain the

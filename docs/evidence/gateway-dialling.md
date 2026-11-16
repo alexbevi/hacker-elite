@@ -1,6 +1,6 @@
 # Gateway dialling and acknowledgement
 
-L1c7 retires the historical gateway provider API. [C++ gateway connection](cpp-gateway-connection.md)
+L1c7 retires the historical gateway provider API. [C++ gateway connection](gateway-connection.md)
 records current ownership and checks; boot remains separately selected.
 
 M8b7b extends the selected gateway rule through the existing phone widget and
@@ -46,12 +46,8 @@ geometry is 354,244,size104. The native acknowledgement wording is preserved exa
 
 ## Source and content mapping
 
-The four-path [source record](../source-revisions/2026-11-03-gateway-dialling.json)
-compares gateway, phone and test contracts with the immutable inventory at clean HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. No later completion writer/retry/session
-work, Common service, global dialler registry or audio implementation is imported.
-Existing [phone presentation](../../src/ui/phone_dialler.h), image decode, controls,
-texture ownership and scoped LoadingSequence transactions are reused.
+Gateway dialling reuses [phone presentation](../../src/ui/phone_dialler.h),
+decoded images, controls, texture ownership and scoped LoadingSequence preparation.
 
 The same `org.hackerelite.base:onboarding.gateway-connection` behavior retains
 start/advance() -> nil and null state schema. Its Lua rule owns address/index,
@@ -72,7 +68,7 @@ loading keeps its public API and lazy show behavior.
 `gateway.connection.acknowledging` is native text with an authored LTR pseudo entry.
 `gateway.connection.completion-unavailable` is authored temporary feedback after the
 strict acknowledgement delay. Network prefix text is ASCII protocol data, separate
-from localizable prose. The [pack API](../CONTENT_PACKS.md#implemented-m8b7b-gateway-dialling)
+from localizable prose. The [pack API](../script-boundary.md#accepted-ownership)
 defines bounds and publication order. Base 0.18.0/runtime v18 version these changes;
 HEONBD01, Lua/numeric patches, script API 1 and dependency/toolchain pins stay fixed.
 No automatic v17 identity conversion or playable restoration is supplied.

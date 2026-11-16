@@ -24,12 +24,6 @@ they do not recover libtiff's version or internal layout. Modern libtiff's
 documents palette/bilevel conversion, associated alpha and raster origins.
 Standalone output deliberately normalizes rows to top-left order.
 
-Source `engines/uplink/tiff.{h,cpp}` and `image.{h,cpp}` still match the original
-[manifest](../source-manifest.json) hashes. Inspected HEAD was
-`d3ccef7b4ad859786083f2fdb557f8ee1bc3660e`; pending work was left alone. Its bounded
-decoder provides the migrated strip, sample, predictor and associated-alpha
-contracts. No source code or native layout was copied.
-
 ## Selected library and format boundary
 
 [TIFF.cmake](../../cmake/TIFF.cmake) pins libtiff 4.7.2 by official release URL

@@ -27,14 +27,6 @@ These reads prove native order and ownership. They do not establish native
 sample output, gain mapping, all tracker effects or callback/device timing.
 Infinite outer playback and volume are deferred policy/playback contracts.
 
-The [dated source record](../source-revisions/2026-11-04-un05-decoder.json)
-compares audio.cpp/.h, the shared UniversalTracker backend and source music tests
-at clean source HEAD `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. The original
-inventory remains immutable. The shared backend uses MikMod's no-sound driver,
-64 maximum voices, soft music/noise reduction, signed-16 output and one global
-player. Existing tests reject bad headers/streams but provide no authored valid
-UN05 fixture. No ScummVM parser, mixer or Common compatibility layer is copied.
-
 ## Selected mechanism
 
 [MikMod's official release page](https://mikmod.sourceforge.net/) lists 3.3.16,

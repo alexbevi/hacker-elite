@@ -21,17 +21,8 @@ or native runtime execution was performed.
 | ScriptLibrary::Script42, 0x0805fd80 | Remove check rows, ensure local interface, clear game_firsttime and enter page 6. It does not define the standalone session codec/save-error UI. |
 | App::LoadGame, 0x0804de90 | Successful ordinary load restores world dynamics and disconnects/resets before routing. Native world/save import remains unsupported. |
 
-The [three-path source comparison](../source-revisions/2026-11-03-session-startup.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. GameSession::open
-loads before considering creation, saves a new model before installation and then
-applies disconnected/home-route state. MenuController's connected request opens the
-session before enterSession; bootComplete chooses boot or desktop. GatewayBoot sets
-bootComplete, saves, rolls back on failure and only then requests desktop. Those
-are source-engine persistence choices, distinct from native stream transport.
-
 This integration reuses the previously migrated standalone storage/preparation and
-boot owners. No extra ScummVM backend or implementation is copied. Existing notices
-remain; the source files are read-only references.
+boot owners, retaining their copyright/license notices.
 
 ## Ownership and order
 

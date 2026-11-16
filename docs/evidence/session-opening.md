@@ -24,14 +24,9 @@ remote-host work. Only disconnected/home-route state exists in the supported sou
 subset; full log, trace, security and native world side effects are not implemented.
 Native time-based libc reseeding remains deliberately separate from portable RNG.
 
-The [seven-path source comparison](../source-revisions/2026-11-03-session-opening.json)
-records clean source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. GameSession::open
-reads existing state first. Only absence loads a mask and creates state, and new
-state must save before replacing the active owner. It then clears connected and
-sets the route to localhost while preserving savedRoute. MenuController handles
-kGatewayConnected and kLoadGame through open before enterSession chooses boot or
-the desktop using bootComplete. Source clock/autosave/logoff and GUI services are
-not copied. The GPL notice remains in game_session.cpp.
+Opening reads saved state first. Only absence loads a mask and creates state;
+new state must save before replacing the active owner. Active route/connection
+reset independently of the retained saved-route snapshot.
 
 Standalone splits the source's open operation so destination preparation can fail
 before persistence/live replacement. It also retains a failed first-save candidate,

@@ -1,6 +1,6 @@
 # Mail reader
 
-Historical M13a reader provider. [L1d12](cpp-mail-reader.md) replaces it with C++
+Historical M13a reader provider. L1d12 replaces it with C++
 and qualifies native BTree order separately from the retained source byte sort.
 
 M13a opens an existing message through the selected desktop.mail provider. Close
@@ -34,19 +34,12 @@ or native execution were performed.
 | textbox_draw 0x080551e0 / Date::GetShortString 0x08121b40 | Clipped gradient headers; HH:MM, D-M-Y with two-digit time and unpadded day/month. |
 
 The native invalid-code branch incorrectly indexes the separate links list.
-The ScummVM adapter uses the code's own address. Standalone keeps that correction;
+Standalone uses the code's own address instead;
 validated standalone messages already require all link/code addresses to exist.
 The public host API distinguishes host presence from an empty display name.
 Incoming Data attachments have no standalone saved representation and are omitted.
 
 ## Standalone mapping
-
-[Source comparison](../source-revisions/2026-11-06-mail-reader.json) records the
-reader, shared text, local/HUD/Desktop, model and focused test references at clean
-source revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. It includes current bytes
-of files pending in the initial inventory. Composer/pickers, mission detail,
-autosave and exit changes are not adopted here. Original notices remain in
-[MailReader](../../src/ui/mail_reader.cpp) and [ScrollText](../../src/ui/scroll_text.cpp).
 
 Desktop prepares the selected reader and its first draw before retiring the old
 local pane and acknowledging notification selection. The reader owns copied mail
@@ -82,7 +75,7 @@ mutation/close/notice without calling the default provider.
 Base 0.53.0/runtime v53 version the new behavior/hosts. No dependency, Lua numeric
 patch, saved field/schema or wire version changes. v52 records need their prior
 runtime/content; catalog-only contributions preserve gameplay identity. The
-[pack guide](../CONTENT_PACKS.md#implemented-m13a-mail-reader) defines the new API.
+[pack guide](../script-boundary.md#accepted-ownership) defines the new API.
 
 ## Verification boundary
 
@@ -93,3 +86,12 @@ custom providers, translation, failed publication and scoped cancellation.
 Native visual/audio parity, retail playthrough and other-platform execution
 remain separate. Composer/reply handoff, pickers, sending and incoming attached
 data remain later slices.
+
+
+## Additional native disassembly
+
+EmailInterface::Create 0x08065af0 registers footer controls with ordinary
+EclRegisterButton. EclRegisterButtonCallback 0x08179510 replaces only mouse-up;
+the default themed draw, hover and press callbacks remain. Pressed drawing takes
+precedence and requests mouseclick.wav. Footer controls therefore retain native
+backgrounds and pointer feedback.

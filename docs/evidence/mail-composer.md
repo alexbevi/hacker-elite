@@ -1,6 +1,6 @@
 # Retained mail composer
 
-Historical composer provider contract. [L1d13](cpp-mail-composer.md) moves its
+Historical composer provider contract. L1d13 moves its
 fixed actions, prefill and picker policy into C++; catalogs remain translatable.
 Desktop navigation is still pending retirement.
 
@@ -36,12 +36,6 @@ it is not wired by M13b1.
 
 ## Source comparison and adapters
 
-[Fourteen reference paths](../source-revisions/2026-11-06-mail-composer.json)
-identify the current composer, shared text/input, local/Desktop, model, menu
-save hooks and tests at clean source revision
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. This includes current bytes of files
-pending in the initial inventory. The source checkout remains unchanged.
-
 The source uses SessionDraft instead of native global Message, captures visible
 captions on retirement/save, updates its editable scrollbar range as text grows,
 and reports Send unavailable. Its Clear briefly resets core fields to empty
@@ -69,7 +63,7 @@ org.hackerelite.base:desktop.compose instance, scoped labels/fields and editable
 ScrollText. Lua start restores copied fields/attachment presentation; activate
 selects close, native Clear or explicit unavailable notices. Catalogs hold 23
 new desktop.compose. IDs. Raw user text is never interpreted as a catalog ID.
-The [pack guide](../CONTENT_PACKS.md#implemented-m13b1-retained-composer) defines
+The [pack guide](../script-boundary.md#accepted-ownership) defines
 host phases, action publication and custom-provider limits.
 
 Desktop prepares/draws a replacement before capturing and retiring the current

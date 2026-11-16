@@ -159,7 +159,7 @@ historical file indices cannot be recovered from that record.
 
 ## Implementation requirements
 
-The [architecture decision](../../ARCHITECTURE.md#file-model-migration) and
+The [architecture decision](../../ARCHITECTURE.md#runtime-ownership) and
 [pack guide](../CONTENT_PACKS.md#gateway-file-bank-contract) assign ownership.
 T7a2 must replace the active gateway inventory and all dependent consumers in
 one verified migration, with explicit old-save conversion. T7a3 must initialize

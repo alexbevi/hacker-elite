@@ -19,14 +19,9 @@ or native runtime execution was performed.
 | Game::Update, 0x0805ab80 | World/View/Interface run only at positive speed. Autosave is outside that gate. time() must be strictly greater than last+60; save once and read time() again after the attempt. |
 | App::SaveGame, 0x0804d880 | Skip NEWAGENT. Open temporary output, serialize, close/encrypt and copy to the profile. Open/copy failures return; Game::Update still advances its boundary. This unchecked native world format is excluded. |
 
-The [three-path source comparison](../source-revisions/2026-11-04-session-autosave.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Source open initializes
-_lastAutosave from current monotonic milliseconds/1000. autosaveDue requires an
-active state and a whole-second difference >60, without a speed/bootComplete gate.
-autosave advances its boundary after both success and failure, including measured
-write time. The controller captures supported desktop state, writes through checked
-storage and reports errors. The engine calls it after menu/buttons/Desktop updates.
-Existing standalone services are reused; no Common or save backend is copied.
+Autosave uses whole monotonic seconds, strict elapsed >60 and no speed gate.
+Its boundary advances after success or failure, including measured write time.
+The controller captures supported Desktop state, checks storage and reports errors.
 
 ## Standalone ownership and policy
 
@@ -69,8 +64,8 @@ The authored session.autosave.failed and session.autosave.stopped messages disti
 write failure from a stopped rule. They wait for unrelated modals rather than
 replacing confirmation/pause/retry boxes. A later successful save clears an obsolete
 queued write error. Neither error dumps arbitrary script text
-or credentials. See the [pack contract](../CONTENT_PACKS.md#implemented-m9e1-session-autosave)
-and [provenance](cpp-autosave.md).
+or credentials. See the [pack contract](../script-boundary.md#accepted-ownership)
+and provenance.
 Base 0.30.0/runtime v30 reject preceding v29 gameplay records unchanged; catalog-only
 changes remain compatible. API 1, wire versions and all pins stay fixed.
 
@@ -92,3 +87,12 @@ CI configuration is separate from execution. Tests use authored resources and
 temporary profiles. Native world saves, provider-state transport, manual/exit saves,
 audio, platform variants and native raster/timing/gameplay parity remain outside
 this result. Original source, retail inputs and personal profiles stay unchanged.
+
+
+## Additional native disassembly
+
+Game::Update 0x0805ab80 gates simulation with JLE at 0x0805ab8f, then reaches
+the independent autosave check at 0x0805abc1. ADD 60/CMP/signed JLE at
+0x0805abd0/0x0805abd3/0x0805abd5 excludes equality. After SaveGame, the calls/store
+at 0x0805abf8/0x0805ac04/0x0805ac09 resample time and refresh the boundary even
+after a failed attempt. Pause does not skip autosave; there is no catch-up loop.

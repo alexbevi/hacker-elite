@@ -9,9 +9,6 @@ project Uplink, `/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base 0x08048000,
 The saved revision remains 1792877132011:770c9b27:3, unsaved false. Manager sees
 the ready Uplink GUI. Doctor retains its known path/basename mismatch, while
 exact-path reads succeed. No Ghidra mutation or retail process execution ran.
-[Six source files](../source-revisions/2026-11-10-task-registry.json) were compared
-read-only. The source still reports Tutorial unavailable; no implementation is
-imported.
 
 Fresh decompilation covers SvbCycle 0x0817b060, SvbRegisterTask 0x0817bd00,
 SvbRemoveTask 0x0817b860, SvbReset 0x0817bdd0, TaskManager::RunSoftware 0x080dbd50,

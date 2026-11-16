@@ -1,15 +1,11 @@
 # Financial local pane
 
-Historical provider contract. [L1d14](cpp-finance-pane.md) moves Finance framing,
+Historical provider contract. L1d14 moves Finance framing,
 polling and actions to C++; catalogs remain translatable. Desktop navigation and
 account dial retain their separate owners.
 
-M11b3d1 implements the FINANCIAL toolbar pane needed to reach account dialling.
-It covers one current account, polling, selection and close. It does not implement
-the account dial callback or bank pages. The [eight-path source record](../source-revisions/2026-11-05-finance.json)
-identifies read-only ScummVM revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-The initial source inventory is retained. Geometry/column composition is adapted
-under GPL-3.0-or-later with the source notice; selected hosts and tests are authored here.
+Finance owns the current-account rows, polling, selection and close.
+Account dialling and bank pages are separate Desktop operations.
 
 ## Native identity and observations
 
@@ -69,8 +65,8 @@ New text uses the existing font cascade/ICU layout. The fixed dense columns are
 not a claim of arbitrary-language fit. The source's RGBA8 alpha 217 adapts native
 float 0.85; SDL pixel/blending behavior does not establish exact native OpenGL raster parity.
 
-The [pack contract](../CONTENT_PACKS.md#implemented-m11b3d1-financial-local-pane)
-and [provenance](cpp-finance-pane.md) map the
+The [pack contract](../script-boundary.md#accepted-ownership)
+and provenance map the
 new hosts, semantic IDs and compatibility boundary. All 13 IDs have translator
 context. Plain title/headings/tooltips/loading map to Create. Typed total and
 account number/bank/balance/delta patterns map to Update, retaining visible
@@ -99,3 +95,10 @@ Synthetic checks and read-only control flow are not native interactive, visual,
 audible or gameplay parity. Physical audio, exact legacy font/GL rendering,
 multiple accounts, account dial/menu/overview, transactions, loans/interest,
 full simulation and other-platform execution remain outside this slice.
+
+
+## Additional native disassembly
+
+FinanceInterface::Update compares current versus previous balance at
+0x08067c54/0x08067c56/0x08067c5c with signed CMP/JG/JL before selecting the
+positive/negative format. Both delta branches use 32-bit SUB before signed formatting.

@@ -63,15 +63,10 @@ requests recheck revision, agent/gateway and clicked index/address. Stale rows
 cannot remove a different address after compaction. RNG/storage generation changes
 are independent; reset or successful republication retires old views/requests.
 
-The [three-path comparison](../source-revisions/2026-11-04-links.json) records
-reference-only links.* and remote.cpp inspection. Standalone TIFF/image/font/
-gradient/control/dialog/session services are reused; no full RemoteInterface,
-Desktop, scrollbar, Common, audio or save backend is copied. The view copies
-textures, restores clip/blend state and clears reserved slots. English ASCII names
-retain the native cap and unclipped baseline. Localized names shape complete UTF-8,
-clip horizontally and retain vertical ink; resolved text never enters save data.
-Titles/tooltips are catalog-owned. Host names retain the saved SessionText
-producer's authority, independently of the Links action provider.
+Links copies textures and restores clip/blend state. English ASCII names retain
+native bounds; Unicode names shape complete UTF-8, clip horizontally and retain
+vertical ink. Titles/tooltips are catalog-owned. Saved SessionText producer
+authority governs host names; resolved captions do not enter saved world facts.
 
 Selected desktop.links exports activate(action,address,display)->nil. Scoped
 request_connect/remove/set_display/show_message hosts stage one effect. Silence
@@ -92,7 +87,7 @@ explicit unavailable feedback. No frontend desktop success is claimed here.
 
 Base 0.28.0/runtime v28 add desktop-links-v1. Preceding v27 gameplay records reject
 unchanged; API 1, wire formats and dependency/toolchain pins remain fixed.
-See [pack contract](../CONTENT_PACKS.md#implemented-m11a3b-initial-links) and
+See [pack contract](../script-boundary.md#accepted-ownership) and
 [provenance](world-link-policy.md).
 
 ## Verification boundary

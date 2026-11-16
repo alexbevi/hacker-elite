@@ -1,11 +1,8 @@
 # Link permission and C++ Links view
 
-L2b replaces the mixed desktop.links provider with game-owned world.link-policy
-and C++ view behavior. [WorldLinkPolicy](../../src/game/world_link_policy.cpp)
-selects permission; [GameSession](../../src/game/game_session.cpp) validates and
-commits saved-list changes; [Links](../../src/ui/links.cpp) owns presentation and
-navigation. [Two source paths](../source-revisions/2026-11-09-world-link-policy.json)
-were compared read-only. No new ScummVM implementation was copied.
+[WorldLinkPolicy](../../src/game/world_link_policy.cpp) selects permission;
+[GameSession](../../src/game/game_session.cpp) validates and commits saved-list
+changes; [Links](../../src/ui/links.cpp) owns presentation and navigation.
 
 ## Native reference
 

@@ -14,13 +14,6 @@ instances and doctor were checked; doctor retains the known basename/qualified
 program mismatch. Exact MCP project/program metadata and PID 9614 project handles
 identify this program. No Ghidra annotations or native execution were performed.
 
-Source is the clean read-only ScummVM checkout at
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
-[dated record](../source-revisions/2026-11-04-expanded-viewport.json) compares
-world_map.cpp/.h with the initial working-tree inventory. Both are unchanged.
-All 153 preceding captured source/reference hashes and Git HEAD/status are checked
-around the slice. No source checkout state is changed.
-
 ## Recovered contract
 
 All anchors below belong to WorldMapInterface in the Linux retail program.
@@ -69,13 +62,13 @@ publication; panning changes only the integer crop. Drawing checks preparation,
 intersects caller/map clips and restores clip, blend and floating draw colour.
 Maximum zoom must fit the existing 64MiB image budget and SDL texture admission.
 
-CPU scaling/cropping follows the ScummVM adapter. It is not a native GL_LINEAR/
+CPU scaling/cropping is a standalone adaptation. It is not a native GL_LINEAR/
 GL_REPEAT pixel oracle; other floating-point edges and renderer raster details
 remain unverified. Labels, markers, routes, hover, shared controls, Desktop mode
 handoff and sounds remain subsequent slices. No retail data is used by the checks.
 No new Lua host/export, string ID or persistence field exists; current base
 0.35.0/runtime v35 and gameplay identity are unchanged. The
-[pack guide](../CONTENT_PACKS.md#m11b1a-expanded-viewport-boundary) records future
+[pack guide](../script-boundary.md#accepted-ownership) records future
 selected-action ownership; there is no second active map rule.
 
 ## Verification boundary

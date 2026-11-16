@@ -36,12 +36,7 @@ Skip/menu transitions and every chapter-one duration. These remain independent
 from the new CLI extension. Default durations are 3000 ms; memory/status/finance
 open use 1000 ms, and finance balance/location/map/mail-open use 2000 ms.
 
-The [source revision record](../source-revisions/2026-11-10-tutorial-replay.json)
-compares four relevant source files at clean HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. No implementation is imported. The
-original checkout's Git state and all 153 captured file hashes remain unchanged.
-The native UI strings and hashes are in
-[native evidence](content-origins.json).
+The native UI strings and hashes are in [content origins](content-origins.json).
 
 ## Standalone mapping
 
@@ -115,5 +110,5 @@ require separate checks.
 The subsequent [movement slice](task-window-movement.md) retains this native
 pickup mode and adds held title dragging with captured release. It also records
 which native task windows opt into movement and why MessageBox remains fixed.
-The [Gateway launch](cpp-desktop-navigation.md#gateway-tutorial-launch) uses the
+The [Gateway launch](desktop.md) uses the
 same direct admission and presentation as replay before it opens Links.

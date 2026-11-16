@@ -20,13 +20,9 @@ identity. Doctor retains the known basename/exact-path mismatch.
 | App::LoadGame(char *), 0x0804de90 | Ordinary successful load restores dynamics, disconnects/resets, then RunNewLocation and RunScreen(3). Observe dead-agent/upgrade branches but do not represent them as ordinary load. |
 | WorldGenerator::GenerateLocalMachine, 0x081557a0 | Page 3 Gateway/Log on complete, Welcome back to your Gateway at (170,210,270,15), OK at (300,350,50,20) leading directly to Links page 0. |
 
-The [four-path source comparison](../source-revisions/2026-11-04-booted-restore.json)
-records clean HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Login snapshots Name;
-MenuController chooses Gateway kLogin for completed state, while fresh boot uses
-kStarted. GameSession::open reads saved state before considering creation, resets
-active route/connection and preserves saved fields. Gateway nextPage goes directly
-from Login to Links. Existing standalone owners are reused; no backend is copied.
-No Ghidra mutation or native runtime execution was performed.
+Opening reads saved state before creation and resets active connection/route.
+Completed login enters the Login gateway page; a fresh boot enters Started.
+Login then routes to Links. Saved world facts remain intact.
 
 ## Standalone and content mapping
 
@@ -56,7 +52,7 @@ The new engine error key session.open.desktop-failed is authored, with en/en-xa
 entries. The existing native Login text and selected hosts are unchanged. Base
 0.29.0/runtime v29, API 1, both wire versions and all pins remain fixed. The gameplay
 SHA-256 remains `fc70797a0e4da693879726afcac2effff7800c47a1dff0c5b21bf9698bf13385`.
-See the [pack contract](../CONTENT_PACKS.md#implemented-m7c3b-booted-restoration).
+See the [pack contract](../script-boundary.md#accepted-ownership).
 
 ## Checks and limits
 

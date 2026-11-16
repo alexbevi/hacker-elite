@@ -26,12 +26,9 @@ annotations or binary changes were made.
 | PhoneDialler::UpdateDisplay | 0x0807cc60 | Existing digit cadence/cues; mode 5 forwards the owned number to the Links callback. |
 | Connection::Disconnect / Connect | 0x0811fff0 / 0x08120520 | Remote-host changes accompany native logging, trace/security/LAN and timestamp effects. Those world effects remain outside the supported standalone model. |
 
-[Source hashes](../source-revisions/2026-11-05-quick-link.json) cover Desktop,
-LinksInterface and PhoneDialler at clean source HEAD
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Source Desktop checks supported destinations
-before resetting state; this authored boundary preserves the old keypad/route for
-unsupported rows. The native code assumes world destinations, not that restriction.
-The original source inventory and checkout remain unchanged.
+Standalone checks supported destinations before replacing a keypad or route.
+Unsupported rows preserve the accepted connection presentation. Native assumes
+a complete world and does not have that restricted destination set.
 
 ## Standalone mapping
 
@@ -41,7 +38,7 @@ invocation. desktop-quick-link-v1 adds scoped link_address, link_destination,
 dial_link and connect_link hosts without changing start/request export shapes.
 Default Lua queries capability, chooses dial/root page and uses the existing
 localized destination-unavailable IDs. Default and custom providers share lookup.
-See the [pack API](../CONTENT_PACKS.md#implemented-m11b3c-quick-link-connection).
+See the [pack API](../script-boundary.md#accepted-ownership).
 
 C++ rechecks row identity before preparing a quick dial. It prepares the reset
 candidate, header/caption and selected keypad before publishing any state. This

@@ -1,15 +1,8 @@
 # Hardware inspection pane
 
-Historical M12a1b API. [L1d8](cpp-hardware-pane.md) replaces the Lua controller
+Historical M12a1b API. L1d8 replaces the Lua controller
 with C++ and preserves the native/source contracts below. View Gateway has a
 separate implemented overlay; deferred-layout claims describe this older slice.
-
-M12a1b adds the read-only local summary through a selected content provider.
-[Source comparison](../source-revisions/2026-11-06-hardware-pane.json) records the
-hardware implementation and consulted local/desktop/session/loop boundaries.
-Hardware code, definitions and the shared Interface helper match the original
-inventory. Later mail, mission, autosave and exit changes in consulted files are
-excluded from this adaptation.
 
 ## Native reference
 
@@ -60,8 +53,8 @@ purchases. Default initial lists are empty. Nonempty saved labels remain verbati
 API for base and replacement providers. Lua sums CPUs, caps modem bandwidth,
 chooses empty/list presentation, line endings and caption rates. All new static
 text and numeric/list patterns have qualified catalog IDs and translator context.
-[Provenance](cpp-hardware-pane.md) lists
-the fourteen IDs; pending-layout feedback is authored. The [pack contract](../CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection)
+Provenance lists
+the fourteen IDs; pending-layout feedback is authored. The [pack contract](../script-boundary.md#accepted-ownership)
 records hosts, phases, limits and replacement behavior.
 
 C++ owns an entry snapshot, validation, formatting/layout, scoped controls and

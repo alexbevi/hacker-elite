@@ -1,8 +1,8 @@
 # Read-only onboarding records
 
-M7c1 reads the ScummVM Uplink engine's own onboarding format. It supplies a
-standalone codec and installed probe, with no writer, GUI load consumer or session
-restoration. Synthetic fixtures contain no retail saves or personal credentials.
+The reader retains legacy UPLKONBD compatibility alongside standalone HEONBD01.
+Neither is a native retail save format. The payload details below describe the
+legacy codec; current identity-bearing records have their own save contract. Synthetic fixtures contain no retail saves or personal credentials.
 
 ## Native and source evidence
 
@@ -22,13 +22,8 @@ MCP queries verified identity and control flow. No Ghidra mutation was made.
 | `App::LoadGame()` | `0x0804e450` | Uses the pending name, then frees/clears it. |
 | `App::LoadGame(char *)` | `0x0804de90` | Opens/copies native save streams, calls Game loading and restores world/dynamic/connection state; failure returns to login and rebuilds Game. |
 
-These functions do not establish the source-owned `UPLKONBD` format as a native
-save. Native encryption, fallback streams and world restoration are outside this
-slice. The source's `Profiles::readOnboarding/loadOnboarding` define the adopted
-schema and completion checks. MenuController routes decoded stages only after
-successful loading. That consumer is not migrated here. The
-[source record](../source-revisions/2026-11-03-onboarding-reader.json) records
-revision, hashes and reference-only backend inputs.
+`UPLKONBD` is a legacy engine-owned format, not a native retail save.
+Native encryption, fallback streams and world restoration are separate contracts.
 
 ## Payload and transport
 
@@ -96,7 +91,7 @@ hex bytes retained. Existing directory-listing output and statuses are unchanged
 There is no gameplay pack/provider identity in this legacy format. Probe output
 explicitly reports `gameplay_identity: null`. A decode is neither playable-save
 acceptance nor permission to restore base providers. The
-[pack contract](../CONTENT_PACKS.md#implemented-m7c1-legacy-record-boundary)
+[pack contract](../script-boundary.md#accepted-ownership)
 requires an explicit legacy transition and content validation before restoration.
 M7c2 owns selected load errors/routing; M8/M9 own destinations and persistence.
 No Lua host call, behavior ID, catalog, runtime tag or pack version changes here.

@@ -14,12 +14,6 @@ instances and doctor were checked. Doctor retains its known qualified-name misma
 MCP project/program metadata identify the exact open program, PID 9614. No Ghidra
 annotation or native execution was performed.
 
-The clean ScummVM source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-[Three hashes](../source-revisions/2026-11-04-map-label-layout.json) match the
-original working-tree inventory. The adapted .cpp/.h retain source notices.
-Standard containers/SDL rectangles, an owned UI RNG and injected time replace
-Common/OSystem services. No test framework, font service or game owner is copied.
-
 ## Recovered mechanics
 
 | Qualified Linux anchor | Address | Adopted contract |

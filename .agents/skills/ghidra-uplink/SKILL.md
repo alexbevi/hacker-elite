@@ -6,8 +6,8 @@ description: Recover or verify a bounded Uplink behavior in Ghidra before implem
 # Uplink native evidence
 
 Read the relevant section of [UPLINK-ARCHITECTURE.md](../../../UPLINK-ARCHITECTURE.md)
-and its source mapping. Use the ScummVM implementation to locate the question,
-then check the actual native caller and state contract.
+and its linked recovery record. Use current code to locate the question, then
+check the actual native caller and state contract.
 
 For game-policy recovery, read
 [CONTENT_PACKS.md](../../../docs/CONTENT_PACKS.md#mapping-recovered-behavior-into-packs).
@@ -91,5 +91,4 @@ larger investigations; they are optional and not runtime/build dependencies:
 - [Manager operations](../../../../ghidra/skills/ghidra-manager/SKILL.md)
   for project readiness or environment diagnosis.
 
-The standalone project owns its workflow. ScummVM handoff conventions in those
-references do not override [AGENTS.md](../../../AGENTS.md).
+The project's [AGENTS.md](../../../AGENTS.md) governs local work.

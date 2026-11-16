@@ -30,10 +30,8 @@ empty at elapsed 50 ms and exposes its first character at 51 ms. Full completion
 uses the duration boundary. This preserves the existing recovered numeric model;
 integer-millisecond clocks and grapheme-safe Unicode remain explicit adaptations.
 
-[Source review](../source-revisions/2026-11-03-field-captions.json) compares login,
-manager and animation inputs with the initial inventory. The generic ScummVM
-animation queue, movement and completion callbacks are not imported. The active
-input session owns field preparation/rendering; CaptionReveal owns timing/text.
+The active input owner prepares and renders fields; CaptionReveal owns
+reveal timing/text. Copyright notices remain in adapted mechanisms.
 
 ## Standalone mechanism
 

@@ -15,9 +15,7 @@ program check fails because it compares `/Linux/uplink.bin.x86` with the reporte
 basename `uplink.bin.x86`. MCP independently verifies the full project/program
 identity above; this diagnostic mismatch did not prevent decompilation.
 
-The standalone baseline is `50dcd14`. The ScummVM reference is clean at
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`; its tutorial is also unsupported.
-Nothing is imported from it. These findings support [the plan](../STATUS.md),
+The standalone baseline is `50dcd14`. These findings support [the plan](../STATUS.md),
 not an assertion that tutorial/task gameplay is implemented or matches all builds.
 
 ## Recovered entry and control flow

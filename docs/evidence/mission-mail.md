@@ -14,11 +14,6 @@ Function reads retain saved revision `1792877132011:770c9b27:3`, unsaved false.
 Manager identifies ready PID 9614. Doctor reports its known basename/exact-path
 mismatch; exact-path MCP reads work. No annotations or native execution occurred.
 
-The ScummVM source remains clean at
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`; its supported session/draft subset
-has no outgoing-mail dispatch or mission evaluator. No implementation is copied.
-These findings apply to the analyzed Linux executable, not other executables.
-
 MS2c adds [canonical employer routing](ordinary-missions.md#employer-mail-delivery)
 for saved company mailboxes. The earlier initialized-recipient results below
 retain their checkpoint scope. Current routing observations, per-recipient

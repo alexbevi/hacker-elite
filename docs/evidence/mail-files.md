@@ -1,6 +1,6 @@
 # Composer file picker
 
-Historical composer provider contract. [L1d13](cpp-mail-composer.md) moves its
+Historical composer provider contract. [L1d13](mail-composer.md) moves its
 fixed actions, prefill and picker policy into C++; catalogs remain translatable.
 The descriptions of the retired provider below are historical.
 
@@ -66,11 +66,6 @@ controls; retirement closes both.
 
 ## Source adapter and standalone ownership
 
-[The source comparison](../source-revisions/2026-11-06-mail-files.json) includes
-pending-at-baseline composer files, the saved model and focused tests at clean
-revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The original checkout remains
-unchanged.
-
 The source model stores software title, version, size and memory placement. It
 has no native file index or holes. This slice preserves its ascending-slot rows
 and lowest-current-slot title match, including duplicate versions. These are
@@ -112,7 +107,7 @@ unscrolled under the existing 256-item model limit.
 Base 0.57.0/runtime v57 version the hosts/export and rule. Dependencies, Lua
 numeric patches, saved fields/schema and wire versions stay fixed. v56 records
 need prior runtime/content; translation-only contributions retain gameplay
-identity. See the [pack API](../CONTENT_PACKS.md#implemented-m13c2-file-picker).
+identity. See the [pack API](../script-boundary.md#accepted-ownership).
 
 ## Verification boundary
 

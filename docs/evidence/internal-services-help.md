@@ -111,8 +111,7 @@ open until both are verified. Neither narration nor viewing a document delivers
 mail. Gateway catalogue and chapter-three progression follow independently.
 
 Graph/reachability, native text/hash, source guards, documentation links and diff
-checks validate T12a2a's recovery. The original ScummVM code has no Help tree or
-document-copy action to import. That documentation checkpoint adds no runtime
+checks validate T12a2a's recovery. That documentation checkpoint adds no runtime
 test or standalone page. It establishes no native runtime/raster/audio or
 platform/physical/listening acceptance. The original checkout stays unchanged.
 

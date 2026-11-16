@@ -1,11 +1,9 @@
 # Gateway layout overlay
 
-Historical API. [L1d7](cpp-gateway-layout.md) records current C++ ownership,
+Historical API. L1d7 records current C++ ownership,
 retirement and checks.
 
-M12a2 connects View Gateway to a separate read-only overlay. The
-[source comparison](../source-revisions/2026-11-06-gateway-layout.json) records
-consulted geometry, image, control and Desktop ownership inputs.
+View Gateway opens a separate read-only overlay with scoped controls/images.
 
 ## Native reference
 
@@ -55,8 +53,8 @@ Native item catalog reconstruction is separate.
 and arguments, the modem cap and close intent. C++ provides checked snapshot
 reads, definition geometry, textures, formatting and scoped controls. Nine
 catalog IDs and the exact public API are recorded in the
-[pack guide](../CONTENT_PACKS.md#implemented-m12a2-gateway-layout) and
-[provenance](cpp-gateway-layout.md).
+[pack guide](../script-boundary.md#accepted-ownership) and
+provenance.
 
 Default selected navigation checks layout_open before opening, so repeated View
 Gateway neither retires a newer local pane nor plays another cue. Entry prepares
@@ -69,7 +67,7 @@ The overlay is raised above such siblings and below the dialler, tooltips and
 dialogs so visual and input order agree. Teardown cancels without restoring a
 map or publishing a user-close cue.
 
-Unlike the ScummVM eager GatewayImages cache, the owner prepares only the selected
+The owner prepares only the selected
 diagram, occupied component types and three close images. Missing unused diagrams
 do not fail entry. Missing or malformed required images fail before publication.
 Opaque intrinsic drawing, clipping and alpha-byte preparation follow the source

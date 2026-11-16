@@ -1,6 +1,6 @@
 # Gateway selection map
 
-L1c5 retires the historical UI provider. [C++ gateway selection](cpp-gateway-selection.md)
+L1c5 retires the historical UI provider. C++ gateway selection
 records current ownership and the retained world-coordinate API.
 
 M8b5a opens the selected map page after registration. It presents both native
@@ -59,13 +59,6 @@ expand that region. Click audio remains M10.
 
 ## Source and standalone mapping
 
-The [source record](../source-revisions/2026-11-03-gateway-map.json) compares map,
-profile, controller, drawing and test inputs with the original inventory. The
-source loads/scales the map before replacing registration. It writes an owned
-onboarding profile before MainMenu commits the gateway choice; write errors
-retain the registration and map. That file publication and the subsequent
-explanation/connection handoff remain unfinished, not implicit success here.
-
 [NearestGateway](../../src/ui/nearest_gateway.h) owns the selected scoped VM,
 prepared text/locations, caption, controls and decoded CPU image. Its view owns
 the uploaded texture. Frontend prepares both before discarding registration.
@@ -78,7 +71,7 @@ The historical default gateway_selection.lua owns
 the city order, two coordinate tables, catalog IDs, duration and click policy.
 C++ supplies the fixed canvas/projection, checked scoped lookup/formatting,
 resource selection/decoding/scaling, drawing and staged request integrity. The
-[pack guide](../CONTENT_PACKS.md#implemented-m8b5a-gateway-map) specifies hosts,
+[pack guide](../script-boundary.md#accepted-ownership) specifies hosts,
 replacement rules and the current persistence boundary. Requests carry a stable
 index/map variant; custom marker coordinates describe their display position.
 They do not establish a new persisted physical-location schema.

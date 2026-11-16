@@ -16,12 +16,6 @@ instances and doctor were checked. Doctor retains the known basename/qualified
 program mismatch; exact MCP metadata identifies the open program. No native
 execution, annotations or binary changes were made.
 
-The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-[Eight reference hashes](../source-revisions/2026-11-05-desktop-connection.json)
-identify Desktop, world_map, public_server and phone_dialler bytes, preserving the
-initial inventory. Existing migrated notices remain. Shared-service ownership,
-transactions, script hosts and public tests are standalone code.
-
 | Qualified Linux anchor | Address | Recovered contract |
 | --- | --- | --- |
 | WorldMapInterface::ConnectClick | 0x08086ed0 | Disconnected expanded map collapses silently and dials the route target at (100,100), mode 3. |

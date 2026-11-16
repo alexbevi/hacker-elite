@@ -2,9 +2,8 @@
 
 M4d1 adds the first text-only `org.hackerelite.base` catalog. The [machine-readable
 inventory](login-strings.json) records 23 message IDs, original literals, addresses,
-references and exclusions. English wording comes from the GPL ScummVM Uplink
-source and was checked against the native executable. `en-xa` is authored layout
-test text. M4d2 adds three raster-derived panel labels and connects the catalog
+references and exclusions. Adapted wording is attributed in [NOTICE](../../NOTICE) and was checked
+against the native executable. M4d2 adds three raster-derived panel labels and connects the catalog
 to the [static preview](catalog-login-preview.md). No login action, timer, profile
 operation or Lua provider migrated.
 
@@ -20,15 +19,9 @@ Uplink database open. Manager `doctor` still reports a basename/path mismatch;
 the responding MCP project and exact program path were verified independently.
 No repair, annotation, naming/type transfer or Ghidra mutation was needed.
 
-Source input is ScummVM Uplink at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
-The inventory pins `interfaces/login.cpp` and `message_box.cpp` hashes. Login
-still matches the initial snapshot. The message-box file adds a source-specific
-save-error helper and makes showYesNo return success; its shared Close/Yes/No
-wording is unchanged. The full diff was reviewed and recorded in the
-[dated source revision](../source-revisions/2026-11-02-login-strings.json).
-No implementation or new save/reload text was adopted here. The source checkout
-remained unchanged during this work. These observations cover this Linux retail
-build, not demos or Windows/macOS executable behavior.
+Adapted login/dialog wording remains attributed in [NOTICE](../../NOTICE).
+These observations cover the pinned Linux retail build, not demos or other
+executables.
 
 | Native function | Text contract checked |
 | --- | --- |
@@ -119,7 +112,7 @@ ctest --preset dev -R '^base-catalog'
 python3 tests/base_catalog.py out/dev/bin/hacker-elite-catalog-probe out/dev/share/hacker-elite/icu/icudt79l.dat packs/org.hackerelite.base docs/evidence/login-strings.json --native-binary /path/to/uplink.bin.x86
 ```
 
-Normal tests need no retail executable, Ghidra or ScummVM. Installation carries
+Normal tests need no retail executable, Ghidra or an external engine. Installation carries
 the pack, native inventory and license/notices; installed CI repeats probe checks.
 [historical slice log](../STATUS.md#historical-checks) records actual local presets and platform limits.
 These checks establish text/format/provenance, not UI pixels, actions, caption

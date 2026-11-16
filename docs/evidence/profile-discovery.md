@@ -32,12 +32,6 @@ Name and PASSWORD caption changes without a focus update. Those UI/policy
 contracts are recorded as the next dependency; no immediate field assignment or
 second selection rule is introduced here.
 
-[Source review](../source-revisions/2026-11-03-profile-discovery.json) compares
-Profiles and login inputs with the initial inventory. ScummVM adapts discovery to
-a case-insensitive flat `<target>.user.*.usr*` save namespace. That prefix exists
-for SaveFileManager and is not adopted as the standalone native-directory format.
-Its onboarding/session codecs, copy/remove operations and UI code remain excluded.
-
 ## Standalone ownership and bytes
 
 [ProfileDirectory](../../src/profiles/profile_directory.h) owns an explicitly
@@ -46,7 +40,7 @@ again, nonrecursively, in the current host iterator order. It never opens profil
 contents, creates directories, consults HOME, selects an asset path or writes a
 file. Relative paths resolve against the working directory at scan time; callers
 that need a stable location across working-directory changes must pass an
-absolute path. No native/ScummVM data is imported automatically.
+absolute path. No external profiles are imported automatically.
 
 The first lowercase `.usr` marker and duplicate/empty names are preserved.
 No file-type filter is added, including for broken symlinks. A missing/unreadable

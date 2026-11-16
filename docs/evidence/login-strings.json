@@ -11,14 +11,6 @@
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
     "saved_revision": "1792877132011:770c9b27:3"
   },
-  "source": {
-    "head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
-    "files": {
-      "engines/uplink/interfaces/login.cpp": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
-      "engines/uplink/message_box.cpp": "a434b8bd24392535337cf8980ccd823479f478e72d38f20ad9f66fcc4ccc6cd5"
-    },
-    "revision_record": "docs/source-revisions/2026-11-02-login-strings.json"
-  },
   "functions": {
     "LoginInterface::Create": "0x080eb6f0",
     "LoginInterface::CreateExistingGames": "0x080eb560",

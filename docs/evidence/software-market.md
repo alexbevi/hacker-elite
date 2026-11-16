@@ -232,8 +232,7 @@ T8/T9; chapter-two progression remains unimplemented until its mechanics exist.
 
 This checkpoint validates static Linux reference recovery and documentary/data
 consistency. It does not prove retail runtime, raster/audio, physical-input or
-other-platform parity. The original ScummVM checkout and retail resources stay
-unchanged. The missing CPU row remains open under T5b, independently of sales.
+other-platform parity. Retail resources stay unchanged. The missing CPU row remains open under T5b, independently of sales.
 
 ## T7b2 implementation
 
@@ -303,8 +302,7 @@ Thirty engine-owned software.market.ui IDs cover UI labels, tooltips, units and
 semantic feedback. Default feedback follows AcceptClick; denied is authored for
 the new rule API. Descriptions use 2,000 ms; feedback uses UTF-8 byte length*50 ms
 with whole-grapheme revelation. These UI/catalog-only changes preserve base
-0.104.0/runtime v104, gameplay identity and body version 4. No ScummVM code is
-newly imported. Installed tools are still explicitly unavailable until T8/T9.
+0.104.0/runtime v104, gameplay identity and body version 4. Installed tools are still explicitly unavailable until T8/T9.
 
 The public UI contract uses synthetic assets and disposable profiles. It covers
 real login/permission/menu entry, native geometry, selected and offscreen versions,

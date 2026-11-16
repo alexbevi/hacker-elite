@@ -25,10 +25,7 @@ not reset the deadline.
 
 `UserIDButtonDraw` at `0x080ead80` calls that text path. `CodeButtonDraw` at
 `0x080eabc0` draws a temporary mask directly through GciDrawText; it has no cursor
-clock or underscore. Those two functions were re-decompiled in this session.
-The consulted [source revision](../source-revisions/2026-11-03-login-composition.json)
-records the source cursor and ownership mapping. The original checkout stayed
-clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+clock or underscore. Both functions were re-decompiled for this record.
 
 ## Standalone input contract
 

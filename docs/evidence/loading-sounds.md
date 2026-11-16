@@ -1,6 +1,6 @@
 # M10d4a initial connection sounds
 
-Historical implementation record: L1c8 [moves cue policy into C++](cpp-initial-loading.md)
+Historical implementation record: L1c8 [moves cue policy into C++](initial-loading.md)
 and retires these Initial presentation hosts. Earlier versioned results remain below.
 
 The selected initial-loading rule now stages preloads and one-shot sound requests.
@@ -39,15 +39,10 @@ runtime state were changed.
   32/128 and requests zero loops. Its bool argument is unused, so ringout's false
   argument does not make it loop or change its gain.
 
-[The source record](../source-revisions/2026-11-04-loading-sounds.json) checks
-FirstTimeLoadingInterface, PhoneDialler and AudioManager at clean source HEAD
-46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Source server arrival plays newmail;
-dialler updates play accepted digits only; acknowledgement plays ringout; the
-following phase plays pickup before requesting the public server. Source preloads
-its full effect set at app startup. Standalone preloads the twelve initial/digit
-samples on accepted initial entry, before the normal first loading draw. Native
-failed loads may be retried; the source preload model and standalone unavailable
-cache do not retry each cue.
+Standalone preloads twelve initial/digit samples before the first loading
+draw. Accepted digits request their cue; acknowledgement requests ringout and
+the next phase requests pickup. Native failed loads can retry; the standalone
+unavailable cache does not reopen a sample on every cue.
 
 Native Script32's world creation is not moved into this UI flow. The supported
 standalone model still creates/publishes a session after gateway selection. No
@@ -92,7 +87,7 @@ Base 0.34.0/runtime org.hackerelite.lua-5.5.1.v34 add these grants. API 1, save 
 versions and catalog compatibility remain fixed. Resolved base gameplay SHA-256
 is `04969d175a565a93e3358c92a934b69624575a8c71018c5b0cbf097efc4d6c7e`.
 Older gameplay identities reject read-only. No display strings, persisted command
-queue or provider-state transport are added. [Base provenance](cpp-initial-loading.md)
+queue or provider-state transport are added. [Base provenance](initial-loading.md)
 records the mapping.
 
 ## Checks and limits

@@ -1,6 +1,6 @@
 # Gateway explanation
 
-L1c6 retires this historical provider API. [C++ gateway explanation](cpp-gateway-explanation.md)
+L1c6 retires this historical provider API. C++ gateway explanation
 records current ownership, catalogs and checked handoff.
 
 M8b6 opens the selected explanation after successful gateway publication. Done
@@ -43,12 +43,8 @@ Custom/localized text uses measured Unicode layout and fallback fonts.
 
 ## Source and standalone mapping
 
-The eight-path [source record](../source-revisions/2026-11-03-gateway-explanation.json)
-compares clean HEAD `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` with the immutable
-original inventory. The source preloads a connection image bundle before replacing
-the map. Its explanation restores the server image omitted by earlier source
-public-server pages. Standalone also restores it here; this does not claim native
-art persistence across those earlier pages.
+The standalone gateway explanation restores the server image. This does not
+establish native art persistence across earlier public-server pages.
 
 Standalone decodes only artwork requested by the current explanation. Future
 connection artwork loads at its own consumer. No source Interface hierarchy,
@@ -74,7 +70,7 @@ creates login first, clears in-memory onboarding and preserves the saved record.
 Default Lua owns five native catalog IDs, the server-art choice and Done's
 connection intent. C++ supplies fixed presentation, checked effects and ownership.
 There is one public host path for defaults and custom providers, with no fallback.
-The [pack guide](../CONTENT_PACKS.md#implemented-m8b6-gateway-explanation) defines
+The [pack guide](../script-boundary.md#accepted-ownership) defines
 the complete authoring contract. M8b7a now consumes Done with a prepared connection
 scene; it never advances the record's selected stage or creates `.tmp`.
 

@@ -31,16 +31,10 @@ runtime execution occurred.
 - `SgShutdown` at 0x08173770, when initialized, stops music, halts all effect
   channels and closes audio. Standalone device shutdown remains later work.
 
-The [source comparison](../source-revisions/2026-11-04-wav-effects.json) checks
-engine audio.cpp/.h and sounds.h at clean source HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. The source validates a replacement
-before publication, stops voices retaining only that previous buffer, shares
-fifteen voices across all effect keys, skips full/missing playback and gives
-streams separate cursors. Its tests cover these source contracts as well as
-quarter gain, device readiness, music separation and live UI sound triggers.
-Only decoding/cache/voice contracts migrate here. The source retains encoded
-WAV bytes and decodes per play; standalone caches decoded immutable PCM, closer
-to the native Mix_Chunk boundary. No ScummVM parser, mixer or test framework is copied.
+Standalone effects cache immutable decoded PCM, with separate playback cursors.
+Replacing a sample validates first and stops voices retaining only its previous
+buffer. This cache differs from decode-per-play storage and is closer to the
+native Mix_Chunk boundary.
 
 ## Format, bounds and ownership
 

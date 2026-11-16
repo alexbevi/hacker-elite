@@ -1,6 +1,6 @@
 # Gateway disconnect and movement
 
-L1c7 retires the historical gateway provider API. [C++ gateway connection](cpp-gateway-connection.md)
+L1c7 retires the historical gateway provider API. C++ gateway connection
 records current ownership and checks; boot remains separately selected.
 
 M8b7a makes Done prepare the selected disconnect/departure/arrival scene. Its
@@ -51,14 +51,8 @@ sound requests exist, but M10 owns their implementation and audible acceptance.
 
 ## Source and standalone mapping
 
-The [source record](../source-revisions/2026-11-03-gateway-connection.json) compares
-consulted files with the immutable inventory and clean source HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. Source HEAD/status and all 149 captured
-hashes remain unchanged. The source's departServer uses fixed link x=682. Standalone
-uses the native current-lock formula for repeated departure, so that corner case
-intentionally differs from the source implementation. No original file is edited.
-Later source controller/session/autosave work, dialling, completion storage and
-audio remain excluded.
+Standalone departure uses the native current-lock formula for repeated
+gateway movement. This deliberately corrects an earlier fixed x=682 adaptation.
 
 [LoadingSequence](../../src/ui/loading_sequence.h), renamed from FirstLoading,
 shares selected VM ownership, timer-before-movement order, caption reveal, Return,
@@ -72,8 +66,8 @@ reordering preserves accepted controls. The view draws the gateway behind the li
 state. Lua owns phase geometry, delays, position branches and terminal intent.
 The one visible native caption is `org.hackerelite.base:gateway.connection.establishing`.
 Failure/pending messages are authored and kept in both English and the authored
-LTR pseudo-locale. [Native evidence](cpp-gateway-connection.md)
-and the [public API](../CONTENT_PACKS.md#implemented-m8b7a-gateway-connection-movement)
+LTR pseudo-locale. Native evidence
+and the [public API](../script-boundary.md#accepted-ownership)
 record text ownership and bounded operations. Custom providers use the same selected
 activation path and may suppress the scene without resources. No default fallback.
 

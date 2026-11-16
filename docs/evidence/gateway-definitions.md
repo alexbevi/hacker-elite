@@ -1,10 +1,8 @@
 # Gateway definition catalog
 
-M12a1a supplies the retail metadata needed by hardware inspection; M12a1b later
-connects Desktop. [Source comparison](../source-revisions/2026-11-06-gateway-definitions.json)
-records the initial bounded parser, tests and consulted resource/hardware inputs.
-T12a3b1 extends it with cost, upgrade capacity and raw descriptions for the
-[gateway catalogue](gateway-catalogue.md#t12a3b1-retained-resource-metadata).
+The bounded retail parser supplies gateway metadata for Hardware and the
+[catalogue](gateway-catalogue.md#t12a3b1-retained-resource-metadata), including
+cost, upgrade capacities and raw legacy descriptions.
 
 ## Native identity and reachable contract
 

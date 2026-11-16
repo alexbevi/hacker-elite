@@ -13,7 +13,7 @@ base 0.124.0/runtime v123/body 9. Its executable SHA-256 is
 ccefa4f867745edbda7cb03be9a1ecb196dab7c7f2761c8826e6eab7e710edac.
 Both runs use Intel macOS 26.7.1, Cocoa/Metal/dummy audio, the macos retail layout,
 original map, en-xa/localized mode and the explicit Arial Unicode/Apple Symbols
-fallbacks from [font preparation](installed-localization.md). Each starts from
+fallbacks from [font preparation](catalog-selection.md). Each starts from
 /tmp with empty disposable active/retired/preferences directories. Personal
 profiles are not opened.
 

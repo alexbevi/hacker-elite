@@ -17,11 +17,6 @@ saved without pending changes. Manager doctor still reports its qualified-path/
 basename mismatch; the responding MCP project/program identity was checked.
 This slice adds presentation mechanisms, with no new inferred game policy.
 
-The source checkout remains at the M4d1 revision recorded in
-[the dated source record](../source-revisions/2026-11-02-login-strings.json).
-No further source code was imported. Its HEAD, clean status and all 149 C++
-source/test hashes were compared before and after the slice.
-
 [The app owner](../../src/app/catalog_login_options.h) retains ICU data, catalog
 snapshot, assets/font cascades and prepared scene. Resources may die after asset
 loading. [CatalogLogin](../../src/ui/catalog_login.h) resolves ten visible IDs

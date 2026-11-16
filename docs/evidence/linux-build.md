@@ -16,7 +16,7 @@ this is not a hosted CI result or retail/native playthrough.
   byte-identical future toolchains.
 - Source archive at b027084 plus this slice's build/include changes. All 616
   tracked build, implementation, test and content input hashes match the working
-  checkout. No ScummVM checkout, Ghidra, retail files or personal profiles are
+  checkout. No external engine checkout, Ghidra, retail files or personal profiles are
   present in the Linux build.
 
 The [CI package list](../../.github/workflows/build.yml) supplies X11/Wayland,

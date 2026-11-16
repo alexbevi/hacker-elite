@@ -3,7 +3,7 @@
 M5a implements the per-owner [ScriptProgram](../../src/scripts/program.h) and a
 standalone probe. It adds no game rule, pack behavior declaration, UI callback or
 save format. This is a mechanism slice; native help recovery and default/custom
-provider checks remain M5b/M5c. The ScummVM checkout remains read-only.
+provider checks remain M5b/M5c.
 
 ## Selected build
 

@@ -66,10 +66,6 @@ first mail sender reference and retains these hint operations unchanged. v1/v2
 feature requirements retire. [Sender evidence](tutorial-chapter-one.md#sender-mapping-correction)
 records the native field layout and default/custom checks.
 
-Source comparison verified ScummVM HEAD
-`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` and all 153 captured file hashes.
-The implementation uses Ghidra findings and the existing standalone controls.
-
 ## Expanded map Close
 
 Fresh reads from the same analyzed Linux program confirm that

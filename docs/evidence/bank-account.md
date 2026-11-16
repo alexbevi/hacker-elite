@@ -3,10 +3,7 @@
 Historical mixed API; [L2a](bank-loan-terms.md) replaces it with session-owned
 loan terms and a fixed C++ view.
 
-M11b3d3 implements native bank page 12 behind the existing current-account grant.
-[Nine reference paths](../source-revisions/2026-11-05-bank-account.json) identify
-read-only ScummVM revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
-The original inventory and checkout remain unchanged.
+The authenticated current-account grant opens native bank page 12.
 
 ## Native identity and contract
 
@@ -63,7 +60,7 @@ Dynamic company text remains producer-owned; account number remains a protocol
 value. ICU patterns disable digit grouping and preserve native suffixes: balance
 and loan have no c suffix, rate is already a whole percentage. Custom providers
 can replace policy/catalogs and suppress actions within the same validated hosts.
-[Pack contract](../CONTENT_PACKS.md#implemented-m11b3d3-account-overview) defines
+[Pack contract](../script-boundary.md#accepted-ownership) defines
 that new API independently of Ghidra findings.
 
 Base 0.46.0/runtime org.hackerelite.lua-5.5.1.v46 capture bindings and behavior.
