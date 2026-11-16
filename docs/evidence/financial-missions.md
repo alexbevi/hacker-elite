@@ -54,6 +54,9 @@ current node, then its left and right subtrees. It is preorder, not sorted accou
 number order. RecordBank::AddRecordSorted `0x0811c820` instead inserts before the
 first lexically greater Name. A storage design must retain both observations;
 sorting accounts numerically or using login-record order changes native choices.
+BTree<BankAccount*>::PutData `0x081098e0` compares decimal keys with strcmp,
+descending left for less-or-equal and right for greater. CreateBankAccount's
+earlier duplicate guard makes the financial account keys unique.
 
 WorldGenerator::GetRandomComputer `0x0815a0d0` filters its native computer-index
 traversal by TYPE bitmask, targetable and running, excluding Government owners.
@@ -206,6 +209,44 @@ assignment removal, target-link hiding and UI sound retain their current owners.
 ConsequenceGenerator::MissionCompleted `0x08123d90` has branches for types
 1/2/6/7 and no type-3 consequence. Balance/loan completion therefore introduces
 no extra news, criminal edit or retaliation mission through that dispatcher.
+
+## Financial bank value mechanism
+
+[FinancialBank](../../src/game/financial_bank.h) owns account values in native
+decimal-key preorder. Inserting a unique account retains the existing tree and
+updates the allocation cursor only after insertion succeeds. Creation requires
+a known cursor. Restore retains an explicitly unknown cursor without guessing
+one from account count or maximum number. Zero and signed account numbers remain
+raw keys. Lua will own the number draws and collision policy; this value owner
+does not draw RNG or retry creation.
+
+OwnedFinancialAccount holds a nonzero person reference, signed balance/loan and
+raw logs. Password and Security have no second fields here. CurrentFinancialAccount
+is an alternative tag with no money or logs; its later session binding must
+resolve the existing SessionAccount. A bank permits at most one such tag. The
+world integration must still validate canonical people, endpoint/account identity,
+credentials, cross-bank uniqueness of that tag and person account lists.
+
+FinancialLogBank appends at the slot extent, preparing independent visible and
+original copies before publication. Its value representation retains holes,
+original-only slots, different visible/original values and each data pointer's
+null versus allocated-empty distinction. A visible log requires an original.
+There is no editor/delete/transfer operation or claim that native log-tool
+behavior is implemented. Those consumers need their own recovery.
+
+The standalone limits are 256 accounts per bank, 4096 log slots per account,
+23-byte source, 127-byte actor and 32768-byte optional data values. Text must be
+UTF-8 without embedded NUL; dates must be nonzero serial values. Account/log
+restoration rejects malformed order, duplicate numbers, invalid values and
+exceeded bounds. These are explicit C++ integrity limits, not recovered native
+collection caps. World/reference and save-format validation remain separate.
+
+[The focused value check](../../tests/financial_bank.cpp) compares all 5040
+permutations of seven signed/zero/multiple-digit keys against a separate pointer
+tree, tests cursor/order restoration and duplicate/capacity rollback, and checks
+paired logs, holes, raw data and failure preservation. It exercises the internal
+C++ mechanism on macOS. No financial Lua host/provider, SessionState field,
+codec change, account UI or live financial offer is delivered by this mechanism.
 
 ## Standalone ownership and implementation gates
 

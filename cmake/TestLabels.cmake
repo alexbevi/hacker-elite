@@ -41,6 +41,7 @@ label_test_domain(missions
     mission-pane-contract)
 
 label_test_domain(bank
+    financial-bank-contract
     bank-loan-interest-contract
     recurring-interest-contract
     session-interest-contract

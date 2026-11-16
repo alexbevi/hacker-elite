@@ -1223,6 +1223,9 @@ Balance/Loan predicates from TraceTransfer's money/log mutations. Its proposed
 provider IDs and account operations are planning only, not exposed hosts or
 accepted save fields. Current generation must keep those outcomes unavailable
 without rerolling them into supported jobs.
+The internal [financial account/log values](evidence/financial-missions.md#financial-bank-value-mechanism)
+add no Lua host, provider, feature, state schema or record field. Their current-account
+alternative is reserved for binding the existing player account, not copying it.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is

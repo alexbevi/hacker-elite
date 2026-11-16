@@ -229,6 +229,16 @@ uses retail resources for the saved phases on the macOS host; it does not execut
 the retail binary. The synthetic fallback font supports the fixture's é glyph;
 arbitrary Unicode font coverage is a separate contract.
 
+## Financial account values
+
+financial-bank-contract checks the internal C++ account/log value owner without
+packs, resources or session opening. It compares decimal-key preorder against an
+independent pointer tree, retains cursor/zero/signed keys, rejects invalid restore
+order and checks duplicate/capacity/value rollback. Raw log cases cover independent
+visible/original ownership, sparse slots, optional data and bounds. Build only
+financial-bank-contract and run its same-named CTest for that mechanism. It does
+not establish financial world/save/Lua integration or playable bank missions.
+
 ## Criminal record candidates
 
 Build criminal-record-contract and run its same-named CTest for selected raw
