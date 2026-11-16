@@ -3,6 +3,7 @@
 #include "app/public_service_page.h"
 #include "company_world_fixture.h"
 #include "game/initialized_computers.h"
+#include "game/company_world.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -18,22 +19,35 @@ void require(bool value,const std::string &why){if(!value)throw std::runtime_err
 void check(bool value){if(!value)throw std::runtime_error(SDL_GetError());}
 std::string path(const fs::path &p){const auto value=p.u8string();return {value.begin(),value.end()};}
 struct Fixture {
+    struct Restore {bool prepareMissing=false;};
     std::unique_ptr<CatalogLoginData> shared;
     GameSession session;
     std::uint32_t now=0;
     std::string internic="458.615.48.651";
-    Fixture(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,std::string name,const fs::path &retail={}) {
+    Fixture(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,std::string name,const fs::path &retail={},
+            std::optional<Restore> restore={}) {
+        const bool prepareUnknown=restore && restore->prepareMissing;
         const auto home=root/(name+"-profiles");fs::create_directory(home);
         std::vector<std::string> args{"test","--login",retail.empty()?"macos":"windows-linux",path(retail.empty()?root:retail),path(data),path(base),"--profiles",path(home),"--fallback",path(font)};
         if(name=="named-bank"||name=="catalog"||name=="bad-body"||name=="private-bank")args.insert(args.end(),{"--pack",path(root/name)});
+        if(restore && name=="empty")args.insert(args.end(),{"--pack",path(root/"changed-initializer")});
         std::vector<char *> argv;for(auto &arg:args)argv.push_back(arg.data());
         shared=loadCatalogLogin(argv.size(),argv.data(),1,true);
         OnboardingProfile profile{{"Agent","public-service-private-key"},{3,true},OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(*shared->content)};
-        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),"Cannot create public service profile");
-        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        if(restore)require(shared->onboarding->load("Agent",profile).succeeded(),"Cannot restore public service profile");
+        else {
+            require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),"Cannot create public service profile");
+            profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        }
+        const auto stored=restore?shared->sessions->load(profile,*shared->content):std::nullopt;
+        const CompanyWorldSource source{[]()->Image{throw std::runtime_error("Known public world read a map");},
+            [&](auto)->std::vector<std::uint8_t> {
+                require(prepareUnknown,"Known public world read initialization resources");return {'a','b','c','\n'};
+            }};
         auto opening=prepareSession(*shared->sessions,*shared->content,profile,[&](ScriptCancellation token){
             auto state=createSession(*shared->content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
             Test::addCompanyWorld(state);
+            state.population.emplace();state.socialSecurity.emplace();
             if(name=="empty")state.initializedWorld.emplace();
             else if(name!="unknown")state=prepareInitializedComputers(*shared->content,state,
                 [](auto){return std::vector<std::uint8_t>{'a','b','c','\n'};},true,token);
@@ -48,8 +62,16 @@ struct Fixture {
             }
             require(state.gateway.files.insert({"Proxy_Disable",2,2,0,0,5,3}).has_value(),"Cannot install public service tool fixture");
             return state;
-        },{},nullptr,shared->resources->reader());
+        },{},restore && (name=="empty" || prepareUnknown)?&source:nullptr,shared->resources->reader());
         session.publish(opening,*shared->content);session.state()->bootComplete=true;
+        if(restore) {
+            require(stored.has_value() && !session.state()->connected && !session.remotePrincipal() &&
+                        session.tasks()->snapshot().empty(),"Restored service retained transient state");
+            if(!prepareUnknown)require(encodeSessionRecord(*session.state(),*shared->content)==stored->record,"Restoring service facts changed the complete record");
+            else require(session.state()->initializedWorld && session.state()->findComputer(session.state()->account.bank)->loginDifficulty==100 &&
+                        !session.state()->findComputer("128.185.0.8")->records.entries()[1].field("Created"),
+                    "Restoring unknown preparation lost selected metadata or invented registration time");
+        }
     }
     void connect(std::string target) {
         auto change=session.prepareConnection({"127.0.0.1",std::move(target)},true,*shared->content);session.commitConnection(change);
@@ -105,6 +127,14 @@ struct Tour {
                 "Public service Go did not observe canonical systems/native work");
         click("proxydisable_close"+suffix);wait(2);require(!f.session.proxyDisable(task),"Public service tool Close retained task");
     }
+    void unavailable(const std::string &target) {
+        const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,target);
+        require(at!=links.end(),"Unavailable service lost saved link");const auto before=f.record();
+        click("linksscreen_link "+std::to_string(at-links.begin()));
+        require(desktop.messages().visible() && !f.session.state()->connected &&
+                    !desktop.buttons().get("dialler.number") && f.record()==before,"Known-empty roles revived public entry");
+        desktop.messages().close();
+    }
 };
 void capture(SDL_Renderer &renderer,PublicServicePage &page,const fs::path &file,bool menu=true) {
     check(SDL_SetRenderDrawColor(&renderer,0,0,0,255));check(SDL_RenderClear(&renderer));page.draw();
@@ -119,11 +149,39 @@ void capture(SDL_Renderer &renderer,PublicServicePage &page,const fs::path &file
     }
     check(SDL_SaveBMP(pixels.get(),path(file).c_str()));check(SDL_RenderPresent(&renderer));
 }
-void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,const fs::path &retail) {
+void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs::path &font,const fs::path &retail,bool restore) {
     check(SDL_Init(SDL_INIT_VIDEO));struct Quit{~Quit(){SDL_Quit();}}quit;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Public service entry",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    if(restore) {
+        for(const auto name:{"empty","unknown","prepared"}) {
+            const bool prepared=std::string_view(name)=="prepared",empty=std::string_view(name)=="empty";
+            Fixture f(root,data,base,font,prepared?"unknown":name,{},Fixture::Restore{.prepareMissing=prepared});Tour t(*renderer,f);
+            if(empty) {t.unavailable(f.internic);t.unavailable(f.session.state()->account.bank);continue;}
+            const auto before=f.record();t.connect(f.internic);t.click("messagescreen_click 1 "+f.internic);t.wait(12);
+            if(prepared)t.proxy(true);
+            else {
+                t.click("hud_software");t.wait(6);t.click("hud_swmenu 3");t.wait(6);
+                for(const auto &row:t.desktop.buttons().drawing())if(row.button->id().starts_with("hud_software ") && row.button->caption.starts_with("Proxy_Disable")) {
+                    const auto id=row.button->id();t.click(id);break;
+                }
+                const auto task=f.session.tasks()->first("Proxy_Disable");require(bool(task),"Restored adapter lost tool launcher");
+                const auto beforeGo=f.record();
+                const auto suffix=" "+std::to_string(task.instance);t.click("proxydisable_title"+suffix);
+                t.desktop.update(f.now+=110);
+                require(t.desktop.takeError().has_value(),"Unknown read-only Proxy did not report rejection");
+                require(t.desktop.messages().visible(),"Unknown read-only Proxy rejection has no feedback");
+                require(!f.session.proxyDisable(task),"Unknown read-only Proxy retained a mutable task");
+                require(f.record()==beforeGo,"Unknown read-only Proxy changed saved state");
+                t.desktop.messages().close();
+            }
+            t.home();t.connect(f.session.state()->account.bank,true);t.wait(12);
+            require(t.button("menuscreen_maintitle")->caption=="Uplink" && !f.session.remotePrincipal(),"Restored public bank lost entry or fabricated access");
+            t.home();require(f.record()==before,"Restored public service work mutated durable state");
+        }
+        std::cout<<"Fresh-process unknown/empty roles, known-phase replacement and selected missing preparation passed\n";return;
+    }
     for(const auto name:{"default","catalog","named-bank","relocated","unknown"}) {
         Fixture f(root,data,base,font,name);Tour t(*renderer,f);const auto original=f.record();
         t.connect(f.internic);
@@ -150,6 +208,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(t.desktop.messages().visible() && !f.session.remotePrincipal(),"Bank administration fabricated a grant");
         t.desktop.messages().close();t.home();
         require(f.record()==original,"Public entry, cancellation or unsupported actions changed persistent world data");
+        if(std::string_view(name)=="unknown") {t.desktop.storeState();f.session.save(*f.shared->sessions,*f.shared->content);}
         if(std::string_view(name)=="relocated")require(!publicServiceKind(*f.session.state(),"458.615.48.651"),"Known InterNIC role revived legacy IP routing");
     }
     {
@@ -162,10 +221,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     {
         Fixture f(root,data,base,font,"empty");Tour t(*renderer,f);const auto before=f.record();
-        const auto &links=f.session.state()->links;const auto at=std::ranges::find(links,f.internic);
-        t.click("linksscreen_link "+std::to_string(at-links.begin()));
-        require(t.desktop.messages().visible() && !f.session.state()->connected && !t.desktop.buttons().get("dialler.number") && f.record()==before,
-                "Known-empty roles revived fixed public service entry");
+        t.unavailable(f.internic);t.unavailable(f.session.state()->account.bank);
+        require(f.record()==before,"Known-empty service denial changed durable state");
+        t.desktop.storeState();f.session.save(*f.shared->sessions,*f.shared->content);
     }
     {
         Fixture f(root,data,base,font,"bad-body");Tour t(*renderer,f);const auto before=f.record();
@@ -216,6 +274,7 @@ int wmain(int argc,wchar_t *argv[]) {
 #else
 int main(int argc,char *argv[]) {
 #endif
-    try{if(argc!=5 && argc!=6)return 2;run(argv[1],argv[2],argv[3],argv[4],argc==6?fs::path(argv[5]):fs::path{});return 0;}
+    try{if(argc!=5 && argc!=6)return 2;const bool restore=argc==6 && fs::path(argv[5])==fs::path("restore");
+        run(argv[1],argv[2],argv[3],argv[4],argc==6 && !restore?fs::path(argv[5]):fs::path{},restore);return 0;}
     catch(const std::exception &e){std::cerr<<"Public service: "<<e.what()<<'\n';return 1;}
 }

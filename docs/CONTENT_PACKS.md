@@ -2428,10 +2428,11 @@ Known initialized roles now supply canonical local and built-in remote targets.
 Local Go observes the saved gateway computer, including its native zero systems,
 and uses the same selected two-stage work. Local flag publication does not create
 a remote connection, grant or trace. Unknown-phase read-only adapters still reject
-mutation. Default/custom local/public/test/Internal saved Desktop continuation
-passes the [supported UI acceptance](#initialized-service-ui-acceptance). Bank/
-InterNIC entry and remaining role UI outcomes still gate the parent tool slice.
-The social generator remains gated. See the [initial task mapping](evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
+mutation. Default/custom local/public/test/Internal/bank/InterNIC saved Desktop
+continuation now passes the [supported UI acceptance](#initialized-service-ui-acceptance),
+including unknown/empty role restoration and changed live reset rules. This closes
+the supported initialized-target gate. The social generator remains gated on its
+search/edit controller and generated-job acceptance. See the [initial task mapping](evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
 and [initialized routing integration](#initialized-opening-and-local-tool-routing).
 
 ### Initialized-computer recovery boundary
@@ -2899,8 +2900,8 @@ through the same two admitted task phases and real C++ window.
 [Evidence and checks](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening)
 cover local default/custom work, real flags, built-in remote work, relocated Help
 and missing/known opening. Supported default/custom Desktop continuation now
-passes below; public bank/InterNIC entry is now implemented separately, while
-their full tool continuation and remaining role UI outcomes stay open.
+passes below, including public bank/InterNIC entry, full tool continuation and
+remaining unknown/empty role UI outcomes.
 
 ### Initialized service UI acceptance
 
@@ -2920,11 +2921,26 @@ including RNG and ordered events, while changed broken initialization stays inac
 Continued UI work rejects stale selected credentials, discovers current ones and
 retains canonical service permissions. Saved bytes/timestamps remain unchanged.
 
-Bank Finance entry verifies canonical Go setup/cancel only. Public bank map entry
-and InterNIC pages now use the [entry controller](#public-bank-and-internic-entry);
-their complete tool journeys remain MS8d3b2c3c. The [customer difficulty correction](#bank-customer-userid-difficulty)
-now supplies native metadata for missing banks. No VM/export/schema/catalog or
-save-body contract changes are added by this acceptance slice. [Evidence and exact checks](evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence).
+Bank Finance entry retains its canonical Go setup/cancel check. Public bank map
+entry and InterNIC pages use the [entry controller](#public-bank-and-internic-entry).
+MS8d3b2c3c now completes their actual tool/window, exposed/unexposed disconnect,
+recurring reset and fresh-process paths. Bank titles display the Lua-owned raw
+company name, and public callbacks remain live after Proxy flag publication.
+Three complete recurring-record comparisons include both bank and Internal work.
+An additional fresh process reselects a bank-only two-hour reset rule and checks
+two recurring UI continuations, preserving saved initialization under an erroring
+provider. Save bytes/timestamps remain unchanged.
+
+The public-entry check separately saves/restores unknown and known-empty roles.
+Known-empty preparation skips changed initialization/resources and suppresses old
+public destinations. Unknown preparation without a world source retains read-only
+compatibility; mutable tool work rejects with feedback and retirement. Supplying
+the selected source prepares missing canonical facts without inventing historical
+Created values. No VM/export/schema/catalog or save-body changes accompany these
+acceptance extensions. [Earlier supported-target checks](evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
+and [bank/InterNIC continuation](evidence/initialized-computers.md#ms8d3b2c3c-bank-and-internic-continuation)
+close the supported initialized-target gate. Unimplemented bank destinations,
+InterNIC search/admin, PasswordScreen secrets and social UI remain separate.
 
 ### Bank customer UserID difficulty
 
@@ -2966,7 +2982,7 @@ Connection and page publication preflight text/images/rendering before retiring
 the old view. Bank About/Create/Manage/Admin and InterNIC Browse/Admin destinations
 give explicit unavailable feedback and retain the public page. Finance retains
 its separate owned-account route. Full bank/InterNIC task/reset/reopen acceptance
-remains open.
+now passes through the preceding initialized-service checks.
 
 This UI/catalog slice adds no Lua behavior, host, feature, state schema or saved
 fact. Base 0.161.0/runtime v154, 34 modules/behaviors, 69 exports, 36 runtime files,

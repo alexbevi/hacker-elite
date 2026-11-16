@@ -119,10 +119,21 @@ commitConnection so security authority matches the route, including before logof
 
 public-service-entry-contract owns public bank/InterNIC map/link entry, selected
 names/text/admission, motion/hover pixels, scope retirement and preparation
-rollback. Its driver accepts --capture DIR and optional --retail DIR. Retail
-resources are read locally with the windows-linux dataset layout; the test binary
+rollback. It also saves unknown/known-empty roles and opens them in a fresh
+process, checking retained adapters, suppressed fallback, selected missing-state
+preparation and unchanged storage. Its driver accepts --capture DIR and optional
+--retail DIR. Retail resources use the windows-linux dataset layout; the test binary
 still runs on macOS. This checks assets and the standalone renderer, not execution
 of the native Linux program.
+
+initialized-service-journey-contract uses mission_journey.py --initialized, with
+--scenario initialized-default or initialized-custom for a named path. Its journey
+and restart phases cover all supported initialized targets, actual bank/InterNIC
+windows, exposed/unexposed disconnect and recurring saved effects. A further
+reselected phase opens the same save with a bank-only two-hour reset provider.
+Initial facts remain known under an erroring initializer, while the active rule
+owns two further recurring UI continuations. Record hashes and storage snapshots
+have separate assertions; correct pixels alone do not establish persistence.
 
 ## Controller assertion ownership
 

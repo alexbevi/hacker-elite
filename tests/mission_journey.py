@@ -44,7 +44,8 @@ def prepare(root, base, academic=False, reset_schedule=False, initialized=False)
         declaration['script'] = 'scripts/' + file
         if target == 'world.initialized-computers':
             original = original.replace('"data/wordlist.txt"', '"data/custom-initialized.txt"').replace(
-                '"Uplink Internal Services System"', '"Lua Internal"').replace('"rosebud"', '"Lua-test"')
+                '"Uplink Internal Services System"', '"Lua Internal"').replace('"rosebud"', '"Lua-test"').replace(
+                '"Uplink"', '"Lua Uplink"')
         elif target == 'world.security-reset' and initialized:
             original = '''return {
 sweep=function()
@@ -141,6 +142,25 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         changed['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'rule'}
         write_json(folder / 'manifest.json', changed)
         (folder / 'scripts/flow.lua').write_text('error("Saved initialized facts must not execute this provider")')
+        folder = root / 'changed-reset'
+        changed = gameplay_pack(folder)
+        changed['id'] = 'org.example.changed-reset'
+        changed['requires'].append('security-reset-v1')
+        changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
+        declaration = copy.deepcopy(manifest['behaviors']['world.security-reset'])
+        declaration['script'] = 'scripts/flow.lua'
+        changed['behaviors'] = {'rule': declaration}
+        changed['replacements'] = {'org.hackerelite.base:world.security-reset': 'rule'}
+        write_json(folder / 'manifest.json', changed)
+        (folder / 'scripts/flow.lua').write_text('''return {
+sweep=function()
+ for i=0,host.computer_count()-1 do
+  if host.computer_role(i)=="player-bank" then host.enable_all(i) end
+ end
+ return nil
+end,
+disconnect=function(cursor)return nil end,
+next_deadline=function(date,initial)return date+7200 end}''')
     if academic:
         messages = json.loads((base/'locales/en.json').read_text())['messages']
         keys = ['missions.academic.description.'+kind for kind in ['degree','improve','downgrade','qualification']]
@@ -189,4 +209,16 @@ if __name__ == '__main__':
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
+            if '--initialized' in sys.argv:
+                if scenario.endswith('custom'):
+                    custom_path = root / 'custom/manifest.json'
+                    selected = json.loads(custom_path.read_text())
+                    del selected['behaviors']['world.security-reset']
+                    del selected['replacements']['org.hackerelite.base:world.security-reset']
+                    write_json(custom_path, selected)
+                result = subprocess.run([*command, 'reselected'], cwd=root, capture_output=True, text=True, timeout=300)
+                print(result.stdout, end='', flush=True)
+                assert 'mission-journey-private-key' not in result.stdout + result.stderr
+                assert result.returncode == 0, result.stderr
+                assert snapshots(root / (scenario + '-profiles')) == before, 'Reselected recurring rule wrote storage'
         print(', '.join(scenarios) + ' paid UI journeys and fresh-process persistence passed')

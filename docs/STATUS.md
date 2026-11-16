@@ -201,9 +201,13 @@ These are future features, not unfinished ports of the original ScummVM engine:
   Lua company titles, selected admission and atomic frame/connection publication.
   Synthetic and retail-asset entry/pixel/rollback/scope checks and the full Desktop
   regression pass locally. Unimplemented financial/admin/search destinations give
-  explicit unavailable feedback. Full bank/InterNIC tool/reset/reopen and remaining
-  role UI acceptance stay c3c before the parent closes. Unknown read-only adapters
-  still reject Go. [Public entry evidence](evidence/initialized-computers.md#public-bank-and-internic-entry).
+  explicit unavailable feedback. C3c now completes bank/InterNIC tool/reset/reopen,
+  exact three-boundary fresh-process records, changed live bank-only reset policy
+  and saved unknown/empty role UI checks. Default/custom journeys, both provider
+  reselections and the post-flag menu callback check pass locally. The supported
+  initialized-target/Proxy gate is complete; unknown read-only adapters still
+  reject Go. [Continuation evidence](evidence/initialized-computers.md#ms8d3b2c3c-bank-and-internic-continuation).
+  [Public entry evidence](evidence/initialized-computers.md#public-bank-and-internic-entry).
   [Initialized UI evidence](evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence).
   [Opening/tool evidence](evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening).
   Social search/edit and generated paid jobs follow that work. Lost-login

@@ -592,6 +592,86 @@ physical input, audible output, native execution or full gameplay parity. No
 other-OS or hosted-CI check was run. The following original recovery limits refer
 to the initial documentation-only checkpoint, not the implemented entry checks.
 
+## MS8d3b2c3c bank and InterNIC continuation
+
+The initialized Desktop journey now includes real public bank and InterNIC map
+entry through forty discovered relays. Ghidra identity was verified again against
+the pinned project/program, x86/gcc/base, analyzed state and SHA-256. Manager
+doctor retains its basename/path reporting mismatch. Read-only responses for
+ProxyDisable::GoClick/Tick 0x080d8080/0x080d7b20, Agent::HasAccount 0x08101b70
+and Computer::ChangeSecurityCodes 0x0810ac40 retain the same saved revision.
+They confirm endpoint work without a login grant, zero-system completion,
+remembered-code validation against the live bank, and TYPE-8 re-enablement without
+password rotation. This check adds no native analysis mutation or new rule API.
+
+The bank journey completes both tool stages, observes disabled Proxy and enabled
+Monitor/trace, and retains public access without a financial grant. An exposed
+disconnect re-enables the default bank through its remembered customer credential;
+an unexposed disconnect leaves it disabled. Repeated breach events re-enable it
+before further real tool/window work. InterNIC reaches Success through the two
+zero-budget phases without adding systems, a principal or a trace. The separate
+Finance setup/cancel check is retained.
+
+The custom initializer also changes the raw Uplink company name to Lua Uplink,
+which the bank title displays. Its existing custom sweep enables Internal systems
+and changes test credentials but deliberately leaves the bank disabled; disconnect
+remains a no-op and cadence remains four hours. Default and custom saved worlds
+retain canonical bank objects, complete customer/member records, IDs and credentials.
+Three uninterrupted/fresh-process record hashes now include both bank and Internal
+system work, RNG and ordered events at each recurrence boundary.
+
+A further fresh process reselects a bank-only sweep with a two-hour cadence and
+no disconnect reset. It checks the original complete saved record before work,
+then verifies two recurring UI continuations under the new provider. Initialization
+is replaced with an erroring provider and source callbacks reject reads, so known
+facts cannot be regenerated. Saved fingerprint differences remain diagnostic;
+the active selection owns future rules. Both default-origin and custom-origin
+records are checked without rewriting save bytes or timestamps.
+
+The public-entry driver now explicitly saves unknown and known-empty role phases
+and opens them in another process. Known-empty restoration uses an erroring changed
+initializer and source callbacks that reject reads; both old public destinations
+remain unavailable. Unknown restoration without a world source retains public
+compatibility entry but rejects mutable Proxy work with feedback and task
+retirement. A second opening supplies the selected source, prepares missing facts,
+and supports canonical entry/work without inventing a historical Created value.
+Complete retained records and unchanged storage are checked separately from these
+deliberate missing-state additions.
+
+These are acceptance extensions in tests/mission_journey.cpp/.py and
+tests/public_service_entry.cpp/.py. Product code, base/runtime identity, APIs,
+schemas, body 20 and the English inventory remain unchanged. Bank menu destinations,
+InterNIC search/admin and PasswordScreen secrets remain explicitly unsupported;
+they are not prerequisites for Proxy's native endpoint targeting. Social search/
+edit and generated jobs are subsequent slices.
+
+Local macOS verification:
+
+- Built mission-journey-contract and public-service-entry-contract without
+  warnings. No product code or packaging changed, so no application rebuild or
+  install was needed.
+- Ran mission_journey.py --initialized with named initialized-default and
+  initialized-custom selections. Both complete journeys and fresh-process
+  restarts pass, including three exact recurring-record comparisons and unchanged
+  storage. The custom driver also passes its reselected phase. The default
+  reselected phase used a retained copy of the completed fixture with the same
+  changed-reset provider; both origins pass two further bank/InterNIC UI recurrences.
+- After adding the post-flag bank-menu callback assertion, rebuilt the journey
+  target and reran the retained default reselected phase. Both recurring bank
+  menus remain usable after Proxy publication; storage remains unchanged. Earlier
+  full-journey results remain valid for their unchanged work/reset assertions.
+- Ran ctest --preset dev -R '^public-service-entry-contract$'. Synthetic entry,
+  scope/rollback/pixel checks and fresh-process unknown/empty/missing preparation
+  pass. Existing retail-asset rendering evidence from the entry slice is retained;
+  this test-only extension changes no renderer.
+- Changed Python drivers parse. Ordinary, academic and reset fixture payloads
+  match HEAD, excluding ZIP timestamps, so those unrelated journey matrices were
+  not repeated. Documentation links/anchors and complete diffs were checked.
+
+These checks close the supported initialized-target and playable Proxy gates.
+Native execution, physical input, audio and other-OS/hosted-CI parity remain
+unverified. Social search/edit and broader mission families remain open.
+
 ## Verification limits
 
 Qualified initializers, constructors/setters, registration/bank insertion paths,

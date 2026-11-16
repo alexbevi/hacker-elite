@@ -53,6 +53,16 @@ def prepare(root, base):
     assert source.count(marker) == 1
     (folder / 'scripts/flow.lua').write_text(source.replace(marker,
         'if host.computer_role()=="player-bank" then return "private" end\n        ' + marker))
+    folder = root / 'changed-initializer'
+    manifest = gameplay_pack(folder)
+    manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+    manifest['requires'].append('initialized-computers-v1')
+    declaration = copy.deepcopy(model['behaviors']['world.initialized-computers'])
+    declaration['script'] = 'scripts/flow.lua'
+    manifest['behaviors'] = {'rule': declaration}
+    manifest['replacements'] = {'org.hackerelite.base:world.initialized-computers': 'rule'}
+    write_json(folder / 'manifest.json', manifest)
+    (folder / 'scripts/flow.lua').write_text('error("Known-empty preparation must skip this provider")')
 
 
 if __name__ == '__main__':
@@ -67,6 +77,14 @@ if __name__ == '__main__':
         print(result.stdout, end='', flush=True)
         assert 'public-service-private-key' not in result.stdout + result.stderr
         assert result.returncode == 0, result.stderr
+        saved = {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                 for name in ['empty', 'unknown'] for p in (root / (name + '-profiles')).iterdir() if p.is_file()}
+        restored = subprocess.run([str(binary), str(root), str(data), str(base), str(font), 'restore'],
+            cwd=root, capture_output=True, text=True, timeout=90)
+        print(restored.stdout, end='', flush=True)
+        assert 'public-service-private-key' not in restored.stdout + restored.stderr
+        assert restored.returncode == 0, restored.stderr
+        assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in saved} == saved, 'Service restore wrote storage'
         if '--capture' in sys.argv:
             target = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve()
             target.mkdir(parents=True, exist_ok=True)

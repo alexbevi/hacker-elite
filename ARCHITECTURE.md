@@ -131,7 +131,9 @@ through saved roles, using fixed-address compatibility only for unknown phases.
 Local canonical observation/flag publication creates no remote connection and
 rejects nonquiescent trace/monitor outcomes. Default/custom local/public/test/
 Internal Desktop work and exact saved recurring continuation are checked. Bank/
-InterNIC entry and remaining role UI acceptance still gate the parent tool slice. [Opening/tool contract](docs/CONTENT_PACKS.md#initialized-opening-and-local-tool-routing).
+InterNIC tool work and remaining role UI acceptance now pass, closing the supported
+initialized-target gate. [Opening/tool contract](docs/CONTENT_PACKS.md#initialized-opening-and-local-tool-routing)
+and [saved continuation](docs/evidence/initialized-computers.md#ms8d3b2c3c-bank-and-internic-continuation).
 [Schema](docs/CONTENT_PACKS.md#initialized-computer-role-storage)
 and [native mapping](docs/evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
@@ -295,8 +297,9 @@ restart; task and timer state do not.
 Canonical connected targets and the known local gateway are supported without
 an authentication grant. Unknown-phase read-only initialized adapters still reject
 mutation. Known local observation uses the real canonical computer and requires
-matching authority, without creating a remote connection. MS8d3b remains incomplete
-until the remaining bank/InterNIC tool and initialized UI acceptance pass. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
+matching authority, without creating a remote connection. Default/custom Desktop
+checks now cover all six supported initialized targets, including bank/InterNIC
+work, disconnect, saved recurrence and changed live rules. [Contract](docs/CONTENT_PACKS.md#playable-proxy-disable-on-canonical-targets)
 and [evidence](docs/evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window).
 
 Initialized-computer recovery now establishes the missing facts. The local
@@ -313,7 +316,9 @@ PublicServicePage now owns bank public entry and the InterNIC welcome/menu;
 Desktop publishes their map/link connection and prepared controls together.
 Public entry grants no account access. Bank titles use the canonical company
 name supplied by Lua. Financial/admin/search destinations remain explicitly
-unavailable, and full bank/InterNIC tool continuation stays open. Default Lua now
+unavailable. Bank/InterNIC tool continuation now passes default/custom checks,
+including exact recurring records and a reselected bank-only reset rule. Saved
+unknown/empty roles retain their distinct opening and UI outcomes. Default Lua now
 supplies native bank customer UserID difficulty 100 for missing banks, retaining
 older/custom known metadata. Admin PasswordScreen difficulty/secrets stay separate.
 [Native constraints and mapping](docs/evidence/initialized-computers.md).

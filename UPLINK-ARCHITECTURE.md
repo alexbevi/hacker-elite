@@ -8863,8 +8863,13 @@ with Desktop map/link routing and atomic replacement. GenerateInterNIC,
 GeneratePublicBankServer and the shared MessageScreen/MenuScreen callbacks
 establish the page order, captions, reveal, motion and icon-only hover rendering.
 Bank titles retain Lua's canonical company name; entry creates no account grant.
-Financial/admin/search destinations remain explicitly unavailable. Full bank/
-InterNIC tool/reset/reopen acceptance remains separate. [Entry mapping and checks](docs/evidence/initialized-computers.md#public-bank-and-internic-entry).
+Financial/admin/search destinations remain explicitly unavailable. [Entry mapping and checks](docs/evidence/initialized-computers.md#public-bank-and-internic-entry).
+MS8d3b2c3c now checks full bank/InterNIC Proxy work, exposed/unexposed disconnect,
+recurring re-enablement, exact fresh-process records and changed live Lua policy.
+The default TYPE-8 reset enables systems without rotating customer credentials.
+Unknown/empty role restoration retains distinct UI outcomes. These
+checks close the supported initialized-target gate without implementing the
+unavailable destinations or PasswordScreen secrets. [Continuation mapping and limits](docs/evidence/initialized-computers.md#ms8d3b2c3c-bank-and-internic-continuation).
 
 T12a1a [recovers the Internal Services mission board](docs/evidence/mission-board.md).
 BBSScreenInterface reads CompanyUplink's available list, separately from assigned
