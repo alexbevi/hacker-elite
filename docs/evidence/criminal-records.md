@@ -1,0 +1,237 @@
+# Criminal records and mission dependencies
+
+## MS8e1 native record foundation
+
+Read-only recovery on 2026-11-16 uses project /Users/alex/Uplink.gpr, exact open
+program /Linux/uplink.bin.x86, x86:LE:32:default, gcc, base 0x08048000. Imported
+Program Information reports SHA-256
+ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
+Analysis is complete and idle. Manager doctor accepts the program's basename;
+its full-path comparison reports a mismatch against the basename inventory.
+The MCP project/open-program and metadata/options checks independently establish
+the exact program. No analysis, naming or type annotations were changed.
+
+This checkpoint establishes ordinary/registered record fields, conditional RNG,
+database metadata, the three ordinary objectives and numeric stores. It also
+identifies the required cypher and saved challenge mechanisms. It enables no
+criminal role, screen, rule or offer. Authentication invalidation, task/interface
+lifetime and downstream arrest effects retain separate recovery/implementation
+gates below.
+
+## Records
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| RecordGenerator::GenerateRecords | 0x081549f0 | Pass the canonical person's age to social, criminal, academic and financial generators in that order. |
+| RecordGenerator::GenerateRecord_Criminal | 0x08154470 | Produce Name/Convictions from age, native Uplink rating and the conditional draws below. Insert by Name. |
+| RecordGenerator::GenerateRecords_Player | 0x08153720 | Registered-player criminal record has Name and exact Convictions None, with no criminal RNG draw. |
+| RecordGenerator::GetCriminal | 0x08152800 | Resolve the fixed Global Criminal Database and Name; exact PLAYER maps to the registered handle. |
+
+GenerateRecord_Criminal looks up the canonical person and reads its Uplink rating
+at offset 0x20c. Rating zero takes the ordinary branch. R(100) values 0..19 enter
+generation; others produce None. Attempts are R(4) + age/10. Nonzero rating takes
+the agent branch. R(100) values 0..39 enter generation; attempts are rating + R(2).
+There is no attempt-count draw when the probability gate fails.
+
+Each attempt draws RandomNormalNumber(6,6), truncates it to an integer and selects
+the table below. IDs 4..7 consume the draw without appending a conviction. There
+is no reroll. If no attempt appends text, the result is exact None. Every appended
+conviction includes its trailing newline. A missing person or database asserts;
+an unrecognized conviction ID aborts. The resulting record is inserted with
+AddRecordSorted(...,"Name").
+
+| ID | Ordinary raw bytes before newline | Agent raw bytes before newline |
+| --- | --- | --- |
+| 0 | Murder | High tech fraud |
+| 1 | Armed Robbery | Willful destruction of data |
+| 2 | Robbery | Theft of sensitive data |
+| 3 | Petty theft | Unlawful access of classified data |
+| 8 | Disturbing the peace | Falsifying academic results |
+| 9 | Reckless driving | Illegal modification of credit rating |
+| 10 | Man-slaughter | Illegally transfering funds |
+| 11 | G-B-H | Credit card fraud |
+| 12 | Rape | Destruction of financial data |
+
+Disassembly at 0x08154514..0x08154536 and 0x08154834..0x08154856 saves the x87
+control word, selects truncation with AH=0x0c, uses FISTP and restores the word.
+The decompiler's ROUND spelling must not become nearest-integer rounding in Lua.
+The existing extended-math/RNG contract needs independent vectors for this rule.
+
+## Database and entry dependency
+
+WorldGenerator::GenerateGlobalCriminalDatabase at 0x0815e470 creates the type-0
+Global Criminal Database, Government owner, address 785.234.87.124, trace speed 10,
+trace action 9 and targetable false. It adds Monitor type 1 and Proxy type 4,
+both level 1 with data -1. Accounts are admin/readwrite/readonly, security 1/2/4.
+The first two use GenerateComplexPassword; readonly uses GeneratePassword.
+
+The welcome enters HighSecurity page 1. It lists UserID/password page 2 and
+elliptic-curve cypher page 3, then proceeds to main menu page 4. Both challenges
+have difficulty 180 and return to page 1. Search Records opens dialog page 7 at
+security threshold 10, with script 15 opening criminal page 8. View Logs is page 6
+at threshold 1; Security is page 9 at threshold 1. Generic page 5 has type 11;
+criminal page 8 has type 16. The name dialog has the familiar 200x15 entry,
+OK/Cancel and Return/Escape bindings.
+
+HighSecurityScreenInterface::ProceedClick at 0x0809bf40 takes the maximum recorded
+security of its options. Only a value below 10 permits the configured next page;
+it publishes Valid/security, resets the challenge statuses and increments the
+player's access counter. Create at 0x0809b8c0 records the current remote security
+for the option whose page equals the previous screen, only when below 10. Any
+completed option on a monitored host starts tracing. SystemClick at 0x0809c0e0
+opens that option's page. A readonly password level 4 plus cypher level 1 therefore
+produces final level 4, not an admin upgrade.
+
+HighSecurityScreen::ResetSecurity at 0x0810eb30 writes 10 to each option and has
+one direct caller, the final Proceed. HighSecurityScreen::Save/Load at
+0x0810ec40/0x0810ecb0 serialize its option list. MenuScreenOption::Save/Load at
+0x0810fdf0/0x0810fe90 serialize both the page at 0xc4 and security at 0xc8.
+Completed challenge levels are native saved computer facts, not merely transient
+UI flags. Reconnect/removal/reset callers and explicit restore tests remain
+required before choosing standalone persistence and authority semantics.
+RunNewLocation at 0x080aed20 destroys the current interface, resets previous/current
+page and Guest/security 10, but does not reset HighSecurityScreen option facts.
+CypherScreenInterface::Remove at 0x08096ae0 removes controls, not saved challenges.
+
+CypherScreenInterface::ProceedClick at 0x08096ed0 requires NumUnLocked()==0 and
+publishes Admin/1 before returning to its configured page. Its bypass at
+0x08097000 publishes the same result directly. Cell state is 30x14, 420 total.
+CypherLock(row,column) at 0x080969a0 counts a cell once and sets its digit to 9.
+Random CypherLock at 0x08096d60 draws row R(30), column R(14), retrying locked cells.
+Cycle at 0x08096dc0 changes unlocked digits and counts locked digits down to zero.
+Update at 0x08096e70 cycles only after a strict 75 ms interval. These presentation
+details belong to a C++ controller; game permission/work remains selected policy.
+
+Decypher::SetTarget at 0x080bce80 accepts a cypher screen only while idle, moves to
+the target control, stages ApplyVariance(difficulty*42,15), starts monitored
+tracing when applicable, reveals Decyphering... and enters work. Tick at
+0x080bc680 runs only while its interface is visible. It observes the current
+cypher screen, accumulates CPU*version work, adjusts progress and locks cells.
+At completion it locks all remaining cells, enters terminal state and retires
+on a subsequent tick. Interface recreation, movement ordering and same-ID
+retarget behavior still need bounded lifetime recovery. A password-only criminal
+entry would omit a required native mechanism.
+
+The task constructor at 0x080bd400 starts idle with zero work/total. Close at
+0x080bc970 removes that task. ClickCypher at 0x08097120 dispatches the active
+cypher screen to the selected program; it does not manually solve cells. Tick
+retires an active task if the current interface has another ScreenID. It uses
+the current cypher interface rather than retaining its original host, so same-ID
+screen replacement needs an explicit native/standalone lifetime decision.
+
+SetTarget instructions at 0x080bcf34..0x080bcf5f truncate difficulty*42 directly
+from x87 before ApplyVariance. ApplyVariance at 0x08143e10 computes a normal
+offset with mean 0/variation 15 and truncates total*(offset+100)/100 in x87.
+Tick at 0x080bc76f..0x080bc7a3 truncates CPU units times binary32 installed version
+without storing that product to binary32 first. Its progress width is truncated
+work/total*120; the integer percent used to reveal locked cells is also truncated.
+Independent vectors and actual task/clock tests remain required.
+
+Retail SOFTWARE_UPGRADES rows 7..9 at 0x0818fda8..0x0818fdef were re-read through
+MCP. The title pointer is 0x0818f7fa, category 4, size 2 for every version.
+Versions 1/2/3 cost 3000/5000/8000. These match the existing selected market data.
+The [catalogue evidence](software-market.md#catalogue-construction) owns the table
+layout and [row record](software-catalogue.json). Market availability currently
+does not imply an implemented Decypher task.
+
+## Search and mutations
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| CriminalScreenInterface::Create | 0x080959b0 | Photo, name/border and history; Add/Clear/Arrest controls only at remote security below 3. Done returns without a draft commit. |
+| CriminalScreenInterface::SetSearchName | 0x080954c0 | Start at the first non-system-account record and retain lowercased query. |
+| CriminalScreenInterface::Update | 0x08095730 | Visible-only scan, one record after a strict truncated 100 ms interval. Show each candidate before comparing its lowercased name. |
+| CriminalScreenInterface::UpdateScreen | 0x08095570 | Read Name/Convictions and use canonical photo or image0. Missing text fields retain their captions. |
+| CriminalScreenInterface::ClearClick | 0x08095f30 | Require selected record and no running Proxy; replace Convictions with exact None and refresh, without success modal. |
+| CriminalScreenInterface::AddConvictionClick | 0x08096300 | Require selected record and no running Proxy; append the input with the case-sensitive None rule below, clear input and refresh. |
+| CriminalScreenInterface::ArrestClick | 0x08096570 | Check record/Proxy and the raw parole/newline predicate, then schedule an arrest and warning or reject. |
+
+Add reads the live input caption. If Convictions exists and contains exact None
+anywhere, it discards the previous text and uses only the input. Otherwise it
+uses previous text, a newline and the input. An empty input has no separate
+rejection. A missing Convictions field is not created. The input still clears.
+Proxy denial uses Error / Denied access by Proxy Server and changes no record.
+HistoryDraw at 0x080961c0 always calls textbutton_draw with the highlighted flag.
+
+Arrest counts newline bytes in Convictions and accepts only more than one newline
+plus a substring parole or Parole. It schedules ArrestEvent for current time
++180 minutes, reason breaking parole after 2 previous convictions, with a warning
+two minutes earlier. The UI says the man will be arrested in 3 hours. Otherwise
+it gives Arrest Not Authorised and the two-prior-convictions/parole explanation.
+Downstream NPC/player arrest, warning/news and saved event identity are not yet
+recovered here. Do not implement a success-only arrest button.
+
+## Ordinary type-4 generation
+
+MissionGenerator::Generate_ChangeData_CriminalRecord at 0x08136de0 uses minimum
+difficulty 5, normal parameters 5/2, payment mean difficulty*1500 and variation
+0.3 of that mean, acceptance min(difficulty+R(2),10), visibility min(difficulty,10).
+The shared family dispatcher at 0x0813a850 chooses criminal with family 2.
+
+Disassembly at 0x08136e0b..0x08136e2d selects x87 truncation for difficulty.
+The payment normal is stored to binary32 at 0x08136e98 before acceptance R(2).
+At 0x08136f40..0x08136f8d it truncates, divides signed by 100 toward zero and
+multiplies by 100. The non-clamped difficulty path at 0x081374a0..0x081374d2
+multiplies the integer mean by a binary64 0.3 constant and stores variation and
+mean to binary32. The clamped path passes 7500/2250. The Contact ceiling at
+0x081372d7..0x08137310 multiplies integer payment by binary64 1.1 from 0x081b29c8
+and truncates the extended product without an intervening binary64 store.
+These observations still need independent arithmetic/RNG generation vectors.
+
+R(3) selects:
+
+- Discredit a rival: Convictions = None filter, objective Robbery in both fragments.
+- Stop a hacker: Convictions = None filter, objective High tech fraud in both fragments.
+- Clear a record: Convictions ! None filter, objective None in both fragments.
+
+The selected record supplies Name. Choosing the registered player rejects without
+reroll; the canonical person must exist. Empty matches produce no job. All use
+the shared type-4 completion path. The hacker subtype does not add an agent-only
+filter to Convictions = None. Success consumes hour R(96)/minute R(60)
+backdating draws, Contact money/target/security answers, links and ordinary board
+publication. Initial generation applies the date; live generation retains its
+current creation time. Full predicate bytes and numeric/RNG/order vectors remain
+required before enabling this branch.
+
+## Ownership and next bounded work
+
+Raw conviction lists, probability/count/outcome rules, initialized metadata,
+permissions and mission objectives belong in selected Lua. Display text belongs
+in English catalogs. C++ owns canonical record/role validation, staged publication,
+two-part authentication, the scan/controller, Decypher task lifetime and
+UI timing. Challenge levels need explicit saved C++ mechanism state; cell/task
+progress and callback authority have separate lifetimes. Arrest needs a real
+saved event and downstream world mechanism.
+
+The [mission plan](../MISSIONS_PLAN.md#implementation-sequence) uses this order:
+
+1. Add selected criminal record generation with independent conditional RNG/raw
+   byte vectors and custom lists. Do not insert records or enable offers yet.
+2. Add independent known/missing/absent role storage and selected preparation.
+   Preserve known people/social/academic/initialized facts and explicit save policy.
+   Resolve the existing playerConvictions projection against canonical ownership.
+3. Finish cypher/task and challenge lifetime recovery. Then add saved challenge
+   state, usable HighSecurity/cypher and selected Decypher work before opening the
+   database UI. Prove partial/full authority, scope retirement and failures.
+4. Add search/Add/Clear with selected permissions and real Proxy work. Keep Arrest
+   explicitly unavailable until its event/consequences are implemented.
+5. Validate/enable the three ordinary type-4 subtypes, then complete default/custom
+   paid, recurring, save/reload, changed-rule and retail-asset UI acceptance.
+
+These are proposed boundaries, not implemented pack IDs, host APIs or schemas.
+
+## MS8e1 checks and limits
+
+Current MCP program options match the pinned imported hash; metadata and analysis
+state match the reference above. Direct function reads establish record draw
+branches, insertion, registration, generator filters and Contact/date order.
+Disassembly confirms the record/generator truncations and binary32 stores.
+The three market rows and their Decypher title bytes match the retained catalogue.
+Native save/load functions establish persisted challenge levels, independently
+of how a future standalone UI presents them. The shared admitted-CPU cadence
+remains owned by [the CPU contract](task-cpu-policy.md).
+
+Local document targets, provenance/address review and diff checks pass. This
+documentation-only checkpoint needs no build or gameplay suite. It does not
+execute native Uplink or establish a playable criminal family, full startup/RNG
+parity, standalone partial-challenge persistence or any arrest consequence.

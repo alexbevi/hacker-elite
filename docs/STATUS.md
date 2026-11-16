@@ -245,6 +245,12 @@ These are future features, not unfinished ports of the original ScummVM engine:
   [Paid social evidence](evidence/social-security.md#ms8d5b1-paid-social-journey).
   [Live social and reselection evidence](evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection).
   See [social-security evidence](evidence/social-security.md).
+  The next family is criminal records. MS8e1 recovers its raw fields, conditional
+  draws, three ordinary objectives and the cypher/saved-challenge dependencies.
+  MS8e2 will add selected record rules first. Roles, partial/final authority,
+  Decypher, editing and generation stay gated behind their own checks; arrest
+  needs a separate saved event and real consequences.
+  [Criminal foundation](evidence/criminal-records.md#ms8e1-native-record-foundation).
   MS5a adds live
   generation through the saved shared event queue and event-aware clock.
   MS2c connects saved company mailbox IDs to selected routing and the existing

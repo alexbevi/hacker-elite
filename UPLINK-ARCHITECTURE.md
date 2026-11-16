@@ -8778,6 +8778,18 @@ briefs match; local retail-asset saved views pass without writes.
 [Live acceptance](docs/evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection)
 adds no runtime/API/schema change and does not establish native executable parity.
 
+MS8e1 [recovers the criminal record foundation](docs/evidence/criminal-records.md).
+GenerateRecord_Criminal 0x08154470 owns conditional ordinary/agent conviction
+draws; GenerateRecords_Player 0x08153720 inserts exact registered-player None.
+Generate_ChangeData_CriminalRecord 0x08136de0 has three type-4 subtypes and minimum
+difficulty 5. The database at 0x0815e470 requires UserID plus cypher entry, not a
+password-only page. HighSecurityScreen and MenuScreenOption Save/Load persist
+completed challenge levels until the final Proceed resets them. Lua will own raw
+record lists/outcomes and work rules; C++ will own canonical records, saved
+challenge facts, checked authority, controllers and task lifetime. No role or
+offer is enabled by this recovery; cypher/lifetime and arrest consequences retain
+separate gates in the mission plan.
+
 MS8d3a1 [recovers the complete Proxy/reset dependency](docs/evidence/proxy-disable.md).
 ProxyDisable::Tick 0x080d7b20 ignores admitted CPU units and advances one unit per
 visible call, with separate NumSystems*50/*100 phases. It starts monitored tracing
