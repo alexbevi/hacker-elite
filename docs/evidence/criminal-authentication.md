@@ -12,8 +12,8 @@ No Ghidra annotations, analysis changes or retail execution were performed.
 The [criminal foundation](criminal-records.md#database-and-entry-dependency)
 records database creation and entry pages. These reads resolve partial challenge
 persistence, task/interface lifetime and numeric details required before opening
-activation. Standalone storage is described below; the controller and task remain
-unimplemented.
+activation. Standalone storage and entry controllers are implemented below;
+the purchased Decypher task remains separate work.
 
 ## Authentication state
 
@@ -73,9 +73,15 @@ preparation and checked challenge publication preserve that distinction.
 The grid has 30 columns and 14 rows, indexed column*14+row. Constructor
 0x080975f0 draws R(10) once per cell in that order and clears locks/count/time.
 Create 0x08096b40 registers a 380x250 grid at 50,130 and Proceed at 350,380.
-DrawCypher 0x08097200 scales column/30 and row/14 to the button bounds, using
-font 6. Locked cells have a countdown brightness and quad; hover/press adds the
-outer border.
+DrawCypher 0x08097200 uses font ID 6, the existing Medium role, nominal 11 pixels
+and 8 points at 96 DPI as recovered in [font initialization](fonts.md).
+Its x offset truncates width times a stored binary32 column/30 ratio. The y
+baseline is y+12+truncate(row*height/14), without that intermediate binary32
+store. At width 380, column 21 starts at x+265, not x+266. The x87 stores and
+conversions at 0x080972df and 0x08097408..0x08097444 establish this distinction.
+Unlocked digits are gray 0.6. Locked cells draw white digits over a quad with
+brightness min(1, digit/10+0.2). At the recovered bounds, each quad is 13x18 at
+the cell's x and baseline-10. Hover/press adds the outer white border.
 
 CypherLock(column,row) 0x080969a0 marks an unlocked cell once, increments the
 count and sets its digit to 9. Random CypherLock 0x08096d60 draws R(30), R(14),
@@ -104,7 +110,10 @@ always draws rather than interpreting native adjacent lock bytes as ASCII '1'.
 The focused [grid contract](../../tests/cypher_grid.cpp) checks conditional draw
 counts/positions, occupied-coordinate retries, completion/countdown, fractional
 and fresh-sample deadlines, no catch-up and signed timestamp conversions.
-Grid drawing and page/controller lifetime remain separate acceptance work.
+HighSecurityPage renders these cells with the existing Medium text renderer,
+preserving the caller's clip. The entry check independently observes bright and
+dark locked quads, unchanged gameplay state and retired controls/proofs. This
+does not establish native executable pixel equivalence.
 
 These choices use native global NumberGenerator randomness. Game::LoadGame
 0x0805b270 reseeds libc rand from time. The standalone presentation owner uses
@@ -131,6 +140,41 @@ all tasks. It retains the remote identity. Standalone controllers must prepare
 the destination before publication and retire callbacks/scopes with the old
 page. Reopening a cypher creates fresh digits, locks and animation time, while
 canonical captured challenge levels remain independent.
+
+GenerateGlobalCriminalDatabase 0x0815e470 supplies welcome page 0, parent 1,
+UserID 2 and cypher 3, with both children returning to 1. The parent opens menu
+4. Search Records opens 7 at level 10; View Logs opens 6 at level 1; Security
+opens 9 at level 1. Native welcome/body/child/menu strings map to the English
+remote.criminal.* catalogue. The C++ role router uses canonical facts rather
+than this native fixed address or display name.
+
+Parent Create 0x0809b8c0 positions the title/subtitle at 80,60 and 80,80,
+option titles at 30,140+40*i and statuses at 335,140+40*i. Either row control
+opens its child. SystemTitleDraw 0x0809c1f0 draws two width-2 lines at y+10 and
+y+15. Unsatisfied lines use 0.2/0.2/0.7 and white text; satisfied lines use
+0/0/0.3 and gray 0.5 text. It ignores hover/press. Proceed is at 335,350 and
+uses the three proceed bitmaps. Its registration occurs inside the option loop;
+standalone custom empty requirements deliberately retain Proceed to reach
+their selected finish rule. The default two-row layout is unchanged.
+
+[HighSecurityPage](../../src/app/high_security_page.h), RemoteComputerPage and
+Desktop implement this navigation. They prepare and draw the destination while
+the original source controls remain registered, then commit the checked child
+or final command before retiring the source. Weak proofs cannot keep an old
+page's SDL resources or controls alive. Failed status or menu preparation leaves
+the original page, identity, levels, score and Login/trace state intact.
+Task reveal uses Desktop's existing attachment and raising pass before the next
+task dispatch, matching RunScreen's show-all boundary.
+
+The [entry check](../../tests/criminal_entry.py) exercises default readonly and
+custom aggregation/status/permissions through actual controls, incomplete and
+bad-password denial, preparation rollback, fresh same-ID cypher replacement,
+retired scopes, hidden task reveal and separate-process disconnected restore
+without storage writes. Its optional --capture and --retail paths inspect the
+standalone renderer with local retail assets on macOS. Purchased Decypher work,
+physical input, audible output and native executable parity are outside this
+check. Record/log/security operations show explicit unavailable feedback; normal
+criminal opening remains gated on the usable tool.
 
 ## Decypher work and screen lifetime
 
@@ -226,8 +270,8 @@ still publish level changes. Commands retain complete-world/connection/account
 guards and a weak live-page registration scope. Commit rechecks both before
 swapping facts and publishing access, with no Lua or further draws. This is an
 atomic standalone adaptation of native final Proceed's sequential grant,
-navigation, reset and increment. C++ controllers still need to preflight their
-destination before invoking it; no criminal entry screen is enabled here.
+navigation, reset and increment. The entry controllers preflight their
+destination before invoking it.
 
 Missing requirements on a known canonical criminal role use selected
 initialization before authentication capture. Known configurations skip it,
@@ -236,7 +280,7 @@ canonical criminal role so relocated databases retain the native three-account
 password rotation while preserving partial levels. This role mapping is a
 standalone content API, not native support for arbitrary address relocation.
 Checked parent/final publication supplies score counting and full authority;
-the entry controllers remain pending.
+the entry controllers preserve the source proof until it publishes.
 
 Parent capture uses the actual previous child and retained remote security,
 not the origin of that identity. UserID Create does not reset security. Controller

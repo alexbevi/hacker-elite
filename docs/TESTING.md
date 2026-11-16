@@ -143,6 +143,14 @@ have separate assertions; correct pixels alone do not establish persistence.
 
 ## Controller assertion ownership
 
+criminal-entry-contract exercises canonical-role welcome/parent/UserID/cypher/menu
+controls, selected status and permissions, preparation rollback, retired scopes,
+fresh same-ID grids, task reveal and separate-process disconnected restore.
+Its driver accepts --capture DIR and optional --retail DIR for the windows-linux
+resource layout on the local macOS host. Synthetic checks observe grid brightness
+and unchanged gameplay state. Cells are locked through the C++ tool mechanism;
+this does not exercise a purchased Decypher task or prove native pixel equivalence.
+
 Separate text selection from a controller's full workflow when reviewing repeated
 scenarios. The current Finance/Hardware checks retain these owners:
 

@@ -2821,8 +2821,9 @@ The [body-22 storage contract](#high-security-challenge-and-score-storage) owns
 durable requirements/levels and the independent optional score. These queries
 do not initialize or increment that score. Known saved facts are supplied to
 review/finish directly; neither operation calls initialize. GameSession publishes
-these candidates through the checked C++ mechanism below. C++ entry screens and
-normal criminal opening remain pending.
+these candidates through the checked C++ mechanism below. The
+[entry controller](#criminal-entry-presentation) presents those outcomes.
+Normal criminal opening remains gated on the usable Decypher task.
 [Native control flow and adaptations](evidence/criminal-authentication.md).
 
 ### Checked high-security publication
@@ -2877,8 +2878,43 @@ Save/reopen retains levels and score, restores disconnected and recreates no
 grant. Known requirements skip initialization even under a replacement provider;
 subsequent review/finish use the active selection. These operations add no Lua
 hosts or saved fields. The satisfaction query above supplies a separate rule
-observation for status presentation. A playable parent/child
-controller and Decypher remain separate work.
+observation for status presentation. C++ owns the entry presentation below;
+the purchased Decypher task remains separate work.
+
+### Criminal entry presentation
+
+Desktop routes a canonical criminal role through RemoteComputerPage's welcome,
+HighSecurityPage's parent, UserID or cypher child, and the criminal menu. Names,
+addresses and computer types do not infer this role. The parent keeps selected
+requirement order and calls satisfied for each row. Status, row shading and menu
+permissions observe the active providers. They do not authorize operations.
+Known-empty custom requirements still show Proceed so the selected finish rule
+can run. Native Create registers Proceed inside its option loop; default
+requirements are nonempty and retain its ordinary controls.
+
+Child and final returns prepare and draw their destination before checked
+publication, retaining original source registrations until commit. Provider,
+catalog, font or drawing errors keep the source page and accepted world. Denied
+final outcomes publish their selected level changes and prepared status together.
+After success, old callbacks and weak page proofs retire. Remote transitions
+reveal task windows before subsequent task dispatch, using the existing C++
+window owner and ordering.
+
+The cypher matrix uses CypherGrid's independent presentation stream and accurate
+UI clock. Reopening creates fresh cells without clearing captured canonical
+challenge levels. Grid clicks only request targeting; they cannot lock cells.
+The C++ tool mechanism can lock cells on the current live page. It grants no
+authority. Proceed authenticates the actual current count through the selected
+rule. There are no added Back, Cancel or free bypass controls.
+
+The 22 English remote.criminal.* IDs cover title, welcome, child/parent/menu
+captions, status, tooltips and explicit denied/unavailable feedback. The title
+takes a named computer argument. Reference English uses retail status/Proceed
+bitmaps; changed captions use the existing text renderer. Lua gains no UI hosts,
+providers, exports or saved fields. Catalog-only changes retain gameplay identity.
+Search Records, View Logs and Security execution, normal criminal opening and
+the purchased Decypher task remain gated on their mechanisms.
+[Native mapping and checks](evidence/criminal-authentication.md#entry-navigation).
 
 ## Remote authentication and permissions
 
@@ -5717,7 +5753,8 @@ unknown setup or a nonnegative signed-32 integer. Zero is a known value. This
 field is separate from login_difficulty, which continues to describe password
 work. A known criminal role does not imply known cypher configuration, completed
 challenges or an authentication grant. [Saved challenge facts](#high-security-challenge-and-score-storage)
-have a separate owner; live authority and playable entry remain pending.
+have a separate owner; [live authority](#criminal-and-cypher-child-authority)
+and [entry presentation](#criminal-entry-presentation) do not follow from storage.
 
 Bodies 1..20 decode both additions as unknown. They never infer the role from
 Global Criminal Database, a retail address, Convictions fields or password
@@ -5733,7 +5770,7 @@ Role/cypher storage adds no rule or authentication grant. The legacy
 player_convictions carrier still round-trips independently; a present role's
 [canonical bank owns live history](#canonical-player-criminal-history).
 [Selected world preparation](#selected-criminal-world-preparation) supplies
-missing candidates. Normal opening activation, two-part entry, cypher work,
+missing candidates. Normal opening activation, purchased cypher work,
 editing and criminal offers remain separate gates.
 [Native mapping and checks](evidence/criminal-records.md#ms8e3a-role-and-cypher-storage).
 
@@ -5768,8 +5805,8 @@ Normal saves write body 22 with the existing envelope/checksum and slot-generati
 contract. Known fields retain their order and values under provider changes.
 Selected requirement preparation and partial identities are implemented in the
 [child authority contract](#criminal-and-cypher-child-authority), and final grants
-use [checked publication](#checked-high-security-publication). The entry controller
-remains pending. These mechanisms retain the body-22 schema.
+use [checked publication](#checked-high-security-publication). The
+[entry controller](#criminal-entry-presentation) retains the body-22 schema.
 [Native persistence and deliberate adaptations](evidence/criminal-authentication.md#saved-facts-and-transient-state).
 
 ### Canonical player criminal history

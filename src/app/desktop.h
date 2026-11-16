@@ -33,6 +33,7 @@
 #include "ui/trace_tracker_window.h"
 #include "ui/proxy_disable_window.h"
 #include "app/remote_computer.h"
+#include "app/high_security_page.h"
 #include "app/public_service_page.h"
 #include "app/software_market_page.h"
 #include "app/file_server_page.h"
@@ -45,6 +46,8 @@
 namespace HackerElite {
 class Desktop {
 public:
+    // Borrowed only until the next remote-page replacement; C++ tools resolve it anew.
+    HighSecurityPage *currentCypher();
     enum class Entry { Booted, Restored };
     // Shared services, renderer and stable session outlive this owner. Preparation
     // can draw the candidate's first frame without changing the active boot.
@@ -89,6 +92,9 @@ private:
         Remote,
         RemoteDenied,
         RemoteUserId,
+        HighParent,
+        Cypher,
+        HighDenied,
         Market,
         Board,
         Help,
@@ -142,6 +148,7 @@ private:
     void installPublicService(std::uint32_t now, Connection *connection = nullptr);
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
+    void installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind);
     void installMarket(std::uint32_t now);
     void installFiles(std::uint32_t now);
     void installRecords(std::uint32_t now);
@@ -201,6 +208,7 @@ private:
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;
     std::unique_ptr<RemoteComputerPage> _computer;
+    std::unique_ptr<HighSecurityPage> _highSecurity;
     std::unique_ptr<PublicServicePage> _service;
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<FileServerPage> _files;
@@ -213,6 +221,7 @@ private:
     std::optional<AgentRegistration> _remoteCredentials;
     std::optional<RemoteOperation> _remoteOperation;
     std::optional<SessionAuthentication> _nextAuthentication;
+    std::optional<SessionHighSecurityChange> _nextHighSecurity;
     std::optional<RemoteMenuAccess> _nextRemoteAccess;
     std::unique_ptr<BankMenu> _bank;
     std::unique_ptr<BankMenuView> _bankView;

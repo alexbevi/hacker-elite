@@ -2105,6 +2105,34 @@
         "person": "string",
         "contact": "string"
       }
-    }
+    },
+    "remote.criminal.title": {
+      "text": "{computer}",
+      "format": "icu-mf1",
+      "arguments": {
+        "computer": "string"
+      }
+    },
+    "remote.criminal.welcome.subtitle": "Unauthorised Access will be punished",
+    "remote.criminal.welcome.body": "This is a Government owned computer system - all attempts at\nillegal access will be severely punished to the full extent of the law.\n\nAn Elliptic-Curve encryption cypher will be required for full system access.\n\nValid User Accounts\n====================\n\nadmin     - Complete system wide access\nreadwrite  - Read/Write access to all records\nreadonly   - Read only access to all records\n",
+    "remote.criminal.welcome.start": "Log in",
+    "remote.criminal.userid.subtitle": "Log in",
+    "remote.criminal.menu.subtitle": "Main Menu",
+    "remote.criminal.high-security.subtitle": "Authorisation required",
+    "remote.criminal.high-security.password": "UserID / password verification",
+    "remote.criminal.high-security.cypher": "Elliptic-Curve Encryption Cypher",
+    "remote.criminal.high-security.system.tooltip": "Click here to access this system",
+    "remote.criminal.high-security.granted": "Access granted",
+    "remote.criminal.high-security.denied": "Access denied",
+    "remote.criminal.cypher.subtitle": "Enter elliptic-curve encryption cypher",
+    "remote.criminal.proceed": "Proceed",
+    "remote.criminal.proceed.tooltip": "Click here when done",
+    "remote.criminal.menu.records.label": "Search Records",
+    "remote.criminal.menu.logs.label": "View Logs",
+    "remote.criminal.menu.security.label": "Security",
+    "remote.criminal.denied.title": "Error",
+    "remote.criminal.denied.body": "Access denied",
+    "remote.criminal.unavailable.title": "Unavailable",
+    "remote.criminal.unavailable.body": "This operation is not available yet."
   }
 }

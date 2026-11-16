@@ -78,11 +78,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.bootComplete = true;
         model.connected = false;
         model.route = {"127.0.0.1"};
-        const auto other = std::ranges::find_if(model.hosts, [](const auto &host) {
-            return host.address != "127.0.0.1" && host.address != "234.773.0.666";
-        });
-        require(other != model.hosts.end() && model.findHost("234.773.0.666"), "Missing source hosts");
-        const auto intermediate = other->address;
+        const std::string intermediate = "111.222.333.444";
+        require(model.findHost("234.773.0.666") && !model.findHost(intermediate), "Missing source or occupied fixture address");
+        auto other = *model.findHost("234.773.0.666");
+        other.address = intermediate;
+        model.hosts.push_back(std::move(other));
         model.links = {intermediate, "234.773.0.666"};
         model.savedRoute = {"127.0.0.1", intermediate};
         for (auto &host : model.hosts) {
@@ -179,9 +179,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             GameSession session;
             const auto middle = prepare(*shared, session);
             auto &model = *session.state();
-            model.route = {"127.0.0.1", middle, "234.773.0.666"};
             const bool initialConnected = name != std::string_view("quick-replace");
-            model.connected = initialConnected;
+            auto connection = session.prepareConnection({"127.0.0.1", middle, "234.773.0.666"}, initialConnected, *shared->content);
+            session.commitConnection(connection);
             if (name == std::string_view("replace"))
                 model.links.push_back("127.0.0.1");
             if (name == std::string_view("localhost"))
@@ -293,8 +293,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             GameSession session;
             const auto middle = prepare(*shared, session);
             auto &model = *session.state();
-            model.connected = true;
-            model.route = {"127.0.0.1", middle, "234.773.0.666"};
+            auto connection = session.prepareConnection({"127.0.0.1", middle, "234.773.0.666"}, true, *shared->content);
+            session.commitConnection(connection);
             const auto before = model.route, saved = model.savedRoute;
             const auto files = snapshot(root / "active");
             Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);

@@ -58,8 +58,11 @@ the unpublished identity, Login security effects and parent capture/tracing;
 destination preflight retains the original source registrations until commit.
 Final publication stages selected
 levels/principal with one known-score increment, preserving unknown history.
-Both recheck the full world and live page before publishing; entry controllers
-remain separate work.
+Both recheck the full world and live page before publishing. Desktop and
+HighSecurityPage own welcome, parent, UserID, cypher and menu transitions;
+weak page proofs cannot keep retired controls alive. The transient grid uses
+presentation time and RNG. Normal criminal-world activation remains gated on
+the usable Decypher task.
 
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,

@@ -228,6 +228,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
+            owner._nextHighSecurity.reset();
             owner._nextRemoteAccess.reset();
         }
     } call(*this);
@@ -249,7 +250,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
     } catch (const std::exception &why) {
         if (_candidate)
             throw;
-        if ((source == "remote-computer" && (action == "userid" || action == "page")) || source == "software-market" || source == "public-service") {
+        if (source == "remote-computer" || source=="high-security" || source == "software-market" || source == "public-service") {
             // Failed view preparation keeps the current page and connection.
             record(owner, why.what());
             const auto title=_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title");
@@ -441,10 +442,10 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 stageMessage("desktop.destination.unavailable");
             else {
                 prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" || kind == "company-internal" ? "userid" :
-                                  kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
+                                  kind == "criminal" ? "criminal-welcome" : kind == "academic" ? "academic-welcome" : kind == "social-security" ? "social-welcome" : kind == "test-machine" ? "test-welcome" :
                                   kind == "internic" ? "internic-welcome" : kind == "bank-public" ? "bank-menu" : "about");
                 if (_nextConnection->candidate.connected &&
-                    (kind == "internal-services" || kind == "company-internal" || kind == "test-machine" || kind == "academic" || kind == "social-security"))
+                    (kind == "internal-services" || kind == "company-internal" || kind == "test-machine" || kind == "academic" || kind == "social-security" || kind=="criminal"))
                     _sounds.stage(CacheSound{"sounds/login.wav"});
                 _effect = Effect::Connect;
             }
@@ -458,12 +459,22 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         else throw std::logic_error("Unsupported public service navigation");
     } else if (source == "remote-computer") {
         if (!_computer || !_session->state()->connected ||
-            (destination() != "internal-services" && destination() != "company-internal" && destination() != "test-machine" && destination() != "academic" && destination() != "social-security"))
+            (destination() != "internal-services" && destination() != "company-internal" && destination() != "test-machine" && destination() != "academic" && destination() != "social-security" && destination()!="criminal"))
             throw std::runtime_error("Remote page requires its current connection");
-        if (action == "userid" && _computer->isWelcome()) _effect = Effect::RemoteUserId;
+        if (action == "userid" && _computer->isWelcome()) {
+            if (destination()=="criminal") {
+                _nextHighSecurity.emplace(_session->prepareHighSecurityReview(_computer->presentation()));
+                _effect=Effect::HighParent;
+            } else _effect = Effect::RemoteUserId;
+        }
         else if (action == "login" && _computer->isUserId() && _remoteCredentials) {
             auto authentication = _session->prepareAuthentication(_remoteCredentials->name,_remoteCredentials->password);
             if (!authentication) _effect = Effect::RemoteDenied;
+            else if (destination()=="criminal") {
+                _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_computer->presentation(),std::move(*authentication)));
+                _sounds.stage(PlaySound{"sounds/login.wav",.25f});
+                _effect=Effect::HighParent;
+            }
             else {
                 RemoteMenuAccess access{authentication->principal(),{}};
                 for (const auto operation : remoteComputerOperations(
@@ -475,7 +486,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect=Effect::Remote;
             }
         } else if (action == "page" && !_computer->isUserId() && _remoteOperation) {
-            const auto prefix = destination() == "academic" ? "remote.academic." :
+            const auto prefix = destination()=="criminal" ? "remote.criminal." : destination() == "academic" ? "remote.academic." :
                                 destination() == "social-security" ? "remote.social-security." :
                                 destination() == "company-internal" ? "remote.company." :
                                 destination() == "test-machine" ? "remote.test." : "remote.internal.";
@@ -496,6 +507,27 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
                 _effect = Effect::Records;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
+    } else if (source=="high-security") {
+        if (!_highSecurity || destination()!="criminal") throw std::logic_error("High-security navigation requires its current page");
+        if (action=="password" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::RemoteUserId;
+        else if (action=="cypher" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) _effect=Effect::Cypher;
+        else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::Cypher) {
+            auto authentication=_highSecurity->authenticateCypher();
+            if (authentication) {
+                _nextHighSecurity.emplace(_session->prepareHighSecurityReturn(_highSecurity->presentation(),std::move(*authentication)));
+                _effect=Effect::HighParent;
+            }
+        } else if (action=="proceed" && _highSecurity->kind()==HighSecurityPage::Kind::Parent) {
+            _nextHighSecurity.emplace(_session->prepareHighSecurityFinish(_highSecurity->presentation()));
+            const auto *authentication=_nextHighSecurity->authentication();
+            if (!authentication) _effect=Effect::HighDenied;
+            else {
+                RemoteMenuAccess access{authentication->principal(),{}};
+                for (const auto operation:remoteComputerOperations(RemoteComputerKind::Criminal))
+                    access.permitted.push_back(_session->permitsRemote(*authentication,operation));
+                _nextRemoteAccess=std::move(access);_effect=Effect::Remote;
+            }
+        } else if (action!="target") throw std::logic_error("Unsupported high-security navigation");
     } else if ((source == "software-market" || source == "file-server" || source == "mission-board" ||
                 source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security") &&
                action == "menu") {
@@ -838,6 +870,7 @@ std::string Desktop::destination(std::string_view address) const {
         if (*kind == RemoteComputerKind::TestMachine) return "test-machine";
         if (*kind == RemoteComputerKind::Academic) return "academic";
         if (*kind == RemoteComputerKind::SocialSecurity) return "social-security";
+        if (*kind == RemoteComputerKind::Criminal) return "criminal";
         return "company-internal";
     }
     if (const auto kind=publicServiceKind(*model,address))
@@ -886,6 +919,7 @@ void Desktop::prepareConnection(std::string page) {
         (kind == "company-internal" && page != "userid") ||
         (kind == "academic" && page != "academic-welcome") ||
         (kind == "social-security" && page != "social-welcome") ||
+        (kind == "criminal" && page != "criminal-welcome") ||
         (kind == "internic" && page != "internic-welcome") ||
         (kind == "bank-public" && page != "bank-menu") ||
         (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
@@ -912,6 +946,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _public->registrations();
     if (_computer)
         return _computer->registrations();
+    if (_highSecurity) return _highSecurity->registrations();
     if (_service)
         return _service->registrations();
     if (_market)
@@ -938,6 +973,7 @@ void Desktop::clearRemote() {
     _board.reset();
     _market.reset();
     _computer.reset();
+    _highSecurity.reset();
     _accountView.reset();
     _account.reset();
     _bankView.reset();
@@ -972,10 +1008,12 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    if (!live() || (!connection && !fromWelcome && !_market && !_files && !_records && !_board && !_contact && !_help && !_gateways &&
+    if (!live() || (!connection && !_highSecurity && !fromWelcome && !_market && !_files && !_records && !_board && !_contact && !_help && !_gateways &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
+    // High-security transactions still validate the original source registrations.
+    if (_highSecurity) removed.clear();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
         const auto map=_expanded->registrations(); removed.insert(removed.end(),map.begin(),map.end());
@@ -983,17 +1021,34 @@ void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteC
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
     auto next=std::make_unique<RemoteComputerPage>(*_renderer,*_shared,_buttons,_messages,*_session,
-        connection?connection->candidate:*_session->state(),now,_nextRemoteAccess,entry);
+        connection?connection->candidate:_nextHighSecurity?_nextHighSecurity->state():*_session->state(),now,_nextRemoteAccess,entry);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
-    } else if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
+    } else if (_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
+    else if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote(); _computer=std::move(next); _computer->start();
+    _attachTaskViews=true;
     replacement.commit();
+}
+void Desktop::installHighSecurity(std::uint32_t now, HighSecurityPage::Kind kind) {
+    if (!live() || (!_highSecurity && !_computer)) throw std::logic_error("High-security publication requires its source page");
+    ButtonManager::Replacement replacement(_buttons,{});
+    const auto &snapshot=_nextHighSecurity?_nextHighSecurity->state():*_session->state();
+    auto next=std::make_unique<HighSecurityPage>(*_renderer,*_shared,_buttons,_messages,*_session,snapshot,kind,now,
+        static_cast<std::uint32_t>(SDL_GetTicksNS()));
+    next->draw();
+    if (_nextHighSecurity) _session->commitHighSecurity(*_nextHighSecurity);
+    clearRemote();_highSecurity=std::move(next);_highSecurity->start();
+    _attachTaskViews=true; replacement.commit();
+}
+HighSecurityPage *Desktop::currentCypher() {
+    return live() && _highSecurity && _highSecurity->kind()==HighSecurityPage::Kind::Cypher &&
+        _highSecurity->presentation()->active()?_highSecurity.get():nullptr;
 }
 void Desktop::installMarket(std::uint32_t now) {
     auto removed=remoteRegistrations();
@@ -1601,7 +1656,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::Public || _effect == Effect::Connect) {
         if (_nextPublic == "connection-failed") { installConnectionFailure(); return; }
         if (_nextPublic=="internic-welcome" || _nextPublic=="bank-menu") {installPublicService(now,_nextConnection.get());return;}
-        if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome" || _nextPublic == "social-welcome") {
+        if (_nextPublic == "userid" || _nextPublic == "test-welcome" || _nextPublic == "academic-welcome" || _nextPublic == "social-welcome" || _nextPublic=="criminal-welcome") {
             installComputer(now,_nextConnection.get(),_nextPublic != "userid" ?
                 RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;
         }
@@ -1612,6 +1667,12 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::PublicService) {installPublicService(now);return;}
     if (_effect == Effect::RemoteDenied) { _computer->invalidCredentials(now); return; }
     if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
+    if (_effect==Effect::HighParent) {installHighSecurity(now,HighSecurityPage::Kind::Parent);return;}
+    if (_effect==Effect::Cypher) {installHighSecurity(now,HighSecurityPage::Kind::Cypher);return;}
+    if (_effect==Effect::HighDenied) {
+        auto status=_highSecurity->prepareStatus(_nextHighSecurity->state());
+        _session->commitHighSecurity(*_nextHighSecurity);_highSecurity->publishStatus(std::move(status));return;
+    }
     if (_effect == Effect::Market) { installMarket(now); return; }
     if (_effect == Effect::Help) { installHelp(now); return; }
     if (_effect == Effect::Gateways) {
@@ -1900,7 +1961,7 @@ void Desktop::consume(std::uint32_t now) {
     if (_computer) {
         if (auto error=_computer->takeError()) record("desktop.remote-computer",*error);
         if (_computer->takeUserIdRequest()) request("remote-computer","userid",now);
-        if (auto credentials=_computer->takeCredentials()) {
+        if (_computer) if (auto credentials=_computer->takeCredentials()) {
             _remoteCredentials=std::move(credentials);
             request("remote-computer","login",now);
             _remoteCredentials.reset();
@@ -1910,6 +1971,10 @@ void Desktop::consume(std::uint32_t now) {
             request("remote-computer","page",now);
             _remoteOperation.reset();
         }
+    }
+    if (_highSecurity) if (const auto request=_highSecurity->takeRequest()) {
+        constexpr std::array actions{"password","cypher","proceed","target"};
+        this->request("high-security",actions[static_cast<unsigned>(*request)],now);
     }
     if (_software)
         if (auto error = _software->takeError()) record("desktop.software", *error);
@@ -2175,6 +2240,7 @@ void Desktop::update(std::uint32_t now) {
         _bank->update(now);
     if (_computer)
         _computer->update(now);
+    if (_highSecurity) _highSecurity->update(now);
     if (_service)
         _service->update(now);
     if (_market)
@@ -2377,7 +2443,7 @@ bool Desktop::animating() const {
             (_mail && _mail->animating()) || (_mission && _mission->animating()) ||
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
-            (_computer && _computer->animating()) || (_market && _market->animating()) ||
+            (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
             (_service && _service->animating()) ||
             (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
@@ -2426,6 +2492,7 @@ void Desktop::draw() {
         _public->draw();
     else if (_computer)
         _computer->draw();
+    else if (_highSecurity) _highSecurity->draw();
     else if (_service)
         _service->draw();
     else if (_help)

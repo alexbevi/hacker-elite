@@ -198,6 +198,7 @@ label_test_domain(resources
     image-transforms)
 
 label_test_domain(ui
+    criminal-entry-contract
     cypher-grid-contract
     public-service-entry-contract
     academic-page-contract

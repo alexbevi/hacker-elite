@@ -12,6 +12,7 @@ constexpr std::string_view testPrefix = "org.hackerelite.base:remote.test.";
 constexpr std::string_view socialPrefix = "org.hackerelite.base:remote.social-security.";
 constexpr std::string_view academicPrefix = "org.hackerelite.base:remote.academic.";
 constexpr std::string_view companyPrefix = "org.hackerelite.base:remote.company.";
+constexpr std::string_view criminalPrefix = "org.hackerelite.base:remote.criminal.";
 constexpr std::array fields{"useridscreen_name", "useridscreen_code"};
 constexpr std::array menuKeys{"news", "missions", "software", "hardware", "gateway", "rankings", "help", "admin"};
 constexpr std::array internalOperations{RemoteOperation::ReadNews,         RemoteOperation::ListMissions,
@@ -21,6 +22,7 @@ constexpr std::array internalOperations{RemoteOperation::ReadNews,         Remot
 constexpr std::array testOperations{RemoteOperation::ListFiles, RemoteOperation::ReadLogs,
                                     RemoteOperation::OpenConsole};
 constexpr std::array recordOperations{RemoteOperation::ReadRecords, RemoteOperation::ReadLogs};
+constexpr std::array criminalOperations{RemoteOperation::ReadRecords,RemoteOperation::ReadLogs,RemoteOperation::AdministerHost};
 constexpr std::array companyOperations{RemoteOperation::ListFiles, RemoteOperation::ReadRecords,
                                        RemoteOperation::ListLinks, RemoteOperation::AdministerHost};
 void check(bool ok) {
@@ -45,6 +47,7 @@ std::optional<RemoteComputerKind> remoteComputerKind(const SessionState &state, 
         return {};
     }
     if (const auto *computer = state.findComputer(address)) {
+        if (state.criminal && state.criminal->host == address) return RemoteComputerKind::Criminal;
         if (state.population && state.population->academicHost == address) return RemoteComputerKind::Academic;
         if (state.socialSecurity && state.socialSecurity->host == address) return RemoteComputerKind::SocialSecurity;
         return computer->security.type == 2 ? std::optional(RemoteComputerKind::CompanyInternal) : std::nullopt;
@@ -59,10 +62,16 @@ std::span<const RemoteOperation> remoteComputerOperations(RemoteComputerKind kin
     if (kind == RemoteComputerKind::Uplink) return internalOperations;
     if (kind == RemoteComputerKind::TestMachine) return testOperations;
     if (kind == RemoteComputerKind::CompanyInternal) return companyOperations;
+    if (kind == RemoteComputerKind::Criminal) return criminalOperations;
     if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) return recordOperations;
     throw std::invalid_argument("Unsupported remote computer");
 }
 struct RemoteComputerPage::State : PasswordTargetPresentation {
+    struct Source final : HighSecurityPresentation {
+        std::weak_ptr<State> owner;
+        explicit Source(std::weak_ptr<State> value):owner(std::move(value)){}
+        bool active() const noexcept override { const auto s=owner.lock();return s && s->live(); }
+    };
     const CatalogLoginData *shared;
     GameSession *session;
     SDL_Renderer *renderer;
@@ -71,6 +80,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
     RemoteTextPainter painter;
     ButtonBackgrounds backgrounds;
     std::weak_ptr<State> self;
+    std::shared_ptr<HighSecurityPresentation> source;
     std::vector<std::string> route;
     std::uint64_t revision;
     std::uint32_t now, startedAt;
@@ -102,12 +112,12 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
           welcome(entry == Entry::Welcome),
           access(std::move(menu)) {
         if (!snapshot.connected || route.size() < 2 || !remoteComputerKind(snapshot, route.back()) ||
-            (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity) || access)))
+            (welcome && ((kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) || access)))
             throw std::logic_error("Remote page requires its prepared connection and screen");
         if (access && access->permitted.size() != remoteComputerOperations(kind).size())
             throw std::logic_error("Remote menu permissions do not match its operations");
         if (kind == RemoteComputerKind::CompanyInternal) company = snapshot.findComputer(route.back())->company;
-        if (kind == RemoteComputerKind::Academic) company = snapshot.findComputer(route.back())->name;
+        if (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::Criminal) company = snapshot.findComputer(route.back())->name;
     }
     bool registered() const {
         return std::ranges::all_of(controls.registrations(), [&](const auto &b) { return buttons->contains(b); });
@@ -155,6 +165,10 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         return shared->content->catalogs().lookup(shared->locale, std::string(prefix) + std::string(key));
     }
     CatalogSelection siteLookup(std::string_view key) const {
+        if (kind==RemoteComputerKind::Criminal) {
+            if (key=="title") return shared->content->catalogs().format(shared->locale,std::string(criminalPrefix)+"title",{{"computer",company}});
+            return shared->content->catalogs().lookup(shared->locale,std::string(criminalPrefix)+std::string(key));
+        }
         if (kind==RemoteComputerKind::SocialSecurity) return shared->content->catalogs().lookup(shared->locale,std::string(socialPrefix)+std::string(key));
         if (kind == RemoteComputerKind::Academic && key == "title")
             return shared->content->catalogs().format(shared->locale, std::string(academicPrefix) + "title", {{"computer",company}});
@@ -326,12 +340,14 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
         texture(3, "menuscreenoption.tif", .5f);
         const auto operations = remoteComputerOperations(kind);
         for (unsigned i = 0; i < operations.size(); ++i) {
-            const auto page = (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::array{5,4}[i] :
+            const auto page = kind==RemoteComputerKind::Criminal ? std::array{7,6,9}[i] :
+                              (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::array{5,4}[i] :
                               kind == RemoteComputerKind::CompanyInternal ? std::array{2, 4, 6, 7}[i] :
                               kind == RemoteComputerKind::TestMachine ? std::array{4, 3, 5}[i] :
                               std::array{11, 4, 6, 7, 8, 12, 20, 13}[i];
             const auto suffix = std::to_string(i) + " " + std::to_string(page) + " " + route.back();
-            const auto key = "menu." + ((kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::string(std::array{"records", "logs"}[i]) :
+            const auto key = "menu." + (kind==RemoteComputerKind::Criminal ? std::string(std::array{"records","logs","security"}[i]) :
+                                       (kind == RemoteComputerKind::Academic || kind == RemoteComputerKind::SocialSecurity) ? std::string(std::array{"records", "logs"}[i]) :
                                        kind == RemoteComputerKind::CompanyInternal ? std::string(std::array{"files", "records", "links", "admin"}[i]) :
                                        kind == RemoteComputerKind::TestMachine ? std::string(std::array{"files", "logs", "console"}[i])
                                                     : std::string(menuKeys[i]));
@@ -341,7 +357,7 @@ struct RemoteComputerPage::State : PasswordTargetPresentation {
                       siteText(key + ".label",
                                access->permitted[i] ? RemoteTextStyle::MenuOption : RemoteTextStyle::DimmedMenuOption,
                                {-300, 115 + 30 * static_cast<int>(i), 300, 32}));
-            if (kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity) {
+            if (kind != RemoteComputerKind::TestMachine && kind != RemoteComputerKind::Academic && kind != RemoteComputerKind::SocialSecurity && kind != RemoteComputerKind::Criminal) {
                 const auto tooltip = siteLookup(key + ".tooltip").message.text;
                 buttons->validateTooltip(tooltip);
                 icon->tooltip = row->tooltip = tooltip;
@@ -367,6 +383,7 @@ RemoteComputerPage::RemoteComputerPage(SDL_Renderer &renderer, const CatalogLogi
     : _state(std::make_shared<State>(renderer, shared, buttons, messages, session, snapshot, now, std::move(access),
                                      entry)) {
     _state->self = _state;
+    _state->source=std::make_shared<State::Source>(_state);
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     if (_state->welcome) _state->opening();
     else if (_state->access) _state->menu();
@@ -448,6 +465,7 @@ std::optional<RemoteOperation> RemoteComputerPage::takeRequest() {
     return _state->live() ? value : std::nullopt;
 }
 bool RemoteComputerPage::takeUserIdRequest() { return std::exchange(_state->userIdRequest, false) && _state->live(); }
+std::shared_ptr<HighSecurityPresentation> RemoteComputerPage::presentation() const { return _state->source; }
 std::optional<std::string> RemoteComputerPage::takeError() {
     if (_state->error)
         _state->controls.showError(_state->shared->content->catalogs().lookup(_state->shared->locale,
