@@ -232,7 +232,7 @@ bool GameSession::currentPasswordTarget(const std::shared_ptr<PasswordTargetStat
     if (!target || !target->live || target->owner != this || target->registry.lock() != _tasks || !_state ||
         !_state->bootComplete || !_state->connected || _state->route.size() < 2 || _state->route != target->route ||
         _accessEpoch != target->epoch || _state->profile.registration != target->registration || !_authentication ||
-        !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld))
+        !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal))
         return false;
     const auto view = target->view.lock();
     return view && view->active();

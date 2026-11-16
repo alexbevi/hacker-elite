@@ -18,8 +18,8 @@ def variants(root, base, test_machine=False):
     for name in ("connection-custom", "connection-error"):
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.166.0"}
-        manifest["requires"].append("world-authentication-v5")
+        manifest["dependencies"] = {"org.hackerelite.base": "0.167.0"}
+        manifest["requires"].append("world-authentication-v6")
         declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"authentication": declaration}
@@ -32,7 +32,7 @@ def variants(root, base, test_machine=False):
     manifest, _ = translation_fixture(root / "connection-view-failure", namespace="org.hackerelite.base", locale="en",
         messages={"desktop.gateway.connection.offline.title": message("\U0010ffff")},
         replaces=["desktop.gateway.connection.offline.title"])
-    manifest["dependencies"]["org.hackerelite.base"] = "0.166.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.167.0"
     write_json(root / "connection-view-failure/manifest.json", manifest)
     site = "remote.test." if test_machine else "remote.internal."
     security = (base / "scripts/world_security.lua").read_text()
@@ -42,7 +42,7 @@ def variants(root, base, test_machine=False):
     practice = practice.replace("false, 0, now\n", "false, 0, now + 90\n").replace("recent + 1, current + 1", "recent + 2, current + 2")
     folder = root / "password-trace-custom"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.166.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.167.0"}
     manifest["requires"].append("world-security-v8")
     declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.security"])
     declaration["script"] = "scripts/flow.lua"
@@ -65,35 +65,35 @@ def variants(root, base, test_machine=False):
     ]:
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
                                            messages=messages, replaces=list(messages))
-        manifest["dependencies"]["org.hackerelite.base"] = "0.166.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.167.0"
         if any(value.get("format", "plain") == "icu-mf1" for value in messages.values()):
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "permission-error"
     manifest = gameplay_pack(folder)
-    manifest["requires"].append("world-authentication-v5")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.166.0"}
+    manifest["requires"].append("world-authentication-v6")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.167.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": behavior}
     manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
     write_json(folder / "manifest.json", manifest)
-    (folder / "scripts/flow.lua").write_text('return {connection=function() return "allowed" end, authenticate=function(a,n,c,r,k) if (a=="128.185.0.8" and n==r and c==k) or (a=="128.185.0.4" and n=="admin" and c=="rosebud") then host.grant(n,5) else host.deny() end; return nil end, permits=function() error("permission preflight failed") end, credential=function() host.deny(); return nil end}')
+    (folder / "scripts/flow.lua").write_text('return {cypher=function(u) host.deny();return nil end,connection=function() return "allowed" end, authenticate=function(a,n,c,r,k) if (a=="128.185.0.8" and n==r and c==k) or (a=="128.185.0.4" and n=="admin" and c=="rosebud") then host.grant(n,5) else host.deny() end; return nil end, permits=function() error("permission preflight failed") end, credential=function() host.deny(); return nil end}')
 
     messages={"password-breaker.ui.title":message("Décrypteur des mots de passe"),
               "password-breaker.ui.task.title":message("Décrypteur"),
               "password-breaker.ui.waiting":message("Choisissez la cible du code")}
     manifest,_=translation_fixture(root / "password-translated",namespace="org.hackerelite.base",locale="en",
                                    messages=messages,replaces=list(messages))
-    manifest["dependencies"]["org.hackerelite.base"]="0.166.0"
+    manifest["dependencies"]["org.hackerelite.base"]="0.167.0"
     write_json(root / "password-translated/manifest.json",manifest)
     for name, code in [("password-unicode", "e\u0301"), ("password-long", "z" * 63)]:
         folder=root / name
         manifest=gameplay_pack(folder)
         declaration=copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
         declaration["script"]="scripts/flow.lua"
-        manifest["requires"].append("world-authentication-v5")
-        manifest["dependencies"]={"org.hackerelite.base":"0.166.0"}
+        manifest["requires"].append("world-authentication-v6")
+        manifest["dependencies"]={"org.hackerelite.base":"0.167.0"}
         manifest["behaviors"]={"accounts":declaration}
         manifest["replacements"]={"org.hackerelite.base:world.authentication":"accounts"}
         write_json(folder / "manifest.json",manifest)

@@ -2811,7 +2811,7 @@ second active authentication path.
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,
-world-authentication-v5 and null state_schema. It exports exactly:
+world-authentication-v6 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
@@ -2819,6 +2819,7 @@ permits(address: string, name: string, security: integer, operation: string) -> 
 credential(address, name, registered_name, registered_code: string) -> nil
 connection(address, source_address, company, source_company: string,
            running, externally_open: boolean) -> string
+cypher(unlocked: integer) -> nil
 ```
 
 The game-owned [WorldAuthentication](../src/game/world_authentication.h) activates
@@ -2842,8 +2843,9 @@ grant(name: string, security: integer) -> nil
 deny() -> nil
 ```
 
-grant is available only during authenticate. deny is available during authenticate
-or credential. Neither is available during module load, permits or connection.
+grant is available during authenticate or cypher. deny is available during
+authenticate, credential or cypher. Neither is available during module load,
+permits or connection.
 Names must be nonempty UTF-8, at most 127 bytes, without NUL. Security is an
 integer in 0..INT32_MAX. Input strings are UTF-8/NUL-free and bounded by 65536
 bytes, with addresses at most 23 bytes. These are engine bounds. Default Lua
@@ -2852,9 +2854,9 @@ sanitization before case-sensitive comparison. It grants the registered agent
 level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
 level 1; the agent's credentials do not apply there. Ordinary canonical accounts
 use their stored passwords/security and the computer's login difficulty.
-Bank-password login, mutable account banks and remote login logs remain unsupported.
+Remote login logs remain unsupported.
 
-T8a2's credential query shares the same account function as authentication.
+The credential query shares the same account function as authentication.
 It emits one `credential(name: string, code: string, security: integer,
 difficulty: integer) -> nil` or deny(), then returns nil. The query cannot call
 grant, and authenticate cannot call credential. The queried name is
@@ -2871,21 +2873,72 @@ query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
 publication. The unknown-phase initialized account adapter does not support mutable
 remote record banks. Known phases use canonical records and role authority below.
-world-authentication-v1/v2/v3/v4 are rejected; examples and checks use v5. Existing standalone saves remain structurally compatible
+world-authentication-v1/v2/v3/v4/v5 are rejected; examples and checks use v6. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
+
+### Criminal and cypher child authority
+
+A present canonical criminal role reports computer_role as criminal, independently
+of address, raw name, owner or TYPE. criminal_known observes its preparation
+phase. Unknown and known-absent roles stay distinct; neither invents a role from
+cypher metadata or a retail address. Role edits, cypher-difficulty edits and
+challenge configuration/level edits invalidate captured authentication authority.
+Default criminal permissions use records.read at level 10 and logs.read/host.admin
+at level 1. Other operations deny. This corrects the generic TYPE-0 threshold
+without changing academic/social permissions.
+
+During cypher only, cypher_known() reports captured metadata presence and
+cypher_difficulty() returns its nonnegative signed-32 value or rejects unknown
+metadata. Account/credential hosts are unavailable. The cypher export receives
+an integer count in 0..420 and must emit exactly one grant or denial. Default Lua
+grants Admin/1 only with known metadata and zero unlocked cells. Custom rules may
+choose another count condition, identity or level. Errors retire the owner with
+no fallback; activation preserves typed VM-limit reasons while hiding arbitrary
+provider error text.
+
+[prepareHighSecurityFacts](../src/game/high_security.h) initializes only missing
+requirements on the present canonical criminal computer, through selected
+world.high-security. Known-empty and known populated requirements skip activation,
+even under an erroring initializer. Unknown/absent roles do not initialize a
+computer from its address or metadata. Preparation validates the candidate and
+preserves banks, score, time and RNG. Normal session opening prepares this fact
+before capturing authentication. It does not activate criminal world generation.
+
+[C++ cypher page tokens](../src/game/cypher_target.h) bind the owning session,
+revision, route, registration, access epoch and weak current presentation.
+Closing the token or retiring/replacing the page invalidates pending results.
+The presentation active predicate includes current visibility and the original
+control registrations.
+GameSession::prepareCypherAuthentication reads the real presentation count and
+rechecks its lifetime and unchanged count at publication. Accepted identities
+release the page proof, so the child identity can survive return to its parent.
+No Lua host opens a page or sets a cell.
+
+GameSession marks successful password and cypher identities on configured
+high-security computers as partial. A canonical criminal role also requires
+this boundary when configuration is missing; it never falls back to ordinary
+account access. Password authentication requires a configured password child.
+A child identity is observable through remoteIdentity. remotePrincipal supplies
+full authority only, so record/mail/file helpers and both live/prepared
+permitsRemote reject child access until final aggregation. These
+identities do not update requirements or the high-security score. Cypher identity
+publication emits no UserID Login event; parent review owns its trace requests.
+Connection/session changes, modified metadata, closed views and cancellation
+reject stale publication. Restore recreates no partial or full grant.
+
+The selected reset rule receives the criminal role, so relocated TYPE-0 criminal
+computers rotate admin/readwrite/readonly with the same native password draws.
+Reset publication preserves challenge levels and score, and invalidates exposed
+account identities. Existing fixed-address reset compatibility remains unchanged.
+Checked parent review/final aggregation, score counting and the C++ entry screens
+remain pending; these child APIs do not enable playable criminal entry.
 
 ### Initialized authority and known absence
 
-Base 0.159.0/runtime v153 advance authentication to world-authentication-v5 and
-security to world-security-v7, retaining all export signatures. The former v4/v6
-feature tags reject. There are 34 behaviors/modules, 69 exports, 36 runtime files,
-null schemas and 1289 English messages; body 20 is unchanged. Numeric/RNG semantics
-are unchanged. The resolved gameplay SHA-256 is
-`8e19d8513499a4174814b1790f468f1b5061ab823082bd9ca84e65729fb2355f`.
-
-WorldAuthentication copies initialized_world with its canonical computer/account
-snapshot. Its initialized_known and computer_role hosts observe only captured
-facts during authenticate/credential/permits/connection, never module load.
+WorldAuthentication copies initialized_world and the independent criminal role
+with its canonical computer/account snapshot, including cypher metadata and
+high-security requirements/levels. Its initialized_known and computer_role hosts observe only captured
+facts during authenticate/credential/permits/connection/cypher, never module load.
 computer_type is now available during connection as well; account hosts and
 outcome grants remain forbidden there. The target role comes from the selected
 address, independently of raw name, display text or TYPE. Role/preparation edits
@@ -5632,8 +5685,9 @@ Unknown kinds, duplicate requirements, missing/extra fields, invalid types/range
 and cypher requirements without metadata reject during encoding and decoding.
 Normal saves write body 22 with the existing envelope/checksum and slot-generation
 contract. Known fields retain their order and values under provider changes.
-Selected preparation, permissions, final reset/score increment and the entry
-controller remain separate work. No public Lua API changes in this storage step.
+Selected requirement preparation and partial identities are implemented in the
+[child authority contract](#criminal-and-cypher-child-authority). Final publication,
+score counting and the entry controller remain pending. No public Lua API changes in this storage step.
 [Native persistence and deliberate adaptations](evidence/criminal-authentication.md#saved-facts-and-transient-state).
 
 ### Canonical player criminal history

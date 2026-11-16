@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "company_world_fixture.h"
+#include "game/game_session.h"
+#include "game/high_security.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include <algorithm>
+#include <atomic>
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+#include <source_location>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+using Json = nlohmann::json;
+void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
+template<class F> void rejects(F f, std::source_location at = std::source_location::current()) {
+    try { f(); }
+    catch (const std::exception &error) {
+        require(std::string_view(error.what()).find("high-authority-private-marker") == std::string_view::npos,
+                "High-security provider leaked its error payload");
+        return;
+    }
+    throw std::runtime_error("Expected authority rejection at " + std::to_string(at.line()));
+}
+Resources::Reader reader(const fs::path &root) {
+    Resources resources; resources.load(root / "dataset", ResourceVariant::MacOS); return resources.reader();
+}
+SessionComputer &computer(SessionState &state) {
+    return *std::ranges::find(state.companyWorld->computers, Test::companyInternal, &SessionComputer::address);
+}
+struct View final : CypherTargetPresentation {
+    bool live = true;
+    unsigned remaining = 0;
+    bool active() const noexcept override { return live; }
+    unsigned unlocked() const noexcept override { return remaining; }
+};
+enum class TargetRole { Criminal, Academic };
+struct Fixture {
+    const ContentSet &content;
+    fs::path home;
+    OnboardingProfile profile;
+    GameSession session;
+    Fixture(const ContentSet &selected, fs::path directory, const fs::path &root, ScriptCancellation cancellation = {},
+            std::optional<std::vector<SessionSecurityChallenge>> requirements = {}, TargetRole role = TargetRole::Criminal)
+        : content(selected), home(std::move(directory)),
+          profile{{"Agent", "high-private-key"}, {3, true}, OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(content)} {
+        fs::create_directory(home);
+        OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create high-security profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
+            auto state = createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
+            Test::addCompanyWorld(state);
+            auto &target = computer(state);
+            target.name = "Moved Criminal Store";
+            target.security = {0,10,9,{{1,1,false},{4,1,true}}};
+            target.loginDifficulty = 73; target.cypherDifficulty = 37;
+            target.highSecurity = requirements;
+            target.records = Test::accountRecords({{"admin","admin-private",1},{"readwrite","write-private",2},{"readonly","read-private",4}});
+            target.records.append({{"Name", "Agent"}, {"Convictions", "Preserved history\r\n"}});
+            if (role == TargetRole::Criminal) state.criminal = SessionCriminalDatabase{Test::companyInternal};
+            else {
+                state.population.emplace();
+                state.population->academicHost = Test::companyInternal;
+                target.security.systems[1].enabled = false;
+                for (const auto &record : target.records.entries())
+                    for (const auto key : {"College", "University", "Other"})
+                        target.records.setField(record.id, key, record.field("Password") ? "-1" : "Registered");
+            }
+            state.highSecurityHacks = 7;
+            return state;
+        }, cancellation, nullptr, reader(root));
+        session.publish(opening, content);
+        session.state()->bootComplete = true;
+        session.state()->randomSeed = 12345;
+    }
+    void connect() {
+        auto pending = session.prepareConnection({"127.0.0.1", Test::companyInternal}, true, content);
+        session.commitConnection(pending);
+    }
+};
+void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, bool restart) {
+    const IcuData data(dataPath);
+    const auto content = ContentSet::load({base}, &data);
+    const auto selected = [&](const char *name) { return ContentSet::load({base, root / name}, &data); };
+    if (restart) {
+        for (const auto name : {"default", "custom", "partial"}) {
+            const auto chosen = selected("broken-initializer");
+            const auto home = root / (std::string(name) + "-saved");
+            OnboardingProfile profile;
+            require(OnboardingProfiles(home).load("Agent", profile).succeeded(), "Saved high-security profile missing");
+            SessionStorage storage(home);
+            const auto saved = storage.load(profile, chosen);
+            require(bool(saved), "Saved high-security state missing");
+            auto opening = prepareSession(storage, chosen, profile, {}, {}, nullptr, reader(root));
+            GameSession session; session.publish(opening, chosen);
+            require(encodeSessionRecord(*session.state(), chosen) == encodeSessionRecord(saved->state, chosen) &&
+                        !session.remotePrincipal() && !session.permitsRemote(RemoteOperation::ReadRecords),
+                    "Restore changed known facts/RNG or recreated a grant");
+            auto route = session.prepareConnection({"127.0.0.1", Test::companyInternal}, true, chosen);
+            session.commitConnection(route);
+            auto pending = session.prepareAuthentication("readonly", "read-private");
+            require(bool(pending) && !session.permitsRemote(*pending, RemoteOperation::ReadRecords), "Restored account bypassed final aggregation");
+            session.commitAuthentication(*pending);
+            require(!session.permitsRemote(RemoteOperation::ReadRecords), "Restored password child became full access");
+        }
+        std::cout << "Fresh-process configuration/score/history restoration and partial-access denial passed\n";
+        return;
+    }
+    Fixture f(content, root / "default-saved", root);
+    auto &state = *f.session.state();
+    require(computer(state).highSecurity == std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password,10},{SecurityChallengeKind::Cypher,10}} &&
+                state.highSecurityHacks == 7 && state.randomSeed == 12345, "Missing configuration did not use selected native requirements");
+    {
+        auto known = state;
+        computer(known).highSecurity = std::vector<SessionSecurityChallenge>{};
+        const auto broken = selected("broken-initializer");
+        require(prepareHighSecurityFacts(broken, known).sameWorld(known), "Known-empty requirements activated an initializer");
+        computer(known).highSecurity.reset();
+        rejects([&] { prepareHighSecurityFacts(broken, known); });
+        bool limited = false;
+        const auto limit = selected("limit-initializer");
+        try { (void)prepareHighSecurityFacts(limit, known); }
+        catch (const ScriptError &error) { limited = error.reason == ScriptFailure::Instructions; }
+        require(limited, "Missing-configuration preparation lost the actionable VM budget reason");
+        known.criminal = SessionCriminalDatabase{};
+        require(prepareHighSecurityFacts(broken, known).sameWorld(known), "Known absence activated high-security initialization");
+        known.criminal.reset();
+        require(prepareHighSecurityFacts(broken, known).sameWorld(known), "Unknown role inferred high-security initialization from metadata");
+    }
+    {
+        WorldAuthentication auth(content, {}, &*state.companyWorld, nullptr, &*state.criminal);
+        require(auth.permits(Test::companyInternal, {"Valid",4}, RemoteOperation::ReadRecords) &&
+                    !auth.permits(Test::companyInternal, {"Valid",4}, RemoteOperation::ReadLogs) &&
+                    auth.permits(Test::companyInternal, {"Valid",1}, RemoteOperation::AdministerHost),
+                "Criminal role lost native menu thresholds");
+        require(auth.cypher(Test::companyInternal, 0) == RemotePrincipal{"Admin",1} &&
+                    !auth.cypher(Test::companyInternal, 1) && !auth.cypher(Test::companyInternal, 420),
+                "Default cypher authorization differs from the native unlocked-cell test");
+        rejects([&] { auth.cypher(Test::companyInternal, 421); });
+        auto world = state.companyWorld;
+        world->computers[1].cypherDifficulty = 38;
+        require(!auth.matchesWorld(world, {}, state.criminal), "Changed cypher metadata retained authority");
+        world = state.companyWorld; world->computers[1].highSecurity->front().security = 4;
+        require(!auth.matchesWorld(world, {}, state.criminal), "Changed challenge levels retained authority");
+        require(!auth.matchesWorld(state.companyWorld, {}, SessionCriminalDatabase{}), "Changed role retained authority");
+        auto role = *state.criminal; role.host = "missing";
+        rejects([&] { WorldAuthentication invalid(content, {}, &*state.companyWorld, nullptr, &role); });
+    }
+    f.connect();
+    {
+        Fixture other(content, root / "foreign", root); other.connect();
+        auto foreignView = std::make_shared<View>();
+        auto foreign = other.session.openCypherTarget(foreignView);
+        const auto before = *f.session.state();
+        rejects([&] { f.session.prepareCypherAuthentication(foreign); });
+        require(f.session.state()->sameWorld(before), "Foreign cypher scope changed the accepted world");
+    }
+    const auto bank = computer(state).records;
+    const auto requirements = computer(state).highSecurity;
+    auto password = f.session.prepareAuthentication("readonly", "read-private");
+    require(bool(password) && password->principal().security == 4 &&
+                !f.session.permitsRemote(*password, RemoteOperation::ReadRecords), "Password child authorized a prepared remote operation");
+    f.session.commitAuthentication(*password);
+    require(f.session.remoteIdentity() && !f.session.remotePrincipal() &&
+                !f.session.permitsRemote(RemoteOperation::ReadRecords), "Password child authorized live records");
+    auto view = std::make_shared<View>(); view->remaining = 420;
+    auto target = f.session.openCypherTarget(view);
+    require(!f.session.prepareCypherAuthentication(target), "Unfinished grid supplied a cypher identity");
+    view->remaining = 0;
+    auto cypher = f.session.prepareCypherAuthentication(target);
+    require(bool(cypher) && cypher->principal() == RemotePrincipal{"Admin",1} &&
+                !f.session.permitsRemote(*cypher, RemoteOperation::ReadRecords), "Cypher child authorized a prepared operation");
+    view->remaining = 1;
+    rejects([&] { f.session.commitAuthentication(*cypher); });
+    view->remaining = 0;
+    auto closed = f.session.prepareCypherAuthentication(target);
+    target.close();
+    rejects([&] { f.session.commitAuthentication(*closed); });
+    target = f.session.openCypherTarget(view);
+    auto inactive = f.session.prepareCypherAuthentication(target);
+    view->live = false; rejects([&] { f.session.commitAuthentication(*inactive); }); view->live = true;
+    auto accepted = f.session.prepareCypherAuthentication(target);
+    f.session.commitAuthentication(*accepted);
+    target.close();
+    require(f.session.remoteIdentity() && f.session.remoteIdentity()->security == 1 && !f.session.remotePrincipal() &&
+                !f.session.permitsRemote(RemoteOperation::ReadRecords) && computer(state).records == bank &&
+                computer(state).highSecurity == requirements && state.highSecurityHacks == 7,
+            "Child publication changed records/completion/score or became full access");
+    {
+        auto active = f.session.openCypherTarget(view);
+        auto pending = f.session.prepareCypherAuthentication(active);
+        auto home = f.session.prepareConnection({"127.0.0.1"}, false, content); f.session.commitConnection(home);
+        rejects([&] { f.session.commitAuthentication(*pending); });
+    }
+    f.session.save(SessionStorage(f.home), content);
+    const std::vector<SessionSecurityChallenge> partialLevels{{SecurityChallengeKind::Password,4},{SecurityChallengeKind::Cypher,1}};
+    {
+        Fixture academic(content, root / "academic", root, {}, partialLevels, TargetRole::Academic);
+        academic.connect();
+        auto login = academic.session.prepareAuthentication("admin", "admin-private");
+        academic.session.commitAuthentication(*login);
+        require(academic.session.remoteIdentity() && !academic.session.remotePrincipal() &&
+                    academic.session.academicEditAccess(content, AcademicAction::Edit) == AcademicAccess::AccessDenied,
+                "A protected academic child identity escaped the shared record-edit authority gate");
+    }
+    {
+        Fixture saved(content, root / "partial-saved", root, {}, partialLevels);
+        saved.session.save(SessionStorage(saved.home), content);
+    }
+    {
+        Fixture reset(content, root / "reset", root, {}, partialLevels);
+        reset.connect();
+        auto &world = *reset.session.state();
+        auto partial = reset.session.prepareAuthentication("readonly", "read-private"); reset.session.commitAuthentication(*partial);
+        const auto old = computer(world).highSecurity;
+        auto pending = reset.session.prepareSecurityReset();
+        Json expected; std::ifstream(root / "reset.json") >> expected;
+        const auto accounts = pending.state().findComputer(Test::companyInternal)->accounts();
+        require(pending.state().randomSeed == expected.at("after").get<std::uint32_t>() &&
+                    accounts[0].password == expected.at("passwords")[0][2].get<std::string>() &&
+                    accounts[1].password == expected.at("passwords")[1][2].get<std::string>() &&
+                    accounts[2].password == expected.at("passwords")[2][2].get<std::string>(),
+                "Relocated criminal role did not rotate all three accounts with native draws");
+        reset.session.commitSecurity(pending);
+        require(computer(world).highSecurity == old && world.highSecurityHacks == 7 && !reset.session.remotePrincipal(),
+                "Credential reset erased challenge facts/score or kept a stale child grant");
+    }
+    {
+        const auto custom = selected("custom");
+        Fixture g(custom, root / "custom-saved", root); g.connect();
+        auto login = g.session.prepareAuthentication("readonly", "read-private");
+        require(login && login->principal().security == 7, "Selected account security was bypassed");
+        g.session.commitAuthentication(*login);
+        auto field = std::make_shared<View>(); field->remaining = 17;
+        auto scope = g.session.openCypherTarget(field);
+        auto pending = g.session.prepareCypherAuthentication(scope);
+        require(pending && pending->principal() == RemotePrincipal{"Lua Cypher é",4}, "Selected role/difficulty/cypher policy was bypassed");
+        g.session.commitAuthentication(*pending);
+        require(!g.session.permitsRemote(RemoteOperation::ReadRecords), "Custom child bypassed final authority");
+        auto home = g.session.prepareConnection({"127.0.0.1"}, false, custom); g.session.commitConnection(home);
+        g.session.save(SessionStorage(g.home), custom);
+    }
+    for (const auto name : {"late-error","cypher-missing","cypher-double","cypher-host","cypher-budget"}) {
+        const auto c = selected(name);
+        WorldAuthentication invalid(c, {}, &*state.companyWorld, nullptr, &*state.criminal);
+        rejects([&] { invalid.cypher(Test::companyInternal, 0); });
+        require(!invalid.checkActive(), "Failed cypher policy retained authority");
+    }
+    for (const auto name : {"cypher-module","module-private","cypher-signature"}) {
+        rejects([&] {
+            const auto c = selected(name);
+            WorldAuthentication invalid(c, {}, &*state.companyWorld, nullptr, &*state.criminal);
+        });
+    }
+    {
+        const auto broken = selected("late-error");
+        Fixture failed(broken, root / "failed", root); failed.connect();
+        auto login = failed.session.prepareAuthentication("readonly", "read-private"); failed.session.commitAuthentication(*login);
+        auto field = std::make_shared<View>(); auto scope = failed.session.openCypherTarget(field);
+        const auto before = *failed.session.state();
+        rejects([&] { failed.session.prepareCypherAuthentication(scope); });
+        require(!failed.session.remotePrincipal() && failed.session.state()->sameWorld(before),
+                "Failed cypher query published a world change or retained child access");
+    }
+    auto token = std::make_shared<std::atomic_bool>(false);
+    Fixture cancelled(content, root / "cancelled", root, token); cancelled.connect();
+    auto field = std::make_shared<View>(); auto scope = cancelled.session.openCypherTarget(field);
+    auto pending = cancelled.session.prepareCypherAuthentication(scope); token->store(true);
+    rejects([&] { cancelled.session.commitAuthentication(*pending); });
+    require(!cancelled.session.remotePrincipal(), "Cancellation retained child authority");
+    std::cout << "Criminal role, selected cypher/account decisions, proof lifetime and reset preservation passed\n";
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try { if (argc != 5) return 2; run(argv[1],argv[2],argv[3],fs::path(argv[4]) == "restart"); return 0; }
+    catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

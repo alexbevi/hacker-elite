@@ -56,11 +56,18 @@ return {
         else host.deny() end
         return nil
     end,
+    cypher = function(unlocked)
+        if host.cypher_known() and unlocked == 0 then host.grant("Admin", 1)
+        else host.deny() end
+        return nil
+    end,
     permits = function(address, name, security, operation)
         local threshold
         local role = host.computer_role()
         if role == "uplink-internal" then threshold = thresholds[operation]
         elseif role == "uplink-test" then threshold = test_thresholds[operation]
+        elseif role == "criminal" then
+            threshold = ({["records.read"]=10, ["logs.read"]=1, ["host.admin"]=1})[operation]
         elseif role ~= "" then threshold = nil
         elseif host.computer_type() >= 0 then
             if host.computer_type() == 2 then threshold = company_thresholds[operation]

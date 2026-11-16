@@ -19,7 +19,7 @@
     "en": "locales/en.json"
   },
   "dependencies": {
-    "org.hackerelite.base": "0.166.0"
+    "org.hackerelite.base": "0.167.0"
   },
   "script_api": 1,
   "lua": "5.5",

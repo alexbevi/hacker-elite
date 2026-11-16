@@ -64,6 +64,7 @@ struct SessionComputer {
     std::optional<std::int32_t> cypherDifficulty{};
     // Null is uncaptured setup; an empty vector is a prepared requirement set.
     std::optional<std::vector<SessionSecurityChallenge>> highSecurity{};
+    void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts() const;
     void addAccount(SessionComputerAccount account);

@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Criminal account/cypher authority, scoped proof and saved continuation."""
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from archive_probe import archive
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+from security_reset import WORDS, computer, reference
+
+
+def fixtures(root, base):
+    dataset = root / "dataset"
+    dataset.mkdir()
+    for name in ["data", "graphics", "loading", "sounds", "music", "fonts"]:
+        (dataset / (name + ".dat")).write_bytes(archive([("data/wordlist.txt", WORDS)] if name == "data" else []))
+    model = json.loads((base / "manifest.json").read_text())
+    original = (base / "scripts/world_authentication.lua").read_text()
+    normal = 'if host.cypher_known() and unlocked == 0 then host.grant("Admin", 1)'
+    sources = {
+        "custom": original.replace(normal, 'if host.criminal_known() and host.computer_role()=="criminal" and host.cypher_difficulty()==37 and unlocked==17 then host.grant("Lua Cypher é",4)')
+                          .replace("host.account_security(i)", "7"),
+        "late-error": original.replace(normal, 'if unlocked==0 then host.grant("Private",1);error("high-authority-private-marker")'),
+        "cypher-missing": original.replace(normal, 'if false then host.grant("Admin",1)').replace("else host.deny() end\n        return nil\n    end,\n    permits", "end\n        return nil\n    end,\n    permits"),
+        "cypher-double": original.replace('then host.grant("Admin", 1)', 'then host.grant("Admin",1);host.deny()'),
+        "cypher-host": original.replace(normal, 'if host.account_count()==0 then host.grant("Admin",1)'),
+        "cypher-budget": original.replace(normal, 'if (function() while true do end end)() then host.grant("Admin",1)'),
+        "cypher-module": "host.cypher_known()\n" + original,
+        "module-private": 'error("high-authority-private-marker")',
+        "cypher-signature": original,
+    }
+    for name, source in sources.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["requires"].append("world-authentication-v6")
+        manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+        declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
+        declaration["script"] = "scripts/flow.lua"
+        if name == "cypher-signature":
+            declaration["exports"]["cypher"]["arguments"] = ["boolean"]
+        manifest["behaviors"] = {"authentication": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(source)
+    folder = root / "broken-initializer"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("high-security-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
+    declaration = copy.deepcopy(model["behaviors"]["world.high-security"])
+    declaration["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"high": declaration}
+    manifest["replacements"] = {"org.hackerelite.base:world.high-security": "high"}
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/flow.lua").write_text('error("high-authority-private-marker")')
+    folder = root / "limit-initializer"
+    gameplay_pack(folder)
+    write_json(folder / "manifest.json", manifest)
+    (folder / "scripts/flow.lua").write_text("return {initialize=function(k)while true do end end,review=function(c,s,m)return nil end,finish=function()host.deny();return nil end}")
+    expected = reference([computer(type=0, address="10.20.30.41", role="criminal",
+        systems=[[1, 1, False, False], [4, 1, True, False]],
+        accounts=[[1, "admin"], [2, "readwrite"], [3, "readonly"]])], 12345)
+    write_json(root / "reset.json", expected)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(p).resolve() for p in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix="hacker élite high authority ") as directory:
+        root = Path(directory)
+        fixtures(root, base)
+        command = [str(binary), str(data), str(base), str(root)]
+        for mode in ["prepare", "restart"]:
+            before = {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)
+                      for folder in root.glob("*-saved") for p in folder.rglob("*") if p.is_file()}
+            result = subprocess.run([*command, mode], text=True, capture_output=True, timeout=100)
+            print(result.stdout, end="")
+            assert "high-authority-private-marker" not in result.stdout + result.stderr
+            assert result.returncode == 0, result.stderr
+            if mode == "restart":
+                assert before == {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns)
+                                  for folder in root.glob("*-saved") for p in folder.rglob("*") if p.is_file()}

@@ -2,6 +2,7 @@
 
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "game/high_security.h"
 #include "game/world_population.h"
 #include "game/initialized_computers.h"
 #include "game/mission_generation.h"
@@ -96,6 +97,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         *state = prepareSocialSecurity(content, *state, *worldSource, cancellation);
         *state = prepareInitializedComputers(content, *state, worldSource->read, origin == SessionOrigin::Created, cancellation);
     }
+    *state = prepareHighSecurityFacts(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
     if (origin == SessionOrigin::Created && state->companyWorld)
@@ -110,7 +112,8 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
     auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
     auto authentication = std::make_unique<WorldAuthentication>(content, cancellation,
-        state->companyWorld ? &*state->companyWorld : nullptr, state->initializedWorld ? &*state->initializedWorld : nullptr);
+        state->companyWorld ? &*state->companyWorld : nullptr, state->initializedWorld ? &*state->initializedWorld : nullptr,
+        state->criminal ? &*state->criminal : nullptr);
     auto market = std::make_unique<SoftwareMarket>(content, cancellation);
     auto security = std::make_shared<SessionSecurity>(content, *state, cancellation, std::move(runtimeResources));
     auto board = std::make_unique<MissionBoardRule>(content, cancellation);
@@ -190,17 +193,25 @@ void GameSession::revokeAuthentication() noexcept {
     if (_accessEpoch != std::numeric_limits<std::uint64_t>::max()) ++_accessEpoch;
 }
 bool GameSession::currentAuthentication(const SessionAuthentication &value) const {
-    return _state && _authentication && _authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) &&
+    return _state && _authentication && _authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) &&
         _state->bootComplete && _state->connected && _state->route.size() >= 2 &&
         _state->findHost(_state->route.back()) && value._owner == this && value._revision == _revision &&
-        value._epoch == _accessEpoch && value._route == _state->route && value._registration == _state->profile.registration;
+        value._epoch == _accessEpoch && value._route == _state->route && value._registration == _state->profile.registration &&
+        currentCypherAuthentication(value);
 }
 std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::string_view name, std::string_view code) {
     if (!_state || !_state->bootComplete || !_state->connected || _state->route.size() < 2 ||
-        !_state->findHost(_state->route.back()) || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
+        !_state->findHost(_state->route.back()) || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
         _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication requires a live remote connection");
     const auto revision = _revision, epoch = _accessEpoch;
+    const bool high = highSecurityRequired();
+    if (high) {
+        const auto *computer = _state->findComputer(_state->route.back());
+        if (!computer->highSecurity || std::ranges::none_of(*computer->highSecurity,
+                [](const auto &value) { return value.kind == SecurityChallengeKind::Password; }))
+            throw std::logic_error("Password authentication requires a configured challenge");
+    }
     auto registration = _state->profile.registration;
     auto route = _state->route;
     std::optional<RemotePrincipal> result;
@@ -219,6 +230,7 @@ std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::str
     auto accepted =
         SessionAuthentication(this, revision, epoch, std::move(registration), std::move(route), std::move(*result));
     accepted._security = std::move(security);
+    accepted._access = high ? SessionAuthentication::Access::PasswordChild : SessionAuthentication::Access::Full;
     return accepted;
 }
 void GameSession::commitAuthentication(SessionAuthentication &value) {
@@ -226,17 +238,23 @@ void GameSession::commitAuthentication(SessionAuthentication &value) {
         _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication preparation is stale, consumed or inactive");
     if (value._security) commitSecurity(*value._security);
+    value._cypherTarget.reset();
     _remoteAccess.emplace(std::move(value));
     _remoteAccess->_epoch = ++_accessEpoch;
-    HE_DEBUG(1, Debug::Component::Connections, "Authentication committed target=%s", _state->route.back().c_str());
+    HE_DEBUG(1, Debug::Component::Connections, "Authentication committed target=%s access=%s",
+             _state->route.back().c_str(), _remoteAccess->_access == SessionAuthentication::Access::Full ? "full" : "child");
 }
-const RemotePrincipal *GameSession::remotePrincipal() {
+const RemotePrincipal *GameSession::remoteIdentity() {
     if (!_remoteAccess) return nullptr;
     if (!currentAuthentication(*_remoteAccess) || !_authentication || !_authentication->checkActive()) {
         revokeAuthentication();
         return nullptr;
     }
     return &_remoteAccess->_principal;
+}
+const RemotePrincipal *GameSession::remotePrincipal() {
+    const auto *identity = remoteIdentity();
+    return identity && _remoteAccess->_access == SessionAuthentication::Access::Full ? identity : nullptr;
 }
 bool GameSession::permitsRemote(RemoteOperation operation) {
     (void)remoteOperationName(operation);
@@ -253,6 +271,7 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
     (void)remoteOperationName(operation);
     if (!currentAuthentication(authentication) || !_authentication || !_authentication->checkActive())
         throw std::logic_error("Permission preview requires a current authentication preparation");
+    if (authentication._access != SessionAuthentication::Access::Full) return false;
     try {
         return _authentication->permits(authentication._route.back(), authentication._principal, operation);
     } catch (...) {

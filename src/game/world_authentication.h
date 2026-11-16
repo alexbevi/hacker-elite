@@ -38,7 +38,8 @@ class WorldAuthentication {
   public:
     explicit WorldAuthentication(const ContentSet &content, ScriptCancellation cancellation = {},
                                  const SessionCompanyWorld *world = nullptr,
-                                 const SessionInitializedWorld *initialized = nullptr);
+                                 const SessionInitializedWorld *initialized = nullptr,
+                                 const SessionCriminalDatabase *criminal = nullptr);
     WorldAuthentication(const WorldAuthentication &) = delete;
     WorldAuthentication &operator=(const WorldAuthentication &) = delete;
     std::optional<RemotePrincipal> authenticate(std::string_view address, std::string_view name, std::string_view code,
@@ -46,13 +47,16 @@ class WorldAuthentication {
     // Read-only account data for a tool, not an authentication grant.
     std::optional<RemoteCredential> credential(std::string_view address, std::string_view name,
                                                std::string_view registeredName, std::string_view registeredCode);
+    // A selected child identity. The session binds the count to a live C++ grid.
+    std::optional<RemotePrincipal> cypher(std::string_view address, unsigned unlocked);
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation);
     ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
     bool checkActive();
     // Capture account/security authority, excluding mutable data-record content.
     // External account/metadata/security/role changes invalidate this authority.
     bool matchesWorld(const std::optional<SessionCompanyWorld> &world,
-                      const std::optional<SessionInitializedWorld> &initialized = {}) const;
+                      const std::optional<SessionInitializedWorld> &initialized = {},
+                      const std::optional<SessionCriminalDatabase> &criminal = {}) const;
 
   private:
     friend class GameSession;
@@ -66,11 +70,12 @@ class WorldAuthentication {
     std::optional<RemoteCredential> _credential;
     std::optional<SessionCompanyWorld> _world;
     std::optional<SessionInitializedWorld> _initialized;
+    std::optional<SessionCriminalDatabase> _criminal;
     std::string_view _role;
     const SessionComputer *_computer = nullptr;
     std::vector<SessionComputerAccount> _accounts;
     void selectComputer(std::string_view address);
-    enum class Phase { Idle, Authenticate, Credential, Permits, Connection };
+    enum class Phase { Idle, Authenticate, Credential, Permits, Connection, Cypher };
     Phase _phase = Phase::Idle;
     bool _failed = false, _emitted = false;
 };

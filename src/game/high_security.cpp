@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/high_security.h"
+#include <algorithm>
 #include <array>
 #include <set>
 #include <nlohmann/json.hpp>
@@ -118,6 +119,9 @@ struct Query {
             active = false;
             require(phase != Phase::Finish || emitted);
             if (cancellation && cancellation->load()) throw std::runtime_error("High-security query cancelled");
+        } catch (const ScriptError &error) {
+            active = false;
+            throw ScriptError(error.reason, "High-security policy evaluation failed: " + selected.provider);
         } catch (...) {
             active = false;
             throw std::runtime_error("High-security policy evaluation failed: " + selected.provider);
@@ -142,6 +146,19 @@ HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const
     const std::array<ScriptValue, 3> arguments{kind, std::int64_t(security), monitorRunning};
     query.run(content, "review", arguments, cancellation);
     return {std::move(query.challenges), query.traceRequests};
+}
+SessionState prepareHighSecurityFacts(const ContentSet &content, const SessionState &state,
+                                     ScriptCancellation cancellation) {
+    if (cancellation && cancellation->load()) throw std::runtime_error("High-security preparation cancelled");
+    state.validate(content);
+    if (!state.criminal || !state.criminal->host) return state;
+    const auto *computer = state.findComputer(*state.criminal->host);
+    if (computer->highSecurity) return state;
+    auto result = state;
+    auto &target = *std::ranges::find(result.companyWorld->computers, computer->address, &SessionComputer::address);
+    target.highSecurity = initializeHighSecurity(content, target.cypherDifficulty.has_value(), cancellation);
+    result.validate(content);
+    return result;
 }
 HighSecurityFinish finishHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
                                      ScriptCancellation cancellation) {

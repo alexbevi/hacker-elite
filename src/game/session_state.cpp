@@ -87,6 +87,20 @@ void SessionDraft::validate() const {
     for (const auto &claim : claims)
         require(claim.mission && identities.emplace(claim.mission).second && text(claim.description, 32768));
 }
+void SessionComputer::validateHighSecurity() const {
+    require(!cypherDifficulty || *cypherDifficulty >= 0);
+    if (!highSecurity) return;
+    require(highSecurity->size() <= 2);
+    std::set<SecurityChallengeKind> kinds;
+    for (const auto &challenge : *highSecurity) {
+        require(challenge.security >= 0 && kinds.emplace(challenge.kind).second);
+        switch (challenge.kind) {
+        case SecurityChallengeKind::Password: break;
+        case SecurityChallengeKind::Cypher: require(cypherDifficulty.has_value()); break;
+        default: require(false);
+        }
+    }
+}
 const SessionHost *SessionState::findHost(std::string_view address) const {
     const auto found = std::find_if(hosts.begin(), hosts.end(), [&](const auto &host) { return host.address == address; });
     return found == hosts.end() ? nullptr : &*found;
@@ -212,20 +226,8 @@ void SessionState::validate(const ContentSet &content) const {
                     addresses.emplace(computer.address).second && !computer.name.empty() && text(computer.name, 63) &&
                     names.emplace(computer.name).second && companies.contains(computer.company) &&
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
-                    computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0 &&
-                    (!computer.cypherDifficulty || *computer.cypherDifficulty >= 0));
-            if (computer.highSecurity) {
-                require(computer.highSecurity->size() <= 2);
-                std::set<SecurityChallengeKind> kinds;
-                for (const auto &challenge : *computer.highSecurity) {
-                    require(challenge.security >= 0 && kinds.emplace(challenge.kind).second);
-                    switch (challenge.kind) {
-                    case SecurityChallengeKind::Password: break;
-                    case SecurityChallengeKind::Cypher: require(computer.cypherDifficulty.has_value()); break;
-                    default: require(false);
-                    }
-                }
-            }
+                    computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
+            computer.validateHighSecurity();
             for (const auto &system : computer.security.systems)
                 require(system.type >= 0 && system.level >= 0 && !system.bypassed);
             (void)computer.accounts();

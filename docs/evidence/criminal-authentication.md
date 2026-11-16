@@ -149,8 +149,29 @@ candidates through the selected provider. The default script preserves option
 order, below-10 capture, one trace request per completed row, max/floor denial
 and successful reset. C++ validates supported kinds, metadata, indices, phases
 and candidate ownership. No candidate changes a live computer or grants access.
-Live publication, score counting, account permissions and controllers remain
-unimplemented.
+[world.authentication](../CONTENT_PACKS.md#criminal-and-cypher-child-authority)
+now supplies role-aware permissions and cypher child identities. Default cypher
+authorization requires known metadata and zero unlocked cells, matching native
+Proceed. C++ CypherTarget binds the actual presentation count, session, route,
+registration and epoch; pending results recheck visibility/lifetime and count.
+GameSession retains a partial phase independently of the principal name/level.
+Child publication cannot authorize an operation or increment the saved score.
+Native UserID Login effects remain on password success; cypher success emits
+no extra UserID Login event.
+
+Missing requirements on a known canonical criminal role use selected
+initialization before authentication capture. Known configurations skip it,
+without rerolling records or changing RNG/score. The reset rule receives the
+canonical criminal role so relocated databases retain the native three-account
+password rotation while preserving partial levels. This role mapping is a
+standalone content API, not native support for arbitrary address relocation.
+Parent review/final publication, score counting and controllers remain pending.
+
+Parent capture uses the actual previous child and retained remote security,
+not the origin of that identity. UserID Create does not reset security. Controller
+recovery must establish the available Back/Cancel paths before defining those
+transitions; do not require a new same-kind login solely from the standalone
+identity marker.
 
 Implement saved challenge/score facts and selected authority before normal
 criminal opening. New full-world creation must defer the legacy history

@@ -15,6 +15,10 @@ struct HighSecurityFinish {
 // nor mutate a computer, score, connection or UI.
 std::vector<SessionSecurityChallenge> initializeHighSecurity(const ContentSet &content, bool cypherKnown,
                                                             ScriptCancellation cancellation = {});
+// Prepare only missing configuration on the canonical criminal computer.
+// Known requirements, other computers, score, time and RNG remain unchanged.
+SessionState prepareHighSecurityFacts(const ContentSet &content, const SessionState &state,
+                                     ScriptCancellation cancellation = {});
 HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
                                      std::optional<SecurityChallengeKind> returnedChild, std::int32_t security,
                                      bool monitorRunning, ScriptCancellation cancellation = {});

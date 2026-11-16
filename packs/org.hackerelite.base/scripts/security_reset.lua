@@ -35,7 +35,7 @@ local function reset(i)
     local names
     if kind == 2 or kind == 4 then names = {"admin"}
     elseif kind == 0 and (address == "653.76.235.432" or address == "785.234.87.124" or address == "443.65.765.2"
-        or role == "social-security" or role == "academic") then names = {"admin", "readwrite", "readonly"} end
+        or role == "social-security" or role == "academic" or role == "criminal") then names = {"admin", "readwrite", "readonly"} end
     for _, name in ipairs(names or {}) do
         local account = host.account_index(i, name)
         if account < 0 then error("Missing security reset account") end

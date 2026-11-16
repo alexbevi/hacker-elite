@@ -6,12 +6,12 @@
   "requires": [
     "catalogs-v1",
     "behaviors-v1",
-    "world-authentication-v5"
+    "world-authentication-v6"
   ],
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.166.0"
+    "org.hackerelite.base": "0.167.0"
   },
   "script_api": 1,
   "lua": "5.5",
@@ -62,6 +62,13 @@
             "boolean"
           ],
           "result": "string"
+        },
+        "cypher": {
+          "function": "cypher",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
         }
       }
     }

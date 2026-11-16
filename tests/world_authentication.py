@@ -30,6 +30,7 @@ def fixtures(root, base):
         "requires": "host.grant(name,5); return nil",
         "retired-v3": "return nil",
         "retired-v4": "return nil",
+        "retired-v5": "return nil",
         "module-error": "return nil",
         "canonical-custom": "return nil",
         "canonical-index": "return nil",
@@ -43,9 +44,9 @@ def fixtures(root, base):
     for name, body in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.166.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.167.0"}
         if name != "feature":
-            manifest["requires"].append("world-authentication-" + name.removeprefix("retired-") if name.startswith("retired-") else "world-authentication-v5")
+            manifest["requires"].append("world-authentication-" + name.removeprefix("retired-") if name.startswith("retired-") else "world-authentication-v6")
         if name == "requires":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)
@@ -57,7 +58,7 @@ def fixtures(root, base):
         manifest["behaviors"] = {"authentication": behavior}
         manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
         permission = 'error("permission failure")' if name == "permission-error" else 'host.deny(); return true' if name == "permission-host" else "return true"
-        source = 'return {connection=function() return "allowed" end, authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end, credential=function() host.deny(); return nil end}'
+        source = 'return {cypher=function(u) host.deny();return nil end,connection=function() return "allowed" end, authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end, credential=function() host.deny(); return nil end}'
         if name == "module-error":
             source = 'error("authentication module failed")'
         if name.startswith("connection-"):

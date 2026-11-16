@@ -53,7 +53,7 @@ def reference(computers, seed, route=None, cursor=0, words=WORDS):
         names = ['admin'] if c['type'] in [2, 4] else (
             ['admin', 'readwrite', 'readonly'] if c['type'] == 0 and (
                 c['address'] in ['653.76.235.432', '785.234.87.124', '443.65.765.2'] or
-                c['role'] in ['social-security', 'academic']) else [])
+                c['role'] in ['social-security', 'academic', 'criminal']) else [])
         for name in names:
             matches = [a for a in c['accounts'] if a[1] == name]
             if not matches or not c['writable']:

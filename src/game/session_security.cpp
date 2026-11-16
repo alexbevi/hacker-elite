@@ -117,6 +117,7 @@ std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std:
             std::string role;
             if (after.population && after.population->academicHost == c.address) role = "academic";
             if (after.socialSecurity && after.socialSecurity->host == c.address) role = "social-security";
+            if (after.criminal && after.criminal->host == c.address) role = "criminal";
             if (after.initializedWorld) if (const auto value = after.initializedWorld->role(c.address))
                 role = initializedComputerRoleName(*value);
             SecurityResetComputer value{c.address,c.name,std::move(role),c.security.type,c.running,true,c.security.systems,{}};
@@ -277,7 +278,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     if (computers && computers->cancellation && computers->cancellation->load()) computers->cancelled = true;
     if (computers && computers->cancelled) return false;
     const auto &d = *change._data;
-    if (!_state || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
+    if (!_state || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
         !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
         d.epoch != _security->_epoch || d.access != _accessEpoch || !d.inputs.matches(*_state))
         return false;
@@ -297,7 +298,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     return d.targetInput && live.address == d.targetInput->first && live.recentHacks == d.targetInput->second;
 }
 const SessionSecuritySnapshot *GameSession::security() {
-    if (!_state || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
+    if (!_state || !_security || !_authentication || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
         !_state->connected || !_security->_connection || !_security->_rule.checkActive())
         return nullptr;
     const auto &binding = *_security->_connection;
@@ -313,7 +314,7 @@ const SecurityComputer *GameSession::securityComputer() {
     } else if (!_state->bootComplete || _state->route.size() != 1 || _state->route.front() != "127.0.0.1" ||
                !_state->initializedWorld || _state->initializedWorld->role("127.0.0.1") != InitializedComputerRole::Gateway ||
                !_state->findComputer("127.0.0.1") || !_authentication || !_authentication->checkActive() ||
-               !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) || !_security->_rule.checkActive())
+               !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) || !_security->_rule.checkActive())
         return nullptr;
     const auto found = _security->_computers.find(_state->route.back());
     return found != _security->_computers.end() && found->second ? &*found->second : nullptr;
@@ -409,7 +410,7 @@ SessionSecurityChange GameSession::prepareSecurityReset(ScriptCancellation cance
 }
 SessionSecurityChange GameSession::prepareSecurityReset(std::optional<std::int32_t> cursor, ScriptCancellation cancellation) {
     if ((cancellation && cancellation->load()) || !_state || !_state->bootComplete || !_security || !_authentication ||
-        !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld) ||
+        !_authentication->checkActive() || !_authentication->matchesWorld(_state->companyWorld, _state->initializedWorld, _state->criminal) ||
         !_security->_rule.checkActive() || !_security->_reset.checkActive() || _security->_epoch == UINT64_MAX ||
         _accessEpoch == UINT64_MAX || (_state->connected && !security()) || (cursor && !_state->connected))
         throw std::logic_error("Security reset requires a live consistent session");
@@ -455,7 +456,8 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
                     description = value.description;
             WorldAuthentication authority(content,_security->_cancellation,
                 candidate.companyWorld ? &*candidate.companyWorld : nullptr,
-                candidate.initializedWorld ? &*candidate.initializedWorld : nullptr);
+                candidate.initializedWorld ? &*candidate.initializedWorld : nullptr,
+                candidate.criminal ? &*candidate.criminal : nullptr);
             d.accounts = securityAccounts(candidate,authority);
             SecurityState progress; progress.nextUpdate = candidate.worldNextUpdate;
             const SecurityContext context{*description,d.accounts,candidate.date,{}};
@@ -561,7 +563,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     const bool world = preparation != SecurityPreparation::SecurityOnly;
     if (!_state || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX ||
-        source.account.bank != _security->_bank || !_authentication->matchesWorld(source.companyWorld, source.initializedWorld))
+        source.account.bank != _security->_bank || !_authentication->matchesWorld(source.companyWorld, source.initializedWorld, source.criminal))
         throw std::logic_error("Security preparation requires a live supported session");
     if (event == SecurityEvent::Disconnect)
         throw std::invalid_argument("Disconnect security teardown follows connection publication");

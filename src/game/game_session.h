@@ -5,6 +5,7 @@
 #include "game/social_security_access.h"
 #include "game/world_link_policy.h"
 #include "game/world_authentication.h"
+#include "game/cypher_target.h"
 #include "game/software_market.h"
 #include "game/mission_board.h"
 #include "game/mission_contact.h"
@@ -187,7 +188,9 @@ public:
     SessionAuthentication(SessionAuthentication &&other) noexcept
         : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
           _registration(std::move(other._registration)), _route(std::move(other._route)),
-          _principal(std::move(other._principal)), _security(std::move(other._security)) {}
+          _principal(std::move(other._principal)), _security(std::move(other._security)),
+          _access(other._access),
+          _cypherTarget(std::move(other._cypherTarget)), _unlocked(other._unlocked) {}
     const RemotePrincipal &principal() const { return _principal; }
 private:
     friend class GameSession;
@@ -201,6 +204,10 @@ private:
     std::vector<std::string> _route;
     RemotePrincipal _principal;
     std::unique_ptr<SessionSecurityChange> _security;
+    enum class Access { Full, PasswordChild, CypherChild };
+    Access _access = Access::Full;
+    std::shared_ptr<CypherTargetState> _cypherTarget{};
+    unsigned _unlocked = 0;
 };
 // One prepared removal. The borrowed session outlives it; moves consume the old
 // handle. No live state changes until commit, and commit never reevaluates Lua.
@@ -345,9 +352,14 @@ public:
     void commitConnection(SessionConnectionChange &change);
     // No match leaves an existing grant intact. Preparation never grants access.
     std::optional<SessionAuthentication> prepareAuthentication(std::string_view name, std::string_view code);
+    CypherTarget openCypherTarget(std::shared_ptr<CypherTargetPresentation> view);
+    std::optional<SessionAuthentication> prepareCypherAuthentication(const CypherTarget &target);
     void commitAuthentication(SessionAuthentication &authentication);
-    // Borrowed until the next access/connection/session operation. Null for
-    // Guest, an invalidated scope, or a retired/cancelled authentication rule.
+    // Borrowed until the next access/connection/session operation. Includes a
+    // partial child identity; this observation cannot authorize an operation.
+    const RemotePrincipal *remoteIdentity();
+    // Full operation authority only. Null for Guest, partial identity, stale
+    // scope, or a retired/cancelled authentication rule.
     const RemotePrincipal *remotePrincipal();
     bool permitsRemote(RemoteOperation operation);
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
@@ -422,6 +434,9 @@ private:
                                                                     std::optional<FileTargetPosition> position);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
+    bool highSecurityRequired() const;
+    bool currentCypherTarget(const std::shared_ptr<CypherTargetState> &target) const;
+    bool currentCypherAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
     std::vector<std::int32_t> securityAccounts(const SessionState &state);
     std::vector<std::int32_t> securityAccounts(const SessionState &state, WorldAuthentication &authentication);
