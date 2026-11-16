@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.167.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v160`, 38 Lua providers/scripts and 77 exports.
+The base manifest is 0.168.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v161`, 38 Lua providers/scripts and 78 exports.
 The English catalogue has 1352 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 22
@@ -52,7 +52,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |
 | world.initialized-computers | initialize | Initial metadata/accounts/roles for existing fixed hosts, selected password sources and new-world Created fields. Opening prepares missing phases after company/population/social facts; known phases skip selected execution/resources. |
 | world.authentication | authenticate, permits, credential, connection, cypher | Canonical account/initialized/criminal roles, account and cypher child identities, operation permissions and connection admission. GameSession keeps protected child identities partial until final aggregation. |
-| world.high-security | initialize, review, finish | Required challenge order/levels, returned-child capture and trace requests, final aggregation/principal/reset candidates. Fresh queries feed checked GameSession publication; entry controllers and normal opening remain pending. |
+| world.high-security | initialize, review, finish, satisfied | Required challenge order/levels, returned-child capture and trace requests, final aggregation/principal/reset candidates and pure per-requirement satisfaction. Fresh queries feed checked GameSession publication; satisfaction is available to C++ presentation without a second threshold. Entry controllers and normal opening remain pending. |
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |

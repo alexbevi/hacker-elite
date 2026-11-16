@@ -45,7 +45,8 @@ review=function(child,security,monitor)
 finish=function()
   host.grant("Lua Verified é",7)
   for i=0,host.count()-1 do host.level(i,0) end
-  return nil end}"""
+  return nil end,
+satisfied=function(k,s)return k=='cypher' and s>=20 or k=='password' and s==10 end}"""
     sources = {
         "custom": custom,
         "empty": "return {initialize=function(k)return nil end,review=function(c,s,m)return nil end,finish=function()host.grant('Empty',0);return nil end}",
@@ -59,8 +60,8 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
         "module-read": "host.count()\n" + original,
     }
     def replace(operation, body):
-        exports = {"initialize": "function(k)", "review": "function(c,s,m)", "finish": "function()"}
-        return "return {" + ",".join(name + "=" + args + (body if name == operation else "return nil") + " end"
+        exports = {"initialize": "function(k)", "review": "function(c,s,m)", "finish": "function()", "satisfied": "function(k,s)"}
+        return "return {" + ",".join(name + "=" + args + (body if name == operation else "return false" if name=='satisfied' else "return nil") + " end"
                                     for name, args in exports.items()) + "}"
     invalid = {
         "unknown-kind": ("initialize", "host.require('other',10);return nil"),
@@ -89,16 +90,24 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
         "heap": ("initialize", "local s=string.rep('x',1048576);return nil"),
         "host-budget": ("review", "for i=1,1000 do host.security(0) end;return nil"),
         "wrong-return": ("initialize", "return true"),
+        "satisfaction-host": ("satisfied", "host.count();return true"),
+        "satisfaction-write": ("satisfied", "host.level(0,1);return true"),
+        "satisfaction-grant": ("satisfied", "host.grant('Invalid',1);return true"),
+        "satisfaction-require": ("satisfied", "host.require('password',10);return true"),
+        "satisfaction-trace": ("satisfied", "host.trace(0);return true"),
+        "satisfaction-error": ("satisfied", "error('high-security-private-marker')"),
+        "satisfaction-return": ("satisfied", "return 1"),
+        "satisfaction-instructions": ("satisfied", "while true do end"),
     }
     for name, (operation, body) in invalid.items():
         sources[name] = replace(operation, body)
-    for name in ["feature", "schema", "initialize-signature", "review-signature", "finish-signature", "extra-export", "no-gameplay"]:
+    for name in ["feature", "legacy-feature", "schema", "initialize-signature", "review-signature", "finish-signature", "satisfied-signature", "satisfied-result", "extra-export", "no-gameplay"]:
         sources[name] = original
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         if name != "feature":
-            manifest["requires"].append("high-security-v1")
+            manifest["requires"].append("high-security-v1" if name=='legacy-feature' else "high-security-v2")
         if name == "no-gameplay":
             manifest["requires"].remove("behaviors-v1")
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
@@ -108,6 +117,8 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
             declaration["state_schema"] = 1
         if name.endswith("-signature"):
             declaration["exports"][name.removesuffix("-signature")]["arguments"].append("integer")
+        if name == "satisfied-result":
+            declaration["exports"]["satisfied"]["result"] = "integer"
         if name == "extra-export":
             declaration["exports"]["extra"] = declaration["exports"]["finish"]
         if name == "host-budget":
@@ -115,6 +126,10 @@ finish=function() calls=calls+1;host.grant("Fresh",calls);return nil end}""",
         manifest["behaviors"] = {"high-security": declaration}
         manifest["replacements"] = {"org.hackerelite.base:world.high-security": "high-security"}
         write_json(folder / "manifest.json", manifest)
+        if name == "fresh":
+            source=source.replace('return {','return {satisfied=function(k,s)calls=calls+1;return calls==1 end,',1)
+        elif "satisfied" not in source:
+            source=source.replace('return {','return {satisfied=function(k,s)return s~=10 end,',1)
         (folder / "scripts/flow.lua").write_text(source)
     write_json(root / "failures.json", {name: operation for name, (operation, _) in invalid.items()})
 

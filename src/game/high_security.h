@@ -24,4 +24,7 @@ HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const
                                      bool monitorRunning, ScriptCancellation cancellation = {});
 HighSecurityFinish finishHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
                                      ScriptCancellation cancellation = {});
+// A rule-owned per-requirement fact. C++ presents it without choosing thresholds.
+bool highSecuritySatisfied(const ContentSet &content, SecurityChallengeKind kind, std::int32_t security,
+                           ScriptCancellation cancellation = {});
 } // namespace HackerElite

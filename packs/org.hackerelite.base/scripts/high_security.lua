@@ -1,5 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local function satisfied(kind, security)
+    return security ~= 10
+end
 return {
+    satisfied = satisfied,
     initialize = function(cypher_known)
         if not cypher_known then error("High security requires cypher setup") end
         host.require("password", 10)
@@ -9,7 +13,7 @@ return {
     review = function(returned_kind, security, monitor_running)
         for i = 0, host.count() - 1 do
             if host.kind(i) == returned_kind and security < 10 then host.level(i, security) end
-            if host.security(i) ~= 10 and monitor_running then host.trace(i) end
+            if satisfied(host.kind(i), host.security(i)) and monitor_running then host.trace(i) end
         end
         return nil
     end,

@@ -2736,23 +2736,41 @@ window/listening acceptance.
 
 ## High-security challenge policy
 
-org.hackerelite.base:world.high-security requires high-security-v1, behaviors-v1
+org.hackerelite.base:world.high-security requires high-security-v2, behaviors-v1
 and null state_schema. API 1/Lua 5.5 declares exactly:
 
 ~~~text
 initialize(cypher_known: boolean) -> nil
 review(returned_kind: string, security: integer, monitor_running: boolean) -> nil
 finish() -> nil
+satisfied(kind: string, security: integer) -> boolean
 ~~~
 
 [The C++ query owner](../src/game/high_security.h) activates a fresh selected VM
-for every call. It returns an owned candidate without modifying a session,
+for every call. It returns an owned outcome without modifying a session,
 computer, score, connection or UI. Module load cannot use domain hosts.
 No clock, RNG, credentials, files, raw record bank or navigation hosts exist.
 The manifest bounds each VM to 256 KiB heap, 10,000 instructions and 256 host
 calls. Public functions validate caller input before activation; provider errors,
 budget failures and cancellation discard the candidate without fallback. Error
 messages identify the provider without exposing its arbitrary error payload.
+
+`satisfied` observes one supported kind and nonnegative signed-32 level. Its
+invocation cannot use any domain host, including count/kind/security. It returns
+a strict boolean for the rule's per-requirement satisfaction predicate. C++
+receives that fact for status caption/bitmap selection without choosing a threshold.
+The default returns security != 10, matching native parent status and its
+completed-row trace condition. It uses the same Lua function for both.
+Custom providers own consistency between satisfaction, capture, tracing and final
+aggregation; the host never derives a grant or a write from this boolean.
+No result is persisted. Known levels stay intact under reselection, and a later
+observation uses the active provider. This query has no UI navigation or timing
+inputs. Provider errors, bad signatures/results, host use and cancellation fail
+without a native fallback.
+
+high-security-v1 providers are rejected. A replacement declares v2 and all four
+exports. Base 0.168.0/runtime v161 expose this contract; authentication v6, the
+body-22 schema, English inventory and numeric patches are unchanged.
 
 Initialization exposes only:
 
@@ -2837,7 +2855,8 @@ addresses. Final grants become full operation authority only at publication.
 Save/reopen retains levels and score, restores disconnected and recreates no
 grant. Known requirements skip initialization even under a replacement provider;
 subsequent review/finish use the active selection. These operations add no Lua
-hosts, feature, VM-contract change or saved field. A playable parent/child
+hosts or saved fields. The satisfaction query above supplies a separate rule
+observation for status presentation. A playable parent/child
 controller and Decypher remain separate work.
 
 ## Remote authentication and permissions

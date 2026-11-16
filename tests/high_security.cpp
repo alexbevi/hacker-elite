@@ -53,6 +53,9 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                     "Returned-child capture or completed-row tracing differs from native");
         }
         require(before == challenges(v.at("before")), "A rule query mutated its captured input");
+        for (const auto &challenge : expected)
+            require(highSecuritySatisfied(content, challenge.kind, challenge.security) == (challenge.security != 10),
+                    "Selected satisfaction differs from native row status");
     }
     const auto selected = [&](std::string_view name) { return ContentSet::load({base, root / name}, &icu); };
     {
@@ -67,6 +70,11 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         require(result.principal == RemotePrincipal{"Lua Verified é", 7} &&
                     result.challenges == std::vector<SessionSecurityChallenge>{{SecurityChallengeKind::Password, 0}, {SecurityChallengeKind::Cypher, 0}},
                 "Custom incomplete aggregation/reset was replaced by C++ policy");
+        require(highSecuritySatisfied(custom, SecurityChallengeKind::Password, 10) &&
+                !highSecuritySatisfied(custom, SecurityChallengeKind::Password, 27) &&
+                highSecuritySatisfied(custom, SecurityChallengeKind::Cypher, 27) &&
+                !highSecuritySatisfied(custom, SecurityChallengeKind::Cypher, 10),
+                "C++ replaced selected kind-dependent satisfaction with the native threshold");
     }
     require(initializeHighSecurity(selected("empty"), false).empty(), "Known-empty selected requirements were refilled");
     require(initializeHighSecurity(selected("password-only"), false) ==
@@ -79,9 +87,10 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
                         reviewHighSecurity(fresh, initial, SecurityChallengeKind::Password, 4, false).challenges.front().security == 1 &&
                         finishHighSecurity(fresh, initial).principal->security == 1,
                     "High-security queries retained VM locals");
+            require(highSecuritySatisfied(fresh, SecurityChallengeKind::Password, 10), "Satisfaction retained VM locals");
         }
     }
-    for (const auto name : {"feature", "schema", "initialize-signature", "review-signature", "finish-signature", "extra-export", "no-gameplay",
+    for (const auto name : {"feature", "legacy-feature", "schema", "initialize-signature", "review-signature", "finish-signature", "satisfied-signature", "satisfied-result", "extra-export", "no-gameplay",
                             "module-host", "module-read"})
         rejects([&] { const auto c = selected(name); initializeHighSecurity(c, true); });
     Json failures; std::ifstream(root / "failures.json") >> failures;
@@ -91,6 +100,7 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         rejects([&] {
             if (operation == "initialize") initializeHighSecurity(c, name != "missing-cypher");
             else if (operation == "review") reviewHighSecurity(c, before, SecurityChallengeKind::Password, 4, true);
+            else if (operation == "satisfied") highSecuritySatisfied(c, SecurityChallengeKind::Password, 4);
             else finishHighSecurity(c, before);
         });
         require(before == initial, "A failed rule query changed accepted challenges");
@@ -101,10 +111,13 @@ void run(const std::filesystem::path &data, const std::filesystem::path &base, c
         rejects([&] { finishHighSecurity(content, invalid); });
     rejects([&] { reviewHighSecurity(content, initial, SecurityChallengeKind::Password, -1, false); });
     rejects([&] { reviewHighSecurity(content, initial, static_cast<SecurityChallengeKind>(99), 1, false); });
+    rejects([&] { highSecuritySatisfied(content, static_cast<SecurityChallengeKind>(99), 1); });
+    rejects([&] { highSecuritySatisfied(content, SecurityChallengeKind::Password, -1); });
     auto token = std::make_shared<std::atomic_bool>(true);
     rejects([&] { initializeHighSecurity(content, true, token); });
     rejects([&] { reviewHighSecurity(content, initial, {}, 10, false, token); });
     rejects([&] { finishHighSecurity(content, initial, token); });
+    rejects([&] { highSecuritySatisfied(content, SecurityChallengeKind::Password, 4, token); });
     token->store(false);
     require(initializeHighSecurity(content, true) == initial, "Failed/cancelled query contaminated a new selected query");
     std::cout << vectors.size() << " independent challenge/trace/aggregate vectors and selected policy guards passed\n";

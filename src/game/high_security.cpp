@@ -25,7 +25,7 @@ void validate(std::span<const SessionSecurityChallenge> challenges) {
             throw std::invalid_argument("Invalid high-security requirements");
     }
 }
-enum class Phase { Initialize, Review, Finish };
+enum class Phase { Initialize, Review, Finish, Satisfaction };
 struct Query {
     Phase phase;
     std::vector<SessionSecurityChallenge> challenges;
@@ -36,7 +36,7 @@ struct Query {
     std::optional<RemotePrincipal> principal{};
 
     std::size_t index(const ScriptValue &value) const {
-        require(active && phase != Phase::Initialize);
+        require(active && (phase == Phase::Review || phase == Phase::Finish));
         const auto i = std::get<std::int64_t>(value);
         require(i >= 0 && std::uint64_t(i) < challenges.size());
         return static_cast<std::size_t>(i);
@@ -46,19 +46,19 @@ struct Query {
         require(level >= 0 && level <= INT32_MAX);
         return static_cast<std::int32_t>(level);
     }
-    void run(const ContentSet &content, std::string_view operation, std::span<const ScriptValue> arguments,
+    ScriptValue run(const ContentSet &content, std::string_view operation, std::span<const ScriptValue> arguments,
              const ScriptCancellation &cancellation) {
         const auto selected = content.behavior(target);
         const auto &exports = selected.declaration.exports;
-        const auto signature = [&](std::string_view name, std::vector<ScriptKind> args) {
+        const auto signature = [&](std::string_view name, std::vector<ScriptKind> args, ScriptKind result = ScriptKind::Nil) {
             const auto found = exports.find(name);
-            return found != exports.end() && found->second.arguments == args && found->second.result == ScriptKind::Nil;
+            return found != exports.end() && found->second.arguments == args && found->second.result == result;
         };
-        if (!selected.requirements.contains("high-security-v1") || selected.declaration.stateSchema || exports.size() != 3 ||
+        if (!selected.requirements.contains("high-security-v2") || selected.declaration.stateSchema || exports.size() != 4 ||
             !signature("initialize", {ScriptKind::Boolean}) ||
             !signature("review", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean}) ||
-            !signature("finish", {}))
-            throw std::runtime_error("High-security policy requires high-security-v1 and stateless initialize, review and finish");
+            !signature("finish", {}) || !signature("satisfied", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean))
+            throw std::runtime_error("High-security policy requires high-security-v2 and stateless initialize, review, finish and satisfied");
         std::vector<ScriptHostFunction> hosts;
         hosts.push_back({"require", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
             [this](std::span<const ScriptValue> a) -> ScriptValue {
@@ -72,7 +72,7 @@ struct Query {
                 return {};
             }});
         hosts.push_back({"count", {}, ScriptKind::Integer, [this](auto) -> ScriptValue {
-            require(active && phase != Phase::Initialize);
+            require(active && (phase == Phase::Review || phase == Phase::Finish));
             return std::int64_t(challenges.size());
         }});
         hosts.push_back({"kind", {ScriptKind::Integer}, ScriptKind::String, [this](std::span<const ScriptValue> a) -> ScriptValue {
@@ -115,10 +115,11 @@ struct Query {
             if (cancellation && cancellation->load()) throw std::runtime_error("High-security query cancelled");
             auto instance = content.activate(target, std::move(hosts), cancellation);
             active = true;
-            (void)instance->invoke(operation, arguments, cancellation);
+            auto result = instance->invoke(operation, arguments, cancellation);
             active = false;
             require(phase != Phase::Finish || emitted);
             if (cancellation && cancellation->load()) throw std::runtime_error("High-security query cancelled");
+            return result;
         } catch (const ScriptError &error) {
             active = false;
             throw ScriptError(error.reason, "High-security policy evaluation failed: " + selected.provider);
@@ -166,5 +167,13 @@ HighSecurityFinish finishHighSecurity(const ContentSet &content, std::span<const
     Query query{Phase::Finish, {challenges.begin(), challenges.end()}, {}};
     query.run(content, "finish", {}, cancellation);
     return {std::move(query.challenges), std::move(query.principal)};
+}
+bool highSecuritySatisfied(const ContentSet &content, SecurityChallengeKind kind, std::int32_t security,
+                           ScriptCancellation cancellation) {
+    const auto name = std::string(kindName(kind));
+    if (security < 0) throw std::invalid_argument("Invalid high-security level");
+    Query query{Phase::Satisfaction, {}, {}};
+    const std::array<ScriptValue, 2> arguments{name, std::int64_t(security)};
+    return std::get<bool>(query.run(content, "satisfied", arguments, cancellation));
 }
 } // namespace HackerElite

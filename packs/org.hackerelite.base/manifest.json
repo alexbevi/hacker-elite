@@ -42,10 +42,10 @@
     "initialized-computers-v1",
     "criminal-record-v1",
     "criminal-world-v1",
-    "high-security-v1"
+    "high-security-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.167.0",
+  "version": "0.168.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1071,6 +1071,14 @@
           "function": "finish",
           "arguments": [],
           "result": "nil"
+        },
+        "satisfied": {
+          "function": "satisfied",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "boolean"
         }
       },
       "limits": {

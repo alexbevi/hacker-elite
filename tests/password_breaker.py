@@ -146,7 +146,7 @@ def fixtures(root, base):
     for name, body in bodies.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.167.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.168.0"}
         if name != "feature":
             manifest["requires"].append("password-breaker-v1")
         declaration = copy.deepcopy(behaviors["tasks.password-breaker"])
@@ -181,7 +181,7 @@ def fixtures(root, base):
     for name, body in credentials.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.167.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.168.0"}
         manifest["requires"].append("world-authentication-v1" if name == "credential-v1" else "world-authentication-v6")
         declaration = copy.deepcopy(behaviors["world.authentication"])
         declaration["script"] = "scripts/flow.lua"

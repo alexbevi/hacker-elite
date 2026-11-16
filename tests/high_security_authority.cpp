@@ -272,6 +272,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
         GameSession restored; restored.publish(opening,changed);
         require(restored.state()->highSecurityHacks == 8 && computer(*restored.state()).highSecurity->front().security == 10 &&
                 !restored.remoteIdentity(), "Saved final count/reset or disconnected authority changed on restart");
+        const auto facts = *restored.state();
+        require(highSecuritySatisfied(changed, SecurityChallengeKind::Password, 10) &&
+                !highSecuritySatisfied(content, SecurityChallengeKind::Password, 10) && restored.state()->sameWorld(facts),
+                "Restart replaced saved levels or ignored the active satisfaction provider");
         auto route = restored.prepareConnection({"127.0.0.1",Test::companyInternal},true,changed); restored.commitConnection(route);
         auto view = std::make_shared<ParentView>();
         auto pending = restored.prepareHighSecurityFinish(view); restored.commitHighSecurity(pending);

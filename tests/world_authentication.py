@@ -44,7 +44,7 @@ def fixtures(root, base):
     for name, body in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.167.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.168.0"}
         if name != "feature":
             manifest["requires"].append("world-authentication-" + name.removeprefix("retired-") if name.startswith("retired-") else "world-authentication-v6")
         if name == "requires":
