@@ -239,3 +239,13 @@ The C++ check compares fields and RNG, then tests selected list/input changes,
 fresh VM locals, signature/feature errors and failure/cancellation retirement.
 Academic/social record contracts own the shared field-validation regressions.
 Neither the rule check nor an app build proves criminal gameplay or persistence.
+
+criminal-opening-contract runs full new default/custom/absent world preparation,
+checks deferred compatibility history and canonical password-only authority,
+then explicitly saves history and partial levels. A missing-phase case migrates
+known legacy bytes without an implicit write. Another process reopens known
+roles under erroring criminal providers with forbidden sources, compares the
+complete record and checks unchanged storage bytes/mtimes. The ordinary
+criminal-world-contract retains the independent native metadata/record/RNG vectors.
+Frontend creation and known-world restore remain in session-startup-contract;
+its restore fixtures prepare all known phases before hiding their mask.

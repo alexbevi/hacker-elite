@@ -358,8 +358,8 @@ The default uses the native raw values/accounts and Name insertion above.
 A known legacy playerConvictions value, including empty bytes, replaces the
 new registered Convictions field in Lua. Unknown legacy history uses the selected
 registered rule. This preserves known facts without installing a second active
-initializer. The canonical bank/history projection and opening activation are
-separate work. Supported phases do not reproduce the native interleaving of
+initializer. The canonical projection and opening integration below consume
+these candidates. Supported phases do not reproduce the native interleaving of
 social, criminal, academic and financial generation, so they retain a supported
 deterministic stream rather than claim full native startup RNG equivalence.
 
@@ -382,8 +382,9 @@ Explicit default/custom/absent saves reopen in a fresh process under an erroring
 replacement without activation, source access, record/RNG changes or file writes.
 
 The public API is [the current pack contract](../CONTENT_PACKS.md#selected-criminal-world-preparation).
-This mechanism does not activate criminal session opening or supply two-part
-login, challenge grants/completion, Decypher, editing, Arrest or mission offers.
+Normal session opening activates this mechanism as described below. Entry and
+Decypher have their [own contract](criminal-authentication.md); editing, Arrest
+and criminal mission offers remain separate.
 
 ## MS8e3c1 canonical registered history
 
@@ -416,5 +417,38 @@ records/fields and higher-rank behavior. Fact and migration checks cover raw
 empty/CR/LF/UTF-8 bytes, independent terms, failing legacy initializers, custom
 preservation/rejection and fresh-process restoration without file writes.
 The [current ownership contract](../CONTENT_PACKS.md#canonical-player-criminal-history)
-adds no script API, provider, runtime or save schema. Normal criminal opening,
-two-part authentication and playable mission mechanisms remain subsequent work.
+adds no script API, provider, runtime or save schema. Normal opening below uses
+this authority; criminal record editing and mission mechanisms follow separately.
+
+## Normal session opening
+
+Fresh read-only recovery at the pinned project/program and revision above confirms
+WorldGenerator::GenerateAll 0x08162650 calls GenerateSpecifics before
+GeneratePlayer and GenerateRandomWorld. GenerateGlobalCriminalDatabase 0x0815e470
+creates the bank and accounts. ScriptLibrary::Script33 0x08060ea0 calls
+RecordGenerator::GenerateRecords_Player 0x08153720 after registration. That
+routine inserts the registered Name and exact Convictions None directly into
+the criminal bank, without a separate criminal RNG draw. GetCriminal 0x08152800
+resolves the registered record for subsequent observations. These native
+owners establish canonical history, not a new modding API or full seeded-world
+parity.
+
+Frontend's full-world creation mode defers Contact terms and legacy history.
+prepareSession in game_session.cpp prepares selected criminal facts after initialized
+computers, then missing high-security requirements, initial offers and Contact
+facts. A new canonical role therefore receives selected registered history
+without an earlier compatibility None overwriting it. Known legacy bytes migrate
+unchanged; known roles skip that check so later canonical edits win over a stale
+compatibility carrier. The existing starter/probe mode retains its compatibility
+behavior. The supported phase order retains the previously documented differences
+from native interleaved generation.
+
+[The opening contract](../../tests/criminal_opening.py) checks full default/custom
+worlds, selected registered fields, known absence, migration, failed preparation
+and canonical password-only partial authority. Explicit saved history/levels
+reopen in another process under erroring criminal providers and forbidden
+sources, without record or storage changes. The Frontend startup owner checks
+new opening and known-world restore. Existing independent criminal vectors own
+native field/RNG comparisons; these checks do not establish native full-world
+RNG, physical-input, audible or full gameplay parity. Criminal record editing,
+Arrest and ordinary criminal offers remain unsupported.

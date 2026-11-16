@@ -17,6 +17,7 @@ label_test_domain(missions
     world-population-contract
     social-security-world-contract
     criminal-world-contract
+    criminal-opening-contract
     high-security-contract
     high-security-authority-contract
     company-world-contract

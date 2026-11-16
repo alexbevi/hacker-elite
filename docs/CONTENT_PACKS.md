@@ -2786,8 +2786,8 @@ These are rule candidates. C++ owns visibility/admission, task phases,
 current-page resolution, cell coordinates/UI randomness, movement, progress
 geometry, text/audio and checked live publication. No task, launcher, UI host,
 saved provider state, grant or forced save is introduced by the rule API.
-The task/controller integration below consumes these candidates. Normal criminal
-opening remains a separate integration slice.
+The task/controller integration below consumes these candidates.
+[Normal opening](#criminal-session-opening) prepares their canonical targets.
 [Native arithmetic and checks](evidence/criminal-authentication.md#selected-decypher-candidates).
 
 ### Decypher task and current-page publication
@@ -2934,7 +2934,7 @@ do not initialize or increment that score. Known saved facts are supplied to
 review/finish directly; neither operation calls initialize. GameSession publishes
 these candidates through the checked C++ mechanism below. The
 [entry controller](#criminal-entry-presentation) presents those outcomes.
-Normal criminal opening remains a separate integration slice.
+[Normal opening](#criminal-session-opening) prepares canonical criminal roles.
 [Native control flow and adaptations](evidence/criminal-authentication.md).
 
 ### Checked high-security publication
@@ -3032,9 +3032,9 @@ captions, status, tooltips and explicit denied/unavailable feedback. The title
 takes a named computer argument. Reference English uses retail status/Proceed
 bitmaps; changed captions use the existing text renderer. Lua gains no UI hosts,
 providers, exports or saved fields. Catalog-only changes retain gameplay identity.
-Search Records, View Logs and Security execution and normal criminal opening
-remain gated on their mechanisms. The purchased Decypher uses the task contract
-above.
+Search Records, View Logs and Security execution remain gated on their
+mechanisms. Normal opening prepares the canonical criminal role; the purchased
+Decypher uses the task contract above.
 [Native mapping and checks](evidence/criminal-authentication.md#entry-navigation).
 
 ## Remote authentication and permissions
@@ -5930,6 +5930,36 @@ use [checked publication](#checked-high-security-publication). The
 [entry controller](#criminal-entry-presentation) retains the body-22 schema.
 [Native persistence and deliberate adaptations](evidence/criminal-authentication.md#saved-facts-and-transient-state).
 
+### Criminal session opening
+
+Frontend creates a starter candidate with SessionCreationFacts::PendingWorld.
+This C++ factory mode defers Contact terms and compatibility history; it runs no
+second history initializer before the selected registered criminal rule. The
+standalone starter/probe mode retains its existing complete-starter behavior.
+A caller supplying already known compatibility history keeps that known fact.
+
+With a world source, prepareSession prepares companies, population, social,
+initialized computers and criminal facts in that order. It then prepares missing
+high-security requirements before initial offer admission and Contact facts.
+The default criminal provider supplies its registered Name/Convictions record;
+a custom provider can change those fields through the same selected API.
+A present canonical role suppresses the legacy Contact convictions export.
+Known absence retains compatibility history preparation. Missing criminal facts
+on an older world preserve known legacy history through the migration check.
+This supported phase sequence does not reproduce the native full startup RNG
+interleaving.
+
+Known criminal roles, banks, challenge levels and scores skip initialization,
+including under changed world/record providers. Restored opening remains
+structural until selected missing-fact preparation; it publishes disconnected
+without tasks, grants or implicit storage writes. New publication saves the
+complete candidate once. Provider/source errors discard preparation without
+fallback or partial publication. Live authentication consumes the canonical role;
+password success alone remains a partial identity until both challenges finish.
+Criminal search/edit/Arrest and criminal mission offers remain separate mechanisms.
+No script host, provider state, record schema or runtime identity is added by
+this opening integration.
+
 ### Canonical player criminal history
 
 A present criminal role makes its canonical RecordBank the history authority.
@@ -6933,8 +6963,8 @@ or a known role skips activation and source access. The candidate appends new
 companies/hosts/computers; existing people, banks, IDs, roles, files, missions and
 fields remain read-only. RNG publishes only with a valid complete candidate.
 Provider errors, malformed output, budgets and cancellation fail without fallback
-or caller mutation. Session opening does not call this API until canonical history
-and authentication ownership are connected.
+or caller mutation. Full-world opening calls this API after initialized computers
+and before challenge authority, initial offers and Contact facts.
 
 Call world once before declarations and return explicit nil. The company-generation
 resource, numeric, RNG, land/occupied and new-object creation hosts retain their
@@ -6980,7 +7010,7 @@ unchanged. C++ rejects a missing-phase candidate with a present role if its
 registered history would differ from the known legacy carrier. This migration
 integrity check applies to default and custom providers. Known phases skip it,
 so later canonical edits remain authoritative while the compatibility carrier
-can retain older bytes. Opening/authentication integration is still pending.
+can retain older bytes. Normal opening preserves this authority boundary.
 
 Default Lua chooses Government, retail endpoint/name/security, independent
 password/cypher difficulties and the wordlist path. It creates admin/readwrite

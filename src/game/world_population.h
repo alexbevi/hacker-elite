@@ -12,7 +12,7 @@ SessionState preparePopulation(const ContentSet &content, const SessionState &st
 // Appends social data only when its independent preparation fact is unknown.
 SessionState prepareSocialSecurity(const ContentSet &content, const SessionState &state,
                                    const CompanyWorldSource &source, ScriptCancellation cancellation = {});
-// Stages criminal facts independently; opening activation requires history authority.
+// Stages criminal facts independently before challenge authority and Contact facts.
 SessionState prepareCriminalWorld(const ContentSet &content, const SessionState &state,
                                   const CompanyWorldSource &source, ScriptCancellation cancellation = {});
 } // namespace HackerElite

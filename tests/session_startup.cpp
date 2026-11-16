@@ -8,6 +8,7 @@
 #include "game/session_creation.h"
 #include "game/company_world.h"
 #include "game/initialized_computers.h"
+#include "game/high_security.h"
 #include "game/mission_generation.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
@@ -319,6 +320,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         saved = preparePopulation(*shared->content, saved, source);
         saved = prepareSocialSecurity(*shared->content, saved, source);
         saved = prepareInitializedComputers(*shared->content, saved, source.read, false);
+        saved = prepareCriminalWorld(*shared->content, saved, source);
+        saved = prepareHighSecurityFacts(*shared->content, saved);
         saved = prepareInitialMissionOffers(*shared->content, saved);
         saved = prepareWorldSchedule(*shared->content, saved, false);
         saved.bootComplete = completed;

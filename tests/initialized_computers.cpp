@@ -62,7 +62,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     Test::addCompanyWorld(state); state.generation = 1; state.randomSeed = 12345;
     state.date = GameDate::fromFields({2011, 2, 30, 1, 2, 3})->seconds();
     state.companyWorld->companies.push_back({"Government", "", "", 1, 5, 10, -20, false});
-    state.population.emplace(); state.socialSecurity.emplace();
+    state.population.emplace(); state.socialSecurity.emplace(); state.criminal.emplace();
     std::vector<std::string> reads;
     const auto pool = bytes(root / "words.bin");
     const InitializedComputerSource source = [&](std::string_view key) {

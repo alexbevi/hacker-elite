@@ -196,7 +196,7 @@ without storage writes. Its optional --capture and --retail paths inspect the
 standalone renderer with local retail assets on macOS. Purchased Decypher work,
 physical input, audible output and native executable parity are outside this
 check. Record/log/security operations show explicit unavailable feedback; normal
-criminal opening remains a separate integration slice.
+criminal opening now prepares canonical roles through the [opening contract](criminal-records.md#normal-session-opening).
 
 ## Decypher work and screen lifetime
 

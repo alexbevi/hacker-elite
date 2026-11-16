@@ -123,7 +123,8 @@ Image loadSessionMask(const Resources &resources, bool defcon) {
 }
 
 SessionState createSession(const ContentSet &content, const OnboardingProfile &profile,
-                          const Image &mask, SessionRandom random, ScriptCancellation cancellation) {
+                          const Image &mask, SessionRandom random, ScriptCancellation cancellation,
+                          SessionCreationFacts facts) {
     const auto stopped = [&] { if (cancellation && cancellation->load()) throw std::runtime_error("Session creation cancelled"); };
     stopped();
     if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected)
@@ -290,6 +291,7 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     invoke("deliver",Phase::Deliver);
     stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
     auto candidate = prepareMissionBoard(content, prepareMailState(content, prepareRemoteFiles(content, state, cancellation), cancellation), cancellation);
-    return prepareMissionContactFacts(content, prepareLoanInterestSchedule(content, candidate, cancellation), cancellation);
+    candidate = prepareLoanInterestSchedule(content, candidate, cancellation);
+    return facts == SessionCreationFacts::PendingWorld ? candidate : prepareMissionContactFacts(content, candidate, cancellation);
 }
 }

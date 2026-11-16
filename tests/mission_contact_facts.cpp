@@ -107,6 +107,9 @@ void run(const IcuData &data, const fs::path &base, const fs::path &root, bool r
     auto canonical = prepared;
     Test::addCompanyWorld(canonical);
     canonical.criminal = SessionCriminalDatabase{Test::companyInternal};
+    canonical.companyWorld->computers[1].cypherDifficulty = 0;
+    canonical.companyWorld->computers[1].highSecurity = std::vector<SessionSecurityChallenge>{
+        {SecurityChallengeKind::Password, 10}, {SecurityChallengeKind::Cypher, 10}};
     canonical.playerConvictions = "None";
     auto &criminalBank = canonical.companyWorld->computers[1].records;
     const auto player = criminalBank.append({{"Name", profile.registration.name}, {"Convictions", "Canonical é\r\nhistory\n"}});

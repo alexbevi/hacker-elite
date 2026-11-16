@@ -22,7 +22,10 @@ SessionState prepareMessageSenders(const ContentSet &content, const SessionState
 // Caller retains this generator/candidate across later persistence retries.
 SessionRandom acquireSessionRandom();
 Image loadSessionMask(const Resources &resources, bool defcon);
-// Returned state is complete and checked. Inputs, live owners and files stay unchanged.
+enum class SessionCreationFacts { Starter, PendingWorld };
+// PendingWorld leaves Contact facts for opening, after canonical criminal records.
+// Inputs, live owners and files stay unchanged; both candidates are checked.
 SessionState createSession(const ContentSet &content, const OnboardingProfile &profile,
-                          const Image &mask, SessionRandom random, ScriptCancellation cancellation = {});
+                          const Image &mask, SessionRandom random, ScriptCancellation cancellation = {},
+                          SessionCreationFacts facts = SessionCreationFacts::Starter);
 }
