@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/world_authentication.h"
+
+namespace HackerElite {
+struct HighSecurityReview {
+    std::vector<SessionSecurityChallenge> challenges;
+    unsigned traceRequests = 0;
+};
+struct HighSecurityFinish {
+    std::vector<SessionSecurityChallenge> challenges;
+    std::optional<RemotePrincipal> principal;
+};
+// Fresh selected queries return owned candidates. They neither grant live access
+// nor mutate a computer, score, connection or UI.
+std::vector<SessionSecurityChallenge> initializeHighSecurity(const ContentSet &content, bool cypherKnown,
+                                                            ScriptCancellation cancellation = {});
+HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
+                                     std::optional<SecurityChallengeKind> returnedChild, std::int32_t security,
+                                     bool monitorRunning, ScriptCancellation cancellation = {});
+HighSecurityFinish finishHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
+                                     ScriptCancellation cancellation = {});
+} // namespace HackerElite

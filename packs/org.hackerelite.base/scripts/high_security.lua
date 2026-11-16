@@ -1,0 +1,24 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+return {
+    initialize = function(cypher_known)
+        if not cypher_known then error("High security requires cypher setup") end
+        host.require("password", 10)
+        host.require("cypher", 10)
+        return nil
+    end,
+    review = function(returned_kind, security, monitor_running)
+        for i = 0, host.count() - 1 do
+            if host.kind(i) == returned_kind and security < 10 then host.level(i, security) end
+            if host.security(i) ~= 10 and monitor_running then host.trace(i) end
+        end
+        return nil
+    end,
+    finish = function()
+        local security = 1
+        for i = 0, host.count() - 1 do security = math.max(security, host.security(i)) end
+        if security >= 10 then host.deny(); return nil end
+        host.grant("Valid", security)
+        for i = 0, host.count() - 1 do host.level(i, 10) end
+        return nil
+    end,
+}

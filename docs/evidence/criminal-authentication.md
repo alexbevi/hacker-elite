@@ -29,6 +29,7 @@ unimplemented.
 | RemoteInterface::RunScreen | 0x080ae120 | Reject a supplied computer different from the connected one. Destroy the old interface, retain previous/current page identity, create the new interface and show all tasks. It does not reset name/security. |
 | RemoteInterface::RunNewLocation | 0x080aed20 | Destroy the interface, reset page indices and set Guest/10. It does not clear the computer's completed challenge options. |
 | Computer::ChangeSecurityCodes | 0x0810ac40 | Rotate supported account passwords and re-enable systems; it neither visits high-security options nor resets their completion. |
+| Connection::BeginTrace | 0x0811fe60 | Start only when not already tracing and the connected target has positive trace speed. Repeated completed-row requests do not restart an active trace. |
 
 A completed password challenge at level 4 and cypher at level 1 produce final
 level 4. An incomplete level 10 blocks final Proceed. The initial floor of 1 also
@@ -142,8 +143,14 @@ C++ owns canonical levels/score, child/parent navigation, transient grants and
 cells, task registration/lifetime, movement and checked publication. Lua owns
 configured requirements and permissions, aggregate/completion policy, work and
 variance. Rules emit semantic outcomes; no page indices, navigation or animation
-hosts belong in Lua. Public host signatures remain to be defined with the
-implementation rather than inferred from native methods.
+hosts belong in Lua. [world.high-security](../CONTENT_PACKS.md#high-security-challenge-policy)
+defines fresh initialization, returned-child review and final-aggregation
+candidates through the selected provider. The default script preserves option
+order, below-10 capture, one trace request per completed row, max/floor denial
+and successful reset. C++ validates supported kinds, metadata, indices, phases
+and candidate ownership. No candidate changes a live computer or grants access.
+Live publication, score counting, account permissions and controllers remain
+unimplemented.
 
 Implement saved challenge/score facts and selected authority before normal
 criminal opening. New full-world creation must defer the legacy history

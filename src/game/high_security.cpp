@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/high_security.h"
+#include <array>
+#include <set>
+#include <nlohmann/json.hpp>
+
+namespace HackerElite {
+namespace {
+constexpr std::string_view target = "org.hackerelite.base:world.high-security";
+std::string_view kindName(SecurityChallengeKind kind) {
+    switch (kind) {
+    case SecurityChallengeKind::Password: return "password";
+    case SecurityChallengeKind::Cypher: return "cypher";
+    }
+    throw std::invalid_argument("Unknown high-security challenge kind");
+}
+void require(bool value) { if (!value) throw std::runtime_error("Invalid high-security policy operation"); }
+void validate(std::span<const SessionSecurityChallenge> challenges) {
+    if (challenges.size() > 2) throw std::invalid_argument("Too many high-security requirements");
+    std::set<SecurityChallengeKind> kinds;
+    for (const auto &challenge : challenges) {
+        (void)kindName(challenge.kind);
+        if (challenge.security < 0 || !kinds.emplace(challenge.kind).second)
+            throw std::invalid_argument("Invalid high-security requirements");
+    }
+}
+enum class Phase { Initialize, Review, Finish };
+struct Query {
+    Phase phase;
+    std::vector<SessionSecurityChallenge> challenges;
+    std::optional<SecurityChallengeKind> returnedChild;
+    bool cypherKnown = false, active = false, emitted = false;
+    std::array<bool, 2> written{}, traced{};
+    unsigned traceRequests = 0;
+    std::optional<RemotePrincipal> principal{};
+
+    std::size_t index(const ScriptValue &value) const {
+        require(active && phase != Phase::Initialize);
+        const auto i = std::get<std::int64_t>(value);
+        require(i >= 0 && std::uint64_t(i) < challenges.size());
+        return static_cast<std::size_t>(i);
+    }
+    static std::int32_t level(const ScriptValue &value) {
+        const auto level = std::get<std::int64_t>(value);
+        require(level >= 0 && level <= INT32_MAX);
+        return static_cast<std::int32_t>(level);
+    }
+    void run(const ContentSet &content, std::string_view operation, std::span<const ScriptValue> arguments,
+             const ScriptCancellation &cancellation) {
+        const auto selected = content.behavior(target);
+        const auto &exports = selected.declaration.exports;
+        const auto signature = [&](std::string_view name, std::vector<ScriptKind> args) {
+            const auto found = exports.find(name);
+            return found != exports.end() && found->second.arguments == args && found->second.result == ScriptKind::Nil;
+        };
+        if (!selected.requirements.contains("high-security-v1") || selected.declaration.stateSchema || exports.size() != 3 ||
+            !signature("initialize", {ScriptKind::Boolean}) ||
+            !signature("review", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean}) ||
+            !signature("finish", {}))
+            throw std::runtime_error("High-security policy requires high-security-v1 and stateless initialize, review and finish");
+        std::vector<ScriptHostFunction> hosts;
+        hosts.push_back({"require", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                require(active && phase == Phase::Initialize && challenges.size() < 2);
+                const auto &name = std::get<std::string>(a[0]);
+                require(name == "password" || name == "cypher");
+                const auto kind = name == "password" ? SecurityChallengeKind::Password : SecurityChallengeKind::Cypher;
+                require(kind != SecurityChallengeKind::Cypher || cypherKnown);
+                for (const auto &challenge : challenges) require(challenge.kind != kind);
+                challenges.push_back({kind, level(a[1])});
+                return {};
+            }});
+        hosts.push_back({"count", {}, ScriptKind::Integer, [this](auto) -> ScriptValue {
+            require(active && phase != Phase::Initialize);
+            return std::int64_t(challenges.size());
+        }});
+        hosts.push_back({"kind", {ScriptKind::Integer}, ScriptKind::String, [this](std::span<const ScriptValue> a) -> ScriptValue {
+            return std::string(kindName(challenges[index(a[0])].kind));
+        }});
+        hosts.push_back({"security", {ScriptKind::Integer}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {
+            return std::int64_t(challenges[index(a[0])].security);
+        }});
+        hosts.push_back({"level", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto i = index(a[0]);
+                require(!written[i] && (phase == Phase::Finish || returnedChild == challenges[i].kind));
+                challenges[i].security = level(a[1]);
+                written[i] = true;
+                return {};
+            }});
+        hosts.push_back({"trace", {ScriptKind::Integer}, ScriptKind::Nil, [this](std::span<const ScriptValue> a) -> ScriptValue {
+            const auto i = index(a[0]);
+            require(phase == Phase::Review && !traced[i]);
+            traced[i] = true;
+            ++traceRequests;
+            return {};
+        }});
+        hosts.push_back({"grant", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [this](std::span<const ScriptValue> a) -> ScriptValue {
+                require(active && phase == Phase::Finish && !emitted);
+                const auto &name = std::get<std::string>(a[0]);
+                require(!name.empty() && name.size() <= 127 && name.find('\0') == name.npos);
+                (void)nlohmann::json(name).dump();
+                principal = RemotePrincipal{name, level(a[1])};
+                emitted = true;
+                return {};
+            }});
+        hosts.push_back({"deny", {}, ScriptKind::Nil, [this](auto) -> ScriptValue {
+            require(active && phase == Phase::Finish && !emitted);
+            emitted = true;
+            return {};
+        }});
+        try {
+            if (cancellation && cancellation->load()) throw std::runtime_error("High-security query cancelled");
+            auto instance = content.activate(target, std::move(hosts), cancellation);
+            active = true;
+            (void)instance->invoke(operation, arguments, cancellation);
+            active = false;
+            require(phase != Phase::Finish || emitted);
+            if (cancellation && cancellation->load()) throw std::runtime_error("High-security query cancelled");
+        } catch (...) {
+            active = false;
+            throw std::runtime_error("High-security policy evaluation failed: " + selected.provider);
+        }
+    }
+};
+} // namespace
+std::vector<SessionSecurityChallenge> initializeHighSecurity(const ContentSet &content, bool cypherKnown,
+                                                            ScriptCancellation cancellation) {
+    Query query{Phase::Initialize, {}, {}, cypherKnown};
+    const std::array<ScriptValue, 1> arguments{cypherKnown};
+    query.run(content, "initialize", arguments, cancellation);
+    return std::move(query.challenges);
+}
+HighSecurityReview reviewHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
+                                     std::optional<SecurityChallengeKind> returnedChild, std::int32_t security,
+                                     bool monitorRunning, ScriptCancellation cancellation) {
+    validate(challenges);
+    if (security < 0) throw std::invalid_argument("Invalid returned high-security level");
+    const auto kind = returnedChild ? std::string(kindName(*returnedChild)) : std::string{};
+    Query query{Phase::Review, {challenges.begin(), challenges.end()}, returnedChild};
+    const std::array<ScriptValue, 3> arguments{kind, std::int64_t(security), monitorRunning};
+    query.run(content, "review", arguments, cancellation);
+    return {std::move(query.challenges), query.traceRequests};
+}
+HighSecurityFinish finishHighSecurity(const ContentSet &content, std::span<const SessionSecurityChallenge> challenges,
+                                     ScriptCancellation cancellation) {
+    validate(challenges);
+    Query query{Phase::Finish, {challenges.begin(), challenges.end()}, {}};
+    query.run(content, "finish", {}, cancellation);
+    return {std::move(query.challenges), std::move(query.principal)};
+}
+} // namespace HackerElite

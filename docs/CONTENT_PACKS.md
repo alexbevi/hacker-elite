@@ -2730,6 +2730,80 @@ record schema and gameplay digest are unchanged by this C++/catalog-only slice.
 This stateless one-shot rule does not close L3 recurring gameplay or T5b physical
 window/listening acceptance.
 
+## High-security challenge policy
+
+org.hackerelite.base:world.high-security requires high-security-v1, behaviors-v1
+and null state_schema. API 1/Lua 5.5 declares exactly:
+
+~~~text
+initialize(cypher_known: boolean) -> nil
+review(returned_kind: string, security: integer, monitor_running: boolean) -> nil
+finish() -> nil
+~~~
+
+[The C++ query owner](../src/game/high_security.h) activates a fresh selected VM
+for every call. It returns an owned candidate without modifying a session,
+computer, score, connection or UI. Module load cannot use domain hosts.
+No clock, RNG, credentials, files, raw record bank or navigation hosts exist.
+The manifest bounds each VM to 256 KiB heap, 10,000 instructions and 256 host
+calls. Public functions validate caller input before activation; provider errors,
+budget failures and cancellation discard the candidate without fallback. Error
+messages identify the provider without exposing its arbitrary error payload.
+
+Initialization exposes only:
+
+~~~text
+require(kind: string, security: integer) -> nil
+~~~
+
+Declarations append supported password/cypher requirements in provider order,
+at most once per kind. Levels are nonnegative signed-32 integers. A cypher
+declaration requires the captured cypher_known input. Returning without a
+declaration deliberately prepares an empty set. The default requires known
+cypher metadata and declares password/10 followed by cypher/10. It neither
+invents difficulty nor supplies a password-only fallback.
+
+Review and finish receive an owned copy of known requirements and expose
+zero-based candidate observations:
+
+~~~text
+count() -> integer
+kind(index: integer) -> string
+security(index: integer) -> integer
+level(index: integer, security: integer) -> nil
+~~~
+
+Reads observe earlier candidate writes in the same query. Writes preserve
+requirement identity/order and may update each level at most once. Review may
+write only the returned child's matching requirement. Empty returned_kind means
+no returning child. C++ validates this binding from a supported kind; it does
+not decide whether a level completes that challenge. The default captures
+returned levels below 10, preserving older completion on Guest/10 reentry.
+
+Review additionally exposes trace(index: integer) -> nil, once per requirement.
+The result retains the request count for later checked world publication.
+Default review requests tracing for every level unequal to 10 while Monitor is
+running, including previously completed rows on reconnect. These are game trace
+requests, not UI cues. Custom rules may change capture thresholds and trace
+conditions within the same supported-operation bounds.
+
+Finish instead requires exactly one grant(name: string, security: integer) -> nil
+or deny() -> nil. Names are nonempty UTF-8/NUL-free up to 127 bytes. Levels
+retain the nonnegative signed-32 bound. Finish can stage level changes on either
+outcome; it cannot change the requirement set or request tracing. The default
+computes max(1, all levels), denies at or above 10 without changing levels, and
+otherwise grants Valid/aggregate and resets every level to 10. A custom rule may
+choose different aggregation, principal and reset levels.
+
+The [body-22 storage contract](#high-security-challenge-and-score-storage) owns
+durable requirements/levels and the independent optional score. These queries
+do not initialize or increment that score. Known saved facts are supplied to
+review/finish directly; neither operation calls initialize. Live account and
+partial/final grant authority, checked publication, score counting, C++ entry
+screens and normal criminal opening remain pending. The new API supplies no
+second active authentication path.
+[Native control flow and adaptations](evidence/criminal-authentication.md).
+
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,

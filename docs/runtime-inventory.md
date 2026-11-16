@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.165.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v158`, 37 Lua providers/scripts and 73 exports.
+The base manifest is 0.166.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v159`, 38 Lua providers/scripts and 76 exports.
 The English catalogue has 1352 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 22
@@ -52,6 +52,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |
 | world.initialized-computers | initialize | Initial metadata/accounts/roles for existing fixed hosts, selected password sources and new-world Created fields. Opening prepares missing phases after company/population/social facts; known phases skip selected execution/resources. |
 | world.authentication | authenticate, permits, credential, connection | Canonical account/role observations, unknown-phase initialized adapter, authentication, operation permissions and connection admission. |
+| world.high-security | initialize, review, finish | Required challenge order/levels, returned-child capture and trace requests, final aggregation/principal/reset candidates. Fresh queries; live authority and opening remain pending. |
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, advance | Cracking progress, variance, guesses and completion. |
 | world.security | describe, evaluate, caught, idle, file_target_allowed | Supported security systems, trace/caught rules, shared world gate and file permission. |
@@ -115,6 +116,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_contact |
 | [Initialized-computer preparation](../src/game/initialized_computers.cpp) | has_world, agent_name, agent_code, bank_address, account_number, date_part, host_exists, has_computer, has_company, resource, random, random31, company, computer, system, account, account_field, role. Captured facts and scoped candidate declarations only; known phases skip activation/resources. |
 | [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population initialize adds person, agent, academic, academic_record, registered_record. social_security instead adds company_exists, person_count, person_id, person_name, person_age, social, account_field, social_record, social_registered_record. Queries read captured facts; new-object writes and nested selected record RNG remain candidate-only. |
+| [High-security candidates](../src/game/high_security.cpp) | require during initialize; count, kind, security, level during review/finish; trace during review; grant/deny during finish. Fresh captured queries only, without live grants, world mutation, time/RNG, credentials or UX hosts. |
 | [Academic access](../src/game/academic_access.cpp) | No domain hosts. Semantic edit/commit permission outcomes. |
 | [Social-security access](../src/game/social_security_access.cpp) | No domain hosts. Semantic Commit eligibility/Proxy outcomes through the same fresh query mechanism as academic access. |
 | [Person record candidates](../src/game/person_record.cpp) | field, random. Academic/criminal records also expose random31 and the eleven math bindings; social records expose neither. Criminal generate additionally takes captured Uplink rating. One name-bound candidate per fresh export, with no live bank/session mutation. |
@@ -161,7 +163,7 @@ and numeric patches are part of gameplay identity.
 | Selection | [ContentSet](../src/content/content_set.cpp) resolves explicit replacements and activates every game provider through the same path. Conflicts, incompatible exports and replacement chains reject. No consumer loads a default Lua file directly after a provider error. Catalog-only contributions do not change gameplay identity. |
 | Mounted data reader | [Resources::Reader](../src/resources/resources.h) retains one mount's archive owners, absolute root and loose index across owner reload/destruction. Loose bytes are still read on demand. SessionSecurity binds it by value for selected reset reads; opening callbacks remain synchronous and unretained. No mount, callback or resource byte payload is saved. |
 | Durable world | [SessionState](../src/game/session_state.h) owns date/RNG, account/loan/logs, files, remembered codes, missions, messages/draft/queues/claims/ratings, offer bank, world-update cursor, ordered world events, optional company/computer/person/social/initialized/criminal facts, Contact/conviction facts and high-security requirements/levels/score. Current [record body 22](../src/game/session_record.cpp) retains these canonical facts and typed type-4 objectives. Bodies 1..21 decode structurally without Lua or writes. Selected preparation fills missing facts before live use; world preparation needs the explicit dataset/mask source supplied by the application. |
-| Rule instances | All 35 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
+| Rule instances | All 38 state schemas are null. Required non-null provider state rejects as UnsupportedState. No schema export/import or serialized Lua heap exists. Canonical world fields, including the recurring deadline, persist independently of transient VM locals. |
 | Confirmed assignment failure | [MissionPane](../src/ui/mission_pane.cpp) retains the captured index/ID and confirmation. [Desktop](../src/app/desktop.cpp) preflights notification/control/sound changes before the retained mail owner publishes failure and retires the pane. Confirmation is transient; world effects persist under body 17. |
 | Contact conversation | [GameSession](../src/game/mission_contact.cpp) captures available ID, opening terms, eligibility, attempt flags, session/access identity and conversation epoch. Checked publication persists live terms/RNG/assignment in body 17. Explicit refusal selects the opening terms; interruption/reset/disconnect retires transient state without restoration. Save/reload starts no active conversation. |
 | Contact presentation | [MissionContactPage](../src/app/mission_contact_page.cpp) owns transient FIFO/reveal, fourteen rows, choices and context-bound callbacks. [Desktop](../src/app/desktop.cpp) preflights text, board and notifications before publishing selected outcomes. No UI Lua behavior/host or implicit save exists. |

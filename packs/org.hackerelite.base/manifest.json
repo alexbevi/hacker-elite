@@ -41,10 +41,11 @@
     "security-reset-v1",
     "initialized-computers-v1",
     "criminal-record-v1",
-    "criminal-world-v1"
+    "criminal-world-v1",
+    "high-security-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.165.0",
+  "version": "0.166.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -409,12 +410,18 @@
       "exports": {
         "required": {
           "function": "required",
-          "arguments": ["integer"],
+          "arguments": [
+            "integer"
+          ],
           "result": "integer"
         },
         "advance": {
           "function": "advance",
-          "arguments": ["integer", "integer", "integer"],
+          "arguments": [
+            "integer",
+            "integer",
+            "integer"
+          ],
           "result": "nil"
         }
       },
@@ -1032,6 +1039,38 @@
         "host_calls": 32768
       },
       "state_schema": null
+    },
+    "world.high-security": {
+      "script": "scripts/high_security.lua",
+      "state_schema": null,
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "boolean"
+          ],
+          "result": "nil"
+        },
+        "review": {
+          "function": "review",
+          "arguments": [
+            "string",
+            "integer",
+            "boolean"
+          ],
+          "result": "nil"
+        },
+        "finish": {
+          "function": "finish",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 262144,
+        "instructions": 10000,
+        "host_calls": 256
+      }
     }
   }
 }
