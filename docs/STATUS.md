@@ -19,7 +19,8 @@ rows and mission plan for their supported scope.
 their limits. Historical platform results apply only to their recorded revisions.
 They do not establish full native visual, audible or gameplay parity.
 Normal opening prepares canonical criminal records and two-part login authority.
-Criminal search/edit operations and ordinary criminal offers remain unavailable.
+Criminal search/Add/Clear controls use checked canonical edits and selected
+permissions. Ordinary criminal offers, Arrest, Logs and Security remain unavailable.
 Session startup admits the bounded password resource size. Rule-limit failures
 retain explicit Retry and identify the limit through the scripts log and dialog;
 failed preparation publishes no partial session.

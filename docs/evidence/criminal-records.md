@@ -111,7 +111,7 @@ consumes these installed versions.
 | CriminalScreenInterface::Create | 0x080959b0 | Photo, name/border and history; Add/Clear/Arrest controls only at remote security below 3. Done returns without a draft commit. |
 | CriminalScreenInterface::SetSearchName | 0x080954c0 | Start at the first non-system-account record and retain lowercased query. |
 | CriminalScreenInterface::Update | 0x08095730 | Visible-only scan, one record after a strict truncated 100 ms interval. Show each candidate before comparing its lowercased name. |
-| CriminalScreenInterface::UpdateScreen | 0x08095570 | Read Name/Convictions and use canonical photo or image0. Missing text fields retain their captions. |
+| CriminalScreenInterface::UpdateScreen | 0x08095570 | Present Name even without a matching person; use the person's photo or image0. Missing Convictions retains its caption. |
 | CriminalScreenInterface::ClearClick | 0x08095f30 | Require selected record and no running Proxy; replace Convictions with exact None and refresh, without success modal. |
 | CriminalScreenInterface::AddConvictionClick | 0x08096300 | Require selected record and no running Proxy; append the input with the case-sensitive None rule below, clear input and refresh. |
 | CriminalScreenInterface::ArrestClick | 0x08096570 | Check record/Proxy and the raw parole/newline predicate, then schedule an arrest and warning or reject. |
@@ -145,7 +145,48 @@ history authority, stale/foreign/moved commands and separate-process saved edits
 without provider activation or writes. It does not exercise native execution,
 record controls, physical input, actual Proxy work or paid criminal missions.
 
-HistoryDraw at 0x080961c0 always calls textbutton_draw with the highlighted flag.
+The constructors at 0x08096280/0x080962c0 initialize the per-interface timestamp
+to zero. Update truncates the sampled accurate clock, requires a signed elapsed
+interval strictly greater than 100 ms, and admits one record without catch-up.
+IsVisible at 0x080954a0 checks the criminal_photo registration. After displaying
+a nonmatch, Update advances the mutation cursor to the next record while leaving
+the previous record displayed. Add/Clear use that advanced cursor and refresh it
+without cancelling the query or changing the scan timestamp. An exhausted cursor
+does nothing, including leaving the input intact.
+
+WorldGenerator::GenerateGlobalCriminalDatabase at 0x0815e470 creates dialog 7:
+name 0 0 at 150,200,200,15, OK 15 -1 at 150,240,80,15 and Cancel 4 -1 at
+270,240,80,15. Script 15 opens records page 8; Cancel returns to menu 4.
+Create places photo at 30,130,128,160, Name at 190,146,190,38 and history at
+180,215,210,140. The initial Name is a single space and history is empty.
+The optional new-conviction input is 180,354,180,16, Add is 360,355,30,15,
+Clear is 30,315,128,15, Arrest is 30,335,128,15 and Done is 30,355,128,15.
+CloseClick at 0x08096090 follows the configured menu without committing a draft.
+No Return binding invokes Add.
+
+NameDraw at 0x08096160 calls RemoteInterfaceScreen::DrawMainTitle at 0x080af550
+with clipping, MenuText and large font 7. It draws one line at x,y+5+h/2.
+NameBorderDraw at 0x08096150 calls border_draw at 0x080529a0 after the name,
+inheriting MenuText. HistoryDraw at 0x080961c0 always calls textbutton_draw at
+0x080554b0 with the highlighted flag. It clears the control, wraps to its full
+width and draws DefaultText at x+10,y+10 with 15-pixel line steps, clipping
+overflow and retaining the TextBorder. The new input uses the same border.
+These exact-program reads use analyzed revision 1792877132011:770c9b27:4.
+
+The standalone [CriminalRecordPage](../../src/app/criminal_record_page.h) maps
+these presentation contracts to C++ and the remote.criminal.* catalog IDs.
+Its view/input preflight surrounds the checked edit kernel without adding Lua
+UI hosts or saved state. Requiring the original registrations and captured bank
+is a standalone stale-view guard. The integer frame-clock bridge and Unicode
+layout are explicit adaptations described in the
+[controller contract](../CONTENT_PACKS.md#criminal-record-presentation).
+The [UI check](../../tests/criminal_record_page.py) covers native scan/cursor and
+Add/Clear differences, real installed Proxy work, custom permissions/text,
+rollback, retired controls, clipping pixels and disconnected saved views without
+writes. Synthetic and retail-asset captures were inspected on macOS. The entry
+fixture locks cells through the C++ grid mechanism; purchased Decypher remains
+separately checked. These checks do not execute retail code or establish physical
+input, audio, paid criminal missions or full native parity.
 
 Arrest counts newline bytes in Convictions and accepts only more than one newline
 plus a substring parole or Parole. It schedules ArrestEvent for current time

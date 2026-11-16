@@ -260,3 +260,15 @@ publication writes no storage. A new process reopens default/custom saved edits
 under an erroring provider, checks the expected disconnected world and retains
 saved bytes/mtimes. This is a rule/kernel check; it does not exercise record
 controls, physical input or an actual Proxy task.
+
+criminal-record-page-contract owns the criminal query/scan/Add/Clear controller,
+advanced cursor versus displayed record, strict clock boundaries, missing-field
+caption/input behavior, read-only and custom permissions, real installed Proxy
+work, preparation rollback and hidden/stale/retired controls. Pixel assertions
+cover permanent history borders and long Unicode name/history clipping. Return
+submits search and leaves Add unbound. Its fresh-process phases reconnect and
+show default/custom saved history without storage writes or restored grants/tasks.
+Entry uses the C++ cypher lock mechanism; purchased Decypher acceptance remains
+in decypher-task-contract. Use --capture DIR and optional --retail DIR to inspect
+saved views with Windows/Linux-layout assets on macOS. This does not execute the
+native binary or prove physical input, audio or full native parity.

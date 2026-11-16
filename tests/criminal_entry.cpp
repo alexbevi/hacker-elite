@@ -343,8 +343,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.click("msgbox_close");
         t.capture(root / (name + "-menu.bmp"));
         t.click(std::string("menuscreentext 0 7 ") + Test::companyInternal);
-        require(desktop->messages().visible(), "Unsupported records operation lacked explicit feedback");
-        t.click("msgbox_close");
+        require(bool(desktop->buttons().get("name 0 0")) && !desktop->messages().visible(),
+                "Search Records did not open the criminal query dialog");
+        t.click("Cancel 4 -1");
         t.click("worldmap_connect");
         require(!session.state()->connected, "Cannot disconnect after criminal entry");
         session.save(*shared->sessions, *shared->content);

@@ -18,17 +18,17 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
     if (selected.message.text.size() > 65536)
         throw std::runtime_error("Public-server text exceeds 65536 bytes");
     const auto role =
-        style == Style::Title || style == Style::MenuOption || style == Style::DimmedMenuOption || style == Style::MiniTitle || style == Style::OverlayTitle
+        style == Style::Title || style == Style::ClippedTitle || style == Style::MenuOption || style == Style::DimmedMenuOption || style == Style::MiniTitle || style == Style::OverlayTitle
             ? FontRole::Large
         : style == Style::Subtitle ? FontRole::Medium
                                    : FontRole::Small;
     const bool legacy = reference && selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
                         std::all_of(selected.message.text.begin(), selected.message.text.end(),
                                     [](unsigned char c) { return c < 128; });
-    const bool local = style == Style::LocalText || style == Style::MiniTitle || style == Style::ClippedText;
+    const bool local = style == Style::LocalText || style == Style::MiniTitle || style == Style::ClippedText || style == Style::ClippedBody;
     RemoteText value{selected.message.text, style, role, bounds, legacy, {}, {}};
     if (legacy) {
-        value.lines = style == Style::Body || style == Style::LocalText || style == Style::ClippedText
+        value.lines = style == Style::Body || style == Style::LocalText || style == Style::ClippedText || style == Style::ClippedBody
                           ? wrapLegacyText(value.text, bounds.w, fonts.get(role))
                           : std::vector<std::string>{value.text};
         for (const auto &line : value.lines)
@@ -37,11 +37,12 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         const auto region = style == Style::Body ? SDL_Rect{bounds.x + 10, bounds.y + 2, bounds.w - 20, bounds.h - 4}
                             : local              ? SDL_Rect{bounds.x + 10, bounds.y, bounds.w - 10, bounds.h}
                                                  : bounds;
-        value.shaped = style == Style::ClippedText
+        value.shaped = style == Style::ClippedText || style == Style::ClippedTitle
             ? prepareTextLine(data,value.text,selected.message.locale,"remote.text",fonts,region,role)
             : prepareTextBox(data, value.text, selected.message.locale, "publicserver.text", fonts, region,
                                       role, style == Style::Button ? TextAlignment::Center : TextAlignment::Start);
-        if (style == Style::ClippedText ? value.shaped->above+value.shaped->below>region.h : !textFits(*value.shaped)) {
+        if (style == Style::ClippedText || style == Style::ClippedTitle || style == Style::ClippedBody
+                ? value.shaped->above+value.shaped->below>region.h : !textFits(*value.shaped)) {
             HE_DEBUG(1, Debug::Component::Graphics, "Remote text exceeds region style=%u locale=%s bounds=%d,%d,%d,%d lines=%zu",
                      static_cast<unsigned>(style), selected.message.locale.c_str(), region.x, region.y, region.w, region.h,
                      value.shaped->lines.size());
@@ -51,6 +52,8 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
             value.shaped->baseline = region.y + value.shaped->above;
         if (local)
             value.shaped->baseline = bounds.y + std::max(10, value.shaped->above);
+        if (style == Style::ClippedTitle)
+            value.shaped->baseline = bounds.y + 5 + bounds.h / 2;
     }
     if (value.shaped && (style == Style::MemoryIndex || style == Style::MemoryLabel))
         value.shaped->baseline = bounds.y + std::max(style == Style::MemoryIndex ? 9 : 8, value.shaped->above);
@@ -74,14 +77,14 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
                           part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel)
                            ? Rgb{255, 255, 255}
-                       : part.style == Style::Title || part.style == Style::MenuOption ? _menuText
+                       : part.style == Style::Title || part.style == Style::ClippedTitle || part.style == Style::MenuOption ? _menuText
                                                                                        : _foreground;
     check(SDL_SetRenderClipRect(_renderer, part.style == Style::MenuOption || part.style == Style::DimmedMenuOption || part.style == Style::MiniTitle ||
                                                    part.style == Style::OverlayTitle ||
                                                    part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel
                                                ? nullptr
                                                : &part.bounds));
-    const bool inset = part.style == Style::Body || part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::MiniTitle;
+    const bool inset = part.style == Style::Body || part.style == Style::LocalText || part.style == Style::ClippedText || part.style == Style::ClippedBody || part.style == Style::MiniTitle;
     if (part.legacy) {
         int baseline = part.style == Style::MemoryIndex   ? part.bounds.y + 9
                        : part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2

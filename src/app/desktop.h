@@ -43,6 +43,7 @@
 #include "app/gateway_catalogue_page.h"
 #include "app/help_page.h"
 #include "app/person_record_page.h"
+#include "app/criminal_record_page.h"
 
 namespace HackerElite {
 class Desktop {
@@ -215,6 +216,7 @@ private:
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<PersonRecordPage> _records;
+    std::unique_ptr<CriminalRecordPage> _criminalRecords;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;
     std::unique_ptr<MissionBoardPage> _board;
     std::unique_ptr<MissionContactPage> _contact;

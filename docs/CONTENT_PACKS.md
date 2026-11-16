@@ -3027,13 +3027,14 @@ because its captures may borrow mutable services. These operations are confined
 to the UI thread. Proceed authenticates the actual current count through the
 selected rule. There are no added Back, Cancel or free bypass controls.
 
-The 22 English remote.criminal.* IDs cover title, welcome, child/parent/menu
+The English remote.criminal.* entry IDs cover title, welcome, child/parent/menu
 captions, status, tooltips and explicit denied/unavailable feedback. The title
 takes a named computer argument. Reference English uses retail status/Proceed
 bitmaps; changed captions use the existing text renderer. Lua gains no UI hosts,
 providers, exports or saved fields. Catalog-only changes retain gameplay identity.
-Search Records, View Logs and Security execution remain gated on their
-mechanisms. Normal opening prepares the canonical criminal role; the purchased
+Search Records uses the [criminal controller](#criminal-record-presentation).
+View Logs and Security remain explicitly unavailable. Normal opening prepares
+the canonical criminal role; the purchased
 Decypher uses the task contract above.
 [Native mapping and checks](evidence/criminal-authentication.md#entry-navigation).
 
@@ -5956,7 +5957,8 @@ without tasks, grants or implicit storage writes. New publication saves the
 complete candidate once. Provider/source errors discard preparation without
 fallback or partial publication. Live authentication consumes the canonical role;
 password success alone remains a partial identity until both challenges finish.
-Criminal search/edit/Arrest and criminal mission offers remain separate mechanisms.
+Criminal search/edit uses the controller below. Arrest and criminal mission
+offers remain separate mechanisms.
 No script host, provider state, record schema or runtime identity is added by
 this opening integration.
 
@@ -6475,9 +6477,49 @@ restoring grants. Record/body and provider-state schemas are unchanged.
 C++ owns search navigation/timing, selection, input clearing, refresh and dialogs.
 An accepted Add clears input even when no field was written; Clear does not clear
 input. Native success has no extra modal. These are controller responsibilities,
-not rule hosts. Search/Add/Clear controls and real Proxy/UI acceptance remain a
-separate checkpoint; criminal offers and Arrest remain unavailable.
+not rule hosts. The controller below presents these operations; criminal offers
+and Arrest remain unavailable.
 [Native contract](evidence/criminal-records.md#search-and-mutations).
+
+### Criminal record presentation
+
+[CriminalRecordPage](../src/app/criminal_record_page.h) owns the query dialog,
+record scan, photos, history and Add/Clear controls. Desktop replaces it with
+the criminal menu on Cancel, Done or an unconsumed Escape. C++ owns navigation,
+input and drawing; Lua supplies can_edit and checked change outcomes through
+the existing rule above. There is no UI provider, new host or saved cursor.
+Catalog IDs remote.criminal.search.*, record.*, proxy.* and value supply text.
+The value message takes a named string argument. Catalog-only changes retain
+the gameplay selection and VM contract.
+
+Each controller starts its scan timestamp at zero. An admitted presentation
+update requires an interval strictly greater than 100 ms and shows one record,
+including during game pause. ASCII case comparison follows display. A nonmatch
+advances the mutation cursor while retaining the shown record; Add/Clear use
+that cursor. No catch-up loop exists. The integer frame-clock bridge rejects
+negative signed-wrap intervals; it is not an equivalence claim for every native
+fractional-clock value. Query capture is bounded to 127 bytes at a grapheme
+boundary. Missing Convictions retains its prior caption; an unknown person
+still shows Name and photo0. Name stays on one clipped line; history wraps and
+clips vertically within its permanent border. Authored Unicode uses the measured
+fallback renderer inside these bounds.
+
+An edit first prepares the selected bank candidate, formatted name/history,
+photo, glyphs and optional cleared input. Original control registrations,
+connection/principal, captured bank, cursor, frame and input proofs must remain
+current before checked publication. Accepted Add clears input, including a
+missing-field no-op; Clear retains input. Success adds no modal. Proxy/permission
+denial retains the bank and draft. Preparation failure or stale/retired controls
+cannot publish either. Page navigation reveals hidden task windows before later
+task work. Restore rebuilds disconnected without grants, tasks, search or draft;
+saved history appears after a new connection/search. Arrest, Logs and Security
+have explicit unavailable feedback without invented effects.
+
+[The controller check](../tests/criminal_record_page.py) covers default/custom
+policy and captions, actual Proxy work, preflight rollback, hidden/retired views,
+clipping pixels and separate-process saved captions without storage writes.
+Its entry fixture locks cypher cells through the existing C++ mechanism; the
+separate purchased-Decypher check owns that tool's full entry workflow.
 
 ### Academic edit permissions and publication
 

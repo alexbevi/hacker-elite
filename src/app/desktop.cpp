@@ -157,6 +157,7 @@ Desktop::~Desktop() {
     _bankView.reset();
     _bank.reset();
     _records.reset();
+    _criminalRecords.reset();
     _files.reset();
     _gateways.reset();
     _help.reset();
@@ -506,7 +507,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             else if (permitted && *_remoteOperation == RemoteOperation::ListFiles &&
                      (destination() == "test-machine" || destination() == "company-internal"))
                 _effect = Effect::Files;
-            else if (permitted && *_remoteOperation == RemoteOperation::ReadRecords && (destination() == "academic" || destination() == "social-security"))
+            else if (permitted && *_remoteOperation == RemoteOperation::ReadRecords && (destination() == "academic" || destination() == "social-security" || destination() == "criminal"))
                 _effect = Effect::Records;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
@@ -538,10 +539,11 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             }
         } else throw std::logic_error("Unsupported high-security navigation");
     } else if ((source == "software-market" || source == "file-server" || source == "mission-board" ||
-                source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security") &&
+                source == "help" || source == "gateway-catalogue" || source == "academic" || source == "social-security" || source == "criminal") &&
                action == "menu") {
         if (!_session->state()->connected ||
-            (source == "academic" || source == "social-security" ? (!_records || destination() != source)
+            (source == "criminal" ? (!_criminalRecords || destination() != source)
+             : source == "academic" || source == "social-security" ? (!_records || destination() != source)
              : source == "gateway-catalogue" ? (!_gateways || destination() != "internal-services")
              : source == "help"            ? (!_help || destination() != "internal-services")
              : source == "mission-board"   ? (!_board || destination() != "internal-services")
@@ -961,6 +963,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_market)
         return _market->registrations();
     if (_records) return _records->registrations();
+    if (_criminalRecords) return _criminalRecords->registrations();
     if (_files) return _files->registrations();
     if (_board) return _board->registrations();
     if (_contact) return _contact->registrations();
@@ -977,6 +980,7 @@ void Desktop::clearRemote() {
     _contact.reset();
     _gateways.reset();
     _records.reset();
+    _criminalRecords.reset();
     _files.reset();
     _help.reset();
     _board.reset();
@@ -1017,7 +1021,7 @@ void Desktop::installPublicService(std::uint32_t now, Connection *connection) {
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    if (!live() || (!connection && !_highSecurity && !fromWelcome && !_market && !_files && !_records && !_board && !_contact && !_help && !_gateways &&
+    if (!live() || (!connection && !_highSecurity && !fromWelcome && !_market && !_files && !_records && !_criminalRecords && !_board && !_contact && !_help && !_gateways &&
                     (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
@@ -1107,13 +1111,23 @@ void Desktop::installRecords(std::uint32_t now) {
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    auto next=std::make_unique<PersonRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,
-        destination()=="social-security"?PersonRecordKind::SocialSecurity:PersonRecordKind::Academic,now,
-        destination()=="social-security"?_socialScanTick:_academicScanTick);
-    next->draw();
+    std::unique_ptr<CriminalRecordPage> criminal;
+    std::unique_ptr<PersonRecordPage> next;
+    if (destination()=="criminal") {
+        criminal=std::make_unique<CriminalRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,now);
+        criminal->draw();
+    } else {
+        next=std::make_unique<PersonRecordPage>(*_renderer,*_shared,_buttons,_messages,*_session,
+            destination()=="social-security"?PersonRecordKind::SocialSecurity:PersonRecordKind::Academic,now,
+            destination()=="social-security"?_socialScanTick:_academicScanTick);
+        next->draw();
+    }
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
-    clearRemote(); _records=std::move(next); _records->start();
+    clearRemote();
+    if (criminal) { _criminalRecords=std::move(criminal); _criminalRecords->start(); }
+    else { _records=std::move(next); _records->start(); }
+    _attachTaskViews=true;
     replacement.commit();
 }
 void Desktop::installBoard(std::uint32_t now) {
@@ -1950,6 +1964,11 @@ void Desktop::consume(std::uint32_t now) {
         if (auto question=_contact->takeQuestionRequest()) answerContact(*question,now);
         if (_contact) if (auto error=_contact->takeError()) {record("desktop.contact",*error);_boardFailure=true;}
     }
+    if (_criminalRecords) {
+        if (auto error=_criminalRecords->takeError()) { record("desktop.criminal-records",*error); _fileFailure=true; }
+        if (_criminalRecords->takeTaskRevealRequest()) _attachTaskViews=true;
+        if (_criminalRecords->takeMenuRequest()) request("criminal","menu",now);
+    }
     if (_records) {
         if (auto error=_records->takeError()) { record("desktop.records",*error); _fileFailure=true; }
         if (_records->takeMenuRequest()) request(_records->kind()==PersonRecordKind::Academic?"academic":"social-security","menu",now);
@@ -2154,6 +2173,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _account->setEventTime(now);
     if (_contact) _contact->setEventTime(now);
     for (const auto &tool : _fileTools) tool->setEventTime(now);
+    if (_criminalRecords && _criminalRecords->event(event,now)) { consume(now); serviceTasks(now); serviceErrors(now); return; }
     if (_records && _records->event(event,now)) { consume(now); serviceErrors(now); return; }
     if (_files && _files->event(event, now)) {
         consume(now);
@@ -2257,6 +2277,7 @@ void Desktop::update(std::uint32_t now) {
     if (_market)
         _market->update(now);
     if (_records) _records->update(now);
+    if (_criminalRecords) _criminalRecords->update(now);
     if (_files) _files->update(now);
     if (_board) _board->update(now);
     if (_contact) _contact->update(now);
@@ -2456,7 +2477,7 @@ bool Desktop::animating() const {
             (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() ||
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
-            (_service && _service->animating()) ||
+            (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
             (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
@@ -2517,6 +2538,7 @@ void Desktop::draw() {
         _contact->draw();
     else if (_market)
         _market->draw();
+    else if (_criminalRecords) _criminalRecords->draw();
     else if (_records) _records->draw();
     else if (_files) _files->draw();
     else if (_bank)

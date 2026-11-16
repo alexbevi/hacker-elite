@@ -203,6 +203,7 @@ label_test_domain(resources
 
 label_test_domain(ui
     criminal-entry-contract
+    criminal-record-page-contract
     cypher-grid-contract
     public-service-entry-contract
     academic-page-contract
