@@ -19,6 +19,8 @@
  *
  */
 
+// RNG algorithm adapted from ScummVM's Common::RandomSource (common/random.cpp).
+
 #include "game/session_random.h"
 
 #include <stdexcept>

@@ -6,7 +6,8 @@
 
 namespace HackerElite {
 
-// Portable source-engine sequence. Native Uplink uses a different libc RNG.
+// Uses ScummVM's Common::RandomSource algorithm with per-session state.
+// Native Uplink uses libc rand().
 class SessionRandom {
 public:
     explicit SessionRandom(std::uint32_t seed) : _state(seed ? seed : 1) {}
