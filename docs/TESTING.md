@@ -272,3 +272,13 @@ Entry uses the C++ cypher lock mechanism; purchased Decypher acceptance remains
 in decypher-task-contract. Use --capture DIR and optional --retail DIR to inspect
 saved views with Windows/Linux-layout assets on macOS. This does not execute the
 native binary or prove physical input, audio or full native parity.
+
+criminal-mission-generation-contract owns the generation-v7 criminal lookup and
+three subtype/numeric/filter/text outcomes. Its independent Python model compares
+complete offers and RNG for initial/live, absent/unknown, empty, singleton/player,
+case-sensitive and maximum-field inputs. C++ checks canonical bank preservation,
+custom terms/fragments/cadence, typed-record round trip and module/cadence/late
+failure retirement. Academic/social/file generation checks retain shared host,
+capacity and malformed-offer coverage. Dependency/feature-only fixture updates
+use byte-replacement and syntax checks rather than their unrelated UI suites.
+This contract does not prove paid criminal gameplay or recurring UI acceptance.

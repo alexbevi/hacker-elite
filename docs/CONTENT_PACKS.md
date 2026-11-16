@@ -922,18 +922,19 @@ or writes. Body 13's shape is unchanged by this provider. See
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v6,
-behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.163.0/runtime v156.
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v7,
+behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
-cursor. The 35 providers declare 70 exports.
+cursor.
 
-This version retains academic offers and adds social-security offers using the
-recovered [family/subtype and numeric contract](evidence/social-security.md#ms8d5a-selected-social-generation).
-Generation v5 and earlier reject at load; no compatibility fallback remains.
+The default supports ordinary file theft/deletion and academic, social-security
+and criminal record offers. [Criminal generation evidence](evidence/criminal-records.md#ordinary-type-4-generation)
+defines the added family. Generation v6 and earlier reject at load; no compatibility
+fallback remains.
 
 [prepareInitialMissionOffers](../src/game/mission_generation.cpp) activates the
 selected provider on a copied, validated world and RNG. `prepareSession` invokes
@@ -956,6 +957,7 @@ company_type(index: integer) -> integer
 computer_count() -> integer
 academic_computer() -> integer
 social_security_computer() -> integer
+criminal_computer() -> integer
 player_name() -> string
 person_known(name: string) -> boolean
 record_count(target: integer) -> integer
@@ -1015,8 +1017,8 @@ The bank and board remain bounded to 256 entries/offers; exhausted identities
 reject. There is no implicit growth, payment or upfront award in this host.
 Lua decides terms, eligibility and whether to request generation at all.
 
-academic_computer and social_security_computer return the canonical computer's
-one-based index from the corresponding saved academic/social role, or zero when
+academic_computer, social_security_computer and criminal_computer return the
+canonical computer's one-based index from its saved role, or zero when
 that role is unknown or prepared absent. They do not match English names
 or create a computer. player_name returns the registered raw name. person_known
 checks exact generated person names, independently of captions and agent handles;
@@ -1096,22 +1098,21 @@ The native mainframe bonus is outside these ordinary type-2 targets; mainframe
 and ALL mechanisms remain unsupported. Starter B, full population and native
 startup warm-up are still separate work.
 
-For type 4, Lua consumes the native three-way record-family draw. Only academic
-is supported; social/criminal choices return no offer without retry. An unknown
-academic role also returns no offer, before difficulty draws. This is an explicit
+For type 4, Lua consumes the native three-way family draw: academic at 0, social
+at 1 and criminal at 2. An unknown/absent role returns no offer without retry,
+before difficulty draws. This is an explicit
 adapter-world difference from native's required named computer/assertion. With a
-known role, Lua preserves the four subtype filters, conditional subject/qualification
-selection, registered-player exclusion, payment conversions and date-draw order.
+known academic role, Lua preserves its four subtype filters, conditional
+subject/qualification selection, registered-player exclusion, payment conversions
+and date-draw order.
 It uses the canonical employer mailbox; default world.companies supplies the native
 internal@<company>.net value. Custom world providers retain their own mailbox.
 Live academic offers still consume both unused backdating draws. Empty match
 lists consume no record-selection draw; selecting the player ends the attempt.
 Subject/qualification pools, filtering and reuse belong to Lua, independently of
 the population rule's distinct qualification pool. C++ does not parse degree classes.
-English briefs and Contact answers use the missions.academic catalog family.
-Four descriptions, four reasons, one target answer and five formatted messages
-bring the catalog to 1282 entries, 1175 plain and 107 ICU. Runtime v146 changes
-host semantics; behavior/export counts, numeric patches and body 17 are unchanged.
+English academic briefs and Contact answers use the missions.academic catalog
+family. Record and fragment identities remain separate Lua data.
 The [MS8c5c paid journey](evidence/academic-records.md#ms8c5c-paid-academic-journey)
 checks default/custom generation through existing Desktop controllers, real
 qualification edits, incomplete retry, payment and Finance/Status. A test-only
@@ -1140,19 +1141,15 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v2/v3/v4/v5 are retired. v3 prepended required kind to
-file_offer; v4 inserted required encrypted after size. v5 added canonical record
-observations and typed record-offer/Contact operations. v6 adds
-social_security_computer without changing existing hosts or the three behavior
-exports. Replacements must declare v6 explicitly. Retired features reject at
-load; invalid host calls discard the candidate without fallback. Base
-0.163.0/runtime v156 retain 35 behaviors/70 exports and null schemas. Body 20 is
-unchanged. Known saved offers, Data, IDs, RNG and schedules restore without
-replaying initialization; selected live attempts use the current rules.
+mission-generation-v7 adds criminal_computer while retaining existing hosts and
+all three behavior exports. Replacements must declare v7 explicitly. Retired
+features reject at load; invalid host calls discard the candidate without
+fallback. Known saved offers, Data, IDs, RNG and schedules restore without
+replaying initialization; selected live attempts use the current rules. The
+runtime inventory owns current version/count/schema information.
 
-The default type-4 family draw now handles academic at 0 and social at 1;
-criminal at 2 remains unsupported with no retry or weight renormalization.
-An unknown/absent social role returns no offer before family-specific draws.
+For social-security offers, an unknown/absent role returns no offer before
+family-specific draws.
 With a canonical role, difficulty is max(4,trunc(normal(4,2))); payment uses a
 binary32-stored normal with mean 1200*difficulty and a binary32 variation from
 the binary64 0.3 constant, then truncation and signed rounding toward zero to
@@ -1173,8 +1170,7 @@ the same draws but keep the current date. Equal-date order remains stable.
 The eight missions.social-security.* English entries own descriptions, public
 terms, assigned briefs and the three Contact answers. Public terms take payment,
 difficulty and rank; briefs take location/address/person/contact. Raw record and
-field/status identities remain Lua data. The English inventory becomes 1352;
-no provider, export, runtime file or save field is added. Existing type-4 deferred
+field/status identities remain Lua data. Existing type-4 deferred
 record evaluation and mail rewards handle completion; there is no second social
 completion callback. The [paid social journey](evidence/social-security.md#ms8d5b1-paid-social-journey)
 checks default/custom earned access, purchased Proxy Disable, Contact, retry,
@@ -1189,6 +1185,29 @@ record comparisons and unchanged profile files. A retained custom pack removes
 its generation replacement explicitly; the new provider declares the dependency
 needed to authorize its saved private text. Local retail-asset views also pass.
 This changes acceptance coverage, not the public API or saved schema.
+
+For criminal offers, difficulty is max(5,trunc(normal(5,2))). Payment uses the
+same binary32 and signed-hundreds conversions with mean 1500*difficulty and a
+binary32 variation from the binary64 0.3 product. Acceptance is
+min(difficulty+R(2),10), minimum rank is min(difficulty,10), and Contact's ceiling
+truncates the extended payment*1.1 product. R(3) selects rival, hacker or clear.
+The first two filter exact Convictions = None and request Robbery or High tech
+fraud in both fragments; clear filters Convictions ! None and requests None in
+both. Missing fields never match, while empty values match clear. The hacker
+branch has no agent-only filter. Bank order, singleton draws, player no-reroll,
+canonical-person checks and initial/live backdating follow the record contracts
+above. There are no record/security edits during generation.
+
+Thirteen missions.criminal.* English entries supply three descriptions, public
+terms, three assigned briefs and Contact answers. Public terms take payment,
+difficulty and rank; briefs take location/address/person/contact. Conviction
+identities and target selection remain Lua data. C++ emits existing type-4
+objectives through record_offer and preserves their IDs, terms, text recipes and
+fragments in body 22. Completion reuses the existing deferred record evaluator
+and mail rewards. [The focused generation check](../tests/criminal_mission_generation.py)
+compares independent default numeric/RNG/filter/text vectors and selected custom
+terms, scoped failures and candidate rollback. Paid criminal UI, repeated live
+recurrence and changed-rule save/reload acceptance remain separate work.
 
 Custom providers use the same activation and hosts to choose names, templates,
 terms, placement and initial population. A provider may emit no offers; that is

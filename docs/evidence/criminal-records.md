@@ -211,7 +211,7 @@ multiplies the integer mean by a binary64 0.3 constant and stores variation and
 mean to binary32. The clamped path passes 7500/2250. The Contact ceiling at
 0x081372d7..0x08137310 multiplies integer payment by binary64 1.1 from 0x081b29c8
 and truncates the extended product without an intervening binary64 store.
-These observations still need independent arithmetic/RNG generation vectors.
+The independent generator model below checks these stores and RNG order.
 
 R(3) selects:
 
@@ -225,8 +225,40 @@ the shared type-4 completion path. The hacker subtype does not add an agent-only
 filter to Convictions = None. Success consumes hour R(96)/minute R(60)
 backdating draws, Contact money/target/security answers, links and ordinary board
 publication. Initial generation applies the date; live generation retains its
-current creation time. Full predicate bytes and numeric/RNG/order vectors remain
-required before enabling this branch.
+current creation time. The independent model below compares these predicate
+bytes and numeric/RNG/order outcomes.
+
+Fresh exact-program reads retain the pinned imported identity and analyzed
+revision 1792877132011:770c9b27:4, with no unsaved changes. In addition to the
+generator and family dispatcher, RecordBank::GetRecords at 0x0811cfe0 proves
+case-sensitive strcmp equality/inequality and exclusion of absent fields.
+GetRandomRecord at 0x0811d4f0 selects once in retained bank order, including a
+singleton draw; its empty-list path consumes no index draw. The generator then
+rejects the registered player without another selection. The hacker branch uses
+the same Convictions = None query as rival and has no agent-only predicate.
+
+missions.generate maps this family to Lua's criminal function and
+mission-generation-v7. The new criminal_computer host observes the saved
+canonical role's one-based computer index, independently of name/type/address,
+or zero for an unknown/absent role. Returning no offer in that case is a
+standalone adapter contract; native requires its named database. C++ validates
+owned candidates through the existing record_offer/Contact operations. No new
+mission type, completion callback, saved field or retained VM state is added.
+The thirteen missions.criminal.* catalog entries preserve recovered descriptions,
+brief whitespace/spelling, public terms and Contact answers. Conviction/filter
+identities remain Lua data. [The pack contract](../CONTENT_PACKS.md#initial-ordinary-mission-generation)
+defines the API and deliberate differences.
+
+[The generator check](../../tests/criminal_mission_generation.py) independently
+models the type/family/employer draws, binary32 normal stores, signed truncation,
+payment/Contact ceiling, all three subtype filters, bank order, player rejection,
+backdating and complete formatted text. Its default cases include empty,
+singleton/player, duplicate-name, absent/empty/case-sensitive/max-size fields and
+unknown/absent roles. Custom candidates change terms/fragments/cadence through
+the same API; phase/late errors and retired v6 reject without candidate/RNG
+publication. Existing academic/social/file checks retain their own contracts.
+Paid criminal missions, repeated recurrence and changed-rule save/reload/UI
+acceptance remain separate work; generator checks do not establish them.
 
 ## Ownership and next bounded work
 
