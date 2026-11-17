@@ -51,7 +51,7 @@ advance=function(s,r,c,u,v)
             (folder/'scripts/flow.lua').write_text(source)
         folder = root/'initialized-local-trace'
         manifest = gameplay_pack(folder)
-        manifest['requires'].append('world-security-v8')
+        manifest['requires'].append('world-security-v9')
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         declaration = copy.deepcopy(model['behaviors']['world.security'])
         declaration['script'] = 'scripts/flow.lua'

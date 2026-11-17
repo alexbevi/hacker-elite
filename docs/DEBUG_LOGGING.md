@@ -73,15 +73,20 @@ publication stage once until an update succeeds. Provider diagnostics under
 scripts retain their separate safe error categories. A stale security command
 reports rejected publication, without a successful trace outcome. Accepted access
 log writes report action, target, appended/marked counts, handled/unavailable scope
-and provider at v2. They omit raw log metadata and entered text. Log Deleter and
-passive investigations remain unimplemented under the
-[tracing plan](TRACING_PLAN.md); active hops do not claim log-led discovery.
-The read-only Logs page reports unavailable row targeting with target/physical
-slot and reason=unimplemented at v2. It emits no row description, actor, originals
-or per-frame/scroll records, and does not report a successful deletion.
-LogDeleterRule prepares candidate edits without success diagnostics. Its later
-task owner must report only accepted publication, independently of the selected
-provider's semantic outcome.
+and provider at v2. They omit raw log metadata and entered text. Passive
+investigations remain in the [tracing plan](TRACING_PLAN.md); active hops do not
+claim log-led discovery.
+
+Log targeting reports Proxy, immutable-current-account and stale-preparation
+rejection at v1, with the selected security provider. Allowed clicks with no
+selected tool or an unrelated tool report their distinct reason at v2. The live
+Log Deleter reports admitted targeting, interruption, retirement, safe failure
+stage and completion at v1; phase transitions and committed index-only edits use
+v2. Tool records name the selected deletion provider. Completion reports actual
+bank change and retained-original count, without claiming a broken trace chain.
+Prepared rule candidates emit no success record. Hidden views pause work without
+poll diagnostics. Neither rows nor tool records emit descriptions, actors,
+original contents, entered text or private exception payloads.
 
 ## Useful output
 

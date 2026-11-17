@@ -104,6 +104,22 @@ struct LogScreenPage::State {
     }
     bool interactive() const { return started && !failed && current() && !messages->visible(); }
     void failure(const std::exception &why) { if (!failed) error = why.what(); failed = true; }
+    void pick(int row) {
+        if (!interactive()) return;
+        try {
+            const LogBankReference reference=account ? LogBankReference(*account) : LogBankReference(ComputerLogReference{address});
+            const auto &bounds=rows[row]->bounds;
+            auto pending=session->prepareRemoteLogTarget(reference,{page->base-row,LogTargetPosition{bounds.x,bounds.y}});
+            if (pending.outcome()==LogTargetOutcome::ProxyDenied || pending.outcome()==LogTargetOutcome::UnsupportedBank)
+                controls.showError(catalog("denied.title"),catalog(pending.outcome()==LogTargetOutcome::ProxyDenied ? "denied.body" : "unsupported.body"),now);
+            const auto publish=[&] { session->commitLogTarget(pending); };
+            if (const auto *after=pending.stateAfter()) {
+                auto data=preview(*after);
+                if (data!=page->logs) rebuild(std::move(data),{},publish);
+                else { preflight(*page,rows,scroll.get(),scrollView.get()); publish(); }
+            } else { preflight(*page,rows,scroll.get(),scrollView.get()); publish(); }
+        } catch (const std::exception &why) { failure(why); }
+    }
     void action(const std::shared_ptr<Button> &control, Button::Callback callback) {
         control->on(PointerAction::Up, std::move(callback));
         control->on(PointerAction::Down, [weak=self](Button &b) {
@@ -300,9 +316,7 @@ LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &sha
         auto control=buttons.add("logscreen_log "+std::to_string(row),{15,140+15*row,400,14});
         control->tooltip=s.catalog("row.tooltip").message.text; buttons.validateTooltip(control->tooltip);
         s.action(control,[weak=s.self,row](Button &) {
-            if (auto s=weak.lock(); s && s->interactive())
-                HE_DEBUG(2,Debug::Component::Tracing,"Log targeting unavailable target=%s slot=%d reason=unimplemented",
-                    s->address.c_str(),s->page->base-row);
+            if (auto s=weak.lock()) s->pick(row);
         });
         s.rows.push_back(std::move(control));
     }

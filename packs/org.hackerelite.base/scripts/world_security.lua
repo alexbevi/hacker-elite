@@ -78,7 +78,7 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
     elseif event == "trace-request" then begin_trace()
     elseif event == "systems-changed" then
         -- Flag publication preserves trace/monitor progress until its next update.
-    elseif event == "password-target" then
+    elseif event == "password-target" or event == "log-target" then
         if running_system(4, count) then begin_trace() end
     elseif event == "login" then
         if name == "admin" then begin_trace() end
@@ -121,4 +121,8 @@ end
 local function file_target_allowed()
     return not running_system(2, host.system_count())
 end
-return {describe=describe, evaluate=evaluate, caught=caught, idle=idle, file_target_allowed=file_target_allowed}
+local function log_target_allowed()
+    return not running_system(1, host.system_count())
+end
+return {describe=describe, evaluate=evaluate, caught=caught, idle=idle,
+    file_target_allowed=file_target_allowed, log_target_allowed=log_target_allowed}

@@ -17,6 +17,10 @@ from tiff_probe import tiff
 def variants(root, base, test_machine=False):
     manifest,_=translation_fixture(root / "logs-entry-failure", namespace="org.hackerelite.base", locale="en",
         messages={"remote.logs.header.action":message("private-heading-marker\ninvalid")}, replaces=["remote.logs.header.action"])
+    bad,_=translation_fixture(root / "logs-deleter-bad-caption", namespace="org.hackerelite.base", locale="en",
+        messages={"log-deleter.ui.status.finished":message("private-deletion-caption-marker\ninvalid")}, replaces=["log-deleter.ui.status.finished"])
+    bad["dependencies"]={"org.hackerelite.base":json.loads((base/"manifest.json").read_text())["version"]}
+    write_json(root / "logs-deleter-bad-caption/manifest.json",bad)
     model=json.loads((base / "manifest.json").read_text())
     manifest["dependencies"]={"org.hackerelite.base":model["version"]}
     write_json(root / "logs-entry-failure/manifest.json",manifest)
@@ -34,7 +38,7 @@ def variants(root, base, test_machine=False):
     for name in ("connection-custom", "connection-error"):
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.178.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.180.0"}
         manifest["requires"].append("world-authentication-v9")
         declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
         declaration["script"] = "scripts/flow.lua"
@@ -48,7 +52,7 @@ def variants(root, base, test_machine=False):
     manifest, _ = translation_fixture(root / "connection-view-failure", namespace="org.hackerelite.base", locale="en",
         messages={"desktop.gateway.connection.offline.title": message("\U0010ffff")},
         replaces=["desktop.gateway.connection.offline.title"])
-    manifest["dependencies"]["org.hackerelite.base"] = "0.178.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.180.0"
     write_json(root / "connection-view-failure/manifest.json", manifest)
     site = "remote.test." if test_machine else "remote.internal."
     security = (base / "scripts/world_security.lua").read_text()
@@ -58,8 +62,8 @@ def variants(root, base, test_machine=False):
     practice = practice.replace("false, 0, now\n", "false, 0, now + 90\n").replace("recent + 1, current + 1", "recent + 2, current + 2")
     folder = root / "password-trace-custom"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.178.0"}
-    manifest["requires"].append("world-security-v8")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.180.0"}
+    manifest["requires"].append("world-security-v9")
     declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.security"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"security": declaration}
@@ -81,14 +85,14 @@ def variants(root, base, test_machine=False):
     ]:
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
                                            messages=messages, replaces=list(messages))
-        manifest["dependencies"]["org.hackerelite.base"] = "0.178.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.180.0"
         if any(value.get("format", "plain") == "icu-mf1" for value in messages.values()):
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "permission-error"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("world-authentication-v9")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.178.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.180.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": behavior}
@@ -101,7 +105,7 @@ def variants(root, base, test_machine=False):
               "password-breaker.ui.waiting":message("Choisissez la cible du code")}
     manifest,_=translation_fixture(root / "password-translated",namespace="org.hackerelite.base",locale="en",
                                    messages=messages,replaces=list(messages))
-    manifest["dependencies"]["org.hackerelite.base"]="0.178.0"
+    manifest["dependencies"]["org.hackerelite.base"]="0.180.0"
     write_json(root / "password-translated/manifest.json",manifest)
     for name, code in [("password-unicode", "e\u0301"), ("password-long", "z" * 63)]:
         folder=root / name
@@ -109,7 +113,7 @@ def variants(root, base, test_machine=False):
         declaration=copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
         declaration["script"]="scripts/flow.lua"
         manifest["requires"].append("world-authentication-v9")
-        manifest["dependencies"]={"org.hackerelite.base":"0.178.0"}
+        manifest["dependencies"]={"org.hackerelite.base":"0.180.0"}
         manifest["behaviors"]={"accounts":declaration}
         manifest["replacements"]={"org.hackerelite.base:world.authentication":"accounts"}
         write_json(folder / "manifest.json",manifest)
@@ -137,6 +141,7 @@ if __name__ == "__main__":
                     color = [40 + index * 30, 70, 90] if family == "audioon" else [50, 80 + index * 30, 100]
                     (root / f"graphics/software/{family}{suffix}.tif").write_bytes(
                         tiff(20, 13, 3, bytes(color) * 20 * 13))
+            (root / "graphics/software/log.tif").write_bytes(tiff(20,15,3,bytes([80,160,30])*20*15))
             for name, width, height in [("userid",220,120),("proceed",80,15),("proceed_h",80,15),("proceed_c",80,15)]:
                 (root / f"graphics/{name}.tif").write_bytes(tiff(width,height,3,bytes([30,60,90])*width*height))
         result = subprocess.run([str(contract), directory, str(data), str(base),
@@ -146,11 +151,11 @@ if __name__ == "__main__":
                                  *(["--test-machine"] if test_machine else [])],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
         assert "userid-private-key" not in result.stdout + result.stderr
-        assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","Event 18"] )
+        assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","private-deletion-caption-marker","Event 18"] )
         print(result.stdout, end="")
         if "--capture" in sys.argv:
             import shutil
-            for name in ("access-logs.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
+            for name in ("access-logs.bmp", "log-deleter.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
                 if (root / name).exists():
                     shutil.copy2(root / name, sys.argv[sys.argv.index("--capture")+1])
         if result.returncode:
@@ -168,10 +173,22 @@ if __name__ == "__main__":
                 assert len(caught) == 1 and "progress=4/4" in caught[0], records
                 hops = [line for line in records if "Active trace advanced" in line]
                 assert len(hops) == 4 and "reached=127.0.0.1" in hops[-1], records
+            elif scenario.startswith("logs-deleter"):
+                assert not any("Active trace caught" in line for line in records),records
+                if scenario=="logs-deleter-proxy":
+                    assert any("Log targeting rejected" in line and "reason=proxy" in line for line in records),records
+                    assert not any("Log deletion target" in line or "Log deletion edit committed" in line for line in records),records
+                elif scenario=="logs-deleter-bad-caption":
+                    assert any("Log deletion failed" in line for line in records),records
+                    assert not any("Log deletion edit committed" in line for line in records),records
+                else:
+                    assert any("Log deletion target" in line and "slot=18" in line and "outcome=admitted" in line for line in records),records
+                    assert any("Log deletion edit committed" in line for line in records),records
+                    assert sum("Log deletion finished" in line for line in records)==1,records
             elif scenario.startswith("logs"):
-                targets=[line for line in records if "Log targeting unavailable" in line]
+                targets=[line for line in records if "Log targeting ignored" in line]
                 assert len(targets)==(1 if scenario in ("logs","logs-fallback") else 0), records
-                assert all("reason=unimplemented" in line and "slot=18" in line for line in targets), records
+                assert all("reason=no-selected-tool" in line and "slot=18" in line for line in targets), records
                 assert not any("Active trace caught" in line or "Active trace advanced" in line for line in records), records
             else:
                 raise AssertionError("No trace-log assertions selected for " + scenario)

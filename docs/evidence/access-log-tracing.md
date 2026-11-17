@@ -2,7 +2,7 @@
 
 ## Reference and scope
 
-Read-only Ghidra inspection on 2026-11-16 used /Users/alex/Uplink.gpr,
+Read-only Ghidra inspection on 2026-11-16/17 used /Users/alex/Uplink.gpr,
 exact program /Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000,
 6,710 functions, analyzed true, unsaved false, revision
 1792877132011:770c9b27:4. Imported SHA-256 is
@@ -10,8 +10,8 @@ ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
 These are control-flow findings, not native execution or parity results.
 
 Optional computer access-log banks have C++ ownership and standalone persistence.
-Selected connection/login/disconnect writes and a read-only computer Logs page
-are implemented. Log Deleter and passive investigations remain in
+Selected connection/login/disconnect writes, computer/account Logs and live
+Log Deleter are implemented. Administration entry and passive investigations remain in
 [the active plan](../TRACING_PLAN.md).
 [Connection tracing](connection-tracing.md) owns the separate active cursor,
 deadline and caught contract.
@@ -27,6 +27,9 @@ deadline and caught contract.
 | Computer::Save / Load | 0x0810a340 / 0x0810a570 | Persist the computer-owned bank between its data and record banks. |
 | LogBank::TraceLog | 0x0811bd70 | Restore eligible evidence and recursively follow matching routing logs. |
 | LogDeleter::SetTarget / Tick | 0x080cf4b0 / 0x080ce350 | Admission, monitor trace trigger, removal and version-specific completion. |
+| LogDeleter::CreateInterface / RemoveInterface | 0x080cdca0 / 0x080cda80 | Four controls, initial geometry/text and view-only removal. |
+| LogDeleter::BorderDraw / ProgressDraw / CloseClick | 0x080cf1a0 / 0x080cefe0 / 0x080cefa0 | Corner/progress colors, text baseline and task retirement. |
+| TaskManager::SetProgramTarget | 0x080dbce0 | Dispatch before clearing selection and recording last target, including refused/ignored tool targets. |
 | Agent::AttemptMission_TraceUser / AttemptMission | 0x08100200 / 0x08100b10 | Attempt the queued trace-user mission and consume the attempt. |
 | AttemptMissionEvent::Run | 0x08168240 | Resolve the scheduled agent and dispatch its mission attempt. |
 | MissionGenerator::Generate_TraceHacker | 0x081343b0 / 0x08134cc0 | Create a trace-user mission from a compromised computer or completed mission. |
@@ -176,11 +179,13 @@ labels; parsing is bounded to native destination/account buffer capacities.
 Other types missing required data1 show the explicit standalone Invalid log
 label instead of reproducing a native assertion. No historical value is repaired.
 
-Row targeting is currently unavailable. LogClick at 0x080a4240 checks a running
-Proxy before passing the physical index to TaskManager, including blank rows.
-The read-only page does not claim that this admission or deletion has happened.
-Its diagnostic reports unavailable targeting without raw row text. Log Deleter
-must add the selected Proxy/admission contract before enabling tool dispatch.
+LogClick at 0x080a4240 checks a running Proxy before passing the physical index
+to TaskManager, including blank rows and no selected tool. TaskManager dispatches
+before consuming selection and recording the last target, even if the selected
+tool ignores/refuses that target. Standalone SessionLogTarget checks the captured
+read authority and selected Proxy permission in this order. NPC statement targets
+retain their exact bank/account reference; current-account catalog recipes cannot
+become editable paired evidence. That unsupported edit is a standalone boundary.
 
 ## Log Deleter work
 
@@ -235,12 +240,29 @@ then uses the existing session RNG rather than native libc rand. Unknown native
 versions warn and remain in removal; the standalone default explicitly rejects
 unsupported versions at admission instead of reproducing that stalled task.
 
-The selected [rule contract](../CONTENT_PACKS.md#log-deleter-rule) maps this work
-to tasks.log-deleter and private C++ bank/RNG candidates. The public default
-provider and custom replacements use ContentSet::activate. This rule boundary
-does not yet admit a live UI target, trigger Monitor tracing, publish world
-changes or implement the live task lifecycle. Those remain in the tool
-integration slice. No success diagnostic follows from preparing a candidate.
+CreateInterface uses title (265,450,20,15), border (285,450,120,15), progress
+(285,450,120,13) and close (405,450,13,13). MoveTo insets progress/close by one
+pixel vertically. The icon is software/log.tif; the title tooltip is Log Deleter
+v%1.1f. Initial caption is Select target log; work uses Removing log...,
+Shifting logs (0%), Shifting logs...(%d%%) and Finished. RemoveInterface removes the controls without removing the task;
+CloseClick removes the task. Native visibility therefore pauses hidden work.
+ProgressDraw uses width/100 for color, doubles it on hover, alpha 0.6, and places
+text at x+5 and y+3+height/2. Border corners alternate low/high starting low at
+top-left, alpha 0.85. FileCopier::BorderDraw 0x080c18d0,
+FileDeleter::BorderDraw 0x080c33b0, Decrypter::BorderDraw 0x080bb570 and
+Decypher::BorderDraw 0x080bcb70 confirm the same palette/orientation. The shared
+FileToolWindow texture arguments now match that orientation.
+
+The selected [rule/task contract](../CONTENT_PACKS.md#log-deleter-rule) maps this
+work to tasks.log-deleter, private C++ bank/RNG candidates and checked live
+publication. Both default and replacements use ContentSet::activate. C++ owns
+typed source binding, controls and catalog text. Semantic work samples are a
+standalone mechanism to retain intermediate presentation when batched work also
+resets in one invocation; they add no Lua UX instructions. Diagnostics report
+accepted edits separately from selected outcomes and retained originals.
+No success diagnostic follows from preparing a candidate. Synthetic checks cover
+default/custom task publication, failure rollback, logging equality, fresh-process
+restore and Desktop controls; they do not establish native execution or parity.
 
 ## Investigation attempts
 
@@ -266,8 +288,7 @@ chain-breaking from a completed tool caption. Report the actual matched slot,
 recovery operation, next host and stopping branch using safe IDs and counts.
 
 Before implementing the remaining mechanics, finish recovery of their
-remaining access-log producers, administration permissions, task cancellation,
-investigator selection/skill,
+remaining access-log producers, administration permissions, investigator selection/skill,
 appointment deadlines, generation admission and terminal consequences.
 Replacement behavior, cycle/depth bounds and unsupported operations require
 documented standalone contracts rather than invented native guarantees.

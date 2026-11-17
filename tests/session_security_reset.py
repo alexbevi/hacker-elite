@@ -41,7 +41,7 @@ next_deadline=function(d,i)return d+(i and 3 or 9)end}'''),
             'return initial and date or date + 480 * 60', 'if not initial then error("reset-publication-private-marker") end;return date')),
         'later-error': ('missions.expire', 'mission-expiry-v1', '''return {expire=function()
 error("reset-publication-private-marker") end,next_deadline=function(d,i)return d+99999 end}'''),
-        'bypass': ('world.security', 'world-security-v8', 'local saw_disabled=false\n' + security.replace(
+        'bypass': ('world.security', 'world-security-v9', 'local saw_disabled=false\n' + security.replace(
             'if host.has_computer() then', 'if host.has_computer() then\nif host.system_count()>0 and not host.system_enabled(0) then saw_disabled=true end').replace(
             'host.system_bypassed(i))', 'host.system_bypassed(i) or (i==2 and not saw_disabled))')),
     }
@@ -58,7 +58,7 @@ end''')
         if name == 'describe-meta':
             source = source.replace('host.trace_speed(), host.trace_action())',
                 'host.trace_speed()+(saw_disabled and host.system_count()>0 and host.system_enabled(0) and 1 or 0), host.trace_action())')
-        scripts[name] = ('world.security', 'world-security-v8', source)
+        scripts[name] = ('world.security', 'world-security-v9', source)
     scripts['recurring-new'] = ('world.security-reset', 'security-reset-v1', scripts['recurring'][2].replace('or 9', 'or 17'))
     for name, (target, feature, source) in scripts.items():
         folder = root / name

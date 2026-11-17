@@ -17,6 +17,7 @@ const char *securityEventName(SecurityEvent event) noexcept {
     switch (event) {
     case SecurityEvent::Connect: return "connect";
     case SecurityEvent::PasswordTarget: return "password-target";
+    case SecurityEvent::LogTarget: return "log-target";
     case SecurityEvent::Login: return "login";
     case SecurityEvent::Update: return "update";
     case SecurityEvent::EndTrace: return "end-trace";

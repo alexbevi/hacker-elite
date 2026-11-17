@@ -50,19 +50,20 @@ Optional canonical computer log banks now share paired storage with financial
 accounts and survive save/reload. Selected live preparation captures missing banks
 without past activity; connection/login/disconnect evidence and paired suspicion
 publish with their session actions. Existing direct computer Logs entries now
-open a read-only native row view. Missing administration entry, live deletion
-and passive investigations remain in the plan.
-The selected Log Deleter rule now prepares version-specific work/evidence and
-RNG candidates, including intermediate retained originals and compaction steps.
-It is not yet connected to live tool targeting, Monitor tracing or publication.
+open the native row view. Live Log Deleter now binds physical slots under selected
+Proxy permission, admits Monitor tracing and publishes version-specific work,
+bank/RNG edits and refreshed rows after checked preflight. It preserves retained
+originals, pauses hidden work and reports actual committed outcomes. Missing
+administration entry and passive investigations remain in the plan.
 Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical
 world/reference/save integration are implemented. Selected Lua financial preparation
 now runs during new/missing-state opening and preserves known financial worlds.
 Customer login/menu/account views use selected permissions and canonical principal
-binding. Independently authorized statements use the shared read-only log page
-for raw accounts and current-account recipes. Log-task targeting remains unavailable. Default/custom password
+binding. Independently authorized statements use the shared log page
+for raw accounts and current-account recipes. Raw NPC-account logs also support
+Log Deleter; current-account recipes explicitly reject editing. Default/custom password
 work, scoped navigation/polling, failed-view
 preservation and disconnected fresh-process inspection pass locally. Financial
 objectives/claims now support Lua-authored Balance/Loan jobs through deferred mail.

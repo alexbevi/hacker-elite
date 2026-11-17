@@ -7,6 +7,9 @@ end
 local function publish(s, outcome)
     host.publish(s.phase,s.slot,s.cursor,s.required,s.completed,s.shift,outcome)
 end
+local function sample(s, outcome)
+    host.sample(s.phase,s.slot,s.cursor,s.required,s.completed,s.shift,outcome)
+end
 local function target(version, slot)
     local s=state()
     if s.phase~=0 then publish(s,"busy"); return nil end
@@ -82,7 +85,7 @@ local function advance(version, units, connected)
                 s.phase,s.cursor,s.shift,outcome=2,s.slot,0,"shifting"
             end
         elseif s.phase==1 then
-            if not host.present(s.slot) then s.phase,outcome=3,"lost-slot"; break end
+            if not host.present(s.slot) then s.phase,outcome=3,"lost-slot"; sample(s,outcome); break end
             if not connected then outcome="disconnected"; break end
             local consumed=math.min(units,math.max(1,s.required-s.completed))
             s.completed,units=s.completed+consumed,units-consumed
@@ -93,7 +96,7 @@ local function advance(version, units, connected)
                 elseif version==1 or version==2 or version==3 then
                     replacement(s,version)
                     s.phase,outcome=3,"modified"
-                else outcome="unsupported"; break end
+                else outcome="unsupported"; sample(s,outcome); break end
             end
         elseif s.phase==2 then
             if not connected then outcome="disconnected"; break end
@@ -113,8 +116,10 @@ local function advance(version, units, connected)
         else
             s.phase,s.slot,s.required,s.completed=0,-1,0,0
             outcome="finished"
+            sample(s,outcome)
             break
         end
+        sample(s,outcome)
     end
     publish(s,outcome)
     return nil

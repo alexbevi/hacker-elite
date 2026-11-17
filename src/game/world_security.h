@@ -31,7 +31,7 @@ struct SecurityState {
     std::uint32_t nextUpdate = 0;
     bool operator==(const SecurityState &) const = default;
 };
-enum class SecurityEvent { Connect, PasswordTarget, Login, Update, EndTrace, Disconnect, TraceRequest, SystemsChanged };
+enum class SecurityEvent { Connect, PasswordTarget, Login, Update, EndTrace, Disconnect, TraceRequest, SystemsChanged, LogTarget };
 struct SecurityContext {
     SecurityComputer computer;
     // One fact per route entry, including gateway and target. The session must
@@ -62,6 +62,7 @@ class WorldSecurity {
     std::optional<SecurityComputer> describe(std::string_view address, std::string_view bank,
                                              const SecurityComputer *facts = nullptr, InitializedSecurityFacts initialized = {});
     bool fileTargetAllowed(const SecurityComputer &computer);
+    bool logTargetAllowed(const SecurityComputer &computer);
     SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
                                 SessionRandom random);
     SecurityCaughtEvaluation caught(std::int32_t action, RecentHacks current);
@@ -70,7 +71,8 @@ class WorldSecurity {
     void cancel() noexcept;
 
   private:
-    enum class Phase { Idle, Describe, Evaluate, Caught, FileTarget };
+    enum class Phase { Idle, Describe, Evaluate, Caught, TargetPermission };
+    bool targetAllowed(const SecurityComputer &computer, std::string_view operation);
     void fail() noexcept;
     ScriptCancellation _cancellation;
     ScriptExtendedMath _math;

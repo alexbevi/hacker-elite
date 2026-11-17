@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/session_log_target.h"
+#include "game/game_session.h"
+#include "debug/log.h"
+#include <algorithm>
+
+namespace HackerElite {
+std::string_view logTargetAddress(const LogBankReference &reference) {
+    if (const auto *computer=std::get_if<ComputerLogReference>(&reference)) return computer->address;
+    return std::get<FinancialAccountReference>(reference).bank;
+}
+const AccessLogBank *findLogBank(const SessionState &state, const LogBankReference &reference) {
+    if (const auto *computer=std::get_if<ComputerLogReference>(&reference)) {
+        const auto *owner=state.findComputer(computer->address);
+        return owner && owner->logs ? &*owner->logs : nullptr;
+    }
+    const auto &account=std::get<FinancialAccountReference>(reference);
+    const auto *bank=state.findFinancialBank(account.bank);
+    const auto *entry=bank ? bank->find(account.number) : nullptr;
+    const auto *owned=entry ? std::get_if<OwnedFinancialAccount>(&entry->value) : nullptr;
+    return owned ? &owned->logs : nullptr;
+}
+AccessLogBank *findLogBank(SessionState &state, const LogBankReference &reference) {
+    if (const auto *computer=std::get_if<ComputerLogReference>(&reference)) {
+        if (!state.companyWorld) return nullptr;
+        const auto owner=std::ranges::find(state.companyWorld->computers,computer->address,&SessionComputer::address);
+        return owner!=state.companyWorld->computers.end() && owner->logs ? &*owner->logs : nullptr;
+    }
+    const auto &account=std::get<FinancialAccountReference>(reference);
+    if (!state.financial) return nullptr;
+    const auto bank=std::ranges::find(state.financial->banks,account.bank,&SessionFinancialBank::host);
+    return bank!=state.financial->banks.end() ? bank->accounts.ownedLogs(account.number) : nullptr;
+}
+struct SessionLogTarget::Data {
+    GameSession *session;
+    std::shared_ptr<TaskRegistry> tasks;
+    std::shared_ptr<SessionSecurity> security;
+    std::uint64_t revision, access, epoch;
+    SessionState before;
+    LogBankReference reference;
+    LogSelection selection;
+    RemotePrincipal principal;
+    TaskHandle selected;
+    LogTargetOutcome outcome=LogTargetOutcome::NoTarget;
+    std::unique_ptr<LogDeleterTargetCommit> task;
+    std::optional<SessionSecurityChange> trace;
+    std::string provider;
+};
+SessionLogTarget::SessionLogTarget(std::unique_ptr<Data> data):_data(std::move(data)) {}
+SessionLogTarget::SessionLogTarget(SessionLogTarget &&) noexcept=default;
+SessionLogTarget &SessionLogTarget::operator=(SessionLogTarget &&) noexcept=default;
+SessionLogTarget::~SessionLogTarget()=default;
+LogTargetOutcome SessionLogTarget::outcome() const {
+    if (!_data) throw std::logic_error("Consumed log target preparation");
+    return _data->outcome;
+}
+const SessionState *SessionLogTarget::stateAfter() const {
+    if (!_data) throw std::logic_error("Consumed log target preparation");
+    return _data->trace ? &_data->trace->state() : nullptr;
+}
+SessionLogTarget GameSession::prepareRemoteLogTarget(const LogBankReference &reference, LogSelection selection) {
+    if (!_state || !_state->bootComplete || !_state->connected || _state->route.size()<2 || !security() ||
+        !_tasks || !_tasks->active() || !remotePrincipal())
+        throw std::logic_error("Log targeting requires current remote authority");
+    if (logTargetAddress(reference)!=_state->route.back()) throw std::logic_error("Log target belongs to another computer");
+    if (const auto *computer=std::get_if<ComputerLogReference>(&reference)) {
+        const auto snapshot=remoteComputerLogs();
+        if (!snapshot || snapshot->address!=computer->address) throw std::logic_error("Computer log read authority is unavailable");
+    } else {
+        const auto snapshot=remoteBankStatement();
+        if (!snapshot || snapshot->reference!=std::get<FinancialAccountReference>(reference))
+            throw std::logic_error("Statement target does not match its authenticated account");
+    }
+    auto d=std::make_unique<SessionLogTarget::Data>(SessionLogTarget::Data{this,_tasks,_security,_revision,_accessEpoch,
+        _security->_epoch,*_state,reference,selection,*remotePrincipal(),_tasks->selected(),LogTargetOutcome::NoTarget,{},{},{}});
+    d->provider=_security->_content->behavior("org.hackerelite.base:world.security").provider;
+    const auto *computer=securityComputer();
+    if (!computer) throw std::logic_error("Selected security rule does not describe the log target");
+    if (!_security->_rule.logTargetAllowed(*computer)) d->outcome=LogTargetOutcome::ProxyDenied;
+    else if (d->selected) {
+        if (logDeleter(d->selected)) {
+            if (!findLogBank(*_state,reference)) {
+                d->outcome=LogTargetOutcome::UnsupportedBank;
+                return SessionLogTarget(std::move(d));
+            }
+            const char *stage="tool-preparation";
+            try {
+                d->task=prepareLogDeleterTarget(d->selected,reference,selection);
+                d->outcome=LogTargetOutcome::Deleter;
+                if (d->task->outcome()==LogDeletionOutcome::Admitted) {
+                    stage="security-preparation"; d->trace.emplace(prepareSecurity(SecurityEvent::LogTarget));
+                }
+            } catch (...) {
+                const auto address=logTargetAddress(reference);
+                HE_DEBUG(1,Debug::Component::Tracing,"Log targeting failed target=%.*s slot=%d stage=%s",
+                    int(address.size()),address.data(),selection.slot,stage);
+                try { if (_tasks->record(d->selected)) { if (_tasks->active()) _tasks->remove(d->selected); else _tasks->cancel(); } }
+                catch (...) { _tasks->cancel(); }
+                throw;
+            }
+        } else d->outcome=LogTargetOutcome::Ignored;
+    }
+    return SessionLogTarget(std::move(d));
+}
+void GameSession::commitLogTarget(SessionLogTarget &target) {
+    if (!target._data) throw std::logic_error("Consumed log target preparation");
+    const auto &d=*target._data;
+    const auto *principal=remotePrincipal();
+    if (d.session!=this || !_state || _revision!=d.revision || _accessEpoch!=d.access || _tasks!=d.tasks ||
+        !_tasks->active() || _tasks->selected()!=d.selected || (d.selected && !_tasks->record(d.selected)) ||
+        _security!=d.security || !security() || _security->_epoch!=d.epoch || !principal || *principal!=d.principal ||
+        !_state->sameWorld(d.before)) {
+        HE_DEBUG(1,Debug::Component::Tracing,"Log targeting rejected slot=%d reason=stale-preparation provider=%s",
+            d.selection.slot,d.provider.c_str());
+        target._data.reset(); throw std::logic_error("Log target preparation is stale or inactive");
+    }
+    try {
+        const auto publish=[&] { if (d.trace) commitSecurity(*target._data->trace); };
+        if (d.task) d.task->commit(publish);
+        else if (d.outcome==LogTargetOutcome::Ignored) _tasks->completeTarget(d.selected);
+        const auto address=logTargetAddress(d.reference);
+        if (d.outcome==LogTargetOutcome::ProxyDenied || d.outcome==LogTargetOutcome::UnsupportedBank)
+            HE_DEBUG(1,Debug::Component::Tracing,"Log targeting rejected target=%.*s slot=%d reason=%s provider=%s",
+                int(address.size()),address.data(),d.selection.slot,
+                d.outcome==LogTargetOutcome::ProxyDenied ? "proxy" : "immutable-current-account-logs",d.provider.c_str());
+        else if (!d.task)
+            HE_DEBUG(2,Debug::Component::Tracing,"Log targeting ignored target=%.*s slot=%d reason=%s",
+                int(address.size()),address.data(),d.selection.slot,d.outcome==LogTargetOutcome::Ignored ? "tool-does-not-handle-logs" : "no-selected-tool");
+    } catch (...) { target._data.reset(); throw; }
+    target._data.reset();
+}
+} // namespace HackerElite

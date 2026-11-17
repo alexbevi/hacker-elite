@@ -22,6 +22,10 @@ void validate(const LogDeletionWork &work) {
         work.required >= 0 && work.completed >= 0 && work.shiftWork >= 0);
 }
 } // namespace
+std::string_view logDeletionOutcomeName(LogDeletionOutcome outcome) noexcept {
+    const auto index=static_cast<std::size_t>(outcome);
+    return index<outcomes.size() ? outcomes[index] : "unknown";
+}
 LogDeleterRule::LogDeleterRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(targetId); _provider = selected.provider;
@@ -71,6 +75,14 @@ LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogD
         const auto editing = [&] { active(); require(advancing); };
         const auto date = [&](const ScriptValue &arg) {
             const auto n = std::get<std::int64_t>(arg); require(n > 0 && n <= UINT32_MAX); return std::uint32_t(n);
+        };
+        const auto readWork=[&](std::span<const ScriptValue> a) {
+            LogDeletionWork next{LogDeletionPhase(integer(a[0],0,3)),integer(a[1]),integer(a[2]),integer(a[3]),integer(a[4]),integer(a[5])};
+            validate(next); return next;
+        };
+        const auto readOutcome=[&](const ScriptValue &value) {
+            const auto found=std::ranges::find(outcomes,std::get<std::string>(value));
+            require(found!=outcomes.end()); return LogDeletionOutcome(found-outcomes.begin());
         };
         std::vector<ScriptHostFunction> hosts{
             {"work", {ScriptKind::String}, ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
@@ -132,13 +144,15 @@ LogDeletionResult LogDeleterRule::evaluate(const AccessLogBank &bank, const LogD
             {"file_access_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
                 active(); return _content->lookup(targetId,"en","org.hackerelite.base:access-log.file-access").message.text;
             }},
+            {"sample", {ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String},
+                ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    editing(); require(result.samples.size()<AccessLogBank::maxSlots*2+8);
+                    result.samples.push_back({readWork(a),entries.size(),readOutcome(a[6])}); return {};
+                }},
             {"publish", {ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String},
                 ScriptKind::Nil, [&](std::span<const ScriptValue> a) -> ScriptValue {
                     active();
-                    LogDeletionWork next{LogDeletionPhase(integer(a[0],0,3)),integer(a[1]),integer(a[2]),integer(a[3]),integer(a[4]),integer(a[5])};
-                    validate(next); const auto &name = std::get<std::string>(a[6]);
-                    const auto found = std::ranges::find(outcomes,name); require(found != outcomes.end());
-                    result.work = next; result.outcome = LogDeletionOutcome(found-outcomes.begin()); published = true; return {};
+                    result.work=readWork(a); result.outcome=readOutcome(a[6]); published=true; return {};
                 }}
         };
         auto instance = _content->activate(targetId,std::move(hosts),_cancellation); running = true;

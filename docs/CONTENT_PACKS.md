@@ -2094,7 +2094,7 @@ native timing; this transient task does not close L3 recurring-rule acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. The
 current `org.hackerelite.base:world.security` requires behaviors-v1 and
-world-security-v8 under base 0.162.0/runtime v155, with null state_schema.
+world-security-v9 under base 0.180.0/runtime v174, with null state_schema.
 T9a2a added the read-only file-target permission export; MS2b1 adds canonical
 computer facts to describe without adding an export.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
@@ -2110,6 +2110,7 @@ evaluate(event: string, now: integer, login_name: string, tracing: boolean,
 caught(action, recent, current_period, previous_period: integer) -> nil
 idle(now, next_update: integer) -> integer
 file_target_allowed() -> boolean
+log_target_allowed() -> boolean
 ```
 
 The context supplies computer TYPE, speed, action and ordered systems, plus one
@@ -2123,13 +2124,17 @@ when the canonical local bank has no valid account. Computers allow nonnegative 
 signed-int32 speed, action mask 0..31 and up to 64 systems with nonnegative
 int32 type/level and separate enabled/bypassed flags.
 
-Events are connect, password-target, login, update, end-trace, disconnect,
-trace-request and systems-changed. The latter two accompany checked system
-publication below. The five export signatures are unchanged. Replacements must
-declare world-security-v8 and handle both remote and singleton local contexts.
+Events are connect, password-target, log-target, login, update, end-trace,
+disconnect, trace-request and systems-changed. The latter two accompany checked
+system publication below. Replacements must declare world-security-v9, provide
+all six exports and handle both remote and singleton local contexts.
 Earlier security feature tags reject; the default uses the same policy for both.
 The session prepares login only for a validated authentication outcome and target
-only for validated Password Breaker setup. Each trigger publishes with its grant
+only for validated Password Breaker or admitted Log Deleter setup. The default
+log permission rejects an enabled, unbypassed Proxy (type 1), while file permission
+checks Firewall (type 2). Neither query can mutate state or draw RNG. Log-target
+uses the same running-Monitor (type 4) BeginTrace policy as password-target.
+Each trigger publishes with its grant
 or task after presentation preflight. Denial, failed preparation and immediate
 task retirement do not begin tracing. Lua owns start eligibility and exact
 admin-name comparison. The default update preserves strict sweep/trace/scan
@@ -2149,10 +2154,10 @@ or consumes RNG by default. Replacements may choose other valid state/RNG result
 | system(type, level: integer, enabled, bypassed: boolean) -> nil | describe only, after computer, in native order; at most 64. |
 | unavailable() -> nil | describe only; unknown host, without fabricated metadata. |
 | has_computer() -> boolean | describe only; whether C++ supplied canonical computer facts. Unknown differs from an empty system list. |
-| initialized_known() -> boolean; computer_role() -> string | describe only; captured preparation and role. A supplied role requires known preparation and canonical facts. Empty role is distinguished by initialized_known. These observations are unavailable during evaluation/file checks/module load. |
-| computer_type(), trace_speed(), trace_action(), system_count() -> integer | describe with known canonical facts, evaluate or file_target_allowed; immutable captured computer. |
+| initialized_known() -> boolean; computer_role() -> string | describe only; captured preparation and role. A supplied role requires known preparation and canonical facts. Empty role is distinguished by initialized_known. These observations are unavailable during evaluation/target checks/module load. |
+| computer_type(), trace_speed(), trace_action(), system_count() -> integer | describe with known canonical facts, evaluate or either target-permission export; immutable captured computer. |
 | route_size() -> integer | evaluate only; captured route length, including one for local trace-request/systems-changed. |
-| system_type(index), system_level(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | describe with known canonical facts, evaluate or file_target_allowed; zero-based bounds-checked system lookup. |
+| system_type(index), system_level(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | describe with known canonical facts, evaluate or either target-permission export; zero-based bounds-checked system lookup. |
 | account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
 | random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
 | publish(tracing: boolean, cursor, deadline, monitor, index, monitor_deadline, flagged, next_update: integer, caught: boolean, remaining: integer) -> nil | evaluate only, exactly once. All state extents/dates must be valid; remaining is nonnegative int32. Caught requires an active terminal cursor. Final RNG includes any later successful draws. |
@@ -6278,13 +6283,16 @@ connections; type 6/7 retain raw amounts and two bounded data1 tokens. Malformed
 transfer metadata gets native invalid-transfer wording. Other missing required
 data1 gets an explicit Invalid log label. Actor, suspicious flags, data3 and
 original copies never become row text. Catalog edits affect presentation, not
-stored evidence. Row targeting remains unavailable until the Log Deleter slice;
-clicks cannot claim a deletion or silently retarget a different tool.
+stored evidence. Row clicks capture the physical slot and pass through the
+selected Proxy permission before dispatch, including blank rows and clicks with
+no selected tool. Denied access preserves selection and publishes the catalog
+error. TaskManager consumes an allowed selected tool even when that tool ignores
+the log target. The live deletion contract follows below.
 [Native evidence and presentation adaptations](evidence/access-log-tracing.md#computer-logs-presentation).
 
 ### Log Deleter rule
 
-Runtime org.hackerelite.lua-5.5.1.v173 and base 0.179.0 add log-deleter-v1 and
+Runtime org.hackerelite.lua-5.5.1.v174 and base 0.180.0 provide log-deleter-v1 and
 org.hackerelite.base:tasks.log-deleter, implemented in log_deleter.lua. Its
 state_schema is null. C++ creates a fresh VM per call and retains no hidden
 provider state. The exports
@@ -6295,13 +6303,9 @@ changed exports and non-null schemas. Failure/cancellation retires that rule;
 there is no default fallback.
 
 Targeting returns LogDeletionAdmission with work and semantic outcome only.
-Advance returns a private bank, work, session RNG state, outcome and ordered edit
-descriptors. Input banks and RNG remain unchanged. Preparing a result grants no
-live read/edit authority and is not committed deletion. The task integration must
-capture the exact computer/account reference, session/access/security epochs,
-route and principal, preflight presentation, and publish only after checking the
-captured world. Proxy/Monitor admission, target dispatch, task controls and live
-publication remain unimplemented by this rule slice.
+Advance returns a private bank, work, session RNG state, outcome, ordered edit
+descriptors and semantic work samples. Input banks and RNG remain unchanged.
+Preparing a result grants no live read/edit authority and is not committed deletion.
 
 The host surface is confined to one copied AccessLogBank:
 
@@ -6319,6 +6323,7 @@ The host surface is confined to one copied AccessLogBank:
 | location_count() -> integer; location(integer index) -> string | Retained host insertion order supplied by the caller, at most 256 unique bounded addresses. This is not sorted order. |
 | random(integer minimum, integer maximum) -> integer | Existing inclusive session RNG, private until accepted publication. |
 | file_access_text() -> string | Producer-authorized English access-log.file-access text for generated replacement evidence. |
+| sample(integer phase, integer slot, integer cursor, integer required, integer completed, integer shift_work, string outcome) -> nil | Advance only, before publish; append validated semantic work observations, at most 8200 per call. No mutation. C++ can present intermediate work even if this invocation resets to idle. A provider may omit samples; the final work then supplies presentation. |
 | publish(integer phase, integer slot, integer cursor, integer required, integer completed, integer shift_work, string outcome) -> nil | Exactly one validated result, after all reads/edits. No host bank operation may follow publication. |
 
 Mutation and RNG hosts are unavailable during target, module initialization and
@@ -6326,7 +6331,7 @@ after publish. advance may edit only its candidate bank; no host can read or edi
 another computer/account, credentials or financial values. Outcome values are
 unchanged, admitted, busy, empty, unsupported, removing, shifting, modified,
 compacted, finished, disconnected and lost-slot. Ordered edit descriptors contain
-kind and physical indices only. Later diagnostics must observe accepted edits;
+kind and physical indices only. Diagnostics observe accepted edits;
 a provider's outcome alone does not establish that evidence changed.
 
 The default admits versions 1..4 and sets 60 removal units. It preserves the
@@ -6345,6 +6350,44 @@ from counters. Body 25 and existing persistent-state schemas are unchanged.
 The runtime/provider change affects live gameplay identity; saved fingerprints
 remain diagnostic under the save contract.
 [Native contract and deliberate adaptations](evidence/access-log-tracing.md#log-deleter-work).
+
+### Live Log Deleter
+
+GameSession creates LogDeleterTask through the installed Log_Deleter program and
+selected tasks.log-deleter provider. SessionLogTarget accepts a typed computer or
+financial-account reference only under the current Logs/statement read authority.
+It captures the physical slot, task selection, world, principal and session/access/
+security epochs. Selected log_target_allowed runs before task dispatch; admitted
+tool targeting alone prepares the log-target security event. C++ preflights the
+window and any security presentation before publication. Stale, dropped or failed
+commands publish no target, trace, bank or RNG change. Failed tool preparation
+retires that task; private provider/presentation payloads do not escape errors.
+
+The task retains its accepted source bank, not the subsequently displayed route.
+Visible work uses the live connected flag and the original captured source;
+hiding the view pauses work. The rule's private world candidate preflights both
+the tool caption and affected Logs view, then rechecks task/view/world authority.
+Commit swaps only the bank and RNG. A provider or presentation failure publishes
+no candidate edit and retires the task. Close cancels remaining work without
+rolling back earlier accepted compaction steps. A finished reset requests pickup
+only if this task is still the last target tool; later selection is preserved.
+Transient task state drops on restore; accepted bank edits persist in body 25.
+
+FileToolWindow owns four controls, movement, pointer pickup/drop, close and
+caption reveal. The native Log Deleter profile starts at y=450; targeting moves
+to the clicked row over 1000 ms without delaying work. Ordered samples preserve
+removing/shifting/finished presentation across a large allocation; they do not
+instruct UI navigation or duplicate the Lua work loop. log-deleter.ui.* owns
+versioned title, tooltips and status captions. remote.logs.denied.* owns Proxy
+errors; remote.logs.unsupported.body explains immutable current-account recipes.
+Raw NPC-account logs use the same typed task. Current-account catalog recipes
+remain readable but cannot be edited as fabricated paired evidence.
+
+Tracing diagnostics identify selected providers and physical indices. Rejected
+Proxy/current-account/stale commands, interruption, failure and completion use
+v1; accepted edits and phase transitions use v2. Only checked publication emits
+edit success. Completion states whether this candidate changed its bank and
+counts retained originals; it never claims that an investigation chain broke.
 
 ### Financial world storage
 

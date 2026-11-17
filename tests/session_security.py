@@ -17,7 +17,7 @@ def rule(root, base, target, feature, source, identifier="org.example.flow"):
     manifest = gameplay_pack(root)
     manifest["id"] = identifier
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.178.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.180.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][target]
     )
@@ -70,12 +70,12 @@ def fixtures(root, base):
     practice = security[:start] + "local function variance(base) return 90 end\n\n" + security[end:]
     practice = practice.replace("false, 0, now\n", "false, 0, now + 90\n")
     practice = practice.replace("recent + 1, current + 1", "recent + 2, current + 2")
-    rule(root / "logged-security", base, "world.security", "world-security-v8", practice,
+    rule(root / "logged-security", base, "world.security", "world-security-v9", practice,
          "org.example.loggedsecurity")
     rule(root / "refused-connection", base, "world.authentication", "world-authentication-v9",
          auth.replace('if not running then return "offline" end', 'if true then return "offline" end'),
          "org.example.refused")
-    rule(root / "trace-on-connect", base, "world.security", "world-security-v8",
+    rule(root / "trace-on-connect", base, "world.security", "world-security-v9",
          security.replace("monitor, index, flagged, scan_due = 0, 0, -1, 0",
                           "monitor, index, flagged, scan_due = 0, 0, -1, 0\n        begin_trace()"),
          "org.example.connecttrace")
@@ -93,7 +93,7 @@ def fixtures(root, base):
             'host.caught(-1,current,previous,"disconnect")',
         ),
     }.items():
-        rule(root / name, base, "world.security", "world-security-v8", source)
+        rule(root / name, base, "world.security", "world-security-v9", source)
 
 
 if __name__ == "__main__":

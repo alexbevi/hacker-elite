@@ -15,6 +15,7 @@ enum class LogDeletionOutcome {
     Unchanged, Admitted, Busy, Empty, Unsupported, Removing, Shifting,
     Modified, Compacted, Finished, Disconnected, LostSlot
 };
+std::string_view logDeletionOutcomeName(LogDeletionOutcome outcome) noexcept;
 struct LogDeletionAdmission {
     LogDeletionWork work;
     LogDeletionOutcome outcome;
@@ -25,12 +26,18 @@ struct LogDeletionEdit {
     std::int32_t slot, source = -1;
     bool operator==(const LogDeletionEdit &) const = default;
 };
+struct LogDeletionSample {
+    LogDeletionWork work;
+    std::size_t extent;
+    LogDeletionOutcome outcome;
+};
 struct LogDeletionResult {
     AccessLogBank bank;
     LogDeletionWork work;
     std::uint32_t randomSeed = 0;
     LogDeletionOutcome outcome = LogDeletionOutcome::Unchanged;
     std::vector<LogDeletionEdit> edits;
+    std::vector<LogDeletionSample> samples{};
 };
 // ContentSet outlives this rule. Each invocation owns a private bank/RNG candidate. Session/task publication,
 // current target authority and presentation remain the caller's responsibility.

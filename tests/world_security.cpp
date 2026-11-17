@@ -70,12 +70,18 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
                 const auto before = computer;
                 require(rule.fileTargetAllowed(computer) == !(type == 2 && enabled && !bypassed) && computer == before,
                         "File-target permission changed the native firewall predicate or its input");
+                require(rule.logTargetAllowed(computer) == !(type == 1 && enabled && !bypassed) && computer == before,
+                        "Log-target permission changed the native Proxy predicate or its input");
             }
     SecurityComputer many{0, 30, 1, std::vector<SecuritySystemState>(64, {2, 1, false, false})};
     require(rule.fileTargetAllowed(many), "Disabled firewall array blocked targeting");
     many.systems.back().enabled = true;
     require(!rule.fileTargetAllowed(many), "A later active firewall was skipped");
     require(rule.fileTargetAllowed({0, 30, 1, {}}), "A computer without systems blocked targeting");
+    many.systems.assign(64,{1,1,false,false});
+    require(rule.logTargetAllowed(many),"Disabled Proxy array blocked Logs");
+    many.systems.back().enabled=true;
+    require(!rule.logTargetAllowed(many) && rule.fileTargetAllowed(many),"A later running Proxy was skipped or treated as a Firewall");
     rejects([&] { rule.fileTargetAllowed({-1, 30, 1, {}}); });
     require(rule.checkActive(), "Invalid caller input retired the selected rule");
     const SecurityContext local{{0,0,0,{{1,1,true,false},{4,1,true,false}}},{-1},100,{}};
@@ -84,7 +90,7 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         require(result.state == SecurityState{} && !result.caught && result.remaining == 0 && result.random.state() == 12345,
                 "Local system evaluation invented trace/monitor progress or consumed RNG");
     }
-    for (const auto event : {SecurityEvent::Connect, SecurityEvent::Update, SecurityEvent::Login, SecurityEvent::PasswordTarget,
+    for (const auto event : {SecurityEvent::Connect, SecurityEvent::Update, SecurityEvent::Login, SecurityEvent::PasswordTarget, SecurityEvent::LogTarget,
                             SecurityEvent::Disconnect, SecurityEvent::EndTrace})
         rejects([&] { rule.evaluate(event, local, {}, SessionRandom(12345)); });
     require(rule.checkActive(), "Rejected singleton-route remote events retired the valid rule");
@@ -124,6 +130,8 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
                 connection.random.state() == 12345,
             "Connection initialization consumed RNG or started a healthy trace");
     auto target = rule.evaluate(SecurityEvent::PasswordTarget, context, connection.state, connection.random);
+    require(output(rule.evaluate(SecurityEvent::LogTarget,context,connection.state,connection.random))==output(target),
+            "Admitted Log Deleter targeting changed the native Monitor/BeginTrace predicate");
     require(target.state.tracing && target.state.deadline == 100 && target.remaining == 60,
             "Target reset native deadline");
     require(output(rule.evaluate(SecurityEvent::PasswordTarget, context, target.state, target.random)) ==
@@ -288,8 +296,11 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         WorldSecurity broken(selected);
         rejects([&] { broken.fileTargetAllowed(*test); }, "org.example.flow");
         require(!broken.checkActive(), "Failed file permission retained an active provider");
+        WorldSecurity logPermission(selected);
+        rejects([&] { logPermission.logTargetAllowed(*test); },"org.example.flow");
+        require(!logPermission.checkActive(),"Failed log permission retained an active provider");
     }
-    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5", "retired-v6", "retired-v7"})
+    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3", "retired-v4", "retired-v5", "retired-v6", "retired-v7", "retired-v8"})
         rejects([&] {
             const auto selected = ContentSet::load({base, root / variant}, &data);
             WorldSecurity broken(selected);

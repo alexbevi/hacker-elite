@@ -37,4 +37,4 @@ local function caught(action, recent, current, previous)
     return nil
 end
 return {describe=describe, evaluate=evaluate, caught=caught, idle=idle,
-        file_target_allowed=function() return true end}
+        file_target_allowed=function() return true end, log_target_allowed=function() return false end}

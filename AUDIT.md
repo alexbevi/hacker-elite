@@ -1,6 +1,6 @@
 # Implementation audit
 
-Updated 2026-11-16 from completed slices in the [mission plan](docs/MISSIONS_PLAN.md)
+Updated 2026-11-17 from completed slices in the [mission plan](docs/MISSIONS_PLAN.md)
 and linked implementation evidence. Unfinished acceptance work earns no credit.
 Scope: full-game capabilities beyond the completed migration/tutorial path.
 
@@ -44,12 +44,12 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 28 | Story and news | Open | ARC/Arunmor, plot events and news progression. |
 | 29 | NPC/company simulation and mail | Partial | Generated people/companies and canonical employer delivery; agent competition, economy/plot simulation and incoming attachments absent. |
 | 30 | Other file tools | Partial | Playable File Deleter and Decrypter; Defragmenter and remaining file operations absent. |
-| 31 | Logs and passive tracing | Partial | Paired storage/writes, direct authenticated read-only computer Logs and selected Log Deleter candidates; missing administration entry, live log tools and passive investigations absent. |
+| 31 | Logs and passive tracing | Partial | Paired storage/writes, authenticated computer/NPC-account Logs and playable selected Log Deleter with Proxy/Monitor admission and committed-edit diagnostics; administration entry, current-account editing and passive investigations remain. |
 | 32 | Other password/network/security tools | Partial | Playable Proxy Disable and Decypher; Dictionary Hacker, IP tools, bypassers and remaining analysis absent. |
 | 33 | LAN systems and tools | Open | Topology, navigation, protection and LAN tools. |
 | 34 | Voice systems | Open | Phone, recording/analysis and voice authentication. |
 | 35 | Record databases | Partial | Academic/social/criminal banks, authentication and specialized search/edit UIs; generic Records, Logs, Security/admin and Arrest remain unavailable. |
-| 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer account views and independently authorized raw/current statement pages; log-tool targeting, account creation, transfers, borrowing and repayment absent. |
+| 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer views, independently authorized raw/current statement pages and NPC-account log deletion; current-account editing, account creation, transfers, borrowing and repayment absent. |
 | 37 | Stock market | Open | Prices, holdings and trading. |
 | 38 | Gateway/hardware purchasing | Open | Exchange, installation, capacity and delivery effects. |
 | 39 | Legal consequences and endings | Open | Arrest, fines, seizure, gateway nuke, game-over and campaign endings. |

@@ -12,7 +12,7 @@ namespace {
 void check(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
-struct Commit final : FileCopierPresentationCommit, FileDeleterPresentationCommit, DecrypterPresentationCommit {
+struct Commit final : FileCopierPresentationCommit, FileDeleterPresentationCommit, DecrypterPresentationCommit, LogDeleterPresentationCommit {
     std::function<void()> operation;
     explicit Commit(std::function<void()> value) : operation(std::move(value)) {}
     void publish() noexcept override { operation(); }
@@ -47,6 +47,7 @@ constexpr ToolProfile profile(FileToolKind kind) {
     case FileToolKind::Copier: return {"filecopier_", "file-copier", "cpy", 432, true};
     case FileToolKind::Deleter: return {"filedeleter_", "file-deleter", "del", 450, false};
     case FileToolKind::Decrypter: return {"decrypter_", "decrypter", "dec", 450, false};
+    case FileToolKind::LogDeleter: return {"logdeleter_", "log-deleter", "log", 450, false};
     }
     throw std::logic_error("Unknown file tool");
 }
@@ -63,7 +64,7 @@ std::int32_t fileTaskProgressWidth(std::int32_t required, std::int32_t completed
         return INT32_MIN;
     }
 }
-struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, DecrypterPresentation,
+struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresentation, DecrypterPresentation, LogDeleterPresentation,
                                    std::enable_shared_from_this<State> {
     SDL_Renderer &renderer;
     const IcuData &data;
@@ -95,6 +96,7 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         case FileToolKind::Copier: return bool(session.fileCopier(handle));
         case FileToolKind::Deleter: return bool(session.fileDeleter(handle));
         case FileToolKind::Decrypter: return bool(session.decrypter(handle));
+        case FileToolKind::LogDeleter: return bool(session.logDeleter(handle));
         }
         return false;
     }
@@ -108,9 +110,9 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         for (const auto &control : controls)
             buttons.remove(control);
     }
-    CatalogSelection selected(std::string_view key) const {
-        return content.catalogs().lookup(locale, "org.hackerelite.base:" + std::string(profile(options.kind).catalogs) +
-            ".ui." + std::string(key));
+    CatalogSelection selected(std::string_view key, const MessageArguments &arguments = {}) const {
+        const auto id="org.hackerelite.base:"+std::string(profile(options.kind).catalogs)+".ui."+std::string(key);
+        return arguments.empty() ? content.catalogs().lookup(locale,id) : content.catalogs().format(locale,id,arguments);
     }
     void frame(Caption &value) {
         value.text = value.reveal->text();
@@ -135,8 +137,8 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
             shaped.drawShaped(line.shaped.runs, origin, baseline, {255, 255, 255}, opacity);
         }
     }
-    std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false) {
-        const auto value = selected(key);
+    std::unique_ptr<Caption> prepareCaption(std::string_view key, bool immediate = false, const MessageArguments &arguments = {}) {
+        const auto value = selected(key,arguments);
         if (value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
             throw std::runtime_error("File tool captions must be single lines");
         const bool english = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
@@ -222,6 +224,37 @@ struct FileToolWindow::State final : FileCopierPresentation, FileDeleterPresenta
         }
         return prepareWindow(std::move(next), width, change.target, change.pickup, change.retired);
     }
+    std::unique_ptr<LogDeleterPresentationCommit> prepare(const LogDeleterChange &change) override {
+        if (!active()) throw std::runtime_error("Log Deleter view is inactive");
+        auto next=std::make_shared<std::unique_ptr<Caption>>();
+        int width=controls[2]->bounds.w;
+        if (!change.retired) {
+            const LogDeletionSample final{change.after,change.extent,change.outcome};
+            const auto samples=change.samples.empty() ? std::span<const LogDeletionSample>(&final,1) : change.samples;
+            auto previous=change.before;
+            for (const auto &sample:samples) {
+                const auto &work=sample.work;
+                if (work.slot>=0 && work.completed!=previous.completed)
+                    width=fileTaskProgressWidth(work.required,work.completed);
+                if (sample.outcome==LogDeletionOutcome::Finished ||
+                    (sample.outcome==LogDeletionOutcome::Modified && (change.version==1 || change.version==2)))
+                    *next=prepareCaption("status.finished");
+                else if (work.phase==LogDeletionPhase::Removing && previous.phase!=work.phase)
+                    *next=prepareCaption("status.removing",true);
+                else if (work.phase==LogDeletionPhase::Shifting) {
+                    if (previous.phase!=work.phase) *next=prepareCaption("status.shifting-start");
+                    else if (work.cursor!=previous.cursor && sample.extent>std::size_t(work.slot)) {
+                        const auto percent=(std::int64_t(work.cursor)-work.slot)*100/(std::int64_t(sample.extent)-work.slot);
+                        *next=prepareCaption("status.shifting",false,{{"percent",std::to_string(percent)}});
+                    }
+                }
+                previous=work;
+            }
+        }
+        std::optional<FileTargetPosition> position;
+        if (change.target) position=FileTargetPosition{change.target->x,change.target->y};
+        return prepareWindow(std::move(next),width,position,change.pickup,change.retired);
+    }
     void publishWorld(const SessionState &preview, const std::function<void()> &publish) override {
         if (!active() || isCopier() || !options.publishWorld) throw std::runtime_error("File mutation view is inactive");
         options.publishWorld(preview, publish);
@@ -295,17 +328,19 @@ FileToolWindow::FileToolWindow(SDL_Renderer &renderer, const IcuData &data, cons
     s.icon = image("software/" + std::string(tool.icon) + ".tif");
     s.close = {image("close.tif"), image("close_h.tif"), image("close_c.tif")};
     s.borders = {
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.2f, .2f, .4f}, {.3f, .3f, .5f})),
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.2f, .2f, .5f}, {.5f, .5f, .6f})),
-        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.5f, .5f, .6f}, {.7f, .7f, .6f}))};
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.3f, .3f, .5f}, {.2f, .2f, .4f})),
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.5f, .5f, .6f}, {.2f, .2f, .5f})),
+        std::make_unique<ImageTexture>(renderer, makeButtonBackground(120, 15, {.7f, .7f, .6f}, {.5f, .5f, .6f}))};
     for (auto [i, key] : {std::pair{0, "title"}, std::pair{2, "progress.tooltip"}, std::pair{3, "close.tooltip"}}) {
-        s.controls[i]->tooltip = s.selected(key).message.text;
+        s.controls[i]->tooltip = i==0 && s.options.kind==FileToolKind::LogDeleter ?
+            s.selected(key,{{"version",double(session.tasks()->record(task)->version)}}).message.text : s.selected(key).message.text;
         TextBuffer validated(data, s.controls[i]->tooltip);
     }
     s.caption = s.prepareCaption(s.isCopier() ? "status.source" : "status.target");
     s.controls[2]->caption = s.caption->text;
     if (s.isCopier()) session.attachFileCopier(task, _state);
     else if (s.options.kind == FileToolKind::Deleter) session.attachFileDeleter(task, _state);
+    else if (s.options.kind == FileToolKind::LogDeleter) session.attachLogDeleter(task, _state);
     else session.attachDecrypter(task, _state);
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }

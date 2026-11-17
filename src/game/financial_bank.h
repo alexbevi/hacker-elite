@@ -39,6 +39,9 @@ class FinancialBank {
     const auto &entries() const { return _accounts; }
     auto previousNumber() const { return _previousNumber; }
     const FinancialAccount *find(std::int32_t number) const;
+    // Internal value access; null for absent/current-account references.
+    // Borrowed until account entries or this bank change. Grants no authority.
+    AccessLogBank *ownedLogs(std::int32_t number);
     // Lua chooses the number. Successful creation publishes it as the cursor;
     // unknown cursors and duplicate numbers reject without changing the bank.
     void insert(FinancialAccount account);

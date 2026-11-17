@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Checked log-task targeting/work, diagnostic equality and fresh-process restore."""
+from pathlib import Path
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+
+if __name__=='__main__':
+    binary,data,base=(Path(p).resolve() for p in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix='he log task ') as directory:
+        outputs=[]
+        for name,flags in [('off',[]),('on',['--logging'])]:
+            root=Path(directory)/name;root.mkdir()
+            model=json.loads((base/'manifest.json').read_text());pack=gameplay_pack(root/'custom')
+            pack['requires'].append('log-deleter-v1');pack['dependencies']={'org.hackerelite.base':model['version']}
+            declaration=copy.deepcopy(model['behaviors']['tasks.log-deleter']);declaration['script']='scripts/flow.lua'
+            pack['behaviors']={'deleter':declaration};pack['replacements']={'org.hackerelite.base:tasks.log-deleter':'deleter'}
+            write_json(root/'custom/manifest.json',pack)
+            source=(base/'scripts/log_deleter.lua').read_text().replace('slot,60,0','slot,2,0').replace('"Unknown"','"Alternate"')
+            (root/'custom/scripts/flow.lua').write_text(source)
+            result=subprocess.run([str(binary),str(data),str(base),str(root),*flags],capture_output=True,text=True,timeout=150)
+            assert result.returncode==0,result.stderr
+            assert all(private not in result.stderr for private in ['log-task-private-marker','evidence-private-marker','payload-private-marker','third-private-marker','ordinary-private-key','private-bank-password'])
+            outputs.append(result.stdout)
+            if flags:
+                assert 'Log deletion target' in result.stderr and 'outcome=admitted' in result.stderr
+                assert 'Log deletion edit committed' in result.stderr and 'bank-changed=1' in result.stderr
+                assert 'reason=proxy' in result.stderr and 'Log deletion interrupted' in result.stderr
+                assert 'trigger=log-target' in result.stderr
+            for checkpoint in ['version-1','version-4','custom-world']:
+                restored=subprocess.run([str(binary),str(data),str(base),str(root),checkpoint],capture_output=True,text=True,timeout=90)
+                assert restored.returncode==0,restored.stderr
+        assert outputs[0]==outputs[1],'Tracing configuration changed task state, evidence or RNG'
+        print(outputs[0],end='');print('Log task logging equality and fresh-process restore passed')

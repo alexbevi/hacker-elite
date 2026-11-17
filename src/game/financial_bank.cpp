@@ -41,6 +41,12 @@ const FinancialAccount *FinancialBank::find(std::int32_t number) const {
     const auto found = std::ranges::find(_accounts, number, &FinancialAccount::number);
     return found == _accounts.end() ? nullptr : &*found;
 }
+AccessLogBank *FinancialBank::ownedLogs(std::int32_t number) {
+    const auto found = std::ranges::find(_accounts,number,&FinancialAccount::number);
+    if (found == _accounts.end()) return nullptr;
+    auto *owned = std::get_if<OwnedFinancialAccount>(&found->value);
+    return owned ? &owned->logs : nullptr;
+}
 void FinancialBank::insert(FinancialAccount account) {
     account.validate();
     require(_previousNumber.has_value() && _accounts.size() < maxAccounts && !find(account.number));

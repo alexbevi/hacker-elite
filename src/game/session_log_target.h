@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/session_state.h"
+#include <memory>
+#include <variant>
+
+namespace HackerElite {
+struct ComputerLogReference {
+    std::string address;
+    bool operator==(const ComputerLogReference &) const = default;
+};
+using LogBankReference = std::variant<ComputerLogReference,FinancialAccountReference>;
+struct LogTargetPosition { int x, y; };
+struct LogSelection {
+    std::int32_t slot;
+    std::optional<LogTargetPosition> position = {};
+};
+enum class LogTargetOutcome { NoTarget, ProxyDenied, UnsupportedBank, Ignored, Deleter };
+// Value-owner lookup only. It grants no read/edit authority. The returned bank
+// is borrowed until its owning session/world or account entries change.
+const AccessLogBank *findLogBank(const SessionState &state, const LogBankReference &reference);
+AccessLogBank *findLogBank(SessionState &state, const LogBankReference &reference);
+std::string_view logTargetAddress(const LogBankReference &reference);
+class GameSession;
+// The session and prepared UI services outlive this single-use command.
+class SessionLogTarget {
+  public:
+    SessionLogTarget(SessionLogTarget &&) noexcept;
+    SessionLogTarget &operator=(SessionLogTarget &&) noexcept;
+    ~SessionLogTarget();
+    SessionLogTarget(const SessionLogTarget &) = delete;
+    SessionLogTarget &operator=(const SessionLogTarget &) = delete;
+    LogTargetOutcome outcome() const;
+    const SessionState *stateAfter() const;
+  private:
+    friend class GameSession;
+    struct Data;
+    explicit SessionLogTarget(std::unique_ptr<Data> data);
+    std::unique_ptr<Data> _data;
+};
+} // namespace HackerElite

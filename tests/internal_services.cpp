@@ -54,7 +54,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
-    for (const auto scenario : {"default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied",
+    for (const auto scenario : {"default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied", "logs-deleter", "logs-deleter-burst", "logs-deleter-v4", "logs-deleter-fallback", "logs-deleter-proxy", "logs-deleter-bad-caption",
                                 "connection-offline",
                                 "connection-private",
                                 "connection-bounced",
@@ -115,6 +115,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
         const bool logs = std::string_view(scenario).starts_with("logs");
+        const bool logTask=std::string_view(scenario).starts_with("logs-deleter");
         if (logs && !testMachine) continue;
         const bool password = std::string_view(scenario).starts_with("password");
         const bool connectionCase = std::string_view(scenario).starts_with("connection-");
@@ -126,7 +127,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                      : std::string_view(scenario) == "tracker-v4" ? 4.f
                                                                                   : 2.f;
         const bool tracing = std::string_view(scenario).starts_with("password-trace-");
-        const bool bounced = std::string_view(scenario) == "connection-bounced" || std::string_view(scenario) == "password-trace-bounced" ||
+        const bool bounced = logTask || std::string_view(scenario) == "connection-bounced" || std::string_view(scenario) == "password-trace-bounced" ||
                              std::string_view(scenario) == "password-trace-order" ||
                              std::string_view(scenario) == "password-trace-custom-bounced" ||
                              (tracker && std::string_view(scenario) != "tracker-caught-direct" &&
@@ -147,7 +148,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::create_directory(home);
         const bool specialPassword =
             std::string_view(scenario) == "password-unicode" || std::string_view(scenario) == "password-long";
-        const bool fallback = std::string_view(scenario) == "logs-fallback" || std::string_view(scenario) == "fallback" || std::string_view(scenario) == "password-fallback" ||
+        const bool fallback = std::string_view(scenario) == "logs-deleter-fallback" || std::string_view(scenario) == "logs-fallback" || std::string_view(scenario) == "fallback" || std::string_view(scenario) == "password-fallback" ||
                             std::string_view(scenario) == "password-trace-fallback" ||
                             std::string_view(scenario) == "tracker-fallback" ||
                             std::string_view(scenario) == "tracker-caught-fallback",
@@ -162,7 +163,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (password && custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.password-breaker")});
         if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
-        if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied")
+        if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied" || std::string_view(scenario)=="logs-deleter-bad-caption")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (std::string_view(scenario) == "tracker-caption-failure" ||
             std::string_view(scenario) == "tracker-update-failure")
@@ -197,6 +198,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             state.initializedWorld.emplace();
             state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkTest,address);
             std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
+        }
+        if (logTask) {
+            require(bool(state.gateway.files.insert({"Log_Deleter",2,1,0,0,std::string_view(scenario)=="logs-deleter-v4" ? 4.f : 1.f,3})),
+                "Cannot prepare installed Log Deleter");
+            if (std::string_view(scenario)=="logs-deleter-proxy")
+                state.companyWorld->computers.front().security.systems.push_back({1,1,true,false});
         }
         if (connectionCase) {
             state.companyWorld = Test::companyFacts();
@@ -1207,6 +1214,63 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(row(0)->caption=="23:59, 30-12-2010    From 192.0.2.7 : Event 18 é" && row(8)->caption.empty() &&
                 row(14)->caption.ends_with("[Log Deleted]") && get("scrolldown logscreen_scroll"),
                 "Logs lost reverse physical slots, holes, native date/action text or the visible-span scrollbar");
+            if (logTask) {
+                auto stop=session.prepareSecurity(SecurityEvent::EndTrace); session.commitSecurity(stop);
+                if (std::string_view(scenario)=="logs-deleter-burst") session.state()->gateway.cpus={2400};
+                click("hud_software"); desktop.update(now+=600); click("hud_swmenu 3"); desktop.update(now+=500); click("hud_software 0");
+                const auto handle=session.tasks()->first("Log_Deleter"); require(bool(handle),"HUD did not launch installed Log Deleter");
+                const auto suffix=std::to_string(handle.instance),progress="logdeleter_progress "+suffix;
+                require(get(progress) && get(progress)->caption=="Select target log" && get(progress)->bounds.h==13 && get(progress)->bounds.w==120 &&
+                    get("logdeleter_title "+suffix)->tooltip==std::string("Log Deleter v")+(std::string_view(scenario)=="logs-deleter-v4" ? "4.0" : "1.0"),
+                    "Log Deleter initial geometry/caption/version differs");
+                const auto original=*computer.logs;
+                click("logscreen_log 0");
+                if (std::string_view(scenario)=="logs-deleter-proxy") {
+                    desktop.update(now+=2000);
+                    require(desktop.messages().visible() && desktop.messages().text()=="Denied access by Proxy Server" &&
+                        session.tasks()->selected()==handle && !session.security()->progress.tracing && *computer.logs==original,
+                        "Proxy denial consumed the task, began tracing or modified evidence");
+                    continue;
+                }
+                require(session.logDeleter(handle) && session.logDeleter(handle)->slot==18 && !session.tasks()->selected() &&
+                    session.security()->progress.tracing,"Log click failed to bind its physical slot and Monitor trace");
+                const auto title=get("logdeleter_title "+suffix);
+                desktop.update(now+=100);
+                require((std::string_view(scenario)=="logs-deleter-burst" ? session.logDeleter(handle)->slot==-1 :
+                    session.logDeleter(handle)->completed>0 && title->bounds.y!=140),
+                    "Log removal waited for its movement instead of consuming visible work");
+                for (unsigned i=0;i<100 && session.logDeleter(handle) && session.logDeleter(handle)->slot!=-1;++i) {
+                    desktop.update(now+=100); (void)desktop.takeSoundCommands();
+                }
+                if (std::string_view(scenario)=="logs-deleter-bad-caption") {
+                    desktop.update(++now);
+                    require(!session.logDeleter(handle) && *computer.logs==original && desktop.messages().visible(),
+                        "Failed completion caption published evidence or retained the task");
+                    continue;
+                }
+                require(session.logDeleter(handle) && session.logDeleter(handle)->slot==-1 && get(progress)->bounds.w==120 &&
+                    session.tasks()->selected()==handle && session.remotePrincipal(),"Log completion lost reset, progress width, pickup or authority");
+                desktop.update(now+=2000);
+                SDL_Event drop{}; drop.type=SDL_EVENT_MOUSE_BUTTON_UP;
+                drop.button.windowID=SDL_GetWindowID(window.get()); drop.button.button=SDL_BUTTON_RIGHT;
+                desktop.event(drop,++now); desktop.draw();
+                if (std::string_view(scenario)=="logs-deleter-v4")
+                    require(computer.logs->entries().size()==18 && row(0)->caption.ends_with("Event 17"),"Compaction did not publish its new physical tail");
+                else require(computer.logs->entries()[18].visible->type==-1 &&
+                    computer.logs->entries()[18].original==original.entries()[18].original && row(0)->caption.ends_with("[Log Deleted]"),
+                    "Marker deletion lost the original or did not refresh the Logs row");
+                require(get(progress)->caption=="Finished" && files(home)==saved && !desktop.messages().visible(),"Tool completion or storage changed unexpectedly");
+                auto pixels=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
+                check(bool(pixels)); check(SDL_SaveBMP(pixels.get(),utf8(root/"log-deleter.bmp").c_str()));
+                check(SDL_RenderPresent(renderer.get()));
+                const auto border=get("logdeleter_border "+suffix)->bounds;
+                const auto red=[&](int x,int y) { Uint8 r,g,b,a;
+                    check(SDL_ReadSurfacePixel(pixels.get(),x*pixels->w/1024,y*pixels->h/768,&r,&g,&b,&a)); return r; };
+                require(red(border.x+4,border.y+14)>red(border.x+116,border.y+14),"Tool border reversed the native corner colors");
+                click("logdeleter_close "+suffix);
+                require(!session.logDeleter(handle) && !get(progress) && session.remotePrincipal(),"Close did not retire Log Deleter independently of its page");
+                continue;
+            }
             const auto selectedTask=session.tasks()->selected();
             click("logscreen_log 0");
             require(session.tasks()->selected()==selectedTask && !desktop.messages().visible() &&

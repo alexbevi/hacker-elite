@@ -119,7 +119,21 @@ disconnection. It includes maximum banks, large allocations, custom work/edits,
 fresh VMs, invalid hosts/results, late-error rollback and cancellation. Build its
 target and run the same-named CTest. The feature/runtime boundary also selects
 gameplay-pack-contract, and the new evidence text selects base-catalog-contract.
-These checks do not publish a live task or establish Proxy/Monitor/UI acceptance.
+These rule checks do not publish a live task or establish Proxy/Monitor/UI acceptance.
+
+log-deleter-task-contract owns typed computer/NPC-account targeting, Proxy and
+Monitor admission, hidden pause, completion/pickup, checked bank/RNG publication,
+stale and failed preflight, selection preservation and current-account rejection.
+It compares logging off/on complete records and fresh-process restoration for
+default and custom work. log-deleter-ui-contract reuses Internal Services with
+six named Desktop scenarios for HUD launch, physical-row dispatch, movement
+independent work, batched completion, version-4 truncation, fallback text, Proxy
+denial and invalid-caption rollback. Build internal-services-contract for this
+driver. world-security-contract checks both target permissions and the new event;
+financial-customer-contract covers the shared statement binding, and
+file-deleter-task-contract guards the shared window mechanism. Retain rule,
+gameplay-pack and base-catalog checks when their inputs are unchanged. Captures
+and synthetic events do not prove physical input, audio or native visual parity.
 
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one

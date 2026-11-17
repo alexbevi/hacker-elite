@@ -33,7 +33,7 @@ def rule_packs(root,base):
         manifest['behaviors']={'rule':declaration};manifest['replacements']={'org.hackerelite.base:tasks.decypher':'rule'}
         (folder/'scripts/flow.lua').write_text(source)
         if name=='trace-order':
-            manifest['requires'].append('world-security-v8')
+            manifest['requires'].append('world-security-v9')
             d=copy.deepcopy(model['behaviors']['world.security']);d['script']='scripts/security.lua'
             manifest['behaviors']['security']=d;manifest['replacements']['org.hackerelite.base:world.security']='security'
             source=(base/'scripts/world_security.lua').read_text();old='elseif event == "trace-request" then begin_trace()'

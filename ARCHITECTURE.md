@@ -85,19 +85,23 @@ bounds and compatibility. Selected AccessLogRule owns missing-bank capture and
 connection/login/disconnect decisions. SessionSecurity stages its edits with
 connection/authentication/teardown and publishes only bank values after a complete
 world check. C++ formats login metadata through catalogs. LogScreenPage owns the
-shared read-only computer/statement view and captured read scope. Current-account
+shared computer/statement view and captured read scope. Current-account
 rows format the existing immutable catalog recipes without another raw log bank;
-rows never become a second evidence owner. Live deletion, missing administration
-entry and investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
-defines presentation and unavailable targeting.
+rows never become a second evidence owner. Missing administration entry and
+investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
+defines presentation and physical-slot targeting.
 
 LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
 C++ validates one copied log bank, work values and session RNG candidate; ordered
 edit descriptors carry physical indices without raw evidence. Preparing this
-candidate grants no live authority. The forthcoming task/controller must bind the
-exact computer/account reference and preflight checked publication. The
-[rule contract](docs/CONTENT_PACKS.md#log-deleter-rule) keeps this boundary separate
-from Proxy/Monitor admission and C++ task presentation.
+candidate grants no live authority. SessionLogTarget binds the exact computer or
+NPC account under its current read grant, asks selected security for Proxy
+permission and prepares the Monitor event only after selected tool admission.
+LogDeleterTask checks the complete world and task/view scope before swapping the
+captured bank and RNG. FileToolWindow owns movement, controls and captions;
+ordered semantic work samples preserve presentation across a batched CPU tick.
+The [rule and task contract](docs/CONTENT_PACKS.md#log-deleter-rule) defines
+failure, hidden-view and current-account restrictions.
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account

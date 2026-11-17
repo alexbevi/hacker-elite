@@ -26,16 +26,13 @@ names alone do not prove the rule.
 
 ## Remaining slices
 
-1. Complete missing native administration routes to computer Logs, and implement
-   Log Deleter on the existing read-only page. Direct test/academic/social/criminal
-   Logs menus already preserve physical rows and authenticated return. Recover target
-   admission, monitor-triggered tracing, work/cancellation and version-specific
-   marker/replacement/removal/compaction. C++ owns the Logs page and tool window;
-   English catalogs own display text. Diagnostics distinguish rejected targeting,
-   interrupted work, committed modification and retained recoverable originals.
-   The selected deletion rule prepares checked bank/work/RNG candidates; finish
-   live scoped targeting, Proxy/Monitor admission, task/controller publication
-   and accepted-outcome diagnostics using that rule.
+1. Complete missing native administration routes to computer Logs. Direct
+   test/academic/social/criminal Logs menus already preserve physical rows and
+   authenticated return. The live Log Deleter uses selected Proxy permission,
+   Monitor admission and checked bank/work/RNG publication on computer and raw
+   NPC-account banks. Current-account catalog recipes remain immutable; admitting
+   editing requires recovering their evidence ownership first. Recover the
+   administration entry, permissions and cancellation before exposing these routes.
 2. Implement passive investigations from their native trigger through scheduled
    attempt, log-chain matching/recovery and terminal outcome. Save deadlines and
    investigation state needed for deterministic continuation. Report matched log,

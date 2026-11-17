@@ -20,6 +20,7 @@
 #include "game/trace_tracker.h"
 #include "game/file_copier_task.h"
 #include "game/file_deleter_task.h"
+#include "game/log_deleter_task.h"
 #include "game/decrypter_task.h"
 #include "game/decypher_task.h"
 #include "game/proxy_disable_task.h"
@@ -386,6 +387,10 @@ public:
     void goProxyDisable(TaskHandle handle);
     const FileDeleterState *fileDeleter(TaskHandle handle) const;
     void attachFileDeleter(TaskHandle handle, std::shared_ptr<FileDeleterPresentation> view);
+    const LogDeletionWork *logDeleter(TaskHandle handle) const;
+    void attachLogDeleter(TaskHandle handle, std::shared_ptr<LogDeleterPresentation> view);
+    SessionLogTarget prepareRemoteLogTarget(const LogBankReference &reference, LogSelection selection);
+    void commitLogTarget(SessionLogTarget &target);
     // Borrowed until the next task operation/update or session replacement.
     const TutorialSnapshot *tutorial(TaskHandle handle) const;
     // UI intents only. Tick is reserved for shared CPU dispatch.
@@ -502,6 +507,10 @@ private:
     std::unique_ptr<FileTaskTargetCommit> prepareDecrypterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);
     class FileDeleterTask;
+    class LogDeleterTask;
+    TaskHandle addLogDeleterTask(const ContentSet &content, float version);
+    std::unique_ptr<LogDeleterTargetCommit> prepareLogDeleterTarget(TaskHandle handle,
+        const LogBankReference &reference, LogSelection selection);
     TaskHandle addFileDeleterTask(const ContentSet &content, float version);
     std::unique_ptr<FileTaskTargetCommit> prepareFileDeleterTarget(TaskHandle handle,
         std::optional<std::string_view> address, std::int32_t memory, std::optional<FileTargetPosition> position);

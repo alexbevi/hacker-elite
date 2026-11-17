@@ -2334,6 +2334,29 @@
         "account": "string"
       }
     },
-    "access-log.file-access": "Accessed File"
+    "access-log.file-access": "Accessed File",
+    "remote.logs.denied.title": "Error",
+    "remote.logs.denied.body": "Denied access by Proxy Server",
+    "remote.logs.unsupported.body": "Log editing is unavailable for this account.",
+    "log-deleter.ui.title": {
+      "format": "icu-mf1",
+      "text": "Log Deleter v{version,number,::.0 rounding-mode-half-even group-off}",
+      "arguments": {
+        "version": "number"
+      }
+    },
+    "log-deleter.ui.progress.tooltip": "Shows the progress of the log delete",
+    "log-deleter.ui.close.tooltip": "Close the LogDeleter (and stop deleting)",
+    "log-deleter.ui.status.target": "Select target log",
+    "log-deleter.ui.status.removing": "Removing log...",
+    "log-deleter.ui.status.shifting-start": "Shifting logs (0%)",
+    "log-deleter.ui.status.shifting": {
+      "format": "icu-mf1",
+      "text": "Shifting logs...({percent}%)",
+      "arguments": {
+        "percent": "string"
+      }
+    },
+    "log-deleter.ui.status.finished": "Finished"
   }
 }

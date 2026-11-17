@@ -40,7 +40,7 @@ def fixtures(root, base, *, target="records.academic-access", feature="academic-
     folder = root / 'bypass'
     m = gameplay_pack(folder)
     m['dependencies'] = {'org.hackerelite.base': model['version']}
-    m['requires'].append('world-security-v8')
+    m['requires'].append('world-security-v9')
     d = copy.deepcopy(model['behaviors']['world.security'])
     d['script'] = 'scripts/flow.lua'
     m['behaviors'] = {'security': d}

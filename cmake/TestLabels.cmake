@@ -81,6 +81,8 @@ label_test_domain(security
     session-access-logs-contract
     remote-logs-contract
     log-deleter-contract
+    log-deleter-task-contract
+    log-deleter-ui-contract
     session-system-security-contract
     proxy-disable-task-contract
     session-security-reset-contract
