@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.188.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v182`, 48 Lua providers/scripts and 101 exports.
+The base manifest is 0.189.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v183`, 48 Lua providers/scripts and 102 exports.
 The English catalogue has 1478 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 28
@@ -13,7 +13,8 @@ Type 6 retains its captured hacker. Mission-owned codes and NPC priority default
 to empty/false when omitted. Breach sweeps publish selected investigation admission
 with banks, credentials, counters and RNG. Selected NPC investigator/offer choices
 now prepare private candidates. Optional NPC status/queues/grants and named events
-are saved without initialization; live dispatch remains unsupported.
+are saved. Opening initializes missing status through the selected rule only with
+known population; known facts skip that rule. Live dispatch remains unsupported.
 The selected type-7 account-change query prepares read-only original-evidence
 and captured-balance outcomes; type-7 saved objectives, authoring and live mail
 remain unavailable.
@@ -84,7 +85,7 @@ none owns a screen, input focus, animation or UI audio.
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, computer_hacked, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, terms, placement and cadence. Known boards/schedules restore without reseeding. |
-| missions.npc-dispatch | choose_agent, choose_mission, next_deadline | Private investigator preorder/status/rating selection, agent-factory requests, priority/age/difficulty assignment choices and attempt/recurrence dates. C++ validates candidates without live queues, grants or event publication. |
+| missions.npc-dispatch | initialize, choose_agent, choose_mission, next_deadline | Selected missing player/person status preparation, private investigator preorder/status/rating selection, agent-factory requests, priority/age/difficulty assignment choices and attempt/recurrence dates. C++ validates candidates without live queues, grants or event publication. |
 | missions.expire | expire, next_deadline | Available-offer age/removal decisions and cadence. Saved expiry phase restores without reseeding. |
 | missions.contact-facts | mission, convictions | Missing ceiling/information and raw registered-player record declarations. Known values are retained. |
 | missions.contact | eligible, question | Eligibility, information fallbacks, conditional RNG, negotiation terms/attempt outcomes and Contact agreement/refusal policy. |
@@ -146,6 +147,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [Academic access](../src/game/academic_access.cpp) | No domain hosts. Semantic edit/commit permission outcomes. |
 | [Social-security access](../src/game/social_security_access.cpp) | No domain hosts. Semantic Commit eligibility/Proxy outcomes through the same fresh query mechanism as academic access. |
 | [Person record candidates](../src/game/person_record.cpp) | field, random. Academic/criminal records also expose random31 and the eleven math bindings; social records expose neither. Criminal generate additionally takes captured Uplink rating. One name-bound candidate per fresh export, with no live bank/session mutation. |
+| [NPC preparation/dispatch](../src/game/npc_mission_dispatch.cpp) | initialize: person_id, person_name, person_targetable, set_player_status, set_person_status. These hosts read captured identities and require complete exactly-once int32 status writes. Other exports use separate contexts. No RNG or event seeding during initialization. [Contract](CONTENT_PACKS.md#npc-mission-dispatch-candidates). |
 | [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, academic_computer, social_security_computer, criminal_computer, financial_bank, financial_count, financial_number, financial_owner, financial_player_account, financial_person, financial_credit, financial_transfer, player_name, person_known, record_count, record_has, record_value, contains, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, record_offer, financial_offer, financial_trace_offer, offer_contact, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled typed theft/deletion/academic/social/criminal/financial attempts. TraceTransfer composes silent owned-account credit and selected NPC settlement with typed offers and RNG; current Player writes remain unavailable. next_deadline has no domain hosts. |
 | [MissionExpiry](../src/game/mission_expiry.cpp) | offer_count, offer_id, offer_date, remove. Captured offers and candidate-only removals; next_deadline has no domain hosts. |
 | [Contact fact preparation](../src/game/mission_contact_facts.cpp) | mission_integer, mission_text, terms, answer_text, answer_integer, answer_reference. Mission-only captured reads/declarations; convictions has no domain hosts. |
@@ -190,8 +192,9 @@ The optional NPC domain belongs to SessionState. It captures complete person
 status alongside ordered grants/queues and independent player status. Attempt
 events identify a person name, never an assigned mission. Body 28 preserves
 these facts, shared mission allocation and repeated event order without running
-rules. Unknown domains stay unknown; selected preparation and live execution
-remain separate. Due NPC events reject world preparation atomically. See the
+rules. Pure decoding preserves unknown domains. Opening prepares missing status
+only with known population; live execution remains separate. Due NPC events reject
+world preparation atomically. See the
 [storage contract](CONTENT_PACKS.md#npc-status-queues-and-attempt-storage).
 
 | Lifetime | Owner and restore contract |

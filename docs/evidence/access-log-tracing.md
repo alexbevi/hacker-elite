@@ -431,7 +431,12 @@ Person::SetIsTargetable 0x08163880 and GetStatus 0x08163840 prove the two fields
 at +0x220/+0x224. Selection is not a test of a C++ Agent subclass or handle.
 Person::Person 0x08165250 initializes status at +0x224 to zero and targetability
 at +0x220 to true. This native constructor does not establish the missing status
-of an older standalone person; that preparation remains an explicit contract.
+of an older standalone person. Agent::Agent 0x08102110 calls Person::Person and
+constructs empty link/code/mission containers. Player::Player at 0x081664a0 and
+0x08166530 calls Agent::Agent without another status write. Selected standalone
+opening now uses this zero/empty contract for an explicitly missing NPC domain
+with known population. That legacy policy is defined separately from native save
+facts in the [preparation contract](../CONTENT_PACKS.md#npc-mission-dispatch-candidates).
 GetRandomAgent draws one uniform index from the retained array, or generates an agent when
 empty. GenerateAgent creates the associated computers/person/records and draws
 the Uplink rating through native RandomNormalNumber(7,7) and integer conversion.
@@ -524,10 +529,12 @@ status. It references canonical IDs and shares the board's mission allocator.
 Unknown status stays unknown, including when decoding body 27. Malformed remembered
 codes reject atomically instead of being silently deleted. Ordered vectors retain
 code/queue order; no native pointer/tree layout is serialized. Named attempt events
-share the existing checked date/sequence queue. No Lua contract or base version
-changes. Storage checks cover malformed/legacy records, stale/failed publication,
-read-only restart and clock identity/order. Live preparation, factory, payments,
-grants and execution still need their selected owners and integration checks.
+share the existing checked date/sequence queue. Selected initialization prepares missing status
+with known population and preserves known grants/queues/events without another
+rule call. Independent default/custom coverage, invalid/late writes, cancellation,
+publication retry and read-only fresh-process restart checks cover that boundary.
+Factory, payments, grants and live execution still need their selected owners
+and integration checks.
 Unsupported due NPC events reject the full world candidate instead of accidentally
 running offer expiry. Normal opening does not seed those events yet.
 
@@ -593,8 +600,9 @@ recovery operation, next host and stopping branch using safe IDs and counts.
 Before implementing live passive investigations, define selected target-scan,
 admission/generation and NPC-dispatch boundaries around these recovered actions.
 The optional NPC storage domain now captures person status, mission queues
-and named attempt identities. Their selected initialization/execution remains
-unfinished; do not assume zero status or treat handles as native selection proof.
+and named attempt identities. Selected initialization fills only missing facts;
+live execution remains unfinished. Do not substitute implicit zero status or
+treat handles as native selection proof.
 Preserve shared board ordering, queue-head dispatch, admission RNG,
 credential effects and complete-world publication. Recover the remaining legal
 event owners before enabling their effects. Administration challenges and other

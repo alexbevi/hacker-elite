@@ -6210,14 +6210,18 @@ attempts for one person and attempts with an empty current queue are valid.
 Date/sequence ordering, strict due boundaries and the fast-clock head shift apply
 unchanged. Bodies 1..27 reject the new domain and tags.
 
-This is C++ storage/mechanism support. Selected legacy status preparation, agent
+Selected [NPC preparation](#npc-mission-dispatch-candidates) now initializes a
+missing domain during opening when population is known. The default supplies
+zero player/person status and empty grants/queues. This is an explicit standalone
+legacy policy, not proof of an older person's native status. Known NPC facts skip
+the provider and remain unchanged; unknown population stays unknown. Agent
 creation, mission transfer/payment/grants and live event execution remain separate.
 Opening does not seed NPC events. A due NPC event currently fails the complete
 world preparation atomically; it cannot fall through to offer expiry. The
 [private selected dispatch candidates](#npc-mission-dispatch-candidates) do not
 publish these facts. [Native persistence and adaptations](evidence/access-log-tracing.md#npc-persistence)
-define the recovered source mapping. Runtime181 and the base manifest are unchanged
-because no Lua or exposed VM contract changes.
+define the recovered source mapping. Body 28 is unchanged by selected preparation;
+the initialization export and scoped hosts are part of the script runtime contract.
 
 ### Contact and criminal record storage
 
@@ -6742,10 +6746,11 @@ an exhausted scan as proof of a complete investigation. See
 
 ### NPC mission dispatch candidates
 
-`org.hackerelite.base:missions.npc-dispatch` requires npc-mission-dispatch-v1 and
+`org.hackerelite.base:missions.npc-dispatch` requires npc-mission-dispatch-v2 and
 behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
 
 ```text
+initialize(person_count: integer) -> nil
 choose_agent() -> integer
 choose_mission(now, notification_date: integer, investigator: string, rating: integer) -> nil
 next_deadline(date: integer, initial: boolean) -> integer
@@ -6758,8 +6763,40 @@ mission selection. This preserves native agent-before-board ordering and permits
 the native factory to return a new agent without rerunning eligibility selection.
 The rule does not create people, grant payment/links/codes, move board entries,
 modify saved queues, publish attempt events or emit committed tracing diagnostics.
-Those effects require the later checked session publisher. Person status and its
-legacy preparation are not supplied by this candidate owner.
+Those effects require the later checked session publisher.
+
+`prepareNpcWorld` fills only a missing NPC domain with a known population. It runs
+initialize in a fresh selected VM and validates the complete world before returning
+an owned candidate. The export receives the captured person count, including zero,
+and observes only:
+
+```text
+person_id(index: integer) -> integer
+person_name(index: integer) -> string
+person_targetable(index: integer) -> boolean
+set_player_status(status: integer) -> nil
+set_person_status(index, status: integer) -> nil
+```
+
+Indices follow captured population order, are zero-based and bounded to 256.
+The input is the canonical population, not a name sorted copy or an Agent-only
+filter. IDs/names/targetability are immutable observations. Status writes require
+signed int32, exactly once for the player and every person. Empty cohorts still
+require a player status. Missing/duplicate/out-of-range writes, forbidden phases,
+module-load calls, late errors, invalid returns, budgets and cancellation discard
+the candidate and retire the owner. No RNG, deadline, assignment, grant or queue
+host is available during initialize. Separate exports cannot use its write hosts.
+
+The default uses the recovered Person constructor's zero for every status. C++
+constructs empty grant/code/mission containers. For older standalone worlds this
+is a declared selected migration policy; the constructor does not prove a past
+status. A custom provider can supply other raw int32 statuses. Known domains skip
+the export, preserving player/person status, grants, queue order, named events and
+RNG even if the newly selected initializer fails. Unknown population remains
+unknown without activating the provider. The normal C++ opening invokes this
+phase after optional world preparation, including financial records. Publication
+uses the existing checked opening/save path; restore preparation writes no files.
+No NPC dispatch/attempt event is seeded here.
 
 choose_agent receives a captured creation-order cohort through these hosts:
 

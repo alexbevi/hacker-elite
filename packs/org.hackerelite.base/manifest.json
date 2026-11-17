@@ -51,11 +51,11 @@
     "access-logs-v1",
     "log-deleter-v1",
     "log-trace-v2",
-    "npc-mission-dispatch-v1",
+    "npc-mission-dispatch-v2",
     "account-change-mission-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.188.0",
+  "version": "0.189.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1370,6 +1370,13 @@
             "boolean"
           ],
           "result": "integer"
+        },
+        "initialize": {
+          "function": "initialize",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
         }
       },
       "limits": {

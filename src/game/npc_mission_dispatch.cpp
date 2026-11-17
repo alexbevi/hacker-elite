@@ -33,7 +33,8 @@ NpcMissionDispatchRule::NpcMissionDispatchRule(const ContentSet &content,ScriptC
         const auto found=exports.find(key);
         return found!=exports.end()&&found->second.arguments==arguments&&found->second.result==result;
     };
-    require(selected.requirements.contains("npc-mission-dispatch-v1")&&!selected.declaration.stateSchema&&exports.size()==3&&
+    require(selected.requirements.contains("npc-mission-dispatch-v2")&&!selected.declaration.stateSchema&&exports.size()==4&&
+        matches("initialize",{ScriptKind::Integer},ScriptKind::Nil)&&
         matches("choose_agent",{},ScriptKind::Integer)&&
         matches("choose_mission",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::Integer},ScriptKind::Nil)&&
         matches("next_deadline",{ScriptKind::Integer,ScriptKind::Boolean},ScriptKind::Integer));
@@ -41,6 +42,49 @@ NpcMissionDispatchRule::NpcMissionDispatchRule(const ContentSet &content,ScriptC
 bool NpcMissionDispatchRule::checkActive() {
     if (_cancellation&&_cancellation->load())cancel();
     return !_failed;
+}
+SessionNpcWorld NpcMissionDispatchRule::initialize(const SessionPopulation &population) {
+    require(population.nextPersonId&&population.people.size()<=256);
+    std::set<PersonId> ids;std::set<std::string_view> names;
+    for(const auto &person:population.people) {
+        name(person.name);
+        require(person.id&&person.id<population.nextPersonId&&ids.emplace(person.id).second&&
+            person.name!="PLAYER"&&names.emplace(person.name).second);
+    }
+    if(!checkActive())throw std::runtime_error("NPC mission dispatch is inactive");
+    try {
+        bool running=false;std::optional<std::int32_t> player;
+        std::vector<std::optional<std::int32_t>> statuses(population.people.size());
+        const auto active=[&] {require(running&&checkActive());};
+        const auto person=[&](const ScriptValue &i)->const SessionPerson & {
+            active();return population.people[index(i,population.people.size())];
+        };
+        std::vector<ScriptHostFunction> hosts{
+            {"person_id",{ScriptKind::Integer},ScriptKind::Integer,
+                [&](std::span<const ScriptValue> a)->ScriptValue {return std::int64_t(person(a[0]).id);}},
+            {"person_name",{ScriptKind::Integer},ScriptKind::String,
+                [&](std::span<const ScriptValue> a)->ScriptValue {return person(a[0]).name;}},
+            {"person_targetable",{ScriptKind::Integer},ScriptKind::Boolean,
+                [&](std::span<const ScriptValue> a)->ScriptValue {return person(a[0]).targetable;}},
+            {"set_player_status",{ScriptKind::Integer},ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a)->ScriptValue {active();require(!player);player=integer(a[0]);return {};}},
+            {"set_person_status",{ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    active();auto &status=statuses[index(a[0],statuses.size())];require(!status);status=integer(a[1]);return {};
+                }}
+        };
+        auto instance=_content->activate(target,std::move(hosts),_cancellation);running=true;
+        const std::array<ScriptValue,1> args{std::int64_t(population.people.size())};
+        (void)instance->invoke("initialize",args,_cancellation);require(checkActive()&&player);running=false;
+        SessionNpcWorld result{*player,{}};
+        for(std::size_t i=0;i<statuses.size();++i) {
+            require(statuses[i].has_value());
+            result.people.push_back({population.people[i].id,*statuses[i],{},{},{}});
+        }
+        return result;
+    } catch(const ScriptError &error) {
+        cancel();throw ScriptError(error.reason,"NPC status preparation failed: "+_provider);
+    } catch(...) {cancel();throw std::runtime_error("NPC status preparation failed: "+_provider);}
 }
 NpcInvestigatorChoice NpcMissionDispatchRule::chooseAgent(std::span<const NpcInvestigator> people,std::uint32_t seed) {
     require(people.size()<=256&&seed!=0);
@@ -130,5 +174,13 @@ std::uint32_t NpcMissionDispatchRule::nextDeadline(std::uint32_t date,bool initi
     } catch(const ScriptError &error) {
         cancel();throw ScriptError(error.reason,"NPC dispatch deadline failed: "+_provider);
     } catch(...) {cancel();throw std::runtime_error("NPC dispatch deadline failed: "+_provider);}
+}
+SessionState prepareNpcWorld(const ContentSet &content,const SessionState &state,ScriptCancellation cancellation) {
+    if(state.npcWorld||!state.population)return state;
+    NpcMissionDispatchRule rule(content,std::move(cancellation));
+    auto result=state;
+    result.npcWorld=rule.initialize(*state.population);
+    result.validate(content);
+    return result;
 }
 } // namespace HackerElite

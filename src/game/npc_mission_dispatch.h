@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "content/content_set.h"
+#include "game/session_state.h"
 #include <optional>
 #include <span>
 
@@ -35,6 +36,7 @@ class NpcMissionDispatchRule {
     explicit NpcMissionDispatchRule(const ContentSet &content, ScriptCancellation cancellation = {});
     NpcMissionDispatchRule(const NpcMissionDispatchRule &) = delete;
     NpcMissionDispatchRule &operator=(const NpcMissionDispatchRule &) = delete;
+    SessionNpcWorld initialize(const SessionPopulation &population);
     NpcInvestigatorChoice chooseAgent(std::span<const NpcInvestigator> people, std::uint32_t seed);
     NpcMissionChoice chooseMission(std::span<const NpcMissionOffer> offers, std::string_view investigator,
         std::int32_t rating, std::uint32_t now, std::uint32_t notificationDate, std::uint32_t seed);
@@ -48,4 +50,7 @@ class NpcMissionDispatchRule {
     std::string _provider;
     bool _failed = false;
 };
+// Missing population remains unknown. Known NPC facts skip selected preparation.
+SessionState prepareNpcWorld(const ContentSet &content, const SessionState &state,
+                             ScriptCancellation cancellation = {});
 } // namespace HackerElite

@@ -144,9 +144,13 @@ eligible cohort is empty. These are private candidates. The independent optional
 [NPC domain](docs/CONTENT_PACKS.md#npc-status-queues-and-attempt-storage) saves raw
 player/person status, grants and ordered mission queues against canonical people.
 Named attempt events share the ordered world queue and resolve its current head
-at execution. Missing status remains unknown. Selected preparation, grants/payment
-and live event publication/execution remain separate; due NPC events explicitly
-reject world preparation until their executor is implemented.
+at execution. Pure decoding leaves missing status unknown. When population is
+known, opening asks selected NPC initialization for player/person status and
+constructs empty grants/queues. The default's zero is explicit legacy policy;
+known domains skip the provider. C++ validates all writes before checked opening
+publication. Agent creation, grants/payment and live event publication/execution
+remain separate; due NPC events reject world preparation until their executor is
+implemented.
 The [dispatch contract](docs/CONTENT_PACKS.md#npc-mission-dispatch-candidates)
 defines the inputs without assigning a live mission.
 

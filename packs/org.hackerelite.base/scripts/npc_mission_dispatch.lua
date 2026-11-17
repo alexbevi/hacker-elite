@@ -70,5 +70,10 @@ local function choose_mission(now, notified, investigator, rating)
     end
     return nil
 end
-return {choose_agent=choose_agent, choose_mission=choose_mission,
+return {initialize=function(count)
+        host.set_player_status(0)
+        for i = 0, count - 1 do host.set_person_status(i, 0) end
+        return nil
+    end,
+    choose_agent=choose_agent, choose_mission=choose_mission,
     next_deadline=function(date, initial) return initial and date or date + 480 * 60 end}

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/npc_mission_dispatch.h"
 #include "game/session_random.h"
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "financial_world_fixture.h"
+#include "npc_world_fixture.h"
 #include "debug/log.h"
 #include <atomic>
 #include <fstream>
@@ -83,6 +88,115 @@ void replacements(const IcuData &data,const fs::path &base,const fs::path &root)
     cancellation->store(true);rejects([&]{cancelled.chooseAgent(people,12345);});cancellation->store(false);
     rejects([&]{cancelled.chooseAgent(people,12345);});
 }
+auto disk(const fs::path &home) {
+    std::map<fs::path,std::pair<std::string,fs::file_time_type>> result;
+    for(const auto &entry:fs::directory_iterator(home))if(entry.is_regular_file()) {
+        std::ifstream input(entry.path(),std::ios::binary);
+        result.emplace(entry.path().filename(),std::pair{std::string(std::istreambuf_iterator<char>(input),{}),
+            entry.last_write_time()});
+    }
+    return result;
+}
+void initialization(const IcuData &data,const fs::path &base,const fs::path &root) {
+    const auto defaults=ContentSet::load({base},&data);
+    const auto selected=[&](const char *name) {return ContentSet::load({base,root/name},&data);};
+    NpcMissionDispatchRule native(defaults);
+    for(unsigned count:{0u,1u,256u}) {
+        SessionPopulation population;
+        for(unsigned i=0;i<count;++i)population.people.push_back({i+1,"Person "+std::to_string(i),"","","",30,0,0,true,{}});
+        population.nextPersonId=count+1;
+        const auto initialized=native.initialize(population);
+        require(initialized.playerStatus==0&&initialized.people.size()==count,"Native constructor status/cohort differ");
+        for(unsigned i=0;i<count;++i)require(initialized.people[i]==SessionNpcPerson{i+1,0,{},{},{}},
+            "Native preparation invented grants/queues or changed person order");
+    }
+    SessionPopulation population{10,{{7,"Saved owner é","","","",30,0,0,false,SessionAgentFacts{"Handle",14}},
+        {9,"Other owner","","","",40,0,0,true,{}}},{}};
+    const auto custom=selected("init-custom");NpcMissionDispatchRule customRule(custom);
+    require(customRule.initialize(population)==SessionNpcWorld{INT32_MIN,{{7,7,{},{},{}},{9,-9,{},{},{}}}},
+        "Selected status policy was replaced by native zero initialization");
+    const auto fresh=selected("init-fresh");NpcMissionDispatchRule freshRule(fresh);
+    for(unsigned i=0;i<3;++i)require(freshRule.initialize(population)==SessionNpcWorld{1,{{7,1,{},{},{}},{9,1,{},{},{}}}},
+        "Status initialization retained a previous Lua heap");
+    for(const auto key:{"module","init-no-player","init-no-person","init-duplicate","init-duplicate-person",
+        "init-index","init-overflow","init-fraction","init-host","init-phase","init-late","init-budget","init-return"}) {
+        const auto content=selected(key);NpcMissionDispatchRule failed(content);
+        rejects([&]{failed.initialize(population);});require(!failed.checkActive(),"Failed initialization retained its owner");
+        rejects([&]{failed.chooseAgent({},12345);});
+    }
+    rejects([&]{const auto content=selected("init-signature");NpcMissionDispatchRule failed(content);});
+    auto malformed=population;malformed.people[1].id=7;
+    rejects([&]{native.initialize(malformed);});require(native.checkActive(),"Invalid caller facts retired status owner");
+    auto cancellation=std::make_shared<std::atomic_bool>(true);NpcMissionDispatchRule cancelled(defaults,cancellation);
+    rejects([&]{cancelled.initialize(population);});require(!cancelled.checkActive(),"Cancelled status owner remained active");
+    const OnboardingProfile profile{{"Agent","npc-dispatch-private-marker"},{3,true},
+        OnboardingProfile::Stage::GatewayConnected,captureOnboardingIdentity(defaults)};
+    auto state=createSession(defaults,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+    const auto module=selected("module");
+    require(prepareNpcWorld(module,state).sameWorld(state),"Unknown population became an empty NPC cohort");
+    auto empty=state;empty.population.emplace();
+    const auto preparedEmpty=prepareNpcWorld(defaults,empty);
+    require(preparedEmpty.npcWorld==SessionNpcWorld{0,{}}&&
+        prepareNpcWorld(module,preparedEmpty).sameWorld(preparedEmpty),"Known empty population was left unknown or refilled");
+    Test::addFinancialWorld(state);
+    const auto before=state;
+    const auto prepared=prepareNpcWorld(defaults,state);
+    require(!state.npcWorld&&prepared.npcWorld==SessionNpcWorld{0,{{7,0,{},{},{}},{9,0,{},{},{}}}},
+        "Default preparation changed its source or failed to initialize missing status");
+    auto stripped=prepared;stripped.npcWorld.reset();
+    require(stripped.sameWorld(before),"Status preparation changed world/RNG/schedule facts");
+    rejects([&]{prepareNpcWorld(module,state);});require(state.sameWorld(before),"Failed preparation changed accepted facts");
+    state=prepared;Test::addNpcWorld(state);
+    require(prepareNpcWorld(module,state).sameWorld(state),"Known statuses/grants/queues/events reran initialization");
+}
+void opening(const IcuData &data,const fs::path &base,const fs::path &root,const fs::path &home,bool restart) {
+    const auto custom=ContentSet::load({base,root/"init-custom"},&data);
+    const auto failed=ContentSet::load({base,root/"module"},&data);
+    if(!restart) {
+        fs::create_directory(home);
+        OnboardingProfile profile{{"Agent","npc-dispatch-private-marker"},{3,true},
+            OnboardingProfile::Stage::GatewaySelected,captureOnboardingIdentity(custom)};
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded()&&profiles.complete(profile).succeeded(),"NPC profile setup failed");
+        profile.stage=OnboardingProfile::Stage::GatewayConnected;
+        auto state=createSession(custom,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345));
+        Test::addFinancialWorld(state);
+        const auto factory=[&](ScriptCancellation) {return state;};
+        const auto files=disk(home);
+        GameSession session;
+        auto pending=prepareSession(SessionStorage(home),custom,profile,factory);
+        require(!state.npcWorld&&pending.state()->npcWorld==SessionNpcWorld{INT32_MIN,{{7,-7,{},{},{}},{9,-9,{},{},{}}}}&&
+            !pending.state()->worldSchedule->events.empty()&&disk(home)==files,
+            "Opening published status early or bypassed selected initialization");
+        require(std::ranges::none_of(pending.state()->worldSchedule->events,[](const auto &event) {
+            return event.kind==WorldEventKind::NpcMissionDispatch||event.kind==WorldEventKind::NpcMissionAttempt;
+        }),"Status preparation seeded an unavailable NPC executor");
+        fs::create_directory(home/"Agent.state0");rejects([&]{session.publish(pending,custom);});
+        require(!session.state()&&pending.state()&&disk(home)==files,"Failed NPC publication consumed preparation");
+        fs::remove(home/"Agent.state0");session.publish(pending,custom);
+        session.state()->npcWorld.reset();session.save(SessionStorage(home),custom);
+        const auto legacyFiles=disk(home);
+        const auto legacyRandom=session.state()->randomSeed;
+        auto migrating=prepareSession(SessionStorage(home),custom,profile,{});
+        require(migrating.state()->npcWorld==SessionNpcWorld{INT32_MIN,{{7,-7,{},{},{}},{9,-9,{},{},{}}}}&&
+            migrating.state()->randomSeed==legacyRandom&&disk(home)==legacyFiles,
+            "Restored missing NPC facts reran RNG, skipped selected migration or rewrote saved records");
+        session.publish(migrating,custom);
+        require(disk(home)==legacyFiles,"Publishing restored NPC preparation wrote a save implicitly");
+        Test::addNpcWorld(*session.state());session.state()->npcWorld->people[0].status=-19;
+        session.save(SessionStorage(home),custom);
+    }
+    OnboardingProfile profile;require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Cannot reload NPC profile");
+    const auto stored=SessionStorage(home).load(profile,failed);require(stored&&stored->state.npcWorld,"NPC saved facts absent");
+    const auto files=disk(home);const auto npc=stored->state.npcWorld;const auto schedule=stored->state.worldSchedule;
+    auto restored=prepareSession(SessionStorage(home),failed,profile,{});
+    require(restored.state()->npcWorld==npc&&restored.state()->worldSchedule==schedule&&
+        restored.state()->randomSeed==stored->state.randomSeed&&disk(home)==files,
+        "Known NPC facts were regenerated, rebound or written during restored opening");
+    GameSession session;session.publish(restored,failed);
+    require(session.state()->npcWorld==npc&&session.state()->npcWorld->people[0].status==-19&&disk(home)==files,
+        "Restart lost captured statuses/grants/queues or retried a failed provider");
+}
 } // namespace
 #ifdef _WIN32
 int wmain(int argc,wchar_t **argv) {
@@ -92,7 +206,14 @@ int main(int argc,char **argv) {
     try {
         require(argc==4||argc==5,"Expected DATA BASE ROOT [--logging]");const IcuData data{fs::path(argv[1])};
         const auto content=ContentSet::load({fs::path(argv[2])},&data);
+        const bool inspect=argc==5&&fs::path(argv[4])=="--inspect";
+        if(inspect) {
+            for(const auto folder:{"preparation","logged-preparation"})opening(data,argv[2],argv[3],fs::path(argv[3])/folder,true);
+            return 0;
+        }
         if(argc==5)Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+        initialization(data,argv[2],argv[3]);
+        opening(data,argv[2],argv[3],fs::path(argv[3])/(argc==5?"logged-preparation":"preparation"),false);
         vectors(content,fs::path(argv[3]));replacements(data,argv[2],argv[3]);return 0;
     }catch(const std::exception &e){std::cerr<<e.what()<<'\n';return 1;}
 }

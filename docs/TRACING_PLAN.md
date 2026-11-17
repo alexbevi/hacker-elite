@@ -54,9 +54,10 @@ names alone do not prove the rule.
    Selected investigator/offer/cadence candidates are implemented through
    [missions.npc-dispatch](CONTENT_PACKS.md#npc-mission-dispatch-candidates).
    Body 28 now saves explicit status, grants, ordered NPC queues and named
-   attempt events. Integrate selected missing-status preparation and agent-factory
-   requests without rerunning selection or silently assuming zero status. Storage
-   support does not seed events or enable live execution.
+   attempt events. Selected opening preparation now fills missing player/person
+   status only with known population and preserves known NPC facts. Its default
+   zero is explicit migration policy. Integrate agent-factory requests without
+   rerunning selection. Preparation does not seed events or enable live execution.
    Report committed matched log, recovered evidence, next hop and the actual
    stopping/failure reason. Never derive passive progress from the active route.
 4. Verify the combined default/custom journey. Bounce through real hosts, leave

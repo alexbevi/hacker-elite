@@ -181,8 +181,14 @@ attempt deadlines. It includes maximum cohorts/offers, unknown status, empty/fac
 requests, fresh VMs, custom decisions/cadence, invalid phases/results, budgets,
 cancellation, logging equality and candidate silence. Build its target and run
 the same-named CTest. Its new feature/runtime also selects gameplay-pack-contract
-and base-catalog-contract. These checks do not publish saved queues or run an NPC
-attempt; those need the later session integration and restart checks.
+and base-catalog-contract. Initialization checks cover zero/one/maximum cohorts,
+custom raw statuses, complete exactly-once writes, fresh VMs, missing/duplicate/
+invalid writes, late errors, budgets and cancellation. Opening checks retain unknown
+population, initialize only missing NPC facts, preserve known queues/grants/events
+under a failed replacement, retry failed publication and inspect saved facts in a
+fresh process without writes. Shared opening changes also select
+session-opening-contract and financial-opening-contract. These checks do not run
+an NPC attempt; live execution needs its later integration and journey checks.
 
 Body-28 NPC storage changes select session-record-contract, session-storage-contract,
 session-record-probe, session-storage-probe, session-clock-contract and

@@ -175,20 +175,43 @@ def fixtures(root, base):
         "cadence-equal": source.replace("return date+17", "return date"),
         "cadence-overflow": source.replace("return date+17", "return 4294967296"),
     }
-    scripts.update({k: source for k in ["feature", "schema", "signature", "extra-export"]})
+    scripts.update({k: source for k in ["feature", "schema", "signature", "extra-export", "init-signature"]})
+    initialize = 'initialize=function(count)host.set_player_status(0);for i=0,count-1 do host.set_person_status(i,0) end;return nil end,'
+    initializers = {
+        "init-custom": 'host.set_player_status(-2147483648);for i=0,count-1 do assert(host.person_name(i)~= "");host.set_person_status(i,host.person_targetable(i) and -host.person_id(i) or host.person_id(i)) end;return nil',
+        "init-fresh": 'counter=counter+1;host.set_player_status(counter);for i=0,count-1 do host.set_person_status(i,counter) end;return nil',
+        "init-no-player": 'for i=0,count-1 do host.set_person_status(i,0) end;return nil',
+        "init-no-person": 'host.set_player_status(0);return nil',
+        "init-duplicate": 'host.set_player_status(0);host.set_player_status(0);return nil',
+        "init-duplicate-person": 'host.set_player_status(0);host.set_person_status(0,0);host.set_person_status(0,0);return nil',
+        "init-index": 'host.set_player_status(0);host.set_person_status(count,0);return nil',
+        "init-overflow": 'host.set_player_status(2147483648);return nil',
+        "init-fraction": 'host.set_player_status(0.5);return nil',
+        "init-host": 'host.random(0,99);return nil',
+        "init-phase": 'host.person_status(0);return nil',
+        "init-late": 'host.set_player_status(0);host.set_person_status(0,0);error("npc-dispatch-private-marker")',
+        "init-budget": 'while true do end',
+        "init-return": 'host.set_player_status(0);for i=0,count-1 do host.set_person_status(i,0) end;return true',
+    }
+    scripts.update({key: source for key in initializers})
     for key, script in scripts.items():
+        init = initialize if key not in initializers else 'initialize=function(count)' + initializers[key] + ' end,'
+        script = script.replace('return {', 'return {' + init, 1)
+        if key == "init-fresh": script = 'local counter=0;' + script
         folder = root / key
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.npc-dispatch"
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         if key != "feature":
-            manifest["requires"].append("npc-mission-dispatch-v1")
+            manifest["requires"].append("npc-mission-dispatch-v2")
         declaration = copy.deepcopy(model["behaviors"]["missions.npc-dispatch"])
         declaration["script"] = "scripts/flow.lua"
         if key == "schema":
             declaration["state_schema"] = 1
         if key == "signature":
             declaration["exports"]["choose_agent"]["arguments"] = ["integer"]
+        if key == "init-signature":
+            declaration["exports"]["initialize"]["arguments"] = []
         if key == "extra-export":
             declaration["exports"]["extra"] = declaration["exports"]["choose_agent"]
         manifest["behaviors"] = {"rule": declaration}
@@ -218,5 +241,9 @@ if __name__ == "__main__":
             if prior is not None:
                 assert values == prior, "Logging changed selection/RNG"
             prior = values
+        inspection = subprocess.run([str(binary), str(data), str(base), str(root), "--inspect"],
+                                    capture_output=True, text=True, timeout=60)
+        assert inspection.returncode == 0, inspection.stderr
+        assert inspection.stdout == inspection.stderr == ""
         assert {"needs-agent", "no-offer", "priority", "negative-index", "positive-index", "zero-index"} <= coverage, coverage
         print(f"{len(cases)} independent NPC dispatch vectors; replacement, budget, isolation and logging checks passed")

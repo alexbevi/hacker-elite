@@ -71,8 +71,11 @@ including explicit missing status, agent-factory requests, priority/age/difficul
 selection and native RNG/deadlines. Body 28 now preserves explicit player/person
 status, NPC links/codes, ordered mission queues and named attempt events. Unknown
 status remains unknown. Codec/storage/restart, queue ordering and atomic rejection
-of unsupported due events have focused checks. Selected initialization, agent
-creation, live assignment/grants/payment and event execution remain unfinished.
+of unsupported due events have focused checks. Opening now runs selected missing
+status preparation for known population, with exact player/person coverage and
+empty grants/queues. Known NPC state skips the provider and survives changed-rule
+restoration; unknown population stays unknown. Agent creation, live assignment,
+grants/payment and event execution remain unfinished.
 Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical
