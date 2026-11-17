@@ -257,6 +257,30 @@ class SessionRecord(unittest.TestCase):
             self.assertIsNone(restored["criminal"])
         return restored
 
+    def test_gateway_instance_id_wire_and_older_body_boundaries(self):
+        body = administrator_body(self.body)
+        body["version"] = 34
+        unknown = self.restore(body=body)
+        self.assertNotIn("instance_id", unknown["gateway"])
+        for value in (None, -(2**31), -1, 0, 1, 2**31-1):
+            with self.subTest(value=value):
+                known = copy.deepcopy(body)
+                known["state"]["gateway"]["instance_id"] = value
+                expected = copy.deepcopy(unknown)
+                if value is not None:
+                    expected["gateway"]["instance_id"] = value
+                self.assertEqual(self.restore(body=known), expected)
+        for value in (False, True, 0.0, "0", [], {}, -(2**31)-1, 2**31):
+            with self.subTest(malformed=value):
+                invalid = copy.deepcopy(body)
+                invalid["state"]["gateway"]["instance_id"] = value
+                self.restore(body=invalid, error="invalid-fields")
+        for older in (copy.deepcopy(self.body), version7(self.body), administrator_body(self.body)):
+            self.assertNotIn("instance_id", self.restore(body=older)["gateway"])
+            for value in (None, 0):
+                older["state"]["gateway"]["instance_id"] = value
+                self.restore(body=older, error="invalid-fields")
+
     def test_company_administrator_wire_and_body_32_boundary(self):
         body = administrator_body(self.body)
         original = self.restore(body=body)
@@ -621,7 +645,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 34, "version"),
+            ("version", 35, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -723,7 +747,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 33
+            assert log_body["version"] == 34
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -739,7 +763,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 33
+            assert body["version"] == 34
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

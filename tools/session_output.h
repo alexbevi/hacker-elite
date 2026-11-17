@@ -78,7 +78,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         for (const auto &[role, address] : state.initializedWorld->roles) roles[initializedComputerRoleName(role)] = address;
         initialized = {{"roles", std::move(roles)}};
     }
-    return {{"agent",state.profile.registration.name},{"gateway_index",state.profile.gateway.index},{"defcon",state.profile.gateway.defcon},
+    Json result{{"agent",state.profile.registration.name},{"gateway_index",state.profile.gateway.index},{"defcon",state.profile.gateway.defcon},
         {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},{"random_state",state.randomSeed},{"date",state.date},
         {"loan_interest_next",state.loanInterestNext ? Json(*state.loanInterestNext) : Json(nullptr)},
         {"player_convictions",state.playerConvictions ? Json(*state.playerConvictions) : Json(nullptr)},
@@ -93,5 +93,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"hosts",std::move(hosts)},{"links",state.links},{"route",state.route},{"saved_route",state.savedRoute},
         {"credential_addresses",codes(state.codes)},{"messages",std::move(messages)},{"missions",std::move(missions)},
         {"draft",{{"to",state.draft.to},{"subject",state.draft.subject},{"body",state.draft.body},{"attachment",state.draft.attachment ? fileData(*state.draft.attachment) : Json(nullptr)}}}};
+    if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
+    return result;
 }
 }

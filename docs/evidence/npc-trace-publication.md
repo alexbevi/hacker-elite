@@ -130,15 +130,17 @@ and do not themselves rotate codes.
 The retail public-bank generator uses action 9. For an attributed status-zero
 PLAYER, CaughtHacking therefore requests the current gateway's seizure at current
 date plus 180 minutes, with a warning two minutes before it. It captures the
-gateway ID when constructing the event. This is a delayed request, not proof of
-the eventual event's execution or gateway-replacement semantics. Those event
-handlers and their standalone persisted identities still require recovery and
+gateway ID when constructing the event. [Seizure recovery](gateway-seizure.md)
+now establishes the warning, same-ID game-over and changed-ID escape branches.
+Their executor, scheduler warning state and terminal presentation still require
 implementation. Current active-security support for none/disconnect cannot
 silently stand in for this path.
 
-SessionGateway currently owns hardware/files and a definition key, with no saved
-instance ID corresponding to this capture. A definition name alone does not
-establish whether the delayed event still targets the same gateway.
+SessionGateway now preserves an optional raw instance ID under body 34, independently
+of hardware/files and its definition key. Unknown historical identity stays unknown;
+pure storage performs no initialization or advance. Captured delayed-event identity
+and checked live effects remain separate. A definition name alone does not establish
+whether the delayed event still targets the same gateway.
 
 Native exhausted/nonzero-status cases and custom alternatives must be checked
 separately from caught effects. Unsupported warnings, code rotation, connection

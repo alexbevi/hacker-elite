@@ -203,6 +203,7 @@ struct SessionGateway {
     std::uint32_t modem = 0, memory = 0;
     std::vector<std::string> security, upgrades;
     FileBank files;
+    std::optional<std::int32_t> instanceId = {};
     bool operator==(const SessionGateway &) const = default;
 };
 // Immutable purchase-log subset. Native ChangeBalance leaves data2/data3 null;

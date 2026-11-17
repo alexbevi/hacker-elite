@@ -95,6 +95,11 @@ known saved facts are preserved. Gameplay fingerprints are diagnostic: current
 pack selection owns live rules. Native retail save import and arbitrary
 serialized provider state remain unsupported. Exact versions and conversion
 rules live in [Saves and compatibility](docs/content/sessions.md#saves-and-compatibility).
+SessionGateway also owns an optional raw instance counter, independently of its
+definition and hardware. Unknown identity remains unknown during decoding;
+complete-world guards and slot publication preserve known IDs. Initialization,
+identity advances and delayed seizure execution remain separate.
+[Contract](docs/content/sessions.md#gateway-instance-identity).
 
 [AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
 canonical computers and financial accounts. SessionComputer's optional bank

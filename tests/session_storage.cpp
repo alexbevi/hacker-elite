@@ -67,6 +67,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.companyWorld->computers[0].passwordChallenge = SessionPasswordChallenge{"first-gate-private-marker",70};
     state.companyWorld->computers[1].passwordChallenge = SessionPasswordChallenge{"",-1};
     state.companyWorld->companies.front().administrator = "First administrator";
+    state.gateway.instanceId = INT32_MIN;
     const auto computers = state.companyWorld;
     const auto financial = state.financial;
     const auto npc = state.npcWorld;
@@ -79,7 +80,7 @@ void run(const ContentSet &content, const fs::path &root) {
         FileLimit limit;
         rejects([&] { storage.save(state, content); }, SessionStorageCode::Io);
     }
-    require(state.generation == 0 && state.randomSeed == random && state.date == date &&
+    require(state.generation == 0 && state.randomSeed == random && state.date == date && state.gateway.instanceId == INT32_MIN &&
         state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
         state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
         && state.financial == financial && state.npcWorld == npc && state.missions == missions &&
@@ -97,6 +98,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.actorWorld->mailboxes[0].status = INT32_MAX;
     state.companyWorld->computers[0].passwordChallenge->password = "saved-gate-private-marker";
     state.companyWorld->companies.front().administrator = "Saved administrator é";
+    state.gateway.instanceId = INT32_MAX;
     state.npcWorld->people[0].status = -3;
     std::ranges::reverse(state.npcWorld->people[0].missions);
     state.companyWorld->computers[0].logs->append(
@@ -109,6 +111,7 @@ void run(const ContentSet &content, const fs::path &root) {
     auto restored = storage.load(profile, content);
     require(restored && restored->slot == 1 && !restored->recovered && restored->state.account.balance == 4567
         && restored->state.bootComplete && restored->state.draft.body == state.draft.body &&
+        restored->state.gateway.instanceId == state.gateway.instanceId &&
         restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld &&
         restored->state.financial == state.financial && restored->state.npcWorld == state.npcWorld && restored->state.actorWorld == state.actorWorld &&
         restored->state.missions == state.missions && restored->state.missionBoard == state.missionBoard &&
@@ -151,6 +154,7 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
     const auto stored = SessionStorage(root).load(profile, content);
     require(stored.has_value(), "Saved log slot is absent");
     const auto &state = stored->state;
+    require(state.gateway.instanceId == INT32_MAX, "Fresh-process inspection lost gateway instance identity");
     require(state.companyWorld->companies.front().administrator == "Saved administrator é",
             "Fresh-process inspection lost the company administrator identity");
     auto expected = Test::accessLogBank(state.date);

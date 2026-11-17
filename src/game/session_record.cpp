@@ -791,6 +791,7 @@ Json stateJson(const SessionState &state) {
         {"draft", draftJson(state.draft)}};
     if (state.npcWorld) result["npc_world"] = npcWorldJson(*state.npcWorld);
     if (state.actorWorld) result["actor_world"] = actorWorldJson(*state.actorWorld);
+    if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
     return result;
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
@@ -861,10 +862,13 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     result.uplinkRating = unsigned32(ratings.at("uplink")); result.neuromancerRating = unsigned32(ratings.at("neuromancer"));
     result.creditRating = unsigned32(ratings.at("credit"));
     const auto &gateway = value.at("gateway");
-    fields(gateway, {"definition", "cpus", "modem", "memory", "security", "upgrades", legacy ? "software" : "files"});
+    fields(gateway, {"definition", "cpus", "modem", "memory", "security", "upgrades", legacy ? "software" : "files"},
+        version >= 34 && gateway.contains("instance_id") ? "instance_id" : nullptr);
     result.gateway = {string(gateway.at("definition")), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
         unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
         legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
+    if (gateway.contains("instance_id") && !gateway.at("instance_id").is_null())
+        result.gateway.instanceId = signed32(gateway.at("instance_id"));
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
     result.account = {string(account.at("bank")), unsigned32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
     if (version >= 4) result.account.logs = array(account.at("logs"), [version](const Json &item) {
@@ -935,7 +939,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 33}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 34}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -956,7 +960,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 33))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 34))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

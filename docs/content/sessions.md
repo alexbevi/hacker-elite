@@ -262,6 +262,27 @@ probe exercises the owner, with lazy mask/seed arguments and redacted output. Th
 application's boot destination/routing remains M9c2. See
 [evidence](../evidence/session-opening.md) for native/source findings and exact scope.
 
+## Gateway instance identity
+
+Body 34 permits optional gateway.instance_id, a raw signed-int32 value independent
+of the gateway definition, hardware, files and registered gateway-selection slot.
+Missing or null means unknown. Normal encoding omits unknown identity; zero is a
+known value. Negative values and both int32 extremes round-trip unchanged. Other
+types, out-of-range values and extra gateway fields reject atomically. Bodies
+1..33 reject the new key, including null, while their existing gateway data decodes
+with unknown identity. No counter is inferred from the definition or save generation.
+
+SessionGateway owns the optional value and complete-world comparison includes it.
+Pure codec/storage inspection runs no Lua, reads no world resources, consumes no
+RNG and writes nothing. The read-only probes report instance_id only when known.
+Known identity survives ordinary slot publication, failures/retries and reload
+under changed/erroring providers. There is no provider-state or VM contract change.
+
+This is storage for the [native gateway counter](../evidence/gateway-seizure.md),
+not a rule for assigning or advancing it. New-world/legacy initialization,
+replacement/destruction, captured seizure events, warning proximity and terminal
+outcomes remain separate work. None is simulated by loading a known ID.
+
 ## Saves and compatibility
 
 Standalone records retain their original gameplay selection, SHA-256 and
@@ -272,7 +293,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..32 and normal saves emit body 33. Bodies 9/10 require
+conversion accepts bodies 1..33 and normal saves emit body 34. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -331,6 +352,8 @@ Earlier bodies leave it unknown. Decoding never chooses an actor insertion order
 Body 33 adds optional [company administrator names](records.md#company-administrator-storage).
 Earlier bodies leave them unknown. Decoding preserves raw names without resolving
 people, generating defaults or running replacement policy.
+Body 34 adds optional [gateway instance identity](#gateway-instance-identity),
+independent of definition/hardware. Earlier bodies retain unknown identity.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
