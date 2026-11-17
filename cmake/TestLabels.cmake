@@ -80,6 +80,7 @@ label_test_domain(security
     session-security-contract
     session-access-logs-contract
     remote-logs-contract
+    log-deleter-contract
     session-system-security-contract
     proxy-disable-task-contract
     session-security-reset-contract

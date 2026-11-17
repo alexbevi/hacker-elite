@@ -6282,6 +6282,70 @@ stored evidence. Row targeting remains unavailable until the Log Deleter slice;
 clicks cannot claim a deletion or silently retarget a different tool.
 [Native evidence and presentation adaptations](evidence/access-log-tracing.md#computer-logs-presentation).
 
+### Log Deleter rule
+
+Runtime org.hackerelite.lua-5.5.1.v173 and base 0.179.0 add log-deleter-v1 and
+org.hackerelite.base:tasks.log-deleter, implemented in log_deleter.lua. Its
+state_schema is null. C++ creates a fresh VM per call and retains no hidden
+provider state. The exports
+are target(number version, integer slot) -> nil and advance(number version,
+integer units, boolean connected) -> nil. LogDeleterRule activates the selected
+provider through ContentSet::activate and rejects missing features, extra or
+changed exports and non-null schemas. Failure/cancellation retires that rule;
+there is no default fallback.
+
+Targeting returns LogDeletionAdmission with work and semantic outcome only.
+Advance returns a private bank, work, session RNG state, outcome and ordered edit
+descriptors. Input banks and RNG remain unchanged. Preparing a result grants no
+live read/edit authority and is not committed deletion. The task integration must
+capture the exact computer/account reference, session/access/security epochs,
+route and principal, preflight presentation, and publish only after checking the
+captured world. Proxy/Monitor admission, target dispatch, task controls and live
+publication remain unimplemented by this rule slice.
+
+The host surface is confined to one copied AccessLogBank:
+
+| Host operation | Contract |
+| --- | --- |
+| work(string field) -> integer | Captured phase, slot, cursor, required, completed or shift_work. Phase 0/1/2/3 means target/removing/shifting/finished. Slot is -1 or 0..4095, cursor 0..4096 and counters nonnegative signed 32-bit values. |
+| count() -> integer; present(integer slot) -> boolean | Physical extent and visible occupancy. present returns false outside the extent; other slot operations require an existing physical slot. |
+| date(integer slot) -> integer; source(integer slot) -> string | Require a visible entry. Original evidence is not readable by this tool provider. |
+| replace(integer slot, integer date, string source, string owner, integer type, integer suspicious) -> nil | Replace visible properties, with null data fields, retaining the existing original. Require an original and valid raw fields. |
+| copy(integer slot, integer source_slot, integer date, integer suspicious) -> nil | Copy a visible entry and its three owned optional data values into another slot, replacing date/suspicion while retaining the destination original. |
+| set_data(integer slot, integer field, string value) -> nil | Set field 0..2 on a visible replacement made by this invocation only. Preserve its original. |
+| clear(integer slot) -> nil | Clear visible evidence only. Preserve an original-only slot. |
+| shift(integer slot) -> nil | Move the next visible/original pair into this visible hole, overwrite its previous original and clear the next pair. Both slots must exist and the next must be visible. |
+| resize(integer extent) -> nil | Truncate both arrays together, never grow them. |
+| location_count() -> integer; location(integer index) -> string | Retained host insertion order supplied by the caller, at most 256 unique bounded addresses. This is not sorted order. |
+| random(integer minimum, integer maximum) -> integer | Existing inclusive session RNG, private until accepted publication. |
+| file_access_text() -> string | Producer-authorized English access-log.file-access text for generated replacement evidence. |
+| publish(integer phase, integer slot, integer cursor, integer required, integer completed, integer shift_work, string outcome) -> nil | Exactly one validated result, after all reads/edits. No host bank operation may follow publication. |
+
+Mutation and RNG hosts are unavailable during target, module initialization and
+after publish. advance may edit only its candidate bank; no host can read or edit
+another computer/account, credentials or financial values. Outcome values are
+unchanged, admitted, busy, empty, unsupported, removing, shifting, modified,
+compacted, finished, disconnected and lost-slot. Ordered edit descriptors contain
+kind and physical indices only. Later diagnostics must observe accepted edits;
+a provider's outcome alone does not establish that evidence changed.
+
+The default admits versions 1..4 and sets 60 removal units. It preserves the
+separate initial unit, 21-unit shift steps, physical holes, intermediate retained
+originals, disconnection and finished reset. Versions 1/2 make native markers;
+version 3 copies the first qualifying visible record or draws one location from
+native tree preorder and makes Accessed File evidence. Version 4 clears and shifts
+both arrays in separate steps. Unsupported versions explicitly reject admission.
+The existing session RNG replaces native libc rand, and the two unused initial
+shift counters start at zero instead of uninitialized native memory. Large CPU
+allocations batch repeated increments without changing the unit boundaries.
+Default limits are 8 MiB heap, 10,000,000 instructions and 32768 host calls, covering
+4096-slot replacement scans, complete compaction and 256 maximum-length locations. Custom providers can change
+admission, work and edits within these bounds; C++ does not infer default outcomes
+from counters. Body 25 and existing persistent-state schemas are unchanged.
+The runtime/provider change affects live gameplay identity; saved fingerprints
+remain diagnostic under the save contract.
+[Native contract and deliberate adaptations](evidence/access-log-tracing.md#log-deleter-work).
+
 ### Financial world storage
 
 HESESS01 body 23 requires `state.financial`. Null means financial preparation is

@@ -87,9 +87,17 @@ connection/authentication/teardown and publishes only bank values after a comple
 world check. C++ formats login metadata through catalogs. LogScreenPage owns the
 shared read-only computer/statement view and captured read scope. Current-account
 rows format the existing immutable catalog recipes without another raw log bank;
-rows never become a second evidence owner. Deletion, missing administration entry and investigation
-rules remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
+rows never become a second evidence owner. Live deletion, missing administration
+entry and investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
 defines presentation and unavailable targeting.
+
+LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
+C++ validates one copied log bank, work values and session RNG candidate; ordered
+edit descriptors carry physical indices without raw evidence. Preparing this
+candidate grants no live authority. The forthcoming task/controller must bind the
+exact computer/account reference and preflight checked publication. The
+[rule contract](docs/CONTENT_PACKS.md#log-deleter-rule) keeps this boundary separate
+from Proxy/Monitor admission and C++ task presentation.
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account

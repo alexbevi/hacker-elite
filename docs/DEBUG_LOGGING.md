@@ -79,6 +79,9 @@ passive investigations remain unimplemented under the
 The read-only Logs page reports unavailable row targeting with target/physical
 slot and reason=unimplemented at v2. It emits no row description, actor, originals
 or per-frame/scroll records, and does not report a successful deletion.
+LogDeleterRule prepares candidate edits without success diagnostics. Its later
+task owner must report only accepted publication, independently of the selected
+provider's semantic outcome.
 
 ## Useful output
 

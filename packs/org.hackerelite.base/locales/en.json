@@ -2333,6 +2333,7 @@
         "address": "string",
         "account": "string"
       }
-    }
+    },
+    "access-log.file-access": "Accessed File"
   }
 }

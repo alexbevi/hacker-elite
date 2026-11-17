@@ -50,8 +50,11 @@ Optional canonical computer log banks now share paired storage with financial
 accounts and survive save/reload. Selected live preparation captures missing banks
 without past activity; connection/login/disconnect evidence and paired suspicion
 publish with their session actions. Existing direct computer Logs entries now
-open a read-only native row view. Missing administration entry, bank statement views,
-deletion and passive investigations remain in the plan.
+open a read-only native row view. Missing administration entry, live deletion
+and passive investigations remain in the plan.
+The selected Log Deleter rule now prepares version-specific work/evidence and
+RNG candidates, including intermediate retained originals and compaction steps.
+It is not yet connected to live tool targeting, Monitor tracing or publication.
 Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical

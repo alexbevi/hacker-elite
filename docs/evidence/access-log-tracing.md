@@ -165,8 +165,9 @@ selected logs.read permission. LogScreenPage owns C++ navigation, row shaping,
 scrolling, source lifetime and preflight. Its title binds SessionComputer.name;
 native LogScreen stores its own title, so this canonical-name binding is a
 standalone presentation choice. Calendar.short and remote.logs.* own the text.
-The existing direct Logs entries on test/academic/social/criminal menus open it;
-missing administration routes and bank statement presentation remain separate.
+The existing direct Logs entries on test/academic/social/criminal menus open it.
+Customer statements share the controller under their captured financial reference;
+missing administration routes remain separate.
 
 The view preserves visible slots and raw data1/data2 formatting, including signed
 and non-normalized amount text. It never displays originals, actor, suspicion or
@@ -181,21 +182,67 @@ The read-only page does not claim that this admission or deletion has happened.
 Its diagnostic reports unavailable targeting without raw row text. Log Deleter
 must add the selected Proxy/admission contract before enabling tool dispatch.
 
-## Deletion and attempts
+## Log Deleter work
 
-SetTarget rejects a busy task or a non-LogBank object. Versions other than 4
+SetTarget at 0x080cf4b0 rejects a busy task or a non-LogBank object. Versions other than 4
 require a populated slot. Version 4 can accept a hole only when populated slots
 exist before and after it. Accepted targeting sets work to 60, moves the tool
 over 1000 ms and requests BeginTrace if the current computer has a running
 monitor. Rejection occurs before that trace trigger.
 
-Tick is gated by visible interface and admitted work. Disconnection during
-removal or shifting removes the task. Version 1 replaces the visible entry
-with a type -1 marker sourced from Unknown; version 2 uses a blank source.
-Version 3 replaces the entry using another log or a generated file-access entry.
-These paths retain the original. Version 4 removes and shifts visible/original
-slots together, then shrinks both arrays. A successful visible deletion and
-elimination of recoverable evidence are therefore different outcomes.
+Tick at 0x080ce350 first calls IsInterfaceVisible at 0x080cd7d0, which tests only
+whether the tool's border registration exists. MoveTo at 0x080cf6e0 schedules
+four control movements for the requested duration; Tick does not wait for them.
+The 1000 ms movement is presentation, not an additional deletion-work deadline.
+For each CPU work unit Tick processes exactly one of these states:
+
+| State | Work and transition |
+| --- | --- |
+| 0, target | A present target selects state 1. A hole selects state 2 and sets the shift cursor to the selected physical slot and shift counter to zero. This consumes one unit without removing evidence. |
+| 1, removal | A lost visible slot selects state 3 and returns immediately. Otherwise disconnection removes the task. Each unit increments completed work; reaching required work performs the version-specific edit below. |
+| 2, shifting | Disconnection removes the task. Increment the shift counter; only counter greater than 20 performs one cursor step and resets the counter. If cursor is before the final extent slot, move the next visible entry and its original into the current hole when present, then advance cursor even when the next slot is a hole. At the final slot, shrink visible extent by one and set original extent to the new visible extent, then select state 3. |
+| 3, finished | Clear the source and selected slot, required/completed counters and state, publish Finished and reselect the tool when it remains the last target program. Shift cursor/counter are not reset by this branch. |
+
+More allocated units can process later states in the same Tick. Admission sets
+required work to 60; selecting removal costs a separate unit. Each shift step,
+including final truncation, costs 21 units. Hidden controls pause both removal
+and shifting. The task reset helper at 0x080ce0b0 only reselects the tool if it is
+still the last target program; it does not override a later selected tool.
+
+Version 1 replaces only the visible entry with type -1, source Unknown, owner one
+space, suspicion 0, the original visible date and three null data fields. Version
+2 uses the same values except source is one space. Version 3 first removes the
+selected visible entry, then scans increasing physical slots for the first
+remaining visible source different from 127.0.0.1. It copies that entry's type,
+source, owner and all three independently owned data fields, restores the selected
+entry's date and clears suspicion. If none qualifies, it draws one random world
+location and creates type 1, owner one space, suspicion 0 and data1 Accessed File.
+AccessLog::SetProperties at 0x0811b000 confirms the three data-field copies.
+These paths retain the selected original without changing its date or suspicion.
+
+Version 4 first clears only the selected visible entry, retaining its original
+until a later shift overwrites that slot or final truncation removes it. A next
+slot containing only an original is not shifted. Each step is a separate world
+change; disconnection after visible removal can leave recoverable evidence.
+A successful visible deletion and elimination of recoverable evidence are
+therefore different outcomes.
+
+WorldGenerator::GetRandomLocation at 0x08154e50 draws one index from the
+root/left/right traversal of the location tree. ConvertIndexToDArray and its
+recursive helper at 0x08162a60/0x081629e0 establish that traversal. The standalone
+default reconstructs it from retained host insertion order using byte comparison,
+then uses the existing session RNG rather than native libc rand. Unknown native
+versions warn and remain in removal; the standalone default explicitly rejects
+unsupported versions at admission instead of reproducing that stalled task.
+
+The selected [rule contract](../CONTENT_PACKS.md#log-deleter-rule) maps this work
+to tasks.log-deleter and private C++ bank/RNG candidates. The public default
+provider and custom replacements use ContentSet::activate. This rule boundary
+does not yet admit a live UI target, trigger Monitor tracing, publish world
+changes or implement the live task lifecycle. Those remain in the tool
+integration slice. No success diagnostic follows from preparing a candidate.
+
+## Investigation attempts
 
 AttemptMission_TraceUser scans suspicious target evidence for its mission's
 hacker, can restore originals under the same skill thresholds, clears the
@@ -219,8 +266,8 @@ chain-breaking from a completed tool caption. Report the actual matched slot,
 recovery operation, next host and stopping branch using safe IDs and counts.
 
 Before implementing the remaining mechanics, finish recovery of their
-access-log producers, Logs permissions/rendering, deletion arithmetic,
-movement/work ordering, task cancellation, investigator selection/skill,
+remaining access-log producers, administration permissions, task cancellation,
+investigator selection/skill,
 appointment deadlines, generation admission and terminal consequences.
 Replacement behavior, cycle/depth bounds and unsupported operations require
 documented standalone contracts rather than invented native guarantees.

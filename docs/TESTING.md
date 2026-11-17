@@ -112,6 +112,15 @@ row payloads. Select internal-services-contract for shared navigation changes an
 base-catalog-contract for catalog changes. Captures are synthetic; they do not
 establish native visual or physical-input parity.
 
+log-deleter-contract compares selected Lua with an independent per-unit oracle
+for target admission, sixty-unit removal, twenty-one-unit shifting, holes,
+versions 1..4, originals, replacement order, location traversal/RNG and
+disconnection. It includes maximum banks, large allocations, custom work/edits,
+fresh VMs, invalid hosts/results, late-error rollback and cancellation. Build its
+target and run the same-named CTest. The feature/runtime boundary also selects
+gameplay-pack-contract, and the new evidence text selects base-catalog-contract.
+These checks do not publish a live task or establish Proxy/Monitor/UI acceptance.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.

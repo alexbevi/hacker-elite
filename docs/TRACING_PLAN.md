@@ -33,6 +33,9 @@ names alone do not prove the rule.
    marker/replacement/removal/compaction. C++ owns the Logs page and tool window;
    English catalogs own display text. Diagnostics distinguish rejected targeting,
    interrupted work, committed modification and retained recoverable originals.
+   The selected deletion rule prepares checked bank/work/RNG candidates; finish
+   live scoped targeting, Proxy/Monitor admission, task/controller publication
+   and accepted-outcome diagnostics using that rule.
 2. Implement passive investigations from their native trigger through scheduled
    attempt, log-chain matching/recovery and terminal outcome. Save deadlines and
    investigation state needed for deterministic continuation. Report matched log,
