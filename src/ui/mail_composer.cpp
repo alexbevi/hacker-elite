@@ -821,6 +821,7 @@ void MailComposer::draw() {
     const SDL_FRect frame{float(panel.x), float(panel.y), float(panel.w), float(panel.h)};
     check(SDL_RenderRect(s.renderer, &frame));
     for (unsigned i = 0; i < 7; ++i) {
+        check(SDL_SetRenderClipRect(s.renderer, &labelBounds[i]));
         s.backgrounds.button(labelBounds[i], s.buttons->state(s.controls[i + 1]));
         s.painter.draw(s.labels[i]->text);
     }

@@ -56,6 +56,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        shared->assets->theme.load(
+            "NAME: Mail buttons\nAUTHOR: Tests\nCOMMENT: Distinct state colors\n"
+            "ButtonNormalA 0 0 1\nButtonNormalB 0 0 1\n"
+            "ButtonHighlightedA 1 0 0\nButtonHighlightedB 1 0 0\n"
+            "ButtonClickedA 0 1 0\nButtonClickedB 0 1 0\n");
         if (!variant.empty())
             shared->content = std::make_unique<const ContentSet>(
                 ContentSet::load({base, root / ("files-" + std::string(variant))}, &shared->data));
@@ -115,6 +120,23 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.draw();
         check(SDL_RenderPresent(renderer.get()));
     };
+    const auto buttonPixels = [&](Desktop &desktop, std::initializer_list<std::string_view> ids,
+                                  std::string_view selected = {}, Rgb color = {}) {
+        desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(
+            SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+        check(bool(pixels));
+        for (const auto id : ids) {
+            const auto bounds = desktop.buttons().get(id)->bounds;
+            Uint8 r, g, b, a;
+            check(SDL_ReadSurfacePixel(pixels.get(), bounds.x + 2, bounds.y + 2, &r, &g, &b, &a));
+            const auto expected = id == selected ? color : Rgb{0, 0, 255};
+            if (r != expected.r || g != expected.g || b != expected.b || a != 255)
+                throw std::runtime_error("Mail button background lost its normal, hover or pressed color: " +
+                                         std::string(id));
+        }
+        check(SDL_RenderPresent(renderer.get()));
+    };
 
     const auto text = [&](Desktop &desktop, std::string_view id) {
         const auto value = desktop.buttons().get(id);
@@ -159,10 +181,22 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(desktop.buttons().get("sendmail_file 1")->bounds.y == 666 &&
                     desktop.buttons().get("sendmail_file 2")->bounds.y == 649,
                 "File movement lost staggered deadlines or stopped while paused");
+        buttonPixels(desktop, {"sendmail_file 0", "sendmail_file 1", "sendmail_file 2",
+                               "sendmail_file", "sendmail_close", "sendmail_clear", "sendmail_send"});
+        for (const auto id : {"sendmail_file 0", "sendmail_file 1", "sendmail_file 2"}) {
+            const auto row = desktop.buttons().get(id);
+            desktop.buttons().highlight(row);
+            buttonPixels(desktop, {"sendmail_file 0", "sendmail_file 1", "sendmail_file 2"}, id, {255, 0, 0});
+            desktop.buttons().press(row);
+            buttonPixels(desktop, {"sendmail_file 0", "sendmail_file 1", "sendmail_file 2"}, id, {0, 255, 0});
+            desktop.buttons().resetInteraction();
+        }
         click(desktop, "sendmail_tto", 1433);
         desktop.update(2000);
         require(desktop.buttons().get("sendmail_file 0") && desktop.buttons().get("sendmail_addressbook 0"),
                 "Pickers did not coexist");
+        buttonPixels(desktop, {"sendmail_file 0", "sendmail_file 1", "sendmail_file 2",
+                               "sendmail_addressbook 0"});
         click(desktop, "sendmail_file 2", 2001);
         require(!desktop.buttons().get("sendmail_file 0") && desktop.buttons().get("sendmail_addressbook 0") &&
                     model.draft.attachment && model.draft.attachment->title == "A" && model.draft.attachment->version == 2.f && model.draft.to == "Before" && model.draft.subject == "Subject" &&
@@ -207,6 +241,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "sendmail_file", 1100);
         desktop.update(1600);
         draw(desktop);
+        buttonPixels(desktop, {"sendmail_file 0"});
         require(text(desktop, "sendmail_file 0") ==
                         (std::string_view(variant).empty() ? "No files" : "Aucun fichier e\u0301") &&
                     desktop.buttons().get("sendmail_file 0")->tooltip.empty() &&

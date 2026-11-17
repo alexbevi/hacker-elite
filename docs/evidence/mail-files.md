@@ -109,6 +109,27 @@ numeric patches, saved fields/schema and wire versions stay fixed. v56 records
 need prior runtime/content; translation-only contributions retain gameplay
 identity. See the [pack API](../script-boundary.md#accepted-ownership).
 
+## Button backgrounds
+
+Read-only Ghidra recovery on 2026-11-16 reverified the reference above at revision
+1792877132011:770c9b27:4, unsaved false. ToggleFileList registers button_draw
+(0x08054490), button_click (0x08053840) and button_highlight (0x080538b0).
+button_draw sets each row's scissor before its background and caption, then
+disables scissoring. It selects ButtonNormalA/B, ButtonHighlightedA/B or
+ButtonClickedA/B, with A at bottom-left/top-right and B at top-left/bottom-right.
+The macOS graphics.dat and Linux patch.dat default themes agree on those colors.
+SendMailInterface::Create (0x0807da30) uses the same draw callback for its fixed
+labels/footer via the defaults installed by opengl_initialise (0x08051970).
+
+MailPicker and the composer now set the current control's clip before drawing
+its background. Previously the preceding caption's clip hid subsequent blue
+backgrounds. Picker drawing restores the caller's clip, including after failure.
+The mail-files pixel regression reproduces the failure before the fix and checks
+every file row's normal/highlight/pressed palette, coexisting address/file lists,
+empty rows and composer footer backgrounds with distinct synthetic colors.
+These renderer checks and native reads do not establish a native playthrough or
+physical-input/audio parity. No rules, catalogs, saved state or runtime API change.
+
 ## Verification boundary
 
 [Authored checks](../../tests/mail_files.cpp) cover slot order, duplicate versions,

@@ -5,6 +5,7 @@
 
 namespace HackerElite {
 struct MailPicker::State {
+    SDL_Renderer *renderer;
     ButtonManager *buttons;
     std::vector<MailPickerRow> rows;
     std::vector<std::shared_ptr<Button>> controls;
@@ -17,7 +18,7 @@ struct MailPicker::State {
     State(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, ButtonManager &manager,
           MailPickerLayout geometry, std::vector<MailPickerRow> values, std::uint32_t time,
           std::function<void(std::size_t)> callback)
-        : buttons(&manager), rows(std::move(values)), layout(std::move(geometry)), start(time), now(time),
+        : renderer(&renderer), buttons(&manager), rows(std::move(values)), layout(std::move(geometry)), start(time), now(time),
           selected(std::move(callback)), backgrounds(renderer, theme), painter(renderer, fonts, theme) {}
     ~State() {
         for (const auto &control : controls)
@@ -98,7 +99,19 @@ void MailPicker::draw() {
     auto &s = *_state;
     if (!s.registered())
         return;
+    const bool clipped = SDL_RenderClipEnabled(s.renderer);
+    SDL_Rect previous{};
+    if (!SDL_GetRenderClipRect(s.renderer, &previous))
+        throw std::runtime_error(SDL_GetError());
+    struct Clip {
+        SDL_Renderer *renderer;
+        bool enabled;
+        SDL_Rect bounds;
+        ~Clip() { SDL_SetRenderClipRect(renderer, enabled ? &bounds : nullptr); }
+    } restore{s.renderer, clipped, previous};
     for (std::size_t i = 0; i < s.rows.size(); ++i) {
+        if (!SDL_SetRenderClipRect(s.renderer, &s.controls[i]->bounds))
+            throw std::runtime_error(SDL_GetError());
         s.backgrounds.button(s.controls[i]->bounds, s.buttons->state(s.controls[i]));
         s.painter.draw(s.rows[i].label);
     }
