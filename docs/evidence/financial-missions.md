@@ -325,7 +325,8 @@ TransferMoney separately schedules a BankRobberyEvent two minutes later when
 the source is not a player account, the receiver is, and the actor is the player.
 That check precedes transfer validation. The generated trace job excludes both
 player endpoints and uses the source person, so it does not take this branch.
-This does not authorize a general player transfer API without robbery recovery.
+This does not authorize a general player transfer API before original-log editing,
+delayed-event and terminal-session outcomes are implemented.
 
 After a successful subtype branch, consume R(96) hours and R(60) minutes for
 backdating, even when live play discards that date. Initial offers retain it.
@@ -334,6 +335,133 @@ The generator sets type 3, employer/contact/terms, description and public/privat
 briefs, Contact target/reason text and the source bank link. It sets no due date
 or account/password code grant. Publication and offer-date insertion use the
 existing common mission path.
+
+## Statement and transfer dependencies
+
+These findings were re-read from the pinned program and saved revision above.
+They establish native control/data flow and machine arithmetic; no new statement,
+transfer or robbery runtime operation is enabled by this recovery.
+
+### Account statement binding and presentation
+
+GeneratePublicBankServer `0x08157500` makes customer page 11 a LogScreen with
+TARGET=1, company title, Account Statement subtitle and return page 3. Its admin
+access-log page 18 instead uses TARGET=0 and returns to page 16.
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| LogScreen::GetTargetLogBank | `0x0810f690` | TARGET 0 resolves the connected computer's log bank. TARGET 1 requires a BankComputer, finds the current remote principal's actual RecordBank row, reads Account Number, resolves that exact financial account and returns its log bank. Missing computer/record/field/account asserts; an unknown target aborts. |
+| LogScreenInterface::Create | `0x080a3a90` | Register Date/Action headings, fifteen rows at x=15, y=140+15*n, width 400 and height 14, and a bitmap close control at 421,121,13,13. Start at the last visible physical slot. Create a scrollbar when the visible span is at least 15. |
+| LogScreenInterface::GetFirstItem / GetLastItem / GetNbItems | `0x080a3430`, `0x080a33e0`, `0x080a3470` | Inspect the visible array only. Count is last-first+1, including interior holes, rather than the number of occupied entries. Empty arrays return first/last=-1 and count=0; leading/trailing holes do not enlarge the span. |
+| LogScreenInterface::LogDraw | `0x080a3e60` | Row n reads physical slot baseoffset-n. A hole clears the row. Existing rows use alternating gradients by physical-slot parity, white date/action text and a hover border. Original copies, actor and suspicious flag do not choose the displayed row or its color. |
+| LogScreenInterface::ScrollChange / CreateScrollBar | `0x080a35c0`, `0x080a3840` | Set baseoffset=last-visible-slot-scroll-index. The scrollbar is 420,140,15,225 with fifteen visible positions. Holes remain blank positions; rows are not compacted for display. |
+| LogScreenInterface::Update | `0x080a38a0` | Check the visible span each update. A changed span dirties all fifteen rows. Below 15, reset to newest and remove the scrollbar. With an existing scrollbar, update its span and only clamp baseoffset when the last slot moves below it. Appending does not always force an already scrolled view back to newest. |
+| LogScreenInterface::LogClick | `0x080a4240` | Resolve the same physical index and actual log bank. A running Proxy shows Denied access by Proxy Server. Otherwise pass that log bank, stable row-button identity and physical index to TaskManager::SetProgramTarget. Clicking does not navigate to the counterparty in a transfer description. The handler itself does not reject blank rows before task dispatch. |
+| LogScreenInterface::CloseClick / EscapeKeyPressed / Remove | `0x080a4420`, `0x080a4500`, `0x080a3730` | Close/Escape follows the configured next page on the same computer. Remove retires headings, fifteen row registrations, scrollbar and close control. Existing same-bank navigation preserves authentication. |
+| Date::GetShortString | `0x08121b40` | Render hour/minute as two digits, followed by unpadded day-month-year: HH:MM, D-M-Y. |
+
+AccessLog::GetDescription `0x0811a970` supplies the Action column. Type -1 is
+`[Log Deleted]`. Types 2/3 describe incoming connection establishment/closure;
+4 describes opening a connection to data1; 5 describes source routed to data1.
+Other types, including ordinary type-1 account adjustments, use From source :
+data1. Those branches assert if their required data1 pointer is null.
+
+Type 6 formats raw data2 followed by `c transfered to IP`, the first token of
+data1, and `, acc no.` plus its second token. Type 7 uses `c deposited from IP`
+with the same parsing. Preserve the native spelling and raw amount text. No
+integer parsing, receiver-name lookup or data3 display occurs. Null data1/data2
+produces Invalid TransferTO log or Invalid TransferFROM log. Native uses an
+unbounded two-token sscanf and does not check its return count. Standalone must
+bound parsing and explicitly handle malformed compound data rather than reproduce
+overflow or uninitialized output; an allocated empty string remains distinct
+from a null field in storage.
+
+BankAccount::ChangeBalance `0x08107ff0` adds a type-1 log with source unknown,
+the account owner's name, suspicious=0 and the supplied description in data1,
+or Unknown when that argument is null. This confirms the current-account adapter:
+SessionAccountLog.description represents data1. A statement must resolve that
+catalog recipe and wrap it with the generic source description without creating
+a second raw bank, balance or log owner. The immutable current-account subset
+must not acquire fake successful log editing.
+
+### Settlement arithmetic and original evidence
+
+BankAccount::TransferMoney `0x08108360` has no same-account exclusion. Disassembly
+at `0x08108470..0x081084ac` tests both accounts, amount>0 and signed source
+balance>=amount, then performs dword subtract/store followed by dword add on the
+destination. There is no destination overflow check or clamp. An aliased source/
+destination therefore retains its balance and still appends two logs. Implement
+32-bit wrapping deliberately rather than invoking C++ signed-overflow behavior.
+The default trace-job rule's earlier same-account rejection remains separate.
+
+Each successful settlement appends a visible/original pair at both endpoints:
+source type 6 and destination type 7, current world date, source bank IP on both,
+and the canonical acting person's name. Data1 is the opposite bank/account;
+data2 is the signed decimal amount; data3 is the opposite account owner. This
+differs from seeded history's initiating-person data3 on both sides. Loan values
+are untouched. Source/destination aliasing and second-append capacity failure
+need explicit candidate tests, including preservation of both original copies.
+
+The trace generator's amount uses binary32 arguments 1000000 and 700000, with
+direct x87 truncation to signed integer at `0x0813b4f5..0x0813b521`; there is no
+intervening binary32 result store. Signed division/multiplication then rounds to
+100000. At `0x0813b544` the source receives a direct dword credit without a
+ChangeBalance/type-1 log. The transfer call at `0x0813b5a7` uses the source
+owner's canonical Person and its return value is ignored. A refused transfer
+must retain that credit and continue offer construction. A provider error or
+invalid candidate instead discards the standalone compound operation, not a
+partially published bank or offer.
+
+LogBank::AddLog `0x0811b7b0` identifies visible storage at log-bank+4 and its
+independent original copy at +0x14. BankAccount's embedded bank begins at +0xd4,
+so account+0xe8 is the original array. Both HasTransferOccured overloads
+(`0x08107e30`, `0x08108a40`) inspect originals. The name/amount overload matches
+incoming type 7 with exact data2 amount and data3 name. The bank/account overload
+matches outgoing type 6 and incoming type 7 through counterpart substrings plus
+exact decimal amount; its flag selects either-side versus both-side evidence.
+These are not statement filters or permission checks.
+
+### Deferred player-theft gate
+
+TransferMoney schedules BankRobberyEvent two minutes later when the source
+reference is outside the player's account list, the destination is in that list
+and the actor is the actual Player object. Canonical identity and complete
+bank/account references matter; matching a human owner caption is insufficient.
+The schedule call at `0x08108724` jumps back to validation at `0x08108470`.
+Consequently even a refused transfer attempt can schedule this event.
+
+BankRobberyEvent::Run `0x08168f70` checks original source type-6 and destination
+type-7 evidence. A matching counterpart bank/account substring and exact amount
+on either side causes Game::GameOver with a disavowal reason naming the source
+computer. It does not require a matching log date, actor, suspicious flag or
+data3, so earlier matching evidence can affect a later attempt. With neither
+match it applies +150 Uplink and zero Neuromancer score. Clearing only visible
+statement rows does not remove this evidence.
+
+This recovers the event's decision, not its standalone implementation. General
+player transfers remain gated on dialog parsing, original-log editing, persisted
+event details, selected score/consequence rules and terminal-session presentation.
+The generated NPC trace job excludes both player references and uses the source
+Person; its settlement does not require enabling this player-theft path.
+
+### Implementation boundary
+
+The following identifiers are planned extensions, not registered APIs:
+
+| Owner | Planned contract |
+| --- | --- |
+| Shared log storage | Reuse the tracing worktree's AccessLog/AccessLogPair/AccessLogBank extraction. Body 25 is reserved there for optional computer logs; financial nested JSON stays unchanged. Verify and integrate that checkpoint before bank code depends on it. |
+| Selected authentication and C++ authority | Add bank.statement.read / RemoteOperation::ReadBankStatement through the next authentication feature. Lua owns the default threshold; GameSession resolves the current full principal's exact account under connection/credential scope, preserving unknown versus prepared-empty data. Reuse the current-account log adapter. |
+| C++ log controller and catalogs | Reuse one log-page mechanism for computer and account sources with typed bindings, fifteen physical-slot rows, scoped callbacks, Proxy-gated task targeting and same-bank close. Proposed text prefixes are remote.logs.* and desktop.bank.statement.*; presentation does not need a Lua behavior. |
+| Selected bank.transfer rule | One proposed bank.transfer behavior owns positive-amount, sufficient-funds and supported-consequence decisions. C++ supplies captured canonical facts and one validated settlement operation for balance wrapping and paired log publication. Do not put a second active funds policy in the C++ mechanism. Player-theft outcomes stay explicitly unsupported until their complete path exists. |
+| Existing missions.generate / missions.financial-query | Lua retains selection, numeric/RNG order, pre-credit and unchecked-refusal semantics. Extend the typed objective with captured receiver identity only after proving its native bounds; use a later free record-body version after the reserved computer-log schema. Completion keeps native ASCII-insensitive receiver-name matching. |
+
+Default and replacement rules must use ContentSet::activate. Preparation should
+publish source credit, settlement/refusal, log pairs, offer and RNG as one checked
+candidate. Preserve an ordinary refused transfer separately from a rule failure.
+Do not expose mutable account/log pointers or route UI through Lua. Bank statements
+must not grant new credentials, reveal counterparty ownership directly, select
+Finance's account or reinterpret historical log payloads as live authority.
 
 ## Selected financial mission generation
 
