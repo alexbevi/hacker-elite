@@ -57,8 +57,11 @@ Default/custom predicates/rewards, signed substring rules, retry, failed/stale
 publication and fresh-process state checks pass locally. Ordinary Balance/Loan
 generation now uses selected Lua terms/selection and checked C++ offer publication.
 Independent numeric/RNG/order vectors, custom generation, rollback, opening and
-Frontend startup pass locally. Paid financial UI, recurrence and changed-rule
-saved journeys are next. TraceTransfer remains unavailable.
+Frontend startup pass locally. The default paid financial journey covers earned
+rank, generated Balance/Loan offers, customer password/account views, inaccurate
+reply/retry, deferred rewards and disconnected fresh-process inspection without
+storage writes. Custom paid rules, retained recurring assignments and changed-rule/
+catalog continuation are next. TraceTransfer remains unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

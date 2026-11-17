@@ -67,11 +67,11 @@ def social_live_rule(source, namespace, status):
     return source[:start] + rule + source[end:]
 
 
-def prepare(root, base, academic=False, reset_schedule=False, initialized=False, social=False, criminal=False):
+def prepare(root, base, academic=False, reset_schedule=False, initialized=False, social=False, criminal=False, financial=False):
     fixtures(root, base)
     (root / 'graphics/software/del.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     (root / 'graphics/software/dec.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
-    if initialized or social or criminal:
+    if initialized or social or criminal or financial:
         (root / 'graphics/software/go.tif').write_bytes(tiff(20, 15, 3, bytes([80, 160, 30]) * 20 * 15))
     for name, width, height in [('userid', 220, 120), ('proceed', 80, 15), ('proceed_h', 80, 15), ('proceed_c', 80, 15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(width, height, 3, bytes([30, 60, 90]) * width * height))
@@ -138,7 +138,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
             original = original.replace('    local acceptance = math.min(10, difficulty + host.random(0, 1))',
                                         '    local acceptance = 2; host.random(0, 1)')
             rounding = '    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100'
-            assert original.count(rounding) == 4
+            assert original.count(rounding) == 5
             original = original.replace(rounding, '    payment = 777')
             original = original.replace('    local title = string.sub(host.computer_text(target, "name"), 1, 3) .. "-data-" .. host.random(0, 99998)',
                                         '    size = 4\n    local title = "Lua-owned-brief-" .. host.random(0, 99998)')
@@ -340,13 +340,17 @@ if __name__ == '__main__':
         index = sys.argv.index('--retail')
         retail = [sys.argv[index + 1], str(Path(sys.argv[index + 2]).resolve(strict=True))]
     fixture = os.environ.get('HE_MISSION_FIXTURE')
+    resume_paid = '--resume-paid' in sys.argv
+    assert not resume_paid or (fixture and '--financial' in sys.argv), 'Paid resume requires a retained financial fixture'
     if fixture:
         fixture = str(Path(fixture).resolve())
-        Path(fixture).mkdir(parents=True, exist_ok=False)
+        Path(fixture).mkdir(parents=True, exist_ok=resume_paid)
     with nullcontext(fixture) if fixture else tempfile.TemporaryDirectory(prefix='hacker élite paid missions ') as directory:
         root = Path(directory)
-        prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv,
-                initialized='--initialized' in sys.argv, social='--social' in sys.argv, criminal='--criminal' in sys.argv)
+        if not resume_paid:
+            prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv,
+                    initialized='--initialized' in sys.argv, social='--social' in sys.argv, criminal='--criminal' in sys.argv,
+                    financial='--financial' in sys.argv)
         scenarios = ['social-default','social-custom'] if '--social' in sys.argv else (['initialized-default', 'initialized-custom'] if '--initialized' in sys.argv else (
             ['reset-default', 'reset-custom'] if '--reset-schedule' in sys.argv else (
             ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
@@ -354,14 +358,16 @@ if __name__ == '__main__':
             ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom'])))))
         if '--criminal' in sys.argv:
             scenarios = ['criminal-default', 'criminal-custom']
+        if '--financial' in sys.argv:
+            scenarios = ['financial-default']
         if '--scenario' in sys.argv:
             scenario = sys.argv[sys.argv.index('--scenario') + 1]
             assert scenario in scenarios, scenario
             scenarios = [scenario]
         for scenario in scenarios:
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
-            result = subprocess.run([*command, 'journey'], cwd=root, capture_output=True, text=True,
-                                    timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 360)
+            result = subprocess.run([*command, 'paid' if resume_paid else 'journey'], cwd=root, capture_output=True, text=True,
+                                    timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal', '--financial']) else 360)
             print(result.stdout, end='', flush=True)
             assert 'mission-journey-private-key' not in result.stdout + result.stderr
             assert result.returncode == 0, result.stderr
@@ -369,7 +375,7 @@ if __name__ == '__main__':
                 (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
             before = snapshots(root / (scenario + '-profiles'))
             result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
-                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal']) else 90)
+                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal', '--financial']) else 90)
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'

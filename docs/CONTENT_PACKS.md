@@ -7105,6 +7105,12 @@ selection owns queued claims after restore; saved gameplay identity is diagnosti
 define this supported Balance/Loan subset. TraceTransfer remains unavailable. [Default generation](#financial-generation-policy)
 uses this existing objective/claim contract.
 
+The [default paid journey](evidence/financial-missions.md#default-paid-financial-journey)
+earns access through actual paid work, reads generated objectives through the
+customer UI and checks inaccurate/retried deferred claims, rewards and a complete
+fresh-process saved record. Custom financial paid/recurring and changed-provider
+UI acceptance remain separate from the scoped replacement checks above.
+
 ### Record-change objective storage
 
 MS8c4a adds C++ SessionRecordChange, owned by an assignment or available offer.

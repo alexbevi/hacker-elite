@@ -4,7 +4,8 @@
 
 This recovery establishes the dependencies for ordinary type-3 balance, loan and
 transfer-tracing jobs. Selected missing-world preparation implements the supported
-bank/account/history subset below; no financial mission type is enabled.
+bank/account/history subset below, ordinary Balance/Loan generation and deferred
+claims. TraceTransfer remains unavailable.
 Type 7 account-change jobs, bank robbery investigations, account
 creation/closure UI, loan mutations and bank administration need separate recovery.
 
@@ -537,8 +538,10 @@ The [mission sequence](../MISSIONS_PLAN.md#implementation-sequence) splits this
 family before enabling it. Current SessionAccount owns only the player's money,
 loan and immutable purchase-log subset. SessionFinancialWorld owns separate
 ordered account lists/credit for generated people. SessionComputer's RecordBank
-owns credentials and the financial bank owns money. The account view is bound to the
-current player account. Session validation admits mission types 1/2/4 only.
+owns credentials and the financial bank owns money. Customer account views bind
+the authenticated numeric principal to that bank's exact financial account;
+Finance retains its separate current-player adapter. Session validation admits
+mission types 1/2/3/4.
 
 C++ owns bank/account identities, allocation counters, ordered references,
 the single balance/loan authority and paired log storage. Live selected preparation
@@ -557,13 +560,12 @@ against known saved companies or people.
 The independent preparation target is
 `org.hackerelite.base:world.financial`, with the
 [implemented initialization contract](../CONTENT_PACKS.md#selected-financial-world-preparation)
-for new bank/account/reference/log candidates. Type-3 claims
-would use `org.hackerelite.base:missions.financial` through the existing selected
+for new bank/account/reference/log candidates. Type-3 claims use the registered
+`org.hackerelite.base:missions.financial-query` through the existing selected
 mail dispatcher. `missions.generate`, `missions.board`, `missions.contact`,
-`world.authentication` and `world.security` should extend their existing owners,
-without a parallel reward or authentication path. `missions.financial` remains
-a planning name, not a registered API. Its signature, feature and runtime contract
-must be defined and checked with the claim slice.
+`world.authentication` and `world.security` retain their existing owners, without
+a parallel reward or authentication path. The former planning name
+`missions.financial` is not an API.
 
 Financial missions need typed bank/account/mode references and a stored receiver
 identity for TraceTransfer. Body 23 retains account/reference/counter/credit/log
@@ -573,9 +575,9 @@ catalog where meaning and named arguments match; proposed financial narrative
 keys belong under `org.hackerelite.base:missions.financial.*`. Raw modes, numbers,
 person identities and resource paths are never translated captions.
 
-First enable Balance/Loan after real ordinary-account generation, login, account
-views and deferred claims work. Retain an unsupported TraceTransfer draw without
-rerolling it. Enable that subtype only after its logs, money effects and statement
+Balance/Loan use real ordinary-account generation, login, account views and
+deferred claims. Retain an unsupported TraceTransfer draw without rerolling it.
+Enable that subtype only after its logs, money effects and statement
 reader are implemented. General transfers, type-7 jobs, robbery/legal outcomes,
 admin voice authentication, full NPC accounts and native full-world warm-up remain
 separate gates. Account preorder, numeric/RNG vectors, rollback, changed Lua
@@ -583,3 +585,34 @@ providers and recurring paid save/reload/UI checks belong to their owning slices
 
 This is read-only control/data-flow and disassembly evidence. It does not prove
 standalone gameplay, native execution, visual/audio parity or another platform.
+
+## Default paid financial journey
+
+The [financial scenario](../../tests/mission_journey.py) of
+mission-journey-contract earns rank 5 through paid file work, starting with the
+actual market purchase of Password Breaker. It waits for live generated Balance
+and Loan offers, asks the Contact money/target questions, accepts their captured
+terms and opens the assigned briefs. It uses the purchased password task against
+each actual numeric customer record before Proceed grants account authority.
+The bank page must display that account's owner, number, balance and loan while
+preserving the player's separate Finance account.
+
+Each mode submits a deliberately inaccurate answer through the composer and
+deferred queue, observes the retry email and retains the assignment without
+payment. The next reply uses the displayed value. Assertions cover full payment,
+the player payment log, Uplink difficulty score, zero Neuromancer delta, assignment/
+offer removal, target hiding and unchanged owned financial facts. Finance, Status
+and the employer's completion email present those committed outcomes.
+
+An explicit save is reopened in a separate process. Its complete encoded record
+must match before UI work; transient authority/tasks must be absent. The restored
+Finance/Status/reply and both customer accounts are inspected again. The Python
+driver compares profile bytes and modification times around this inspection.
+Completed bank links are revealed through Links before their bounced reconnection.
+Real existing host links are supplied as discovered fixture data to build a long
+bounce route; rank, funds, tools, objectives and account answers are not inserted.
+
+This is synthetic local macOS acceptance of the default paid path. Custom paid
+financial rules, retained recurring assignments, changed-rule/catalog continuation
+and retail-asset views remain separate acceptance. It does not execute retail
+Uplink or establish physical-input, audible or native pixel/gameplay parity.

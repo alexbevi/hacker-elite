@@ -141,6 +141,15 @@ Initial facts remain known under an erroring initializer, while the active rule
 owns two further recurring UI continuations. Record hashes and storage snapshots
 have separate assertions; correct pixels alone do not establish persistence.
 
+financial-mission-journey-contract uses mission_journey.py --financial. It earns
+rank 5 through paid file work before checking generated Balance/Loan jobs. Set
+HE_MISSION_FIXTURE to a new directory to retain its actual earned checkpoint and
+assets. If a later financial assertion fails, use that same directory with
+--financial --resume-paid to rerun the financial and fresh-process phases without
+repeating the unchanged paid prerequisites. The resumed path loads the saved world;
+it does not author rank, funds, installed tools or missions. Default invocations
+still run the complete journey.
+
 ## Controller assertion ownership
 
 criminal-entry-contract exercises canonical-role welcome/parent/UserID/cypher/menu
