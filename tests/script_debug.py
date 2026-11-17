@@ -58,6 +58,19 @@ with tempfile.TemporaryDirectory(prefix="he-script-debug-") as temporary:
     assert all(re.match(r"^\[content\]\[v[12]\] ", line)
                for line in content_debug.stderr.splitlines())
 
+    for paths, script, provider in [([base], source, "org.example.flow"),
+                                     ([base, custom], custom_source, "org.example.custom")]:
+        script.write_text('return {run=function(x) host.debug("tracing",2,"candidate") return x+1 end}')
+        quiet = run(paths)
+        traced = run(paths, "-vv", "--debug=tracing")
+        filtered = run(paths, "-vv", "--debug=connections")
+        assert quiet.stdout == traced.stdout == filtered.stdout
+        assert not quiet.stderr and not filtered.stderr
+        lines = traced.stderr.splitlines()
+        assert len(lines) == 1 and lines[0].startswith("[tracing][v2] ")
+        assert f"provider={provider}:" in lines[0] and "export=run" in lines[0]
+        assert "candidate" in lines[0]
+
     for expression in ['"mission",0,"invalid"', '"mission",6,"invalid"', '"mission",2.0,"invalid"',
                        '"unknown",2,"invalid"', '"mission",2,""', '"mission",2,string.rep("x",1025)',
                        '"mission",2', '"mission",2,"x",4']:

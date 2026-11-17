@@ -38,7 +38,8 @@ lookup. C++ logging accepts the enum rather than arbitrary component strings.
 | ui | Published frontend views, control replacement and modal lifetime. |
 | input | Focus/composition and targeted pointer dispatch/coordinate conversion. |
 | saveload | Profile discovery, record stages, generations and autosave. |
-| connections | In-game routes, authentication, tracing and disconnects. |
+| connections | In-game routes, authentication and disconnects. |
+| tracing | Active trace progress, access-log evidence and deletion outcomes as each mechanism exists. |
 | tasks | Task lifetime, priority changes, completed targets and failed work. |
 | tutorial | Chapter/lesson transitions, objectives, replay and cleanup. |
 | world | Initialization, time changes, purchases, mail and recurring interest. |

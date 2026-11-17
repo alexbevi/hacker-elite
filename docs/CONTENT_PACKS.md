@@ -24,6 +24,8 @@ exact test/replacement dependencies advance with it. There is no new behavior,
 export or saved field.
 
 Component is a name from [the central registry](../src/debug/components.def).
+The tracing component is accepted from runtime org.hackerelite.lua-5.5.1.v170
+through the existing debug-log-v1 binding; no new feature or host is required.
 Level must be an integer 1..5 without coercion, and message must contain 1..1024
 bytes. Validation applies even when output is disabled. Messages share the C++
 verbosity/component filter and stderr stream, with host-owned behavior, provider,

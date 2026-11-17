@@ -21,12 +21,14 @@ assert run("-v", "--lazy").stdout == "1\n"
 assert run("-v", "--throwing").stdout == "continued\n"
 
 for flags, count, names, maximum in [
-    (["-v"], 14, None, 1),
-    (["--debug"], 14, None, 1),
-    (["-vvvvv"], 70, None, 5),
+    (["-v"], 15, None, 1),
+    (["--debug"], 15, None, 1),
+    (["-vvvvv"], 75, None, 5),
     (["-v", "-v", "--debug", "graphics,sound"], 4, {"graphics", "sound"}, 2),
     (["--debug=mission", "--debug=tutorial", "-vvv"], 6, {"mission", "tutorial"}, 3),
-    (["--debug=ui", "--debug"], 14, None, 1),
+    (["--debug=ui", "--debug"], 15, None, 1),
+    (["-vv", "--debug=tracing"], 2, {"tracing"}, 2),
+    (["-vvv", "--debug=tracing,connections"], 6, {"tracing", "connections"}, 3),
 ]:
     lines = run(*flags, "--emit").stderr.splitlines()
     assert len(lines) == count, lines
