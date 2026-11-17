@@ -26,7 +26,9 @@ names alone do not prove the rule.
 
 ## Remaining slices
 
-1. Implement authenticated remote Logs access and Log Deleter. Recover target
+1. Complete missing native administration routes to computer Logs, and implement
+   Log Deleter on the existing read-only page. Direct test/academic/social/criminal
+   Logs menus already preserve physical rows and authenticated return. Recover target
    admission, monitor-triggered tracing, work/cancellation and version-specific
    marker/replacement/removal/compaction. C++ owns the Logs page and tool window;
    English catalogs own display text. Diagnostics distinguish rejected targeting,

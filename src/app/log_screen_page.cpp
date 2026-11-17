@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/log_screen_page.h"
+#include "debug/log.h"
+#include "game/game_date_text.h"
+#include "ui/access_log_rows.h"
+#include "ui/public_server_controls.h"
+#include "ui/remote_text.h"
+#include "ui/scroll_bar.h"
+#include <algorithm>
+#include <array>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+constexpr int visibleRows = 15;
+constexpr std::string_view prefix = "org.hackerelite.base:remote.logs.";
+void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
+struct LogPage {
+    AccessLogBank bank;
+    AccessLogSpan span;
+    int base = -1, index = 0;
+    std::array<std::optional<std::array<RemoteText, 2>>, visibleRows> rows;
+};
+} // namespace
+struct LogScreenPage::State {
+    SDL_Renderer *renderer;
+    const CatalogLoginData *shared;
+    GameSession *session;
+    ButtonManager *buttons;
+    MessageBox *messages;
+    PublicServerControls controls;
+    RemoteTextPainter painter;
+    ButtonBackgrounds backgrounds;
+    std::array<ImageTexture, 2> rowBackgrounds;
+    std::array<std::unique_ptr<ImageTexture>, 3> closeImages;
+    std::shared_ptr<const ScrollBarImages> scrollImages;
+    std::weak_ptr<State> self;
+    std::array<RemoteText, 2> titles;
+    std::array<RemoteText, 2> headings;
+    std::vector<std::shared_ptr<Button>> rows, headerControls;
+    std::shared_ptr<Button> close;
+    std::unique_ptr<ScrollBar> scroll;
+    std::unique_ptr<ScrollBarView> scrollView;
+    std::unique_ptr<LogPage> page;
+    RemoteComputerLogs source;
+    std::vector<std::string> route;
+    AgentRegistration registration;
+    RemotePrincipal principal;
+    std::uint64_t revision, access;
+    std::uint32_t now;
+    bool started = false, failed = false, returning = false, preparing = false;
+    std::optional<std::string> error;
+
+    State(SDL_Renderer &r, const CatalogLoginData &s, ButtonManager &b, MessageBox &m, GameSession &game, std::uint32_t time)
+        : renderer(&r), shared(&s), session(&game), buttons(&b), messages(&m),
+          controls(s.data, s.content->catalogs(), s.assets->fonts, s.locale, s.localized, {&b, &m}),
+          painter(r, s.assets->fonts, s.assets->theme), backgrounds(r, s.assets->theme),
+          rowBackgrounds{{
+              {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,0}, {8.f/255,20.f/255,80.f/255})},
+              {r, makeButtonBackground(400, 14, {8.f/255,20.f/255,80.f/255}, {8.f/255,20.f/255,0})}}},
+          revision(game.revision()), access(game.remoteAccessEpoch()), now(time) {
+        const auto snapshot = game.usesGameplay(*s.content) ? game.remoteComputerLogs() : std::nullopt;
+        const auto *active = game.remotePrincipal();
+        if (!snapshot || !active) throw std::logic_error("Logs require a current authenticated computer bank");
+        source = *snapshot; principal = *active;
+        route = game.state()->route; registration = game.state()->profile.registration;
+    }
+    ~State() { for (const auto &row : rows) buttons->remove(row); }
+    CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
+        const auto id = std::string(prefix) + std::string(key);
+        return arguments.empty() ? shared->content->catalogs().lookup(shared->locale, id)
+            : shared->content->catalogs().format(shared->locale, id, arguments);
+    }
+    RemoteText text(CatalogSelection value, RemoteTextStyle style, SDL_Rect bounds) const {
+        if (style == RemoteTextStyle::Button && value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
+            throw std::runtime_error("Log headings require one line");
+        return prepareRemoteText(shared->data, shared->assets->fonts, value, style, bounds,
+                                 !shared->localized && shared->locale == "en");
+    }
+    bool current() const {
+        const auto *state = session->state(); const auto *identity = session->remotePrincipal();
+        const auto owned = [&](const auto &list) {
+            return std::ranges::all_of(list, [&](const auto &b) { return buttons->contains(b); });
+        };
+        return state && state->bootComplete && state->connected && state->route == route &&
+            state->profile.registration == registration && session->revision() == revision &&
+            session->remoteAccessEpoch() == access && identity && *identity == principal &&
+            owned(controls.registrations()) && owned(rows) && (!scroll || owned(scroll->registrations()));
+    }
+    bool interactive() const { return started && !failed && current() && !messages->visible(); }
+    void failure(const std::exception &why) { if (!failed) error = why.what(); failed = true; }
+    void action(const std::shared_ptr<Button> &control, Button::Callback callback) {
+        control->on(PointerAction::Up, std::move(callback));
+        control->on(PointerAction::Down, [weak=self](Button &b) {
+            if (auto s=weak.lock(); s && s->interactive()) s->buttons->press(s->buttons->get(b.id()));
+        });
+        control->on(PointerAction::Move, [weak=self](Button &b) {
+            if (auto s=weak.lock(); s && s->interactive()) s->buttons->hover(s->buttons->get(b.id()),s->now);
+        });
+    }
+    std::unique_ptr<LogPage> prepare(AccessLogBank bank, std::optional<int> selected) const {
+        auto next = std::make_unique<LogPage>();
+        next->bank = std::move(bank); next->span = accessLogSpan(next->bank);
+        const int maximum = std::max(0, next->span.count() - visibleRows);
+        if (selected) {
+            next->index = std::clamp(*selected, 0, maximum); next->base = next->span.last - next->index;
+        } else if (page && page->span.count() == next->span.count()) {
+            next->index = page->index; next->base = page->base;
+        } else if (page && scroll && next->span.count() >= visibleRows) {
+            next->index = std::min(page->index, maximum);
+            next->base = page->index > maximum ? next->span.last - next->index : std::min(page->base, next->span.last);
+        } else next->base = next->span.last;
+        for (int row = 0; row < visibleRows; ++row) {
+            const int slot = next->base - row;
+            if (slot < 0 || slot >= static_cast<int>(next->bank.entries().size()) || !next->bank.entries()[slot].visible) continue;
+            const auto &log = *next->bank.entries()[slot].visible;
+            const int y = 140 + 15*row;
+            next->rows[row] = std::array{
+                text(formatGameDate(shared->content->catalogs(), shared->locale, GameDate(log.date)).shortText,
+                     RemoteTextStyle::ClippedText, {15,y,96,14}),
+                text(accessLogDescription(shared->content->catalogs(), shared->locale, log),
+                     RemoteTextStyle::ClippedText, {105,y,310,14})};
+        }
+        return next;
+    }
+    void render(const LogPage &value, const std::vector<std::shared_ptr<Button>> &rowControls,
+                const ScrollBar *bar, ScrollBarView *view) {
+        for (const auto &title : titles) painter.draw(title);
+        for (unsigned i=0; i<2; ++i) {
+            check(SDL_SetRenderClipRect(renderer,nullptr));
+            backgrounds.button(headerControls[i]->bounds, buttons->state(headerControls[i])); painter.draw(headings[i]);
+        }
+        const auto color = shared->assets->theme.color("Background").rgb();
+        for (int row=0; row<visibleRows; ++row) {
+            const auto &bounds = rowControls[row]->bounds; check(SDL_SetRenderClipRect(renderer,nullptr));
+            if (value.rows[row]) {
+                rowBackgrounds[(value.base-row)&1].draw(bounds.x,bounds.y,ImageDrawMode::Opaque);
+                for (const auto &cell : *value.rows[row]) painter.draw(cell);
+                if (buttons->state(rowControls[row]) == ButtonState::Highlighted) {
+                    check(SDL_SetRenderClipRect(renderer,nullptr)); check(SDL_SetRenderDrawColor(renderer,255,255,255,255));
+                    const SDL_FRect border{float(bounds.x),float(bounds.y),float(bounds.w),float(bounds.h)};
+                    check(SDL_RenderRect(renderer,&border));
+                }
+            } else {
+                check(SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,255));
+                const SDL_FRect blank{float(bounds.x),float(bounds.y),float(bounds.w),float(bounds.h)};
+                check(SDL_RenderFillRect(renderer,&blank));
+            }
+        }
+        check(SDL_SetRenderClipRect(renderer,nullptr));
+        closeImages[static_cast<unsigned>(buttons->state(close))]->draw(421,121,ImageDrawMode::Blend);
+        if (bar && view) view->draw(*bar);
+    }
+    void preflight(const LogPage &value, const std::vector<std::shared_ptr<Button>> &rowControls,
+                   const ScrollBar *bar, ScrollBarView *view) {
+        struct Restore {
+            SDL_Renderer *renderer; bool clipped; SDL_Rect clip; Uint8 r,g,b,a; SDL_BlendMode blend;
+            ~Restore() { SDL_SetRenderClipRect(renderer,clipped?&clip:nullptr); SDL_SetRenderDrawColor(renderer,r,g,b,a);
+                         SDL_SetRenderDrawBlendMode(renderer,blend); }
+        } restore{renderer,SDL_RenderClipEnabled(renderer),{},{},{},{},{},{}};
+        check(SDL_GetRenderClipRect(renderer,&restore.clip));
+        check(SDL_GetRenderDrawColor(renderer,&restore.r,&restore.g,&restore.b,&restore.a));
+        check(SDL_GetRenderDrawBlendMode(renderer,&restore.blend));
+        render(value,rowControls,bar,view);
+    }
+    void prepareImages() {
+        if (scrollImages) return;
+        auto images = std::make_shared<ScrollBarImages>();
+        constexpr std::array suffixes{".tif","_h.tif","_c.tif"};
+        for (unsigned i=0; i<3; ++i) {
+            const auto up="graphics/up"+std::string(suffixes[i]), down="graphics/down"+std::string(suffixes[i]);
+            images->up[i]=std::make_shared<Image>(decodeTiff(shared->resources->read(up),up));
+            images->down[i]=std::make_shared<Image>(decodeTiff(shared->resources->read(down),down));
+        }
+        scrollImages=std::move(images);
+    }
+    void rebuild(AccessLogBank bank, std::optional<int> selected = {}, const std::function<void()> &publish = {}) {
+        auto next = prepare(std::move(bank),selected);
+        std::array<std::string,visibleRows> captions;
+        for (int row=0; row<visibleRows; ++row)
+            if (next->rows[row]) captions[row]=(*next->rows[row])[0].text+"    "+(*next->rows[row])[1].text;
+        const bool needsScroll = next->span.count() >= visibleRows;
+        std::vector<std::shared_ptr<Button>> removed;
+        if (scroll && !needsScroll) removed=scroll->registrations();
+        ButtonManager::Replacement replacement(*buttons,removed);
+        preparing=true;
+        struct Preparing { bool &value; ~Preparing() { value=false; } } scope{preparing};
+        std::unique_ptr<ScrollBar> nextScroll; std::unique_ptr<ScrollBarView> nextView;
+        if (needsScroll && !scroll) {
+            prepareImages();
+            nextScroll=std::make_unique<ScrollBar>(*buttons,"logscreen_scroll",SDL_Rect{420,140,15,225},visibleRows,scrollImages,
+                [weak=self](int index) {
+                    if (auto s=weak.lock(); s && !s->preparing && s->interactive()) {
+                        try { s->rebuild(s->page->bank,index); } catch (const std::exception &why) { s->failure(why); }
+                    }
+                },ScrollBarText{catalog("scroll.up").message.text,catalog("scroll.track").message.text,catalog("scroll.down").message.text});
+            nextScroll->setNumItems(next->span.count()); nextScroll->setIndex(next->index);
+            nextView=std::make_unique<ScrollBarView>(*renderer,shared->assets->theme,*nextScroll);
+        }
+        preflight(*next,rows,needsScroll ? (scroll?scroll.get():nextScroll.get()) : nullptr,
+                  needsScroll ? (scrollView?scrollView.get():nextView.get()) : nullptr);
+        if (publish) publish();
+        for (int row=0; row<visibleRows; ++row) rows[row]->caption.swap(captions[row]);
+        page=std::move(next);
+        if (!needsScroll) { scrollView.reset(); scroll.reset(); }
+        else if (nextScroll) { scrollView=std::move(nextView); scroll=std::move(nextScroll); }
+        else {
+            // Validated scalar changes retain the native thumb grab and controls.
+            scroll->setNumItems(page->span.count()); scroll->setIndex(page->index);
+        }
+        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    }
+};
+LogScreenPage::LogScreenPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                           MessageBox &messages, GameSession &session, std::uint32_t now)
+    : _state(std::make_shared<State>(renderer,shared,buttons,messages,session,now)) {
+    auto &s=*_state; s.self=_state;
+    ButtonManager::Replacement replacement(buttons,std::span<const std::shared_ptr<Button>>{});
+    constexpr std::array ids{"logscreen_maintitle","logscreen_subtitle"};
+    constexpr std::array boxes{SDL_Rect{80,60,350,25},SDL_Rect{80,80,350,20}};
+    for (unsigned i=0; i<2; ++i) {
+        auto control=s.controls.add(ids[i],boxes[i]);
+        const auto label=i?s.catalog("subtitle"):s.catalog("title",{{"name",s.source.title}});
+        control->caption=label.message.text;
+        s.titles[i]=s.text(label,i?RemoteTextStyle::Subtitle:RemoteTextStyle::Title,boxes[i]);
+    }
+    constexpr std::array headerIds{"logscreen_datetitle","logscreen_actiontitle"};
+    constexpr std::array headerKeys{"header.date","header.action"};
+    constexpr std::array headerBoxes{SDL_Rect{15,120,96,15},SDL_Rect{115,120,300,15}};
+    for (unsigned i=0; i<2; ++i) {
+        auto control=s.controls.add(headerIds[i],headerBoxes[i]); const auto label=s.catalog(headerKeys[i]);
+        control->caption=label.message.text; s.headings[i]=s.text(label,RemoteTextStyle::Button,headerBoxes[i]);
+        s.action(control,{});
+        s.headerControls.push_back(std::move(control));
+    }
+    s.close=s.controls.add("logscreen_close",{421,121,13,13});
+    s.close->tooltip=s.catalog("close.tooltip").message.text; buttons.validateTooltip(s.close->tooltip);
+    s.action(s.close,[weak=s.self](Button &) { if (auto s=weak.lock(); s && s->interactive()) s->returning=true; });
+    constexpr std::array suffixes{".tif","_h.tif","_c.tif"};
+    for (unsigned i=0; i<3; ++i) {
+        const auto path="graphics/close"+std::string(suffixes[i]);
+        s.closeImages[i]=std::make_unique<ImageTexture>(renderer,decodeTiff(shared.resources->read(path),path));
+    }
+    for (int row=0; row<visibleRows; ++row) {
+        auto control=buttons.add("logscreen_log "+std::to_string(row),{15,140+15*row,400,14});
+        control->tooltip=s.catalog("row.tooltip").message.text; buttons.validateTooltip(control->tooltip);
+        s.action(control,[weak=s.self,row](Button &) {
+            if (auto s=weak.lock(); s && s->interactive())
+                HE_DEBUG(2,Debug::Component::Tracing,"Log targeting unavailable target=%s slot=%d reason=unimplemented",
+                    s->source.address.c_str(),s->page->base-row);
+        });
+        s.rows.push_back(std::move(control));
+    }
+    s.rebuild(std::move(s.source.logs)); replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+}
+LogScreenPage::~LogScreenPage() = default;
+void LogScreenPage::start() noexcept { _state->started=true; }
+bool LogScreenPage::event(const SDL_Event &event, std::uint32_t now) {
+    auto &s=*_state; s.now=now;
+    if (!s.interactive()) return false;
+    if (event.type==SDL_EVENT_KEY_DOWN && event.key.key==SDLK_ESCAPE &&
+        event.key.windowID==SDL_GetWindowID(SDL_GetRenderWindow(s.renderer))) { s.returning=true; return true; }
+    if (s.scroll) s.scroll->event(*s.renderer,event);
+    return false;
+}
+void LogScreenPage::update(std::uint32_t now) {
+    auto &s=*_state; s.now=now;
+    if (!s.started || s.failed || !s.current()) return;
+    try {
+        const auto source=s.session->remoteComputerLogs();
+        if (!source) throw std::logic_error("Logs lost their captured read authority");
+        if (source->logs!=s.page->bank) s.rebuild(source->logs);
+    } catch (const std::exception &why) { s.failure(why); }
+}
+void LogScreenPage::publishWorld(const SessionState &preview, const std::function<void()> &publish) {
+    auto &s=*_state;
+    const auto *computer=preview.connected && preview.route==s.route?preview.findComputer(s.source.address):nullptr;
+    if (!s.current() || s.failed || !computer || !computer->logs) throw std::logic_error("World publication has stale Logs");
+    if (*computer->logs!=s.page->bank) s.rebuild(*computer->logs,{},publish); else publish();
+}
+void LogScreenPage::draw() { auto &s=*_state; if (s.current()) s.preflight(*s.page,s.rows,s.scroll.get(),s.scrollView.get()); }
+bool LogScreenPage::takeMenuRequest() { return std::exchange(_state->returning,false); }
+std::optional<std::string> LogScreenPage::takeError() { return std::exchange(_state->error,{}); }
+std::vector<std::shared_ptr<Button>> LogScreenPage::registrations() const {
+    auto result=_state->controls.registrations(); result.insert(result.end(),_state->rows.begin(),_state->rows.end());
+    if (_state->scroll) { const auto &bar=_state->scroll->registrations(); result.insert(result.end(),bar.begin(),bar.end()); }
+    return result;
+}
+} // namespace HackerElite

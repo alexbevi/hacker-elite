@@ -6229,6 +6229,41 @@ grant, trace, RNG or route. Accepted writes emit counts/changed slots and select
 provider at tracing v2, without raw source/owner/data or entered login text.
 [Native contract and adaptations](evidence/access-log-tracing.md#connection-login-and-disconnect-writes).
 
+### Remote computer Logs
+
+GameSession::remoteComputerLogs returns an owned address/title/AccessLogBank
+snapshot only for the connected canonical computer under selected logs.read
+permission. A missing bank remains unavailable, independently of an empty known
+bank. The copy grants no subsequent read/edit authority and preserves the current
+account, financial banks, RNG and evidence. No new Lua host, feature, provider,
+runtime identity or saved field is added by this C++ read boundary.
+
+Desktop's existing test/academic/social/criminal Logs entries open LogScreenPage
+after permission and presentation preflight. Close/Escape returns to the same
+authenticated menu. The view captures session revision, registration, route,
+access epoch and principal; retired connections/grants cannot act through its
+controls. Failed entry preserves the previous page and world. Missing native
+administration routes and bank statements remain separate capabilities.
+
+The page owns fifteen stable rows in reverse physical order. Visible first/last
+slots bound the scrollbar span; interior holes remain blank, while original-only
+leading/trailing slots do not extend it. Native geometry, parity gradients and
+short-date/action formats are retained. Appends preserve the old base and scroll
+index until interaction; shrinking may clamp the index and counts below fifteen
+reset to newest. Existing scrollbar controls retain an active thumb grab.
+Row refresh and compound world publication preflight text before changing the
+view; actual bank values remain in SessionState.
+
+remote.logs.* owns headings, tooltips, title/subtitle and action templates;
+calendar.short owns dates. Type -1 renders a deleted marker. Types 2..5 describe
+connections; type 6/7 retain raw amounts and two bounded data1 tokens. Malformed
+transfer metadata gets native invalid-transfer wording. Other missing required
+data1 gets an explicit Invalid log label. Actor, suspicious flags, data3 and
+original copies never become row text. Catalog edits affect presentation, not
+stored evidence. Row targeting remains unavailable until the Log Deleter slice;
+clicks cannot claim a deletion or silently retarget a different tool.
+[Native evidence and presentation adaptations](evidence/access-log-tracing.md#computer-logs-presentation).
+
 ### Financial world storage
 
 HESESS01 body 23 requires `state.financial`. Null means financial preparation is

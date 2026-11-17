@@ -6,6 +6,8 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include "company_world_fixture.h"
+#include "game/game_date.h"
+#include "ui/access_log_rows.h"
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <iostream>
@@ -52,7 +54,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     std::cout << "Renderer: " << SDL_GetCurrentVideoDriver() << "/" << SDL_GetRendererName(renderer.get()) << '\n';
     bool matched = false;
-    for (const auto scenario : {"default",
+    for (const auto scenario : {"default", "logs", "logs-fallback", "logs-entry-failure", "logs-denied",
                                 "connection-offline",
                                 "connection-private",
                                 "connection-bounced",
@@ -112,6 +114,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "tracker-caught-fallback"}) {
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
+        const bool logs = std::string_view(scenario).starts_with("logs");
+        if (logs && !testMachine) continue;
         const bool password = std::string_view(scenario).starts_with("password");
         const bool connectionCase = std::string_view(scenario).starts_with("connection-");
         if (connectionCase && !testMachine) continue;
@@ -143,7 +147,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::create_directory(home);
         const bool specialPassword =
             std::string_view(scenario) == "password-unicode" || std::string_view(scenario) == "password-long";
-        const bool fallback = std::string_view(scenario) == "fallback" || std::string_view(scenario) == "password-fallback" ||
+        const bool fallback = std::string_view(scenario) == "logs-fallback" || std::string_view(scenario) == "fallback" || std::string_view(scenario) == "password-fallback" ||
                             std::string_view(scenario) == "password-trace-fallback" ||
                             std::string_view(scenario) == "tracker-fallback" ||
                             std::string_view(scenario) == "tracker-caught-fallback",
@@ -158,7 +162,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (password && custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.password-breaker")});
         if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
-        if (failedTraceView) args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (failedTraceView || std::string_view(scenario) == "logs-entry-failure" || std::string_view(scenario) == "logs-denied")
+            args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (std::string_view(scenario) == "tracker-caption-failure" ||
             std::string_view(scenario) == "tracker-update-failure")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -185,6 +190,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                           SessionRandom(12345));
         state.bootComplete = true;
         state.speed = 1;
+        if (logs) {
+            state.companyWorld = SessionCompanyWorld{{{"Uplink", "", "", 1, 0, 0, 0, false}}, {
+                {address, "Uplink Test Machine", "Uplink", {0,30,1,{{4,1}}}, 30, true, true,
+                    Test::accountRecords({{"admin","rosebud",1}})}}};
+            state.initializedWorld.emplace();
+            state.initializedWorld->roles.emplace(InitializedComputerRole::UplinkTest,address);
+            std::ranges::find(state.hosts,address,&SessionHost::address)->targetable=false;
+        }
         if (connectionCase) {
             state.companyWorld = Test::companyFacts();
             auto &world = *state.companyWorld;
@@ -217,6 +230,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
         session.publish(opening, *shared->content);
+        if (logs) require(!session.remoteComputerLogs(),"Disconnected session exposed a computer log snapshot");
         if (password || tracker) {
             if (std::string_view(scenario) == "password-unicode") session.state()->gateway.cpus = {10};
             auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, *shared->content);
@@ -419,6 +433,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(desktop.buttons().get("useridscreen_name")->caption.empty() &&
                     desktop.buttons().get("useridscreen_code")->caption.empty(),
                 "UserID fields were not initially empty");
+        if (logs) require(!session.remoteComputerLogs(),"Unauthenticated connection exposed computer logs");
         if (tracker) {
             const auto seed = session.state()->randomSeed;
             const auto beforeLaunch = encodeSessionRecord(*session.state(), *shared->content);
@@ -1127,6 +1142,149 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             }
         } else desktop.update(now += 1000);
         frame();
+        if (logs) {
+            const auto get = [&](std::string_view id) { return desktop.buttons().get(id); };
+            const auto row = [&](int n) { const auto b=get("logscreen_log "+std::to_string(n)); require(bool(b),"Log row is absent"); return b; };
+            const std::string menuId="menuscreentext 1 3 128.185.0.4";
+            const auto menu=get(menuId);
+            if (std::string_view(scenario)=="logs-denied") {
+                const auto before=encodeSessionRecord(*session.state(),*shared->content);
+                require(!session.remoteComputerLogs(),"Selected denial exposed a computer log snapshot");
+                click(menuId);
+                require(get(menuId)==menu && !get("logscreen_close") && !desktop.messages().visible() &&
+                    encodeSessionRecord(*session.state(),*shared->content)==before,"Denied Logs row navigated or changed world state");
+                continue;
+            }
+            const auto date=GameDate::fromFields({2010,12,30,23,59,58})->seconds();
+            if (std::string_view(scenario)=="logs") {
+                for (const auto &[log,expected] : std::vector<std::pair<AccessLog,std::string>>{
+                    {{date,"source","actor",-1,0,{ }},"[Log Deleted]"},
+                    {{date,"source","actor",2,0,{ }},"Connection established from source"},
+                    {{date,"source","actor",3,0,{ }},"Connection from source closed"},
+                    {{date,"source","actor",4,0,{"next",{}, {}}},"Connection opened to next"},
+                    {{date,"source","actor",5,0,{"next",{}, {}}},"Connection from source routed to next"},
+                    {{date,"source","actor",99,0,{"note",{}, {}}},"From source : note"},
+                    {{date,"source","actor",1,0,{ }},"Invalid log"},
+                    {{date,"source","actor",6,0,{"  bank\t-1 extra","-9","ignored"}},"-9c transfered to IP bank, acc no. -1"},
+                    {{date,"source","actor",7,0,{"bank 0","000","ignored"}},"000c deposited from IP bank, acc no. 0"},
+                    {{date,"source","actor",6,0,{ }},"Invalid TransferTO log"},
+                    {{date,"source","actor",7,0,{"only-one-token","7",{}}},"Invalid TransferFROM log"},
+                    {{date,"source","actor",6,0,{std::string(24,'x')+" 1","7",{}}},"Invalid TransferTO log"}})
+                    require(accessLogDescription(shared->content->catalogs(),shared->locale,log).message.text==expected,
+                            "Raw log action text changed native wording, parsed an amount or used hidden data3");
+            }
+            std::vector<AccessLogPair> entries(19);
+            for (unsigned i=0; i<entries.size(); ++i) {
+                AccessLog log{date,"192.0.2.7","log-owner-private-marker",1,1,
+                    {"Event "+std::to_string(i)+(i==18?" é":""),{},"log-data3-private-marker"}};
+                entries[i]={log,log};
+            }
+            entries[0]={}; entries[1].visible.reset(); entries[10].visible.reset();
+            const auto set = [&](int slot, int kind, std::array<std::optional<std::string>,3> data) {
+                auto log=*entries[slot].visible; log.type=kind; log.data=std::move(data); entries[slot]={log,log};
+            };
+            set(2,6,{"1.2.3.4 -50","-700","log-data3-private-marker"});
+            set(3,7,{"7.8.9.0 0","0","log-data3-private-marker"});
+            set(4,-1,{}); set(5,2,{}); set(6,3,{}); set(7,4,{"next-host",{}, {}});
+            set(8,5,{"next-host",{}, {}});
+            auto &computer=*std::ranges::find(session.state()->companyWorld->computers,address,&SessionComputer::address);
+            computer.logs=AccessLogBank::restore(entries);
+            auto snapshot=session.remoteComputerLogs(); require(bool(snapshot),"Canonical computer bank was unavailable after login");
+            snapshot->logs.setSuspicious(2,0);
+            require(computer.logs->entries()[2].visible->suspicious==1,"Copied log observation aliased the canonical bank");
+            const auto expected=encodeSessionRecord(*session.state(),*shared->content);
+            const auto securityBefore=*session.security();
+            click(menuId);
+            if (std::string_view(scenario)=="logs-entry-failure") {
+                require(get(menuId)==menu && !get("logscreen_close") && desktop.messages().visible() && session.remotePrincipal() &&
+                    encodeSessionRecord(*session.state(),*shared->content)==expected && files(home)==saved,
+                    "Failed Logs preflight replaced its menu, changed evidence or revoked access");
+                continue;
+            }
+            require(!desktop.messages().visible() && get("logscreen_close") && !desktop.buttons().contains(menu) &&
+                get("logscreen_maintitle")->caption=="Uplink Test Machine" && get("logscreen_subtitle")->caption=="Access Logs",
+                "Authenticated Logs did not replace its menu with the native titles");
+            require(row(0)->caption=="23:59, 30-12-2010    From 192.0.2.7 : Event 18 é" && row(8)->caption.empty() &&
+                row(14)->caption.ends_with("[Log Deleted]") && get("scrolldown logscreen_scroll"),
+                "Logs lost reverse physical slots, holes, native date/action text or the visible-span scrollbar");
+            const auto selectedTask=session.tasks()->selected();
+            click("logscreen_log 0");
+            require(session.tasks()->selected()==selectedTask && !desktop.messages().visible() &&
+                encodeSessionRecord(*session.state(),*shared->content)==expected,"Read-only log targeting changed a task, evidence or grant");
+            frame();
+            auto pixels=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);
+            check(bool(pixels));
+            const auto blue = [&](int x,int y) { Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),x*pixels->w/1024,y*pixels->h/768,&r,&g,&b,&a)); return b; };
+            require(blue(18,142)>blue(412,142) && blue(18,157)<blue(412,157),"Log gradients followed row/suspicion order instead of physical parity");
+            check(SDL_SaveBMP(pixels.get(),utf8(root/"access-logs.bmp").c_str()));
+            const auto firstRow=row(0), thumb=get("scrollbar logscreen_scroll");
+            click("scrolldown logscreen_scroll");
+            require(row(0)==firstRow && row(0)->caption.ends_with("Event 17") &&
+                row(14)->caption.ends_with("0c deposited from IP 7.8.9.0, acc no. 0"),"Log scrolling compacted holes or misformatted incoming transfer metadata");
+            click("scrolldown logscreen_scroll");
+            require(row(0)->caption.ends_with("Event 16") && row(14)->caption.ends_with("-700c transfered to IP 1.2.3.4, acc no. -50"),
+                "The visible physical span or outgoing transfer wording changed");
+            click("scrolldown logscreen_scroll"); require(row(0)->caption.ends_with("Event 16"),"Scrollbar extended into leading holes");
+            require(encodeSessionRecord(*session.state(),*shared->content)==expected &&
+                session.security()->progress==securityBefore.progress && session.security()->remaining==securityBefore.remaining,
+                "Reading or scrolling logs changed evidence/RNG or the active trace");
+            computer.logs->append({date,"192.0.2.7","PLAYER",1,0,{"Event 19",{}, {}}});
+            const auto appended=encodeSessionRecord(*session.state(),*shared->content);
+            desktop.update(++now);
+            require(row(0)==firstRow && get("scrollbar logscreen_scroll")==thumb && row(0)->caption.ends_with("Event 16"),
+                "Appending replaced the row/scrollbar owner or jumped a scrolled view to newest");
+            click("scrolldown logscreen_scroll"); require(row(0)->caption.ends_with("Event 16"),"Native append retained neither base offset nor scroll index");
+            click("scrollup logscreen_scroll"); require(row(0)->caption.ends_with("Event 17"),"Scroll callback did not resolve the new physical tail");
+            const auto pointer = [&](Uint32 kind,float logicalX,float logicalY) {
+                float x,y; check(SDL_RenderCoordinatesToWindow(renderer.get(),logicalX,logicalY,&x,&y));
+                SDL_Event input{}; input.type=kind;
+                if (kind==SDL_EVENT_MOUSE_MOTION) {
+                    input.motion.windowID=SDL_GetWindowID(window.get()); input.motion.x=x; input.motion.y=y;
+                } else {
+                    input.button.windowID=SDL_GetWindowID(window.get()); input.button.button=SDL_BUTTON_LEFT;
+                    input.button.x=x; input.button.y=y;
+                }
+                desktop.event(input,++now);
+            };
+            pointer(SDL_EVENT_MOUSE_BUTTON_DOWN,425,250);
+            pointer(SDL_EVENT_MOUSE_MOTION,425,140);
+            require(row(0)->caption.ends_with("Event 19"),"Thumb grab did not reach the newest physical log");
+            pointer(SDL_EVENT_MOUSE_MOTION,425,350);
+            require(row(0)->caption.ends_with("Event 16") && get("scrollbar logscreen_scroll")==thumb,
+                "Row refresh interrupted a continued thumb grab");
+            pointer(SDL_EVENT_MOUSE_BUTTON_UP,425,250);
+            require(encodeSessionRecord(*session.state(),*shared->content)==appended,"Row refresh changed saved log fields");
+            auto reduced=computer.logs->entries(); reduced.resize(8); computer.logs=AccessLogBank::restore(reduced);
+            desktop.update(++now);
+            require(!get("scrollbar logscreen_scroll") && row(0)==firstRow && row(0)->caption.ends_with("Connection opened to next-host"),
+                "Shrinking below fifteen slots retained scrolling or failed to reset to newest");
+            for (auto &pair:reduced) pair.visible.reset(); computer.logs=AccessLogBank::restore(reduced); desktop.update(++now);
+            for (int i=0;i<15;++i) require(row(i)->caption.empty(),"Original-only evidence leaked into the visible Logs page");
+            const auto viewed=encodeSessionRecord(*session.state(),*shared->content);
+            key(SDLK_ESCAPE);
+            require(get(menuId) && !get("logscreen_close") && session.remotePrincipal(),"Escape failed to restore the authenticated menu");
+            desktop.update(now+=1000);
+            computer.logs.reset(); const auto unknown=encodeSessionRecord(*session.state(),*shared->content);
+            click(menuId);
+            require(get(menuId) && !get("logscreen_close") && desktop.messages().visible() &&
+                encodeSessionRecord(*session.state(),*shared->content)==unknown,"Unknown evidence fabricated an empty Logs view");
+            click("msgbox_close"); computer.logs=AccessLogBank::restore(reduced); click(menuId);
+            require(bool(get("logscreen_close")),"Known bank did not reopen after an unavailable read");
+            click("logscreen_close");
+            require(get(menuId) && encodeSessionRecord(*session.state(),*shared->content)==viewed && files(home)==saved,
+                "Logs Close changed authentication, world state or storage");
+            require(!desktop.takeError(),"Logs controller retained an unexpected error");
+            const auto retained=session.remoteComputerLogs();
+            auto disconnected=session.prepareConnection({"127.0.0.1"},false,*shared->content);
+            session.commitConnection(disconnected);
+            const auto retired=encodeSessionRecord(*session.state(),*shared->content);
+            desktop.buttons().activate(menuId);
+            require(!session.remoteComputerLogs() && retained && retained->address==address &&
+                retained->logs==AccessLogBank::restore(reduced) &&
+                encodeSessionRecord(*session.state(),*shared->content)==retired && files(home)==saved,
+                "A retired log snapshot or menu callback followed a later connection scope");
+            continue;
+        }
         const auto menuRow = desktop.buttons().get(firstMenuId);
         require(menuRow && menuRow->bounds.x == 140 && menuRow->bounds.y == 125,
                 "Menu did not reach the native first-row position");

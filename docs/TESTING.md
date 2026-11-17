@@ -103,6 +103,15 @@ gameplay-pack-contract; login catalog changes select base-catalog-contract.
 security-reset-schedule-contract checks body-18 unknown banks against live
 preparation and preserves the saved bytes while recurring rules resume.
 
+remote-logs-contract uses the existing Internal Services fixture's named Logs
+scenarios through actual connection/UserID/menu publication. It covers visible
+physical order/holes, action/date text, parity pixels, retained scrolling and
+thumb grabs, copied/retired read scope, unknown/empty banks, fallback fonts,
+selected denial, failed entry and no-write observation. Tracing output excludes
+row payloads. Select internal-services-contract for shared navigation changes and
+base-catalog-contract for catalog changes. Captures are synthetic; they do not
+establish native visual or physical-input parity.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.

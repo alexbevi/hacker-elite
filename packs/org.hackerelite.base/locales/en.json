@@ -2258,6 +2258,80 @@
         "name": "string",
         "level": "string"
       }
+    },
+    "remote.logs.subtitle": "Access Logs",
+    "remote.logs.header.date": "Date",
+    "remote.logs.header.action": "Action",
+    "remote.logs.row.tooltip": "Select this log",
+    "remote.logs.close.tooltip": "Close the Log Screen",
+    "remote.logs.scroll.up": "Scroll up",
+    "remote.logs.scroll.track": "Scroll bar",
+    "remote.logs.scroll.down": "Scroll down",
+    "remote.logs.action.deleted": "[Log Deleted]",
+    "remote.logs.action.invalid": "Invalid log",
+    "remote.logs.action.invalid-transfer-to": "Invalid TransferTO log",
+    "remote.logs.action.invalid-transfer-from": "Invalid TransferFROM log",
+    "remote.logs.title": {
+      "format": "icu-mf1",
+      "text": "{name}",
+      "arguments": {
+        "name": "string"
+      }
+    },
+    "remote.logs.action.established": {
+      "format": "icu-mf1",
+      "text": "Connection established from {source}",
+      "arguments": {
+        "source": "string"
+      }
+    },
+    "remote.logs.action.closed": {
+      "format": "icu-mf1",
+      "text": "Connection from {source} closed",
+      "arguments": {
+        "source": "string"
+      }
+    },
+    "remote.logs.action.opened": {
+      "format": "icu-mf1",
+      "text": "Connection opened to {destination}",
+      "arguments": {
+        "destination": "string"
+      }
+    },
+    "remote.logs.action.routed": {
+      "format": "icu-mf1",
+      "text": "Connection from {source} routed to {destination}",
+      "arguments": {
+        "source": "string",
+        "destination": "string"
+      }
+    },
+    "remote.logs.action.from": {
+      "format": "icu-mf1",
+      "text": "From {source} : {description}",
+      "arguments": {
+        "source": "string",
+        "description": "string"
+      }
+    },
+    "remote.logs.action.transfer-to": {
+      "format": "icu-mf1",
+      "text": "{amount}c transfered to IP {address}, acc no. {account}",
+      "arguments": {
+        "amount": "string",
+        "address": "string",
+        "account": "string"
+      }
+    },
+    "remote.logs.action.transfer-from": {
+      "format": "icu-mf1",
+      "text": "{amount}c deposited from IP {address}, acc no. {account}",
+      "arguments": {
+        "amount": "string",
+        "address": "string",
+        "account": "string"
+      }
     }
   }
 }

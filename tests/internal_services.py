@@ -15,6 +15,22 @@ from tiff_probe import tiff
 
 
 def variants(root, base, test_machine=False):
+    manifest,_=translation_fixture(root / "logs-entry-failure", namespace="org.hackerelite.base", locale="en",
+        messages={"remote.logs.header.action":message("private-heading-marker\ninvalid")}, replaces=["remote.logs.header.action"])
+    model=json.loads((base / "manifest.json").read_text())
+    manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+    write_json(root / "logs-entry-failure/manifest.json",manifest)
+    manifest=gameplay_pack(root / "logs-denied")
+    feature=next(feature for feature in model["requires"] if feature.startswith("world-authentication-"))
+    manifest["requires"].append(feature)
+    manifest["dependencies"]={"org.hackerelite.base":model["version"]}
+    declaration=copy.deepcopy(model["behaviors"]["world.authentication"]);declaration["script"]="scripts/flow.lua"
+    manifest["behaviors"]={"authentication":declaration}
+    manifest["replacements"]={"org.hackerelite.base:world.authentication":"authentication"}
+    write_json(root / "logs-denied/manifest.json",manifest)
+    source=(base / "scripts/world_authentication.lua").read_text()
+    source=source.replace("        local threshold",'        if operation=="logs.read" then return false end\n        local threshold',1)
+    (root / "logs-denied/scripts/flow.lua").write_text(source)
     for name in ("connection-custom", "connection-error"):
         folder = root / name
         manifest = gameplay_pack(folder)
@@ -130,10 +146,11 @@ if __name__ == "__main__":
                                  *(["--test-machine"] if test_machine else [])],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=150, check=False)
         assert "userid-private-key" not in result.stdout + result.stderr
+        assert all(marker not in result.stderr for marker in ["log-owner-private-marker","log-data3-private-marker","private-heading-marker","Event 18"] )
         print(result.stdout, end="")
         if "--capture" in sys.argv:
             import shutil
-            for name in ("password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
+            for name in ("access-logs.bmp", "password-breaker.bmp", "trace-tracker.bmp", "connection-offline.bmp", "connection-private.bmp"):
                 if (root / name).exists():
                     shutil.copy2(root / name, sys.argv[sys.argv.index("--capture")+1])
         if result.returncode:
@@ -151,6 +168,11 @@ if __name__ == "__main__":
                 assert len(caught) == 1 and "progress=4/4" in caught[0], records
                 hops = [line for line in records if "Active trace advanced" in line]
                 assert len(hops) == 4 and "reached=127.0.0.1" in hops[-1], records
+            elif scenario.startswith("logs"):
+                targets=[line for line in records if "Log targeting unavailable" in line]
+                assert len(targets)==(1 if scenario in ("logs","logs-fallback") else 0), records
+                assert all("reason=unimplemented" in line and "slot=18" in line for line in targets), records
+                assert not any("Active trace caught" in line or "Active trace advanced" in line for line in records), records
             else:
                 raise AssertionError("No trace-log assertions selected for " + scenario)
             print("Desktop trace publication diagnostics passed")

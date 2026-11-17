@@ -47,6 +47,13 @@ struct RemoteBankStatement {
     std::variant<AccessLogBank, std::vector<SessionAccountLog>> logs;
     bool operator==(const RemoteBankStatement &) const = default;
 };
+// A copied observation of the current authenticated computer. It grants no edit
+// authority and does not keep the connection or its principal alive.
+struct RemoteComputerLogs {
+    std::string address, title;
+    AccessLogBank logs;
+    bool operator==(const RemoteComputerLogs &) const = default;
+};
 enum class SessionOrigin { Created, Restored };
 struct SessionOpenResult {
     SessionOrigin origin;
@@ -427,6 +434,7 @@ public:
     // Finance's selected current account is never changed by this read.
     std::optional<RemoteBankAccount> remoteBankAccount();
     std::optional<RemoteBankStatement> remoteBankStatement();
+    std::optional<RemoteComputerLogs> remoteComputerLogs();
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);

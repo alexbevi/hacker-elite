@@ -76,6 +76,9 @@ log writes report action, target, appended/marked counts, handled/unavailable sc
 and provider at v2. They omit raw log metadata and entered text. Log Deleter and
 passive investigations remain unimplemented under the
 [tracing plan](TRACING_PLAN.md); active hops do not claim log-led discovery.
+The read-only Logs page reports unavailable row targeting with target/physical
+slot and reason=unimplemented at v2. It emits no row description, actor, originals
+or per-frame/scroll records, and does not report a successful deletion.
 
 ## Useful output
 

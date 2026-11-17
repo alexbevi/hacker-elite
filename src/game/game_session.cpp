@@ -297,6 +297,12 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
         throw;
     }
 }
+std::optional<RemoteComputerLogs> GameSession::remoteComputerLogs() {
+    if (!_state || !_state->connected || _state->route.size() < 2 || !permitsRemote(RemoteOperation::ReadLogs)) return {};
+    const auto *computer = _state->findComputer(_state->route.back());
+    if (!computer || !computer->logs) return {};
+    return RemoteComputerLogs{computer->address, computer->name, *computer->logs};
+}
 std::optional<RemoteBankAccount> GameSession::remoteBankAccount() {
     return readRemoteBankAccount(RemoteOperation::ReadBankAccount);
 }

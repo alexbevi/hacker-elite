@@ -84,8 +84,11 @@ without generating logs; computer evidence participates in complete-world guards
 bounds and compatibility. Selected AccessLogRule owns missing-bank capture and
 connection/login/disconnect decisions. SessionSecurity stages its edits with
 connection/authentication/teardown and publishes only bank values after a complete
-world check. C++ formats login metadata through catalogs. Log UI, deletion and
-investigation rules remain separate work.
+world check. C++ formats login metadata through catalogs. LogScreenPage owns the
+read-only direct-menu view and captured read scope; its rows never become a
+second evidence owner. Deletion, missing administration entry and investigation
+rules remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
+defines presentation and unavailable targeting.
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account

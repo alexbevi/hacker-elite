@@ -10,8 +10,9 @@ ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
 These are control-flow findings, not native execution or parity results.
 
 Optional computer access-log banks have C++ ownership and standalone persistence.
-Selected connection/login/disconnect writes are implemented. Logs controls,
-Log Deleter and passive investigations remain in [the active plan](../TRACING_PLAN.md).
+Selected connection/login/disconnect writes and a read-only computer Logs page
+are implemented. Log Deleter and passive investigations remain in
+[the active plan](../TRACING_PLAN.md).
 [Connection tracing](connection-tracing.md) owns the separate active cursor,
 deadline and caught contract.
 
@@ -140,6 +141,45 @@ computer TYPE 16, otherwise null. Disassembly at 0x0811c137..0x0811c149 confirms
 this fallback; 0x0811c03f..0x0811c086 confirms the two skill gates and recursion.
 Do not collapse these branches into a generic claim that a missing log was
 deleted or that every marker stops an investigation.
+
+## Computer Logs presentation
+
+LogScreen::GetTargetLogBank at 0x0810f690 uses the connected computer's bank for
+TARGET 0 and the authenticated financial account's separate bank for TARGET 1.
+The common renderer and row format are recovered under
+[the statement presentation contract](financial-missions.md#account-statement-binding-and-presentation).
+The same pinned program was re-read for LogScreenInterface::Create at 0x080a3a90,
+LogDraw at 0x080a3e60, Update at 0x080a38a0 and AccessLog::GetDescription at
+0x0811a970. Original copies, owner and suspicion do not choose visible text or
+color. A visible type -1 is a deleted marker, not proof that its original is gone.
+
+ScrollBox::SetNumItems at 0x080b9320 updates its count and calls ScrollChange only
+when it must clamp the old index to max(0, count-window). With an unclamped index,
+LogScreen Update preserves the old physical base offset even after an append.
+An equal visible span does not reset the base or scrollbar. These are separate
+values; deriving the base from last-index on every refresh changes native rows.
+The scrollbar and fifteen row registrations survive updates and scrolling.
+
+Standalone GameSession::remoteComputerLogs returns a copied canonical bank under
+selected logs.read permission. LogScreenPage owns C++ navigation, row shaping,
+scrolling, source lifetime and preflight. Its title binds SessionComputer.name;
+native LogScreen stores its own title, so this canonical-name binding is a
+standalone presentation choice. Calendar.short and remote.logs.* own the text.
+The existing direct Logs entries on test/academic/social/criminal menus open it;
+missing administration routes and bank statement presentation remain separate.
+
+The view preserves visible slots and raw data1/data2 formatting, including signed
+and non-normalized amount text. It never displays originals, actor, suspicion or
+data3. Malformed compound transfer fields use native Invalid TransferTO/FROM
+labels; parsing is bounded to native destination/account buffer capacities.
+Other types missing required data1 show the explicit standalone Invalid log
+label instead of reproducing a native assertion. No historical value is repaired.
+
+Row targeting is currently unavailable. LogClick at 0x080a4240 checks a running
+Proxy before passing the physical index to TaskManager, including blank rows.
+The read-only page does not claim that this admission or deletion has happened.
+Its diagnostic reports unavailable targeting without raw row text. Log Deleter
+must add the selected Proxy/admission contract before enabling tool dispatch.
 
 ## Deletion and attempts
 
