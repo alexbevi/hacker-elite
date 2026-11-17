@@ -36,12 +36,14 @@ names alone do not prove the rule.
    native password-only UI, automatic acceptance and administration/Logs return
    routes with selected permissions and checked view publication.
    Body 33 now preserves the owning company's raw administrator name independently
-   of login records. Selected assignment/replacement and live voice use remain.
+   of login records. Selected opening now fills missing names, preserving the native
+   boss/administrator selection order and any ordinary-person factory fallback.
+   Status replacement and live voice use remain.
    Body 35 stores optional consumed naming pools and selected initial population
    now captures them. Per-person financial records now reuse captured banks through
    a selected rule; the selected person/agent factory now stages complete creation
-   and records. Integrate its returned ID/candidate into assignment fallback
-   without rerunning selection.
+   and records. Administrator preparation uses its exact returned ID/candidate
+   without rerunning selection; investigator fallback integration remains.
    Bank entry also requires voice identification and cypher parent review, without
    a password-only shortcut. Uplink's
    cypher-gated administration, company administration and direct

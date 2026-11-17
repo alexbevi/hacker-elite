@@ -51,7 +51,9 @@ void retail(const fs::path &dataPath, const fs::path &base, const fs::path &data
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &example, const fs::path &root, bool restart) {
     IcuData data(dataPath);
-    const auto content = ContentSet::load({base}, &data), custom = ContentSet::load({base, example}, &data);
+    // The company-only cohort has no person record roles for native factory fallback.
+    const auto content = ContentSet::load({base, root / "closed-admin"}, &data),
+               custom = ContentSet::load({base, root / "closed-admin", example}, &data);
     OnboardingProfile profile{{"Agent", "company-private-key"}, {3, true},
         OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
     SessionStorage storage(root / "state");
@@ -211,7 +213,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     older.generation = 0;
     oldStorage.save(older, content);
     const auto oldRecord = oldStorage.load(profile, content)->record;
-    const auto prepared = prepareComputerLogs(content, generated);
+    auto prepared = prepareComputerLogs(content, generated);
+    for (auto &company : prepared.companyWorld->companies) company.administrator = "Company-only fixture";
     auto oldOpening = prepareSession(oldStorage, content, profile, {}, {}, &source);
     require(oldOpening.state()->companyWorld == prepared.companyWorld &&
                 oldOpening.state()->missions == legacy.missions && oldOpening.state()->links == legacy.links &&

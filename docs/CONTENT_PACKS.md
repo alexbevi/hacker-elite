@@ -495,6 +495,9 @@ page directly.
 <a id="selected-person-and-agent-creation"></a>
 [Selected person and agent creation](content/records.md#selected-person-and-agent-creation)
 
+<a id="selected-company-administrators"></a>
+[Selected company administrators](content/records.md#selected-company-administrators)
+
 <a id="selected-academic-population"></a>
 [Selected academic population](content/records.md#selected-academic-population)
 

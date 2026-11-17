@@ -15,6 +15,7 @@
 #include "game/mission_board.h"
 #include "game/bank_loan_interest.h"
 #include "game/company_world.h"
+#include "game/company_administrators.h"
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -116,6 +117,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     *state = prepareMissionBoard(content, *state, cancellation);
     if (origin == SessionOrigin::Created && state->companyWorld)
         *state = prepareInitialMissionOffers(content, *state, cancellation);
+    *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
     *state = prepareMissionContactFacts(content, *state, cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);

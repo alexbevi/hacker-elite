@@ -72,12 +72,17 @@ Close/Escape returns to administration and Exit to the public menu. Bank
 administration also requires native voice/cypher parent review. Body 33 now
 preserves company administrator names independently of login accounts, including
 unknown, known-empty and unresolved names. Codec/storage run no assignment or
-replacement rule; selected preparation and live voice use remain unfinished.
+replacement rule. Selected opening now fills missing administrators through native
+selection/boss-draw order and an atomic ordinary-person factory fallback. Known
+empty or unresolved names survive changed providers. Status replacement and live
+voice use remain unfinished.
 Body 35 separately preserves optional consumed person naming pools. Selected
 initial population now captures remaining pools and reads known pools without
 discarding another token or drawing extra RNG. Selected dynamic person/agent
 creation now stages names, constructor/actor facts and all four record domains
-in native order. Live assignment and administrator replacement remain unfinished.
+in native order. Administrator preparation now consumes its exact returned person
+without rerunning selection; investigator assignment and status replacement
+remain unfinished.
 Selected passive log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt
@@ -105,8 +110,9 @@ now runs during new/missing-state opening and preserves known financial worlds.
 Selected per-person financial generation now reuses captured banks through the
 same account/history policy. It preserves initializer-only custom providers and
 stages scoped record/RNG changes without bank creation. The dynamic factory now
-reuses this entry after Social/Criminal/Academic records. Live factory integration
-and native computer-factory fallback remain unfinished.
+reuses this entry after Social/Criminal/Academic records. Administrator opening now
+uses the factory; investigator integration and native computer-factory fallback
+remain unfinished.
 Customer login/menu/account views use selected permissions and canonical principal
 binding. Independently authorized statements use the shared log page
 for raw accounts and current-account recipes, with single-line clipped descriptions

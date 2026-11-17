@@ -100,7 +100,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         [](auto) -> std::vector<std::uint8_t> { throw std::runtime_error("Known opening read a resource"); }};
     if (restart) {
         const auto changed = selected("module-error");
-        for (const auto name : {"default", "custom", "empty", "legacy-default", "legacy-custom", "live-transfer"}) {
+        for (const auto name : {"default", "custom", "empty", "legacy-default", "legacy-custom", "live-transfer", "legacy-admin"}) {
             stage = std::string(name) + ": restart";
             const SessionStorage storage(root / (std::string("saved-") + name));
             const auto stored = storage.load(profile, changed);
@@ -131,6 +131,11 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(seed.sameWorld(original) && seed.generation == 0 && !fs::exists(home / "Agent.state0"),
                 "Preparation mutated its factory value or saved implicitly");
         const auto &prepared = *opening.state();
+        require(std::ranges::all_of(prepared.companyWorld->companies, [](const auto &c) { return c.administrator.has_value(); }),
+                "Opening omitted company administrator preparation");
+        if (std::string_view(name) == "custom")
+            require(std::ranges::all_of(prepared.companyWorld->companies, [](const auto &c) { return c.administrator == "Lua administrator"; }),
+                    "Opening ignored selected administrator provider");
         require(prepared.account == seed.account && prepared.profile == seed.profile,
                 "Financial opening changed current player money or identity");
         if (std::string_view(name) == "empty")
@@ -161,6 +166,23 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(game.state()->generation == 1 && storage.load(profile, rules)->state.sameWorld(*game.state()),
                 "First save did not retain the complete financial world");
     }
+    stage = "legacy administrators: captured financial world";
+    const auto full = SessionStorage(root / "saved-default").load(profile, defaults);
+    require(full.has_value(), "Missing complete default world");
+    auto missingAdmins = full->state;
+    for (auto &company : missingAdmins.companyWorld->companies) company.administrator.reset();
+    const auto adminHome = root / "saved-legacy-admin"; checkpoint(adminHome, profile);
+    const SessionStorage adminStorage(adminHome); missingAdmins.generation = 0;
+    adminStorage.save(missingAdmins, defaults); const auto adminBefore = adminStorage.load(profile, defaults)->record;
+    auto adminOpening = prepareSession(adminStorage, defaults, profile, {}, {}, &forbidden);
+    require(adminOpening.state()->population == missingAdmins.population && adminOpening.state()->financial == missingAdmins.financial &&
+            adminOpening.state()->randomSeed != missingAdmins.randomSeed &&
+            std::ranges::all_of(adminOpening.state()->companyWorld->companies, [](const auto &c) { return c.administrator.has_value(); }) &&
+            adminStorage.load(profile, defaults)->record == adminBefore,
+            "Missing-administrator restore regenerated owners, skipped selection or wrote files");
+    GameSession adminGame; adminGame.publish(adminOpening, defaults);
+    require(adminStorage.load(profile, defaults)->record == adminBefore, "Administrator restore saved implicitly");
+    adminGame.save(adminStorage, defaults);
     stage = "legacy: captured world";
     auto legacy = prepareCompanyWorld(defaults, seed, source);
     legacy = preparePopulation(defaults, legacy, source);
@@ -246,22 +268,21 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         require(typed && encodeSessionRecord(state, bad) == before && liveStorage.load(profile, bad)->record == stored,
                 "Scheduled financial failure lost its safe category or leaked state/storage effects");
     }
-    stage = "failed financial preparation";
-    const auto failing = selected("late-error");
-    const auto home = root / "failed";
-    checkpoint(home, profile);
-    const auto before = legacy;
-    bool failed = false;
-    try {
-        prepareSession(SessionStorage(home), failing, profile, [&](auto) { return legacy; }, {}, &source);
-    } catch (const std::exception &e) {
-        require(std::string_view(e.what()).find("financial-opening-private-marker") == std::string_view::npos,
-                "Private provider payload escaped");
-        failed = true;
+    for (const auto name : {"late-error", "admin-error"}) {
+        stage = std::string("failed opening: ") + name;
+        const auto failing = selected(name); const auto home = root / (std::string("failed-") + name);
+        checkpoint(home, profile); const auto before = legacy; bool failed = false;
+        try {
+            prepareSession(SessionStorage(home), failing, profile, [&](auto) { return legacy; }, {}, &source);
+        } catch (const std::exception &e) {
+            require(std::string_view(e.what()).find("financial-opening-private-marker") == std::string_view::npos,
+                    "Private provider payload escaped");
+            failed = true;
+        }
+        require(failed && legacy.sameWorld(before) && legacy.generation == 0 &&
+                    !fs::exists(home / "Agent.state0") && !fs::exists(home / "Agent.state1"),
+                "Failed opening published partial state, RNG or storage");
     }
-    require(failed && legacy.sameWorld(before) && legacy.generation == 0 &&
-                !fs::exists(home / "Agent.state0") && !fs::exists(home / "Agent.state1"),
-            "Failed financial opening published partial state, RNG or storage");
     std::cout
         << "Full default/custom financial opening, legacy policy, first-save retry and rollback passed\n";
 }

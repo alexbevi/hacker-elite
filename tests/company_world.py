@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Company generation, selected name sources and process-restart integrity."""
 from pathlib import Path
+import copy
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
+
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
 
 
 if __name__ == "__main__":
@@ -13,6 +17,21 @@ if __name__ == "__main__":
     example = Path(__file__).resolve().parent / "fixtures/rule-packs/org.example.companies"
     with tempfile.TemporaryDirectory(prefix="hacker élite companies ") as temporary:
         root = Path(temporary)
+        model = json.loads((base / 'manifest.json').read_text())
+        closed = gameplay_pack(root / 'closed-admin')
+        closed['id'] = 'org.example.company-only-administrators'
+        closed['dependencies'] = {'org.hackerelite.base': model['version']}
+        closed['requires'].append('company-administrators-v1')
+        declaration = copy.deepcopy(model['behaviors']['world.company-administrators'])
+        declaration['script'] = 'scripts/flow.lua'
+        closed['behaviors'] = {'administrators': declaration}
+        closed['replacements'] = {'org.hackerelite.base:world.company-administrators': 'administrators'}
+        write_json(root / 'closed-admin/manifest.json', closed)
+        (root / 'closed-admin/scripts/flow.lua').write_text('''return {initialize=function()
+for i=0,host.company_count()-1 do
+ if not host.administrator_known(i) then host.capture_administrator(i,'Company-only fixture') end
+end
+return nil end}''')
         shutil.copyfile(Path(__file__).resolve().parent / "fixtures/company-world-vectors.json", root / "vectors.json")
         original = (example / "scripts/companies.lua").read_text()
         default = (base / "scripts/company_world.lua").read_text()

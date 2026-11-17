@@ -85,8 +85,13 @@ keeps persistence separate from missing preparation and live authorization.
 
 Companies separately own an optional raw administrator name. Storage retains known
 and unknown facts without resolving people, choosing defaults or running native
-replacement policy. Selected assignment and bank voice/parent review remain
-separate. [Contract](docs/content/records.md#company-administrator-storage).
+replacement policy. Selected missing assignment now stages administrator names
+and any ordinary-person factory fallback with the same world/RNG candidate. Lua
+owns selection and draw order; C++ resolves the complete actor cohort and restricts
+writes to missing names. Opening prepares this phase after initial offers and
+before Contact/schedule facts. Known names skip activation. Live status replacement
+and bank voice/parent review remain separate.
+[Contract](docs/content/records.md#selected-company-administrators).
 
 SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving

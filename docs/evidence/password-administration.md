@@ -241,7 +241,8 @@ unknown. The UTF-8/NUL-free 127-byte bound is explicit standalone validation.
 Body 33 preserves this fact without a default, lookup, assignment, RNG draw or
 Lua call. Complete-world comparison and checked slot saves include it. The
 [record contract](../content/records.md#company-administrator-storage) owns the
-wire schema. No selected assignment or voice/parent provider is added here.
+wire schema. Selected missing assignment is defined below; voice/parent providers
+remain separate.
 
 [Codec/wire checks](../../tests/session_record.cpp) cover absent/empty/unresolved
 names, shared administrator names, byte bounds, old-body rejection and changed
@@ -311,3 +312,56 @@ and [storage](../../tests/session_storage.py) CLI cases author body-29/30 input,
 check unchanged source bytes/timestamps, suppress secret output and preserve known
 values across saves under a changed erroring initializer. These checks establish
 storage behavior, not secret generation, native execution or gameplay/UI parity.
+
+## Selected administrator preparation
+
+Read-only recovery reuses /Linux/uplink.bin.x86, the pinned identity above and
+revision 1792877132011:770c9b27:4. The initial trigger remains
+WorldGenerator::GenerateRandomWorld 0x0815abb0 after twenty initial mission
+attempts. It snapshots companies and walks forward native tree preorder. Each
+eligible company calls GetRandomPerson twice, boss first and administrator second,
+then SetBoss/SetAdmin. Government, Uplink and Player are excluded.
+
+BTree<Company*>::ConvertToDArray 0x080b2430 and
+RecursiveConvertToDArray 0x080b23b0 emit node, left subtree, right subtree.
+GetRandomPerson 0x08156ed0 builds person-tree index preorder, filters targetable
+status-zero actors, draws R(count) once, or calls GeneratePerson 0x08156cc0 when
+the eligible array is empty. The returned new person is used directly. Player
+and mailbox nodes remain part of the tree even when they are untargetable.
+GeneratePlayer 0x08155e70 explicitly makes PLAYER untargetable.
+
+Company constructors 0x081030d0/0x081031f0 set administrator Unlisted.
+GenerateCompanyGovernment 0x0815adf0 delegates to GenerateCompany 0x0815a770,
+which does not change administrator metadata. CompanyUplink constructor
+0x08103ca0 calls the second Company constructor and sets only its company name;
+GenerateCompanyUplink 0x081622c0 leaves that administrator unchanged.
+GenerateSpecifics 0x081625e0 creates Player through World::CreateCompany(char*)
+0x08170d70, which constructs and names it without assigning an administrator.
+Thus the three excluded companies retain Unlisted in this initial path.
+
+The [canonical API](../content/records.md#selected-company-administrators) maps
+selection and migration policy to world.company-administrators, ordinary creation
+to the selected person factory, and canonical identity/candidate validation to
+C++. Normal opening runs the missing-only phase after initial offers. Existing
+captured names skip assignment, including empty/unresolved values and saved names
+under an erroring replacement. Person creation merges its complete records, actor,
+NPC and RNG state and supplies its exact returned index without another draw.
+
+Standalone adaptation is explicit: company boss identity is not stored, though
+its selection draw and any factory side effects are retained. Missing metadata
+uses captured standalone company/actor creation order, whose supported cohort
+and initial generation order remain documented adaptations. Captured values do
+not undergo native replacement-on-load; nonzero-status replacement remains
+unimplemented. Custom providers may author empty/shared/unresolved names or use
+a different selection policy. Failed child rules never fall back to base behavior.
+
+The owner compares 48 default selection/preorder/RNG vectors against independent
+pointer insertion trees, checks the first native factory fallback and subsequent
+draws, and separately replaces both assignment and creation. Full 256-company,
+256-person, 256-mailbox and Player bounds use the same selected API and VM budget.
+Scoped errors, missing status, late nested financial failure, cancellation,
+rollback and changed-provider fresh-process inspection are checked. Full opening
+covers selected assignment, legacy missing metadata, saved preservation, failed
+first-save retry and late preparation failure. These checks do not establish
+voice/parent access, live status replacement, NPC mission dispatch, native complete
+world-generation parity, physical input or another platform.

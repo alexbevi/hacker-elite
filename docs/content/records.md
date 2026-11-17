@@ -116,9 +116,83 @@ Bodies 1..32 retain unknown administrator facts and reject the new key. Codec an
 storage never run Lua, consume RNG, resolve a person, assign an administrator or
 perform native replacement-on-load policy. Existing names, actor-cohort facts and
 RNG survive changed-provider inspection and later saves without initialization.
-This adds no script host, VM contract or pack version. Selected assignment,
-replacement and voice/parent authorization remain separate gameplay work. See
+Storage adds no script host or rule activation. Selected missing assignment is
+defined below; replacement and voice/parent authorization remain separate. See
 [native identity and callers](../evidence/password-administration.md#company-administrator-identity).
+
+### Selected company administrators
+
+`org.hackerelite.base:world.company-administrators` requires
+company-administrators-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema.
+It exports exactly `initialize() -> nil`. Base 0.203.0/runtime v197 uses
+company_administrators.lua; existing initializer and person-factory shapes remain
+unchanged. The English catalog retains 1533 messages and body 37 is unchanged.
+
+[prepareCompanyAdministrators](../../src/game/company_administrators.h) returns
+one private world/RNG candidate. Company, population, initialized, social,
+criminal, financial, NPC and actor domains must be known. Incomplete prerequisite
+domains remain unchanged without activation. When every company has a captured
+administrator, the entire provider and its sources are skipped, including under
+a changed or erroring replacement. Known empty and unresolved names stay known.
+
+The provider can capture only initially missing names, once per original company.
+Those company indices retain the input declaration order and do not grow during
+factory calls. Every company in the result must have a captured name, including
+companies added by a selected factory. Existing names and all non-administrator
+facts remain read-only apart from selected person creation. New raw names retain
+the storage bound above and may be empty, shared or unresolved.
+
+Invocation-only hosts reject module-load access, wrong indices and unknown
+status reads. Person indices refer to the complete saved actor creation order,
+including Player and mailbox people, and grow when a factory returns a new actor.
+Names and comparisons resolve canonical owners; comparisons use raw byte order.
+Player is untargetable, population flags come from each person, and mailbox flags
+come from the company. Status comes from the existing NPC/mailbox facts.
+
+| Host | Contract |
+| --- | --- |
+| `company_count() -> integer` | Number of companies in the input snapshot, at most 256. |
+| `company_name(index: integer) -> string` | Original canonical company name. |
+| `company_compare(left, right: integer) -> integer` | Raw-name order, normalized to -1, 0 or 1. |
+| `administrator_known(index: integer) -> boolean` | Whether the input company has captured metadata. |
+| `capture_administrator(index: integer, name: string) -> nil` | Capture one initially missing name. Known, repeated or foreign writes reject. |
+| `person_count() -> integer` | Current canonical actor count, bounded to 513. |
+| `person_compare(left, right: integer) -> integer` | Canonical raw-name comparison. |
+| `person_name(index: integer) -> string` | Canonical person, mailbox or PLAYER name. |
+| `person_targetable(index: integer) -> boolean` | Captured targetability, with Player false. |
+| `person_status_known(index: integer) -> boolean` | Status presence, separately from its value. |
+| `person_status(index: integer) -> integer` | Captured signed status; unknown rejects. |
+| `create_person() -> integer` | Run selected world.person-factory for an ordinary person, merge its complete candidate and return that exact actor index. No selection rerun follows. |
+| `random(low, high: integer) -> integer` | One staged session RNG draw over inclusive signed-32 bounds. |
+
+The default reconstructs company and complete-person tree preorder from captured
+creation order. It retains targetable status-zero actors, draws once from the
+eligible list or uses create_person directly when none qualify. A factory changes
+the cohort for the next selection. Untargetable actors still participate in the
+tree shape but do not require known status. The Lua implementation sorts raw
+keys and reconstructs the same insertion tree using creation indices, avoiding
+quadratic host comparisons within the bounded VM budget.
+
+For each missing eligible company, default policy makes the native boss selection
+first, then administrator selection and captures the second name. Boss identity
+is not yet a standalone field; its selection and any resulting person creation
+are retained. Government, Uplink and Player instead capture the native constructor
+value Unlisted without a selection draw. Other captured names are never replaced
+here. Applying this policy only to missing legacy metadata is an explicit
+standalone migration; it does not replay native initial generation or native
+ReplaceInvalidCompanyAdmins on load.
+
+Normal opening runs this phase after initial offers and existing NPC/actor
+preparation, before Contact facts and the world schedule. The candidate includes
+fallback names, people, devices, records, actor/NPC entries and RNG. Errors,
+missing record roles requested by a factory, cancellation or limits reject the
+whole preparation without a default fallback. Opening adds no inspection write;
+new-world first save or explicit later save publishes the facts through existing
+checked session publication. It grants no computer or voice authority.
+
+[Native evidence](../evidence/password-administration.md#selected-administrator-preparation),
+[default/custom scope and saved-state checks](../../tests/company_administrators.py),
+[full opening and first-save checks](../../tests/financial_opening.py).
 
 ### Password-only challenge storage
 
