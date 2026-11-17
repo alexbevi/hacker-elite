@@ -115,8 +115,9 @@ serialized provider state remain unsupported. Exact versions and conversion
 rules live in [Saves and compatibility](docs/content/sessions.md#saves-and-compatibility).
 SessionGateway also owns an optional raw instance counter, independently of its
 definition and hardware. Unknown identity remains unknown during decoding;
-complete-world guards and slot publication preserve known IDs. Initialization,
-identity advances and delayed seizure execution remain separate.
+complete-world guards and slot publication preserve known IDs. Selected player-runtime
+preparation now supplies missing new-session facts. Identity advances and delayed
+seizure execution remain separate.
 [Contract](docs/content/sessions.md#gateway-instance-identity).
 GatewaySeizureRule prepares selected deadline, warning-increment and terminal
 outcome candidates over captured identity facts. Lua owns delays, ID comparison
@@ -141,6 +142,15 @@ SessionProgress separately owns optional current counts of lives ruined and syst
 destroyed and the raw special-mission mask. Body 37 preserves these values and
 complete-world guards without initializing history or copying terminal results.
 [Progress storage](docs/content/sessions.md#current-progress-storage).
+PlayerRuntime preparation now owns selected construction/restore decisions over
+these facts. SessionGateway also captures optional definition value in body 38.
+Lua chooses defaults and native negative-cost restore normalization; C++ provides
+cached exact-key resource observations, typed candidate writes and checked opening.
+Normal opening uses the mounted runtime reader independently of company generation;
+Reader::mounted distinguishes an absent snapshot from a failed resource read.
+Missing historical facts remain unknown by default. The original C++ creation-time
+high-security-count zero remains separate extraction work.
+[Preparation contract](docs/content/sessions.md#player-runtime-preparation-and-gateway-value).
 
 [AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
 canonical computers and financial accounts. SessionComputer's optional bank

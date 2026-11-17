@@ -279,8 +279,9 @@ Known identity survives ordinary slot publication, failures/retries and reload
 under changed/erroring providers. There is no provider-state or VM contract change.
 
 This is storage for the [native gateway counter](../evidence/gateway-seizure.md),
-not a rule for assigning or advancing it. New-world/legacy initialization,
-replacement/destruction and live seizure/terminal outcomes remain separate work.
+not a rule for assigning or advancing it. [Selected new-session preparation](#player-runtime-preparation-and-gateway-value)
+now captures missing construction facts. Replacement/destruction and live
+seizure/terminal outcomes remain separate work.
 [Body 36](#saved-seizures-and-terminal-results) retains captured events, proximity
 and terminal snapshots. None of those values is inferred by loading a known ID.
 
@@ -365,8 +366,92 @@ Bodies 1..36 reject progress, including a null key; conversion leaves it unknown
 Record validation and slot/restart checks cover unknown/known/extreme values,
 strict version/field boundaries, frozen results, failed writes and changed-provider
 inspection. The compact probe reports known progress verbatim. This adds no
-behavior, host operation, provider state or runtime-contract change. Selected
-initialization and live collection of these facts remain unfinished.
+behavior, host operation, provider state or runtime-contract change. Selected new-session preparation is described below; live terminal collection
+remains unfinished.
+
+## Player runtime preparation and gateway value
+
+Body 38 permits optional gateway.definition_value, the raw signed-int32 value
+of the captured current gateway definition. Missing/null means unknown; encoding
+omits it. Known zero, negatives and extremes survive pure decoding and inspection.
+It is independent of the definition key, hardware and purchase quotes. Bodies
+1..37 reject the key, including null. Complete-world guards and saves include it.
+No resource or rule lookup occurs in the codec.
+
+The stateless org.hackerelite.base:world.player-runtime behavior requires
+player-runtime-v1 and exports prepare(new_session: boolean) -> nil. Normal opening
+calls [preparePlayerRuntime](../../src/game/player_runtime.h) after its terminal
+rejection and before remote-file/world preparation. The origin supplies construction
+versus restore context; a save generation is not used to infer new construction.
+Each query activates the selected provider through ContentSet::activate, including
+when facts are known. This permits the native gateway-load normalization.
+
+Invocation-only hosts are:
+
+```text
+known(name: string) -> boolean
+value(name: string) -> integer
+definition_key() -> string
+definition_available() -> boolean
+definition_value() -> integer
+set(name: string, value: integer) -> nil
+progress(lives_ruined, systems_destroyed, special_missions: integer) -> nil
+```
+
+Scalar selectors are instance_id, proximity and definition_value. Progress getters
+are lives_ruined, systems_destroyed and special_missions; known also accepts the
+whole progress group. Unknown getters fail. Observations always describe the
+input snapshot, including after a staged write. Set accepts only the three scalar
+selectors, at most once each. Progress replaces the complete group at most once.
+All writes require signed int32. The provider must return nil. It can emit no
+changes, populate missing fields or replace known facts as explicit game policy.
+It cannot mutate other session fields or the frozen obituary.
+
+The default fills only missing instance ID, proximity and progress with native
+constructor zeroes for a new session. It preserves known values. When the current
+definition value is missing and a source is configured, it captures that value.
+A source-less partial caller retains unknown value. The normal application supplies
+a mounted runtime reader and therefore captures the definition value or fails the
+whole preparation. An available source that throws is not treated as absent.
+
+For restored sessions, the default retains missing historical facts as unknown.
+It changes a known negative definition value to zero, matching GatewayDef::Load;
+other known values are preserved. No native constructor history is invented for
+older standalone saves. Custom providers can choose a different migration or
+normalization policy. Raw inspection and saving still run no rule and keep the
+stored negative value until a prepared live state is saved.
+
+The definition key retains its raw padding. Definition availability reports whether
+a source is configured, not whether its lookup succeeds. Normal opening derives
+that capability from Resources::Reader::mounted and decodes data/gatewaydefs.txt
+with the existing decoder. This is separate from the company-generation source.
+The C++ adapter looks up the exact current key and observes its cost; it does not
+quote an exchange. Existing read-only gateway catalogue quotes still use their
+resource snapshot; exchange/trade-in use of this retained value is later work.
+The first requested value is cached for the query, so repeated reads do not reload assets. Defaults never request the source during restore or
+when a new session already has a known value.
+
+A custom provider can supply its own values without a resource source. The base
+budget is 1 MiB, 10000 instructions and 64 host calls, with null provider state.
+There is no RNG, clock mutation, connection, storage or UI host. Module-load calls,
+invalid/duplicate writes, wrong returns, late errors, budgets and cancellation
+discard the whole private candidate without fallback. Script failure categories
+survive diagnostic redaction. C++ validates the resulting state; normal opening
+publishes it through the existing checked session boundary.
+
+This adds runtime contract v198. The existing high-security count remains its
+separate owner; its raw creation-time zero in createSession is still C++ policy
+and remains extraction work. This provider does not add a second rule for it.
+Identity advance/exchange, assembling live obituary inputs, seizure execution
+and terminal presentation remain unfinished.
+
+[Native mapping](../evidence/gateway-seizure.md#player-runtime-preparation) and
+[focused vectors](../../tests/player_runtime.py) cover new/restore context,
+unknown/known/extreme facts, custom replacement, cached sources, frozen results
+and failed candidates. Opening checks cover mounted value capture, known values
+after source removal, negative-value restore, fresh-process reselection and
+unchanged saved slots. These are startup and persistence checks, not live seizure
+or terminal UI acceptance.
 
 ## Saves and compatibility
 
@@ -378,7 +463,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..36 and normal saves emit body 37. Bodies 9/10 require
+conversion accepts bodies 1..37 and normal saves emit body 38. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -446,6 +531,8 @@ Body 36 adds [saved seizure and terminal state](#saved-seizures-and-terminal-res
 including proximity, independent warning payloads and frozen obituary results.
 Body 37 adds [current progress](#current-progress-storage), preserving raw counters
 and the special-mission mask independently of terminal results.
+Body 38 adds [captured gateway definition value](#player-runtime-preparation-and-gateway-value),
+independently of resource lookup and active startup normalization.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

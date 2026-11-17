@@ -19,6 +19,7 @@ public:
     class Reader {
     public:
         Reader() = default;
+        bool mounted() const { return bool(_dataset); }
         std::vector<std::uint8_t> read(std::string_view name) const;
     private:
         friend class Resources;

@@ -38,13 +38,22 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     const auto makeNew = [&](ScriptCancellation cancellation) {
         ++calls; return createSession(content, profile, mask, SessionRandom(12345), std::move(cancellation));
     };
+    Resources resources;
+    resources.load(liveRoot.parent_path()/"assets", ResourceVariant::WindowsLinux);
+    const auto reader = resources.reader();
     GameSession session;
     {
-        auto abandoned = prepareSession(storage, content, profile, makeNew);
+        auto abandoned = prepareSession(storage, content, profile, makeNew, {}, nullptr, reader);
         require(abandoned.state() && !session.state() && !fs::exists(liveRoot/"Agent.state0"), "Preparation changed live state or files");
     }
-    auto opening = prepareSession(storage, content, profile, makeNew);
+    auto opening = prepareSession(storage, content, profile, makeNew, {}, nullptr, reader);
     const auto prepared = opening.state();
+    require(prepared->gateway.instanceId == 0 && prepared->gateway.proximity == 0 &&
+            prepared->gateway.definitionValue == 15000 && prepared->progress == SessionProgress{0,0,0},
+        "New opening did not capture selected player construction facts and mounted definition value");
+    auto negativeValue = *prepared;
+    fs::remove(liveRoot.parent_path()/"assets/data/gatewaydefs.txt");
+
     require(calls == 2 && prepared->generation == 0, "Unexpected factory calls before publication");
     fs::create_directory(liveRoot/"Agent.state0");
     storageRejects([&] { session.publish(opening, content); }, SessionStorageCode::NotRegular);
@@ -65,7 +74,7 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     storage.save(*active, content);
     const auto first = bytes(liveRoot/"Agent.state0"), second = bytes(liveRoot/"Agent.state1");
     const NewSessionFactory forbidden = [&](ScriptCancellation)->SessionState { ++calls; throw std::runtime_error("Restore called the factory"); };
-    auto restoring = prepareSession(storage, content, profile, forbidden);
+    auto restoring = prepareSession(storage, content, profile, forbidden, {}, nullptr, reader);
     require(session.state() == active && active->connected && !restoring.state()->connected
         && restoring.state()->route == std::vector<std::string>{"127.0.0.1"} && restoring.state()->savedRoute == active->savedRoute,
         "Preparation reset the live connection or discarded the saved route");
@@ -133,6 +142,18 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
     catch (const std::exception &error) { rejected = std::string_view(error.what()) == "Terminal session presentation is unavailable"; }
     require(rejected && bytes(newRoot/(selected->slot ? "Agent.state1" : "Agent.state0")) == original && !session.state(),
         "Unsupported terminal opening ran preparation, rewrote storage or resumed play");
+    const auto negativeRoot = newRoot / "negative-value";
+    fs::create_directory(negativeRoot);
+    for (const auto name : {"Agent.usr", "Agent.tmp"}) fs::copy_file(newRoot/name, negativeRoot/name);
+    negativeValue.gateway.definitionValue = INT32_MIN;
+    SessionStorage(negativeRoot).save(negativeValue, content);
+    const auto savedNegative = bytes(negativeRoot/"Agent.state0");
+    auto normalized = prepareSession(SessionStorage(negativeRoot), content, profile, forbidden, {}, nullptr, reader);
+    require(normalized.state()->gateway.definitionValue == 0 &&
+            SessionStorage(negativeRoot).load(profile, content)->state.gateway.definitionValue == INT32_MIN &&
+            bytes(negativeRoot/"Agent.state0") == savedNegative,
+        "Restored value did not use selected native normalization or rewrote the raw slot");
+
 }
 }
 #ifdef _WIN32

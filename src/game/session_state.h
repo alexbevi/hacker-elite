@@ -197,6 +197,7 @@ struct SessionGateway {
     FileBank files;
     std::optional<std::int32_t> instanceId = {};
     std::optional<std::int32_t> proximity = {};
+    std::optional<std::int32_t> definitionValue = {};
     bool operator==(const SessionGateway &) const = default;
 };
 // Immutable purchase-log subset. Native ChangeBalance leaves data2/data3 null;

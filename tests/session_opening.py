@@ -116,6 +116,46 @@ class SessionOpening(unittest.TestCase):
         self.assertEqual(len(restored["messages"]), 1)
         self.assertEqual(len(restored["missions"]), 1)
 
+    def test_selected_player_runtime_survives_restart_and_does_not_rewrite_slots(self):
+        from gameplay_pack_fixture import gameplay_pack
+        from catalog_fixture import write_json
+        custom = self.root / "player-runtime"
+        model = json.loads((BASE / "manifest.json").read_text())
+        manifest = gameplay_pack(custom)
+        manifest.update(id="org.example.player-opening", dependencies={"org.hackerelite.base": model["version"]})
+        manifest["requires"].append("player-runtime-v1")
+        declaration = copy.deepcopy(model["behaviors"]["world.player-runtime"])
+        declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"runtime": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:world.player-runtime": "runtime"}
+        write_json(custom / "manifest.json", manifest)
+        script = custom / "scripts/flow.lua"
+        script.write_text('''return {prepare=function(new)
+          if new then
+            host.set("instance_id",71);host.set("proximity",-7)
+            host.set("definition_value",-17);host.progress(5,6,65536)
+          else host.set("instance_id",72);host.set("definition_value",-19) end
+          return nil end}''')
+        created = self.invoke(packs=[BASE, custom])
+        self.assertEqual(created["gateway"]["instance_id"], 71)
+        self.assertEqual(created["gateway"]["proximity"], -7)
+        self.assertEqual(created["gateway"]["definition_value"], -17)
+        self.assertEqual(created["progress"], dict(lives_ruined=5, systems_destroyed=6, special_missions=65536))
+        original = (self.profiles / "Agent.state0").read_bytes()
+        default = self.invoke(readonly=True, mask=self.root / "missing")
+        self.assertEqual(default["gateway"]["instance_id"], 71)
+        self.assertEqual(default["gateway"]["definition_value"], 0)
+        self.assertEqual(default["progress"], created["progress"])
+        changed = self.invoke(packs=[BASE, custom], readonly=True, mask=self.root / "missing")
+        self.assertEqual(changed["gateway"]["instance_id"], 72)
+        self.assertEqual(changed["gateway"]["definition_value"], -19)
+        self.assertEqual(changed["random_state"], created["random_state"])
+        self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
+        script.write_text('return {prepare=function() host.set("instance_id",99);error("private-player-runtime-error") end}')
+        self.invoke(packs=[BASE, custom], readonly=True, error="Player runtime policy failed")
+        self.assertEqual((self.profiles / "Agent.state0").read_bytes(), original)
+        self.assertEqual(self.invoke(readonly=True)["gateway"]["instance_id"], 71)
+
     def test_restore_resets_only_the_active_connection_and_never_saves(self):
         body = copy.deepcopy(self.body)
         body["state"].update(
@@ -240,6 +280,16 @@ if __name__ == "__main__":
             live, new = root / "live", root / "new"
             live.mkdir()
             new.mkdir()
+            from archive_probe import archive
+            from resources_probe import NAMES
+            assets = root / "assets"
+            (assets / "data").mkdir(parents=True)
+            for name in NAMES:
+                (assets / name).write_bytes(archive([("fixture", b"unused")]))
+            (assets / "data/gatewaydefs.txt").write_text(
+                "Columns\nnumgateways 1\nGateway ALPHA       \n15000 0 0 0 0 1 200 200 Test\nmodem 1 2\npower 3 4\n",
+                encoding="ascii")
+
             for path in [live, new]:
                 fixture.checkpoint(path, [BASE])
             before = {

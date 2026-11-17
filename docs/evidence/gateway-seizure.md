@@ -146,6 +146,40 @@ do not prove the history of an older standalone session. Pure decoding leaves
 missing progress unknown and does not copy it from a frozen terminal result.
 Selected new-world/legacy preparation and live terminal capture remain separate.
 
+## Player runtime preparation
+
+The same binary/revision was rechecked for construction and load. Gateway::Gateway
+(`0x08115520`) zeroes the instance counter at +0x34 and proximity at +0x40.
+Player::Player (`0x081664a0`) zeroes the three progress counters, and
+PlotGenerator::PlotGenerator (`0x081515d0`) zeroes the special-mission mask.
+These establish new-object defaults, not the past of a standalone save that
+never stored those facts.
+
+Gateway::Save (`0x08113810`) serializes the current definition object at +0x30;
+modern-version Gateway::Load (`0x081143b0`) constructs and loads that object.
+GatewayDef::Save (`0x08115a40`) writes cost at +0x384 as four bytes.
+GatewayDef::Load (`0x08115e90`) reads the cost and replaces a negative value with
+zero. SetCost (`0x08115720`) itself stores the supplied raw int. Thus raw stored
+cost and its active post-load normalization are separate boundaries. The cost is
+part of the captured definition, not a new market quote derived on every read.
+
+Body 38 captures the optional raw definition value. Selected
+[world.player-runtime](../content/sessions.md#player-runtime-preparation-and-gateway-value)
+uses constructor zeroes only for missing new-session fields, observes the mounted
+current definition value and applies the negative-cost load rule on restore.
+Pure storage preserves raw values without running that policy. Missing legacy
+identity/proximity/progress/value remains unknown by default, an explicit
+standalone compatibility boundary. Supplied known construction facts remain
+known; custom preparation can choose a different policy.
+
+C++ owns exact resource-key lookup, the cached observation, typed writes and
+checked publication. Lua owns defaults, whether to request the observation and
+restored-value normalization. The normal application supplies a mounted runtime
+reader; resource-less partial API callers may retain unknown value. Existing
+createSession high-security-count initialization remains separate C++ extraction
+work. No seizure, identity advance, game-over transition or terminal UI is enabled
+by this startup phase.
+
 ## Standalone mapping and checks
 
 [SessionGateway::instanceId](../../src/game/session_state.h) owns the optional raw

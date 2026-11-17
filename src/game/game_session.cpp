@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
 #include "game/high_security.h"
+#include "game/player_runtime.h"
+#include "resources/gateway_definitions.h"
 #include "game/world_population.h"
 #include "game/npc_mission_dispatch.h"
 #include "game/actor_world.h"
@@ -98,6 +100,16 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         origin = SessionOrigin::Created;
     }
     if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
+    GatewayValueSource gatewayValue;
+    if (runtimeResources.mounted()) gatewayValue = [read = runtimeResources](std::string_view key) {
+        GatewayDefinitions definitions;
+        definitions.load(read.read("data/gatewaydefs.txt"));
+        const auto *definition = definitions.find(key);
+        if (!definition) throw std::runtime_error("Current gateway definition is unavailable");
+        return std::int32_t(definition->cost);
+    };
+    *state = preparePlayerRuntime(content, *state, origin == SessionOrigin::Created, gatewayValue, cancellation);
+
     if (origin == SessionOrigin::Restored) *state = prepareRemoteFiles(content, *state, cancellation);
     if (worldSource) {
         *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);

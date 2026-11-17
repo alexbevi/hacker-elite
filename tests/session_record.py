@@ -209,6 +209,13 @@ def progress_body(body):
     return body
 
 
+def gateway_value_body(body):
+    body = progress_body(body)
+    body["version"] = 38
+    body["state"]["gateway"]["definition_value"] = -(2**31)
+    return body
+
+
 def custom(root, state_schema=None):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
@@ -283,6 +290,26 @@ class SessionRecord(unittest.TestCase):
         if (self.body if body is None else body)["version"] < 21 and raw is None:
             self.assertIsNone(restored["criminal"])
         return restored
+
+    def test_gateway_definition_value_is_captured_without_resource_or_rule_lookup(self):
+        body = gateway_value_body(self.body)
+        for value in (-(2**31), -1, 0, 1, 2**31-1):
+            body["state"]["gateway"]["definition_value"] = value
+            self.assertEqual(self.restore(body=body)["gateway"]["definition_value"], value)
+        for value in (False, 0.0, "0", [], {}, -(2**31)-1, 2**31):
+            invalid = copy.deepcopy(body)
+            invalid["state"]["gateway"]["definition_value"] = value
+            self.restore(body=invalid, error="invalid-fields")
+        for value in (None, 0):
+            invalid = copy.deepcopy(body)
+            invalid["version"] = 37
+            invalid["state"]["gateway"]["definition_value"] = value
+            self.restore(body=invalid, error="invalid-fields")
+        body["state"]["gateway"]["definition_value"] = None
+        self.assertNotIn("definition_value", self.restore(body=body)["gateway"])
+        body["state"]["gateway"].pop("definition_value")
+        body["version"] = 37
+        self.assertNotIn("definition_value", self.restore(body=body)["gateway"])
 
     def test_current_progress_is_raw_and_independent_of_terminal_results(self):
         body = progress_body(self.body)
@@ -778,7 +805,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 38, "version"),
+            ("version", 39, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -880,7 +907,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 37
+            assert log_body["version"] == 38
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -896,7 +923,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 37
+            assert body["version"] == 38
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2
