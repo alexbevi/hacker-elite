@@ -140,6 +140,8 @@ return {
           reply(host.contact(i), "incomplete.subject", "incomplete.not-changed")
         elseif outcome == "inaccurate" then
           reply(host.contact(i), "incomplete.subject", "incomplete.inaccurate")
+        elseif outcome == "not-responsible" then
+          reply(host.contact(i), "incomplete.subject", "incomplete.not-responsible")
         elseif outcome == "rejected" then
           reply(host.contact(i), "incomplete.subject", "incomplete.rejected")
         elseif outcome == "unsupported" then

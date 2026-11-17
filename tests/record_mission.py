@@ -15,7 +15,7 @@ from record_change_mission import fixtures as predicate_fixtures
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
     for kind, target, feature in [("initial", "session.initialize", "session-initialize-v6"),
-                                  ("board", "missions.board", "mission-board-v4")]:
+                                  ("board", "missions.board", "mission-board-v5")]:
         folder = root / kind
         m = gameplay_pack(folder)
         m["id"] = "org.example.record-" + kind
@@ -74,11 +74,11 @@ def fixtures(root, base):
             (out / "scripts/flow.lua").write_text(value)
             if name == "old-feature":
                 older = copy.deepcopy(m)
-                older["requires"] = [({"session-initialize-v6": "session-initialize-v5", "mission-board-v4": "mission-board-v2"}).get(f, f) for f in older["requires"]]
+                older["requires"] = [({"session-initialize-v6": "session-initialize-v5", "mission-board-v5": "mission-board-v2"}).get(f, f) for f in older["requires"]]
                 write_json(out / "manifest.json", older)
     predicate_fixtures(root / "predicates", base)
     folder = root / "rewards"; m = gameplay_pack(folder); m["id"] = "org.example.record-rewards"
-    m["requires"].append("world-mail-v7"); m["dependencies"] = {"org.hackerelite.base": model["version"]}
+    m["requires"].append("world-mail-v8"); m["dependencies"] = {"org.hackerelite.base": model["version"]}
     d = copy.deepcopy(model["behaviors"]["world.mail"]); d["script"] = "scripts/flow.lua"
     m["behaviors"] = {"flow": d}; m["replacements"] = {"org.hackerelite.base:world.mail": "flow"}
     write_json(folder / "manifest.json", m)
@@ -92,7 +92,7 @@ def fixtures(root, base):
             (out / "scripts/flow.lua").write_text(original.replace("host.complete(index)", 'host.complete(index);error("record-delivery-private-marker")'))
         else:
             older = copy.deepcopy(m)
-            older["requires"] = ["world-mail-v5" if f == "world-mail-v7" else f for f in older["requires"]]
+            older["requires"] = ["world-mail-v5" if f == "world-mail-v8" else f for f in older["requires"]]
             write_json(out / "manifest.json", older)
 
 

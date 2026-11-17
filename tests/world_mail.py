@@ -86,7 +86,7 @@ def fixtures(root, base):
         selected = gameplay_pack(folder)
         selected["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         if name != "feature":
-            selected["requires"].append(name.replace("retired", "world-mail") if name.startswith("retired-") else "world-mail-v7")
+            selected["requires"].append(name.replace("retired", "world-mail") if name.startswith("retired-") else "world-mail-v8")
         contract = copy.deepcopy(declaration)
         contract["script"] = "scripts/flow.lua"
         if name == "signature":

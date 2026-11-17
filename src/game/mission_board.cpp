@@ -16,9 +16,9 @@ void require(bool value, const char *reason) {
 }
 void contract(const ContentSet &content) {
     const auto selected = content.behavior(missionBoardTarget);
-    require(selected.requirements.contains("mission-board-v4") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-board-v5") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 3,
-            "Mission board requires mission-board-v4 and stateless initialize/visible/admit exports");
+            "Mission board requires mission-board-v5 and stateless initialize/visible/admit exports");
     for (const auto &[name, result] :
          std::array{std::pair{"initialize", ScriptKind::Nil}, std::pair{"visible", ScriptKind::Boolean}}) {
         const auto operation = selected.declaration.exports.find(name);
@@ -169,6 +169,20 @@ SessionState prepareMissionBoard(const ContentSet &content, const SessionState &
               mission.financialQuery = SessionFinancialQuery{static_cast<std::int32_t>(number),
                                                              mode == "Balance" ? FinancialQueryMode::Balance
                                                                                : FinancialQueryMode::Loan};
+              return {};
+          }},
+         {"offer_financial_trace",
+          {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String},
+          ScriptKind::Nil,
+          [&](std::span<const ScriptValue> a) -> ScriptValue {
+              auto &mission = lookupOffer(a[0]).mission;
+              const auto number = std::get<std::int64_t>(a[1]);
+              require(mission.type == 3 && !mission.financialQuery && number >= INT32_MIN && number <= INT32_MAX,
+                      "Invalid or duplicate financial trace objective");
+              SessionFinancialQuery query{static_cast<std::int32_t>(number), FinancialQueryMode::TraceTransfer,
+                                           std::get<std::string>(a[2])};
+              query.validate();
+              mission.financialQuery = std::move(query);
               return {};
           }},
          {"offer_contact",

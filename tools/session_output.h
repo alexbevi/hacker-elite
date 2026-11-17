@@ -60,7 +60,8 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         if (mission.financialQuery) {
             const auto &query = *mission.financialQuery;
             value["financial_query"] = {{"account", query.account},
-                {"mode", query.mode == FinancialQueryMode::Balance ? "Balance" : "Loan"}};
+                {"mode", financialQueryModeName(query.mode)},
+                {"receiver", query.receiver ? Json(*query.receiver) : Json(nullptr)}};
         }
         missions.push_back(std::move(value));
     }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/financial_mission.h"
+#include "scripts/program.h"
 #include "financial_world_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
@@ -118,16 +119,32 @@ void predicates(const IcuData &icu, const ContentSet &content, const fs::path &b
             evaluateFinancialMission(selected("reject"), mission, mail, claim, account) == Outcome::Rejected,
         "Replacement predicate fell back to default facts");
     for (const auto name :
-         {"feature", "schema", "signature", "extra-export", "no-gameplay", "failure", "module", "module-host",
-          "invalid", "type", "budget", "host-budget", "arity", "mutation", "utf8", "large"})
+         {"feature", "schema", "signature", "extra-export", "no-gameplay", "module", "module-host",
+          "invalid", "type", "arity", "mutation", "utf8", "large",
+          "old-feature", "ascii-utf8", "ascii-nul", "ascii-large"})
         rejects([&] { evaluateFinancialMission(selected(name), mission, mail, claim, account); });
     rejects([&] { evaluateFinancialMission(selected("missing"), mission, mail, claim, {}); });
-    rejects([&] {
-        evaluateFinancialMission(content, mission, mail, claim, account,
-                                 std::make_shared<std::atomic_bool>(true));
-    });
+    for (const auto &[name, reason] : std::vector<std::pair<std::string, ScriptFailure>>{
+             {"failure", ScriptFailure::Runtime}, {"budget", ScriptFailure::Instructions},
+             {"host-budget", ScriptFailure::HostCalls}}) {
+        bool caught = false;
+        try {
+            evaluateFinancialMission(selected(name), mission, mail, claim, account);
+        } catch (const ScriptError &error) {
+            caught = error.reason == reason &&
+                     std::string_view(error.what()).find("financial-private-marker") == std::string_view::npos;
+        }
+        require(caught, "Financial query lost its safe provider failure category");
+    }
+    bool cancelled = false;
+    try {
+        evaluateFinancialMission(content, mission, mail, claim, account, std::make_shared<std::atomic_bool>(true));
+    } catch (const ScriptError &error) {
+        cancelled = error.reason == ScriptFailure::Cancelled;
+    }
+    require(cancelled, "Financial query lost cancellation category");
     auto bad = mission;
-    bad.financialQuery->mode = static_cast<FinancialQueryMode>(2);
+    bad.financialQuery->mode = static_cast<FinancialQueryMode>(3);
     rejects([&] { evaluateFinancialMission(content, bad, mail, claim, account); });
     bad = mission;
     bad.financialQuery.reset();
@@ -138,6 +155,41 @@ void predicates(const IcuData &icu, const ContentSet &content, const fs::path &b
     auto wrongClaim = claim;
     ++wrongClaim.mission;
     rejects([&] { evaluateFinancialMission(content, mission, mail, wrongClaim, account); });
+    auto trace = mission;
+    trace.financialQuery = SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Élodie SMITH"};
+    for (const auto &[answer, expected] : std::vector<std::pair<std::string, Outcome>>{
+             {"ÉLODIE smith", Outcome::Completed}, {"prefix Élodie SMITH suffix", Outcome::Completed},
+             {"élodie smith", Outcome::NotResponsible}, {"Élodie SMIT", Outcome::NotResponsible},
+             {"Someone Else -200", Outcome::NotResponsible}}) {
+        auto input = mail;
+        input.body = claim.description + '\n' + answer;
+        require(evaluateFinancialMission(content, trace, input, claim, account) == expected,
+                "Trace receiver substring or ASCII-only folding differs");
+        require(evaluateFinancialMission(selected("trace-observations"), trace, input, claim, account) == expected,
+                "Selected trace observations or native comparison host differ");
+    }
+    auto correctTrace = mail;
+    correctTrace.body += "\nÉLODIE smith";
+    require(evaluateFinancialMission(content, trace, correctTrace, claim, {}) == Outcome::Unsupported &&
+                evaluateFinancialMission(content, trace, unmatched, claim, {}) == Outcome::Unmatched &&
+                evaluateFinancialMission(selected("custom"), trace, customMail, claim, {}) == Outcome::Completed,
+            "Trace skipped source lookup, claim matching or selected custom missing-fact policy");
+    for (const auto &name : std::vector<std::string>{"", std::string(64, 'A'), std::string(62, 'A') + "é",
+                                                    std::string(1, char(255)), std::string("A\0B", 3)}) {
+        auto badTrace = trace;
+        badTrace.financialQuery->receiver = name;
+        rejects([&] { evaluateFinancialMission(content, badTrace, correctTrace, claim, account); });
+    }
+    trace.financialQuery->receiver = std::string(61, 'A') + "é";
+    correctTrace.body = claim.description + '\n' + std::string(61, 'a') + "é";
+    require(evaluateFinancialMission(content, trace, correctTrace, claim, account) == Outcome::Completed,
+            "Complete 63-byte UTF-8 receiver was truncated or rejected");
+    for (const auto mode : {FinancialQueryMode::Balance, FinancialQueryMode::Loan}) {
+        auto invalid = mission;
+        invalid.financialQuery->mode = mode;
+        invalid.financialQuery->receiver = "Unexpected";
+        rejects([&] { evaluateFinancialMission(content, invalid, mail, claim, account); });
+    }
     std::cout << vectors.size()
               << " financial substring vectors, selected predicates and failure boundaries passed\n";
 }
@@ -281,7 +333,8 @@ void integration(const IcuData &icu, const ContentSet &content, const fs::path &
         return;
     }
     for (const auto status : {0, 1, 2, 4})
-        for (const auto mode : {FinancialQueryMode::Balance, FinancialQueryMode::Loan}) {
+        for (const auto mode : {FinancialQueryMode::Balance, FinancialQueryMode::Loan,
+                                FinancialQueryMode::TraceTransfer}) {
             stage = "payments";
             Fixture f(content,
                       root / ("payment-" + std::to_string(status) + "-" +
@@ -289,8 +342,11 @@ void integration(const IcuData &icu, const ContentSet &content, const fs::path &
                       false, [&](auto &s) {
                           s.missions.front().paymentStatus = status;
                           s.missions.front().financialQuery->mode = mode;
+                          if (mode == FinancialQueryMode::TraceTransfer)
+                              s.missions.front().financialQuery->receiver = "Captured Name";
                       });
-            f.send(mode == FinancialQueryMode::Balance ? "-200" : "3000");
+            f.send(mode == FinancialQueryMode::Balance ? "-200"
+                   : mode == FinancialQueryMode::Loan ? "3000" : "captured NAME");
             f.due();
             complete(f, status == 0 ? 101 : status == 1 ? 50 : 0);
         }
@@ -314,7 +370,7 @@ void integration(const IcuData &icu, const ContentSet &content, const fs::path &
         s.missionBoard->nextMissionId = 4;
         for (unsigned id : {2, 3}) {
             m.id = id;
-            m.financialQuery->account = id == 3 ? 3 : 50;
+            m.financialQuery = SessionFinancialQuery{id == 3 ? 3 : 50, FinancialQueryMode::TraceTransfer, "Captured"};
             s.missions.push_back(m);
         }
     });
@@ -347,6 +403,77 @@ void integration(const IcuData &icu, const ContentSet &content, const fs::path &
     std::cout << "Deferred financial values, retry, payments, zero moral delta, stale/late rollback and "
                  "saved candidates passed\n";
 }
+void traceIntegration(const IcuData &icu, const ContentSet &content, const fs::path &base,
+                      const fs::path &root, bool restart) {
+    for (const auto &name : std::vector<std::string>{"trace-default", "trace-custom"}) {
+        stage = name;
+        const bool custom = name == "trace-custom";
+        const auto selected = custom ? ContentSet::load({base, root / "custom", root / "reward"}, &icu) : content;
+        Fixture f(selected, root / (name + "-profiles"), restart, [](auto &state) {
+            state.missions.front().financialQuery =
+                SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Captured Élodie"};
+        });
+        require(f.game.state()->missions.front().financialQuery->receiver == "Captured Élodie",
+                "Restored trace objective lost its immutable captured name");
+        if (restart) {
+            complete(f, custom ? 118 : 101);
+            continue;
+        }
+        f.send("Other Person");
+        f.due();
+        const auto before = f.record();
+        const auto money = f.game.state()->account;
+        const auto financial = f.game.state()->financial;
+        auto retry = f.game.prepareWorldUpdate();
+        require(f.record() == before && retry.completedMissions() == 0 &&
+                    retry.state().missions.size() == 1 && retry.state().mail->pending.empty() &&
+                    retry.state().account == money && retry.state().financial == financial &&
+                    formatSessionText(selected, "en", retry.state().messages.back().body).find(
+                        custom ? "not accurate" : "that person is not responsible") != std::string::npos,
+                "Trace failure paid, consumed the assignment, changed accounts or lost its response");
+        f.game.commitSecurity(retry);
+        f.send(custom ? "Lua approved" : "prefix captured ÉLODIE suffix");
+        f.due();
+        f.game.save(SessionStorage(f.home), selected);
+    }
+    if (restart) {
+        stage = "trace-reselected";
+        const auto changed = ContentSet::load({base, root / "deny"}, &icu);
+        Fixture f(changed, root / "trace-default-profiles", true);
+        const auto before = f.record();
+        const auto disk = files(f.home);
+        auto outcome = f.game.prepareWorldUpdate();
+        require(f.record() == before && outcome.completedMissions() == 0 && outcome.state().missions.size() == 1 &&
+                    outcome.state().mail->pending.empty() && outcome.state().financial == f.game.state()->financial,
+                "Saved trace claim bypassed its selected current predicate");
+        f.game.commitSecurity(outcome);
+        require(files(f.home) == disk, "Trace continuation rewrote storage");
+        return;
+    }
+    stage = "trace-missing";
+    Fixture missing(content, root / "trace-missing-profiles", false, [](auto &state) {
+        state.missions.front().financialQuery = SessionFinancialQuery{99, FinancialQueryMode::TraceTransfer, "Captured"};
+    });
+    missing.send("captured");
+    missing.due();
+    const auto absent = missing.record();
+    rejects([&] { missing.game.prepareWorldUpdate(); });
+    require(missing.record() == absent, "Trace with missing source became a completed claim");
+    stage = "trace-stale";
+    Fixture stale(content, root / "trace-stale-profiles", false, [](auto &state) {
+        state.missions.front().financialQuery = SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Captured"};
+    });
+    stale.send("CAPTURED");
+    stale.due();
+    auto prepared = stale.game.prepareWorldUpdate();
+    stale.game.state()->missions.front().financialQuery->receiver = "Replacement";
+    const auto changed = stale.record();
+    rejects([&] { stale.game.commitSecurity(prepared); });
+    require(stale.record() == changed, "Stale captured trace objective published a reward");
+    const auto retry = stale.game.prepareWorldUpdate();
+    require(retry.completedMissions() == 0 && retry.state().missions.size() == 1,
+            "Retry reused an obsolete captured receiver");
+}
 void authoring(const IcuData &icu, const ContentSet &content, const fs::path &base, const fs::path &root) {
     stage = "authoring";
     Fixture f(content, root / "authoring-profiles");
@@ -362,12 +489,22 @@ void authoring(const IcuData &icu, const ContentSet &content, const fs::path &ba
                 prepared.missionBoard->offers[1].mission.financialQuery ==
                     SessionFinancialQuery{50, FinancialQueryMode::Loan},
             "Lua financial authoring changed the source or lost typed objectives");
+    const auto traceContent = ContentSet::load({base, root / "board-trace"}, &icu);
+    const auto traceBoard = prepareMissionBoard(traceContent, state);
+    require(traceBoard.missionBoard->offers.size() == 1 &&
+                traceBoard.missionBoard->offers.front().mission.financialQuery ==
+                    SessionFinancialQuery{50, FinancialQueryMode::TraceTransfer, "Élodie SMITH"},
+            "Lua trace authoring lost the captured receiver");
+    require(MissionBoardRule(traceContent).admit(10, traceBoard.missionBoard->offers.front()).outcome ==
+                MissionAdmissionOutcome::Accepted, "Lua-authored trace offer was not admissible");
     MissionBoardRule admission(selected);
     for (const auto &offer : prepared.missionBoard->offers)
         require(admission.admit(10, offer).outcome == MissionAdmissionOutcome::Accepted,
                 "Default admission rejected a supported Lua-authored financial objective");
     for (const auto name :
-         {"board-missing", "board-mode", "board-duplicate", "board-number", "board-phase"}) {
+         {"board-missing", "board-mode", "board-duplicate", "board-number", "board-phase",
+          "board-trace-empty", "board-trace-long", "board-trace-utf8", "board-trace-nul",
+          "board-trace-duplicate", "board-trace-number", "board-trace-phase", "board-trace-wrong-type"}) {
         rejects([&] { prepareMissionBoard(ContentSet::load({base, root / name}, &icu), state); });
         require(encodeSessionRecord(state, content) == original,
                 "Invalid Lua financial objective changed source state");
@@ -387,6 +524,7 @@ int main(int argc, char **argv) {
             authoring(icu, content, base, root);
         }
         integration(icu, content, base, root, argc == 5);
+        traceIntegration(icu, content, base, root, argc == 5);
         return 0;
     } catch (const std::exception &e) {
         std::cerr << "Financial " << stage << ": " << e.what() << '\n';

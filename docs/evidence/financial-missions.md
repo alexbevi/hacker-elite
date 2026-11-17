@@ -5,7 +5,8 @@
 This recovery establishes the dependencies for ordinary type-3 balance, loan and
 transfer-tracing jobs. Selected missing-world preparation implements the supported
 bank/account/history subset below, ordinary Balance/Loan generation and deferred
-claims. TraceTransfer remains unavailable.
+claims, including Lua-authored TraceTransfer objectives. Default TraceTransfer
+generation remains unavailable.
 Type 7 account-change jobs, bank robbery investigations, account
 creation/closure UI, loan mutations and bank administration need separate recovery.
 
@@ -395,13 +396,15 @@ check. SetCompletion itself accepts an empty string, which would produce an
 always-matching empty needle. Standalone canonical person names are nonempty;
 that malformed objective must not become an invented success path.
 
-The planned typed objective must retain the captured name, independently of a
-live person reference. Its explicit standalone integrity boundary is nonempty
+The typed objective retains the captured name independently of a live person
+reference. Its explicit standalone integrity boundary is nonempty
 UTF-8, no embedded NUL and at most 63 bytes, preserving the complete name rather
 than splitting or silently truncating it. Existing people may have names up to
 127 bytes; this finding does not narrow that world contract. Constructing an
 unsupported trace objective must fail the checked candidate, preserving money,
-logs, offers and RNG. No schema version, mode or rule is enabled by this recovery.
+logs, offers and RNG. Body 26 stores this bounded field; bodies 24/25 retain the
+previous Balance/Loan shape. The recovered 63-byte limit applies only to the
+objective, independently of the population name limit.
 
 ## Statement and transfer dependencies
 
@@ -552,7 +555,8 @@ Person; its settlement does not require enabling this player-theft path.
 
 Shared log storage, scoped statement reads, read-only presentation and NPC
 settlement candidates are integrated.
-The TraceTransfer objective remains planned:
+Lua-authored TraceTransfer objectives and deferred claims are integrated; default
+generation remains planned:
 
 | Owner | Contract |
 | --- | --- |
@@ -560,7 +564,8 @@ The TraceTransfer objective remains planned:
 | Selected authentication and C++ authority | Authentication v9 adds bank.statement.read / RemoteOperation::ReadBankStatement. Lua owns the default threshold. GameSession::remoteBankStatement shares the account reader's canonical lookup under current full-principal/connection/credential scope and returns owned raw log pairs or current purchase-log recipes. Missing authority/data differs from a prepared empty bank. Snapshots supply no later editing authority. |
 | C++ log controller and catalogs | LogScreenPage shares physical-slot rows, action/date formatting and scoped callbacks across computer logs, owned account logs and current catalog recipes. remote.logs.statement.subtitle owns Account Statement. Same-bank close and scoped Proxy-gated typed task targeting are implemented; current recipes remain read-only. No Lua presentation behavior is added. |
 | Selected bank.transfer rule | bank-transfer-v1 selects amount/funds/refusal decisions for NPC requests. C++ resolves canonical actor/account facts and prepares atomic wrapping balances and paired raw logs without a second funds policy. Current-account raw writes and registered-Player transfer/theft paths remain unsupported. Candidate publication belongs to the caller; no offer subtype or player UI is enabled here. |
-| Existing missions.generate / missions.financial-query | Lua retains selection, numeric/RNG order, pre-credit and unchecked-refusal semantics. Extend the typed objective with captured receiver identity only after proving its native bounds; use a later free record-body version after the reserved computer-log schema. Completion keeps native ASCII-insensitive receiver-name matching. |
+| missions.financial-query and missions.board | Body 26 retains captured receiver names with the proven 63-byte bound. Board v5 authors them; query v2 uses ASCII-insensitive matching and requires source facts before matching. Mail v8 owns retry/common rewards. |
+| Pending missions.generate | Lua must retain selection, numeric/RNG order, pre-credit and unchecked-refusal semantics. Publish the existing NPC settlement candidate with typed offer and RNG together before enabling default TraceTransfer draws. |
 
 Default and replacement rules must use ContentSet::activate. Preparation should
 publish source credit, settlement/refusal, log pairs, offer and RNG as one checked
@@ -653,23 +658,26 @@ message to type 3; only type 20 takes its fine/legal branch. No account mutation
 refund or Neuromancer change appears in that path.
 
 [The authoring/storage/query contract](../CONTENT_PACKS.md#financial-mission-objectives-and-claims)
-maps the supported objectives to C++ SessionFinancialQuery and body 24. The existing
-target retains the bank; account is signed-32 and mode is Balance or Loan. The unused
-third native slot has no standalone field. The codec does not parse a native source
-reference, cache an answer or look up an account. Bodies 1..23 retain existing facts
-without generating objectives. Missing/invalid/cross-family fields and unsupported
-modes reject structurally; absent account facts are a separate delivery-time result.
+maps objectives to C++ SessionFinancialQuery and body 26. The existing target
+retains the bank; account is signed-32. Balance/Loan have no stored numeric answer.
+TraceTransfer retains the captured receiver in the third native slot with the
+[recovered bound](#tracetransfer-receiver-storage). Bodies 24/25 keep their exact
+numeric-objective shape and decode to null receiver; bodies 1..23 do not generate
+objectives. Invalid/cross-family fields reject structurally; absent source facts
+are a separate delivery-time result. The codec performs no lookup, Lua, RNG or writes.
 
-Selected missions.board under mission-board-v4 authors type-3 offers through
-offer plus offer_financial. Default admission uses the existing rank, Contact and
-upfront-payment path. The selected missions.financial-query provider under
-financial-mission-v1 receives only the captured claim/objective and delivery-time
-balance/loan observations. Default Lua preserves exact contact/description and
-signed-decimal substring matching. A missing source returns unsupported as the
-standalone adaptation of the native assertion. It cannot produce an incomplete
-response or a partial reward through the default dispatcher.
+Selected missions.board under mission-board-v5 authors type-3 offers through
+offer plus offer_financial for numeric modes or offer_financial_trace for a
+captured trace name. Default admission keeps rank, Contact and upfront payment.
+Selected missions.financial-query under financial-mission-v2 receives the claim,
+objective and delivery-time balance/loan facts. Default Lua preserves exact
+contact/description, signed-decimal numeric substrings and native ASCII-only
+receiver-name matching. The comparison never resolves the receiver again.
+Missing source facts return unsupported for all modes as the standalone adaptation
+of the native assertion. That result cannot produce an incomplete response or
+partial reward through the default dispatcher.
 
-world.mail under world-mail-v7 observes the query through financial_result and
+world.mail under world-mail-v8 observes the query through financial_result and
 owns retry text, payment, scores, hiding and completion. C++ SessionMail captures
 values from the candidate's canonical financial domain; no remote grant or saved
 customer selection is required. Existing complete-world publication guards cover
@@ -677,14 +685,20 @@ account changes between preparation and commit. The predicate has no mutation,
 RNG, clock, UI or storage host and activates a fresh selected instance per query.
 Its custom policy is distinct from the default native comparison.
 
-The English catalog adds mail.incomplete.inaccurate from the native failed numeric
-predicate and existing automated-response suffix. Other common response/reward
+The English catalog uses mail.incomplete.inaccurate for numeric failures and
+mail.incomplete.not-responsible for trace failures, preserving the native reason
+and existing automated-response suffix. Other common response/reward
 catalog IDs are reused. No new UI provider/controller or provider-state schema is
-introduced. Ordinary Balance/Loan generation uses this contract; TraceTransfer remains gated separately.
+introduced. Ordinary Balance/Loan generation uses this contract; default
+TraceTransfer generation and paid generated-job acceptance remain gated separately.
 
 [The financial claim check](../../tests/financial_mission.py) covers independent
 signed/zero/extreme/substring vectors, Lua authoring, custom predicates/rewards,
 delivery-time changes, retries, common payment statuses and zero moral delta.
+Trace vectors include substring acceptance, ASCII case folding without Unicode
+folding, complete 63-byte UTF-8 names, missing-source rejection, malformed names,
+custom authoring/predicates/rewards, late/stale rollback, exact fresh-process
+records and current-provider continuation without inspection writes.
 It checks stale and late-failure rollback, missing accounts and separate-process
 default/custom continuation under saved and changed live predicates. Complete
 saved records and unchanged profile bytes/mtimes remain independent assertions.

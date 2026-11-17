@@ -32,6 +32,21 @@ bool text(std::string_view value, std::size_t limit) {
     catch (const nlohmann::json::exception &) { return false; }
 }
 }
+std::string_view financialQueryModeName(FinancialQueryMode mode) {
+    switch (mode) {
+    case FinancialQueryMode::Balance: return "Balance";
+    case FinancialQueryMode::Loan: return "Loan";
+    case FinancialQueryMode::TraceTransfer: return "TraceTransfer";
+    }
+    return {};
+}
+void SessionFinancialQuery::validate() const {
+    require(!financialQueryModeName(mode).empty());
+    if (mode == FinancialQueryMode::TraceTransfer)
+        require(receiver && !receiver->empty() && text(*receiver, 63));
+    else
+        require(!receiver);
+}
 std::string_view initializedComputerRoleName(InitializedComputerRole role) {
     switch (role) {
     case InitializedComputerRole::Gateway: return "gateway";
@@ -311,8 +326,7 @@ void SessionState::validate(const ContentSet &content) const {
         } else if (mission.type == 3) {
             require(mission.financialQuery && mission.data.empty() && mission.displayFile.empty() &&
                     text(mission.target, 23));
-            const auto mode = mission.financialQuery->mode;
-            require(mode == FinancialQueryMode::Balance || mode == FinancialQueryMode::Loan);
+            mission.financialQuery->validate();
         } else {
             require(!mission.recordChange && argumentMatches("target_file", mission.displayFile));
         }

@@ -126,8 +126,10 @@ account reference, independently of Finance's current-account owner. Desktop own
 the public/UserID/management/account page flow and prepares views before publishing
 login authority. Pages retain the connection/principal scope; same-bank navigation
 preserves authentication and disconnect retires it. Type-3 objectives retain a
-bank/account/mode rather than an answer. SessionMail captures current account
-values at delivery for the selected read-only financial predicate, then stages
+bank/account/mode and, for TraceTransfer, a bounded captured receiver name.
+Numeric modes observe current account values at delivery; trace matching uses the
+saved name with ASCII-only case folding. SessionMail supplies source-account facts
+for the selected read-only financial predicate, then stages
 the common reward/reply/removal candidate. Selected mission generation reads the
 same canonical account preorder/owners and stages typed Balance/Loan offers without
 changing money or logs. Default/custom paid, recurring and changed-rule saved

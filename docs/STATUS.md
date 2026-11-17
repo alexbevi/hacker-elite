@@ -69,7 +69,7 @@ for raw accounts and current-account recipes. Raw NPC-account logs also support
 Log Deleter; current-account recipes explicitly reject editing. Default/custom password
 work, scoped navigation/polling, failed-view
 preservation and disconnected fresh-process inspection pass locally. Financial
-objectives/claims now support Lua-authored Balance/Loan jobs through deferred mail.
+objectives/claims support Lua-authored Balance/Loan/TraceTransfer jobs through deferred mail.
 Default/custom predicates/rewards, signed substring rules, retry, failed/stale
 publication and fresh-process state checks pass locally. Ordinary Balance/Loan
 generation now uses selected Lua terms/selection and checked C++ offer publication.
@@ -83,8 +83,9 @@ continuation pass locally. Default/custom retail-asset account, Finance, Status,
 reply and recurring mission views also pass without profile writes. Selected NPC
 transfer candidates retain wrapping money and paired logs through atomic validation.
 Current-account raw writes and registered-Player transfer/legal paths remain unavailable.
-Transfer tracing's typed objective and generation effects are next; TraceTransfer
-remains unavailable.
+Typed trace objectives retain captured names through saves and selected deferred
+claims, including native ASCII matching and retry responses. Default TraceTransfer
+generation and its atomic pre-credit/transfer/offer effects are next.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

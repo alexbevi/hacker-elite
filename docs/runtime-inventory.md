@@ -2,14 +2,15 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.181.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v175`, 45 Lua providers/scripts and 92 exports.
-The English catalogue has 1468 messages. All state schemas are null. Every VM
+The base manifest is 0.182.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v176`, 45 Lua providers/scripts and 92 exports.
+The English catalogue has 1469 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 25
+logging configuration is absent from content identity and saves. Record body 26
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction/financial data and type-1/2/3/4 missions.
-Type 3 retains bank/account/mode objectives and observes values at deferred delivery. Type 4 has
+Type 3 retains bank/account/mode and an optional captured trace receiver. Numeric
+values are observed at delivery; TraceTransfer matches the captured name. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
 Lua authoring and deferred completion now use the same checked mail path as file claims. Selected preparation supplies
 missing facts, preserving known values and RNG. Desktop's C++ MissionContactPage
@@ -68,7 +69,7 @@ none owns a screen, input focus, animation or UI audio.
 | missions.file-copy | evaluate | Claim/body/file acceptance and completion outcome. |
 | missions.file-delete | evaluate | Named deletion claim predicate over copied target-bank existence. |
 | missions.record-change | evaluate | Fresh read-only record predicate over a captured computer bank and exact objective field. Selected world.mail turns its result into completion/reply candidates. |
-| missions.financial-query | evaluate | Fresh read-only Balance/Loan predicate over delivery-time account values and the captured claim. world.mail owns reward/reply candidates. |
+| missions.financial-query | evaluate | Fresh read-only Balance/Loan/TraceTransfer predicate over delivery-time source facts and the captured claim/receiver. world.mail owns reward/reply candidates. |
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan offers, encryption, terms, selection, placement and cadence. Known boards/schedules restore without reseeding. |
@@ -122,16 +123,16 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [FileMissionRule](../src/game/file_mission.cpp) | contains |
 | [FileDeleteMissionRule](../src/game/file_delete_mission.cpp) | contains |
 | [Record-change evaluation](../src/game/record_change_mission.cpp) | computer_known, record_exists, field_present, field_value, contains. Read-only captured bank and objective-field scope; fresh VM per query. |
-| [Financial mission evaluation](../src/game/financial_mission.cpp) | account_known, balance, loan, contains. Only the delivery-time objective account is visible; each query activates a fresh selected provider. |
+| [Financial mission evaluation](../src/game/financial_mission.cpp) | account_known, balance, loan, contains, ascii_contains. Only the delivery-time objective account is visible; each query activates a fresh selected provider. |
 | [MailRule](../src/game/mail_rule.cpp) | mailbox_count, mailbox_name, agent, sender, mailbox, body, analysis, mission_count, balance, mission, contact, has_claim, file_result, record_result, financial_result, encryption, rating, ratings, pay, reply, text, integer, reference, employer, hide_links, complete, failure, employer_name, mission_description |
-| [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_financial, offer_contact |
+| [Mission-board initialization](../src/game/mission_board.cpp) | bank, offer, offer_link, offer_text, offer_integer, offer_reference, offer_record, offer_financial, offer_financial_trace, offer_contact |
 | [Initialized-computer preparation](../src/game/initialized_computers.cpp) | has_world, agent_name, agent_code, bank_address, account_number, date_part, host_exists, has_computer, has_company, resource, random, random31, company, computer, system, account, account_field, role. Captured facts and scoped candidate declarations only; known phases skip activation/resources. |
 | [Company/population preparation](../src/game/company_world.cpp) | world, resource, random, random31, land, occupied, company, computer, system, account, bank. Population initialize adds person, agent, academic, academic_record, registered_record. social_security instead adds company_exists, person_count, person_id, person_name, person_age, social, account_field, social_record, social_registered_record. Queries read captured facts; new-object writes and nested selected record RNG remain candidate-only. |
 | [High-security candidates](../src/game/high_security.cpp) | require during initialize; count, kind, security, level during review/finish; trace during review; grant/deny during finish. Fresh captured queries only, without live grants, world mutation, time/RNG, credentials or UX hosts. |
 | [Academic access](../src/game/academic_access.cpp) | No domain hosts. Semantic edit/commit permission outcomes. |
 | [Social-security access](../src/game/social_security_access.cpp) | No domain hosts. Semantic Commit eligibility/Proxy outcomes through the same fresh query mechanism as academic access. |
 | [Person record candidates](../src/game/person_record.cpp) | field, random. Academic/criminal records also expose random31 and the eleven math bindings; social records expose neither. Criminal generate additionally takes captured Uplink rating. One name-bound candidate per fresh export, with no live bank/session mutation. |
-| [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, academic_computer, social_security_computer, criminal_computer, financial_bank, financial_count, financial_number, financial_owner, player_name, person_known, record_count, record_has, record_value, contains, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, record_offer, financial_offer, offer_contact, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled typed theft/deletion/academic/social/criminal/financial attempts. Financial values remain read-only; TraceTransfer is unavailable. next_deadline has no domain hosts. |
+| [Mission generation](../src/game/mission_generation.cpp) | company_count, company_name, company_type, computer_count, computer_text, computer_integer, computer_flag, academic_computer, social_security_computer, criminal_computer, financial_bank, financial_count, financial_number, financial_owner, player_name, person_known, record_count, record_has, record_value, contains, system_enabled, bank_capacity, bank_count, bank_live_count, bank_fits, bank_resize, file_offer, record_offer, financial_offer, offer_contact, bank_swap, bank_pack, offer_count, offer_date, offer_move, offer_text, offer_integer, offer_reference, random, random31. Candidate-only; initial and scheduled typed theft/deletion/academic/social/criminal/financial attempts. Financial values remain read-only; TraceTransfer generation is unavailable. next_deadline has no domain hosts. |
 | [MissionExpiry](../src/game/mission_expiry.cpp) | offer_count, offer_id, offer_date, remove. Captured offers and candidate-only removals; next_deadline has no domain hosts. |
 | [Contact fact preparation](../src/game/mission_contact_facts.cpp) | mission_integer, mission_text, terms, answer_text, answer_integer, answer_reference. Mission-only captured reads/declarations; convictions has no domain hosts. |
 | [MissionContactRule](../src/game/mission_contact.cpp) | mission_integer, mission_flag, random, terms, pay, answer, reply, reply_integer, reply_text, reply_reference. Question-only copied observations/candidates; eligibility has no domain hosts. |

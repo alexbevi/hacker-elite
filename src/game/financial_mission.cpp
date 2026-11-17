@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/financial_mission.h"
+#include "scripts/program.h"
 #include <algorithm>
 #include <array>
 #include <nlohmann/json.hpp>
@@ -23,7 +24,7 @@ FinancialMissionOutcome evaluateFinancialMission(const ContentSet &content, cons
             !mission.recordChange && !mission.target.empty() && mission.data.empty() &&
             mission.displayFile.empty());
     const auto &query = *mission.financialQuery;
-    require(query.mode == FinancialQueryMode::Balance || query.mode == FinancialQueryMode::Loan);
+    query.validate();
     text(mission.target, 23);
     text(mail.to, 127);
     text(mail.body, 32768);
@@ -31,16 +32,16 @@ FinancialMissionOutcome evaluateFinancialMission(const ContentSet &content, cons
     text(claim.description, 32768);
     const auto selected = content.behavior(financialMissionTarget);
     const auto operation = selected.declaration.exports.find("evaluate");
-    require(selected.requirements.contains("financial-mission-v1") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("financial-mission-v2") && !selected.declaration.stateSchema &&
             selected.declaration.exports.size() == 1 && operation != selected.declaration.exports.end() &&
             operation->second.arguments ==
                 std::vector{ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String,
-                            ScriptKind::String, ScriptKind::Integer, ScriptKind::String} &&
+                            ScriptKind::String, ScriptKind::Integer, ScriptKind::String, ScriptKind::String} &&
             operation->second.result == ScriptKind::String);
     try {
         const auto stopped = [&] {
             if (cancellation && cancellation->load())
-                throw std::runtime_error("Financial query cancelled");
+                throw ScriptError(ScriptFailure::Cancelled, "Financial query cancelled");
         };
         bool invoking = false;
         const auto active = [&] {
@@ -81,25 +82,43 @@ FinancialMissionOutcome evaluateFinancialMission(const ContentSet &content, cons
                                                text(value, 32768);
                                                text(needle, 32768);
                                                return value.find(needle) != value.npos;
+                                           }},
+                                          {"ascii_contains",
+                                           {ScriptKind::String, ScriptKind::String},
+                                           ScriptKind::Boolean,
+                                           [&](std::span<const ScriptValue> a) -> ScriptValue {
+                                               active();
+                                               auto value = std::get<std::string>(a[0]),
+                                                    needle = std::get<std::string>(a[1]);
+                                               text(value, 32768);
+                                               text(needle, 32768);
+                                               const auto lower = [](char c) {
+                                                   return c >= 'A' && c <= 'Z' ? char(c + ('a' - 'A')) : c;
+                                               };
+                                               std::ranges::transform(value, value.begin(), lower);
+                                               std::ranges::transform(needle, needle.begin(), lower);
+                                               return value.find(needle) != value.npos;
                                            }}},
                                          cancellation);
         stopped();
         invoking = true;
-        const std::array<ScriptValue, 7> arguments{
+        const std::array<ScriptValue, 8> arguments{
             mail.to,
             mail.body,
             mission.contact,
             claim.description,
             mission.target,
             std::int64_t(query.account),
-            std::string(query.mode == FinancialQueryMode::Balance ? "Balance" : "Loan")};
+            std::string(financialQueryModeName(query.mode)), query.receiver.value_or("")};
         const auto result = std::get<std::string>(instance->invoke("evaluate", arguments, cancellation));
         invoking = false;
         stopped();
-        constexpr std::array outcomes{"unmatched", "inaccurate", "completed", "rejected", "unsupported"};
+        constexpr std::array outcomes{"unmatched", "inaccurate", "completed", "rejected", "unsupported", "not-responsible"};
         const auto found = std::ranges::find(outcomes, result);
         require(found != outcomes.end());
         return static_cast<FinancialMissionOutcome>(found - outcomes.begin());
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Financial mission evaluation failed: " + selected.provider);
     } catch (...) {
         throw std::runtime_error("Financial mission evaluation failed: " + selected.provider);
     }

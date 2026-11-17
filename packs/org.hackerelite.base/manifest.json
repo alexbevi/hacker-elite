@@ -20,8 +20,8 @@
     "file-copier-v1",
     "file-deleter-v1",
     "file-mission-v1",
-    "world-mail-v7",
-    "mission-board-v4",
+    "world-mail-v8",
+    "mission-board-v5",
     "gateway-catalogue-v1",
     "bank-loan-interest-v2",
     "debug-log-v1",
@@ -47,12 +47,12 @@
     "decypher-v1",
     "criminal-edit-v1",
     "financial-world-v1",
-    "financial-mission-v1",
+    "financial-mission-v2",
     "access-logs-v1",
     "log-deleter-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.181.0",
+  "version": "0.182.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1210,6 +1210,7 @@
             "string",
             "string",
             "integer",
+            "string",
             "string"
           ],
           "result": "string"

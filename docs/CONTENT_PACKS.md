@@ -90,7 +90,7 @@ providers or establish physical-input, audible or full native gameplay parity.
 ## Mail routing and result candidates
 
 T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
-The current provider requires world-mail-v7, behaviors-v1 and
+The current provider requires world-mail-v8, behaviors-v1 and
 null state_schema. MS2c added canonical company mailbox observations during route;
 MS6a adds captured assigned-mission failure outcomes during process.
 The [MailRule](../src/game/mail_rule.h) owner activates this provider and the
@@ -1423,10 +1423,11 @@ acceptance work.
 
 ## Mission board data and visibility
 
-`org.hackerelite.base:missions.board` uses mission-board-v4, behaviors-v1,
+`org.hackerelite.base:missions.board` uses mission-board-v5, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Automatic admission was introduced under v2;
 v3 added record objectives, authored Contact terms and detail arguments described
-below. Current v4 adds typed financial objectives through offer_financial. Older
+below. v4 added numeric financial objectives through offer_financial; current v5
+adds captured-name objectives through offer_financial_trace. Older
 board features reject; the three export signatures and null state_schema remain.
 Providers export exactly:
 
@@ -1492,7 +1493,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 25, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 26, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -4726,7 +4727,7 @@ body 20 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 25.
+The normal encoder rejects an unprepared unknown deadline and writes body 26.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -5983,7 +5984,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..24 and normal saves emit body 25. Bodies 9/10 require
+conversion accepts bodies 1..25 and normal saves emit body 26. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -6170,7 +6171,7 @@ Bodies 1..21 decode both additions as unknown without inference, Lua, RNG or
 writes. Bodies 22 and later require both keys, even when null; older bodies reject them.
 Unknown kinds, duplicate requirements, missing/extra fields, invalid types/ranges
 and cypher requirements without metadata reject during encoding and decoding.
-Normal saves write body 25 with the existing envelope/checksum and slot-generation
+Normal saves write body 26 with the existing envelope/checksum and slot-generation
 contract. Known fields retain their order and values under provider changes.
 Selected requirement preparation and partial identities are implemented in the
 [child authority contract](#criminal-and-cypher-child-authority), and final grants
@@ -6737,7 +6738,7 @@ never creates a missing Created field or substitutes the restore date.
 
 Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
 RNG or writes. The new field under an older body and a missing field under body 20
-reject. Normal saves emit body 25 with the existing envelope/checksum; older
+reject. Normal saves emit body 26 with the existing envelope/checksum; older
 engines reject this version. Read-only probes expose only the preparation/role
 references, without record/password payloads. No provider, VM host, catalog entry
 or gameplay fingerprint changes in this storage-only checkpoint.
@@ -7386,81 +7387,95 @@ records native mappings and the local verification scope.
 
 ### Financial mission objectives and claims
 
-Record body 24 admits type-3 assignments and offers with exactly one additional
-mission key, `financial_query`. It contains signed-32 `account` and raw `mode`,
-exactly `Balance` or `Loan`. C++ SessionFinancialQuery owns these values; the
-existing mission target is the bank address, bounded to 23 bytes and referencing
-a saved host. Type-3 data/display_file are empty and record_change is forbidden.
-Details retain the common contact argument without requiring target_file. Other
-families reject financial_query. Missing/extra/wrongly typed fields, out-of-range
-accounts, unknown modes and TraceTransfer reject. No answer value is persisted.
+Record body 26 retains type-3 assignments and offers with exactly one additional
+mission key, `financial_query`. It contains signed-32 `account`, raw `mode` and
+`receiver`. Mode is exactly `Balance`, `Loan` or `TraceTransfer`. Balance/Loan require
+null receiver and observe the current numeric value at delivery. TraceTransfer
+requires a captured receiver name, nonempty UTF-8 without NUL and at most 63 bytes.
+The captured name is independent of later person/account names; it is not a person
+reference or a transfer-log query. C++ SessionFinancialQuery owns these values.
+The existing target is the bank address, bounded to 23 bytes and referencing a
+saved host. Type-3 data/display_file are empty and record_change is forbidden.
+Details retain contact without requiring target_file. Other families reject
+financial_query. Missing/extra/wrongly typed fields, out-of-range accounts, unknown
+modes, a name on a numeric objective or an invalid trace name reject atomically.
+No numeric answer is cached; names are never truncated to fit.
 
-Bodies 1..23 retain their supported mission families and never synthesize a
-financial objective. Body 23 financial worlds remain intact under pure decoding.
-Inspection and later explicit saves preserve signed account keys, mode, claims,
-payment terms and canonical financial facts without Lua, lookup, RNG or writes
-during inspection. The existing envelope, four-MiB bound and two-slot publication
-are unchanged. Probes report financial_query on assignments as structured data.
-An objective does not require that its account currently exists; evaluation must
-handle missing facts explicitly.
+Bodies 24/25 retain their exact two-key account/mode shape and admit only
+Balance/Loan. Pure decoding adds null receiver without Lua, lookup, RNG or writes.
+Bodies 1..23 retain supported mission families without synthesizing a financial
+objective. Inspection and explicit saves preserve objectives, claims, payment
+terms and canonical financial facts. The envelope, four-MiB bound and two-slot
+publication are unchanged. Probes report the same structured financial_query,
+including nullable receiver. The source account need not currently exist;
+evaluation handles missing facts explicitly.
 
-During selected missions.board initialization, the existing offer constructor
-accepts type 3. Declare its objective exactly once before returning nil:
+During selected missions.board initialization, offer accepts type 3. Declare its
+objective exactly once before returning nil:
 
 ```text
 offer_financial(offer_id: integer, account: integer, mode: string) -> nil
+offer_financial_trace(offer_id: integer, account: integer, receiver: string) -> nil
 ```
 
-The offer supplies the bank through target. The host validates signed-32 account,
-supported mode, ownership/type and duplicate calls. Module-load calls and a
-missing objective reject the entire candidate. This is mission-board-v4; no
-additional export or provider state is introduced. Default automatic admission
-accepts supported type-3 offers under its existing rank/Contact/payment rules.
-[Ordinary financial generation](#financial-generation-policy) uses the same typed objectives.
+The first host accepts Balance/Loan; the second constructs TraceTransfer. The
+offer supplies the bank through target. Both validate signed-32 account,
+ownership/type, duplicate calls and objective integrity. Module-load calls and
+missing objectives reject the entire candidate. mission-board-v5 has no additional
+export or provider state. Default admission uses existing rank/Contact/payment
+rules for all three modes. Ordinary default generation still emits only
+Balance/Loan; TraceTransfer generation's money/log effects are a separate slice.
 
-`org.hackerelite.base:missions.financial-query` requires financial-mission-v1,
+`org.hackerelite.base:missions.financial-query` requires financial-mission-v2,
 behaviors-v1 and null state_schema. It exports exactly:
 
 ```text
 evaluate(recipient, body, contact, captured_description, bank: string,
-         account: integer, mode: string) -> string
+         account: integer, mode, receiver: string) -> string
 ```
 
-C++ activates a fresh selected provider for every query. Its hosts, available
-only during evaluate, are account_known() -> boolean, balance()/loan() -> integer,
-and contains(body, needle: string) -> boolean. Values are signed-32 observations
-of that objective's account, captured by SessionMail at delivery. Unknown/empty
-financial worlds and absent bank/account references supply account_known=false;
-balance/loan reject without known values. contains uses literal byte substrings
-with the existing 32768-byte UTF-8/NUL bounds. The provider receives no other
-accounts, mutable world, grant, UI, RNG, clock, payment or storage hosts.
+C++ activates a fresh selected provider for every query. receiver is the captured
+name for TraceTransfer and the empty string for numeric modes. Hosts available
+only during evaluate are account_known() -> boolean, balance()/loan() -> integer,
+contains(value, needle: string) -> boolean and ascii_contains(value, needle: string)
+-> boolean. Values are signed-32 observations of the source account captured by
+SessionMail at delivery. Unknown/empty financial worlds and absent bank/account
+references supply account_known=false; balance/loan reject without known values.
+contains uses literal byte substrings. ascii_contains first folds only ASCII A..Z
+in both strings; non-ASCII bytes are unchanged. Both validate UTF-8, exclude NUL
+and limit each input to 32768 bytes. The provider has no other accounts, mutable
+world, grant, UI, RNG, clock, payment or storage hosts.
 
-The default first requires exact recipient/contact and a body substring matching
-the captured claim description. Missing account facts return unsupported. Balance
-or Loan then searches the body for the current signed decimal value. There is no
-numeric parsing, token boundary, attachment answer or proof of account access.
-For example 100 matches 1000 and zero matches 2010. Values are observed when
-deferred mail is evaluated, so an answer can become inaccurate after sending.
+Default Lua first requires exact recipient/contact and a body substring matching
+the captured claim description. Missing source facts return unsupported for every
+mode, including TraceTransfer. Balance/Loan search for the current signed decimal
+value. TraceTransfer uses ascii_contains(body, receiver). There is no numeric
+parsing, token boundary, attachment answer or proof of account access. For example
+100 matches 1000 and zero matches 2010. Numeric answers can become inaccurate
+after sending; the trace name stays captured.
 
-Results are unmatched, inaccurate, completed, rejected or unsupported. A custom
-provider may replace this predicate, including its missing-fact policy, through
-the same observations. Invalid results, provider errors, forbidden hosts, limits
-and cancellation reject without fallback. world-mail-v7 adds the process-only
-financial_result(index) host, requiring a captured claim. The default turns
-inaccurate into `org.hackerelite.base:mail.incomplete.inaccurate`, consumes that
-queued reply and retains the assignment for retry. Unsupported facts reject the
-dispatch rather than fabricating an incomplete response or partial reward.
+Results are unmatched, inaccurate, completed, rejected, unsupported or
+not-responsible. A custom provider may replace this predicate and its missing-fact
+policy through the same observations. Invalid results, errors, forbidden hosts,
+limits and cancellation reject without fallback. The query preserves safe
+ScriptError categories when wrapping provider failures. world-mail-v8 exposes the result through process-only
+financial_result(index), requiring a captured claim. Default mail turns inaccurate
+into `org.hackerelite.base:mail.incomplete.inaccurate` and not-responsible into
+`org.hackerelite.base:mail.incomplete.not-responsible`. Both consume the queued
+reply and retain the assignment for retry. Unsupported facts reject dispatch
+without an incomplete response or partial reward. Earlier feature versions do
+not satisfy these contracts; replacements must declare the current features and
+query signature explicitly.
 
 Completion uses the existing common full/half/already-paid path, Uplink difficulty
-score, responses, link hiding and assignment removal. The default type-3 Neuromancer
-delta is zero. Abandonment uses the existing -2*difficulty Uplink policy with no
-refund or moral-score change. C++ publishes account/log/rating/message/queue effects
-only after complete candidate validation; late failure or stale world retains the
-accepted state. No financial account is modified by its query. Current provider
-selection owns queued claims after restore; saved gameplay identity is diagnostic.
+score, responses, link hiding and assignment removal. Default type-3 Neuromancer
+delta is zero. Abandonment uses -2*difficulty Uplink with no refund or moral-score
+change. C++ publishes account/log/rating/message/queue effects only after complete
+candidate validation. Late failure or a stale world retains accepted state. The
+query never modifies a financial account. Current providers own queued claims
+after restore; saved gameplay identity remains diagnostic.
 [Native evidence and checks](evidence/financial-missions.md#deferred-completion-and-consequences)
-define this supported Balance/Loan subset. TraceTransfer remains unavailable. [Default generation](#financial-generation-policy)
-uses this existing objective/claim contract.
+define the default comparison and deliberate integrity limits.
 
 The [paid journeys](evidence/financial-missions.md#custom-rules-and-saved-recurrence)
 earn access through actual paid work and read generated objectives through the
@@ -7499,7 +7514,7 @@ must handle unavailable facts explicitly rather than silently reporting success.
 
 Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
 inspection leaves recordChange absent and preserves known state/RNG without
-invoking Lua or writing files. Subsequent explicit saves use body 25. Malformed,
+invoking Lua or writing files. Subsequent explicit saves use body 26. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
 state publication. Required provider state remains unsupported.
 
@@ -7566,10 +7581,10 @@ rewards and checked removal. Generation follows in MS8c5. See [the evidence](evi
 
 ### Authored and delivered record missions
 
-Typed record authoring uses session-initialize-v6, current mission-board-v4 and
-world-mail-v7. Existing record exports and host signatures retain their contracts;
+Typed record authoring uses session-initialize-v6, current mission-board-v5 and
+world-mail-v8. Existing record exports and host signatures retain their contracts;
 the financial additions do not change record predicates. State schemas remain null
-and current saves retain the body-17 objective fields in body 25. These hosts declare
+and current saves retain the body-17 objective fields in body 26. These hosts declare
 or evaluate typed world facts; none controls navigation, focus, presentation timing
 or UI audio.
 

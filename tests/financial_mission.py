@@ -31,6 +31,11 @@ def fixtures(root, base):
         "arity": 'return {evaluate=function()host.balance(1);return "completed" end}',
         "missing": 'return {evaluate=function()host.balance();return "completed" end}',
         "mutation": 'return {evaluate=function()host.pay(500);return "completed" end}',
+        "trace-observations": 'return {evaluate=function(to,body,contact,description,bank,account,mode,receiver) assert(mode=="TraceTransfer" and receiver=="Élodie SMITH" and account==50 and bank=="10.20.30.41");assert(host.account_known() and host.balance()==-200 and host.loan()==3000);return host.ascii_contains(body,receiver) and "completed" or "not-responsible" end}',
+        "ascii-utf8": 'return {evaluate=function()host.ascii_contains(string.char(255),"x");return "completed" end}',
+        "ascii-nul": 'return {evaluate=function()host.ascii_contains("abc",string.char(0));return "completed" end}',
+        "ascii-large": 'return {evaluate=function()host.ascii_contains(string.rep("x",32769),"x");return "completed" end}',
+        "old-feature": default,
         "utf8": 'return {evaluate=function()host.contains(string.char(255),"x");return "completed" end}',
         "large": 'return {evaluate=function()host.contains(string.rep("x",32769),"x");return "completed" end}',
         **{name: default for name in ["feature", "schema", "signature", "extra-export", "no-gameplay"]},
@@ -40,7 +45,7 @@ def fixtures(root, base):
         pack = gameplay_pack(folder)
         pack["dependencies"] = {"org.hackerelite.base": model["version"]}
         if name != "feature":
-            pack["requires"].append("financial-mission-v1")
+            pack["requires"].append("financial-mission-v1" if name == "old-feature" else "financial-mission-v2")
         if name == "no-gameplay":
             pack["requires"].remove("behaviors-v1")
         declaration = copy.deepcopy(model["behaviors"]["missions.financial-query"])
@@ -57,7 +62,7 @@ def fixtures(root, base):
     pack = gameplay_pack(folder)
     pack["id"] = "org.example.financial-reward"
     pack["dependencies"] = {"org.hackerelite.base": model["version"]}
-    pack["requires"].append("world-mail-v7")
+    pack["requires"].append("world-mail-v8")
     declaration = copy.deepcopy(model["behaviors"]["world.mail"])
     declaration["script"] = "scripts/flow.lua"
     pack["behaviors"] = {"mail": declaration}
@@ -68,11 +73,13 @@ def fixtures(root, base):
     (folder / "scripts/flow.lua").write_text(source.replace('local amount, body = payment, "completed.full"',
         'local amount, body = payment + 17, "completed.full"'))
 
-    for name in ["board", "board-missing", "board-mode", "board-duplicate", "board-number", "board-phase"]:
+    for name in ["board", "board-missing", "board-mode", "board-duplicate", "board-number", "board-phase",
+                 "board-trace", "board-trace-empty", "board-trace-long", "board-trace-utf8", "board-trace-nul",
+                 "board-trace-duplicate", "board-trace-number", "board-trace-phase", "board-trace-wrong-type"]:
         folder = root / name
         pack = gameplay_pack(folder)
         pack["dependencies"] = {"org.hackerelite.base": model["version"]}
-        pack["requires"].append("mission-board-v4")
+        pack["requires"].append("mission-board-v5")
         pack["requires"].append("messageformat-v1")
         declaration = copy.deepcopy(model["behaviors"]["missions.board"])
         declaration["script"] = "scripts/flow.lua"
@@ -94,8 +101,18 @@ def fixtures(root, base):
         if name == "board-mode": body = body.replace('id,50,mode', 'id,50,"TraceTransfer"')
         if name == "board-number": body = body.replace('id,50,mode', 'id,2147483648,mode')
         if name == "board-duplicate": body = body.replace('host.offer_financial(id,50,mode)', 'host.offer_financial(id,50,mode);host.offer_financial(id,50,mode)')
+        if name.startswith("board-trace"):
+            body = body.replace('ipairs({"Balance","Loan"})', 'ipairs({"TraceTransfer"})').replace('host.offer_financial(id,50,mode)', 'host.offer_financial_trace(id,50,"Élodie SMITH")')
+            if name == "board-trace-empty": body = body.replace('"Élodie SMITH"', '""')
+            if name == "board-trace-long": body = body.replace('"Élodie SMITH"', 'string.rep("x",64)')
+            if name == "board-trace-utf8": body = body.replace('"Élodie SMITH"', 'string.char(255)')
+            if name == "board-trace-nul": body = body.replace('"Élodie SMITH"', '"Name"..string.char(0)')
+            if name == "board-trace-duplicate": body = body.replace('host.offer_financial_trace(id,50,"Élodie SMITH")', 'host.offer_financial_trace(id,50,"Élodie SMITH");host.offer_financial(id,50,"Balance")')
+            if name == "board-trace-number": body = body.replace('id,50,"Élodie SMITH"', 'id,-2147483649,"Élodie SMITH"')
+            if name == "board-trace-wrong-type": body = body.replace('host.offer(date,0,0,3,', 'host.offer(date,0,0,4,')
         source = source.replace('host.bank(); return nil', body)
         if name == "board-phase": source = 'host.offer_financial(1,50,"Balance")\n' + source
+        if name == "board-trace-phase": source = 'host.offer_financial_trace(1,50,"Name")\n' + source
         (folder / "scripts/flow.lua").write_text(source)
 
 

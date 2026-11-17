@@ -200,10 +200,13 @@ struct SessionRecordChange {
     std::string record, field, firstFragment, secondFragment;
     bool operator==(const SessionRecordChange &) const = default;
 };
-enum class FinancialQueryMode { Balance, Loan };
+enum class FinancialQueryMode { Balance, Loan, TraceTransfer };
+std::string_view financialQueryModeName(FinancialQueryMode mode);
 struct SessionFinancialQuery {
     std::int32_t account = 0;
     FinancialQueryMode mode = FinancialQueryMode::Balance;
+    std::optional<std::string> receiver{};
+    void validate() const;
     bool operator==(const SessionFinancialQuery &) const = default;
 };
 struct SessionMission {
