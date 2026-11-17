@@ -20,7 +20,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
-                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary);
+                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary, s.progress);
     };
     return facts(*this) == facts(other);
 }

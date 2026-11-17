@@ -22,7 +22,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Bank loans and interest | [content/banking.md](content/banking.md) |
 | Pack manifests | [content/manifest.md](content/manifest.md) |
 | Catalogs and text | [content/catalogs.md](content/catalogs.md) |
-| Session lifecycle, saved seizures, terminal results and saves | [content/sessions.md](content/sessions.md) |
+| Session lifecycle, progress, terminal results and saves | [content/sessions.md](content/sessions.md) |
 | Canonical actors, selected preparation, NPC storage and dispatch | [content/npc.md](content/npc.md) |
 | Computer logs, canonical attempts and deletion | [content/logs.md](content/logs.md) |
 | Financial world, records and transfers | [content/financial-world.md](content/financial-world.md) |

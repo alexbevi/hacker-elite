@@ -202,6 +202,13 @@ def seizure_body(body):
     return body
 
 
+def progress_body(body):
+    body = seizure_body(body)
+    body["version"] = 37
+    body["state"]["progress"] = dict(lives_ruined=-(2**31), systems_destroyed=2**31-1, special_missions=-65536)
+    return body
+
+
 def custom(root, state_schema=None):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
@@ -276,6 +283,36 @@ class SessionRecord(unittest.TestCase):
         if (self.body if body is None else body)["version"] < 21 and raw is None:
             self.assertIsNone(restored["criminal"])
         return restored
+
+    def test_current_progress_is_raw_and_independent_of_terminal_results(self):
+        body = progress_body(self.body)
+        loaded = self.restore(body=body)
+        self.assertEqual(loaded["progress"], body["state"]["progress"])
+        changed = copy.deepcopy(body)
+        changed["state"]["progress"] = dict(lives_ruined=11, systems_destroyed=22, special_missions=33)
+        self.assertEqual(self.restore(body=changed)["obituary"], loaded["obituary"])
+        for key in ("lives_ruined", "systems_destroyed", "special_missions"):
+            for value in (None, False, 0.0, "0", -(2**31)-1, 2**31):
+                invalid = copy.deepcopy(body)
+                invalid["state"]["progress"][key] = value
+                self.restore(body=invalid, error="invalid-fields")
+            invalid = copy.deepcopy(body)
+            invalid["state"]["progress"].pop(key)
+            self.restore(body=invalid, error="invalid-fields")
+        invalid = copy.deepcopy(body)
+        invalid["state"]["progress"]["extra"] = 0
+        self.restore(body=invalid, error="invalid-fields")
+        for value in (None, body["state"]["progress"]):
+            invalid = copy.deepcopy(body)
+            invalid["version"] = 36
+            invalid["state"]["progress"] = value
+            self.restore(body=invalid, error="invalid-fields")
+        empty = copy.deepcopy(body)
+        empty["state"]["progress"] = None
+        self.assertNotIn("progress", self.restore(body=empty))
+        empty["state"].pop("progress")
+        empty["version"] = 36
+        self.assertNotIn("progress", self.restore(body=empty))
 
     def test_seizure_payloads_proximity_and_terminal_snapshot(self):
         body = seizure_body(self.body)
@@ -741,7 +778,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 37, "version"),
+            ("version", 38, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -843,7 +880,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 36
+            assert log_body["version"] == 37
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -859,7 +896,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 36
+            assert body["version"] == 37
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

@@ -95,6 +95,8 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"draft",{{"to",state.draft.to},{"subject",state.draft.subject},{"body",state.draft.body},{"attachment",state.draft.attachment ? fileData(*state.draft.attachment) : Json(nullptr)}}}};
     if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
     if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
+    if (state.progress) result["progress"] = {{"lives_ruined", state.progress->livesRuined},
+        {"systems_destroyed", state.progress->systemsDestroyed}, {"special_missions", state.progress->specialMissions}};
     if (state.obituary) {
         const auto &value = *state.obituary;
         result["obituary"] = {{"handle", value.handle}, {"date", value.date}, {"reason", text(value.reason)},

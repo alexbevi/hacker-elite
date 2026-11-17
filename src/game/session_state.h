@@ -322,6 +322,10 @@ struct SessionPersonNames {
     std::string forenames, surnames, aliases;
     bool operator==(const SessionPersonNames &) const = default;
 };
+struct SessionProgress {
+    std::int32_t livesRuined, systemsDestroyed, specialMissions;
+    bool operator==(const SessionProgress &) const = default;
+};
 struct SessionObituary {
     std::string handle;
     std::uint32_t date;
@@ -370,6 +374,8 @@ struct SessionState {
     std::optional<SessionCriminalDatabase> criminal{};
     // Historical totals in older worlds are unknown, independently of challenges.
     std::optional<std::int32_t> highSecurityHacks{};
+    // Current raw counters/mask, independent of a captured terminal result.
+    std::optional<SessionProgress> progress{};
     // Independent preparation. Unknown and prepared-empty worlds differ.
     std::optional<SessionFinancialWorld> financial{};
     // Unknown until selected preparation. Decoding never supplies zero status.

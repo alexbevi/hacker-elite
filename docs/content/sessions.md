@@ -339,6 +339,35 @@ This adds no Lua API, provider-state schema or runtime-contract change. The shar
 SessionText value moved to session_text.h for queue/session use; its authority and
 formatting semantics are unchanged.
 
+## Current progress storage
+
+Body 37 permits an optional top-level progress object with exactly three fields:
+
+```text
+lives_ruined, systems_destroyed, special_missions
+```
+
+All are raw signed int32. Special missions is the native plot bit mask, not a
+completed-job count. Negative counters and high mask bits survive unchanged.
+Missing/null means the current progress facts are unknown; encoding omits the
+object. A known object requires all three fields, including known zero values.
+Individual null fields, extra keys and out-of-range or non-integer values reject.
+
+[SessionProgress](../../src/game/session_state.h) owns these current facts.
+The existing optional high_security_hacks remains its separate current owner.
+The obituary's corresponding fields remain an independent point-in-time result.
+Neither owner initializes, overwrites or recomputes the other during decoding,
+inspection or saving. Complete-world guards include progress changes. Pure storage
+runs no Lua, reads no world resources and supplies no constructor defaults.
+Bodies 1..36 reject progress, including a null key; conversion leaves it unknown.
+
+[Native storage](../evidence/gateway-seizure.md#current-progress-inputs) is recovered.
+Record validation and slot/restart checks cover unknown/known/extreme values,
+strict version/field boundaries, frozen results, failed writes and changed-provider
+inspection. The compact probe reports known progress verbatim. This adds no
+behavior, host operation, provider state or runtime-contract change. Selected
+initialization and live collection of these facts remain unfinished.
+
 ## Saves and compatibility
 
 Standalone records retain their original gameplay selection, SHA-256 and
@@ -349,7 +378,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..35 and normal saves emit body 36. Bodies 9/10 require
+conversion accepts bodies 1..36 and normal saves emit body 37. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -415,6 +444,8 @@ preserving consumed pool order and known exhaustion independently of population.
 Earlier bodies leave the pools unknown. Decoding does not load names or run a factory.
 Body 36 adds [saved seizure and terminal state](#saved-seizures-and-terminal-results),
 including proximity, independent warning payloads and frozen obituary results.
+Body 37 adds [current progress](#current-progress-storage), preserving raw counters
+and the special-mission mask independently of terminal results.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

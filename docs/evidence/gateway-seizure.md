@@ -128,6 +128,24 @@ the terminal result at the GameOver call, preserve later permitted same-pass
 world work and avoid reevaluating the frozen result merely because the queue
 continues. Terminal presentation and publication still need their own mapping.
 
+## Current progress inputs
+
+Player constructors (`0x081664a0`, `0x08166530`) initialize lives ruined at +0x350,
+systems destroyed at +0x354 and high-security hacks at +0x358 to zero. Player::Save
+(`0x08165ad0`) writes each as four bytes; Player::Load (`0x08165ba0`) reads those
+fields separately and fails on a required-read failure. PlotGenerator construction
+(`0x081515d0`) initializes its +0x270 special-mission mask to zero. Its Save/Load
+(`0x08144340`, `0x081446f0`) retain that four-byte mask in the corresponding native
+save-version branch.
+
+Body 37 now owns the first two Player counters and the raw plot mask as optional
+[current progress](../content/sessions.md#current-progress-storage). The existing
+high-security counter retains its prior canonical owner. These facts are inputs
+to a future live obituary capture, not a second obituary. Native new-object zeroes
+do not prove the history of an older standalone session. Pure decoding leaves
+missing progress unknown and does not copy it from a frozen terminal result.
+Selected new-world/legacy preparation and live terminal capture remain separate.
+
 ## Standalone mapping and checks
 
 [SessionGateway::instanceId](../../src/game/session_state.h) owns the optional raw

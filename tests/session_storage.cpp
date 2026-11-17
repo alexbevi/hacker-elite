@@ -63,6 +63,7 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addAccountChangeObjectives(state);
     Test::addActorWorld(state);
     Test::addSeizureState(state);
+    state.progress = SessionProgress{INT32_MIN, 17, INT32_MAX};
     state.npcWorld->people[0].missions[1].traceReceiver = "Captured Élodie";
     state.companyWorld->computers[0].logs = Test::accessLogBank(state.date);
     state.companyWorld->computers[1].logs.emplace();
@@ -77,6 +78,7 @@ void run(const ContentSet &content, const fs::path &root) {
     const auto npc = state.npcWorld;
     const auto actors = state.actorWorld;
     const auto obituary = state.obituary;
+    const auto progress = state.progress;
     const auto missions = state.missions;
     const auto board = state.missionBoard;
     const auto random = state.randomSeed, date = state.date;
@@ -86,7 +88,7 @@ void run(const ContentSet &content, const fs::path &root) {
         rejects([&] { storage.save(state, content); }, SessionStorageCode::Io);
     }
     require(state.generation == 0 && state.randomSeed == random && state.date == date && state.gateway.instanceId == INT32_MIN &&
-        state.gateway.proximity == INT32_MIN && state.obituary == obituary &&
+        state.gateway.proximity == INT32_MIN && state.obituary == obituary && state.progress == progress &&
         state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
         state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
         && state.financial == financial && state.npcWorld == npc && state.missions == missions &&
@@ -108,6 +110,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.gateway.instanceId = INT32_MAX;
     state.gateway.proximity = INT32_MAX;
     state.obituary->score = INT32_MAX;
+    state.progress = SessionProgress{INT32_MAX, -9, INT32_MIN};
     state.personNames->surnames.clear();
     state.npcWorld->people[0].status = -3;
     std::ranges::reverse(state.npcWorld->people[0].missions);
@@ -123,6 +126,7 @@ void run(const ContentSet &content, const fs::path &root) {
         && restored->state.bootComplete && restored->state.draft.body == state.draft.body &&
         restored->state.gateway.instanceId == state.gateway.instanceId &&
         restored->state.gateway.proximity == state.gateway.proximity && restored->state.obituary == state.obituary &&
+        restored->state.progress == state.progress &&
         restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld &&
         restored->state.financial == state.financial && restored->state.npcWorld == state.npcWorld && restored->state.actorWorld == state.actorWorld &&
         restored->state.missions == state.missions && restored->state.missionBoard == state.missionBoard &&
@@ -165,6 +169,7 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
     const auto stored = SessionStorage(root).load(profile, content);
     require(stored.has_value(), "Saved log slot is absent");
     const auto &state = stored->state;
+    require(state.progress == SessionProgress{INT32_MAX, -9, INT32_MIN}, "Fresh-process inspection lost raw current progress");
     require(state.gateway.instanceId == INT32_MAX, "Fresh-process inspection lost gateway instance identity");
     require(state.gateway.proximity == INT32_MAX && state.obituary && state.obituary->score == INT32_MAX,
         "Fresh-process inspection lost terminal snapshot/proximity");

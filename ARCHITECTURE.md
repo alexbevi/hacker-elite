@@ -132,6 +132,10 @@ facts. Lua owns the money cap, raw-mask interpretation and wrapping score formul
 C++ preserves handle/date/reason/flags and validates typed results. It does not
 collect unknown live statistics or publish game-over state.
 [Calculation contract](docs/content/security.md#obituary-calculation-candidates).
+SessionProgress separately owns optional current counts of lives ruined and systems
+destroyed and the raw special-mission mask. Body 37 preserves these values and
+complete-world guards without initializing history or copying terminal results.
+[Progress storage](docs/content/sessions.md#current-progress-storage).
 
 [AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
 canonical computers and financial accounts. SessionComputer's optional bank
