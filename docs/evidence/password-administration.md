@@ -81,6 +81,22 @@ task. PasswordScreen Update subsequently authenticates; tool completion does
 not itself grant access. The existing UserID-only target contract cannot be
 reused by inventing an admin record or multiplying this difficulty by security 1.
 
+The PasswordScreen branch also clears any retained UserID name when retargeting.
+It copies the signed difficulty directly, then uses the common variance setup,
+with -1 retaining its special threshold. A separate raw target entry is required;
+passing a synthetic account security level would reuse the wrong native branch.
+Tick's outer guard requires secret length greater than zero and positive work.
+A zero-length secret therefore performs no work, completion, code grant or task
+removal through Tick. PasswordScreen's independent exact-caption acceptance still
+handles an empty caption matching a known empty secret.
+
+On nonempty completion, a null retained name selects
+Computer::GenerateAccessCode(char*, char*, unsigned) at 0x08109c70, which writes
+CODE:'secret' into the 128-byte output buffer. A retained UserID name instead
+selects the NAME/CODE overload at 0x08109bd0. Neither overload escapes quotes.
+Tick requests the original field's caption change, gives the code to the player
+and removes the task. These paths do not call PasswordScreen::NextPage.
+
 Computer::ChangeSecurityCodes at 0x0810ac40 rotates the relevant record-backed
 accounts for ordinary/record systems and re-enables systems. It does not change
 PasswordScreen's independent secret. Adding this secret must not add a second
