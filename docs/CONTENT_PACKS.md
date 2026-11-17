@@ -1456,7 +1456,9 @@ values restore without generation; current providers own later attempts. Body 26
 and query/board/mail contracts are unchanged. [Independent checks](evidence/financial-missions.md#selected-financial-mission-generation)
 cover default initial/live outcomes, wrapping balances, paired logs/originals,
 custom credit/settlement/offer composition, replacement refusal and failures.
-Paid generated-trace UI and recurring saved acceptance remain a separate slice.
+The [paid trace journey](evidence/financial-missions.md#default-paid-financial-journey)
+checks source-statement discovery, receiver account names, default/custom claims
+and rewards, retained objectives and recurring saved rule/catalog continuation.
 
 ## Mission board data and visibility
 

@@ -93,8 +93,11 @@ claims, including native ASCII matching and retry responses. Default TraceTransf
 generation now publishes pre-credit, selected settlement, paired logs, captured
 objectives, offers and RNG atomically, including the live world-publication path.
 Prepared/committed records match; stale and failed scheduled operations retain
-accepted state and storage. Paid generated-trace gameplay and recurring
-save/reload/UI acceptance are next.
+accepted state and storage. Default/custom paid TraceTransfer journeys earn
+tools/rank, follow the statement to the receiver account and submit its displayed
+owner through deferred retry/reward mail. Retained trace objectives, complete
+record/projection comparisons, recurring rule/catalog continuation and local
+retail-asset statement/receiver views pass without inspection writes.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

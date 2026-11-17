@@ -77,8 +77,10 @@ def financial_query(base, marker):
     source = (base/'scripts/financial_mission.lua').read_text()
     line = '        if host.contains(body, tostring(value)) then return "completed" end'
     assert line in source
-    return source.replace(line,
+    source = source.replace(line,
         f'        if host.contains(body, "{marker}") and host.contains(body, tostring(value)) then return "completed" end')
+    return source.replace('return host.ascii_contains(body, receiver) and "completed" or "not-responsible"',
+        f'return host.contains(body, "{marker}") and host.ascii_contains(body, receiver) and "completed" or "not-responsible"')
 
 
 def prepare_financial(root, base):
@@ -135,7 +137,7 @@ def prepare_financial(root, base):
     write_json(root/'changed-financial-custom/manifest.json', changed)
 
     messages = json.loads((base/'locales/en.json').read_text())['messages']
-    keys = ['missions.financial.description.'+mode for mode in ['balance','loan']]
+    keys = ['missions.financial.description.'+mode for mode in ['balance','loan','trace']]
     catalog, _ = translation_fixture(root/'financial-catalog-after-save',
         identity='org.example.saved-financial-catalog', namespace='org.hackerelite.base', locale='en',
         messages={key:replace_text(messages[key], 'Saved catalog : '+messages[key]) for key in keys}, replaces=keys)
@@ -417,12 +419,14 @@ if __name__ == '__main__':
     if '--retail' in sys.argv:
         index = sys.argv.index('--retail')
         retail = [sys.argv[index + 1], str(Path(sys.argv[index + 2]).resolve(strict=True))]
+    trace = '--financial-trace' in sys.argv
+    financial = trace or '--financial' in sys.argv
     fixture = os.environ.get('HE_MISSION_FIXTURE')
     resume_paid = '--resume-paid' in sys.argv
     inspect_only = '--inspect-only' in sys.argv
     assert not (resume_paid and inspect_only), 'Choose paid continuation or saved inspection'
     reuse = resume_paid or inspect_only
-    assert not reuse or (fixture and '--financial' in sys.argv), 'Continuation requires a retained financial fixture'
+    assert not reuse or (fixture and financial), 'Continuation requires a retained financial fixture'
     if fixture:
         fixture = str(Path(fixture).resolve())
         Path(fixture).mkdir(parents=True, exist_ok=reuse)
@@ -431,7 +435,7 @@ if __name__ == '__main__':
         if not reuse:
             prepare(root, base, academic='--academic' in sys.argv, reset_schedule='--reset-schedule' in sys.argv,
                     initialized='--initialized' in sys.argv, social='--social' in sys.argv, criminal='--criminal' in sys.argv,
-                    financial='--financial' in sys.argv)
+                    financial=financial)
         scenarios = ['social-default','social-custom'] if '--social' in sys.argv else (['initialized-default', 'initialized-custom'] if '--initialized' in sys.argv else (
             ['reset-default', 'reset-custom'] if '--reset-schedule' in sys.argv else (
             ['academic-default', 'academic-custom'] if '--academic' in sys.argv else (
@@ -439,8 +443,8 @@ if __name__ == '__main__':
             ['deletion-default', 'deletion-custom'] if '--deletion' in sys.argv else ['default', 'custom'])))))
         if '--criminal' in sys.argv:
             scenarios = ['criminal-default', 'criminal-custom']
-        if '--financial' in sys.argv:
-            scenarios = ['financial-default', 'financial-custom']
+        if financial:
+            scenarios = ['financial-trace-default', 'financial-trace-custom'] if trace else ['financial-default', 'financial-custom']
         if '--scenario' in sys.argv:
             scenario = sys.argv[sys.argv.index('--scenario') + 1]
             assert scenario in scenarios, scenario
@@ -449,7 +453,7 @@ if __name__ == '__main__':
             command = [str(binary), str(root), str(data), str(base), str(font), scenario]
             if not inspect_only:
                 result = subprocess.run([*command, 'paid' if resume_paid else 'journey'], cwd=root, capture_output=True, text=True,
-                                        timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal', '--financial']) else 360)
+                                        timeout=1000 if any(x in sys.argv for x in ['--encrypted', '--academic', '--reset-schedule', '--initialized', '--social', '--criminal', '--financial', '--financial-trace']) else 360)
                 print(result.stdout, end='', flush=True)
                 assert 'mission-journey-private-key' not in result.stdout + result.stderr
                 assert result.returncode == 0, result.stderr
@@ -457,11 +461,11 @@ if __name__ == '__main__':
                 (root / 'custom/scripts/initialized.lua').write_text('error("Saved initialized facts must not execute this provider")')
             before = snapshots(root / (scenario + '-profiles'))
             result = subprocess.run([*command, 'restart', *retail], cwd=root, capture_output=True, text=True,
-                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal', '--financial']) else 90)
+                                    timeout=300 if any(x in sys.argv for x in ['--academic', '--reset-schedule', '--initialized', '--social', '--criminal', '--financial', '--financial-trace']) else 90)
             print(result.stdout, end='', flush=True)
             assert result.returncode == 0, result.stderr
             assert snapshots(root / (scenario + '-profiles')) == before, 'Fresh-process UI inspection wrote storage'
-            if '--social' in sys.argv or '--criminal' in sys.argv or '--financial' in sys.argv:
+            if '--social' in sys.argv or '--criminal' in sys.argv or financial:
                 result = subprocess.run([*command, 'reselected', *retail], cwd=root, capture_output=True, text=True, timeout=600)
                 print(result.stdout, end='', flush=True)
                 assert 'mission-journey-private-key' not in result.stdout + result.stderr

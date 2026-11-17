@@ -241,6 +241,17 @@ add --retail macos PATH for local retail-asset views. Each inspection checks
 unchanged profile bytes and modification times, including after in-memory rewards
 and further recurring assignments.
 
+financial-trace-mission-journey-contract selects --financial-trace on the same
+driver. It earns the prerequisites afresh, accepts generated TraceTransfer work,
+reads the source statement's bank/account, enters that receiver with Password
+Breaker and replies with its displayed owner. Default/custom retry, full rewards,
+a retained trace assignment, complete record/projection comparisons and original/
+reselected rule/catalog continuation follow the same contracts. Its fixture,
+--resume-paid, --inspect-only, --scenario and optional --retail flags work as
+above. Retail inspection checks that the complete counterpart text fits the row;
+financial-customer-contract separately catches accidental description wrapping
+with pixels. These are standalone macOS checks, not native execution parity.
+
 ## Controller assertion ownership
 
 Application startup checks use the real Frontend or the asset-free smoke window.

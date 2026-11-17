@@ -6,7 +6,8 @@ This recovery establishes the dependencies for ordinary type-3 balance, loan and
 transfer-tracing jobs. Selected missing-world preparation implements the supported
 bank/account/history subset below, ordinary Balance/Loan generation and deferred
 claims, including generated TraceTransfer objectives and atomic transfer effects.
-Paid generated-trace gameplay acceptance remains separate.
+Default/custom paid trace-job and recurring save/reload/UI acceptance use the
+[financial journey](#default-paid-financial-journey).
 Type 7 account-change jobs, bank robbery investigations, account
 creation/closure UI, loan mutations and bank administration need separate recovery.
 
@@ -638,8 +639,9 @@ transfer refusal/zero-value override, malformed captured names, first/second log
 capacity, late errors and nested safe failure categories. Complete accepted records
 remain unchanged on failure. Opening checks distinguish seeded historical logs
 from current-time generated transfers and verify custom initial balances plus
-receipts. These are local macOS synthetic checks. Paid generated-trace UI,
-recurring rule/catalog continuation and native gameplay comparison remain separate.
+receipts. These are local macOS synthetic checks. The
+[paid financial journey](#default-paid-financial-journey) separately covers generated-trace
+UI and recurring rule/catalog continuation. Native gameplay comparison remains separate.
 
 ## Deferred completion and consequences
 
@@ -849,11 +851,9 @@ keys belong under `org.hackerelite.base:missions.financial.*`. Raw modes, number
 person identities and resource paths are never translated captions.
 
 Balance/Loan use real ordinary-account generation, login, account views and
-deferred claims. TraceTransfer generation and captured-name claims are implemented;
-its paid statement-to-receiver gameplay journey remains separate.
-Enable that subtype only after its logs, money effects and statement
-reader are implemented. General transfers, type-7 jobs, robbery/legal outcomes,
-admin voice authentication, full NPC accounts and native full-world warm-up remain
+deferred claims. TraceTransfer generation, captured-name claims and paid
+statement-to-receiver journeys are implemented. General transfers, type-7 jobs,
+robbery/legal outcomes, admin voice authentication, full NPC accounts and native full-world warm-up remain
 separate gates. Account preorder, numeric/RNG vectors, rollback, changed Lua
 providers and recurring paid save/reload/UI checks belong to their owning slices.
 
@@ -871,17 +871,29 @@ each actual numeric customer record before Proceed grants account authority.
 The bank page must display that account's owner, number, balance and loan while
 preserving the player's separate Finance account.
 
+The separate --financial-trace scenario earns the same prerequisites and accepts
+a live generated TraceTransfer offer. It opens the source statement, reads the
+newest visible outgoing transfer's bank/account and uses the purchased password
+task to enter that receiver's account. The answer comes from the Account Name
+control. The selected account/authority must match the statement; inspecting both
+accounts preserves the financial domain and the player's money/logs. The raw log
+never supplies the hidden receiver name. Reference-font rows remain single lines;
+retail-asset inspection also checks the complete counterpart text fits the row.
+
 Each mode submits a deliberately inaccurate answer through the composer and
 deferred queue, observes the retry email and retains the assignment without
-payment. The next reply uses the displayed value. Assertions cover full payment,
-the player payment log, Uplink difficulty score, zero Neuromancer delta, assignment/
+payment. The next reply uses the displayed value or receiver name. Assertions cover
+full payment, the player payment log, Uplink difficulty score, zero Neuromancer delta, assignment/
 offer removal, target hiding and unchanged owned financial facts. Finance, Status
 and the employer's completion email present those committed outcomes.
 
 An explicit save is reopened in a separate process. Its complete encoded record
 must match before UI work; transient authority/tasks must be absent. The restored
-Finance/Status/reply and both customer accounts are inspected again. The Python
-driver compares profile bytes and modification times around this inspection.
+Finance/Status/reply and numeric customer accounts are inspected again. The trace
+scenario inspects the further retained assignment through its statement and receiver account. Later
+generation can change a completed job's newest transfer, so completed trace jobs
+are retained in record comparisons rather than reinterpreted as current trails.
+The Python driver compares profile bytes and modification times around this inspection.
 Completed bank links are revealed through Links before their bounced reconnection.
 Real existing host links are supplied as discovered fixture data to build a long
 bounce route; rank, funds, tools, objectives and account answers are not inserted.
@@ -894,8 +906,9 @@ retail Uplink or establish physical-input, audible or native pixel/gameplay pari
 The same financial journey also runs with explicit test-pack replacements for
 generation, financial claims and mail rewards. The custom generator uses a
 30-minute cadence, prefers financial work once rank 5 is earned and pays 777.
-Its claim rule requires both the displayed account value and the raw marker
-`verified é`; a number that the default accepts must instead produce a retry.
+Its claim rule requires the raw marker `verified é` alongside the displayed
+account value or receiver name; an answer that the default accepts must instead
+produce a retry.
 Mail awards 17 extra credits and four extra Uplink points, retaining type-3's
 zero Neuromancer delta. These fixture rules change the native defaults.
 All bank login, tools, account pages, composer, queues and reward views use the
@@ -904,7 +917,8 @@ when needed to keep the one-row notification strip clear of the toolbar.
 
 Both default and custom journeys retain a further generated typed assignment in
 the explicit save. Fresh-process checks compare the complete record before UI
-work, including its account/mode, narrative references, money, logs, RNG and queue.
+work, including its account/mode/captured receiver, narrative references, money,
+logs, RNG and queue.
 Three controlled generation boundaries produce complete-record hashes, compared
 against independently reopened sessions. The ordinary restored UI shows saved
 account values, the employer's reward and the retained brief with catalog-only

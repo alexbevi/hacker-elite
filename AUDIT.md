@@ -34,12 +34,12 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 18 | World generation | Partial | Ordinary companies, people, initialized services, record databases and financial accounts; other computer families, background simulation and native warm-up absent. |
 | 19 | General remote computers | Partial | Canonical ordinary type-2 targets and initialized services have account authority and routing; company administration reaches Logs. Generic public, record/link and remaining admin destinations are incomplete. |
 | 20 | Active security and tracing | Partial | Canonical monitors/traces, high-security entry, caught disconnects and saved credential/system resets; broader caught/legal effects absent. |
-| 21 | Mission generation | Partial | Initial/recurring offers and expiry for enabled file, record and Balance/Loan families; full family mix, fine deadlines and native warm-up absent. |
+| 21 | Mission generation | Partial | Initial/recurring offers and expiry for enabled file, record and Balance/Loan/TraceTransfer families; full family mix, fine deadlines and native warm-up absent. |
 | 22 | Mission acceptance/contact | Done | Accept, Contact negotiation, upfront terms, abandonment and stable saved assignment/payment publication for enabled families. [Checks](docs/evidence/ordinary-missions.md#ms7b-contact-controller). |
 | 23 | File-copy missions | Partial | Generated named-file and encrypted theft, paid default/custom UI and recurring saved journeys; ALL/news/retaliation absent. |
 | 24 | File-deletion missions | Partial | Generated named-file jobs, live Deleter and paid default/custom saved journeys; ALL/news/retaliation absent. [Checks](docs/evidence/file-deleter.md#ms8a3b-generated-deletion-missions). |
 | 25 | Database-change missions | Done | Academic, social-security and criminal jobs have selected generation, edits, deferred rewards and paid default/custom recurring save/reload/UI checks. [Academic](docs/evidence/academic-records.md#ms8c5c-paid-academic-journey), [social](docs/evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection), [criminal](docs/evidence/criminal-records.md#paid-missions-and-saved-continuation). |
-| 26 | Financial missions | Partial | [Canonical banks, customer views, single-line statements, Balance/Loan generation and deferred claims](docs/evidence/financial-missions.md). [Default/custom paid jobs, retained assignments, deterministic recurrence, changed-rule/catalog continuation and local retail-asset UI](docs/evidence/financial-missions.md#custom-rules-and-saved-recurrence) pass without profile writes during inspection. TraceTransfer generation composes selected settlement, money/log/offer/RNG publication and captured-name claims. Independent default/custom vectors and complete live financial publication pass; paid trace-job acceptance, type-7 changes and general transfers remain unavailable. |
+| 26 | Financial missions | Partial | [Canonical banks, customer views, single-line statements, Balance/Loan generation and deferred claims](docs/evidence/financial-missions.md). [Default/custom paid jobs, retained assignments, deterministic recurrence, changed-rule/catalog continuation and local retail-asset UI](docs/evidence/financial-missions.md#custom-rules-and-saved-recurrence) pass without profile writes during inspection. TraceTransfer generation composes selected settlement, money/log/offer/RNG publication and captured-name claims. Independent default/custom vectors, complete live financial publication and paid statement-to-receiver recurring save/reload/UI journeys pass; type-7 changes and general transfers remain unavailable. |
 | 27 | Trace/destruction missions | Open | Trace-user and remove-computer contracts. |
 | 28 | Story and news | Open | ARC/Arunmor, plot events and news progression. |
 | 29 | NPC/company simulation and mail | Partial | Generated people/companies and canonical employer delivery; agent competition, economy/plot simulation and incoming attachments absent. |
@@ -72,7 +72,7 @@ Current automated/recorded checks do not establish full native visual/audio
 parity. Cocoa walkthrough, physical input/IME, the reported Tutorial CPU-row
 failure and audible intro stutter remain acceptance work.
 
-**Next:** finish transfer tracing and shared log-tool targeting (MS8f8), then
-further mission families and NPC/plot work. Each capability-changing
+**Next:** further mission families, general player transfers and their legal
+consequences, then NPC/plot work. Each capability-changing
 slice updates its affected rows, totals and rounded `100 × done / total` percentage
 under [the working agreement](AGENTS.md#finish-and-commit).

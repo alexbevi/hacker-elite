@@ -9,6 +9,7 @@
 #include <SDL3/SDL_main.h>
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -37,6 +38,7 @@ struct Tour {
     GameSession &session;
     Desktop desktop;
     fs::path captures;
+    bool retailAssets = false;
     std::uint32_t now = 0;
     unsigned frames = 0;
     Tour(SDL_Renderer &r, CatalogLoginData &s, GameSession &game, fs::path capture)
@@ -931,30 +933,23 @@ void socialJourney(Tour &t,const std::string &scenario,bool custom,const fs::pat
     std::ofstream out(home/"expected.json");out<<expected.dump(2);out.close();require(!out.fail(),"Cannot save social expectations");
     std::cout<<scenario<<" generated/Contact/password/Proxy/edit/retry/paid mission passed reward="<<reward<<std::endl;
 }
-std::string inspectFinancialAccount(Tour &t, const SessionMission &mission, std::string_view capture) {
-    require(mission.type == 3 && mission.financialQuery, "Financial job has no typed objective");
+void openFinancialCustomer(Tour &t, const FinancialAccountReference &reference) {
     auto &session = t.session;
-    const FinancialAccountReference reference{mission.target, mission.financialQuery->account};
-    const auto facts = session.state()->financialAccount(reference);
-    require(facts.has_value(), "Generated financial objective has no real account");
-    const auto owner = std::string(facts->owner);
-    const auto balance = facts->balance, loan = facts->loan;
-    const auto money = session.state()->account;
-    if (session.state()->findHost(mission.target)->display == 0) {
+    if (session.state()->findHost(reference.bank)->display == 0) {
         t.click("linksscreen_filtertext"); t.key(SDLK_ESCAPE);
-        t.text(session.state()->findComputer(mission.target)->name); t.click("linksscreen_filter");
+        t.text(session.state()->findComputer(reference.bank)->name); t.click("linksscreen_filter");
         const auto &links = session.state()->links;
-        const auto found = std::ranges::find(links, mission.target);
+        const auto found = std::ranges::find(links, reference.bank);
         require(found != links.end(), "Completed financial target lost its saved link");
         t.click("linksscreen_showlink 0");
-        require(session.state()->findHost(mission.target)->display == 1,
+        require(session.state()->findHost(reference.bank)->display == 1,
                 "Saved financial link did not reveal its map location");
         t.click("linksscreen_filtertext"); t.key(SDLK_ESCAPE); t.click("linksscreen_filter");
     }
-    t.connect(mission.target, Tour::Route::Long);
-    t.click("menuscreentext 2 2 " + mission.target);
+    t.connect(reference.bank, Tour::Route::Long);
+    t.click("menuscreentext 2 2 " + reference.bank);
     const auto name = std::to_string(reference.number);
-    const auto *record = session.state()->findComputer(mission.target)->records.first("Name", name);
+    const auto *record = session.state()->findComputer(reference.bank)->records.first("Name", name);
     require(record && record->field("Password"), "Financial customer has no login record");
     const auto password = *record->field("Password");
     t.click("useridscreen_name"); t.text(name);
@@ -968,7 +963,68 @@ std::string inspectFinancialAccount(Tour &t, const SessionMission &mission, std:
     t.click("useridscreen_proceed"); t.wait(12);
     require(session.remoteBankAccount() && session.remoteBankAccount()->reference == reference,
             "Customer login did not bind the mission's exact account");
+}
+std::string inspectFinancialAccount(Tour &t, const SessionMission &mission, std::string_view capture) {
+    require(mission.type == 3 && mission.financialQuery, "Financial job has no typed objective");
+    auto &session = t.session;
+    const FinancialAccountReference reference{mission.target, mission.financialQuery->account};
+    const auto facts = session.state()->financialAccount(reference);
+    require(facts.has_value(), "Generated financial objective has no real account");
+    const auto owner = std::string(facts->owner);
+    const auto balance = facts->balance, loan = facts->loan;
+    const auto money = session.state()->account;
+    openFinancialCustomer(t, reference);
+    if (mission.financialQuery->mode == FinancialQueryMode::TraceTransfer) {
+        const auto financial = session.state()->financial;
+        t.click("bank_option1"); t.wait(12);
+        require(t.button("logscreen_subtitle")->caption == "Account Statement",
+                "Trace job did not open the source account statement");
+        FinancialAccountReference receiver;
+        for (unsigned row = 0; row < 15; ++row) {
+            const auto control = t.desktop.buttons().get("logscreen_log " + std::to_string(row));
+            if (!control) continue;
+            const auto &caption = control->caption;
+            constexpr std::string_view prefix = "c transfered to IP ", separator = ", acc no. ";
+            const auto at = caption.find(prefix);
+            if (at == caption.npos) continue;
+            const auto start = at + prefix.size(), split = caption.find(separator, start);
+            require(split != caption.npos, "Statement transfer lacks its counterpart account");
+            receiver.bank = caption.substr(start, split-start);
+            const auto number = std::string_view(caption).substr(split+separator.size());
+            const auto parsed = std::from_chars(number.data(), number.data()+number.size(), receiver.number);
+            require(parsed.ec == std::errc{} && parsed.ptr == number.data()+number.size(),
+                    "Statement counterpart number is not a complete signed integer");
+            if (t.retailAssets) {
+                const auto action = caption.substr(caption.find("    ") + 4);
+                const auto width = t.shared.assets->fonts.get(FontRole::Small).layoutLegacy(action).width;
+                require(width <= 300, "Statement counterpart extends beyond the visible row: " + std::to_string(width));
+            }
+            break;
+        }
+        require(!receiver.bank.empty() && receiver != reference && session.state()->financial == financial,
+                "Source statement did not reveal a distinct receiver or changed financial state");
+        t.capture("financial-trace-statement");
+        t.click("logscreen_close"); t.wait(12);
+        require(session.remoteBankAccount() && session.remoteBankAccount()->reference == reference,
+                "Closing the statement changed source customer authority");
+        t.disconnect();
+        openFinancialCustomer(t, receiver);
+        t.click("bank_option0");
+        const auto answer = t.button("accountscreen_accountname")->caption;
+        t.capture("financial-trace-receiver");
+        require(t.button("accountscreen_accountnumber")->caption == std::to_string(receiver.number) &&
+                    session.remoteBankAccount()->reference == receiver && !answer.empty(),
+                "Receiver UI lost its exact account/authority binding");
+        require(!mission.financialQuery->receiver || answer == *mission.financialQuery->receiver,
+                "Most recent visible transfer does not lead to this generated job's captured receiver");
+        require(session.state()->financial == financial, "Customer inspection changed financial bank values");
+        require(session.state()->account == money, "Customer inspection changed current Player money/logs");
+        t.click("accountscreen_close"); t.wait(12); t.click("bank_option4"); t.wait(12);
+        t.disconnect();
+        return answer;
+    }
     t.click("bank_option0");
+    const auto name = std::to_string(reference.number);
     require(t.button("accountscreen_accountname")->caption == owner &&
                 t.button("accountscreen_accountnumber")->caption == name &&
                 t.button("accountscreen_balance")->caption == std::to_string(balance) &&
@@ -984,7 +1040,8 @@ std::string inspectFinancialAccount(Tour &t, const SessionMission &mission, std:
     return answer;
 }
 void financialJourney(Tour &t, const fs::path &home, bool restart, const std::string &restoredHash, bool paidOnly,
-                      bool custom, bool reselected, const ContentSet *nextContent, Resources::Reader runtimeResources) {
+                      bool custom, bool reselected, const ContentSet *nextContent, Resources::Reader runtimeResources,
+                      bool traceOnly) {
     auto &session = t.session; auto &state = *session.state(); const auto &content = *t.shared.content;
     Json expected;
     if (restart) {
@@ -1008,6 +1065,7 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
         t.clearOldMail(expected.at("reply_id").get<std::uint32_t>());
         t.views(expected, "financial-restart-");
         for (const auto &job : expected.at("jobs")) {
+            if (traceOnly) continue;
             SessionMission mission;
             mission.type = 3; mission.target = job.at("target").get<std::string>();
             mission.financialQuery = SessionFinancialQuery{job.at("account").get<std::int32_t>(),
@@ -1019,6 +1077,12 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
         t.assignedBrief(saved, "financial-saved-catalog");
         require(formatSessionText(content, "en", saved.description).starts_with("Saved catalog"),
                 "Catalog-only restart did not change the retained financial description");
+        if (traceOnly && !reselected) {
+            require(saved.financialQuery->mode == FinancialQueryMode::TraceTransfer && saved.financialQuery->receiver,
+                    "Saved trace assignment lost its captured name");
+            require(inspectFinancialAccount(t, saved, "financial-restored-trace") == *saved.financialQuery->receiver,
+                    "Fresh-process statement and receiver UI lost the retained trace answer");
+        }
         if (reselected) {
             const auto answer = inspectFinancialAccount(t, saved, "financial-reselected-account");
             const auto balance = state.account.balance, score = state.mail->uplinkScore;
@@ -1083,12 +1147,15 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
     t.clearOldMail();
     t.desktop.storeState(); session.save(*t.shared.sessions, content);
     Json jobs = Json::array();
-    for (const auto mode : {FinancialQueryMode::Balance, FinancialQueryMode::Loan}) {
+    const auto modes = traceOnly ? std::vector{FinancialQueryMode::TraceTransfer} :
+                                  std::vector{FinancialQueryMode::Balance, FinancialQueryMode::Loan};
+    for (const auto mode : modes) {
         const auto job = t.recurring(custom, "financial-", {.type=3, .financialMode=mode});
         t.accept(job); t.assignedBrief(job.mission, "financial-assigned");
         const auto financial = state.financial;
         const auto answer = inspectFinancialAccount(t, job.mission,
-            mode == FinancialQueryMode::Balance ? "financial-customer-Balance" : "financial-customer-Loan");
+            mode == FinancialQueryMode::Balance ? "financial-customer-Balance" :
+            mode == FinancialQueryMode::Loan ? "financial-customer-Loan" : "financial-customer-TraceTransfer");
         const auto balance = state.account.balance, score = state.mail->uplinkScore;
         const auto neuro = state.mail->neuromancerScore; const auto neuroRank = state.neuromancerRating;
         const auto logs = state.account.logs.size();
@@ -1096,14 +1163,17 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
         t.submit(job.mission.id, {}, Tour::Submission::Retry, custom ? answer : "deliberately inaccurate");
         const auto incomplete = std::ranges::find_if(state.messages, [&](const auto &m) {
             return m.id >= firstReply && m.sender == job.mission.contact &&
-                   m.body.key == "org.hackerelite.base:mail.incomplete.inaccurate";
+                   m.body.key == (mode == FinancialQueryMode::TraceTransfer ?
+                       "org.hackerelite.base:mail.incomplete.not-responsible" :
+                       "org.hackerelite.base:mail.incomplete.inaccurate");
         });
         require(incomplete != state.messages.end() && state.financial == financial &&
                     state.mail->uplinkScore == score && state.mail->neuromancerScore == neuro &&
                     state.account.logs.size() == logs,
                 "Inaccurate financial reply changed money, ratings or the target accounts");
         t.click("hud_message " + std::to_string(incomplete - state.messages.begin()));
-        t.until([&] { return t.button("email_body box")->caption.find("not accurate") != std::string::npos; },
+        t.until([&] { return t.button("email_body box")->caption.find(mode == FinancialQueryMode::TraceTransfer ?
+            "that person is not responsible" : "not accurate") != std::string::npos; },
                 "Financial retry did not reach the mail UI");
         t.capture("financial-retry"); t.click("email_close"); t.wait(12);
         const auto messages = state.messages.size();
@@ -1130,11 +1200,12 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
                 "Financial reward lost its player-account payment log");
         t.views(expected, "financial-paid-");
         jobs.push_back({{"target",job.mission.target}, {"account",job.mission.financialQuery->account},
-            {"mode",mode == FinancialQueryMode::Balance ? "Balance" : "Loan"}, {"answer",answer}});
+            {"mode",financialQueryModeName(mode)}, {"answer",answer}});
         std::cout << "financial-" << (custom ? "custom" : "default") << ' ' << jobs.back().at("mode")
                   << " generated/password/retry/paid passed" << std::endl;
     }
-    const auto live = t.recurring(custom, "financial-saved-", {.type=3});
+    const auto live = t.recurring(custom, "financial-saved-",
+        {.type=3, .financialMode=traceOnly ? std::optional(FinancialQueryMode::TraceTransfer) : std::nullopt});
     t.accept(live); t.assignedBrief(live.mission, "financial-saved-assigned");
     expected["assigned_id"] = live.mission.id; expected["assigned_account"] = live.mission.financialQuery->account;
     expected["assigned_payment"] = live.mission.payment;
@@ -1660,9 +1731,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::ranges::sort(state.worldSchedule->events,[](const auto &a,const auto &b){return a.date!=b.date?a.date<b.date:a.sequence<b.sequence;});
     }
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
+    t.retailAssets = !retail.empty();
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
-    if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources);return;}
+    if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources,scenario.starts_with("financial-trace-"));return;}
     if(criminal){criminalJourney(t,scenario,custom,home,restart,restoredHash,reselected,criminalReselected.get());return;}
     if (social) { socialJourney(t,scenario,custom,home,restart,restoredHash,reselected,socialReselected.get());return; }
     if (academic) { academicJourney(t,scenario,custom,home,restart,restoredHash);return; }
