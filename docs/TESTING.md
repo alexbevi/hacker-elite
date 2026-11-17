@@ -152,8 +152,12 @@ oracle across strict date boundaries, skill gates, marker/modified restoration,
 ignored data-only changes, null data, holes and maximum banks. Chain checks cover
 ordered continuation, failed-child return without parent backtracking, retained
 recovery on missing results, unavailable metadata, legitimate revisits, cycles
-and the 256-step boundary. Custom providers use the same activation path; fresh
-VMs, invalid hosts/results, late failure, cancellation, logging equality and
+and the 256-step boundary. Independent target-attempt vectors cover nonzero
+suspicion/owner filtering, pre-filter recovery, paired clearing, expected/alternate
+person attribution, tree preorder, unowned endpoints, continued target scanning,
+child re-entry into later target slots and maximum banks/people. Custom providers
+can replace matching and attribution separately through the same behavior's exports;
+fresh VMs, invalid hosts/results, late failure, cancellation, logging equality and
 candidate silence have focused checks. Build log-trace-contract and run its
 same-named CTest. Feature/VM changes also select gameplay-pack-contract. These
 checks do not admit, schedule, save or publish a live investigation.

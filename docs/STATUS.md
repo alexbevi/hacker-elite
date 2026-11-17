@@ -58,9 +58,10 @@ originals, pauses hidden work and reports actual committed outcomes. Company
 administration now opens Logs and supports Close/Escape back to its submenu and
 Exit to the authenticated main menu. Uplink cypher/InterNIC/bank administration
 entry and live passive investigations remain in the plan. Selected passive
-log-bank lookup now prepares recovery/continuation candidates with explicit
-missing/unavailable/cycle/depth outcomes; it does not admit or schedule an
-investigation or publish recovered evidence.
+log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
+continuation and person-attribution candidates with ordered observations and
+explicit missing/unavailable/cycle/depth outcomes. They do not admit or schedule
+an investigation or publish recovered evidence.
 Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical

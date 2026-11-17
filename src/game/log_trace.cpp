@@ -8,7 +8,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view target = "org.hackerelite.base:world.log-trace";
+constexpr std::string_view behavior = "org.hackerelite.base:world.log-trace";
 constexpr std::array outcomes{"origin", "follow", "gateway", "missing"};
 constexpr std::array stops{"origin", "gateway", "missing", "computer-unavailable", "company-unavailable",
                             "bank-unavailable", "cycle", "depth-limit"};
@@ -33,6 +33,79 @@ bool equalField(const AccessLog &visible, const AccessLog &original, std::string
     if (field == "suspicious") return visible.suspicious == original.suspicious;
     return text(visible, field) == text(original, field);
 }
+std::vector<std::string> validateWorld(const SessionCompanyWorld &world) {
+    require(world.computers.size() <= 256 && world.companies.size() <= 256);
+    std::vector<std::string> computers;
+    std::set<std::string> addresses, companies;
+    for (const auto &computer : world.computers) {
+        address(computer.address); require(addresses.emplace(computer.address).second && computer.security.type >= 0);
+        if (computer.logs) computer.logs->validate();
+        computers.push_back(computer.address);
+    }
+    for (const auto &company : world.companies) require(company.type >= 0 && companies.emplace(company.name).second);
+    return computers;
+}
+struct BankAccess {
+    std::vector<AccessLogPair> entries;
+    std::vector<LogTraceRecovery> recoveries;
+    const bool &failed;
+    ScriptCancellation cancellation;
+    std::vector<LogTraceAttemptObservation> *observations = nullptr;
+    bool running = false, published = false;
+    std::set<std::size_t> restored;
+    BankAccess(const AccessLogBank &bank, const bool &failed, ScriptCancellation cancellation,
+               std::vector<LogTraceAttemptObservation> *observations = nullptr)
+        : entries(bank.entries()), failed(failed), cancellation(std::move(cancellation)), observations(observations) {}
+    void active() const {
+        require(running && !published && !failed && (!cancellation || !cancellation->load()));
+    }
+    std::size_t slot(const ScriptValue &value) const {
+        active(); const auto index = std::get<std::int64_t>(value);
+        require(index >= 0 && std::uint64_t(index) < entries.size() && entries[index].visible);
+        return std::size_t(index);
+    }
+    std::vector<ScriptHostFunction> hosts() {
+        return {
+            {"next_visible", {ScriptKind::Integer}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); auto index = std::get<std::int64_t>(a[0]);
+                require(index >= -1 && index <= std::int64_t(entries.size()));
+                for (++index; index < std::int64_t(entries.size()); ++index)
+                    if (entries[index].visible) return index;
+                return std::int64_t(-1);
+            }},
+            {"integer", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
+                [this](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto &log = *entries[slot(a[0])].visible;
+                    const auto &field = std::get<std::string>(a[1]);
+                    if (field == "type") return std::int64_t(log.type);
+                    if (field == "date") return std::int64_t(log.date);
+                    require(field == "suspicious"); return std::int64_t(log.suspicious);
+                }},
+            {"equal_original", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Boolean,
+                [this](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto &pair = entries[slot(a[0])]; require(pair.original.has_value());
+                    return equalField(*pair.visible, *pair.original, std::get<std::string>(a[1]));
+                }},
+            {"matches", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String}, ScriptKind::Boolean,
+                [this](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto value = text(*entries[slot(a[0])].visible, std::get<std::string>(a[1]));
+                    return value && *value == std::get<std::string>(a[2]);
+                }},
+            {"restore", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
+                [this](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto index = slot(a[0]); auto &pair = entries[index];
+                    require(pair.original && restored.emplace(index).second);
+                    const auto &kind = std::get<std::string>(a[1]); require(kind == "marker" || kind == "modified");
+                    const LogTraceRecovery recovery{std::int32_t(index),
+                        kind == "marker" ? LogRecoveryKind::Marker : LogRecoveryKind::Modified, pair.visible != pair.original};
+                    recoveries.push_back(recovery);
+                    if (observations) observations->emplace_back(recovery);
+                    pair.visible = pair.original;
+                    return {};
+                }}
+        };
+    }
+};
 } // namespace
 std::string_view logTraceStopName(LogTraceStop stop) noexcept {
     const auto index = static_cast<std::size_t>(stop);
@@ -40,14 +113,20 @@ std::string_view logTraceStopName(LogTraceStop stop) noexcept {
 }
 LogTraceRule::LogTraceRule(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
-    const auto selected = content.behavior(target);
+    const auto selected = content.behavior(behavior);
     _provider = selected.provider;
     const auto entry = selected.declaration.exports.find("step");
-    require(selected.requirements.contains("log-trace-v1") && !selected.declaration.stateSchema &&
-        selected.declaration.exports.size() == 1 && entry != selected.declaration.exports.end() &&
+    require(selected.requirements.contains("log-trace-v2") && !selected.declaration.stateSchema &&
+        selected.declaration.exports.size() == 3 && entry != selected.declaration.exports.end() &&
         entry->second.arguments == std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
                                               ScriptKind::Integer, ScriptKind::Integer} &&
         entry->second.result == ScriptKind::Nil);
+    const auto attempt = selected.declaration.exports.find("attempt");
+    require(attempt != selected.declaration.exports.end() && attempt->second.arguments ==
+        std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer} && attempt->second.result == ScriptKind::Nil);
+    const auto attribute = selected.declaration.exports.find("attribute");
+    require(attribute != selected.declaration.exports.end() && attribute->second.arguments ==
+        std::vector{ScriptKind::String, ScriptKind::Integer} && attribute->second.result == ScriptKind::Integer);
 }
 bool LogTraceRule::checkActive() {
     if (_cancellation && _cancellation->load()) _failed = true;
@@ -61,82 +140,39 @@ LogTraceStep LogTraceRule::step(const AccessLogBank &bank, const LogTraceContext
     for (const auto &value : computers) { address(value); require(known.emplace(value).second); }
     if (!checkActive()) throw std::runtime_error("Log trace rule is inactive");
     try {
-        auto entries = bank.entries();
+        BankAccess access(bank, _failed, _cancellation);
         LogTraceStep result{bank, LogTraceOutcome::Missing, -1, {}, {}, {}};
-        bool running = false, published = false;
-        std::set<std::size_t> restored, rejected;
-        const auto active = [&] { require(running && !published && checkActive()); };
-        const auto slot = [&](const ScriptValue &value) {
-            active(); const auto index = std::get<std::int64_t>(value);
-            require(index >= 0 && std::uint64_t(index) < entries.size() && entries[index].visible);
-            return std::size_t(index);
-        };
-        std::vector<ScriptHostFunction> hosts{
-            {"next_visible", {ScriptKind::Integer}, ScriptKind::Integer, [&](std::span<const ScriptValue> a) -> ScriptValue {
-                active(); auto index = std::get<std::int64_t>(a[0]);
-                require(index >= -1 && index <= std::int64_t(entries.size()));
-                for (++index; index < std::int64_t(entries.size()); ++index)
-                    if (entries[index].visible) return index;
-                return std::int64_t(-1);
-            }},
-            {"integer", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Integer,
-                [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    const auto &log = *entries[slot(a[0])].visible;
-                    const auto &field = std::get<std::string>(a[1]);
-                    if (field == "type") return std::int64_t(log.type);
-                    if (field == "date") return std::int64_t(log.date);
-                    require(field == "suspicious"); return std::int64_t(log.suspicious);
-                }},
-            {"equal_original", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Boolean,
-                [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    const auto &pair = entries[slot(a[0])]; require(pair.original.has_value());
-                    return equalField(*pair.visible, *pair.original, std::get<std::string>(a[1]));
-                }},
-            {"matches", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String}, ScriptKind::Boolean,
-                [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    const auto value = text(*entries[slot(a[0])].visible, std::get<std::string>(a[1]));
-                    return value && *value == std::get<std::string>(a[2]);
-                }},
-            {"has_source", {ScriptKind::Integer}, ScriptKind::Boolean, [&](std::span<const ScriptValue> a) -> ScriptValue {
-                return known.contains(entries[slot(a[0])].visible->source);
-            }},
-            {"restore", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
-                [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    const auto index = slot(a[0]); auto &pair = entries[index];
-                    require(pair.original && restored.emplace(index).second);
-                    const auto &kind = std::get<std::string>(a[1]); require(kind == "marker" || kind == "modified");
-                    result.recoveries.push_back({std::int32_t(index), kind == "marker" ? LogRecoveryKind::Marker : LogRecoveryKind::Modified,
-                                                pair.visible != pair.original});
-                    pair.visible = pair.original;
-                    return {};
-                }},
-            {"reject", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
-                [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    const auto index = slot(a[0]); require(rejected.emplace(index).second);
-                    const auto found = std::ranges::find(rejections, std::get<std::string>(a[1])); require(found != rejections.end());
-                    result.rejected.push_back({std::int32_t(index), LogTraceRejectionReason(found - rejections.begin())});
-                    return {};
-                }},
-            {"publish", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
-                [&](std::span<const ScriptValue> a) -> ScriptValue {
-                    active(); const auto found = std::ranges::find(outcomes, std::get<std::string>(a[0])); require(found != outcomes.end());
-                    result.outcome = LogTraceOutcome(found - outcomes.begin());
-                    if (result.outcome == LogTraceOutcome::Origin || result.outcome == LogTraceOutcome::Follow) {
-                        const auto index = slot(a[1]); result.slot = std::int32_t(index);
-                        if (result.outcome == LogTraceOutcome::Follow) {
-                            const auto &source = entries[index].visible->source; require(known.contains(source)); result.next = source;
-                        }
-                    } else require(std::get<std::int64_t>(a[1]) == -1);
-                    published = true; return {};
-                }}
-        };
-        auto instance = _content->activate(target, std::move(hosts), _cancellation);
-        running = true;
+        std::set<std::size_t> rejected;
+        auto hosts = access.hosts();
+        hosts.push_back({"has_source", {ScriptKind::Integer}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return known.contains(access.entries[access.slot(a[0])].visible->source); }});
+        hosts.push_back({"reject", {ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto index = access.slot(a[0]); require(rejected.emplace(index).second);
+                const auto found = std::ranges::find(rejections, std::get<std::string>(a[1])); require(found != rejections.end());
+                result.rejected.push_back({std::int32_t(index), LogTraceRejectionReason(found - rejections.begin())});
+                return {};
+            }});
+        hosts.push_back({"publish", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                access.active(); const auto found = std::ranges::find(outcomes, std::get<std::string>(a[0])); require(found != outcomes.end());
+                result.outcome = LogTraceOutcome(found - outcomes.begin());
+                if (result.outcome == LogTraceOutcome::Origin || result.outcome == LogTraceOutcome::Follow) {
+                    const auto index = access.slot(a[1]); result.slot = std::int32_t(index);
+                    if (result.outcome == LogTraceOutcome::Follow) {
+                        const auto &source = access.entries[index].visible->source; require(known.contains(source)); result.next = source;
+                    }
+                } else require(std::get<std::int64_t>(a[1]) == -1);
+                access.published = true; return {};
+            }});
+        auto instance = _content->activate(behavior, std::move(hosts), _cancellation);
+        access.running = true;
         const std::array<ScriptValue, 5> args{context.destination, std::int64_t(context.date), std::int64_t(context.skill),
                                             std::int64_t(context.computerType), std::int64_t(context.companyType)};
         (void)instance->invoke("step", args, _cancellation);
-        running = false; require(published && checkActive());
-        result.bank = AccessLogBank::restore(std::move(entries));
+        access.running = false; require(access.published && checkActive());
+        result.bank = AccessLogBank::restore(std::move(access.entries));
+        result.recoveries = std::move(access.recoveries);
         return result;
     } catch (...) {
         _failed = true;
@@ -145,15 +181,12 @@ LogTraceStep LogTraceRule::step(const AccessLogBank &bank, const LogTraceContext
 }
 LogTraceCandidate LogTraceRule::trace(const SessionCompanyWorld &world, std::string bank, std::string destination,
                                      std::uint32_t date, std::int32_t skill) {
-    address(bank); address(destination); require(date && world.computers.size() <= 256 && world.companies.size() <= 256);
-    std::vector<std::string> computers;
-    std::set<std::string> addresses, companies;
-    for (const auto &computer : world.computers) {
-        address(computer.address); require(addresses.emplace(computer.address).second && computer.security.type >= 0);
-        if (computer.logs) computer.logs->validate();
-        computers.push_back(computer.address);
-    }
-    for (const auto &company : world.companies) require(company.type >= 0 && companies.emplace(company.name).second);
+    address(bank); address(destination); require(date);
+    const auto computers = validateWorld(world);
+    return tracePrepared(world, computers, std::move(bank), std::move(destination), date, skill);
+}
+LogTraceCandidate LogTraceRule::tracePrepared(const SessionCompanyWorld &world, std::span<const std::string> computers,
+                                             std::string bank, std::string destination, std::uint32_t date, std::int32_t skill) {
     LogTraceCandidate result{LogTraceStop::Missing, {}, {}, {}, {}};
     std::map<std::string, AccessLogBank> edits;
     std::set<std::pair<std::string, std::string>> visited;
@@ -184,5 +217,121 @@ LogTraceCandidate LogTraceRule::trace(const SessionCompanyWorld &world, std::str
     for (const auto &computer : world.computers)
         if (auto found = edits.find(computer.address); found != edits.end()) result.banks.push_back({computer.address, std::move(found->second)});
     return result;
+}
+LogTraceAttempt LogTraceRule::attempt(const SessionCompanyWorld &world, std::span<const LogTracePerson> people,
+                                    std::size_t suspect, std::string target, std::int32_t skill) {
+    const auto computers = validateWorld(world); address(target);
+    require(!people.empty() && people.size() <= 257 && suspect < people.size() && people[suspect].name.size() <= 63);
+    std::set<std::string> names;
+    for (const auto &person : people) {
+        require(!person.name.empty() && !person.localHost.empty() && names.emplace(person.name).second);
+        AccessLog{1, person.localHost, person.name, 0, 0, {}}.validate();
+    }
+    if (!checkActive()) throw std::runtime_error("Log trace rule is inactive");
+    LogTraceAttempt result{LogTraceAttemptStop::Exhausted, -1, -1, {}, {}};
+    const auto computer = std::ranges::find(world.computers, target, &SessionComputer::address);
+    if (computer == world.computers.end()) { result.stop = LogTraceAttemptStop::ComputerUnavailable; return result; }
+    if (!computer->logs) { result.stop = LogTraceAttemptStop::BankUnavailable; return result; }
+    try {
+        auto candidate = world;
+        const auto targetIndex = std::size_t(computer - world.computers.begin());
+        BankAccess access(*computer->logs, _failed, _cancellation, &result.observations);
+        std::set<std::size_t> cleared, unattributed;
+        std::map<std::size_t, std::string> lookedUp;
+        const auto person = [&](const ScriptValue &value) {
+            access.active(); const auto index = std::get<std::int64_t>(value);
+            require(index >= 0 && std::uint64_t(index) < people.size()); return std::size_t(index);
+        };
+        auto hosts = access.hosts();
+        hosts.push_back({"clear_suspicion", {ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto index = access.slot(a[0]); require(cleared.emplace(index).second);
+                auto &pair = access.entries[index];
+                result.observations.emplace_back(LogTraceClear{std::int32_t(index), pair.visible->suspicious != 0,
+                                                              pair.original && pair.original->suspicious != 0});
+                pair.visible->suspicious = 0;
+                if (pair.original) pair.original->suspicious = 0;
+                return {};
+            }});
+        hosts.push_back({"lookup", {ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto index = access.slot(a[0]); require(lookedUp.emplace(index, "").second);
+                const auto log = *access.entries[index].visible;
+                LogTraceCandidate lookup{LogTraceStop::ComputerUnavailable, {}, log.source, {}, {}};
+                if (std::ranges::find(candidate.computers, log.source, &SessionComputer::address) != candidate.computers.end()) {
+                    candidate.computers[targetIndex].logs = AccessLogBank::restore(access.entries);
+                    lookup = tracePrepared(candidate, computers, log.source, target, log.date, skill);
+                    for (auto &edit : lookup.banks) {
+                        const auto found = std::ranges::find(candidate.computers, edit.address, &SessionComputer::address);
+                        require(found != candidate.computers.end()); found->logs = std::move(edit.bank);
+                    }
+                    // A chain may revisit the target. Continue its outer scan over
+                    // those candidate edits, including later physical slots.
+                    access.entries = candidate.computers[targetIndex].logs->entries();
+                }
+                const auto endpoint = lookup.endpoint;
+                lookedUp.at(index) = endpoint;
+                result.observations.emplace_back(LogTraceLookup{std::int32_t(index), lookup.stop,
+                    std::move(lookup.endpoint), std::move(lookup.stoppedAt), std::move(lookup.steps)});
+                return endpoint;
+            }});
+        hosts.push_back({"unattributed", {ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto index = access.slot(a[0]); const auto found = lookedUp.find(index);
+                require(found != lookedUp.end() && !found->second.empty() && unattributed.emplace(index).second);
+                result.observations.emplace_back(LogTraceUnattributed{std::int32_t(index)}); return {};
+            }});
+        hosts.push_back({"attribute", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto index = access.slot(a[0]); const auto found = lookedUp.find(index);
+                require(found != lookedUp.end() && !found->second.empty());
+                bool running = false;
+                const auto actor = [&](const ScriptValue &value) {
+                    access.active(); require(running); return person(value);
+                };
+                std::vector<ScriptHostFunction> attributionHosts{
+                    {"person_count", {}, ScriptKind::Integer, [&](std::span<const ScriptValue>) -> ScriptValue {
+                        access.active(); require(running); return std::int64_t(people.size());
+                    }},
+                    {"person_host", {ScriptKind::Integer}, ScriptKind::String,
+                        [&](std::span<const ScriptValue> p) -> ScriptValue { return people[actor(p[0])].localHost; }},
+                    {"person_name_compare", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
+                        [&](std::span<const ScriptValue> p) -> ScriptValue {
+                            const auto order = people[actor(p[0])].name.compare(people[actor(p[1])].name);
+                            return std::int64_t((order > 0) - (order < 0));
+                        }}
+                };
+                auto attribution = _content->activate(behavior, std::move(attributionHosts), _cancellation);
+                running = true;
+                const std::array<ScriptValue, 2> args{found->second, std::int64_t(suspect)};
+                const auto selected = std::get<std::int64_t>(attribution->invoke("attribute", args, _cancellation));
+                running = false; require(checkActive() && selected >= -1 && (selected == -1 || std::uint64_t(selected) < people.size()));
+                return selected;
+            }});
+        hosts.push_back({"publish", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                access.active(); const auto &outcome = std::get<std::string>(a[0]);
+                if (outcome == "attributed") {
+                    result.slot = std::int32_t(access.slot(a[1])); result.person = std::int32_t(person(a[2]));
+                    require(people[result.person].name.size() <= 63); result.stop = LogTraceAttemptStop::Attributed;
+                } else {
+                    require(outcome == "exhausted" && std::get<std::int64_t>(a[1]) == -1 && std::get<std::int64_t>(a[2]) == -1);
+                }
+                access.published = true; return {};
+            }});
+        auto instance = _content->activate(behavior, std::move(hosts), _cancellation);
+        access.running = true;
+        const std::array<ScriptValue, 3> args{people[suspect].name, std::int64_t(skill), std::int64_t(suspect)};
+        (void)instance->invoke("attempt", args, _cancellation);
+        access.running = false; require(access.published && checkActive());
+        candidate.computers[targetIndex].logs = AccessLogBank::restore(std::move(access.entries));
+        for (std::size_t i = 0; i < candidate.computers.size(); ++i)
+            if (candidate.computers[i].logs != world.computers[i].logs)
+                result.banks.push_back({candidate.computers[i].address, std::move(*candidate.computers[i].logs)});
+        return result;
+    } catch (...) {
+        _failed = true;
+        throw std::runtime_error("Log trace attempt policy evaluation failed: " + _provider);
+    }
 }
 } // namespace HackerElite

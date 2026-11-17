@@ -112,10 +112,13 @@ ordered semantic work samples preserve presentation across a batched CPU tick.
 The [rule and task contract](docs/CONTENT_PACKS.md#log-deleter-rule) defines
 failure, hidden-view and current-account restrictions.
 
-LogTraceRule prepares passive log-chain candidates. Selected Lua steps own
-matching, skill gates and original recovery on one copied computer bank. C++
-follows explicit continuations, preserves changed banks and ordered observations,
-and bounds repeated/deep traversal. Preparing this value grants no live authority
+LogTraceRule prepares passive log-chain and target-attempt candidates. Selected
+Lua steps own matching, skill gates and original recovery on one copied computer
+bank. Selected attempts clear paired suspicion and request chain lookup; a fresh
+selected attribution query matches endpoints against captured local hosts in native
+person-tree order. C++ follows explicit continuations, carries nested changes back
+into the outer scan, preserves changed banks and ordered observations, and bounds
+repeated/deep traversal. Preparing this value grants no live authority
 and emits no success diagnostic. Investigation admission, schedules, checked
 publication and consequences remain separate. The
 [lookup contract](docs/CONTENT_PACKS.md#passive-log-lookup) defines that boundary.

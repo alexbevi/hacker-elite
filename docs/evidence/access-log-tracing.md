@@ -167,8 +167,8 @@ uncaptured bank produces a distinct unavailable result. Native recursion proves
 no cycle/depth guard: repeated (bank,destination) detection and a 256-step bound
 are explicit standalone integrity choices. Earlier recovery remains in a valid
 missing-result candidate, but provider failure returns no candidate at all.
-Live scheduled publication, target suspicion/actor admission and person
-attribution remain separate from this bounded lookup owner.
+Live scheduled publication and breach admission remain separate from this bounded
+lookup owner; target scanning and attribution candidates are described below.
 
 ## Computer Logs presentation
 
@@ -325,7 +325,8 @@ restore and Desktop controls; they do not establish native execution or parity.
 
 The following admission, dispatch and attribution findings were recovered on
 2026-11-17 from the same pinned program. They describe native behavior; the
-standalone currently implements only the separate route-lookup candidate above.
+standalone implements private route-lookup/target-attempt candidates, with no live
+admission or scheduling.
 
 NotificationEvent::CheckForSecurityBreaches visits the computer tree's converted
 array in its existing traversal order. It calls each computer's breach check,
@@ -466,6 +467,17 @@ not automatic disconnection or a newly invented passive penalty. Legal effects
 that remain unsupported there remain unsupported here. Finally Agent::AttemptMission
 destroys/removes the queue head regardless of a successful or exhausted attempt.
 All hops and terminal matching occur within that scheduled attempt.
+
+The standalone [target-attempt contract](../CONTENT_PACKS.md#target-bank-attempts)
+adds selected attempt/attribute exports to world.log-trace. Lua owns target filtering,
+recovery, clearing and attribution; C++ reuses the selected chain steps on cumulative
+private banks and retains actual ordered observations. Person attribution has a
+fresh VM so target-bank scans and person-tree construction each fit the existing
+runtime bounds. The captured person list includes the separately owned player at
+its creation position; it does not create a second player owner. Independent
+synthetic vectors and custom replacements check candidates, rollback and logging
+silence. No native execution, saved investigator, live publication or legal parity
+is established by these checks.
 
 ## Ownership, diagnostics and unresolved recovery
 

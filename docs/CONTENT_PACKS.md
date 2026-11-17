@@ -6451,12 +6451,16 @@ counts retained originals; it never claims that an investigation chain broke.
 
 ### Passive log lookup
 
-Runtime org.hackerelite.lua-5.5.1.v177/base 0.183.0 adds log-trace-v1 and
-org.hackerelite.base:world.log-trace, implemented in log_trace.lua. Its single
-export is step(string destination, integer incident_date, integer skill,
-integer computer_type, integer company_type) -> nil, with null state_schema.
+Runtime org.hackerelite.lua-5.5.1.v179/base 0.185.0 uses log-trace-v2 and
+org.hackerelite.base:world.log-trace, implemented in log_trace.lua, with null
+state_schema. It exports step(string destination, integer incident_date,
+integer skill, integer computer_type, integer company_type) -> nil;
+attempt(string hacker, integer skill, integer suspect_index) -> nil; and
+attribute(string endpoint, integer suspect_index) -> integer. Replacements
+provide all three exports; the prior log-trace-v1 surface is retired.
 LogTraceRule uses ContentSet::activate for default and replacement providers,
-creating a fresh VM for each bank. No fallback runs after a provider error.
+creating a fresh VM for each bank and attribution query. No fallback runs after
+a provider error.
 
 Each step owns a copy of one computer AccessLogBank and observes a supplied set
 of canonical source-computer addresses. These are computer-owned logs, including
@@ -6480,7 +6484,10 @@ credential, UI, financial-value or live-world host.
 All lookup hosts require the active step; module-load calls reject. Failure/cancellation
 retires this owner and returns no candidate. Caller input validation does not
 retire a valid rule. Default limits are 8 MiB heap, 1,000,000 instructions and
-65536 host calls per bank. Output is a private bank plus semantic continuation,
+65536 host calls per invocation. Nested bank steps and person-attribution
+queries use separate fresh VMs, keeping dense target scans and worst-case
+person-tree construction within the existing bounds. Output is a private bank plus
+semantic continuation,
 matched slot, recoveries and rejected-match descriptors. Preparation changes no
 input and emits no committed tracing diagnostic.
 
@@ -6508,8 +6515,73 @@ Cycle and depth-limit are explicit unsupported-continuation outcomes, never an
 invented origin or missing-match claim. A bank may be revisited with a different
 destination. Changed banks are returned in captured world order, observations in
 visit order. No candidate is a live edit or a saved investigation. Scheduling,
-suspicious-target admission, person attribution and consequences remain separate.
+breach admission and consequences remain separate.
 [Native findings and adaptations](evidence/access-log-tracing.md#route-lookup).
+
+#### Target-bank attempts
+
+LogTraceRule::attempt accepts a stable copied company world, one target computer,
+a captured person list in native creation order, an index naming the resolved
+suspect and signed investigator skill. Each person supplies name and localHost;
+remoteHost is not an attribution key. At most 257 unique, nonempty names are
+captured (256 population facts plus the independently owned player). Raw name/host
+bounds and UTF-8 validation match stored log owners/sources. The suspect name
+and any attributed name must fit the native 63-byte mission field. These are
+borrowed synchronous facts, not another player/person owner or persisted schema.
+A later live caller must capture the player in its native insertion position and
+retain the complete facts for checked publication.
+
+A missing target computer or unknown target bank returns a distinct unavailable
+candidate without running a VM. A known bank activates the selected attempt
+export in a fresh VM. It shares next_visible, integer, equal_original, matches
+and restore with step; has_source and reject are step-only. Attempt registers:
+
+| Host | Contract |
+| --- | --- |
+| clear_suspicion(integer slot) -> nil | Set visible and present original suspicion to zero, once per visible slot. Record actual changes to each copy. Lua chooses which slots qualify. |
+| lookup(integer slot) -> string | Once per visible slot. Use its current source/date, the captured target as destination and the unchanged skill to run selected chain steps on the cumulative private world. Return an endpoint or empty string; retain the exact chain stop, visited steps and recoveries. A source absent from the captured computers records computer-unavailable without fabricating a bank. |
+| unattributed(integer slot) -> nil | Once after a lookup returned a nonempty endpoint at this slot. Record the selected decision that no person was attributed; no evidence changes. |
+| attribute(integer slot) -> integer | After lookup returned a nonempty endpoint, run selected attribute in a fresh VM with that endpoint and the captured suspect. Return a valid captured index or -1. No bank host is available in that query. |
+| publish(string outcome, integer slot, integer person) -> nil | Exactly once. attributed requires a visible slot and valid person index/name capacity; exhausted requires slot/person -1. No attempt host may follow publication. |
+
+The attribute export observes only person_count() -> integer,
+person_host(integer index) -> string and person_name_compare(integer a,
+integer b) -> integer. The comparison uses raw name bytes, normalized to -1/0/1,
+with no locale/display sorting. Domain calls during module loading reject. A query
+returns a captured person index or -1; other values reject the whole attempt.
+It has no bank mutations, publish host, RNG, clock or persistent VM state.
+
+The default restores target evidence before suspicion/owner filtering, with the
+same predicate/skill thresholds as step. Matching nonzero suspicion clears both
+copies. Only type 2 initiates lookup. It first compares a returned endpoint to
+the expected person's local host; otherwise it selects the first matching person
+in tree preorder reconstructed from captured creation order. The attempt caches
+attribution results by endpoint for that invocation, without repeating lookup or
+changing selection.
+A nonempty unattributable endpoint emits its semantic observation and scanning
+continues; missing/unavailable/bounded chain results remain explicit in the
+lookup observations. An attributed result ends the scan immediately. Exhaustion
+means the selected target scan ended, not proof that a log was deleted or that
+all intervening metadata was available.
+
+Target recovery, paired clearing, nested lookup and unattributed observations
+retain invocation order. Nested lookup can revisit the target and change later
+physical slots; the outer scan continues over those candidate edits. Earlier
+changes survive a valid exhausted result. The final changed banks retain captured
+world order. A provider failure, including one after earlier nested recovery,
+cancels the entire attempt candidate and retires the shared owner without a
+fallback. Invalid caller facts leave a valid owner active. All phases reject
+module-load/domain calls, duplicate publication and operations from the other
+phase. Logging off/on yields identical candidates and no committed-success record.
+
+Custom providers may choose other valid suspicion/recovery, matching and
+attribution outcomes through this same API. C++ validates identities, bounds and
+publication shape; it does not enforce the default gameplay predicate. There is
+no admission, NPC queue, attempt event, legal effect, save mutation or live
+publication here. The future checked publisher must retain these candidates and
+handle unsupported lookup metadata/continuations explicitly, rather than treating
+an exhausted scan as proof of a complete investigation. See
+[native attempt and attribution](evidence/access-log-tracing.md#investigation-attempts-and-attribution).
 
 ### Financial world storage
 

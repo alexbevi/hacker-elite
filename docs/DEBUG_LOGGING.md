@@ -88,8 +88,9 @@ Prepared rule candidates emit no success record. Hidden views pause work without
 poll diagnostics. Neither rows nor tool records emit descriptions, actors,
 original contents, entered text or private exception payloads.
 
-Passive LogTraceRule lookup returns ordered next-hop, recovery and rejection
-observations in a private candidate. It emits no committed record. Live scheduled
+Passive LogTraceRule lookup/attempts return ordered recovery, paired clearing,
+next-hop, rejection and unattributed-endpoint observations in private candidates.
+They emit no committed record. Live scheduled
 investigation publication remains separate; its owner must consume those actual
 observations and must not repeat the mutating lookup to reconstruct diagnostics.
 

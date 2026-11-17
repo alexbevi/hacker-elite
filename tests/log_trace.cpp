@@ -51,12 +51,51 @@ Json json(const LogTraceStep &step) {
     return {{"bank", json(step.bank)}, {"outcome", int(step.outcome)}, {"slot", step.slot},
             {"next", step.next}, {"recoveries", recovered}, {"rejected", rejected}};
 }
+Json json(const LogTraceObservation &step) {
+    Json recovered = Json::array(), rejected = Json::array();
+    for (const auto &value : step.recoveries) recovered.push_back({value.slot, int(value.kind), value.changed});
+    for (const auto &value : step.rejected) rejected.push_back({value.slot, int(value.reason)});
+    return {{"bank", step.bank}, {"destination", step.destination}, {"outcome", int(step.outcome)}, {"slot", step.slot},
+            {"next", step.next}, {"recoveries", recovered}, {"rejected", rejected}};
+}
+Json json(const LogTraceAttempt &attempt) {
+    Json banks = Json::array(), observations = Json::array();
+    for (const auto &edit : attempt.banks) banks.push_back({{"address", edit.address}, {"bank", json(edit.bank)}});
+    for (const auto &observation : attempt.observations) {
+        if (const auto *r = std::get_if<LogTraceRecovery>(&observation))
+            observations.push_back({{"kind", "recovery"}, {"slot", r->slot}, {"recovery", int(r->kind)}, {"changed", r->changed}});
+        else if (const auto *c = std::get_if<LogTraceClear>(&observation))
+            observations.push_back({{"kind", "clear"}, {"slot", c->slot}, {"visible_changed", c->visibleChanged}, {"original_changed", c->originalChanged}});
+        else if (const auto *u = std::get_if<LogTraceUnattributed>(&observation))
+            observations.push_back({{"kind", "unattributed"}, {"slot", u->slot}});
+        else {
+            const auto &lookup = std::get<LogTraceLookup>(observation);
+            Json steps = Json::array(); for (const auto &step : lookup.steps) steps.push_back(json(step));
+            observations.push_back({{"kind", "lookup"}, {"slot", lookup.slot}, {"stop", int(lookup.stop)},
+                {"endpoint", lookup.endpoint}, {"stopped_at", lookup.stoppedAt}, {"steps", steps}});
+        }
+    }
+    return {{"stop", int(attempt.stop)}, {"person", attempt.person}, {"slot", attempt.slot},
+            {"banks", banks}, {"observations", observations}};
+}
 AccessLog routing(std::string source, std::string next, int type = 5) {
     return {100, std::move(source), "private-trace-owner", type, 1, {std::move(next), "private-trace-data2", "private-trace-data3"}};
 }
 SessionComputer computer(std::string address, int type, AccessLogBank logs = {}) {
     SessionComputer result{std::move(address), "Synthetic", "Example", {type, 0, 0, {}}, 0, true, true, {}};
     result.logs = std::move(logs); return result;
+}
+SessionCompanyWorld world(const Json &value) {
+    SessionCompanyWorld result;
+    for (const auto &c : value.at("companies"))
+        result.companies.push_back({c.at("name").get<std::string>(), "", "", c.at("type").get<std::int32_t>(), 0, 0, 0, false});
+    for (const auto &c : value.at("computers")) {
+        auto item = computer(c.at("address").get<std::string>(), c.at("type").get<std::int32_t>());
+        item.company = c.at("company").get<std::string>();
+        if (c.at("bank").is_null()) item.logs.reset(); else item.logs = bank(c.at("bank"));
+        result.computers.push_back(std::move(item));
+    }
+    return result;
 }
 void chains(const ContentSet &content) {
     const std::string gateway = "192.0.2.1", relay = "192.0.2.2", target = "192.0.2.3";
@@ -134,14 +173,14 @@ void providers(const ContentSet &baseContent, const IcuData &data, const fs::pat
         selected.step(logs, context, computers).outcome == LogTraceOutcome::Gateway && logs == original,
         "Custom replacement was ignored, retained a VM or changed the input");
     for (const auto name : {"load-host", "missing-result", "invalid-slot", "invalid-field", "after-publish",
-                            "duplicate-publish", "duplicate-restore", "duplicate-reject", "bad-source", "late-error", "instructions"}) {
+                            "duplicate-publish", "duplicate-restore", "duplicate-reject", "bad-source", "late-error", "instructions", "step-attempt-host"}) {
         const auto broken = ContentSet::load({base, root / name}, &data);
         const auto available = std::string_view(name) == "bad-source" ? std::span<const std::string>{} : std::span<const std::string>(computers);
         LogTraceRule rule(broken); rejects([&] { (void)rule.step(logs, context, available); });
         require(logs == original && !rule.checkActive(), "Failed lookup leaked recovery or retained its provider");
         rejects([&] { (void)rule.step(logs, context, available); });
     }
-    for (const auto name : {"signature", "missing-export", "extra-export", "schema", "missing-feature"})
+    for (const auto name : {"signature", "attempt-signature", "attribute-signature", "missing-attribute", "missing-attempt", "missing-export", "extra-export", "schema", "missing-feature", "old-feature"})
         rejects([&] { const auto broken = ContentSet::load({base, root / name}, &data); LogTraceRule rule(broken); });
     const auto late = ContentSet::load({base, root / "chain-error"}, &data);
     LogTraceRule chainFailure(late);
@@ -155,6 +194,50 @@ void providers(const ContentSet &baseContent, const IcuData &data, const fs::pat
     token->store(true); rejects([&] { (void)cancelled.step(logs, context, computers); });
     require(!cancelled.checkActive() && logs == original, "Cancellation published recovery or retained the rule");
 }
+void attemptProviders(const ContentSet &content, const IcuData &data, const fs::path &base, const fs::path &root) {
+    AccessLogBank target, source; target.append(routing("192.0.2.1", "", 2)); source.append(routing("LOCAL", "192.0.2.3", 4));
+    auto pairs = source.entries(); pairs[0].visible = AccessLog{100, "Unknown", " ", -1, 0, {}};
+    SessionCompanyWorld facts{{{"Example", "", "", 0, 0, 0, 0, false}},
+        {computer("192.0.2.3", 2, target), computer("192.0.2.1", 16, AccessLogBank::restore(pairs))}};
+    const auto before = facts;
+    std::vector<LogTracePerson> people{{"private-trace-owner", "192.0.2.1"}, {"Other", "elsewhere"}};
+    const auto custom = ContentSet::load({base, root / "custom-attempt"}, &data);
+    LogTraceRule selected(custom);
+    for (unsigned i = 0; i < 2; ++i) {
+        const auto result = selected.attempt(facts, people, 0, "192.0.2.3", 9);
+        require(result.stop == LogTraceAttemptStop::Attributed && result.person == 1 && result.banks.size() == 1 && facts == before,
+                "Custom attribution/child provider was ignored or retained its VM");
+    }
+    for (const auto name : {"attribute-custom", "attribute-missing"}) {
+        const auto replacement = ContentSet::load({base, root / name}, &data);
+        LogTraceRule rule(replacement);
+        for (unsigned i = 0; i < 2; ++i) {
+            const auto result = rule.attempt(facts, people, 0, "192.0.2.3", 9);
+            require(result.person == (std::string_view(name) == "attribute-custom" ? 1 : -1) &&
+                result.banks.size() == 2 && facts == before, "Selected attribution did not run with fresh VM/cumulative chain edits");
+        }
+    }
+    for (const auto name : {"attempt-after-publish", "attempt-double-clear", "attempt-double-lookup", "attempt-bad-person",
+                            "attempt-missing-result", "attempt-late-error", "attempt-chain-error", "attempt-step-host",
+                            "attempt-bad-slot", "attempt-bad-kind", "attempt-instructions", "attempt-load-host", "attempt-long-name",
+                            "attempt-unattributed-before-lookup", "attempt-double-unattributed", "attribute-bad-person",
+                            "attribute-bad-result", "attribute-step-host", "attribute-late-error", "attribute-instructions"}) {
+        const auto replacement = ContentSet::load({base, root / name}, &data);
+        LogTraceRule rule(replacement);
+        auto actors = people; if (std::string_view(name) == "attempt-long-name") actors[1].name = std::string(64, 'x');
+        rejects([&] { (void)rule.attempt(facts, actors, 0, "192.0.2.3", 9); });
+        require(facts == before && !rule.checkActive(), "Failed attempt leaked earlier target/chain edits or retained the rule");
+        rejects([&] { (void)rule.trace(facts, "192.0.2.1", "192.0.2.3", 100, 9); });
+    }
+    LogTraceRule valid(content);
+    rejects([&] { (void)valid.attempt(facts, people, people.size(), "192.0.2.3", 9); });
+    auto duplicate = people; duplicate[1].name = duplicate[0].name;
+    rejects([&] { (void)valid.attempt(facts, duplicate, 0, "192.0.2.3", 9); });
+    require(valid.checkActive() && facts == before, "Invalid attempt caller input retired policy or edited the world");
+    auto cancellation = std::make_shared<std::atomic_bool>(true); LogTraceRule cancelled(content, cancellation);
+    rejects([&] { (void)cancelled.attempt(facts, people, 0, "192.0.2.3", 9); });
+    require(!cancelled.checkActive() && facts == before, "Cancelled attempt leaked evidence edits");
+}
 void run(const fs::path &icu, const fs::path &base, const fs::path &root, bool logging) {
     const IcuData data(icu); const auto content = ContentSet::load({base}, &data);
     if (logging) Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
@@ -167,8 +250,18 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, bool l
             test.at("computers").get<std::vector<std::string>>());
         require(logs == before, "Lookup mutated its input bank"); results.push_back(json(result));
     }
-    chains(content); providers(content, data, base, root);
-    std::cout << results.dump() << '\n';
+    Json attempts; std::ifstream attemptInput(root / "attempts.json"); attemptInput >> attempts;
+    Json attempted = Json::array();
+    for (const auto &test : attempts) {
+        const auto facts = world(test.at("world")); const auto before = facts;
+        std::vector<LogTracePerson> people;
+        for (const auto &p : test.at("people")) people.push_back({p.at("name").get<std::string>(), p.at("host").get<std::string>()});
+        attempted.push_back(json(rule.attempt(facts, people, test.at("suspect").get<std::size_t>(),
+            test.at("target").get<std::string>(), test.at("skill").get<std::int32_t>())));
+        require(facts == before, "Attempt changed its borrowed world");
+    }
+    chains(content); providers(content, data, base, root); attemptProviders(content, data, base, root);
+    std::cout << Json{{"steps", results}, {"attempts", attempted}}.dump() << '\n';
 }
 } // namespace
 #ifdef _WIN32

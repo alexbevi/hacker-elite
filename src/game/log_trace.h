@@ -3,6 +3,7 @@
 #include "content/content_set.h"
 #include "game/access_log.h"
 #include <span>
+#include <variant>
 
 namespace HackerElite {
 struct SessionCompanyWorld;
@@ -53,6 +54,29 @@ struct LogTraceCandidate {
     std::vector<LogTraceBank> banks;
     std::vector<LogTraceObservation> steps;
 };
+struct LogTracePerson {
+    std::string name, localHost;
+};
+struct LogTraceClear {
+    std::int32_t slot;
+    bool visibleChanged, originalChanged;
+};
+struct LogTraceLookup {
+    std::int32_t slot;
+    LogTraceStop stop;
+    std::string endpoint, stoppedAt;
+    std::vector<LogTraceObservation> steps;
+};
+struct LogTraceUnattributed { std::int32_t slot; };
+using LogTraceAttemptObservation = std::variant<LogTraceRecovery, LogTraceClear, LogTraceLookup, LogTraceUnattributed>;
+enum class LogTraceAttemptStop { Attributed, Exhausted, ComputerUnavailable, BankUnavailable };
+struct LogTraceAttempt {
+    LogTraceAttemptStop stop;
+    // Index into the captured people; -1 without attribution.
+    std::int32_t person = -1, slot = -1;
+    std::vector<LogTraceBank> banks;
+    std::vector<LogTraceAttemptObservation> observations;
+};
 // ContentSet outlives this owner. Other inputs are borrowed for a synchronous
 // call. The caller supplies a stable snapshot and owns checked publication.
 // Results are private candidates, never live edits.
@@ -64,9 +88,14 @@ class LogTraceRule {
                       std::span<const std::string> computers);
     LogTraceCandidate trace(const SessionCompanyWorld &world, std::string bank, std::string destination,
                             std::uint32_t date, std::int32_t skill);
+    // People retain native creation order, including the separately owned player.
+    LogTraceAttempt attempt(const SessionCompanyWorld &world, std::span<const LogTracePerson> people,
+                            std::size_t suspect, std::string target, std::int32_t skill);
     bool checkActive();
     const std::string &provider() const { return _provider; }
   private:
+    LogTraceCandidate tracePrepared(const SessionCompanyWorld &world, std::span<const std::string> computers,
+                                    std::string bank, std::string destination, std::uint32_t date, std::int32_t skill);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
     std::string _provider;
