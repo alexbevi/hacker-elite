@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "contact_record_fixture.h"
 #include "game/mission_board.h"
+#include "debug/log.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -83,6 +84,7 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     require(replacement.visible(1, 2) && !replacement.visible(0, 2), "Custom visibility fell back to native");
     SessionMissionOffer offered{state.missions[0], state.date, state.missions[0].details, 10, 2};
     offered.mission.payment = 101;
+    Debug::configure({3,std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Mission)});
     require(native.admit(1, offered).outcome == MissionAdmissionOutcome::InsufficientRating &&
                 native.admit(2, offered).outcome == MissionAdmissionOutcome::Accepted &&
                 replacement.admit(1, offered).outcome == MissionAdmissionOutcome::Accepted,

@@ -89,3 +89,7 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        for marker in ["outcome=accepted", "outcome=insufficient-rating", "outcome=contact-required",
+                       "outcome=denied", "provider=org.example.mission-board", "Mission admission published",
+                       "Mission admission publication rejected", "Mission admission evaluation failed"]:
+            assert marker in result.stderr, marker

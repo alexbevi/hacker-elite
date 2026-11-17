@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include "debug/log.h"
 #include "company_world_fixture.h"
 #include "game/session_creation.h"
 #include "game/world_schedule.h"
@@ -62,6 +63,17 @@ void rules(const ContentSet &content,const IcuData &data,const fs::path &base,co
     }
     offer.mission.payment=101; offer.mission.paymentStatus=0; offer.mission.difficulty=2;
     offer.mission.contactTerms=SessionMissionContact{111,{},{},{}};
+    const MissionContactInput diagnosticInput{offer,3,12345,101,0,{}};
+    const auto quiet = rule.question(Q::MoreMoney,diagnosticInput);
+    Debug::configure({3,std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Mission)});
+    const auto logged = rule.question(Q::MoreMoney,diagnosticInput);
+    require(quiet.outcome==logged.outcome && quiet.replies==logged.replies && quiet.randomSeed==logged.randomSeed &&
+                quiet.upfront==logged.upfront && quiet.paymentDescription==logged.paymentDescription &&
+                quiet.terms && logged.terms && quiet.terms->payment==logged.terms->payment &&
+                quiet.terms->status==logged.terms->status && quiet.terms->progress==logged.terms->progress,
+            "Contact diagnostics changed selected replies, terms or RNG");
+    require(rule.eligible(2,2,"negotiation-private-key\n")==O::CriminalRefusal,
+            "Logged eligibility changed or exposed a private history");
     require(formatSessionText(content,"en",rule.question(Q::MoneyReason,{offer,10,12345,101,0,{}}).replies[0])==
                 "No particular reason - it's a standard mission." &&
                 formatSessionText(content,"en",rule.question(Q::Target,{offer,10,12345,101,0,{}}).replies[0])==
@@ -138,6 +150,7 @@ void canonicalContacts(const ContentSet &content, const OnboardingProfile &profi
         auto state = initial;
         Test::addCompanyWorld(state);
         state.criminal = SessionCriminalDatabase{Test::companyInternal};
+        state.companyWorld->computers[1].cypherDifficulty = 0;
         state.playerConvictions = test.legacy;state.uplinkRating = test.rank;
         if (test.record) {
             RecordFields fields{{"Name", profile.registration.name}};

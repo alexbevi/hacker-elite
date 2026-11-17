@@ -1227,6 +1227,11 @@ states and full label borders with zero-alpha synthetic bitmaps, so blending or
 clipping cannot pass as the native opaque draw. No game-rule contract changes.
 The original-term snapshot, attempts, eligible ID and negotiation RNG remain in
 GameSession's existing Contact runtime; no duplicate game policy moves into UI.
+The mission diagnostic channel records selected-provider eligibility and question
+inputs, reply IDs, proposed terms and bounded RNG draws separately from published
+session effects. It reads existing results without adding a second policy or
+draw. Focused checks compare logging off/on replies, terms and RNG, exercise
+publication rejection, and reject private history or Lua-error text in output.
 
 Desktop captures the board's selected stable ID, prepares eligibility and
 constructs/preflights the complete page before publishing the start. Nonterminal

@@ -42,11 +42,19 @@ lookup. C++ logging accepts the enum rather than arbitrary component strings.
 | tasks | Task lifetime, priority changes, completed targets and failed work. |
 | tutorial | Chapter/lesson transitions, objectives, replay and cleanup. |
 | world | Initialization, time changes, purchases, mail and recurring interest. |
-| mission | Assignment, progress, outcomes and stats as each mechanic exists. |
+| mission | Admission, Contact negotiation, assignment, progress, outcomes and stats. |
 
-Mission instrumentation initially covers the supported offer and training-file
-mission paths. Registering a component does not implement future assignment or
-campaign mechanics.
+Use `./hacker-elite -vv --debug mission` for admission and Contact decisions.
+Level 1 distinguishes published outcomes from rejected or interrupted actions.
+Level 2 records candidate decisions with the selected provider, rank and rating
+requirements, payment terms, negotiation attempt flags and reply catalog IDs.
+The reply ID distinguishes an agreed increase, refusal or already-used attempt
+without logging the conversation text. `-vvv --debug mission` also records each
+candidate negotiation draw with its inclusive bounds and result. Candidate
+records can precede a dropped or rejected change; only publication records
+confirm session effects. Custom rules report their selected outcomes without
+assuming they use the default policy. Criminal-history diagnostics record only
+availability and the presence of a newline, never the record text.
 
 ## Useful output
 
@@ -121,7 +129,8 @@ the registry, CLI validation or sandbox binding. There is no runtime log file
 manager; use stderr redirection.
 
 Initial instrumentation covers existing mechanisms only. Sound has no starvation
-counter; task work and world ticks stay quiet. Mission logs cover offer
-preparation, assigned counts and file claims/completions, not future campaign
-mechanics. UI movement and further task phases can gain logs when a concrete
-diagnostic need appears. Levels 4 and 5 currently have no production sites.
+counter; task work and world ticks stay quiet. Mission logs cover supported
+offer preparation, admission, Contact and file claims/completions. Future
+campaign mechanics remain unimplemented. UI movement and further task phases
+can gain logs when a concrete diagnostic need appears. Levels 4 and 5 currently
+have no production sites.

@@ -23,7 +23,7 @@ return "answered"
 end}'''
     variants = {'custom':custom,'counter':custom.replace('return {','local count=321\nreturn {').replace('host.terms(322,','count=count+1\nhost.terms(count,'),
         'custom-agreement':custom.replace('question=function(question)', 'question=function(question) if question=="agree" then host.pay(17,"org.hackerelite.base:mail.payment.description");return "agreed" end'),
-        'late-error':custom.replace('return "answered"','error("late Contact failure")'),
+        'late-error':custom.replace('return "answered"','error("negotiation-private-key")'),
         'module-host':'host.mission_integer("rank")\n'+native,
         'bad-outcome':custom.replace('"answered"','"invented"'),
         'bad-status':custom.replace('host.terms(322,1,','host.terms(322,3,'),
@@ -81,6 +81,13 @@ if __name__=='__main__':
             result=subprocess.run([str(binary),str(data),str(base),str(root),mode],capture_output=True,text=True,timeout=120)
             assert 'negotiation-private-key' not in result.stdout+result.stderr
             assert result.returncode==0,result.stderr
+            if mode=='prepare':
+                for marker in ['Contact eligibility evaluated candidate', 'outcome=criminal-refusal',
+                               'Contact random candidate', 'Contact reply candidate',
+                               'provider=org.example.contact', 'Contact question evaluation failed',
+                               'Contact published', 'outcome=agreed', 'Contact publication rejected',
+                               'Contact interrupted']:
+                    assert marker in result.stderr,marker
             if mode=='resume':assert before=={p.name:(p.read_bytes(),p.stat().st_mtime_ns) for p in (root/'profiles').iterdir()}
             print(result.stdout,end='')
         print(f'{count} independent conditional probability/RNG vectors passed')
