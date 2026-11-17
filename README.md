@@ -131,13 +131,16 @@ to native behavior. Keep game decisions in Lua and UI flow in C++.
 Select checks by changed contract using [TESTING.md](docs/TESTING.md). For example:
 
 ```sh
-cmake --build --preset check-startup
-ctest --preset check-startup
+cmake --preset dev
+python3 tools/check.py --list session-record-contract
+python3 tools/check.py session-record-contract
 ```
 
-That asset-free selection checks window startup/close/teardown and launch errors;
-it does not prove visible, audible or gameplay parity. `check-catalog` and
-`check-record` provide other focused build/test selections. Unfiltered
+The helper derives required executable targets from CMake/CTest, builds only
+those targets and runs the exact named tests with their registered properties.
+`--list --json` also shows commands; `--build-dir` selects another build owned by
+this checkout. Multi-config builds require `--config`. Existing `check-startup`,
+`check-catalog` and `check-record` presets remain available. Unfiltered
 `ctest --preset dev` runs the complete registered suite and needs all its targets.
 
 During development, run only local macOS checks. Windows/Linux execution, test

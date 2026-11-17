@@ -39,6 +39,7 @@ include(cmake/SoftFloat.cmake)
 include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME developer-check-tooling COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/developer_check.py")
     add_test(NAME compiler-cache-tooling COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/compiler_cache.py")
 endif()
 

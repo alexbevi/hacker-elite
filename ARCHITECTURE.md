@@ -248,6 +248,10 @@ unless another target consumes them. Third-party source archives and hashes
 are pinned in [cmake](cmake/); their adapters and patches remain project-owned.
 Builds require neither an external engine checkout nor Ghidra.
 
+The focused check helper derives test commands from generated CTest files and
+executable artifacts from CMake's File API. CTest remains the execution owner;
+the helper adds target selection and rejects builds from another checkout.
+
 The main executable is standalone on Linux, Windows and macOS. Dependency and
 minimum toolchain versions belong in [README](README.md) and CMake. Installed
 packs contain manifests, scripts, catalogs and licenses. Evidence, test fixtures

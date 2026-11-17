@@ -20,7 +20,9 @@ documentation and automatic commits. This skill is the execution sequence.
    [ghidra-uplink](../ghidra-uplink/SKILL.md) before changing native behavior.
    Tooling and documentation work need their own contracts, not native recovery.
 4. Select commands with [TESTING](../../../docs/TESTING.md). State the owner,
-   expected result and any reason for a broader run before building.
+   expected result and any reason for a broader run before building. Use
+   `python3 tools/check.py --list TEST_NAME` to resolve required targets, then
+   `python3 tools/check.py TEST_NAME` to build/run the registered selection.
 5. Implement the result, current contract and meaningful regressions. Validate
    default native behavior separately from custom replacement when applicable.
 6. Run the selected local checks. Stop after they pass; repeat for new changes,

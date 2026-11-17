@@ -1,0 +1,36 @@
+# Read generated CTest commands with CMake's parser, even before targets exist.
+# This runs only as a separate `cmake -P` process; it does not redefine project APIs.
+function(json_string output value)
+    string(REPLACE "\\" "\\\\" value "${value}")
+    string(REPLACE "\"" "\\\"" value "${value}")
+    string(REPLACE "\n" "\\n" value "${value}")
+    string(REPLACE "\r" "\\r" value "${value}")
+    string(REPLACE "\t" "\\t" value "${value}")
+    set(${output} "\"${value}\"" PARENT_SCOPE)
+endfunction()
+
+function(add_test name)
+    json_string(key "${name}")
+    set(command "[")
+    math(EXPR last "${ARGC} - 1")
+    foreach(index RANGE 1 ${last})
+        json_string(arg "${ARGV${index}}")
+        string(APPEND command "${arg},")
+    endforeach()
+    string(REGEX REPLACE ",$" "" command "${command}")
+    string(APPEND command "]")
+    file(APPEND "${OUTPUT}" "${key}:${command},\n")
+endfunction()
+
+function(set_tests_properties)
+endfunction()
+
+function(subdirs)
+    foreach(child IN LISTS ARGN)
+        include("${CMAKE_CURRENT_LIST_DIR}/${child}/CTestTestfile.cmake" OPTIONAL)
+    endforeach()
+endfunction()
+
+file(WRITE "${OUTPUT}" "{\n")
+include("${BUILD}/CTestTestfile.cmake")
+file(APPEND "${OUTPUT}" "\"\":[]}\n")

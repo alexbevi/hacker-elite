@@ -30,6 +30,29 @@ that every check in that group is necessary.
 
 ## Build and run a focused selection
 
+After configuring this worktree, use the generated test-to-target map:
+
+```sh
+cmake --preset dev
+python3 tools/check.py --list session-record-contract
+python3 tools/check.py session-record-contract
+```
+
+Pass exact CTest names. The helper builds the union of executable targets in the
+registered commands, then runs only those tests through CTest, retaining their
+environment, working directory and timeout. Python-only checks need no build
+target. It never defaults to the full suite. `--list --json` includes authored
+commands for selecting a narrower driver scenario when appropriate.
+
+The map comes from CMake's File API and generated CTest commands, including
+executables that are not built yet. No second target registry is maintained.
+The first lookup may reconfigure the existing build to request File API metadata;
+configure again when changing CMake test/target registrations. `--build-dir PATH`
+must belong to this checkout. Multi-config builds require `--config Debug` (or
+another configured name). The helper discovers executables passed as command
+arguments; if a driver starts additional tools internally, their build ownership
+must be made explicit in its registered command or handled separately.
+
 Matching build/test presets provide a few common starting selections:
 
 | Preset | Checks |
@@ -61,9 +84,10 @@ cmake --build --preset dev --target bank-loan-interest-contract
 ctest --preset dev -R '^bank-loan-interest-contract$'
 ```
 
-Some checks use a Python fixture driver plus several executables. Read its
-registered command with `ctest --preset dev -N -V -R '^TEST_NAME$'` and build those
-targets. New registered tests need an owning domain in TestLabels.cmake.
+Some checks use a Python fixture driver plus several executables. Inspect them
+with `python3 tools/check.py --list --json TEST_NAME`; all executable arguments
+are mapped to their build targets. New registered tests need an owning domain
+in TestLabels.cmake.
 
 ## Finish verification
 
