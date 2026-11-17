@@ -6,6 +6,7 @@
 #include "game/session_storage.h"
 #include "game/world_population.h"
 #include "profiles/onboarding_identity.h"
+#include <algorithm>
 #include <atomic>
 #include <fstream>
 #include <iostream>
@@ -101,7 +102,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         }};
     if (restart) {
         const auto changed = selected("module-error");
-        for (const auto name : {"default", "custom", "empty"}) {
+        for (const auto name : {"default", "custom", "empty", "record", "custom-record"}) {
             SessionStorage storage(root / "saved" / name);
             const auto saved = storage.load(profile, changed);
             require(saved && saved->state.financial, "Fresh process lost financial preparation");
@@ -152,7 +153,24 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     };
     Json vectors;
     std::ifstream(root / "vectors.json") >> vectors;
-    Json results = Json::array();
+    const auto appendPerson = [](SessionState value) {
+        auto person = value.population->people.front();
+        person.id = value.population->nextPersonId++;
+        person.name = "New owner é";
+        value.population->people.push_back(std::move(person));
+        return value;
+    };
+    const auto retainsRecord = [&](const SessionState &before, SessionState after, const ContentSet &rules) {
+        for (const auto &bank : before.financial->banks) {
+            auto target = std::ranges::find(after.companyWorld->computers, bank.host, &SessionComputer::address);
+            require(target != after.companyWorld->computers.end(), "Financial record removed a captured bank");
+            target->records = before.findComputer(bank.host)->records;
+        }
+        after.financial = before.financial; after.randomSeed = before.randomSeed;
+        require(encodeSessionRecord(after, rules) == encodeSessionRecord(before, rules),
+                "Per-person financial generation changed facts outside banks, credentials and RNG");
+    };
+    Json results = Json::array(), records = Json::array();
     for (const auto &vector : vectors) {
         auto input = state;
         input.randomSeed = vector.at("seed").get<std::uint32_t>();
@@ -169,8 +187,61 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         retains(input, result, content);
         results.push_back(
             observation(result, state.companyWorld->computers.size(), state.companyWorld->companies.size()));
+        const auto pending = appendPerson(result);
+        const auto before = encodeSessionRecord(pending, content);
+        reads.clear(); masks = 0;
+        const auto generated = prepareFinancialRecord(content, pending, source, 10, vector.at("initial").get<bool>());
+        require(masks == 0 && reads == std::vector<std::string>{"data/wordlist.txt"} &&
+                    generated.companyWorld->computers.size() == result.companyWorld->computers.size() &&
+                    generated.companyWorld->companies == result.companyWorld->companies &&
+                    generated.hosts == result.hosts && encodeSessionRecord(pending, content) == before,
+                "Per-person generation accessed bank-name/map sources, regenerated banks or changed its input");
+        retainsRecord(pending, generated, content);
+        records.push_back(observation(generated, state.companyWorld->computers.size(), state.companyWorld->companies.size()));
     }
     std::ofstream(root / "actual.json") << results.dump();
+    std::ofstream(root / "records.json") << records.dump();
+    const auto pendingRecord = appendPerson(prepareFinancialWorld(content, state, source, false));
+    const auto pendingBytes = encodeSessionRecord(pendingRecord, content);
+    const auto recordContent = selected("record-custom");
+    const auto customRecord = prepareFinancialRecord(recordContent, pendingRecord, unavailable, 10, false);
+    const auto &newFacts = customRecord.financial->people.back();
+    SessionRandom recordRandom(pendingRecord.randomSeed); recordRandom.draw(7, 7);
+    require(newFacts.person == 10 && newFacts.creditRating == 47 && newFacts.currentAccount == 0 &&
+                newFacts.accounts.size() == 1 && newFacts.accounts.front().number == 13 &&
+                customRecord.financialAccount(newFacts.accounts.front())->balance == -200 &&
+                customRecord.financialAccount(newFacts.accounts.front())->loan == 3000 &&
+                customRecord.randomSeed == recordRandom.state(),
+            "Custom per-person provider was bypassed or mixed with default account/RNG policy");
+    retainsRecord(pendingRecord, customRecord, recordContent);
+    const auto delegated = prepareFinancialWorld(recordContent, state, source, false);
+    require(delegated.financial->people.size() == 2 &&
+                std::ranges::all_of(delegated.financial->people, [&](const auto &person) {
+                    return person.creditRating == 47 && person.accounts.size() == 1 &&
+                        delegated.financialAccount(person.accounts.front())->balance == -200;
+                }), "World initialization bypassed the selected per-person financial provider");
+    const auto originalWorld = encodeSessionRecord(state, content);
+    rejects([&] { prepareFinancialWorld(selected("record-late-error"), state, source, false); });
+    require(encodeSessionRecord(state, content) == originalWorld, "Nested per-person failure changed the caller");
+    for (const auto name : {"record-module", "record-missing-world", "record-double-world", "record-wrong-person",
+                           "record-no-terms", "record-double-terms", "record-new-company", "record-new-bank",
+                           "record-current", "record-recursive", "record-current-log", "record-late-error",
+                           "record-budget", "record-signature"}) {
+        rejects([&] { prepareFinancialRecord(selected(name), pendingRecord, source, 10, false); });
+        require(encodeSessionRecord(pendingRecord, content) == pendingBytes, "Failed per-person rule changed input or RNG");
+    }
+    rejects([&] { prepareFinancialRecord(content, pendingRecord, source, 7, false); });
+    rejects([&] { prepareFinancialRecord(content, pendingRecord, source, 999, false); });
+    auto unknownRecord = pendingRecord; unknownRecord.financial.reset();
+    rejects([&] { prepareFinancialRecord(content, unknownRecord, source, 10, false); });
+    auto noBanks = pendingRecord; noBanks.financial.emplace();
+    const auto noBankBytes = encodeSessionRecord(noBanks, content);
+    rejects([&] { prepareFinancialRecord(content, noBanks, source, 10, false); });
+    require(encodeSessionRecord(noBanks, content) == noBankBytes, "Missing eligible banks fabricated a computer or changed RNG");
+    auto stoppedRecord = std::make_shared<std::atomic_bool>(false);
+    const CompanyWorldSource stopRecord{{}, [&](std::string_view key) { stoppedRecord->store(true); return source.read(key); }};
+    rejects([&] { prepareFinancialRecord(selected("record-source"), pendingRecord, stopRecord, 10, false, stoppedRecord); });
+    require(encodeSessionRecord(pendingRecord, content) == pendingBytes, "Cancelled per-person rule changed input or RNG");
     const auto customContent = selected("custom");
     const auto custom = prepareFinancialWorld(customContent, state, unavailable, false);
     retains(state, custom, customContent);
@@ -253,7 +324,9 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     for (const auto &[name, value] : std::vector<std::pair<std::string, SessionState>>{
              {"default", prepareFinancialWorld(content, state, source, true)},
              {"custom", custom},
-             {"empty", empty}}) {
+             {"empty", empty},
+             {"record", prepareFinancialRecord(content, pendingRecord, source, 10, false)},
+             {"custom-record", customRecord}}) {
         const auto path = root / "saved" / name;
         fs::create_directory(path);
         auto checkpoint = profile;
@@ -264,7 +337,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         SessionStorage storage(path);
         auto saved = value;
         saved.generation = 0;
-        storage.save(saved, name == "custom" ? customContent : content);
+        storage.save(saved, name == "custom" ? customContent : name == "custom-record" ? recordContent : content);
     }
     std::cout << "Default/custom financial candidates, source selection, atomic failures and 80-person "
                  "initialization passed\n";

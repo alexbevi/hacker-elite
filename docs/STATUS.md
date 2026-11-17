@@ -99,6 +99,10 @@ unsupported operations must remain explicit. Financial account/type-3 dependenci
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical
 world/reference/save integration are implemented. Selected Lua financial preparation
 now runs during new/missing-state opening and preserves known financial worlds.
+Selected per-person financial generation now reuses captured banks through the
+same account/history policy. It preserves initializer-only custom providers and
+stages scoped record/RNG changes without bank creation. Dynamic person/agent
+creation and native computer-factory fallback remain unfinished.
 Customer login/menu/account views use selected permissions and canonical principal
 binding. Independently authorized statements use the shared log page
 for raw accounts and current-account recipes, with single-line clipped descriptions

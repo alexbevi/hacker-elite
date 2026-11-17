@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.199.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v193`, 51 Lua providers/scripts and 113 exports.
+The base manifest is 0.200.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v194`, 52 Lua providers, 51 scripts and 114 exports.
 The English catalogue has 1533 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 35
@@ -102,6 +102,7 @@ none owns a screen, input focus, animation or UI audio.
 | records.criminal | generate, registered | Raw conviction lists, ordinary/agent probability/counts and conditional RNG. Supplies nested criminal-world candidates during normal opening. |
 | records.criminal-edit | can_edit, change | Edit permission, Proxy denial and optional Convictions replacement/append/Clear candidates. C++ binds full canonical authority and publishes one checked bank after criminal-view preflight. Ordinary offers and their paid/recurring acceptance use missions.generate and the existing mail/record mechanisms. |
 | world.financial | initialize | Bank names/pools, supported bank-company factories, account terms/passwords/credit/current selection and paired seeded history. Normal new/missing-state opening prepares the candidate before initial offers and preserves known domains. |
+| records.financial | generate | Scoped account terms, allocation, credentials and paired history for one uncaptured person on existing banks. The default world initializer delegates through the same selected rule. [Contract](content/financial-world.md#selected-per-person-financial-records). |
 | world.criminal | initialize | Independent criminal metadata/accounts, password sources/draws, cohort/order, selected ordinary/registered records and known legacy history copying. Returns a checked world/RNG candidate during normal new/missing-state opening; known roles/history stay intact. |
 | world.population | initialize, social_security | Human names/pools, devices, Government/academic declarations and selected qualifications; independent social computer/accounts, captured cohort selection and selected social records. |
 | world.companies | initialize | Company names/pools, population, ownership/mailbox/target facts, security and credentials. |

@@ -24,9 +24,10 @@ std::int32_t integer(const ScriptValue &value, std::int32_t minimum = INT32_MIN,
     return static_cast<std::int32_t>(number);
 }
 const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
-enum class PopulationDomain { Companies, People, SocialSecurity, Criminal, Financial };
+enum class PopulationDomain { Companies, People, SocialSecurity, Criminal, Financial, FinancialRecord };
 SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &content, const SessionState &state,
-                                    const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false) {
+                                    const CompanyWorldSource &source, ScriptCancellation cancellation, bool initial = false,
+                                    std::optional<PersonId> financialPerson = {}) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) throw std::runtime_error("Company-world generation cancelled");
     };
@@ -35,7 +36,8 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
     const bool companies = domain == PopulationDomain::Companies;
     const bool social = domain == PopulationDomain::SocialSecurity;
     const bool criminal = domain == PopulationDomain::Criminal;
-    const bool financial = domain == PopulationDomain::Financial;
+    const bool financialRecord = domain == PopulationDomain::FinancialRecord;
+    const bool financial = domain == PopulationDomain::Financial || financialRecord;
     const auto known = [&] {
         switch (domain) {
         case PopulationDomain::Companies: return state.companyWorld.has_value();
@@ -43,6 +45,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         case PopulationDomain::SocialSecurity: return state.socialSecurity.has_value();
         case PopulationDomain::Criminal: return state.criminal.has_value();
         case PopulationDomain::Financial: return state.financial.has_value();
+        case PopulationDomain::FinancialRecord: return false;
         }
         return false;
     };
@@ -50,9 +53,17 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
     require(companies || state.companyWorld.has_value(), "Population requires known company facts");
     require(!(social || criminal || financial) || state.population.has_value(), "Record preparation requires known people");
     require(!financial || state.initializedWorld.has_value(), "Financial preparation requires known initialized roles");
+    if (financialRecord) {
+        require(state.financial && financialPerson && std::ranges::any_of(state.population->people,
+                    [&](const auto &person) { return person.id == *financialPerson; }) &&
+                    std::ranges::none_of(state.financial->people,
+                    [&](const auto &person) { return person.person == *financialPerson; }),
+                "Financial records require one uncaptured person in a known financial world");
+    }
     const auto target = companies ? companyWorldTarget : criminal ? criminalWorldTarget :
-                        financial ? financialWorldTarget : worldPopulationTarget;
+                        financialRecord ? financialRecordTarget : financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
+    const bool financialV2 = selected.requirements.contains("financial-world-v2");
     const bool populationFeature = selected.requirements.contains("world-population-v2") ||
                                    selected.requirements.contains("world-population-v3");
     const bool naming = domain == PopulationDomain::People && selected.requirements.contains("world-population-v3");
@@ -60,16 +71,19 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         const auto operation = selected.declaration.exports.find(std::string(name));
         return operation != selected.declaration.exports.end() && operation->second.arguments == arguments && operation->second.result == ScriptKind::Nil;
     };
-    require((companies ? selected.requirements.contains("company-world-v1") : criminal ?
+    if (financialRecord) require(selected.requirements.contains("financial-record-v1") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 1 && matches("generate", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean}),
+                "Financial records require financial-record-v1 and stateless generate(string, integer, boolean) -> nil");
+    else require((companies ? selected.requirements.contains("company-world-v1") : criminal ?
                 selected.requirements.contains("criminal-world-v1") : financial ?
-                selected.requirements.contains("financial-world-v1") : populationFeature) && !selected.declaration.stateSchema &&
+                (financialV2 || selected.requirements.contains("financial-world-v1")) : populationFeature) && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == (companies || criminal || financial ? 1 : 2) &&
                 matches("initialize", companies ? std::vector<ScriptKind>{} : financial ?
                     std::vector{ScriptKind::String, ScriptKind::Boolean} : std::vector{ScriptKind::String}) &&
                 (companies || criminal || financial || matches("social_security", {ScriptKind::String})),
             companies ? "Company world requires company-world-v1 and stateless initialize() -> nil" :
                 criminal ? "Criminal world requires criminal-world-v1 and stateless initialize(string) -> nil" :
-                financial ? "Financial world requires financial-world-v1 and stateless initialize(string, boolean) -> nil" :
+                financial ? "Financial world requires financial-world-v1/v2 and stateless initialize(string, boolean) -> nil" :
                 "Population requires world-population-v2/v3 and stateless initialize/social_security(string) -> nil");
     std::optional<Image> mask;
     const auto map = [&]() -> const Image & {
@@ -85,7 +99,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
     if (companies) candidate.companyWorld.emplace();
     else if (social) candidate.socialSecurity.emplace();
     else if (criminal) candidate.criminal.emplace();
-    else if (financial) candidate.financial.emplace();
+    else if (financial) { if (!financialRecord) candidate.financial.emplace(); }
     else candidate.population.emplace();
     auto &world = *candidate.companyWorld;
     SessionRandom random(state.randomSeed);
@@ -106,7 +120,8 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
     const auto computer = [&](const ScriptValue &address) -> SessionComputer & {
         writing();
         const auto found = std::ranges::find(world.computers, string(address), &SessionComputer::address);
-        require(found != world.computers.end() && created.contains(string(address)), "Unknown generated computer");
+        require(found != world.computers.end() && (financialRecord ? state.findFinancialBank(string(address)) != nullptr :
+                    created.contains(string(address))), "Unknown generated computer");
         return *found;
     };
     const auto host = [&](std::string_view address) -> SessionHost & {
@@ -115,6 +130,26 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         return *found;
     };
     std::map<std::string, std::string> resources;
+    const auto readResource = [&](std::string_view name) -> const std::string & {
+        const auto key = Detail::normalizeResourceName(name, "Company-world resource");
+        require(key.starts_with("data/") && key.size() <= 127 && key.find(':') == key.npos &&
+                    key.find("//") == key.npos, "Company-world resource must be a relative data/ key");
+        std::size_t start = 0;
+        while (start < key.size()) {
+            const auto end = key.find('/', start);
+            const auto part = key.substr(start, end == key.npos ? key.size() - start : end - start);
+            require(!part.empty() && part != "." && part != "..", "Invalid company-world resource key");
+            if (end == key.npos) break;
+            start = end + 1;
+        }
+        require(key.back() != '/', "Invalid company-world resource key");
+        const auto found = resources.find(key);
+        if (found != resources.end()) return found->second;
+        require(bool(source.read) && resources.size() < 8, "Company-world resource source or limit unavailable");
+        const auto bytes = source.read(key);
+        require(bytes.size() <= 65536, "Company-world resource exceeds 65536 bytes");
+        return resources.emplace(key, std::string(bytes.begin(), bytes.end())).first->second;
+    };
     auto hosts = math.bindings();
     hosts.push_back(math.binary32StoreBinding());
     std::vector<ScriptHostFunction> declarations{
@@ -123,24 +158,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         }},
         {"resource", {ScriptKind::String}, ScriptKind::String, [&](std::span<const ScriptValue> a) -> ScriptValue {
             active();
-            const auto key = Detail::normalizeResourceName(string(a[0]), "Company-world resource");
-            require(key.starts_with("data/") && key.size() <= 127 && key.find(':') == key.npos &&
-                        key.find("//") == key.npos, "Company-world resource must be a relative data/ key");
-            std::size_t start = 0;
-            while (start < key.size()) {
-                const auto end = key.find('/', start);
-                const auto part = key.substr(start, end == key.npos ? key.size() - start : end - start);
-                require(!part.empty() && part != "." && part != "..", "Invalid company-world resource key");
-                if (end == key.npos) break;
-                start = end + 1;
-            }
-            require(key.back() != '/', "Invalid company-world resource key");
-            const auto found = resources.find(key);
-            if (found != resources.end()) return found->second;
-            require(bool(source.read) && resources.size() < 8, "Company-world resource source or limit unavailable");
-            const auto bytes = source.read(key);
-            require(bytes.size() <= 65536, "Company-world resource exceeds 65536 bytes");
-            return resources.emplace(key, std::string(bytes.begin(), bytes.end())).first->second;
+            return readResource(string(a[0]));
         }},
         {"random", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
             [&](std::span<const ScriptValue> a) -> ScriptValue {
@@ -208,6 +226,9 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                 value.files.emplace(integer(a[1], 0, FileBank::maxCapacity)); return {};
             }}
     };
+    if (financialRecord) std::erase_if(declarations, [](const auto &host) {
+        return host.name != "world" && host.name != "resource" && host.name != "random" && host.name != "random31";
+    });
     if (domain == PopulationDomain::People) {
         if (naming) {
             declarations.push_back({"naming_known", {}, ScriptKind::Boolean,
@@ -386,7 +407,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
             require(id > 0 && std::uint64_t(id) <= UINT32_MAX, "Invalid financial person ID");
             const auto &people = state.population->people;
             const auto found = std::ranges::find(people, static_cast<PersonId>(id), &SessionPerson::id);
-            require(found != people.end(), "Unknown financial person");
+            require(found != people.end() && (!financialRecord || found->id == *financialPerson), "Unknown financial person");
             return *found;
         };
         const auto moneyBank = [&](const ScriptValue &address) -> FinancialBank & {
@@ -539,20 +560,44 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
                 require(result > 0 && std::uint64_t(result) <= UINT32_MAX, "Financial date is out of range"); return result;
             }});
     }
+    if (financialRecord) std::erase_if(declarations, [](const auto &host) {
+        return host.name == "reference_current" || host.name == "financial_bank";
+    });
+    if (financial && financialV2 && !financialRecord) {
+        declarations.push_back({"financial_record", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                writing();
+                const auto id = std::get<std::int64_t>(a[0]);
+                require(id > 0 && std::uint64_t(id) <= UINT32_MAX && !financialPeople.contains(PersonId(id)),
+                        "Invalid or repeated financial person request");
+                const CompanyWorldSource cachedSource{{}, [&](std::string_view key) {
+                    active(); const auto &bytes = readResource(key);
+                    return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+                }};
+                auto pending = candidate; pending.randomSeed = random.state();
+                candidate = prepareFinancialRecord(content, pending, cachedSource, PersonId(id), std::get<bool>(a[1]), cancellation);
+                random = SessionRandom(candidate.randomSeed); financialPeople.insert(PersonId(id)); return {};
+            }});
+    }
     hosts.insert(hosts.end(), std::make_move_iterator(declarations.begin()), std::make_move_iterator(declarations.end()));
     try {
         auto instance = content.activate(target, std::move(hosts), cancellation);
         math.begin();
         invoking = true;
         const std::array<ScriptValue, 2> arguments{candidate.profile.registration.name, initial};
-        instance->invoke(social ? "social_security" : "initialize", companies ? std::span<const ScriptValue>{} :
+        if (financialRecord) {
+            const std::array<ScriptValue, 3> recordArguments{candidate.profile.registration.name, std::int64_t(*financialPerson), initial};
+            instance->invoke("generate", recordArguments, cancellation);
+        } else instance->invoke(social ? "social_security" : "initialize", companies ? std::span<const ScriptValue>{} :
             std::span<const ScriptValue>(arguments).first(financial ? 2 : 1), cancellation);
         invoking = false;
         math.end();
         stopped();
         require(declared, "Company-world initializer omitted world declaration");
         require(!naming || namesCaptured, "Population initializer omitted naming pools");
-        if (financial) for (const auto &person : candidate.financial->people)
+        if (financialRecord) require(financialPeople.size() == 1 && financialPeople.contains(*financialPerson),
+                                     "Financial record generator omitted person terms");
+        else if (financial) for (const auto &person : candidate.financial->people)
             require(financialPeople.contains(person.person), "Financial initializer omitted person terms");
         candidate.randomSeed = random.state();
         candidate.validate(content);
@@ -588,5 +633,11 @@ SessionState prepareCriminalWorld(const ContentSet &content, const SessionState 
 SessionState prepareFinancialWorld(const ContentSet &content, const SessionState &state,
                                    const CompanyWorldSource &source, bool initial, ScriptCancellation cancellation) {
     return prepareGeneratedWorld(PopulationDomain::Financial, content, state, source, std::move(cancellation), initial);
+}
+SessionState prepareFinancialRecord(const ContentSet &content, const SessionState &state,
+                                    const CompanyWorldSource &source, PersonId person, bool initial,
+                                    ScriptCancellation cancellation) {
+    return prepareGeneratedWorld(PopulationDomain::FinancialRecord, content, state, source,
+                                 std::move(cancellation), initial, person);
 }
 } // namespace HackerElite

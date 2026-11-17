@@ -240,7 +240,12 @@ retains unknown versus prepared-empty state; decoding never generates accounts.
 references and bounds. [Selected preparation](docs/content/financial-world.md#selected-financial-world-preparation)
 lets Lua choose banks, account terms and history in one checked candidate. Opening
 prepares unknown financial facts before offers, preserving known worlds and using
-an explicit history policy for new versus restored sessions. Remote customer reads
+an explicit history policy for new versus restored sessions. It delegates account
+and history generation to selected records.financial through a private candidate.
+The same [per-person entry](docs/content/financial-world.md#selected-per-person-financial-records)
+can populate one uncaptured person's financial facts against existing banks without
+creating another world. Its scoped hosts preserve the player's current account.
+Remote customer reads
 bind the selected permission and live principal to the login record's exact bank/
 account reference, independently of Finance's current-account owner. Desktop owns
 the public/UserID/management/account page flow and prepares views before publishing

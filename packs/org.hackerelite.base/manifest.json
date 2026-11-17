@@ -46,7 +46,7 @@
     "high-security-v2",
     "decypher-v1",
     "criminal-edit-v1",
-    "financial-world-v1",
+    "financial-world-v2",
     "financial-mission-v2",
     "access-logs-v2",
     "log-deleter-v1",
@@ -55,10 +55,11 @@
     "account-change-mission-v1",
     "bank-transfer-access-v1",
     "actor-world-v1",
-    "gateway-seizure-v1"
+    "gateway-seizure-v1",
+    "financial-record-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.199.0",
+  "version": "0.200.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1514,6 +1515,26 @@
         "instructions": 10000,
         "host_calls": 64
       }
+    },
+    "records.financial": {
+      "script": "scripts/financial_world.lua",
+      "exports": {
+        "generate": {
+          "function": "generate",
+          "arguments": [
+            "string",
+            "integer",
+            "boolean"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 8000000,
+        "host_calls": 65536
+      },
+      "state_schema": null
     }
   }
 }

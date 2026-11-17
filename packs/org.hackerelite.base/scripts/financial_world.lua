@@ -128,6 +128,14 @@ local function initialize(registered_name, initial)
         complex_password()
         host.company(company, "internal@" .. company .. ".net", public, 3, size, growth, alignment, false)
     end
+    for i = 0, host.person_count() - 1 do host.financial_record(host.person_id(i), initial) end
+    return nil
+end
+local function generate(registered_name, id, initial)
+    host.world()
+    three, six = integer(3), integer(6)
+    local words = tokens("data/wordlist.txt", false)
+    local function password() return words[host.random(1, #words)] end
     local banks = {}
     for i = 0, host.financial_count() - 1 do
         local bank = host.financial_host(i)
@@ -138,46 +146,43 @@ local function initialize(registered_name, initial)
     local function random_bank() return banks[host.random(1, #banks)] end
     local history_end = host.date(2010, 3, 24, 0, 0, 0)
     local history_start = initial and host.date(2010, 2, 24, 0, 0, 0) or host.world_date()
-    for i = 0, host.person_count() - 1 do
-        local id = host.person_id(i)
-        local bank = random_bank()
-        local credit = truncate(normal(10.0, 10.0))
-        local factor = store(normal(1000.0, 500.0))
-        local loan = 0
-        if credit < 10 then loan = math.max(0, quotient(truncate(mul(normal(10.0-credit, 5.0), number(1000.0))), 100) * 100) end
-        local secret = password()
-        local account = host.financial_previous(bank)
-        repeat account = signed32(account + host.random(0, 999998)) until not host.financial_has(bank, account)
-        local cash = truncate(mul(integer(credit - 6), number(factor)))
-        host.financial_account(bank, id, account, secret, 3, signed32(cash + loan), loan)
-        host.financial_person(id, credit, 0)
-        local balance = host.financial_value(bank, account, "balance")
-        if balance > 0 then
-            local mean = store(mul(integer(balance), number(0x1.333334p-2)))
-            local variation = store(mul(integer(balance), number(0x1.99999ap-3)))
-            local date = history_start
-            while date < history_end do
-                local receiver = random_bank()
-                local count = host.financial_accounts(receiver)
-                if count > 0 then
-                    local target = host.financial_number(receiver, host.random(0, count - 1))
-                    if host.financial_owner(receiver, target) ~= registered_name and
-                        (receiver ~= bank or target ~= account) then
-                        local amount = quotient(truncate(normal(mean, variation)), 50) * 50
-                        if amount > 0 then
-                            local actor = host.person_name(id)
-                            host.financial_log(bank, account, date, bank, actor, 6, 0,
-                                receiver .. " " .. target, tostring(amount), actor)
-                            host.financial_log(receiver, target, date, bank, actor, 7, 0,
-                                bank .. " " .. account, tostring(amount), actor)
-                        end
+    local bank = random_bank()
+    local credit = truncate(normal(10.0, 10.0))
+    local factor = store(normal(1000.0, 500.0))
+    local loan = 0
+    if credit < 10 then loan = math.max(0, quotient(truncate(mul(normal(10.0-credit, 5.0), number(1000.0))), 100) * 100) end
+    local secret = password()
+    local account = host.financial_previous(bank)
+    repeat account = signed32(account + host.random(0, 999998)) until not host.financial_has(bank, account)
+    local cash = truncate(mul(integer(credit - 6), number(factor)))
+    host.financial_account(bank, id, account, secret, 3, signed32(cash + loan), loan)
+    host.financial_person(id, credit, 0)
+    local balance = host.financial_value(bank, account, "balance")
+    if balance > 0 then
+        local mean = store(mul(integer(balance), number(0x1.333334p-2)))
+        local variation = store(mul(integer(balance), number(0x1.99999ap-3)))
+        local date = history_start
+        while date < history_end do
+            local receiver = random_bank()
+            local count = host.financial_accounts(receiver)
+            if count > 0 then
+                local target = host.financial_number(receiver, host.random(0, count - 1))
+                if host.financial_owner(receiver, target) ~= registered_name and
+                    (receiver ~= bank or target ~= account) then
+                    local amount = quotient(truncate(normal(mean, variation)), 50) * 50
+                    if amount > 0 then
+                        local actor = host.person_name(id)
+                        host.financial_log(bank, account, date, bank, actor, 6, 0,
+                            receiver .. " " .. target, tostring(amount), actor)
+                        host.financial_log(receiver, target, date, bank, actor, 7, 0,
+                            bank .. " " .. account, tostring(amount), actor)
                     end
                 end
-                local days, hours, minutes = host.random(0, 13), host.random(0, 23), host.random(0, 59)
-                date = host.advance_date(date, days, hours, minutes)
             end
+            local days, hours, minutes = host.random(0, 13), host.random(0, 23), host.random(0, 59)
+            date = host.advance_date(date, days, hours, minutes)
         end
     end
     return nil
 end
-return {initialize=initialize}
+return {initialize=initialize, generate=generate}

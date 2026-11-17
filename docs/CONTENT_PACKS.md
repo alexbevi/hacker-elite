@@ -25,7 +25,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Session lifecycle, gateway identity and saves | [content/sessions.md](content/sessions.md) |
 | Canonical actors, selected preparation, NPC storage and dispatch | [content/npc.md](content/npc.md) |
 | Computer logs, canonical attempts and deletion | [content/logs.md](content/logs.md) |
-| Financial world and transfers | [content/financial-world.md](content/financial-world.md) |
+| Financial world, records and transfers | [content/financial-world.md](content/financial-world.md) |
 | Computer records and permissions | [content/records.md](content/records.md) |
 | Financial, investigation and record mission objectives | [content/record-missions.md](content/record-missions.md) |
 | World generation and computer storage | [content/world.md](content/world.md) |
@@ -407,6 +407,9 @@ page directly.
 
 <a id="selected-financial-world-preparation"></a>
 [Selected financial world preparation](content/financial-world.md#selected-financial-world-preparation)
+
+<a id="selected-per-person-financial-records"></a>
+[Selected per-person financial records](content/financial-world.md#selected-per-person-financial-records)
 
 <a id="npc-bank-transfer-candidates"></a>
 [NPC bank transfer candidates](content/financial-world.md#npc-bank-transfer-candidates)

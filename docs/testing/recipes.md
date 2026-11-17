@@ -461,9 +461,13 @@ visible/original ownership, sparse slots, optional data and bounds. Build only
 financial-bank-contract and run its same-named CTest for that mechanism. It does
 not establish selected world preparation or playable bank missions.
 
-financial-world-contract owns the selected financial preparation API and default
-Lua bank/account/history rules. Its Python reference uses independent rational
-binary80/binary32 arithmetic and pointer trees for numeric/order/RNG expectations.
+financial-world-contract owns selected world and per-person financial preparation,
+including delegation through records.financial. Its Python reference uses
+independent rational binary80/binary32 arithmetic and pointer trees for numeric/order/RNG expectations.
+Six initialization and six appended-person vectors compare complete bank, account,
+credential, paired-history and RNG results. Per-person checks preserve unrelated
+facts, reject creation/foreign-person/recursive hosts and cover nested replacement
+failures, cancellation, unsupported empty banks and fresh-process saved continuation.
 Custom Lua names/resources/terms, rejected/cancelled candidates, an 80-person
 cohort and fresh-process known/empty restoration are covered without UI. Build
 financial-world-contract and run its same-named CTest for this boundary. Changes

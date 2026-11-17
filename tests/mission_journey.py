@@ -108,11 +108,11 @@ def prepare_financial(root, base):
     folder = root/'changed-financial'
     changed = gameplay_pack(folder)
     changed['id'] = 'org.example.changed-financial'
-    changed['requires'] += ['mission-generation-v11', 'financial-mission-v2', 'financial-world-v1', 'world-mail-v8', 'messageformat-v1']
+    changed['requires'] += ['mission-generation-v11', 'financial-mission-v2', 'financial-world-v2', 'financial-record-v1', 'world-mail-v8', 'messageformat-v1']
     changed['dependencies'] = {'org.hackerelite.base':model['version']}
     changed['behaviors'] = {}
     for target, filename in [('missions.generate','generation.lua'), ('missions.financial-query','query.lua'),
-                             ('world.mail','mail.lua'), ('world.financial','financial.lua')]:
+                             ('world.mail','mail.lua'), ('world.financial','financial.lua'), ('records.financial','financial.lua')]:
         declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/'+filename
         changed['behaviors'][target] = declaration

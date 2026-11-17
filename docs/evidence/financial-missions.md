@@ -78,13 +78,26 @@ contract. A custom known-empty world must not silently acquire a fabricated bank
 
 [The public preparation contract](../content/financial-world.md#selected-financial-world-preparation)
 maps the recovered rules to `org.hackerelite.base:world.financial`,
-`financial-world-v1` and stateless `initialize(string, boolean) -> nil`.
+`financial-world-v2` and stateless `initialize(string, boolean) -> nil`.
+The initializer's export shape remains compatible with financial-world-v1 custom
+providers. V2 adds candidate-only delegation to the selected
+`org.hackerelite.base:records.financial` generate export under financial-record-v1.
+Both default behaviors share financial_world.lua; the account/history algorithm
+has one Lua implementation. Each record invocation uses a fresh bounded VM and
+the outer initializer shares its resource cache with delegated work.
 [Lua](../../packs/org.hackerelite.base/scripts/financial_world.lua) owns company
 names/token paths, cohort counts/order, placement, security, passwords, allocation
 draws/collisions, credit, cash/loan and seeded history. [C++](../../src/game/company_world.cpp)
 supplies candidate-only operations and validates complete canonical references.
 The eleven existing numeric hosts preserve explicit binary80/binary32 operations;
 no arithmetic or RNG algorithm was added to the VM.
+The per-person C++ entry requires existing uncaptured person and bank facts. It
+permits only scoped account/credential/history and RNG changes, without bank or
+person creation. GenerateRecords at 0x081549f0 calls the same financial generator
+at 0x08152980 after Social, Criminal and Academic generation. That function uses
+the current World date for history and does not use its age argument. This
+reusable entry retains the existing initial-history adaptation below; it does
+not claim native computer-tree choice order or computer-factory fallback.
 The Lua normal helper computes each binary32 running sum plus the 31-bit random
 fraction exactly in binary64, then performs the recovered binary32 store. That
 sum needs at most 35 significant bits. Final scaling/clamping remains extended.

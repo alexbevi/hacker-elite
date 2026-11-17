@@ -65,9 +65,11 @@ See [native findings and checks](../evidence/financial-missions.md#financial-wor
 
 ### Selected financial world preparation
 
-`org.hackerelite.base:world.financial` requires financial-world-v1 and behaviors-v1,
+`org.hackerelite.base:world.financial` uses financial-world-v2 and behaviors-v1,
 API 1/Lua 5.5, null state_schema and exactly
 `initialize(registered_name: string, initial: boolean) -> nil`.
+Existing financial-world-v1 replacements retain that same export and their
+creation hosts. They do not receive the v2 financial_record host.
 [prepareFinancialWorld](../../src/game/company_world.cpp) returns a checked session
 candidate. It activates the selected provider only for unknown financial facts;
 known empty or populated facts skip providers, resources and RNG. Missing
@@ -106,6 +108,7 @@ financial_value(bank: string, number: integer, key: string) -> integer
 financial_account(bank: string, person, number: integer, password: string,
                   security, balance, loan: integer) -> nil
 financial_person(person, credit, current_index: integer) -> nil
+financial_record(person: integer, initial: boolean) -> nil
 financial_log(bank: string, number, date: integer, source, actor: string,
               type, suspicious: integer, data1, data2, data3: string) -> nil
 world_date() -> integer
@@ -122,6 +125,13 @@ financial_number visits native decimal-key account preorder, independently of
 sorted login records. financial_previous rejects an unknown cursor. text keys
 are company/name, flag keys are running/targetable and value keys are balance/loan.
 These expose facts; Lua chooses eligible banks and draws.
+
+For v2 initialization, financial_record delegates one person to the separately
+selected records.financial provider described below. It stages the result and
+RNG in the same outer candidate. Repeated requests reject, as does requesting
+generation after financial facts have already been authored for that person.
+Nested resource reads share the initializer's bounded cache. A record-provider failure rejects the whole initialization;
+there is no default fallback.
 
 financial_account creates a unique signed-32 account on a new declared bank,
 with owned balance/loan, canonical person reference and sorted decimal Name/
@@ -144,8 +154,9 @@ the token pools. Names can instead come from custom Lua tables. It declares the
 current account, seven bank companies with public/internal/bank computers, one
 account per captured person, credit/current selection and paired seeded history.
 All population, naming, placement, security, credentials, terms, collision retries
-and history choices live in Lua. Missing PlayerBank yields prepared empty without
-resources or RNG. If no eligible bank or unused name is available, initialization fails.
+and history choices live in Lua. The default initializer delegates its per-person
+account/history work through financial_record. Missing PlayerBank yields prepared
+empty without resources or RNG. If no eligible bank or unused name is available, initialization fails.
 
 For initial=true the default seeds history from 24 February 2010 to strictly before
 24 March. Otherwise it starts at the saved world date, so legacy preparation does
@@ -155,6 +166,39 @@ mainframes/LANs and uses declared bank order. It does not claim full native star
 RNG parity. [Native evidence and deliberate adaptations](../evidence/financial-missions.md#selected-financial-preparation)
 define the supported subset. Provider errors, invalid output, limits and cancellation
 discard the whole candidate, including RNG, without fallback or caller mutation.
+
+### Selected per-person financial records
+
+`org.hackerelite.base:records.financial` requires financial-record-v1 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its single export is
+`generate(registered_name: string, person: integer, initial: boolean) -> nil`.
+The default initializer and record provider share financial_world.lua. Their
+public exports and replacement targets are independent; replacing an initializer
+does not replace the record rule.
+
+[prepareFinancialRecord](../../src/game/world_population.h) requires known company,
+population, initialized-role and financial facts, an existing person ID and no
+captured financial facts for that person. It invokes the selected generate export
+once in a fresh VM. It returns a complete private session candidate and performs
+no storage write, person creation, connection grant or UI publication.
+
+Call world once and return nil. Resource, numeric, RNG and calendar hosts retain
+their bounds. Financial queries observe captured banks and staged account edits.
+financial_account may append accounts and sorted credentials only for the requested
+person on those banks. financial_person must supply that person's terms exactly
+once. financial_log may append paired history to owned accounts on captured banks,
+including counterpart accounts belonging to other people. Existing credentials
+and the player's current-account money/logs remain immutable. Company/computer
+creation, reference_current, financial_bank and recursive financial_record hosts
+are absent. Invalid scope, missing terms, provider errors, limits and cancellation
+discard the entire candidate and RNG without a default fallback.
+
+The default preserves the existing credit, cash/loan, account-allocation and
+paired-history algorithm. The initial flag retains the history policy above;
+dynamic creation will use the captured world date. Declared eligible-bank order
+and rejection of an empty eligible pool remain explicit standalone adaptations.
+This API does not implement native computer-factory fallback or enable live
+person/agent creation. [Evidence](../evidence/financial-missions.md#selected-financial-preparation).
 
 ### NPC bank transfer candidates
 

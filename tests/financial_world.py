@@ -17,7 +17,7 @@ B = ['Net', 'Systems', 'Labs']
 WORDS = ['alpha', 'bravo', 'charlie']
 
 
-def reference(seed, initial, current):
+def reference(seed, initial, current, extra=False):
     state = seed
     e = lambda value: rounded(F(value), 64)
     f32 = lambda value: rounded(F(value), 24, -126)
@@ -112,7 +112,8 @@ def reference(seed, initial, current):
     def quotient(value, divisor): return -(abs(value) // divisor) if value < 0 else value // divisor
     def date(month, day): return (((2010 - 1970) * 12 + month - 1) * 30 + day - 1) * 86400
     people = []
-    for person, owner in [(7, 'Saved owner é'), (9, 'Other owner')]:
+    cohort = [(7, 'Saved owner é'), (9, 'Other owner')] + ([(10, 'New owner é')] if extra else [])
+    for person, owner in cohort:
         bank = banks[1 + draw(7)]
         credit = int(normal(10, 10))
         factor = f32(normal(1000, 500))
@@ -191,19 +192,53 @@ return {initialize=f}'''
         'budget': 'return {initialize=function(n,i) host.world();while true do end end}',
         'names-exhausted': default.replace('tokens(a_path, true)', '{"Only"}').replace('tokens(b_path, true)', '{"Bank"}'),
     }
+    record = '''local function generate(n,id,initial)
+host.world()
+local bank=host.financial_host(1)
+host.financial_account(bank,id,id+3,"record-private-secret",3,-200,3000)
+host.financial_person(id,47,0);host.random(7,7);return nil end
+return {initialize=function(n,i)host.world();return nil end,generate=generate}'''
+    records = {
+        'record-custom': record,
+        'record-module': 'host.world();' + record,
+        'record-missing-world': record.replace('host.world()', ''),
+        'record-double-world': record.replace('host.world()', 'host.world();host.world()'),
+        'record-wrong-person': record.replace('bank,id,id+3', 'bank,7,id+3'),
+        'record-no-terms': record.replace('host.financial_person(id,47,0);', ''),
+        'record-double-terms': record.replace('host.financial_person(id,47,0);', 'host.financial_person(id,47,0);host.financial_person(id,1,0);'),
+        'record-new-company': record.replace('host.world()', 'host.world();host.company("bad","","",0,0,0,0,false)'),
+        'record-new-bank': record.replace('host.world()', 'host.world();host.financial_bank("bad",0)'),
+        'record-current': record.replace('host.world()', 'host.world();host.reference_current()'),
+        'record-recursive': record.replace('host.world()', 'host.world();host.financial_record(id,initial)'),
+        'record-current-log': record.replace('host.world()', 'host.world();host.financial_log(host.current_bank(),host.financial_number(host.current_bank(),0),host.world_date(),"x","x",6,0,"x","x","x")'),
+        'record-late-error': record.replace('host.random(7,7);return nil', 'host.random(7,7);error("financial-private-marker")'),
+        'record-budget': record.replace('host.random(7,7);return nil', 'while true do end'),
+        'record-source': record.replace('host.world()', 'host.world();host.resource("data/wordlist.txt")'),
+        'record-signature': record,
+    }
+    variants.update(records)
     for name in ['feature', 'signature', 'schema', 'missing-export']: variants[name] = custom
     for name, source in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        if name != 'feature': manifest['requires'].append('financial-world-v1')
-        declaration = copy.deepcopy(model['behaviors']['world.financial'])
+        v2 = name in ['paths', 'names-exhausted']
+        if name != 'feature': manifest['requires'].append('financial-record-v1' if name in records else 'financial-world-v2' if v2 else 'financial-world-v1')
+        target = 'records.financial' if name in records else 'world.financial'
+        declaration = copy.deepcopy(model['behaviors'][target])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'signature': declaration['exports']['initialize']['arguments'] = ['string']
+        if name == 'record-signature': declaration['exports']['generate']['arguments'] = ['string', 'integer']
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'missing-export': declaration['exports']['other'] = declaration['exports'].pop('initialize')
         manifest['behaviors'] = {'financial': declaration}
-        manifest['replacements'] = {'org.hackerelite.base:world.financial': 'financial'}
+        manifest['replacements'] = {'org.hackerelite.base:' + target: 'financial'}
+        if name == 'paths':
+            records_declaration = copy.deepcopy(model['behaviors']['records.financial'])
+            records_declaration['script'] = 'scripts/flow.lua'
+            manifest['requires'].append('financial-record-v1')
+            manifest['behaviors']['records'] = records_declaration
+            manifest['replacements']['org.hackerelite.base:records.financial'] = 'records'
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 
@@ -230,7 +265,13 @@ if __name__ == '__main__':
                 baseline = json.loads((root / 'baseline.json').read_text())
                 expected = [reference(v['seed'], v['initial'], baseline) for v in vectors]
                 actual = json.loads((root / 'actual.json').read_text())
+                assert len(actual) == len(expected) == len(vectors)
                 for v, got, wanted in zip(vectors, actual, expected):
                     assert got == wanted, f'Independent financial vector differs: {v}\nactual={got}\nexpected={wanted}'
+                record_expected = [reference(v['seed'], v['initial'], baseline, True) for v in vectors]
+                record_actual = json.loads((root / 'records.json').read_text())
+                assert len(record_actual) == len(record_expected) == len(vectors)
+                for v, got, wanted in zip(vectors, record_actual, record_expected):
+                    assert got == wanted, f'Independent appended-person financial vector differs: {v}\nactual={got}\nexpected={wanted}'
                 assert any(account[4] for v in expected for b in v['banks'][1:] for account in b[2]), 'No seeded history covered'
-                print('Six independent bank/company/account/history and RNG vectors matched', flush=True)
+                print('Six initialization and six appended-person financial/RNG vectors matched', flush=True)

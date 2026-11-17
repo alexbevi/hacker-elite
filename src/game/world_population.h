@@ -4,6 +4,7 @@
 
 namespace HackerElite {
 inline constexpr std::string_view criminalWorldTarget = "org.hackerelite.base:world.criminal";
+inline constexpr std::string_view financialRecordTarget = "org.hackerelite.base:records.financial";
 inline constexpr std::string_view financialWorldTarget = "org.hackerelite.base:world.financial";
 inline constexpr std::string_view worldPopulationTarget = "org.hackerelite.base:world.population";
 // Appends only to an unknown population. Existing company/computer facts are
@@ -20,4 +21,9 @@ SessionState prepareCriminalWorld(const ContentSet &content, const SessionState 
 SessionState prepareFinancialWorld(const ContentSet &content, const SessionState &state,
                                    const CompanyWorldSource &source, bool initial,
                                    ScriptCancellation cancellation = {});
+// Adds selected financial facts for one existing person without regenerating banks.
+// Captured financial facts reject; accounts, credentials, logs and RNG are staged.
+SessionState prepareFinancialRecord(const ContentSet &content, const SessionState &state,
+                                    const CompanyWorldSource &source, PersonId person, bool initial,
+                                    ScriptCancellation cancellation = {});
 } // namespace HackerElite
