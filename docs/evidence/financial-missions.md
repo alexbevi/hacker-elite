@@ -242,7 +242,15 @@ use the bounded counterpart tokens and omit data3 receiver names. The subtitle
 is org.hackerelite.base:remote.logs.statement.subtitle; company titles come from
 the canonical bank, independently of the connected computer's name.
 
-The customer check covers raw transfer/malformed rows, original-only tail slots,
+Descriptions use a single clipped line. Native LogDraw passes the complete
+description to GciDrawText at x+100/y+10 inside the 400x14 row scissor.
+GciDrawText at `0x08174420` forwards to `0x081742c0`, which renders the full
+string without a wrapping width. The C++ ClippedText preparation therefore
+preserves one line in both reference-font and shaped paths. Wrapping hid the
+counterpart account on an invisible second line during trace-job acceptance.
+
+The customer check compares visible statement glyphs with directly rendered
+single-line text and covers raw transfer/malformed rows, original-only tail slots,
 scrolling, current recipe changes, independent read permissions, failed-entry
 rollback and same-bank return. Default/custom fresh processes preserve complete
 facts apart from their checked computer access-log appends and do not rewrite

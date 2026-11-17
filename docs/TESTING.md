@@ -383,8 +383,9 @@ shared credential/permission rules. These checks do not exercise customer pages.
 financial-customer-contract owns the Desktop public/UserID/management/account flow.
 It uses real SDL events and password work, custom bank names/endpoints and selected
 permissions. It checks wrong login, dimmed rows, same-bank Done/OK, current value
-polling, failed menu/account preparation and retired callbacks. Separate processes
-reopen default/custom saved worlds disconnected, require fresh login and compare
+polling, failed menu/account preparation and retired callbacks. Statement pixels
+must retain the visible glyphs of a directly rendered single-line description.
+Separate processes reopen default/custom saved worlds disconnected, require fresh login and compare
 complete records plus profile bytes/mtimes. Build its target and run the same-named
 CTest. For pixel review, its Python driver accepts --capture DIRECTORY with the
 same three executable/data/base arguments as CTest. Pair with bank-contract and

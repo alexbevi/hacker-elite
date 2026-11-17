@@ -28,7 +28,7 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
     const bool local = style == Style::LocalText || style == Style::MiniTitle || style == Style::ClippedText || style == Style::ClippedBody;
     RemoteText value{selected.message.text, style, role, bounds, legacy, {}, {}};
     if (legacy) {
-        value.lines = style == Style::Body || style == Style::LocalText || style == Style::ClippedText || style == Style::ClippedBody
+        value.lines = style == Style::Body || style == Style::LocalText || style == Style::ClippedBody
                           ? wrapLegacyText(value.text, bounds.w, fonts.get(role))
                           : std::vector<std::string>{value.text};
         for (const auto &line : value.lines)

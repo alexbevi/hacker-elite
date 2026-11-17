@@ -239,6 +239,9 @@ void seedStatement(Fixture &f) {
     }
     pairs[17].visible->type = 6; pairs[17].visible->data[0].reset();
     pairs[17].original = pairs[17].visible;
+    // Spaces fit the row but push the counterpart past the old character wrapping budget.
+    pairs[19].visible->data[1] = "          000500";
+    pairs[19].original = pairs[19].visible;
     pairs.push_back({{}, pairs[0].original});
     logs = AccessLogBank::restore(std::move(pairs));
     bank = FinancialBank::restore(std::move(accounts), bank.previousNumber());
@@ -283,6 +286,32 @@ void statement(Tour &t, const std::string &name) {
                     t.button("logscreen_log 2")->caption.ends_with("Invalid TransferTO log") &&
                     t.desktop.buttons().get("scrolldown logscreen_scroll"),
                 "Statement lost raw transfer text, exposed hidden identity or read computer logs");
+        t.desktop.draw();
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> actual(
+            SDL_RenderReadPixels(&t.renderer, nullptr), SDL_DestroySurface);
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> expectedText(
+            SDL_CreateSurface(310, 14, SDL_PIXELFORMAT_RGBA32), SDL_DestroySurface);
+        check(bool(actual) && bool(expectedText));
+        std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> expectedRenderer(
+            SDL_CreateSoftwareRenderer(expectedText.get()), SDL_DestroyRenderer);
+        check(bool(expectedRenderer));
+        check(SDL_SetRenderDrawColor(expectedRenderer.get(), 0, 0, 0, 255));
+        check(SDL_RenderClear(expectedRenderer.get()));
+        const auto foreground = f.shared->assets->theme.color("DefaultText").rgb();
+        TextRenderer text(*expectedRenderer, f.shared->assets->fonts.cascade(FontRole::Small));
+        text.drawLegacy("          000500c transfered to IP 77.8.9.12, acc no. 700", 10, 10, foreground);
+        check(SDL_FlushRenderer(expectedRenderer.get()));
+        unsigned checked = 0;
+        for (int y = 0; y < 14; ++y) for (int x = 0; x < 310; ++x) {
+            std::uint8_t r, g, b, a;
+            check(SDL_ReadSurfacePixel(expectedText.get(), x, y, &r, &g, &b, &a));
+            if (r != foreground.r || g != foreground.g || b != foreground.b) continue;
+            check(SDL_ReadSurfacePixel(actual.get(), 105+x, row->bounds.y+y, &r, &g, &b, &a));
+            require(r == foreground.r && g == foreground.g && b == foreground.b,
+                    "Statement wrapped or lost a visible single-line description glyph");
+            ++checked;
+        }
+        require(checked > 0, "Statement pixel check did not cover any glyphs");
         t.capture(name + "-statement");
         t.click("scrolldown logscreen_scroll");
         require(row->caption.ends_with("000500c deposited from IP 77.8.9.12, acc no. 700"),

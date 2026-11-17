@@ -69,7 +69,8 @@ world/reference/save integration are implemented. Selected Lua financial prepara
 now runs during new/missing-state opening and preserves known financial worlds.
 Customer login/menu/account views use selected permissions and canonical principal
 binding. Independently authorized statements use the shared log page
-for raw accounts and current-account recipes. Raw NPC-account logs also support
+for raw accounts and current-account recipes, with single-line clipped descriptions
+including transfer counterpart metadata. Raw NPC-account logs also support
 Log Deleter; current-account recipes explicitly reject editing. Default/custom password
 work, scoped navigation/polling, failed-view
 preservation and disconnected fresh-process inspection pass locally. Financial
