@@ -6122,7 +6122,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..28 and normal saves emit body 29. Bodies 9/10 require
+conversion accepts bodies 1..29 and normal saves emit body 30. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -6170,6 +6170,8 @@ assigns a pending mission.
 Body 29 adds [typed account-change objectives](#account-change-objective-storage)
 for type-7 player assignments, offers and NPC queues. Earlier bodies reject type 7;
 their existing mission families decode without inventing an objective.
+Body 30 adds [captured password-only challenges](#password-only-challenge-storage).
+Earlier bodies retain unknown challenge facts without generating a secret.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -7230,6 +7232,27 @@ Selected initialization prepares these candidates through the API below.
 Opening activation and authority/reset/UI-role publication are subsequent work.
 Persistence alone does not enable initialized Proxy targets. [Native mapping and checks](evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
+### Password-only challenge storage
+
+SessionComputer.passwordChallenge optionally owns a SessionPasswordChallenge,
+independent of RecordBank account passwords, loginDifficulty, cypherDifficulty
+and high-security completion levels. Body 30 accepts an optional computer field
+`password_challenge`, either null or an object with exactly `password` and
+`difficulty`. The password is UTF-8 without NUL, at most 63 bytes; empty is a
+known empty secret. Difficulty preserves the full signed-32 value copied by the
+native setter, including -1. This storage range does not admit a live tool action.
+Omission/null is unknown; normal encoding omits unknown challenges. Bodies 1..29
+reject this new field and decode without inventing challenge facts. Encoding,
+decoding and storage inspection execute no Lua, consume no RNG and grant no access.
+
+The field participates in complete-world comparison and checked slot publication.
+Probes expose no raw password/challenge payload. Missing-secret preparation,
+password-only authentication/log publication, scoped Password Breaker targeting and
+InterNIC administration navigation remain unimplemented. Bank administration also
+requires native voice/cypher child review. The value is independent of provider
+state and the VM surface; the save version owns its wire schema.
+[Native evidence and ownership](evidence/password-administration.md).
+
 ### Selected initialized-computer candidates
 
 `org.hackerelite.base:world.initialized-computers` uses initialized-computers-v2,
@@ -7324,9 +7347,9 @@ Created, while older unknown historical data remains absent. The bank customer
 uses decimal account number as Name and Account Number, registered Password and
 Security 3. No Guest/admin bank account is invented.
 
-InterNIC and bank admin PasswordScreen secrets remain unmodeled, distinct from
-these record-backed accounts. InterNIC has no customer UserID and retains
-login_difficulty zero. The bank customer UserID uses native difficulty 100; it
+InterNIC and bank admin PasswordScreen secrets are not generated during opening;
+they remain separate from these record-backed accounts. InterNIC has no customer
+UserID and retains login_difficulty zero. The bank customer UserID uses native difficulty 100; it
 does not substitute for admin PasswordScreen difficulty 300. Neither canonical
 field supplies the separate PasswordScreen secrets or InterNIC difficulty 70.
 Raw names/owners, password resources, initial metadata, role declarations and
@@ -8068,7 +8091,7 @@ to the query; persistence never fabricates one to satisfy a historical reference
 
 Normal encoding adds account_change only for type 7. Bodies 1..28 preserve their
 existing families without Lua, RNG, initialization or writes, and reject the
-new tag/type. Explicit later saves emit body 29 through normal generation-checked
+new tag/type. Explicit later saves emit the current body through normal generation-checked
 two-slot publication. All captured fields participate in complete-world guards;
 player/NPC/offer IDs retain their existing shared counter and uniqueness rules.
 

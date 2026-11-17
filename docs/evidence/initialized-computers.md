@@ -465,6 +465,10 @@ hosted CI remain unverified.
 
 ### Remaining public service entry
 
+[Password administration](password-administration.md) now records the independent
+secret/difficulty storage and bank three-child parent contract. Live password
+preparation and administration entry remain separate from the public routes below.
+
 A further read of GenerateInterNIC 0x0815cb20 confirms welcome MessageScreen 0
 leading to MenuScreen 1. Its public Browse/Search row leads to LinksScreen 2;
 Admin leads to separate PasswordScreen 3 with difficulty 70, then admin MenuScreen

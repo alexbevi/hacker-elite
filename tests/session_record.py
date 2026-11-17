@@ -119,6 +119,22 @@ def account_change_body(body):
     return body
 
 
+def password_challenge_body(body):
+    body = account_change_body(body)
+    body["version"] = 30
+    state = body["state"]
+    address = "458.615.48.651"
+    next(host for host in state["hosts"] if host["address"] == address)["targetable"] = False
+    state["initialized_world"] = {"roles": {"internic": address}}
+    state["company_world"] = {"companies": [{"name":"Government", "mailbox":"", "public_host":"",
+        "type":0, "size":0, "growth":0, "alignment":0, "mailbox_targetable":False}], "computers":[{
+        "address":address, "name":"InterNIC", "company":"Government", "running":True, "externally_open":True,
+        "login_difficulty":0, "cypher_difficulty":None, "high_security":None, "logs":None,
+        "security":{"type":0, "speed":15, "action":3, "systems":[]},
+        "records":{"next_id":1, "entries":[]}}]}
+    return body
+
+
 def custom(root, state_schema=None):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
@@ -193,6 +209,35 @@ class SessionRecord(unittest.TestCase):
         if (self.body if body is None else body)["version"] < 21 and raw is None:
             self.assertIsNone(restored["criminal"])
         return restored
+
+    def test_password_challenge_fields_and_body_29_boundary(self):
+        body = password_challenge_body(self.body)
+        target = body["state"]["company_world"]["computers"][0]
+        unknown = self.restore(body=body)
+        for challenge in [None, {"password":"", "difficulty":-1},
+                          {"password":"password-gate-private-marker", "difficulty":70},
+                          {"password":"é"*31+"x", "difficulty":-(2**31)},
+                          {"password":"x"*63, "difficulty":2**31-1}]:
+            target["password_challenge"] = challenge
+            restored = self.restore(body=body)
+            self.assertEqual(restored, unknown)
+            if challenge and challenge["password"]:
+                self.assertNotIn(challenge["password"], json.dumps(restored, ensure_ascii=False))
+        target["password_challenge"] = {"password":"private-gate-marker", "difficulty":70}
+        for field, value in [("password",False),("password","x"*64),("password","a\0b"),
+                             ("difficulty",1.5),("difficulty",True),("difficulty",2**31),
+                             ("difficulty",-(2**31)-1),("extra",0)]:
+            invalid = copy.deepcopy(body)
+            invalid["state"]["company_world"]["computers"][0]["password_challenge"][field] = value
+            self.restore(body=invalid,error="invalid-fields")
+        for field in ("password","difficulty"):
+            invalid = copy.deepcopy(body)
+            invalid["state"]["company_world"]["computers"][0]["password_challenge"].pop(field)
+            self.restore(body=invalid,error="invalid-fields")
+        body["version"] = 29
+        self.restore(body=body,error="invalid-fields")
+        target.pop("password_challenge")
+        self.assertEqual(self.restore(body=body), unknown)
 
     def test_account_change_objectives_and_body_28_boundary(self):
         body = account_change_body(self.body)
@@ -468,7 +513,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 30, "version"),
+            ("version", 31, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -570,7 +615,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 29
+            assert log_body["version"] == 30
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -586,7 +631,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 29
+            assert body["version"] == 30
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

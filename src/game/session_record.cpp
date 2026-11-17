@@ -465,14 +465,18 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
         auto systems = Json::array();
         for (const auto &system : computer.security.systems)
             systems.push_back({{"type", system.type}, {"level", system.level}, {"enabled", system.enabled}});
-        computers.push_back({{"address", computer.address}, {"name", computer.name}, {"company", computer.company},
+        Json value{{"address", computer.address}, {"name", computer.name}, {"company", computer.company},
             {"running", computer.running}, {"externally_open", computer.externallyOpen},
             {"login_difficulty", computer.loginDifficulty}, {"records", recordsJson(computer.records)},
             {"cypher_difficulty", computer.cypherDifficulty ? Json(*computer.cypherDifficulty) : Json(nullptr)},
             {"high_security", std::move(challenges)},
             {"logs", computer.logs ? accessLogBankJson(*computer.logs) : Json(nullptr)},
             {"security", {{"type", computer.security.type}, {"speed", computer.security.speed},
-                {"action", computer.security.action}, {"systems", std::move(systems)}}}});
+                {"action", computer.security.action}, {"systems", std::move(systems)}}}};
+        if (computer.passwordChallenge)
+            value["password_challenge"] = {{"password", computer.passwordChallenge->password},
+                                            {"difficulty", computer.passwordChallenge->difficulty}};
+        computers.push_back(std::move(value));
     }
     return {{"companies", std::move(companies)}, {"computers", std::move(computers)}};
 }
@@ -489,7 +493,8 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
         array(value.at("computers"), [version](const Json &item) {
             fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "security"},
                    version >= 15 ? "records" : "accounts", version >= 21 ? "cypher_difficulty" : nullptr,
-                   version >= 22 ? "high_security" : nullptr, version >= 25 ? "logs" : nullptr);
+                   version >= 22 ? "high_security" : nullptr, version >= 25 ? "logs" : nullptr,
+                   version >= 30 && item.contains("password_challenge") ? "password_challenge" : nullptr);
             const auto &security = item.at("security");
             fields(security, {"type", "speed", "action", "systems"});
             SessionComputer result{string(item.at("address")), string(item.at("name")), string(item.at("company")),
@@ -508,6 +513,11 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                         signed32(account.at("security"))};
                 });
                 for (const auto &account : accounts) result.addAccount(account);
+            }
+            if (version >= 30 && item.contains("password_challenge") && !item.at("password_challenge").is_null()) {
+                const auto &challenge = item.at("password_challenge");
+                fields(challenge, {"password", "difficulty"});
+                result.passwordChallenge = SessionPasswordChallenge{string(challenge.at("password")), signed32(challenge.at("difficulty"))};
             }
             if (version >= 25 && !item.at("logs").is_null()) result.logs = accessLogBankValue(item.at("logs"));
             if (version >= 21 && !item.at("cypher_difficulty").is_null())
@@ -879,7 +889,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 29}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 30}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -900,7 +910,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 29))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 30))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

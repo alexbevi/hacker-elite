@@ -157,6 +157,13 @@ and ordinary-target-contract for shared company submenu navigation. Pack/catalog
 changes also select gameplay-pack-contract and base-catalog-contract. These are
 synthetic macOS checks, not native execution or physical-input parity.
 
+Password-only challenge storage selects session-record-contract and
+session-storage-contract, plus the named independent record/storage CLI cases.
+They cover unknown/empty/UTF-8 byte bounds, signed difficulty, strict fields,
+body-29 conversion, complete-world comparison, failed publication and fresh-process
+slot inspection/saves without secret output or implicit writes. These checks do
+not initialize secrets, authenticate a password page or enable a tool/UI route.
+
 log-trace-contract compares selected Lua lookup with an independent physical-slot
 oracle across strict date boundaries, skill gates, marker/modified restoration,
 ignored data-only changes, null data, holes and maximum banks. Chain checks cover

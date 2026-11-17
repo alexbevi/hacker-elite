@@ -61,6 +61,8 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addAccountChangeObjectives(state);
     state.companyWorld->computers[0].logs = Test::accessLogBank(state.date);
     state.companyWorld->computers[1].logs.emplace();
+    state.companyWorld->computers[0].passwordChallenge = SessionPasswordChallenge{"first-gate-private-marker",70};
+    state.companyWorld->computers[1].passwordChallenge = SessionPasswordChallenge{"",-1};
     const auto computers = state.companyWorld;
     const auto financial = state.financial;
     const auto npc = state.npcWorld;
@@ -86,6 +88,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.account.balance = 4567; state.bootComplete = true; state.draft.body = "Pending Unicode draft 👩🏽‍💻";
     state.financial->people[0].creditRating = -13;
     state.missions.front().accountChange->destinationBalance = INT32_MIN;
+    state.companyWorld->computers[0].passwordChallenge->password = "saved-gate-private-marker";
     state.npcWorld->people[0].status = -3;
     std::ranges::reverse(state.npcWorld->people[0].missions);
     state.companyWorld->computers[0].logs->append(
@@ -148,6 +151,10 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
                 state.findComputer(Test::companyInternal)->logs->entries().empty() &&
                 !state.findComputer(state.account.bank)->logs && encodeSessionRecord(state, content) == stored->record,
             "Fresh-process slot inspection lost computer logs or changed the saved world");
+    require(state.findComputer(Test::companyPublic)->passwordChallenge == SessionPasswordChallenge{"saved-gate-private-marker",70} &&
+                state.findComputer(Test::companyInternal)->passwordChallenge == SessionPasswordChallenge{"",-1} &&
+                !state.findComputer(state.account.bank)->passwordChallenge,
+            "Fresh-process inspection lost distinct password-only challenge facts");
     require(state.npcWorld && state.npcWorld->playerStatus == INT32_MIN && state.npcWorld->people.size() == 2 &&
                 state.npcWorld->people[0].status == -3 && state.npcWorld->people[1].status == INT32_MAX &&
                 state.npcWorld->people[0].missions.size() == 2 &&
