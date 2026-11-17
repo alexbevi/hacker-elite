@@ -335,9 +335,20 @@ name stream after reload. It does not establish native cold-load parity. The
 codec preserves raw UTF-8/whitespace and known-empty pools, rejects malformed or
 older-body fields, and performs no resource access, RNG or rules.
 [The storage contract](../content/records.md#person-naming-pool-storage) owns the
-wire layout. Selected capture and dynamic creation are not implemented by storage.
+wire layout. Dynamic creation is not implemented by storage.
 The codec and fresh-process storage owners cover bounds, exhausted pools,
 complete-world comparison, failed saves and changed-provider preservation.
+
+The selected world.population v3 initializer now reads known pools without
+discarding another token, reloads exhausted pools through its chosen resource
+paths and captures the remaining tokens with population/records/RNG. The v2
+custom API remains accepted without naming hosts. Known populations still skip
+initialization, including when old records have unknown pools.
+Independent initial-population vectors also compare the remaining pools. Focused
+checks cover known/exhausted input, custom capture, v2 preservation, phase and
+feature restrictions, rollback, limits, cancellation and changed-provider restart.
+This preserves the supported initial draw sequence; it does not implement the
+dynamic factory, administrator replacement or native cold-load naming behavior.
 
 ## MS8c2b selected population
 

@@ -862,19 +862,20 @@ There is no dependency on a known population or a resolved person name.
 This is resource-derived game data, not serialized provider state. Persisting
 consumption is a standalone adaptation for deterministic continuation after
 reload. Native naming lists are global and absent from World::Save/Load.
-Selected capture, exhausted-pool reload policy and a reusable person/agent
-factory remain separate work. The current population provider does not capture
-these pools. [Native recovery](../evidence/academic-records.md#person-naming-pool-lifetime).
+Selected initial population captures these pools through the API below.
+A reusable person/agent factory remains unfinished.
+[Native recovery](../evidence/academic-records.md#person-naming-pool-lifetime).
 
 ### Selected academic population
 
-`org.hackerelite.base:world.population` uses world-population-v2, behaviors-v1,
+`org.hackerelite.base:world.population` uses world-population-v3, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Its exports are
 `initialize(registered_name: string) -> nil` for people/academic preparation and
 `social_security(registered_name: string) -> nil` for the independent social domain
-below. Base 0.154.0/runtime v148 have 31 behaviors and 63 exports. The retired
-world-population-v1 requirement rejects; replacements must declare both exports.
-Numeric patches and body 18 are unchanged.
+below. Base 0.198.0/runtime v192 retain 50 behaviors and 110 exports. Existing
+world-population-v2 replacements remain valid with both exports and have no
+naming hosts. The retired world-population-v1 requirement rejects. Numeric
+patches and body 35 are unchanged.
 The English catalog retains `org.hackerelite.base:world.population.identity`, an
 ICU message with the named string argument value. It displays Lua-authored raw
 identity data without using a caption as that identity.
@@ -887,6 +888,29 @@ prepare missing population once, without rerunning initial offers or writing ins
 Explicit save persists the prepared facts; new-world publication saves them with
 the existing first-save transaction. Pure decoding and tools without a dataset
 source still leave missing population unknown.
+
+The v3 provider must capture naming pools once during initialize. Its additional
+hosts are available only after world(), during people initialization:
+
+| Host | Contract |
+| --- | --- |
+| `naming_known() -> boolean` | Whether the input session has captured pools. |
+| `naming_pool(kind: string) -> string` | Read a captured input pool. Kind is forenames, surnames or aliases; unknown pools and other kinds reject. |
+| `capture_naming_pools(forenames, surnames, aliases: string) -> nil` | Capture all three resulting pools once in the candidate. The storage bounds above apply. |
+
+These hosts are absent during social preparation and for v2 providers. Missing
+or repeated capture, invalid strings, script errors, cancellation and limits
+reject the whole candidate, including staged RNG. C++ supplies no naming policy
+or default pool after a provider failure. A v2 provider preserves input pools
+unchanged, including unknown state.
+
+Base initialize tokenizes known pools without discarding their final token.
+Unknown or exhausted pools load the Lua-selected naming resources with the
+native final-token removal. It retains the existing draws, surname/alias
+removals and initial cohort, then captures remaining tokens joined by newlines.
+Known populations skip the entire provider even when their naming pools are
+unknown; older saves do not silently refill them. Live person/agent creation
+remains unfinished.
 
 All providers use ContentSet::activate with one copied session candidate. The
 provider calls world once and returns explicit nil. The company-generation hosts

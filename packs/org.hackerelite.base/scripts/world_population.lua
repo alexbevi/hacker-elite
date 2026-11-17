@@ -5,8 +5,8 @@ local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local truncate, compare = host.ext_truncate, host.ext_compare
 
-local function tokens(path, remove_last)
-    local bytes, result, start = host.resource(path), {}, nil
+local function tokens(bytes, remove_last)
+    local result, start = {}, nil
     for i = 1, #bytes + 1 do
         local b = string.byte(bytes, i)
         local space = b == nil or b == 32 or (b >= 9 and b <= 13)
@@ -15,6 +15,10 @@ local function tokens(path, remove_last)
         elseif not start then start = i end
     end
     if remove_last then table.remove(result) end
+    return result
+end
+local function resource_tokens(path, remove_last)
+    local result = tokens(host.resource(path), remove_last)
     if #result == 0 then error("Empty company-world token pool") end
     return result
 end
@@ -50,20 +54,26 @@ end
 
 local function initialize(registered_name)
     host.world()
-    local forenames = tokens("data/fornames.txt", true)
-    local surnames = tokens("data/surnames.txt", true)
-    local aliases = tokens("data/agentaliases.txt", true)
-    local passwords = tokens("data/wordlist.txt", false)
+    local known = host.naming_known()
+    local function naming_pool(kind, path)
+        local result = known and tokens(host.naming_pool(kind), false) or {}
+        if #result == 0 then result = resource_tokens(path, true) end
+        return result
+    end
+    local forenames = naming_pool("forenames", "data/fornames.txt")
+    local surnames = naming_pool("surnames", "data/surnames.txt")
+    local aliases = naming_pool("aliases", "data/agentaliases.txt")
+    local passwords = resource_tokens("data/wordlist.txt", false)
     local function password() return passwords[host.random(1, #passwords)] end
     local function name()
-        if #surnames == 0 then surnames = tokens("data/surnames.txt", true) end
+        if #surnames == 0 then surnames = resource_tokens("data/surnames.txt", true) end
         local first, last = host.random(1, #forenames), host.random(1, #surnames)
         local result = forenames[first] .. " " .. table.remove(surnames, last)
         if #result > 127 then error("Person name exceeds native capacity") end
         return result
     end
     local function alias()
-        if #aliases == 0 then aliases = tokens("data/agentaliases.txt", true) end
+        if #aliases == 0 then aliases = resource_tokens("data/agentaliases.txt", true) end
         local result = table.remove(aliases, host.random(1, #aliases))
         if #result > 63 then error("Agent handle exceeds native capacity") end
         return result
@@ -130,12 +140,13 @@ local function initialize(registered_name)
         host.academic_record(id)
     end
     host.registered_record()
+    host.capture_naming_pools(table.concat(forenames, "\n"), table.concat(surnames, "\n"), table.concat(aliases, "\n"))
     return nil
 end
 local function social_security(registered_name)
     host.world()
     if not host.company_exists("Government") then return nil end
-    local passwords = tokens("data/wordlist.txt", false)
+    local passwords = resource_tokens("data/wordlist.txt", false)
     local address, x, y = "653.76.235.432", position()
     host.computer(address, "International Social Security Database", "Government", identity, identity,
         x, y, true, 1, false, 0, 15, 5, 120, true, true)

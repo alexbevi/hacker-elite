@@ -61,6 +61,8 @@ void run(const fs::path &data,const fs::path &base,const fs::path &root,bool res
         return;
     }
     auto state=createSession(content,profile,mask(),SessionRandom(12345));
+    // Keep the social source independent of unrelated world-family resources.
+    state.initializedWorld.emplace();state.criminal.emplace();state.financial.emplace();
     Test::addCompanyWorld(state);state.generation=1;state.randomSeed=12345;
     state.companyWorld->companies.push_back({"Government","","",1,5,10,-20,false});
     state.population=SessionPopulation{31,{

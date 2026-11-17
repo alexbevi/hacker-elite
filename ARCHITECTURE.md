@@ -91,7 +91,9 @@ separate. [Contract](docs/content/records.md#company-administrator-storage).
 SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving
 these native global lists is an explicit adaptation for deterministic standalone
-continuation. Selected capture and reusable person creation remain separate.
+continuation. Selected initial population reads captured pools or chosen resources
+and publishes consumed pools with the same candidate and RNG. Reusable person
+creation remains separate.
 [Contract](docs/content/records.md#person-naming-pool-storage).
 
 Profiles and session records use bounded formats, checksums, identity/reference

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/company_world.h"
+#include "game/access_log_rule.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -210,26 +211,27 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &example
     older.generation = 0;
     oldStorage.save(older, content);
     const auto oldRecord = oldStorage.load(profile, content)->record;
+    const auto prepared = prepareComputerLogs(content, generated);
     auto oldOpening = prepareSession(oldStorage, content, profile, {}, {}, &source);
-    require(oldOpening.state()->companyWorld == generated.companyWorld &&
+    require(oldOpening.state()->companyWorld == prepared.companyWorld &&
                 oldOpening.state()->missions == legacy.missions && oldOpening.state()->links == legacy.links &&
                 oldOpening.state()->mail == legacy.mail && oldStorage.load(profile, content)->record == oldRecord,
             "Missing-world opening changed known facts or rewrote the inspected record");
     GameSession oldGame;
     oldGame.publish(oldOpening, content);
-    require(oldGame.state()->companyWorld == generated.companyWorld && oldStorage.load(profile, content)->record == oldRecord,
+    require(oldGame.state()->companyWorld == prepared.companyWorld && oldStorage.load(profile, content)->record == oldRecord,
             "Restored-world publication saved missing facts without an explicit save");
     oldGame.save(oldStorage, content);
-    require(oldStorage.load(profile, content)->state.companyWorld == generated.companyWorld,
+    require(oldStorage.load(profile, content)->state.companyWorld == prepared.companyWorld,
             "Explicit legacy-world save lost newly prepared facts");
     checkpoint(root / "state", profile);
     const auto makeNew = [&](ScriptCancellation) { auto state = legacy; state.generation = 0; return state; };
     auto opening = prepareSession(storage, content, profile, makeNew, {}, &source);
-    require(opening.state()->companyWorld == generated.companyWorld, "New-session opening did not prepare the selected world");
+    require(opening.state()->companyWorld == prepared.companyWorld, "New-session opening did not prepare the selected world");
     GameSession game;
     game.publish(opening, content);
     const auto written = storage.load(profile, content);
-    require(written && written->state.companyWorld == generated.companyWorld, "Session publication did not save generated facts");
+    require(written && written->state.companyWorld == prepared.companyWorld, "Session publication did not save generated facts");
     std::cout << "Default/custom company generation, resource selection, rollback and save checks passed\n";
 }
 } // namespace

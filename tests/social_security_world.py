@@ -96,7 +96,8 @@ return {initialize=function(n) host.world();return nil end,social_security=socia
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         if name != 'feature':
-            manifest['requires'].append('world-population-v1' if name == 'retired' else 'world-population-v2')
+            feature = 'world-population-v3' if name in ['paths', 'opening-error', 'module-host'] else 'world-population-v2'
+            manifest['requires'].append('world-population-v1' if name == 'retired' else feature)
         d = copy.deepcopy(model['behaviors']['world.population']); d['script'] = 'scripts/flow.lua'
         if name == 'signature': d['exports']['social_security']['arguments'] = []
         if name == 'schema': d['state_schema'] = 1

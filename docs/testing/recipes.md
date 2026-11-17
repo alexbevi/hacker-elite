@@ -175,6 +175,13 @@ validating encoder would refuse to produce. The CLI suite retains independent
 wire construction, legacy conversions, catalog/provider changes, framing errors,
 credential-mismatch reporting, secret exclusion and unchanged-file checks.
 
+Population and social generation fixtures keep unrelated initialized, criminal
+and financial phases known empty. Their sources cover only the domains under
+test. Company opening assertions compare the generated world after selected
+computer-log preparation, which runs before publication. Financial/initialized
+opening integration has separate owners; adding a new preparation phase must not
+make a focused fixture depend on that phase's resources by accident.
+
 The shared Frontend fixture supplies synthetic company/person/alias/password
 token resources and dense land masks. Native company generation draws grid points until they are
 land; the four-point masks used by isolated creation vectors exhaust its host-call

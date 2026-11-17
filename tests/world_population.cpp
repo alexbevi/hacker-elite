@@ -56,6 +56,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                 "Fresh process regenerated known population or records");
         GameSession game; game.publish(opening, changed);
         require(game.state()->population == saved->state.population &&
+                    game.state()->personNames == saved->state.personNames && saved->state.personNames &&
                     game.state()->companyWorld == saved->state.companyWorld &&
                     game.state()->randomSeed == saved->state.randomSeed, "Restore changed canonical population facts");
         std::cout << "Fresh process preserved population, devices, bank and RNG without script/resource access or writes\n";
@@ -63,6 +64,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     }
     auto state = createSession(content, profile, mask(), SessionRandom(12345));
     Test::addCompanyWorld(state);
+    // Other world families have their own sources and opening checks.
+    state.initializedWorld.emplace(); state.criminal.emplace(); state.financial.emplace();
     for (auto &host : state.hosts) host.location = {2, 2};
     state.generation = 1;
     state.randomSeed = 12345;
@@ -80,6 +83,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     }};
     nlohmann::json vectors;
     std::ifstream(root / "vectors.json") >> vectors;
+    std::optional<SessionState> baseline;
     for (const auto &v : vectors) {
         auto input = state; input.randomSeed = v.at("seed").get<std::uint32_t>();
         const auto result = preparePopulation(content, input, source);
@@ -89,10 +93,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                     result.companyWorld->computers.size() == state.companyWorld->computers.size() + 163 &&
                     result.hosts.size() == state.hosts.size() + 163 && result.randomSeed == v.at("after"),
                 "Population counts, roles or RNG order differ");
+        require(result.personNames == SessionPersonNames{v.at("pools").at("forenames").get<std::string>(),
+                    v.at("pools").at("surnames").get<std::string>(), v.at("pools").at("aliases").get<std::string>()},
+                "Captured naming pool order or consumption differs from the independent oracle");
+        if (input.randomSeed == state.randomSeed) baseline = result;
         auto retained = result;
         retained.companyWorld = input.companyWorld;
         retained.hosts.resize(input.hosts.size());
         retained.population = input.population;
+        retained.personNames = input.personNames;
         retained.randomSeed = input.randomSeed;
         require(encodeSessionRecord(retained, content) == encodeSessionRecord(input, content) &&
                     std::equal(input.companyWorld->companies.begin(), input.companyWorld->companies.end(), result.companyWorld->companies.begin()) &&
@@ -133,6 +142,27 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
                 "Generated population did not round trip");
     }
     require(encodeSessionRecord(state, content) == original, "Generation changed caller");
+    require(baseline.has_value(), "Missing canonical naming vector");
+    auto captured = state;
+    const auto capturedPool = [](std::string_view prefix, int count) {
+        auto result = pool(prefix, count);
+        result.resize(result.find("DiscardedFinalToken")); return result;
+    };
+    captured.personNames = SessionPersonNames{"Ada\tRobin\n", capturedPool("Surname", 160), capturedPool("Alias", 80)};
+    const auto capturedBytes = encodeSessionRecord(captured, content);
+    reads.clear();
+    require(preparePopulation(content, captured, source).sameWorld(*baseline) && reads == std::vector<std::string>{"data/wordlist.txt"},
+            "Known naming pools read retail names, dropped their final token or changed the native RNG sequence");
+    for (const auto &[field, path] : {std::pair{&SessionPersonNames::forenames, "data/fornames.txt"},
+                                     std::pair{&SessionPersonNames::surnames, "data/surnames.txt"},
+                                     std::pair{&SessionPersonNames::aliases, "data/agentaliases.txt"}}) {
+        auto exhausted = captured; (exhausted.personNames.value().*field).clear(); reads.clear();
+        require(preparePopulation(content, exhausted, source).sameWorld(*baseline) &&
+                    reads == std::vector<std::string>{path, "data/wordlist.txt"},
+                "Known exhaustion did not reload only the selected missing pool");
+    }
+    rejects([&] { preparePopulation(selected("naming-bad-kind"), captured, source); });
+    require(encodeSessionRecord(captured, content) == capturedBytes, "Rejected naming lookup changed captured pools");
     reads.clear();
     const auto paths = preparePopulation(selected("paths"), state, source);
     require(std::ranges::all_of(paths.population->people, [](const auto &p) { return p.name.starts_with("Lua Custom"); }) &&
@@ -143,21 +173,31 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     const auto &p = custom.population->people.at(0);
     SessionRandom random(state.randomSeed); random.draw(7, 7); random.draw(7, 7);
     require(custom.population->people.size() == 1 && p.name == "Scripted Learner" && p.age == 88 &&
-                p.agent == SessionAgentFacts{"LuaHandle",42} && custom.randomSeed == random.state(),
+                p.agent == SessionAgentFacts{"LuaHandle",42} && custom.randomSeed == random.state() && !custom.personNames,
             "C++ overrode Lua cohort, attributes or selected qualification RNG");
     const auto &customBank = custom.findComputer("lua-1")->records;
     require(customBank.entries().size() == 2 && customBank.first("Name", "Agent")->fields ==
                 RecordFields{{"Name","Agent"},{"IQ","314"},{"Other","Lua"}},
             "Nested academic production bypassed replacement or added native defaults");
+    auto named = preparePopulation(selected("named-custom"), state, {mask, unavailable.read});
+    require(named.personNames == SessionPersonNames{"Captured\nPool", "", "Alias Alias"},
+            "Selected naming capture normalized, rejected exhaustion or invented pools");
+    named.personNames.reset();
+    require(named.sameWorld(custom), "Naming capture changed custom population facts or RNG");
+    require(preparePopulation(customContent, captured, {mask, unavailable.read}).personNames == captured.personNames,
+            "Existing v2 population providers lost captured input pools");
     const auto emptyContent = selected("empty");
     const auto empty = preparePopulation(emptyContent, state, {mask, unavailable.read});
     require(empty.population && empty.population->people.empty() && !empty.population->academicHost &&
                 empty.randomSeed == state.randomSeed, "Lua empty population was rejected or populated implicitly");
     require(preparePopulation(selected("module-error"), empty, unavailable).population == empty.population,
             "Known empty population accessed provider or source");
+    rejects([&] { prepareSocialSecurity(selected("naming-social"), empty, source); });
     for (const auto name : {"module-error","missing-world","double-world","module-host","double-role","social-host","old-computer",
                            "unknown-person","duplicate-agent","bad-age","dangling","late-error","bad-key","budget",
-                           "feature","retired-feature","missing-export","schema","signature","nested-error"}) {
+                           "feature","retired-feature","missing-export","schema","signature","nested-error",
+                           "naming-missing","naming-module","naming-before-world","naming-unknown","naming-double",
+                           "naming-large","naming-nul","naming-utf8","naming-late-error","naming-budget","naming-v2-host"}) {
         rejects([&] { preparePopulation(selected(name), state, source); });
         require(encodeSessionRecord(state, content) == original, "Failed population changed caller/RNG");
     }
@@ -165,6 +205,10 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, b
     rejects([&] { preparePopulation(content, state, emptyPool); });
     auto token = std::make_shared<std::atomic_bool>(true);
     rejects([&] { preparePopulation(content, state, source, token); });
+    token->store(false);
+    const CompanyWorldSource cancelled{mask, [&](std::string_view) { token->store(true); return bytes("cancel"); }};
+    rejects([&] { preparePopulation(selected("naming-cancel"), state, cancelled, token); });
+    require(encodeSessionRecord(state, content) == original, "Cancelled naming capture changed caller/RNG");
 
     checkpoint(root / "state", profile);
     auto older = state; older.generation = 0;

@@ -106,7 +106,8 @@ def reference(seed):
                   University='Computer Science, Class 1', Other='Registered Uplink Agent')
     before = next((i for i, r in enumerate(records) if r['fields']['Name'] > 'Agent'), len(records))
     records.insert(before, dict(id=84, fields=fields))
-    return dict(seed=seed, after=state, people=people, computers=computers, records=records)
+    return dict(seed=seed, after=state, people=people, computers=computers, records=records,
+                pools=dict(forenames='Ada\nRobin', surnames='\n'.join(surnames), aliases='\n'.join(aliases)))
 
 
 def fixtures(root, base):
@@ -138,25 +139,45 @@ end,social_security=function(n) host.world();return nil end}"""
                'budget': 'return {initialize=function(n) while true do end end,social_security=function(n) host.world();return nil end}',
                'retired-feature': custom, 'missing-export': 'return {initialize=function(n) host.world();return nil end}',
                'feature': custom, 'schema': custom, 'signature': custom, 'nested-error': custom}
+    capture = 'host.capture_naming_pools("Captured\\nPool", "", "Alias Alias")'
+    naming = {
+        'named-custom': custom.replace('host.registered_record();return nil', 'host.registered_record();' + capture + ';return nil'),
+        'naming-missing': custom,
+        'naming-module': 'host.naming_known();' + custom,
+        'naming-before-world': custom.replace('host.world();', 'host.naming_known();host.world();'),
+        'naming-unknown': custom.replace('host.world();', 'host.world();host.naming_pool("forenames");'),
+        'naming-double': custom.replace('host.world();', 'host.world();' + capture + ';' + capture + ';'),
+        'naming-large': custom.replace('host.world();', 'host.world();host.capture_naming_pools(string.rep("x",65537),"","");'),
+        'naming-nul': custom.replace('host.world();', 'host.world();host.capture_naming_pools(string.char(0),"","");'),
+        'naming-utf8': custom.replace('host.world();', 'host.world();host.capture_naming_pools("","",string.char(255));'),
+        'naming-late-error': custom.replace('host.world();', 'host.world();' + capture + ';error("population-private-marker");'),
+        'naming-budget': custom.replace('host.world();', 'host.world();' + capture + ';while true do end;'),
+        'naming-cancel': custom.replace('host.world();', 'host.world();' + capture + ';host.resource("data/cancel.txt");'),
+        'naming-social': custom.replace('social_security=function(n) host.world();', 'social_security=function(n) host.world();' + capture + ';'),
+        'naming-v2-host': custom.replace('host.world();', 'host.world();' + capture + ';'),
+        'naming-bad-kind': custom.replace('host.world();', 'host.world();host.naming_pool("unknown");')}
+    sources.update(naming)
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-        if name != 'feature': manifest['requires'].append('world-population-v1' if name == 'retired-feature' else 'world-population-v2')
+        if name != 'feature':
+            feature = 'world-population-v3' if name == 'paths' or (name in naming and name != 'naming-v2-host') else 'world-population-v2'
+            manifest['requires'].append('world-population-v1' if name == 'retired-feature' else feature)
         declaration = copy.deepcopy(model['behaviors']['world.population'])
         declaration['script'] = 'scripts/flow.lua'
         if name == 'schema': declaration['state_schema'] = 1
         if name == 'signature': declaration['exports']['initialize']['arguments'] = []
         manifest['behaviors'] = {'population': declaration}
         manifest['replacements'] = {'org.hackerelite.base:world.population': 'population'}
-        if name in ['custom', 'nested-error', 'module-error']:
+        if name in ['custom', 'named-custom', 'nested-error', 'module-error']:
             manifest['requires'].append('academic-record-v1')
             academic_decl = copy.deepcopy(model['behaviors']['records.academic'])
             academic_decl['script'] = 'scripts/records.lua'
             manifest['behaviors']['academic'] = academic_decl
             manifest['replacements']['org.hackerelite.base:records.academic'] = 'academic'
             script = 'local function f(n,a) host.field("Name",n);host.field("IQ","314");host.field("Other","Lua");host.random(7,7);return nil end;return {generate=f,registered=f}'
-            if name != 'custom': script = 'error("population-private-marker")'
+            if name not in ['custom', 'named-custom']: script = 'error("population-private-marker")'
             (folder / 'scripts/records.lua').write_text(script)
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)

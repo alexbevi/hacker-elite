@@ -271,7 +271,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
                              'source': 'Synthetic mission generation/reward replacement for UI acceptance.'}}
     if academic or social or criminal:
-        custom['requires'].append('world-population-v2')
+        custom['requires'].append('world-population-v3')
     if criminal:
         custom['requires'].append('criminal-world-v1')
         custom['default_locale'] = 'en'

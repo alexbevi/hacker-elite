@@ -53,11 +53,16 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
     const auto target = companies ? companyWorldTarget : criminal ? criminalWorldTarget :
                         financial ? financialWorldTarget : worldPopulationTarget;
     const auto selected = content.behavior(target);
+    const bool populationFeature = selected.requirements.contains("world-population-v2") ||
+                                   selected.requirements.contains("world-population-v3");
+    const bool naming = domain == PopulationDomain::People && selected.requirements.contains("world-population-v3");
     const auto matches = [&](std::string_view name, std::vector<ScriptKind> arguments) {
         const auto operation = selected.declaration.exports.find(std::string(name));
         return operation != selected.declaration.exports.end() && operation->second.arguments == arguments && operation->second.result == ScriptKind::Nil;
     };
-    require(selected.requirements.contains(companies ? "company-world-v1" : criminal ? "criminal-world-v1" : financial ? "financial-world-v1" : "world-population-v2") && !selected.declaration.stateSchema &&
+    require((companies ? selected.requirements.contains("company-world-v1") : criminal ?
+                selected.requirements.contains("criminal-world-v1") : financial ?
+                selected.requirements.contains("financial-world-v1") : populationFeature) && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == (companies || criminal || financial ? 1 : 2) &&
                 matches("initialize", companies ? std::vector<ScriptKind>{} : financial ?
                     std::vector{ScriptKind::String, ScriptKind::Boolean} : std::vector{ScriptKind::String}) &&
@@ -65,7 +70,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
             companies ? "Company world requires company-world-v1 and stateless initialize() -> nil" :
                 criminal ? "Criminal world requires criminal-world-v1 and stateless initialize(string) -> nil" :
                 financial ? "Financial world requires financial-world-v1 and stateless initialize(string, boolean) -> nil" :
-                "Population requires world-population-v2 and stateless initialize/social_security(string) -> nil");
+                "Population requires world-population-v2/v3 and stateless initialize/social_security(string) -> nil");
     std::optional<Image> mask;
     const auto map = [&]() -> const Image & {
         if (!mask) {
@@ -85,7 +90,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
     auto &world = *candidate.companyWorld;
     SessionRandom random(state.randomSeed);
     ScriptExtendedMath math;
-    bool invoking = false, declared = false;
+    bool invoking = false, declared = false, namesCaptured = false;
     std::set<std::string> created;
     std::unique_ptr<AcademicRecordRule> academic;
     std::unique_ptr<SocialSecurityRecordRule> socialRecords;
@@ -204,6 +209,26 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
             }}
     };
     if (domain == PopulationDomain::People) {
+        if (naming) {
+            declarations.push_back({"naming_known", {}, ScriptKind::Boolean,
+                [&](std::span<const ScriptValue>) -> ScriptValue { writing(); return state.personNames.has_value(); }});
+            declarations.push_back({"naming_pool", {ScriptKind::String}, ScriptKind::String,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    writing();
+                    require(state.personNames.has_value(), "Person naming pools are unknown");
+                    const auto &kind = string(a[0]);
+                    if (kind == "forenames") return state.personNames->forenames;
+                    if (kind == "surnames") return state.personNames->surnames;
+                    require(kind == "aliases", "Unknown person naming pool");
+                    return state.personNames->aliases;
+                }});
+            declarations.push_back({"capture_naming_pools", {ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    writing(); require(!namesCaptured, "Person naming pools were already captured");
+                    candidate.personNames = SessionPersonNames{string(a[0]), string(a[1]), string(a[2])};
+                    namesCaptured = true; return {};
+                }});
+        }
         const auto person = [&](const ScriptValue &value) -> SessionPerson & {
             writing();
             const auto id = std::get<std::int64_t>(value);
@@ -526,6 +551,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
         math.end();
         stopped();
         require(declared, "Company-world initializer omitted world declaration");
+        require(!naming || namesCaptured, "Population initializer omitted naming pools");
         if (financial) for (const auto &person : candidate.financial->people)
             require(financialPeople.contains(person.person), "Financial initializer omitted person terms");
         candidate.randomSeed = random.state();
