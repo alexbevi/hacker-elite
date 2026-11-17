@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.190.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v184`, 48 Lua providers/scripts and 103 exports.
+The base manifest is 0.191.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v185`, 49 Lua providers/scripts and 104 exports.
 The English catalogue has 1490 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 30
@@ -60,6 +60,7 @@ none owns a screen, input focus, animation or UI audio.
 | session.clock | advance | Game-time steps, next-event head shift and forced world admission. |
 | bank.loan-terms | annual_rate | Loan-rate thresholds. |
 | bank.transfer | evaluate | Amount/funds/refusal decisions over captured canonical facts. C++ resolves NPC or captured Player actors and prepares wrapping balances/paired logs in one owned world candidate. Player candidates support NPC endpoints without granting live authority; current-account writes, theft/legal events and transfer controls remain unavailable. [Contract](content/financial-world.md#npc-bank-transfer-candidates), [check](../tests/bank_transfer.py). |
+| bank.transfer-access | permits | Selected security-level/source-membership/Proxy decisions over captured facts. SessionBankTransfer binds numeric customer/management grants and the connected source, then preflights and publishes financial values under complete-world and transient-owner guards. No transfer UI, current-account writes or theft events. [Contract](content/financial-world.md#player-bank-transfer-authority), [check](../tests/bank_transfer_access.py). |
 | world.link-policy | can_remove | Protected-link permission. |
 | tutorial.progression | advance | Three-chapter objectives, retries, lesson IDs and semantic hints. |
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |

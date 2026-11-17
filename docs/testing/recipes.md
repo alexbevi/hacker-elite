@@ -331,6 +331,17 @@ arbitrary Unicode font coverage is a separate contract.
 
 ## Financial claims
 
+bank-transfer-access-contract owns the selected access/Proxy query and live
+SessionBankTransfer command. It checks threshold/source membership, default/custom
+permissions, fresh VMs, safe errors/limits, numeric customer/management grants,
+edited source, private preflight, exact candidate publication and consumed/moved/
+world/access/security/task/cancellation guards, including a failed security rule
+whose rejection leaves canonical facts unchanged. A fresh process preserves saved
+Player evidence under changed permission while inspection retains bytes/mtimes.
+Select it with tools/check.py; pair with bank-transfer-contract for the shared
+settlement mechanism and gameplay-pack-contract for feature registration.
+It does not exercise form parsing, rendering, physical input or theft events.
+
 bank-transfer-contract compares NPC and actual-Player candidates with independent
 signed arithmetic and explicit visible/original log values in complete records.
 It checks default/custom outcomes, wrapping, cross-bank/self transfers, canonical

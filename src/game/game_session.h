@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_storage.h"
 #include "game/academic_access.h"
+#include "game/bank_transfer_access.h"
 #include "game/criminal_edit.h"
 #include "game/social_security_access.h"
 #include "game/world_link_policy.h"
@@ -438,6 +439,11 @@ public:
     // Resolve the authenticated login record's account at the connected bank.
     // Finance's selected current account is never changed by this read.
     std::optional<RemoteBankAccount> remoteBankAccount();
+    // Initial form source under management permission; later edits retain that grant.
+    std::optional<RemoteBankAccount> remoteBankTransferSource();
+    SessionBankTransfer prepareBankTransfer(const BankTransferRequest &request, const ContentSet &content,
+                                            ScriptCancellation cancellation = {});
+    void commitBankTransfer(SessionBankTransfer &transfer, const ContentSet &content);
     std::optional<RemoteBankStatement> remoteBankStatement();
     std::optional<RemoteComputerLogs> remoteComputerLogs();
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }

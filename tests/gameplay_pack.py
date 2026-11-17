@@ -156,6 +156,8 @@ class GameplayPack(unittest.TestCase):
              "criminal-world-v1 requires behaviors-v1"),
             (lambda m: (m["requires"].append("financial-world-v1"), m["requires"].remove("behaviors-v1")),
              "financial-world-v1 requires behaviors-v1"),
+            (lambda m: (m["requires"].append("bank-transfer-access-v1"), m["requires"].remove("behaviors-v1")),
+             "bank-transfer-access-v1 requires behaviors-v1"),
             (lambda m: m.update(behaviors={}), "1..256"),
             (
                 lambda m: m["behaviors"]["sample.flow"]["exports"]["start"].update(

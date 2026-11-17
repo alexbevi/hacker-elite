@@ -411,6 +411,9 @@ page directly.
 <a id="npc-bank-transfer-candidates"></a>
 [NPC bank transfer candidates](content/financial-world.md#npc-bank-transfer-candidates)
 
+<a id="player-bank-transfer-authority"></a>
+[Player bank transfer authority](content/financial-world.md#player-bank-transfer-authority)
+
 <a id="financial-session-opening"></a>
 [Financial session opening](content/financial-world.md#financial-session-opening)
 

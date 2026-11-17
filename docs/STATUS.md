@@ -124,8 +124,10 @@ and custom replacements over captured account/log snapshots. Typed objectives
 now persist on player assignments, offers and NPC queues without rule activation.
 Automatic/Contact admission stays unsupported. Scoped Player settlement candidates
 now reuse selected bank.transfer for NPC-owned endpoints with exact Player log
-identity. Live transfer authority/controls and complete deferred consequences
-remain MS8f9 work; live type-7 jobs are unavailable.
+identity. Selected access/Proxy permission and scoped session authority now stage
+and publish those transfers under full-world and transient-grant checks. Transfer
+controls and complete deferred consequences remain MS8f9 work; live type-7 jobs
+are unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

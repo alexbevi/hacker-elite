@@ -194,8 +194,9 @@ nonpositive amount or missing counterparty. Native theft attempts may schedule
 an event before settlement refusal, so this boundary cannot classify such an
 attempt as an ordinary refused transfer. Replacements cannot bypass that gate.
 NPC-owned endpoints whose owner caption equals the Player remain NPC accounts.
-The candidate supplies no connected-bank, login or Proxy permission; those
-authorities and transfer controls remain separate integration work.
+The candidate supplies no connected-bank, login or Proxy permission. The separate
+[session authority](#player-bank-transfer-authority) below binds those facts;
+transfer controls remain integration work.
 
 C++ returns a BankTransferResult with an owned SessionState candidate only for
 transferred. Refused/unsupported outcomes have no candidate. The caller owns
@@ -224,6 +225,56 @@ transfers. TraceTransfer generation composes the NPC operation; the player trans
 remains unavailable.
 [Native arithmetic and paired evidence](../evidence/financial-missions.md#settlement-arithmetic-and-original-evidence)
 and the [focused check](../../tests/bank_transfer.py) cover this boundary.
+
+### Player bank transfer authority
+
+`org.hackerelite.base:bank.transfer-access` requires bank-transfer-access-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its only export is:
+
+```text
+permits(security: integer, source_player: boolean, proxy_running: boolean) -> string
+```
+
+Each query activates a fresh selected VM without domain hosts. Security is a
+nonnegative signed-32 customer level. The default returns access-denied above
+10, then proxy-denied for a non-Player source while Proxy is running, otherwise
+allowed. Source membership uses the complete canonical Player reference, never
+the account owner's caption. Proxy running means enabled and not bypassed.
+Replacements may change these decisions; invalid results, incompatible contracts,
+errors, limits or cancellation reject safely without fallback. No query consumes
+session RNG or changes a clock, bank, grant or saved file.
+
+GameSession::remoteBankTransferSource reads the current numeric login's account
+under selected bank.account.manage permission. This supplies the form's initial
+source and grants no later write. prepareBankTransfer accepts a typed
+BankTransferRequest whose source bank must be the connected bank. It requires
+booted selected gameplay and captures the full world, session revision, access
+epoch, security owner/epoch, active task registry and cancellation token. A
+canonical customer grant and management permission precede transfer-access.
+The submitted source number may differ from the login's number, matching the
+native editable field. The selected settlement rule still owns funds decisions.
+
+SessionBankTransfer reports Transferred, Refused, Unsupported, AccessDenied or
+ProxyDenied. Only Transferred has a borrowed full-state candidate for presentation
+preflight. Dropping a command publishes nothing. commitBankTransfer checks all
+captures, active authentication/security and gameplay selection, then swaps the
+complete financial domain for a transfer. Money and paired original/visible logs publish together; every other
+world field and session RNG remain unchanged. Other outcomes consume the command
+without world changes. A move, reset, changed world/login/security, disconnected
+route, failed security owner, retired tasks, cancellation, another session or
+repeated commit cannot publish through the old command. Commit does not invoke Lua.
+
+The underlying Player mechanism still rejects current-account endpoints before
+settlement activation. This authority adds no theft event or raw current-account
+logs. It adds no saved field or provider state; ordinary saves retain accepted
+money/evidence and restore no transient customer/transaction grant. Current
+selection owns permissions after reload. Base 0.191.0/runtime v185 register the
+new independent provider; existing bank.transfer's signature is unchanged.
+[The authority check](../../tests/bank_transfer_access.py) covers default/custom
+permissions, Proxy bypass, edited source, private preflight, late/stale failures
+and saved continuation under a changed permission provider with bytes/mtimes
+unchanged during inspection. Transfer form/input/result navigation is not yet
+implemented by this contract.
 
 ### Financial session opening
 

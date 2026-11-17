@@ -109,8 +109,13 @@ Selected bank.transfer policy owns amount/funds/refusal decisions.
 resolves canonical NPC or captured Player actors and account references, wraps balances and
 prepares paired raw logs in one owned world candidate. Its caller supplies the
 publication guard. Player candidates support only NPC-owned endpoints and grant
-no live access authority. Current-account recipes retain their existing owner;
-raw current-account writes, theft/legal events and transfer controls remain separate.
+no live access authority. SessionBankTransfer separately binds numeric customer
+and management grants, the connected source bank and selected transfer-access
+policy. It checks the full world, session/access/security epochs, registry and
+cancellation before swapping the financial domain. Lua owns Proxy/access and
+funds decisions; C++ keeps publication and actor identity consistent. Current-account
+recipes retain their existing owner. Raw current-account writes, theft/legal
+events and transfer controls remain separate.
 
 SessionMission owns typed account-change references and captured signed values.
 The [save contract](docs/content/record-missions.md#account-change-objective-storage) checks

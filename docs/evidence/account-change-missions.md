@@ -234,8 +234,9 @@ implemented. Remaining integration does not yet enable live type-7 gameplay:
   remain protocol values.
 - The read-only evaluator, typed persistence and scoped Player settlement
   candidates are implemented. [Transfer-form recovery and candidate checks](financial-missions.md#player-settlement-and-transfer-controls)
-  retain the native editable source and actual Player identity. Next add live
-  transfer authority/UI. Integrate selected money-transfer investigations and
+  retain the native editable source and actual Player identity. Scoped session
+  authority now binds selected access/Proxy rules; the transfer UI remains next.
+  Integrate selected money-transfer investigations and
   live completion atomically before exposing ordinary type-7 admission/generation.
   Coordinate saved NPC queue/schema ownership with the tracing task.
 - Default arithmetic/order/evidence vectors must be independent of the shipped

@@ -52,10 +52,11 @@
     "log-deleter-v1",
     "log-trace-v2",
     "npc-mission-dispatch-v2",
-    "account-change-mission-v1"
+    "account-change-mission-v1",
+    "bank-transfer-access-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.190.0",
+  "version": "0.191.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1412,6 +1413,21 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "bank.transfer-access": {
+      "script": "scripts/bank_transfer_access.lua",
+      "state_schema": null,
+      "exports": {
+        "permits": {
+          "function": "permits",
+          "arguments": [
+            "integer",
+            "boolean",
+            "boolean"
+          ],
+          "result": "string"
+        }
       }
     }
   }

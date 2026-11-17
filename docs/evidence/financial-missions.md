@@ -601,8 +601,36 @@ cross-bank/self transfers, signed limits, owner-name collisions, unknown/missing
 facts, custom amounts/overdrafts, cancellation, provider errors and first/second
 append failures. Queued events, clock and RNG remain unchanged. The NPC generation
 caller has a separate regression. No new Lua signature/host/runtime or save field
-is needed for this actor extension. Live permissions, form parsing, controls,
-publication and paid type-7 gameplay remain implementation work.
+is needed for this actor extension. The separate session authority below now
+implements scoped publication; form parsing/controls and paid type-7 gameplay
+remain implementation work.
+
+### Scoped live transfer authority
+
+[The session command](../../src/game/session_bank_transfer.cpp) now binds the
+existing numeric customer and selected management grant to the connected source
+bank. The submitted source number remains independent of the login number.
+The independent bank.transfer-access provider implements the native level/source
+membership/Proxy conditions before selected bank.transfer settlement. See the
+[public contract](../content/financial-world.md#player-bank-transfer-authority)
+for exact inputs, outcomes, failure behavior and integrity guards.
+
+C++ captures the complete world, session/access/security ownership and cancellation
+before presentation preflight. Publication rechecks those captures, adopts the
+whole financial domain once and reruns no rule. Refused/unsupported/denied results
+consume the command without world effects. Current-account settlement and theft
+consequences remain unsupported. No transfer action creates a Monitor event in
+Script10; this command does not invent one.
+
+The authority check covers default thresholds/Proxy bypass and actual reference
+membership versus a matching owner name, explicit replacements, fresh VMs,
+safe provider/limit failures, numeric-login binding and an edited source within
+the connected bank. Full-record comparisons cover dropped/consumed/moved/stale
+commands and world, grant, security, registry, cancellation and selection changes.
+A fresh process preserves accepted Player original evidence under changed live
+permission, restores no grant, and keeps profile bytes/mtimes unchanged during
+inspection. The existing settlement oracle checks arithmetic/log mutation. These
+local macOS checks do not exercise the form, physical input or native execution.
 
 ### Deferred player-theft gate
 
