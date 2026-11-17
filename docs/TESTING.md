@@ -398,6 +398,16 @@ arbitrary Unicode font coverage is a separate contract.
 
 ## Financial claims
 
+bank-transfer-contract compares NPC and actual-Player candidates with independent
+signed arithmetic and explicit visible/original log values in complete records.
+It checks default/custom outcomes, wrapping, cross-bank/self transfers, canonical
+actor identity, name collisions, unknown/missing facts, errors, cancellation and
+both append failures. Player current-account endpoints reject before selected
+activation, including refused-looking requests. The candidate supplies no live
+authority. Build bank-transfer-contract and run its same-named CTest; pair with
+financial-mission-generation-contract when changing their shared NPC mechanism.
+These checks do not exercise transfer controls, Proxy authority or theft events.
+
 financial-mission-generation-contract compares default initial/live attempts with
 an independent rational arithmetic/RNG oracle. It covers direct payment truncation,
 preorder, player rejection, subtype/date draws, filters, native text, custom terms/

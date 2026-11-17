@@ -215,8 +215,8 @@ authoring host, feature, VM contract, provider or catalog is added by storage.
 
 ## Standalone ownership and implementation order
 
-The completion-query and typed-persistence mappings are implemented. Other
-operations remain planned and do not enable live type-7 gameplay:
+The completion query, typed persistence and Player settlement candidates are
+implemented. Remaining integration does not yet enable live type-7 gameplay:
 
 - Lua owns type-7 generation, terms, account choices, captured balance policy,
   original-evidence matching, balance fallback, retry result, -10 moral delta,
@@ -232,9 +232,11 @@ operations remain planned and do not enable live type-7 gameplay:
   semantic mail retry IDs for no transfer and wrong amount. Narrative source,
   destination, owner and amount use named arguments; bank/account identities
   remain protocol values.
-- The read-only evaluator and typed persistence are implemented. Next add scoped
-  Player-actor NPC-to-NPC transfer authority/mechanisms/UI. Integrate selected
-  money-transfer investigations and live completion atomically before exposing ordinary type-7 admission/generation.
+- The read-only evaluator, typed persistence and scoped Player settlement
+  candidates are implemented. [Transfer-form recovery and candidate checks](financial-missions.md#player-settlement-and-transfer-controls)
+  retain the native editable source and actual Player identity. Next add live
+  transfer authority/UI. Integrate selected money-transfer investigations and
+  live completion atomically before exposing ordinary type-7 admission/generation.
   Coordinate saved NPC queue/schema ownership with the tracing task.
 - Default arithmetic/order/evidence vectors must be independent of the shipped
   rule. Cover either-side originals, missing/malformed facts, substring and
@@ -245,7 +247,7 @@ operations remain planned and do not enable live type-7 gameplay:
   save/reload/UI continuation without inspection writes.
 
 This is native decompilation, disassembly, constant-data and current-source
-mapping evidence with the separately checked read-only query and persistence.
+mapping evidence with separately checked query, persistence and settlement candidates.
 Mail, admission, transfer controls and default generation still exclude type 7.
 It does not establish native execution,
 standalone gameplay, visual/audio parity or another platform's behavior.

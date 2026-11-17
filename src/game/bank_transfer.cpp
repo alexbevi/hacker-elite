@@ -18,9 +18,9 @@ const OwnedFinancialAccount *owned(const SessionState &state, const FinancialAcc
     return entry ? std::get_if<OwnedFinancialAccount>(&entry->value) : nullptr;
 }
 std::int32_t wrap(std::uint32_t value) { return std::bit_cast<std::int32_t>(value); }
-} // namespace
-BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const SessionState &state,
-                                         const NpcBankTransfer &request, ScriptCancellation cancellation) {
+BankTransferResult prepareBankTransfer(const ContentSet &content, const SessionState &state,
+                                      const BankTransferRequest &request, std::optional<PersonId> npc,
+                                      ScriptCancellation cancellation) {
     const auto selected = content.behavior(bankTransferTarget);
     try {
         const auto stopped = [&] {
@@ -28,9 +28,21 @@ BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const Sessi
         };
         stopped();
         state.validate(content);
-        require(state.population.has_value());
-        const auto actor = std::ranges::find(state.population->people, request.actor, &SessionPerson::id);
-        require(request.actor != 0 && actor != state.population->people.end());
+        std::string_view actor = state.profile.registration.name;
+        if (npc) {
+            require(state.population.has_value());
+            const auto person = std::ranges::find(state.population->people, *npc, &SessionPerson::id);
+            require(*npc != 0 && person != state.population->people.end());
+            actor = person->name;
+        } else {
+            const auto current = [&](const FinancialAccountReference &reference) {
+                return reference.bank == state.account.bank && reference.number >= 0 &&
+                       std::uint32_t(reference.number) == state.account.number;
+            };
+            // Even a refused native theft attempt can schedule a legal event.
+            if (current(request.source) || current(request.destination))
+                return {BankTransferOutcome::Unsupported, {}};
+        }
         const auto &exports = selected.declaration.exports;
         const auto operation = exports.find("evaluate");
         const std::vector signature{ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean, ScriptKind::Boolean,
@@ -74,7 +86,7 @@ BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const Sessi
         from.balance = wrap(std::uint32_t(from.balance) - std::uint32_t(request.amount));
         to.balance = wrap(std::uint32_t(to.balance) + std::uint32_t(request.amount));
         const auto log = [&](std::int32_t type, const FinancialAccountReference &counterpart, std::string_view owner) {
-            return AccessLog{state.date, request.source.bank, actor->name, type, 0,
+            return AccessLog{state.date, request.source.bank, std::string(actor), type, 0,
                              {counterpart.bank + " " + std::to_string(counterpart.number),
                               std::to_string(request.amount), std::string(owner)}};
         };
@@ -90,5 +102,15 @@ BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const Sessi
     } catch (...) {
         throw std::runtime_error("Bank transfer failed: " + selected.provider);
     }
+}
+} // namespace
+BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const SessionState &state,
+                                         const NpcBankTransfer &request, ScriptCancellation cancellation) {
+    return prepareBankTransfer(content, state, {request.source, request.destination, request.amount},
+                               request.actor, std::move(cancellation));
+}
+BankTransferResult preparePlayerBankTransfer(const ContentSet &content, const SessionState &state,
+                                            const BankTransferRequest &request, ScriptCancellation cancellation) {
+    return prepareBankTransfer(content, state, request, {}, std::move(cancellation));
 }
 } // namespace HackerElite

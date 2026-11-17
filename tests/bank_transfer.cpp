@@ -15,6 +15,7 @@ namespace {
 using namespace HackerElite;
 namespace fs = std::filesystem;
 std::string stage = "creation";
+enum class Actor { Npc, Player };
 void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
 void change(SessionState &state, const FinancialAccountReference &reference,
             const std::function<void(OwnedFinancialAccount &)> &edit) {
@@ -29,20 +30,21 @@ std::int32_t normalized(std::int64_t value) {
     if (value < INT32_MIN) value += 4294967296LL;
     return static_cast<std::int32_t>(value);
 }
-SessionState expectedTransfer(SessionState expected, const NpcBankTransfer &request) {
+SessionState expectedTransfer(SessionState expected, const NpcBankTransfer &request, Actor who) {
     const std::string sourceOwner(expected.financialAccount(request.source)->owner);
     const std::string destinationOwner(expected.financialAccount(request.destination)->owner);
-    const auto &actor = *std::ranges::find(expected.population->people, request.actor, &SessionPerson::id);
+    const auto actor = who == Actor::Player ? expected.profile.registration.name :
+        std::ranges::find(expected.population->people, request.actor, &SessionPerson::id)->name;
     change(expected, request.source, [&](auto &account) {
         account.balance = normalized(std::int64_t(account.balance) - request.amount);
     });
     change(expected, request.destination, [&](auto &account) {
         account.balance = normalized(std::int64_t(account.balance) + request.amount);
     });
-    const AccessLog outgoing{expected.date, request.source.bank, actor.name, 6, 0,
+    const AccessLog outgoing{expected.date, request.source.bank, actor, 6, 0,
         {request.destination.bank + " " + std::to_string(request.destination.number),
          std::to_string(request.amount), destinationOwner}};
-    const AccessLog incoming{expected.date, request.source.bank, actor.name, 7, 0,
+    const AccessLog incoming{expected.date, request.source.bank, actor, 7, 0,
         {request.source.bank + " " + std::to_string(request.source.number),
          std::to_string(request.amount), sourceOwner}};
     change(expected, request.source, [&](auto &account) { account.logs.append(outgoing); });
@@ -50,24 +52,30 @@ SessionState expectedTransfer(SessionState expected, const NpcBankTransfer &requ
     return expected;
 }
 void result(const ContentSet &content, const SessionState &state, const NpcBankTransfer &request,
-            BankTransferOutcome expected) {
+            BankTransferOutcome expected, Actor who = Actor::Npc) {
     const auto before = encodeSessionRecord(state, content);
-    const auto transfer = prepareNpcBankTransfer(content, state, request);
+    const auto transfer = who == Actor::Player
+        ? preparePlayerBankTransfer(content, state, {request.source, request.destination, request.amount})
+        : prepareNpcBankTransfer(content, state, request);
     require(transfer.outcome == expected && transfer.state.has_value() == (expected == BankTransferOutcome::Transferred),
             "Wrong settlement outcome or fabricated candidate");
     if (transfer.state) {
         require(encodeSessionRecord(*transfer.state, content) ==
-                    encodeSessionRecord(expectedTransfer(state, request), content),
+                    encodeSessionRecord(expectedTransfer(state, request, who), content),
                 "Settlement changed order, money, raw/original logs, actor, loans, references, queue, date or RNG");
     }
     require(encodeSessionRecord(state, content) == before, "Transfer mutated its captured input");
 }
 std::optional<ScriptFailure> fails(const ContentSet &content, const SessionState &state, const NpcBankTransfer &request,
-                                   ScriptCancellation cancellation = {}) {
+                                   Actor who = Actor::Npc, ScriptCancellation cancellation = {}) {
     const auto before = encodeSessionRecord(state, content);
     bool failed = false;
     std::optional<ScriptFailure> reason;
-    try { (void)prepareNpcBankTransfer(content, state, request, cancellation); }
+    try {
+        if (who == Actor::Player)
+            (void)preparePlayerBankTransfer(content, state, {request.source, request.destination, request.amount}, cancellation);
+        else (void)prepareNpcBankTransfer(content, state, request, cancellation);
+    }
     catch (const std::exception &error) {
         require(std::string_view(error.what()).find("private-bank-transfer-marker") == std::string_view::npos,
                 "Private transfer error escaped");
@@ -104,11 +112,14 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         change(state,source,[&](auto &a){ a.balance=v.source; });
         change(state,destination,[&](auto &a){ a.balance=v.destination; });
         result(content,state,{source,destination,v.amount,7},v.outcome);
+        result(content,state,{source,destination,v.amount,0},v.outcome,Actor::Player);
     }
     stage="self and actor";
     change(state,source,[](auto &a){ a.balance=1000; });
     result(content,state,{source,source,300,7},BankTransferOutcome::Transferred);
     result(content,state,{source,source,2000,7},BankTransferOutcome::Refused);
+    result(content,state,{source,source,300,0},BankTransferOutcome::Transferred,Actor::Player);
+    result(content,state,{source,source,2000,0},BankTransferOutcome::Refused,Actor::Player);
     result(content,state,{source,destination,100,9},BankTransferOutcome::Transferred);
     stage="cross-bank";
     auto cross=state;
@@ -123,6 +134,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     cross.financial->people[1].accounts.push_back(other);
     result(content,cross,{source,other,321,7},BankTransferOutcome::Transferred);
     result(content,cross,{other,destination,123,9},BankTransferOutcome::Transferred);
+    result(content,cross,{source,other,321,0},BankTransferOutcome::Transferred,Actor::Player);
+    result(content,cross,{other,destination,123,0},BankTransferOutcome::Transferred,Actor::Player);
     stage="missing and unknown";
     result(content,state,{{source.bank,999},destination,1,7},BankTransferOutcome::Refused);
     result(content,state,{source,{"missing-bank",50},1,7},BankTransferOutcome::Refused);
@@ -130,6 +143,10 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     result(content,unknown,{source,destination,1,7},BankTransferOutcome::Unsupported);
     auto empty=state; empty.financial.emplace();
     result(content,empty,{source,destination,1,7},BankTransferOutcome::Refused);
+    result(content,state,{{source.bank,999},destination,1,0},BankTransferOutcome::Refused,Actor::Player);
+    result(content,state,{source,{"missing-bank",50},1,0},BankTransferOutcome::Refused,Actor::Player);
+    result(content,unknown,{source,destination,1,0},BankTransferOutcome::Unsupported,Actor::Player);
+    result(content,empty,{source,destination,1,0},BankTransferOutcome::Refused,Actor::Player);
     stage="current and invalid actor";
     const FinancialAccountReference current{state.account.bank,std::int32_t(state.account.number)};
     result(content,state,{source,current,1,7},BankTransferOutcome::Unsupported);
@@ -145,6 +162,20 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     result(allow,state,{source,destination,0,7},BankTransferOutcome::Transferred);
     result(allow,state,{source,destination,INT32_MIN,7},BankTransferOutcome::Transferred);
     result(allow,state,{source,source,INT32_MIN,7},BankTransferOutcome::Transferred);
+    result(selected("facts"),state,{source,destination,17,0},BankTransferOutcome::Transferred,Actor::Player);
+    result(deny,state,{source,destination,1,0},BankTransferOutcome::Refused,Actor::Player);
+    result(unsupported,state,{source,destination,1,0},BankTransferOutcome::Unsupported,Actor::Player);
+    for (const auto amount : {2000, 0, INT32_MIN})
+        result(allow,state,{source,destination,amount,0},BankTransferOutcome::Transferred,Actor::Player);
+    result(allow,state,{source,source,INT32_MIN,0},BankTransferOutcome::Transferred,Actor::Player);
+    for (const auto *policy : {&content, &allow})
+        for (const auto amount : {-1, 0, 1}) {
+            result(*policy,state,{source,current,amount,0},BankTransferOutcome::Unsupported,Actor::Player);
+            result(*policy,state,{current,source,amount,0},BankTransferOutcome::Unsupported,Actor::Player);
+            result(*policy,state,{{"missing",999},current,amount,0},BankTransferOutcome::Unsupported,Actor::Player);
+        }
+    result(selected("error"),state,{source,current,1,0},BankTransferOutcome::Unsupported,Actor::Player);
+    fails(allow,state,{{source.bank,999},destination,1,0},Actor::Player);
     fails(allow,state,{source,current,1,7});
     fails(allow,state,{{source.bank,999},destination,1,7});
     for (const auto *name : {"error","module","invalid","budget","feature"}) {
@@ -152,6 +183,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         const auto broken=selected(name);
         const auto reason=fails(broken,state,{source,destination,1,7});
         if (std::string_view(name)=="budget") require(reason==ScriptFailure::Instructions,"Transfer lost its instruction-limit classification");
+        const auto playerReason=fails(broken,state,{source,destination,1,0},Actor::Player);
+        if (std::string_view(name)=="budget") require(playerReason==ScriptFailure::Instructions,"Player transfer lost its instruction-limit classification");
     }
     for (const auto *name : {"signature","schema"}) {
         stage=name;
@@ -164,7 +197,8 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
         require(rejected && encodeSessionRecord(state,content)==before,
                 "Incompatible provider was selected, fell back or changed world facts");
     }
-    fails(content,state,{source,destination,1,7},std::make_shared<std::atomic_bool>(true));
+    fails(content,state,{source,destination,1,7},Actor::Npc,std::make_shared<std::atomic_bool>(true));
+    fails(content,state,{source,destination,1,0},Actor::Player,std::make_shared<std::atomic_bool>(true));
     stage="capacity";
     auto full=state;
     change(full,destination,[&](auto &account){
@@ -174,16 +208,20 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root) {
     });
     fails(content,full,{source,destination,1,7});
     fails(content,full,{destination,source,1,7});
+    fails(content,full,{source,destination,1,0},Actor::Player);
+    fails(content,full,{destination,source,1,0},Actor::Player);
     auto selfFull=state;
     change(selfFull,source,[&](auto &account){
         while(account.logs.entries().size()<AccessLogBank::maxSlots-1)
             account.logs.append({state.date,"unknown","Actor",1,0,{std::string("old"),{},{}}});
     });
     fails(content,selfFull,{source,source,1,7});
+    fails(content,selfFull,{source,source,1,0},Actor::Player);
     stage="player-name collision";
     auto alias=state; alias.population->people.front().name=profile.registration.name;
     result(content,alias,{source,destination,1,7},BankTransferOutcome::Transferred);
-    std::cout << "Default/custom NPC transfers, wrapping, self-aliases, canonical actors, unsupported current logs "
+    result(content,alias,{source,destination,1,0},BankTransferOutcome::Transferred,Actor::Player);
+    std::cout << "Default/custom NPC and Player transfers, wrapping, self-aliases, canonical actors, unsupported current logs "
                  "and atomic failure preservation passed\n";
 }
 } // namespace

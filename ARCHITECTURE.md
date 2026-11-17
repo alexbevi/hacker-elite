@@ -98,12 +98,13 @@ independently of known initialized-world facts. InterNIC/bank administration and
 investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
 defines presentation and physical-slot targeting.
 
-Selected bank.transfer policy owns NPC amount/funds/refusal decisions.
+Selected bank.transfer policy owns amount/funds/refusal decisions.
 [The candidate mechanism](docs/CONTENT_PACKS.md#npc-bank-transfer-candidates)
-resolves canonical population actors and account references, wraps balances and
+resolves canonical NPC or captured Player actors and account references, wraps balances and
 prepares paired raw logs in one owned world candidate. Its caller supplies the
-publication guard. Current-account recipes retain their existing owner; raw
-current-account writes and registered-Player/legal transfers remain separate.
+publication guard. Player candidates support only NPC-owned endpoints and grant
+no live access authority. Current-account recipes retain their existing owner;
+raw current-account writes, theft/legal events and transfer controls remain separate.
 
 SessionMission owns typed account-change references and captured signed values.
 The [save contract](docs/CONTENT_PACKS.md#account-change-objective-storage) checks
