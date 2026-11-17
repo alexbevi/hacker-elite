@@ -35,6 +35,8 @@ names alone do not prove the rule.
    targeting with direct difficulty and CODE-only completion. InterNIC now has its
    native password-only UI, automatic acceptance and administration/Logs return
    routes with selected permissions and checked view publication.
+   Body 33 now preserves the owning company's raw administrator name independently
+   of login records. Selected assignment/replacement and live voice use remain.
    Bank entry also requires voice identification and cypher parent review, without
    a password-only shortcut. Uplink's
    cypher-gated administration, company administration and direct

@@ -196,6 +196,61 @@ View All Accounts/17, View access logs/18 and Done/0 at security 10. Computer Lo
 voice/cypher requirements. Recover those child/parent outcomes before enabling
 bank administration; existing criminal two-child acceptance is insufficient.
 
+### Company administrator identity
+
+VoiceAnalysisScreenInterface::FinishVoicePlayback at 0x080b8410 resolves the
+current computer's company and compares the supplied person name exactly with
+Company's administrator buffer at offset 0xf8. A match sets interface state 3
+and accessgranted.tif; a mismatch sets state 4 and accessdenied.tif.
+ClickAccess at 0x080b84e0 accepts only state 3, supplies Admin/1 and runs the
+child's configured return page. This is partial identity for bank parent review,
+not authority to bypass its other children. The bank voice child is GenericScreen
+type 27, with subtitle Voice print analysis required and return page 6.
+Voice playback/task lifetime, voice-sample acquisition, parent integration and
+complete bank UI acceptance remain separate recovery/implementation work.
+
+Company::SetAdmin at 0x08102e40 checks strlen less than 128, copies the raw name
+into that buffer and terminates byte 127. It does not require a nonempty name,
+resolve a Person or look up an account record. Company::Company at 0x081030d0
+initializes the administrator to Unlisted. Save/Load at 0x08102960/0x08102ad0
+write/read it as a dynamic string bounded by 128 bytes. This field is independent
+of Company::SetBoss and every computer RecordBank admin login.
+
+WorldGenerator::GenerateRandomWorld at 0x0815abb0 assigns boss then administrator
+using two GetRandomPerson calls for each eligible company. Government, Uplink
+and Player are excluded; the Uplink literal at 0x081ad065 was read back from the
+same pinned program. GetRandomPerson at 0x08156ed0 walks the native person-tree
+index array, retains targetable status-zero people, chooses one by R(count), or
+calls GeneratePerson if none qualify. ConvertIndexToDArray at 0x081627f0 and its
+recursive helper at 0x08162770 traverse root, left subtree, then right subtree.
+Person::SetIsTargetable at 0x08163880 confirms the filtered flag at offset 0x220.
+Native full-world ordering and special company setup must be preserved when a selected assignment rule is designed.
+
+Person::SetStatus at 0x08164a20 invokes ReplaceAdminCompanies for nonzero status.
+ReplaceAdminCompanies at 0x081571e0 walks companies in reverse native array order
+and replaces every exact administrator-name match through GetRandomPerson.
+World::Load at 0x08170530 calls ReplaceInvalidCompanyAdmins at 0x081570e0. That
+pass replaces a resolved administrator only when its status is nonzero; a missing
+Person or status zero leaves the captured name unchanged. These decisions belong
+in selected gameplay rules. A stored name can remain unresolved or be shared
+across companies.
+
+Standalone SessionCompany.administrator stores the optional captured raw name.
+Known empty and Unlisted values survive exactly; older uncaptured worlds remain
+unknown. The UTF-8/NUL-free 127-byte bound is explicit standalone validation.
+Body 33 preserves this fact without a default, lookup, assignment, RNG draw or
+Lua call. Complete-world comparison and checked slot saves include it. The
+[record contract](../content/records.md#company-administrator-storage) owns the
+wire schema. No selected assignment or voice/parent provider is added here.
+
+[Codec/wire checks](../../tests/session_record.cpp) cover absent/empty/unresolved
+names, shared administrator names, byte bounds, old-body rejection and changed
+world authority. The [CLI matrix](../../tests/session_record.py) checks forged
+wire values. [Slot checks](../../tests/session_storage.cpp) retain administrator
+changes across failed and successful saves; [fresh-process checks](../../tests/session_storage.py)
+compare full resaved state and unchanged files under original/reselected providers.
+These checks do not execute the native program or prove live bank access.
+
 ## Standalone ownership
 
 C++ owns validated challenge storage, scoped targeting/publication, input,

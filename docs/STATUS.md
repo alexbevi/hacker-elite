@@ -69,8 +69,11 @@ completion, without logging in. InterNIC now exposes its native password-only fi
 automatic literal/known-empty acceptance, administration menu and computer Logs.
 Selected permissions and destination preflight preserve grant/log/audio publication;
 Close/Escape returns to administration and Exit to the public menu. Bank
-administration also requires native voice/cypher parent review. Selected passive
-log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
+administration also requires native voice/cypher parent review. Body 33 now
+preserves company administrator names independently of login accounts, including
+unknown, known-empty and unresolved names. Codec/storage run no assignment or
+replacement rule; selected preparation and live voice use remain unfinished.
+Selected passive log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt
 or publish recovered evidence. The existing breach sweep now advances paired

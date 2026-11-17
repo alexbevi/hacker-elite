@@ -272,7 +272,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..29 and normal saves emit body 30. Bodies 9/10 require
+conversion accepts bodies 1..32 and normal saves emit body 33. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -328,6 +328,9 @@ receivers without consulting current financial owners or running rules.
 Body 32 adds optional [canonical actor cohort storage](npc.md#canonical-actor-cohort-storage),
 with Player/population/mailbox references and explicit unknown mailbox facts.
 Earlier bodies leave it unknown. Decoding never chooses an actor insertion order.
+Body 33 adds optional [company administrator names](records.md#company-administrator-storage).
+Earlier bodies leave them unknown. Decoding preserves raw names without resolving
+people, generating defaults or running replacement policy.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

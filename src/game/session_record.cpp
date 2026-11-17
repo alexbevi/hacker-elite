@@ -456,10 +456,13 @@ AccessLogBank accessLogBankValue(const Json &value) {
 }
 Json companyWorldJson(const SessionCompanyWorld &world) {
     auto companies = Json::array(), computers = Json::array();
-    for (const auto &company : world.companies)
-        companies.push_back({{"name", company.name}, {"mailbox", company.mailbox}, {"public_host", company.publicHost},
+    for (const auto &company : world.companies) {
+        Json value{{"name", company.name}, {"mailbox", company.mailbox}, {"public_host", company.publicHost},
             {"type", company.type}, {"size", company.size}, {"growth", company.growth}, {"alignment", company.alignment},
-            {"mailbox_targetable", company.mailboxTargetable}});
+            {"mailbox_targetable", company.mailboxTargetable}};
+        if (company.administrator) value["administrator"] = *company.administrator;
+        companies.push_back(std::move(value));
+    }
     for (const auto &computer : world.computers) {
         Json challenges = nullptr;
         if (computer.highSecurity) {
@@ -490,11 +493,14 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
     fields(value, {"companies", "computers"});
     return {
         array(value.at("companies"), [version](const Json &item) {
-            fields(item, {"name", "mailbox", "public_host", "type", "size", "growth", "alignment", "mailbox_targetable"});
+            fields(item, {"name", "mailbox", "public_host", "type", "size", "growth", "alignment", "mailbox_targetable"},
+                   version >= 33 && item.contains("administrator") ? "administrator" : nullptr);
             if (version < 16) require(!string(item.at("mailbox")).empty() && !string(item.at("public_host")).empty());
             return SessionCompany{string(item.at("name")), string(item.at("mailbox")), string(item.at("public_host")),
                 signed32(item.at("type")), signed32(item.at("size")), signed32(item.at("growth")),
-                signed32(item.at("alignment")), boolean(item.at("mailbox_targetable"))};
+                signed32(item.at("alignment")), boolean(item.at("mailbox_targetable")),
+                version >= 33 && item.contains("administrator") && !item.at("administrator").is_null()
+                    ? std::optional(string(item.at("administrator"))) : std::nullopt};
         }),
         array(value.at("computers"), [version](const Json &item) {
             fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "security"},
@@ -929,7 +935,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 32}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 33}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -950,7 +956,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 32))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 33))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

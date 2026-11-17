@@ -66,6 +66,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.companyWorld->computers[1].logs.emplace();
     state.companyWorld->computers[0].passwordChallenge = SessionPasswordChallenge{"first-gate-private-marker",70};
     state.companyWorld->computers[1].passwordChallenge = SessionPasswordChallenge{"",-1};
+    state.companyWorld->companies.front().administrator = "First administrator";
     const auto computers = state.companyWorld;
     const auto financial = state.financial;
     const auto npc = state.npcWorld;
@@ -95,6 +96,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.npcWorld->people[0].missions[1].traceReceiver = "Saved receiver é";
     state.actorWorld->mailboxes[0].status = INT32_MAX;
     state.companyWorld->computers[0].passwordChallenge->password = "saved-gate-private-marker";
+    state.companyWorld->companies.front().administrator = "Saved administrator é";
     state.npcWorld->people[0].status = -3;
     std::ranges::reverse(state.npcWorld->people[0].missions);
     state.companyWorld->computers[0].logs->append(
@@ -149,6 +151,8 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
     const auto stored = SessionStorage(root).load(profile, content);
     require(stored.has_value(), "Saved log slot is absent");
     const auto &state = stored->state;
+    require(state.companyWorld->companies.front().administrator == "Saved administrator é",
+            "Fresh-process inspection lost the company administrator identity");
     auto expected = Test::accessLogBank(state.date);
     expected.append({state.date, "1.2.3.4", "PLAYER", 1, 0, {"saved edit", std::nullopt, ""}});
     expected.append({state.date, "1.2.3.4", "PLAYER", 1, 0, {"retry edit", "", std::nullopt}});

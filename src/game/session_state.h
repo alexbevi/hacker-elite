@@ -45,6 +45,8 @@ struct SessionCompany {
     std::string name, mailbox, publicHost;
     std::int32_t type = 0, size = 0, growth = 0, alignment = 0;
     bool mailboxTargetable = false;
+    // Raw native identity, independent of account records; older worlds leave it unknown.
+    std::optional<std::string> administrator{};
     bool operator==(const SessionCompany &) const = default;
 };
 struct SessionComputerAccount {

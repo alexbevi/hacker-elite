@@ -83,6 +83,11 @@ before publishing the password grant/log; PublicServicePage and LogScreenPage ow
 administration/Logs return navigation. Bank parent integration remains separate. [The contract](docs/content/records.md#password-only-challenge-storage)
 keeps persistence separate from missing preparation and live authorization.
 
+Companies separately own an optional raw administrator name. Storage retains known
+and unknown facts without resolving people, choosing defaults or running native
+replacement policy. Selected assignment and bank voice/parent review remain
+separate. [Contract](docs/content/records.md#company-administrator-storage).
+
 Profiles and session records use bounded formats, checksums, identity/reference
 validation and generation-checked storage. Pure decode performs no Lua calls,
 RNG draws or writes. Selected opening preparation fills only missing facts;

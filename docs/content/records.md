@@ -97,6 +97,29 @@ Selected initialization prepares these candidates through the API below.
 Opening activation and authority/reset/UI-role publication are subsequent work.
 Persistence alone does not enable initialized Proxy targets. [Native mapping and checks](../evidence/initialized-computers.md#ms8d3b2b1-role-storage).
 
+### Company administrator storage
+
+SessionCompany optionally owns `administrator`, a raw name independent of login
+RecordBank names, mailbox identities and population references. An absent value
+means an uncaptured administrator identity; a captured empty string remains known empty. Names
+may repeat across companies or fail to resolve to a person, as native storage
+permits. No account, population entry or default name is inferred.
+
+Body 33 writes an engaged value as the optional `administrator` string in each
+`company_world.companies` entry. Unknown values are omitted; explicit null also
+decodes as unknown. Captured strings are UTF-8 without NUL and at most 127 bytes.
+The byte bound follows the native 128-byte terminated buffer; UTF-8 is the
+standalone storage boundary. Validation, slot publication and complete-world
+comparison include the value. A changed name invalidates captured world authority.
+
+Bodies 1..32 retain unknown administrator facts and reject the new key. Codec and
+storage never run Lua, consume RNG, resolve a person, assign an administrator or
+perform native replacement-on-load policy. Existing names, actor-cohort facts and
+RNG survive changed-provider inspection and later saves without initialization.
+This adds no script host, VM contract or pack version. Selected assignment,
+replacement and voice/parent authorization remain separate gameplay work. See
+[native identity and callers](../evidence/password-administration.md#company-administrator-identity).
+
 ### Password-only challenge storage
 
 SessionComputer.passwordChallenge optionally owns a SessionPasswordChallenge,
