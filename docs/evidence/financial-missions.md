@@ -612,7 +612,46 @@ Completed bank links are revealed through Links before their bounced reconnectio
 Real existing host links are supplied as discovered fixture data to build a long
 bounce route; rank, funds, tools, objectives and account answers are not inserted.
 
-This is synthetic local macOS acceptance of the default paid path. Custom paid
-financial rules, retained recurring assignments, changed-rule/catalog continuation
-and retail-asset views remain separate acceptance. It does not execute retail
-Uplink or establish physical-input, audible or native pixel/gameplay parity.
+This is local macOS acceptance of the default paid path. It does not execute
+retail Uplink or establish physical-input, audible or native pixel/gameplay parity.
+
+## Custom rules and saved recurrence
+
+The same financial journey also runs with explicit test-pack replacements for
+generation, financial claims and mail rewards. The custom generator uses a
+30-minute cadence, prefers financial work once rank 5 is earned and pays 777.
+Its claim rule requires both the displayed account value and the raw marker
+`verified é`; a number that the default accepts must instead produce a retry.
+Mail awards 17 extra credits and four extra Uplink points, retaining type-3's
+zero Neuromancer delta. These fixture rules change the native defaults.
+All bank login, tools, account pages, composer, queues and reward views use the
+existing C++ mechanisms. Older fixture mail is deleted through its normal controls
+when needed to keep the one-row notification strip clear of the toolbar.
+
+Both default and custom journeys retain a further generated typed assignment in
+the explicit save. Fresh-process checks compare the complete record before UI
+work, including its account/mode, narrative references, money, logs, RNG and queue.
+Three controlled generation boundaries produce complete-record hashes, compared
+against independently reopened sessions. The ordinary restored UI shows saved
+account values, the employer's reward and the retained brief with catalog-only
+replacement text, then accepts another live financial offer.
+
+A second fresh process selects a 15-minute generator paying 888, a claim rule
+requiring `reviewed é`, a 29-credit reward bonus and one extra Uplink point.
+An erroring financial initializer proves known saved banks are not regenerated.
+The old answer policy must now retry on the retained assignment; its next reply
+must use the new predicate and reward policy. Finance, Status and the employer's
+reply present those committed outcomes. Two further generated assignments show
+the selected cadence/payment and their actual account objectives through the same
+board, Contact and mission controls. Known facts and three controlled projections
+are compared under this selection separately from the original provider set.
+
+The Python driver snapshots profile bytes and modification times around both
+fresh-process continuations, including the in-memory payment and recurring work.
+`--inspect-only` repeats those phases on the saved profiles without replaying
+earned prerequisites or paid setup. Optional `--retail macos PATH` supplies local
+retail resources to the standalone renderer for those views, while rule resources
+retain the synthetic mount used to create the projections. A different retail
+password pool therefore cannot change the gameplay input during an asset-only
+comparison. This does not execute the native program. These checks are separate from
+native pixel, physical-input, audible or complete gameplay parity.

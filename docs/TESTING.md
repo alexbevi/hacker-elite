@@ -149,6 +149,13 @@ assets. If a later financial assertion fails, use that same directory with
 repeating the unchanged paid prerequisites. The resumed path loads the saved world;
 it does not author rank, funds, installed tools or missions. Default invocations
 still run the complete journey.
+The default and custom paths retain a further assignment, compare three complete
+world/RNG projections and continue after catalog and gameplay-rule replacement in
+separate processes. --scenario selects one path. With the same retained fixture,
+--financial --inspect-only repeats only restored and reselected UI continuation;
+add --retail macos PATH for local retail-asset views. Each inspection checks
+unchanged profile bytes and modification times, including after in-memory rewards
+and further recurring assignments.
 
 ## Controller assertion ownership
 

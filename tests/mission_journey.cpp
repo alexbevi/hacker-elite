@@ -530,6 +530,18 @@ struct Tour {
         capture(std::string(prefix) + "reply");
         click("email_close");
     }
+    void clearOldMail(std::uint32_t keep = 0) {
+        while (session.state()->messages.size() > 20) {
+            wait(12);
+            const auto &messages = session.state()->messages;
+            const auto found = std::ranges::find_if(messages, [&](const auto &m) { return m.id != keep; });
+            require(found != messages.end(), "Crowded test inbox has no older message to delete");
+            const auto size = messages.size();
+            click("hud_message " + std::to_string(found - messages.begin())); wait(12);
+            click("email_delete"); wait(12);
+            require(session.state()->messages.size() + 1 == size, "Inbox Delete did not remove its selected message");
+        }
+    }
     struct RecurringFilter {
         std::optional<std::uint32_t> type;
         std::string target;
@@ -971,25 +983,74 @@ std::string inspectFinancialAccount(Tour &t, const SessionMission &mission, std:
     t.disconnect();
     return answer;
 }
-void financialJourney(Tour &t, const fs::path &home, bool restart, const std::string &restoredHash, bool paidOnly) {
+void financialJourney(Tour &t, const fs::path &home, bool restart, const std::string &restoredHash, bool paidOnly,
+                      bool custom, bool reselected, const ContentSet *nextContent, Resources::Reader runtimeResources) {
     auto &session = t.session; auto &state = *session.state(); const auto &content = *t.shared.content;
     Json expected;
     if (restart) {
         std::ifstream(home / "expected.json") >> expected;
-        require(restoredHash == expected.at("record_sha256").get<std::string>(),
+        require(restoredHash == expected.at(reselected ? "reselected_record_sha256" : "record_sha256").get<std::string>(),
                 "Financial restart changed the complete saved record");
         require(!state.connected && !session.remotePrincipal() && session.tasks()->snapshot().empty(),
                 "Financial restart retained transient access or tasks");
+        require(state.missions.size() == 1 && state.missions.front().id == expected.at("assigned_id") &&
+                    state.missions.front().financialQuery &&
+                    state.missions.front().financialQuery->account == expected.at("assigned_account") &&
+                    state.missions.front().payment == expected.at("assigned_payment"),
+                "Financial restart lost the retained typed assignment");
+        GameSession continuation;
+        auto opening = prepareSession(*t.shared.sessions, content, state.profile, {}, {}, nullptr,
+                                      runtimeResources);
+        continuation.publish(opening, content); continuation.state()->bootComplete = true;
+        require(academicContinuation(continuation, content) ==
+                    expected.at(reselected ? "reselected_continuation_hashes" : "continuation_hashes"),
+                "Financial restart changed complete world/RNG/queue at controlled generation boundaries");
+        t.clearOldMail(expected.at("reply_id").get<std::uint32_t>());
         t.views(expected, "financial-restart-");
         for (const auto &job : expected.at("jobs")) {
             SessionMission mission;
             mission.type = 3; mission.target = job.at("target").get<std::string>();
             mission.financialQuery = SessionFinancialQuery{job.at("account").get<std::int32_t>(),
                 job.at("mode") == "Balance" ? FinancialQueryMode::Balance : FinancialQueryMode::Loan};
-            require(inspectFinancialAccount(t, mission, "financial-restored-account") == job.at("answer").get<std::string>(),
+            require(inspectFinancialAccount(t, mission, "financial-restored-" + job.at("mode").get<std::string>()) == job.at("answer").get<std::string>(),
                     "Fresh-process financial UI lost the inspected answer");
         }
-        std::cout << "financial-default fresh-process paid record and customer views passed" << std::endl;
+        const auto saved = state.missions.front();
+        t.assignedBrief(saved, "financial-saved-catalog");
+        require(formatSessionText(content, "en", saved.description).starts_with("Saved catalog"),
+                "Catalog-only restart did not change the retained financial description");
+        if (reselected) {
+            const auto answer = inspectFinancialAccount(t, saved, "financial-reselected-account");
+            const auto balance = state.account.balance, score = state.mail->uplinkScore;
+            const auto neuro = state.mail->neuromancerScore;
+            const auto financial = state.financial;
+            t.submit(saved.id, {}, Tour::Submission::Retry, (custom ? "verified é " : "") + answer);
+            require(state.mail->uplinkScore == score && state.mail->neuromancerScore == neuro && state.financial == financial,
+                    "Reselected financial predicate paid or changed the account on an old-rule answer");
+            t.wait(12);
+            const auto reply = state.mail->nextMessageId;
+            t.submit(saved.id, {}, Tour::Submission::Complete, "reviewed é " + answer);
+            const auto nextScore = score + static_cast<int>(saved.difficulty) + 1;
+            require(state.account.balance == balance + saved.payment + 29 && state.mail->uplinkScore == nextScore &&
+                        state.mail->neuromancerScore == neuro && state.financial == financial && state.missions.empty(),
+                    "Saved financial assignment did not use the newly selected predicate and rewards");
+            auto paid = expected;
+            paid["balance"] = balance + saved.payment + 29; paid["reward"] = saved.payment + 29;
+            paid["reply_id"] = reply; paid["contact"] = saved.contact;
+            require(nextScore >= 35 && nextScore < 90, "Reselected financial score escaped the checked rank range");
+            paid["rank_name"] = nextScore < 60 ? "Intermediate" : "Skilled";
+            t.clearOldMail(reply); t.views(paid, "financial-reselected-paid-");
+        }
+        for (unsigned i = 0; i < (reselected ? 2u : 1u); ++i) {
+            const auto live = t.recurring(custom, "financial-restored-",
+                {.type=3, .period=reselected ? std::optional(900) : std::nullopt,
+                 .payment=reselected ? std::optional(888) : std::nullopt});
+            require(live.mission.financialQuery.has_value(), "Restored financial generation lost its typed objective");
+            t.accept(live); t.assignedBrief(live.mission, "financial-restored-recurring");
+        }
+        std::cout << "financial-" << (custom ? "custom" : "default")
+                  << " fresh-process record, accounts, catalog, projections and "
+                  << (reselected ? "reselected paid/live rules" : "live recurrence") << " passed" << std::endl;
         return;
     }
     if (!paidOnly) t.starter();
@@ -1008,29 +1069,31 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
         });
         std::optional<SessionMissionOffer> selected;
         if (found != end) selected = *found;
-        else { t.disconnect(); selected = t.recurring(false, "financial-earn-", {.type=2, .automatic=true}); }
+        else { t.disconnect(); selected = t.recurring(custom, "financial-earn-", {.type=2, .automatic=true}); }
         const auto job = *selected; t.accept(job); t.hack(job.mission.target, true);
-        const auto data = job.mission.type == 2 ? t.erase(job.mission.target, job.mission.data, false) :
+        const auto data = job.mission.type == 2 ? t.erase(job.mission.target, job.mission.data, custom) :
                                                 t.copy(job.mission.target, job.mission.data);
         t.disconnect(); t.submit(job.mission.id, job.mission.type == 2 ? std::nullopt : std::optional(data));
         if (job.mission.type == 1) t.clearLocal(job.mission.data);
-        std::cout << "financial-default earned work " << paid + 1 << " rank=" << state.uplinkRating << std::endl;
+        std::cout << "financial-" << (custom ? "custom" : "default") << " earned work " << paid + 1 << " rank=" << state.uplinkRating << std::endl;
     }
     require(state.uplinkRating == 5 && state.mail->uplinkScore >= 35,
             "Financial board access was not earned through actual paid jobs");
     require(state.missions.empty(), "Financial earned checkpoint retained an earlier assignment");
+    t.clearOldMail();
     t.desktop.storeState(); session.save(*t.shared.sessions, content);
     Json jobs = Json::array();
     for (const auto mode : {FinancialQueryMode::Balance, FinancialQueryMode::Loan}) {
-        const auto job = t.recurring(false, "financial-", {.type=3, .financialMode=mode});
+        const auto job = t.recurring(custom, "financial-", {.type=3, .financialMode=mode});
         t.accept(job); t.assignedBrief(job.mission, "financial-assigned");
         const auto financial = state.financial;
-        const auto answer = inspectFinancialAccount(t, job.mission, "financial-customer");
+        const auto answer = inspectFinancialAccount(t, job.mission,
+            mode == FinancialQueryMode::Balance ? "financial-customer-Balance" : "financial-customer-Loan");
         const auto balance = state.account.balance, score = state.mail->uplinkScore;
         const auto neuro = state.mail->neuromancerScore; const auto neuroRank = state.neuromancerRating;
         const auto logs = state.account.logs.size();
         const auto firstReply = state.mail->nextMessageId;
-        t.submit(job.mission.id, {}, Tour::Submission::Retry, "deliberately inaccurate");
+        t.submit(job.mission.id, {}, Tour::Submission::Retry, custom ? answer : "deliberately inaccurate");
         const auto incomplete = std::ranges::find_if(state.messages, [&](const auto &m) {
             return m.id >= firstReply && m.sender == job.mission.contact &&
                    m.body.key == "org.hackerelite.base:mail.incomplete.inaccurate";
@@ -1045,15 +1108,16 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
         t.capture("financial-retry"); t.click("email_close"); t.wait(12);
         const auto messages = state.messages.size();
         const auto reply = state.mail->nextMessageId;
-        t.submit(job.mission.id, {}, Tour::Submission::Complete, answer);
-        const auto nextScore = score + static_cast<int>(job.mission.difficulty);
+        t.submit(job.mission.id, {}, Tour::Submission::Complete, (custom ? "verified é " : "") + answer);
+        const auto nextScore = score + static_cast<int>(job.mission.difficulty) + (custom ? 4 : 0);
+        const auto reward = job.mission.payment + (custom ? 17 : 0);
         require(nextScore < 60, "Financial paid journey escaped the expected Intermediate rank");
         constexpr std::array neuroNames{"Morally bankrupt", "Sociopathic", "Indiscriminate", "Notorious",
             "Untrustworthy", "Neutral", "Aggressive", "Single minded", "Activist", "Anarchic", "Revolutionary"};
-        expected = {{"balance",balance + job.mission.payment}, {"reward",job.mission.payment},
+        expected = {{"balance",balance + reward}, {"reward",reward},
             {"rank_name","Intermediate"}, {"neuro_name",neuroNames.at(neuroRank)},
             {"contact",job.mission.contact}, {"reply_id",reply}};
-        require(state.account.balance == balance + job.mission.payment && state.account.logs.size() == logs + 1 &&
+        require(state.account.balance == balance + reward && state.account.logs.size() == logs + 1 &&
                     state.mail->uplinkScore == nextScore && state.uplinkRating == 5 &&
                     state.mail->neuromancerScore == neuro && state.neuromancerRating == neuroRank &&
                     state.messages.size() == messages + 1 && state.financial == financial &&
@@ -1067,10 +1131,25 @@ void financialJourney(Tour &t, const fs::path &home, bool restart, const std::st
         t.views(expected, "financial-paid-");
         jobs.push_back({{"target",job.mission.target}, {"account",job.mission.financialQuery->account},
             {"mode",mode == FinancialQueryMode::Balance ? "Balance" : "Loan"}, {"answer",answer}});
-        std::cout << "financial-default " << jobs.back().at("mode") << " generated/password/retry/paid passed" << std::endl;
+        std::cout << "financial-" << (custom ? "custom" : "default") << ' ' << jobs.back().at("mode")
+                  << " generated/password/retry/paid passed" << std::endl;
     }
+    const auto live = t.recurring(custom, "financial-saved-", {.type=3});
+    t.accept(live); t.assignedBrief(live.mission, "financial-saved-assigned");
+    expected["assigned_id"] = live.mission.id; expected["assigned_account"] = live.mission.financialQuery->account;
+    expected["assigned_payment"] = live.mission.payment;
     t.desktop.storeState(); session.save(*t.shared.sessions, content);
     expected["jobs"] = jobs; expected["record_sha256"] = recordHash(state, content);
+    require(nextContent, "Financial journey lacks its reselected providers");
+    GameSession changed;
+    auto opening = prepareSession(*t.shared.sessions, *nextContent, state.profile, {}, {}, nullptr,
+                                  runtimeResources);
+    changed.publish(opening, *nextContent); changed.state()->bootComplete = true;
+    expected["reselected_record_sha256"] = recordHash(*changed.state(), *nextContent);
+    require(expected["reselected_record_sha256"] == recordHash(state, *nextContent),
+            "Rule reselection changed known saved financial facts");
+    expected["reselected_continuation_hashes"] = academicContinuation(changed, *nextContent);
+    expected["continuation_hashes"] = academicContinuation(session, content);
     std::ofstream out(home / "expected.json"); out << expected.dump(2); out.close();
     require(!out.fail(), "Cannot save financial journey expectations");
 }
@@ -1498,7 +1577,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     require(retail.empty() || restart, "Retail assets are an optional saved-state presentation check");
     std::vector<std::string> args{"test", "--login", std::move(variant), utf8(retail.empty() ? root : retail), utf8(data), utf8(base),
         "--profiles", utf8(home), "--fallback", utf8(font)};
-    if (custom) args.insert(args.end(), {"--pack", utf8(root / ((social || criminal) && reselected ? "retained-custom" : "custom"))});
+    if (custom) args.insert(args.end(), {"--pack", utf8(root / ((social || criminal || financial) && reselected ? "retained-custom" : "custom"))});
     if (initialized && restart && !custom) args.insert(args.end(), {"--pack",utf8(root/"changed-initializer")});
     if (initialized && reselected) args.insert(args.end(), {"--pack",utf8(root/"changed-reset")});
     if (academic && restart) args.insert(args.end(), {"--pack",utf8(root/"catalog-after-save")});
@@ -1506,8 +1585,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     if (social && reselected) args.insert(args.end(), {"--pack",utf8(root/(custom?"changed-social-custom":"changed-social"))});
     if(criminal && restart)args.insert(args.end(),{"--pack",utf8(root/"criminal-catalog-after-save")});
     if(criminal && reselected)args.insert(args.end(),{"--pack",utf8(root/(custom?"changed-criminal-custom":"changed-criminal"))});
+    if(financial && restart)args.insert(args.end(),{"--pack",utf8(root/"financial-catalog-after-save")});
+    if(financial && reselected)args.insert(args.end(),{"--pack",utf8(root/(custom?"changed-financial-custom":"changed-financial"))});
     std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    Resources gameplayResources;
+    if (financial && !retail.empty()) gameplayResources.load(root, ResourceVariant::MacOS);
+    const auto runtimeResources = financial && !retail.empty() ? gameplayResources.reader() : shared->resources->reader();
     std::unique_ptr<const ContentSet> socialReselected;
     if(social && !restart) {
         std::vector<fs::path> packs{base,root/(custom?"changed-social-custom":"changed-social"),root/"social-catalog-after-save"};
@@ -1520,13 +1604,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if(custom)packs.push_back(root/"retained-custom");
         criminalReselected=std::make_unique<const ContentSet>(ContentSet::load(packs,&shared->data));
     }
+    std::unique_ptr<const ContentSet> financialReselected;
+    if(financial && !restart) {
+        std::vector<fs::path> packs{base,root/(custom?"changed-financial-custom":"changed-financial"),root/"financial-catalog-after-save"};
+        if(custom)packs.push_back(root/"retained-custom");
+        financialReselected=std::make_unique<const ContentSet>(ContentSet::load(packs,&shared->data));
+    }
     OnboardingProfile profile;
     GameSession session;
     if (restart || paidOnly) {
         require(shared->onboarding->load("Agent", profile).succeeded(), "Cannot reload journey profile");
         const CompanyWorldSource knownSource{[]()->Image{throw std::runtime_error("Known initialized restore read a map");},
             [](auto)->std::vector<std::uint8_t>{throw std::runtime_error("Known initialized restore read source data");}};
-        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},initialized||social||criminal||financial?&knownSource:nullptr,shared->resources->reader());
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {}, {},initialized||social||criminal||financial?&knownSource:nullptr,runtimeResources);
         session.publish(opening, *shared->content);
     } else {
         profile = {{"Agent", "mission-journey-private-key"}, {3, true},
@@ -1539,7 +1629,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
             // Covers the paid basic and encrypted objectives after social preparation.
             return createSession(*shared->content, profile, source.mask(), SessionRandom(11), token);
-        }, {}, &source,shared->resources->reader());
+        }, {}, &source,runtimeResources);
         session.publish(opening, *shared->content);
         session.state()->bootComplete = true;
         session.state()->speed = 1;
@@ -1572,7 +1662,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     Tour t{*renderer, *shared, session, capture ? fs::path(capture) / scenario : fs::path{}};
     if(reset) {resetJourney(t,home,custom,restart,restoredHash);return;}
     if(initialized) {initializedJourney(t,home,custom,restart,restoredHash,reselected);return;}
-    if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly);return;}
+    if(financial) {financialJourney(t,home,restart,restoredHash,paidOnly,custom,reselected,financialReselected.get(),runtimeResources);return;}
     if(criminal){criminalJourney(t,scenario,custom,home,restart,restoredHash,reselected,criminalReselected.get());return;}
     if (social) { socialJourney(t,scenario,custom,home,restart,restoredHash,reselected,socialReselected.get());return; }
     if (academic) { academicJourney(t,scenario,custom,home,restart,restoredHash);return; }

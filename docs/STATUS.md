@@ -60,8 +60,12 @@ Independent numeric/RNG/order vectors, custom generation, rollback, opening and
 Frontend startup pass locally. The default paid financial journey covers earned
 rank, generated Balance/Loan offers, customer password/account views, inaccurate
 reply/retry, deferred rewards and disconnected fresh-process inspection without
-storage writes. Custom paid rules, retained recurring assignments and changed-rule/
-catalog continuation are next. TraceTransfer remains unavailable.
+storage writes. Custom claim/payment/reward rules, retained typed assignments,
+three complete-world/RNG projections and original/reselected rule/catalog
+continuation pass locally. Default/custom retail-asset account, Finance, Status,
+reply and recurring mission views also pass without profile writes. Transfer
+tracing, its statement/log readers and money effects are next; TraceTransfer
+remains unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

@@ -94,7 +94,9 @@ bank/account/mode rather than an answer. SessionMail captures current account
 values at delivery for the selected read-only financial predicate, then stages
 the common reward/reply/removal candidate. Selected mission generation reads the
 same canonical account preorder/owners and stages typed Balance/Loan offers without
-changing money or logs. Paid financial acceptance and transfer tracing follow separately.
+changing money or logs. Default/custom paid, recurring and changed-rule saved
+journeys use these same mechanisms, including local retail-asset views without
+implicit profile writes. Transfer tracing and its money/log effects follow separately.
 
 ## Scripts and content
 

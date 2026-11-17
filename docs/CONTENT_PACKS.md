@@ -7105,11 +7105,14 @@ selection owns queued claims after restore; saved gameplay identity is diagnosti
 define this supported Balance/Loan subset. TraceTransfer remains unavailable. [Default generation](#financial-generation-policy)
 uses this existing objective/claim contract.
 
-The [default paid journey](evidence/financial-missions.md#default-paid-financial-journey)
-earns access through actual paid work, reads generated objectives through the
-customer UI and checks inaccurate/retried deferred claims, rewards and a complete
-fresh-process saved record. Custom financial paid/recurring and changed-provider
-UI acceptance remain separate from the scoped replacement checks above.
+The [paid journeys](evidence/financial-missions.md#custom-rules-and-saved-recurrence)
+earn access through actual paid work and read generated objectives through the
+customer UI. Default/custom claims and rewards, retained typed assignments,
+complete fresh-process records and three controlled world/RNG projections pass.
+Reselected Lua predicates/rewards own saved work and further recurring generation;
+catalog changes reach the existing C++ views. Local retail-asset inspection fixes
+the gameplay resource inputs while changing presentation assets. Both restored
+continuations preserve profile bytes and modification times.
 
 ### Record-change objective storage
 
