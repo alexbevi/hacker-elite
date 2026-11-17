@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "financial_world_fixture.h"
-#include "actor_world_fixture.h"
+#include "administrator_world_fixture.h"
 #include "game/company_administrators.h"
-#include "game/game_date.h"
 #include "game/session_creation.h"
 #include "game/session_storage.h"
 #include "profiles/onboarding_identity.h"
@@ -25,11 +23,6 @@ template<class F> void rejects(F operation) {
     throw std::runtime_error("Expected administrator preparation rejection");
 }
 Image mask() { return {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}; }
-std::string pool(const char *prefix, int count) {
-    std::string result;
-    for (int i = 0; i < count; ++i) result += std::string(prefix) + std::to_string(i) + "\n";
-    return result;
-}
 Json observation(const SessionState &state) {
     Json names = Json::array();
     for (const auto &company : state.companyWorld->companies) {
@@ -62,28 +55,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         std::cout << "Fresh process retained captured administrators without rules, sources or writes\n"; return;
     }
     auto state = createSession(content, profile, mask(), SessionRandom(12345));
-    Test::addFinancialWorld(state); Test::addActorWorld(state);
-    state.actorWorld->mailboxes[0].status.reset();
-    state.npcWorld = SessionNpcWorld{17, {{7, 0, {}, {}, {}}, {9, 0, {}, {}, {}}}};
-    for (const auto &name : {"Zed", "Ada"}) {
-        auto p = state.population->people.front(); p.id = state.population->nextPersonId++; p.name = name;
-        state.population->people.push_back(p); state.npcWorld->people.push_back({p.id, 0, {}, {}, {}});
-        state.actorWorld->order.push_back(PersonActor{p.id});
-    }
-    for (const auto &name : {"KCompany", "ACompany", "ZCompany", "Government", "Uplink", "Player", "ExistingCorp"})
-        state.companyWorld->companies.push_back({name, "", "", 0, 0, 0, 0, false});
-    state.companyWorld->companies[1].administrator = "";
-    state.companyWorld->companies.back().administrator = "Unresolved captured name";
-    for (const auto &address : {"academic", "social", "criminal"}) {
-        auto c = state.companyWorld->computers.front(); c.address = address; c.name = address; c.records = {};
-        state.companyWorld->computers.push_back(std::move(c));
-        auto h = *state.findHost(Test::companyPublic); h.address = address; state.hosts.push_back(std::move(h));
-    }
-    state.population->academicHost = "academic"; state.socialSecurity = SessionSocialSecurity{"social"};
-    state.criminal = SessionCriminalDatabase{"criminal"};
-    state.personNames = SessionPersonNames{"Ada\nRobin", pool("Surname", 160), pool("Alias", 80)};
-    state.date = GameDate::fromFields({2010, 4, 1, 0, 0, 0})->seconds(); state.generation = 1; state.randomSeed = 12345;
-    for (auto &h : state.hosts) h.location = {12, 13};
+    Test::addAdministratorWorld(state);
     state.validate(content);
     const auto retains = [&](const SessionState &before, SessionState after, const ContentSet &rules) {
         require(after.companyWorld->companies.size() == before.companyWorld->companies.size(), "Selection created an unexpected company");
@@ -187,6 +159,18 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(bounded.actorWorld->order.size() == 513 && bounded.population == maximum.population,
             "Default limits rejected or truncated the complete actor/company bounds");
     retains(maximum, bounded, content);
+    auto matching = bounded;
+    const auto &owner = matching.population->people.front();
+    for (auto &company : matching.companyWorld->companies) company.administrator = owner.name;
+    const auto replaced = preparePersonStatus(content, matching, unavailable, PersonActor{owner.id}, 1);
+    require(replaced.npcWorld->people.front().status == 1 &&
+            std::ranges::all_of(replaced.companyWorld->companies, [&](const auto &company) { return company.administrator != owner.name; }),
+            "Complete-bound status replacement omitted companies or selected the invalid actor");
+    auto restoredStatus = replaced; restoredStatus.npcWorld->people.front().status = matching.npcWorld->people.front().status;
+    retains(matching, restoredStatus, content);
+    auto invalid = matching; invalid.npcWorld->people.front().status = 1;
+    require(prepareCompanyAdministratorRepair(content, invalid, unavailable).sameWorld(replaced),
+            "Complete-bound repair differs from native status replacement");
     fs::create_directory(root / "saved");
     for (const auto &[name, value] : std::vector<std::pair<std::string, SessionState>>{
             {"default", standard}, {"custom", custom}, {"fallback", fallback}, {"nested-custom", nested}}) {

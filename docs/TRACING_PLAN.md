@@ -38,7 +38,8 @@ names alone do not prove the rule.
    Body 33 now preserves the owning company's raw administrator name independently
    of login records. Selected opening now fills missing names, preserving the native
    boss/administrator selection order and any ordinary-person factory fallback.
-   Status replacement and live voice use remain.
+   Selected status/replacement candidates and restored-opening invalid-admin repair
+   now share that mechanism. Live status consequence callers and voice use remain.
    Body 35 stores optional consumed naming pools and selected initial population
    now captures them. Per-person financial records now reuse captured banks through
    a selected rule; the selected person/agent factory now stages complete creation

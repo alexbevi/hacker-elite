@@ -283,6 +283,8 @@ the native factory to return a new agent without rerunning eligibility selection
 The rule does not create people, grant payment/links/codes, move board entries,
 modify saved queues, publish attempt events or emit committed tracing diagnostics.
 Those effects require the later checked session publisher.
+[Canonical status and administrator consequences](records.md#selected-status-and-administrator-replacement)
+use a separate owned candidate. They do not publish an NPC assignment or attempt.
 
 `prepareNpcWorld` fills only a missing NPC domain with a known population. It runs
 initialize in a fresh selected VM and validates the complete world before returning

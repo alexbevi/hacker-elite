@@ -89,8 +89,12 @@ replacement policy. Selected missing assignment now stages administrator names
 and any ordinary-person factory fallback with the same world/RNG candidate. Lua
 owns selection and draw order; C++ resolves the complete actor cohort and restricts
 writes to missing names. Opening prepares this phase after initial offers and
-before Contact/schedule facts. Known names skip activation. Live status replacement
-and bank voice/parent review remain separate.
+before Contact/schedule facts. Known names skip initialization. A separate selected
+policy now handles reverse-order administrator replacement after an explicit raw
+status request and repairs resolved nonzero administrators during restored opening.
+C++ stages the requested canonical status; Lua owns its administrator consequences.
+Status, names, factory effects and RNG remain one candidate. Bank voice/parent
+review and live legal-event callers remain separate.
 [Contract](docs/content/records.md#selected-company-administrators).
 
 SessionState separately owns optional person naming pools. Storage preserves

@@ -130,6 +130,8 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     if (origin == SessionOrigin::Created && state->companyWorld)
         *state = prepareInitialMissionOffers(content, *state, cancellation);
     *state = prepareCompanyAdministrators(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
+    if (origin == SessionOrigin::Restored)
+        *state = prepareCompanyAdministratorRepair(content, *state, worldSource ? *worldSource : CompanyWorldSource{}, cancellation);
     *state = prepareMissionContactFacts(content, *state, cancellation);
     *state = prepareLoanInterestSchedule(content, *state, cancellation);
     *state = prepareWorldSchedule(content, *state, origin == SessionOrigin::Created, cancellation);

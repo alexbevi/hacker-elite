@@ -100,7 +100,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         [](auto) -> std::vector<std::uint8_t> { throw std::runtime_error("Known opening read a resource"); }};
     if (restart) {
         const auto changed = selected("module-error");
-        for (const auto name : {"default", "custom", "empty", "legacy-default", "legacy-custom", "live-transfer", "legacy-admin"}) {
+        for (const auto name : {"default", "custom", "empty", "legacy-default", "legacy-custom", "live-transfer", "legacy-admin", "repaired-admin", "custom-repair"}) {
             stage = std::string(name) + ": restart";
             const SessionStorage storage(root / (std::string("saved-") + name));
             const auto stored = storage.load(profile, changed);
@@ -183,6 +183,60 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     GameSession adminGame; adminGame.publish(adminOpening, defaults);
     require(adminStorage.load(profile, defaults)->record == adminBefore, "Administrator restore saved implicitly");
     adminGame.save(adminStorage, defaults);
+    stage = "legacy administrators: invalid captured owner";
+    auto invalidAdmins = full->state;
+    const auto &invalidOwner = invalidAdmins.population->people.front();
+    std::ranges::find(invalidAdmins.npcWorld->people, invalidOwner.id, &SessionNpcPerson::person)->status = 1;
+    for (std::size_t i : {std::size_t(0), std::size_t(1), invalidAdmins.companyWorld->companies.size() - 1})
+        invalidAdmins.companyWorld->companies[i].administrator = invalidOwner.name;
+    for (const auto name : {"repaired-admin", "custom-repair"}) {
+        const auto rules = std::string_view(name) == "custom-repair" ? selected(name) : defaults;
+        const auto repairHome = root / (std::string("saved-") + name); checkpoint(repairHome, profile);
+        const SessionStorage repairStorage(repairHome); auto saved = invalidAdmins; saved.generation = 0;
+        repairStorage.save(saved, rules); const auto original = repairStorage.load(profile, rules)->record;
+        auto repairedOpening = prepareSession(repairStorage, rules, profile, {}, {}, &forbidden);
+        const auto &repaired = *repairedOpening.state();
+        require(repaired.population == saved.population && repaired.financial == saved.financial &&
+                    repaired.npcWorld == saved.npcWorld && repaired.actorWorld == saved.actorWorld &&
+                    repaired.account == saved.account && repairStorage.load(profile, rules)->record == original,
+                    "Administrator repair changed owners/status or wrote inspected storage");
+        if (std::string_view(name) == "custom-repair") {
+            for (std::size_t i = 0; i < repaired.companyWorld->companies.size(); ++i)
+                require(repaired.companyWorld->companies[i].administrator == "Lua repair " + std::to_string(i),
+                        "Restored opening ignored selected repair policy");
+            require(repaired.randomSeed == saved.randomSeed, "Custom repair fell back to native selection");
+        } else {
+            require(repaired.randomSeed != saved.randomSeed &&
+                    std::ranges::none_of(repaired.companyWorld->companies, [&](const auto &c) { return c.administrator == invalidOwner.name; }),
+                    "Restored opening retained invalid administrators or skipped native draws");
+        }
+        GameSession repairedGame; repairedGame.publish(repairedOpening, rules);
+        require(repairStorage.load(profile, rules)->record == original, "Repair publication saved implicitly");
+        repairedGame.save(repairStorage, rules);
+    }
+    stage = "repair trigger and failure";
+    const auto repairError = selected("repair-error");
+    const auto newHome = root / "created-no-repair"; checkpoint(newHome, profile);
+    auto authored = invalidAdmins; authored.generation = 0;
+    int creations = 0;
+    auto noRepair = prepareSession(SessionStorage(newHome), repairError, profile, [&](auto) { ++creations; return authored; }, {}, &forbidden);
+    require(creations == 1 && noRepair.state()->npcWorld == authored.npcWorld &&
+                noRepair.state()->companyWorld == authored.companyWorld && !fs::exists(newHome / "Agent.state0"),
+                "New-world opening invoked load repair or published state");
+    const SessionStorage failedRepairStorage(root / "saved-repaired-admin");
+    const auto inspected = failedRepairStorage.load(profile, repairError);
+    require(inspected.has_value(), "Slot inspection activated a repair provider");
+    const auto liveBefore = encodeSessionRecord(*adminGame.state(), defaults); const auto *active = adminGame.state();
+    bool repairFailed = false;
+    try { prepareSession(failedRepairStorage, repairError, profile, {}, {}, &forbidden); }
+    catch (const std::exception &e) {
+        require(std::string_view(e.what()).find("financial-opening-private-marker") == std::string_view::npos,
+                "Repair failure exposed private provider text");
+        repairFailed = true;
+    }
+    require(repairFailed && failedRepairStorage.load(profile, repairError)->record == inspected->record &&
+                adminGame.state() == active && encodeSessionRecord(*adminGame.state(), defaults) == liveBefore,
+                "Failed restored repair changed accepted storage or a live session");
     stage = "legacy: captured world";
     auto legacy = prepareCompanyWorld(defaults, seed, source);
     legacy = preparePopulation(defaults, legacy, source);

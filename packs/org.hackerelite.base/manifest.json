@@ -60,10 +60,11 @@
     "person-factory-v1",
     "obituary-v1",
     "company-administrators-v1",
-    "player-runtime-v1"
+    "player-runtime-v1",
+    "company-admin-replacement-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.204.0",
+  "version": "0.205.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1607,6 +1608,30 @@
         "instructions": 10000,
         "host_calls": 64
       }
+    },
+    "world.company-admin-replacement": {
+      "script": "scripts/company_administrators.lua",
+      "exports": {
+        "replace": {
+          "function": "replace",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "repair": {
+          "function": "repair",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 4194304,
+        "instructions": 2000000,
+        "host_calls": 32768
+      },
+      "state_schema": null
     }
   }
 }

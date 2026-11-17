@@ -50,4 +50,29 @@ return {initialize=function()
         end
     end
     return nil
+end,
+replace=function(name, status)
+    if status == 0 then return nil end
+    local companies = preorder(host.company_count(), host.company_compare)
+    for at = #companies, 1, -1 do
+        local i = companies[at]
+        if host.administrator_name(i) == name then
+            host.set_administrator(i, host.person_name(person()))
+        end
+    end
+    return nil
+end,
+repair=function()
+    local companies = preorder(host.company_count(), host.company_compare)
+    for at = #companies, 1, -1 do
+        local i = companies[at]
+        local owner = host.person_named(host.administrator_name(i))
+        if owner >= 0 then
+            if not host.person_status_known(owner) then error("Administrator status is uncaptured") end
+            if host.person_status(owner) ~= 0 then
+                host.set_administrator(i, host.person_name(person()))
+            end
+        end
+    end
+    return nil
 end}

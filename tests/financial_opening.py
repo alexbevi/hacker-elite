@@ -70,6 +70,20 @@ for i=0,host.company_count()-1 do
 end
 error('financial-opening-private-marker') end}''')
 
+    for name, source in {
+        'custom-repair': '''return {replace=function(n,s)return nil end,repair=function()
+for i=0,host.company_count()-1 do host.set_administrator(i,'Lua repair '..tostring(i)) end
+return nil end}''',
+        'repair-error': 'error("financial-opening-private-marker")',
+    }.items():
+        folder = root / name; manifest = gameplay_pack(folder)
+        manifest['dependencies'] = {'org.hackerelite.base': model['version']}
+        manifest['requires'].append('company-admin-replacement-v1')
+        declaration = copy.deepcopy(model['behaviors']['world.company-admin-replacement']); declaration['script'] = 'scripts/flow.lua'
+        manifest['behaviors'] = {'replacement': declaration}
+        manifest['replacements'] = {'org.hackerelite.base:world.company-admin-replacement': 'replacement'}
+        write_json(folder / 'manifest.json', manifest); (folder / 'scripts/flow.lua').write_text(source)
+
     live = gameplay_pack(root / "live-transfer")
     live["id"] = "org.example.financial-opening-live"
     live["dependencies"] = {"org.hackerelite.base": model["version"]}

@@ -74,15 +74,18 @@ preserves company administrator names independently of login accounts, including
 unknown, known-empty and unresolved names. Codec/storage run no assignment or
 replacement rule. Selected opening now fills missing administrators through native
 selection/boss-draw order and an atomic ordinary-person factory fallback. Known
-empty or unresolved names survive changed providers. Status replacement and live
-voice use remain unfinished.
+empty or unresolved names survive changed-provider initialization. Selected raw
+status application now stages administrator replacement atomically; restored
+opening repairs resolved nonzero administrators through the separate current rule.
+Unresolved names remain unchanged by default. Live voice and legal-event callers
+remain unfinished.
 Body 35 separately preserves optional consumed person naming pools. Selected
 initial population now captures remaining pools and reads known pools without
 discarding another token or drawing extra RNG. Selected dynamic person/agent
 creation now stages names, constructor/actor facts and all four record domains
 in native order. Administrator preparation now consumes its exact returned person
-without rerunning selection; investigator assignment and status replacement
-remain unfinished.
+without rerunning selection. Status/replacement and restored repair now share
+that mechanism; investigator assignment and live legal-event callers remain unfinished.
 Selected passive log-bank lookup and target attempts now prepare recovery, paired suspicion clearing,
 continuation and person-attribution candidates with ordered observations and
 explicit missing/unavailable/cycle/depth outcomes. They do not schedule an attempt

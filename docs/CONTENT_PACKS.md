@@ -498,6 +498,9 @@ page directly.
 <a id="selected-company-administrators"></a>
 [Selected company administrators](content/records.md#selected-company-administrators)
 
+<a id="selected-status-and-administrator-replacement"></a>
+[Selected status and administrator replacement](content/records.md#selected-status-and-administrator-replacement)
+
 <a id="selected-academic-population"></a>
 [Selected academic population](content/records.md#selected-academic-population)
 

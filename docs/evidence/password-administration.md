@@ -350,10 +350,10 @@ NPC and RNG state and supplies its exact returned index without another draw.
 Standalone adaptation is explicit: company boss identity is not stored, though
 its selection draw and any factory side effects are retained. Missing metadata
 uses captured standalone company/actor creation order, whose supported cohort
-and initial generation order remain documented adaptations. Captured values do
-not undergo native replacement-on-load; nonzero-status replacement remains
-unimplemented. Custom providers may author empty/shared/unresolved names or use
-a different selection policy. Failed child rules never fall back to base behavior.
+and initial generation order remain documented adaptations. The initializer
+preserves captured values. Separate selected status replacement and restored
+repair are defined below. Custom providers may author empty/shared/unresolved
+names or use a different selection policy. Failed child rules never fall back to base behavior.
 
 The owner compares 48 default selection/preorder/RNG vectors against independent
 pointer insertion trees, checks the first native factory fallback and subsequent
@@ -365,3 +365,56 @@ covers selected assignment, legacy missing metadata, saved preservation, failed
 first-save retry and late preparation failure. These checks do not establish
 voice/parent access, live status replacement, NPC mission dispatch, native complete
 world-generation parity, physical input or another platform.
+
+## Status replacement and load repair
+
+Read-only recovery reuses the same pinned program and revision
+1792877132011:770c9b27:4. Person::SetStatus 0x08164a20 first writes the raw signed
+status at +0x224. Zero returns immediately. Every nonzero value calls
+WorldGenerator::ReplaceAdminCompanies 0x081571e0, including a repeated value.
+That function snapshots company-tree preorder and walks it backward, replacing
+every exact raw administrator-name match through GetRandomPerson 0x08156ed0.
+There is no fixed-company exclusion or boss draw in replacement.
+
+World::Load 0x08170530 loads date, scheduler, plot generators and all four world
+trees before calling ReplaceInvalidCompanyAdmins 0x081570e0. Software-upgrade
+refresh follows repair. Repair walks companies in the same reverse order. It
+leaves an unresolved name or resolved status zero unchanged, and calls
+GetRandomPerson only for resolved nonzero status. It does not call SetStatus or
+change the actor's stored status. Company::SetAdmin 0x08102e40 only checks/copies
+the bounded raw name; it performs no person lookup or RNG draw.
+
+The [canonical contract](../content/records.md#selected-status-and-administrator-replacement)
+maps raw status application to a validated C++ mechanism, and the zero gate,
+matching, repair eligibility, reverse traversal and RNG to the separate selected
+world.company-admin-replacement behavior. Both administrator providers share the
+same Lua person selector. An empty eligible set retains the ordinary factory's
+returned actor without rerunning selection. Its name/device/record/NPC/actor/RNG
+effects remain in the same candidate as the original status and replacements.
+
+Standalone missing facts remain explicit. Replacement can use an existing actor
+without initialized/social/criminal/financial facts; those are required only if
+creation requests them. Status application rejects unknown canonical ownership or
+administrator metadata. Repair defers incomplete canonical facts and rejects a
+resolved unknown status rather than inventing a value. The existing captured
+creation-order model and consumed-name persistence remain documented adaptations.
+Neither helper advances a clock, changes old grants/queues or chooses arrest,
+death, counters, rewards or delayed legal events.
+
+The selected restore phase follows missing-state preparation and precedes Contact
+and schedule preparation. Native load repair is not moved into pure decoding.
+New-world opening does not invoke it. Custom replacements may apply a different
+zero gate or repair policy; provider failures never invoke a base fallback.
+
+The owner compares 180 ordinary/mailbox/Player status vectors and 24 repair
+vectors against independent insertion trees and reverse traversal. Signed bounds,
+exact case, the registered-handle/PLAYER distinction, preserved unknown metadata,
+existing-person operation with missing record domains, default/custom factory
+fallback, late child failure and cancellation cover the atomic boundary.
+The complete 256-company/513-actor bound covers replacement and repair under the
+same public API and VM limits. Changed-provider slot inspection and fresh-process
+selected continuation retain profile bytes/mtimes. Full opening checks default
+and custom invalid-admin repair, no repair during creation, explicit saves and
+late repair failure without changing accepted storage or a live session.
+These checks do not establish live NPC dispatch, legal-event execution,
+voice/bank-parent authority, native complete-world parity or another platform.

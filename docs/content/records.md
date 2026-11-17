@@ -116,8 +116,8 @@ Bodies 1..32 retain unknown administrator facts and reject the new key. Codec an
 storage never run Lua, consume RNG, resolve a person, assign an administrator or
 perform native replacement-on-load policy. Existing names, actor-cohort facts and
 RNG survive changed-provider inspection and later saves without initialization.
-Storage adds no script host or rule activation. Selected missing assignment is
-defined below; replacement and voice/parent authorization remain separate. See
+Storage adds no script host or rule activation. Selected assignment and status
+consequences are defined below; voice/parent authorization remains separate. See
 [native identity and callers](../evidence/password-administration.md#company-administrator-identity).
 
 ### Selected company administrators
@@ -179,8 +179,8 @@ is not yet a standalone field; its selection and any resulting person creation
 are retained. Government, Uplink and Player instead capture the native constructor
 value Unlisted without a selection draw. Other captured names are never replaced
 here. Applying this policy only to missing legacy metadata is an explicit
-standalone migration; it does not replay native initial generation or native
-ReplaceInvalidCompanyAdmins on load.
+standalone migration; it does not replay native initial generation. Initialization
+does not repair captured names. Restored opening uses the separate policy below.
 
 Normal opening runs this phase after initial offers and existing NPC/actor
 preparation, before Contact facts and the world schedule. The candidate includes
@@ -193,6 +193,82 @@ checked session publication. It grants no computer or voice authority.
 [Native evidence](../evidence/password-administration.md#selected-administrator-preparation),
 [default/custom scope and saved-state checks](../../tests/company_administrators.py),
 [full opening and first-save checks](../../tests/financial_opening.py).
+
+### Selected status and administrator replacement
+
+`org.hackerelite.base:world.company-admin-replacement` requires
+company-admin-replacement-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema.
+It exports exactly `replace(name: string, status: integer) -> nil` and
+`repair() -> nil`. It shares company_administrators.lua and the selection helper
+with the initializer above. The initializer's one-export replacement contract
+remains valid. Base 0.205.0/runtime v199 adds this separate policy without changing
+numeric semantics or the existing status/administrator wire fields. Body 38 is
+unchanged.
+
+[preparePersonStatus](../../src/game/company_administrators.h) accepts one canonical
+SessionActorReference and a requested signed-32 status. It stages that status,
+then invokes the selected replace export with the actor's canonical raw name and
+the new value. The request can name Player, a population person or a company
+mailbox person. Registered handles are not canonical PLAYER names. Explicit
+mailbox status can replace unknown metadata; no prior status is inferred.
+Callers provide the rule-selected status. The mechanism does not choose a legal
+outcome, and live consequence callers remain pending.
+
+Status application requires known company/population/NPC/actor domains and all
+company administrator names captured. Invalid references or incomplete canonical
+facts reject the entire operation. Existing record domains are not prerequisites
+for selecting an existing replacement. If a rule requests creation, the selected
+person factory validates its own record prerequisites and resources at that point.
+Failure retains the original status, names, people, records, naming pools and RNG.
+
+The default replace export returns nil immediately for status zero, without
+selection or RNG. Every nonzero value scans the original company-tree preorder
+in reverse and replaces each exact administrator-name match through the shared
+person selector. Government, Uplink and Player have no exclusion in this path.
+The status is already visible to selection, so the changed nonzero actor is not
+eligible. Empty eligible lists use the exact factory return directly; later
+selections observe the new actor. No extra first-selection draw is introduced.
+C++ invokes the selected rule even for zero or an unchanged requested status;
+a custom provider may author different administrator consequences.
+
+[prepareCompanyAdministratorRepair](../../src/game/company_administrators.h)
+prepares only names and any selected factory/RNG effects. Incomplete canonical
+facts or uncaptured names remain unchanged without activation. With complete
+facts, repair always queries the current provider. The default scans companies
+in reverse tree preorder, resolves each captured raw administrator name and
+replaces it only when the resolved actor has nonzero status. Empty/unresolved
+names and resolved status zero remain unchanged. A resolved unknown status
+rejects instead of assuming zero. Untargetability does not suppress this status
+check. Repair never changes existing actor status.
+
+The common company/person observation, comparison, random and create_person
+hosts above retain their original scope. capture_administrator is absent in this
+provider. Additional invocation-only hosts are:
+
+| Host | Contract |
+| --- | --- |
+| `administrator_name(index: integer) -> string` | Current captured name for an original company index, including a prior write in this invocation. |
+| `set_administrator(index: integer, name: string) -> nil` | Replace one original company's captured name once. Raw storage bounds apply; other company fields remain read-only. |
+| `person_named(name: string) -> integer` | Exact canonical raw-name lookup over the current complete actor cohort. Unknown returns -1; Player resolves only as PLAYER. |
+
+Module-load access, foreign/repeated writes, invalid raw strings, provider errors,
+limits and cancellation reject the whole candidate. No status-write host is
+exposed to replacement/repair scripts. New status facts can arise only from a
+selected person-factory result. C++ does not run a base fallback after a custom
+failure or force the default zero gate onto custom policy.
+
+Restored opening runs repair after missing administrator preparation and before
+Contact/schedule preparation. New-world opening does not run load repair. Both
+paths retain existing session publication guards; inspection, preparation and
+restored publication write no profile files. Explicit save persists accepted
+repairs. Slot decoding/inspection runs no repair provider, including under a
+changed/erroring selection. A live repair query may fail under that selection.
+No NPC queue head, grant, reward, clock or legal-event decision is changed here.
+
+[Native mapping](../evidence/password-administration.md#status-replacement-and-load-repair),
+[default/custom and continuation checks](../../tests/company_admin_replacement.py),
+[full-bound checks](../../tests/company_administrators.py),
+[opening checks](../../tests/financial_opening.py).
 
 ### Password-only challenge storage
 

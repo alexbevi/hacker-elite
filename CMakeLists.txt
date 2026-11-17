@@ -288,6 +288,12 @@ if(BUILD_TESTING)
     add_test(NAME record-mission-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/record_mission.py"
         "$<TARGET_FILE:record-mission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(record-mission-contract PROPERTIES TIMEOUT 300)
+    add_executable(company-admin-replacement-contract tests/company_admin_replacement.cpp)
+    target_link_libraries(company-admin-replacement-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets company-admin-replacement-contract)
+    add_test(NAME company-admin-replacement-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/company_admin_replacement.py"
+        "$<TARGET_FILE:company-admin-replacement-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(company-admin-replacement-contract PROPERTIES TIMEOUT 180)
     add_executable(company-administrators-contract tests/company_administrators.cpp)
     target_link_libraries(company-administrators-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets company-administrators-contract)

@@ -23,6 +23,7 @@ label_test_domain(missions
     criminal-mission-generation-contract
     record-mission-contract
     record-change-mission-contract
+    company-admin-replacement-contract
     company-administrators-contract
     person-factory-contract
     world-population-contract
