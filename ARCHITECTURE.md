@@ -132,8 +132,18 @@ fresh VM and shares only the candidate and portable RNG. The world publisher
 rechecks the full captured state before adopting all effects and emitting ordered
 diagnostics. Appending a temporary account preserves an unchanged connected
 principal; changing or removing existing credentials still revokes it. Pending
-type-6 missions use the ordinary board and save owner. NPC selection, saved
+type-6 missions use the ordinary board and save owner. Live NPC dispatch, saved
 attempt queues, hacked-computer news and legal consequences remain unsupported.
+
+NpcMissionDispatchRule prepares selected investigator and mission choices from
+captured status/rating and board facts. Lua owns tree-order eligibility, priority,
+age/difficulty selection and game-time deadlines. C++ validates captured indices,
+one assignment request and the returned RNG. Separate fresh exports preserve
+agent-before-board ordering and leave an explicit agent-factory request when the
+eligible cohort is empty. These are private candidates; saved status preparation,
+NPC queues, grants, event publication and attempt execution remain separate.
+The [dispatch contract](docs/CONTENT_PACKS.md#npc-mission-dispatch-candidates)
+defines the inputs without assigning a live mission.
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account

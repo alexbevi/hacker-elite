@@ -1,0 +1,74 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local number, integer = host.ext_number, host.ext_integer
+local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
+local truncate, compare = host.ext_truncate, host.ext_compare
+local function normal(mean, variation)
+    local sum, last = 0.0
+    for _ = 1, 12 do
+        last = add(mul(integer(host.random31()), number(0x1p-31)), number(sum))
+        sum = host.ext_store_float(last)
+    end
+    mean, variation = integer(mean), integer(variation)
+    local value = add(mul(div(variation, integer(3)), sub(last, integer(6))), mean)
+    local low, high = sub(mean, variation), add(mean, variation)
+    if compare(value, low) < 0 then value = low end
+    if compare(value, high) > 0 then value = high end
+    return value
+end
+local function choose_agent()
+    local count, root = host.person_count(), nil
+    if count == 0 then error("Investigator selection requires captured people") end
+    for i = 0, count - 1 do
+        local node = {index=i}
+        if not root then root = node
+        else
+            local at = root
+            while true do
+                local side = host.person_compare(i, at.index) <= 0 and "left" or "right"
+                if not at[side] then at[side] = node; break end
+                at = at[side]
+            end
+        end
+    end
+    local eligible = {}
+    local function visit(node)
+        if not node then return end
+        local i = node.index
+        if host.person_targetable(i) and host.person_rating(i) > 0 then
+            if not host.person_status_known(i) then error("Investigator status is uncaptured") end
+            if host.person_status(i) == 0 then eligible[#eligible + 1] = i end
+        end
+        visit(node.left); visit(node.right)
+    end
+    visit(root)
+    if #eligible == 0 then return -1 end
+    return eligible[host.random(1, #eligible)]
+end
+local function choose_mission(now, notified, investigator, rating)
+    local eligible = {}
+    for i = 0, host.offer_count() - 1 do
+        local kind = host.offer_type(i)
+        if host.offer_minimum(i) <= rating and kind ~= 0 and
+            (kind ~= 6 or host.offer_hacker(i) ~= investigator) then
+            if host.offer_priority(i) then
+                host.assign(i, notified + host.random(1, 2) * 3600)
+                return nil
+            end
+            if host.offer_date(i) + 7 * 86400 < now then
+                local difficulty = host.offer_difficulty(i)
+                local at = #eligible + 1
+                for j, previous in ipairs(eligible) do
+                    if difficulty < previous.difficulty then at = j; break end
+                end
+                table.insert(eligible, at, {index=i, difficulty=difficulty})
+            end
+        end
+    end
+    if #eligible > 0 then
+        local at = math.max(0, truncate(normal(#eligible >> 2, #eligible >> 1)))
+        host.assign(eligible[at + 1].index, notified + host.random(1, 4) * 3600)
+    end
+    return nil
+end
+return {choose_agent=choose_agent, choose_mission=choose_mission,
+    next_deadline=function(date, initial) return initial and date or date + 480 * 60 end}

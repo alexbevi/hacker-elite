@@ -429,7 +429,10 @@ GetRandomAgent traverses the people tree's converted index array and retains
 people with targetability true, Uplink rating greater than zero and status zero.
 Person::SetIsTargetable 0x08163880 and GetStatus 0x08163840 prove the two fields
 at +0x220/+0x224. Selection is not a test of a C++ Agent subclass or handle.
-It draws one uniform index from the retained array, or generates an agent when
+Person::Person 0x08165250 initializes status at +0x224 to zero and targetability
+at +0x220 to true. This native constructor does not establish the missing status
+of an older standalone person; that preparation remains an explicit contract.
+GetRandomAgent draws one uniform index from the retained array, or generates an agent when
 empty. GenerateAgent creates the associated computers/person/records and draws
 the Uplink rating through native RandomNormalNumber(7,7) and integer conversion.
 
@@ -456,6 +459,19 @@ Exact normal-draw/index bounds require the existing numeric/RNG contract rather
 than substituting a uniform selection. At most one mission is assigned per
 notification. With or without an assignment, type 6 recurs after 480 minutes
 from its prior event date.
+
+Fresh disassembly at 0x0816bec2..0x0816bed8 stores N>>1/N>>2 as float arguments.
+After RandomNormalNumber, 0x0816bee0..0x0816bf15 sets x87 truncation toward zero,
+converts the extended result directly and masks negative indices to zero. There
+is no upper clamp or final binary32 result store. A singleton candidate still
+calls RandomNormalNumber(0,0), consuming its twelve draws before the attempt delay.
+
+The standalone [NPC dispatch contract](../CONTENT_PACKS.md#npc-mission-dispatch-candidates)
+implements private selected investigator, board-selection and cadence candidates.
+Captured optional status is explicit; an eligible unknown status fails and an
+empty eligible cohort requests the separate agent factory. No board entry moves,
+NPC queue/grant/event is published or committed progress is logged by these calls.
+Default/custom candidate checks do not establish live dispatch or native execution.
 
 GiveMission appends to the agent's queue: LList<Mission*>::PutData 0x081023d0
 delegates to PutDataAtEnd. It applies half/full advance payment for payment

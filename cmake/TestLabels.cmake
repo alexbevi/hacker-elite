@@ -27,6 +27,7 @@ label_test_domain(missions
     company-world-contract
     initialized-computers-contract
     mission-generation-contract
+    npc-mission-dispatch-contract
     mission-expiry-contract
     mission-contact-facts-contract
     mission-contact-contract

@@ -51,6 +51,10 @@ names alone do not prove the rule.
    explicit migration and unsupported legal outcomes. Player acceptance/completion
    of non-self type-6 jobs also remains unsupported. See
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
+   Selected investigator/offer/cadence candidates are implemented through
+   [missions.npc-dispatch](CONTENT_PACKS.md#npc-mission-dispatch-candidates).
+   Integrate their explicit status facts and agent-factory requests without
+   rerunning selection or silently assuming zero status.
    Report committed matched log, recovered evidence, next hop and the actual
    stopping/failure reason. Never derive passive progress from the active route.
 4. Verify the combined default/custom journey. Bounce through real hosts, leave

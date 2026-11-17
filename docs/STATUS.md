@@ -66,6 +66,9 @@ suspicion, applies the held-player-job exemption and requests selected investiga
 admission. Pending type-6 offers, temporary accounts/codes, priority, counters and
 RNG publish atomically and survive saves. NPC uptake/attempts, completed-ALL-file
 admission, hacked-computer news and terminal consequences remain in the tracing plan.
+Selected NPC investigator and board-selection rules now prepare private choices,
+including explicit missing status, agent-factory requests, priority/age/difficulty
+selection and native RNG/deadlines. They do not publish an assignment or event.
 Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical

@@ -137,7 +137,7 @@ def fixtures(root, base):
     for name, (allocate, work) in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.186.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.187.0"}
         if name != "feature":
             manifest["requires"].append("task-cpu-policy-v1")
         if name == "requires":
@@ -171,7 +171,7 @@ def fixtures(root, base):
     folder = root / "translation"
     entries = {"hud.cpu.title": message("Localized CPU")}
     manifest, _ = translation_fixture(folder, "org.example.cpu-translation", "org.hackerelite.base", "en", entries, list(entries))
-    manifest["dependencies"]["org.hackerelite.base"] = "0.186.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.187.0"
     write_json(folder / "manifest.json", manifest)
     write_json(root / "reference.json", reference())
 

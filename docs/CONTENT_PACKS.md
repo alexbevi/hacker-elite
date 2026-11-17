@@ -6700,6 +6700,93 @@ handle unsupported lookup metadata/continuations explicitly, rather than treatin
 an exhausted scan as proof of a complete investigation. See
 [native attempt and attribution](evidence/access-log-tracing.md#investigation-attempts-and-attribution).
 
+### NPC mission dispatch candidates
+
+`org.hackerelite.base:missions.npc-dispatch` requires npc-mission-dispatch-v1 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
+
+```text
+choose_agent() -> integer
+choose_mission(now, notification_date: integer, investigator: string, rating: integer) -> nil
+next_deadline(date: integer, initial: boolean) -> integer
+```
+
+[NpcMissionDispatchRule](../src/game/npc_mission_dispatch.h) prepares private
+investigator and assignment choices. The caller first chooses an investigator,
+then passes that choice or a separately generated agent and the resulting RNG to
+mission selection. This preserves native agent-before-board ordering and permits
+the native factory to return a new agent without rerunning eligibility selection.
+The rule does not create people, grant payment/links/codes, move board entries,
+modify saved queues, publish attempt events or emit committed tracing diagnostics.
+Those effects require the later checked session publisher. Person status and its
+legacy preparation are not supplied by this candidate owner.
+
+choose_agent receives a captured creation-order cohort through these hosts:
+
+```text
+person_count() -> integer
+person_compare(a, b: integer) -> integer
+person_targetable(index: integer) -> boolean
+person_rating(index: integer) -> integer
+person_status_known(index: integer) -> boolean
+person_status(index: integer) -> integer
+random(minimum, maximum: integer) -> integer
+```
+
+Indices are zero-based and bounded to the captured cohort, at most 256 people.
+Names are unique, nonempty UTF-8 without NUL and at most 127 bytes. Comparison
+uses their raw bytes and returns -1/0/1. Rating is nonnegative int32. Status is
+optional signed int32; reading an unknown status fails rather than inventing zero.
+The default reconstructs native tree preorder, retains targetable people with
+rating greater than zero and status zero, and draws one uniform index, including
+a singleton draw. It does not require an Agent subclass or handle. Unknown status
+on an otherwise eligible person fails explicitly. No eligible person returns -1,
+which requests agent generation; it is not successful dispatch. An empty native
+cohort is unsupported. Custom providers may select another captured index or -1.
+
+choose_mission has a separate host context with at most 256 immutable offers:
+
+```text
+offer_count() -> integer
+offer_type(index), offer_minimum(index), offer_difficulty(index), offer_date(index) -> integer
+offer_hacker(index: integer) -> string
+offer_priority(index: integer) -> boolean
+random(minimum, maximum: integer) -> integer
+random31() -> integer
+assign(index, attempt_date: integer) -> nil
+```
+
+This context also supplies the existing extended numeric bindings and binary32
+store. Offers have distinct nonzero uint32 IDs, nonzero uint32 dates, type and
+difficulty 0..65535, minimum rating 0..65535 and, for type 6, a nonempty captured
+hacker of at most 63 UTF-8 bytes. Other types have no hacker. The investigator
+name is bounded to 127 bytes and rating to nonnegative int32. assign may be called
+once and records one captured mission ID plus a nonzero uint32 attempt date.
+Returning explicit nil without assign is a valid no-assignment result. C++ checks
+identity and bounds; eligibility, age, priority and delay are selected Lua policy.
+
+The default scans board order, excluding type 0, excessive minimum rating and
+self-target type-6 missions. The first eligible priority job wins without an age
+check; its attempt date is notification_date plus a one-to-two-hour draw. Otherwise
+jobs whose date plus seven days is strictly before now are sorted by increasing
+difficulty, retaining ties. Selection truncates native normal(N>>2,N>>1) toward
+zero and clamps negative indices to zero. It then draws a one-to-four-hour delay
+from notification_date. Even N=1 consumes the twelve normal draws. Overdue attempt
+dates are retained rather than changed to frame time. The native cadence returns
+the initial date or prior notification date plus 480 minutes.
+
+Each export uses a fresh ContentSet activation; no Lua locals survive between
+calls. Module-load, wrong-context, duplicate assignment, invalid result/date,
+provider, budget and cancellation failures discard the candidate and retire its
+owner without fallback. Caller fact errors reject before activation and leave a
+healthy owner active. Error messages retain safe VM categories and selected
+provider identity without raw names or private payloads. Logging configuration
+cannot change the candidate or RNG. The provider budget is 4 MiB, four million
+instructions and 65536 host calls; maximum-cohort/offer checks cover tree and
+stable insertion bounds. Body 27, saved statuses/queues and live dispatch remain
+unchanged. [Native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling)
+and [the tracing plan](TRACING_PLAN.md) retain the integration requirements.
+
 ### Financial world storage
 
 HESESS01 body 23 requires `state.financial`. Null means financial preparation is

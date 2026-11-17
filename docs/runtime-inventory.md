@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.186.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v180`, 46 Lua providers/scripts and 97 exports.
+The base manifest is 0.187.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v181`, 47 Lua providers/scripts and 100 exports.
 The English catalogue has 1478 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 27
@@ -11,7 +11,8 @@ stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction/financial data and type-1/2/3/4/6 missions.
 Type 6 retains its captured hacker. Mission-owned codes and NPC priority default
 to empty/false when omitted. Breach sweeps publish selected investigation admission
-with banks, credentials, counters and RNG; NPC selection/attempt queues remain unsupported.
+with banks, credentials, counters and RNG. Selected NPC investigator/offer choices
+now prepare private candidates; saved status/queues and live dispatch remain unsupported.
 Type 3 retains bank/account/mode and an optional captured trace receiver. Numeric
 values are observed at delivery; TraceTransfer matches the captured name. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
@@ -78,6 +79,7 @@ none owns a screen, input focus, animation or UI audio.
 | world.mail | initialize, route, process, targetable | Mailbox data, routing, completion/failure score/payment/log/narrative candidates and targetability. |
 | missions.board | initialize, visible, admit | Missing bank declaration, viewing/admission policy and upfront payment candidates. |
 | missions.generate | initialize, generate, computer_hacked, next_deadline | Initial/live theft/deletion/academic/social/criminal/Balance/Loan/TraceTransfer offers and breach-driven type-6 investigations, temporary accounts/codes, counters, terms, placement and cadence. Known boards/schedules restore without reseeding. |
+| missions.npc-dispatch | choose_agent, choose_mission, next_deadline | Private investigator preorder/status/rating selection, agent-factory requests, priority/age/difficulty assignment choices and attempt/recurrence dates. C++ validates candidates without live queues, grants or event publication. |
 | missions.expire | expire, next_deadline | Available-offer age/removal decisions and cadence. Saved expiry phase restores without reseeding. |
 | missions.contact-facts | mission, convictions | Missing ceiling/information and raw registered-player record declarations. Known values are retained. |
 | missions.contact | eligible, question | Eligibility, information fallbacks, conditional RNG, negotiation terms/attempt outcomes and Contact agreement/refusal policy. |

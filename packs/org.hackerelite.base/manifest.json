@@ -50,10 +50,11 @@
     "financial-mission-v2",
     "access-logs-v1",
     "log-deleter-v1",
-    "log-trace-v2"
+    "log-trace-v2",
+    "npc-mission-dispatch-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.186.0",
+  "version": "0.187.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1341,6 +1342,40 @@
         "host_calls": 65536
       },
       "state_schema": null
+    },
+    "missions.npc-dispatch": {
+      "script": "scripts/npc_mission_dispatch.lua",
+      "state_schema": null,
+      "exports": {
+        "choose_agent": {
+          "function": "choose_agent",
+          "arguments": [],
+          "result": "integer"
+        },
+        "choose_mission": {
+          "function": "choose_mission",
+          "arguments": [
+            "integer",
+            "integer",
+            "string",
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "next_deadline": {
+          "function": "next_deadline",
+          "arguments": [
+            "integer",
+            "boolean"
+          ],
+          "result": "integer"
+        }
+      },
+      "limits": {
+        "heap_bytes": 4194304,
+        "instructions": 4000000,
+        "host_calls": 65536
+      }
     }
   }
 }

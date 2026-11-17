@@ -174,6 +174,16 @@ select an NPC or publish a lookup/terminal outcome. Shared body-27 changes also
 select session-record/session-storage and board/Contact code-grant checks; shared
 generation changes select the financial and other affected generator contracts.
 
+npc-mission-dispatch-contract compares selected private choices with independent
+person-tree preorder, targetability/rating/status, priority/self-target/age gates,
+stable difficulty order, normal-index truncation/clamping, draw order and prior-date
+attempt deadlines. It includes maximum cohorts/offers, unknown status, empty/factory
+requests, fresh VMs, custom decisions/cadence, invalid phases/results, budgets,
+cancellation, logging equality and candidate silence. Build its target and run
+the same-named CTest. Its new feature/runtime also selects gameplay-pack-contract
+and base-catalog-contract. These checks do not publish saved queues or run an NPC
+attempt; those need the later session integration and restart checks.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.
