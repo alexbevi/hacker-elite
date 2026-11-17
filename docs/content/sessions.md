@@ -325,6 +325,9 @@ Earlier bodies retain unknown challenge facts without generating a secret.
 Body 31 adds the optional [captured investigation receiver](record-missions.md#investigation-receiver-storage)
 to type-6 player assignments, offers and NPC queues. Older bodies preserve absent
 receivers without consulting current financial owners or running rules.
+Body 32 adds optional [canonical actor cohort storage](npc.md#canonical-actor-cohort-storage),
+with Player/population/mailbox references and explicit unknown mailbox facts.
+Earlier bodies leave it unknown. Decoding never chooses an actor insertion order.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

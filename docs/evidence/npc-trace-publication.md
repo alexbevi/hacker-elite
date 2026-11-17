@@ -59,25 +59,23 @@ rating, status or Agent-subclass filter. Mailbox people can affect tree shape an
 the first matching host. A Player insertion index among ordinary generated people
 alone would not capture that complete order.
 
-Current SessionPopulation owns generated people in creation order. Player and
-company mailbox adapters retain separate owners. The current model does not
-capture their combined insertion order, every mailbox Person's local-host/status
-and caught-effect facts, or a canonical attribution reference spanning those owners. Existing
-type-6 validation accepts PLAYER or a population name, so an attributed mailbox
-also needs an explicit identity/validation mapping. Do not duplicate Player as a
-population entry, derive a mailbox's local host from its public server, sort by
-name/PersonId, or fill a missing order during pure decoding.
+SessionPopulation owns generated people in creation order. Player and company
+mailbox adapters retain separate owners. [Body-32 actor storage](../content/npc.md#canonical-actor-cohort-storage)
+now preserves the combined reference order and nullable mailbox local-host/status
+facts. It validates complete coverage and raw-name uniqueness without duplicating
+Player or ordinary person identities/status. Type-6 validation can resolve a
+captured mailbox through a known cohort. This does not infer the order, a mailbox
+host from its public server, or a constructor status during pure decoding.
 
-The next state contract must preserve the complete cohort and resolve references
-through their canonical owners. Lua owns declarative cohort preparation and any
-explicit policy for missing historical facts. C++ owns identity, order, coverage
-and save validation. Existing private primitive vectors remain valid; they do not
-prove a canonical live cohort has been captured. A new schema/API still requires
-its own concrete design and default/custom checks.
+Lua still owns declarative cohort preparation and explicit policy for missing
+historical facts; that selected preparation is unfinished. C++ owns reference,
+order, coverage and save validation. The canonical live adapter remains pending,
+as do mailbox connection/rating facts required by caught effects. Existing private
+primitive vectors remain valid; they do not prove a live cohort is prepared.
 
 The existing primitive accepts at most 257 captured people, derived from the
-current 256-person population plus Player. A complete canonical cohort can also
-contain mailbox people. Its revised bounds and VM/host-call budget must be proved
+current 256-person population plus Player. Body 32 can retain up to 513 actors,
+including mailbox people. Its revised bounds and VM/host-call budget must be proved
 before extending that API; silently dropping actors to fit the old bound would
 change attribution.
 

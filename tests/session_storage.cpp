@@ -6,6 +6,7 @@
 #include "access_log_fixture.h"
 #include "npc_world_fixture.h"
 #include "account_change_fixture.h"
+#include "actor_world_fixture.h"
 #include <fstream>
 #include <iostream>
 #if defined(__unix__) || defined(__APPLE__)
@@ -59,6 +60,7 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
     Test::addAccountChangeObjectives(state);
+    Test::addActorWorld(state);
     state.npcWorld->people[0].missions[1].traceReceiver = "Captured Élodie";
     state.companyWorld->computers[0].logs = Test::accessLogBank(state.date);
     state.companyWorld->computers[1].logs.emplace();
@@ -67,6 +69,7 @@ void run(const ContentSet &content, const fs::path &root) {
     const auto computers = state.companyWorld;
     const auto financial = state.financial;
     const auto npc = state.npcWorld;
+    const auto actors = state.actorWorld;
     const auto missions = state.missions;
     const auto board = state.missionBoard;
     const auto random = state.randomSeed, date = state.date;
@@ -79,7 +82,7 @@ void run(const ContentSet &content, const fs::path &root) {
         state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
         state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
         && state.financial == financial && state.npcWorld == npc && state.missions == missions &&
-        state.missionBoard == board && state.companyWorld == computers && !storage.load(profile, content),
+        state.missionBoard == board && state.companyWorld == computers && state.actorWorld == actors && !storage.load(profile, content),
         "Failed first save changed or published the candidate");
 #endif
     auto first = storage.save(state, content);
@@ -90,6 +93,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.financial->people[0].creditRating = -13;
     state.missions.front().accountChange->destinationBalance = INT32_MIN;
     state.npcWorld->people[0].missions[1].traceReceiver = "Saved receiver é";
+    state.actorWorld->mailboxes[0].status = INT32_MAX;
     state.companyWorld->computers[0].passwordChallenge->password = "saved-gate-private-marker";
     state.npcWorld->people[0].status = -3;
     std::ranges::reverse(state.npcWorld->people[0].missions);
@@ -104,7 +108,7 @@ void run(const ContentSet &content, const fs::path &root) {
     require(restored && restored->slot == 1 && !restored->recovered && restored->state.account.balance == 4567
         && restored->state.bootComplete && restored->state.draft.body == state.draft.body &&
         restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld &&
-        restored->state.financial == state.financial && restored->state.npcWorld == state.npcWorld &&
+        restored->state.financial == state.financial && restored->state.npcWorld == state.npcWorld && restored->state.actorWorld == state.actorWorld &&
         restored->state.missions == state.missions && restored->state.missionBoard == state.missionBoard &&
         restored->state.worldSchedule == state.worldSchedule && restored->state.companyWorld == state.companyWorld &&
         restored->state.financialAccount({state.account.bank, std::int32_t(state.account.number)})->balance == 4567,
@@ -157,6 +161,11 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
                 state.findComputer(Test::companyInternal)->passwordChallenge == SessionPasswordChallenge{"",-1} &&
                 !state.findComputer(state.account.bank)->passwordChallenge,
             "Fresh-process inspection lost distinct password-only challenge facts");
+    require(state.actorWorld && state.actorWorld->order == std::vector<SessionActorReference>{
+                MailboxActor{"Fixture Company"}, PersonActor{7}, PlayerActor{}, PersonActor{9}} &&
+                state.actorFacts(MailboxActor{"Fixture Company"})->localHost == Test::companyInternal &&
+                state.actorFacts(MailboxActor{"Fixture Company"})->status == INT32_MAX,
+            "Fresh-process inspection lost canonical actor order or mailbox facts");
     require(state.npcWorld && state.npcWorld->playerStatus == INT32_MIN && state.npcWorld->people.size() == 2 &&
                 state.npcWorld->people[0].status == -3 && state.npcWorld->people[1].status == INT32_MAX &&
                 state.npcWorld->people[0].missions.size() == 2 &&

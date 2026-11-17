@@ -2,6 +2,66 @@
 
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
+### Canonical actor cohort storage
+
+Body 32 optionally carries `actor_world`. Missing or null means unknown; normal
+encoding omits unknown state. A known object contains exactly `order` and
+`mailboxes`. It requires known company/population domains, including known-empty
+ones. This is the complete canonical attribution cohort, not another identity
+owner or a selected investigation outcome.
+
+`order` interleaves references to the separately owned Player, population people
+and company mailbox people. Each reference has one exact shape:
+
+```json
+[
+  {"kind": "player"},
+  {"kind": "person", "person": 7},
+  {"kind": "mailbox", "company": "Fixture Company"}
+]
+```
+
+There must be exactly one Player, every population PersonId exactly once, and
+every company with a nonempty mailbox exactly once. Person references retain
+the population vector's existing creation order; Player/mailbox positions are
+explicit. IDs, owner references and all resolved raw names must be unique and
+valid. Company identity is its canonical raw name, independent of catalog text.
+A population/mailbox name collision rejects the known cohort. Unknown owners,
+missing/duplicate references, invented tags or extra fields reject atomically.
+
+`mailboxes` contains exactly one object per nonempty company mailbox, with
+`company`, nullable `local_host` and nullable signed-int32 `status`. Known hosts
+must resolve the saved host table. Null differs from an empty/invalid host and
+from status zero. These facts are owned here; mailbox names/targetability still
+come from the company. No public-server address or native constructor default is
+used to fill an unknown value. Entry order is retained; `order` alone defines
+the combined actor insertion order.
+
+The bound is 513 actors: one Player, at most 256 population people and at most
+256 mailbox people. Mailbox facts retain the existing 256-company bound. A
+known-empty population/company world has a Player-only cohort, not an empty
+order. This is a standalone storage bound. The current log-attempt primitive's
+257-person bound is unchanged and must be addressed before adapting a larger
+cohort; no actor is silently discarded.
+
+`SessionState::actorFacts` resolves borrowed name/local-host/status views through
+the canonical owners. Player name is protocol token PLAYER and local host is
+the existing canonical gateway. Player/population status comes from npc_world
+and remains unknown when that domain is absent. Mailbox facts come from
+actor_world. The registered handle is not another Person. Views expire when
+their owning state/values change; a live caller must retain a stable snapshot.
+Complete-world comparison includes the cohort and mailbox facts.
+
+A saved type-6 captured hacker may name a mailbox only when the known cohort
+resolves it. The existing 63-byte captured-name bound still applies. No authoring,
+assignment, completion, warning or legal behavior is enabled by that validation.
+Bodies 1..31 reject the new key. Decoding their existing families leaves the
+cohort unknown without Lua, resource reads, RNG, current-owner guessing or writes.
+Selected missing-state preparation and the canonical live attempt adapter remain
+unfinished. There is no new Lua host/export/runtime contract in this storage slice.
+Connection/rating facts and delayed gateway identities required by caught effects
+remain separate work. [Native boundary](../evidence/npc-trace-publication.md).
+
 ### NPC status, queues and attempt storage
 
 Body 28 optionally carries `npc_world`. Missing or null means unknown; normal

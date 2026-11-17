@@ -13,6 +13,7 @@
 #include "i18n/message.h"
 #include "profiles/onboarding_profile.h"
 #include <map>
+#include <variant>
 #include <vector>
 
 namespace HackerElite {
@@ -120,6 +121,36 @@ struct SessionPopulation {
     std::vector<SessionPerson> people;
     std::optional<std::string> academicHost;
     bool operator==(const SessionPopulation &) const = default;
+};
+struct PlayerActor {
+    bool operator==(const PlayerActor &) const = default;
+};
+struct PersonActor {
+    PersonId person;
+    bool operator==(const PersonActor &) const = default;
+};
+struct MailboxActor {
+    std::string company;
+    bool operator==(const MailboxActor &) const = default;
+};
+using SessionActorReference = std::variant<PlayerActor, PersonActor, MailboxActor>;
+struct SessionMailboxPerson {
+    std::string company;
+    std::optional<std::string> localHost;
+    std::optional<std::int32_t> status;
+    bool operator==(const SessionMailboxPerson &) const = default;
+};
+struct SessionActorWorld {
+    static constexpr std::size_t maxActors = 1 + 256 + 256;
+    std::vector<SessionActorReference> order;
+    std::vector<SessionMailboxPerson> mailboxes;
+    void validate(const SessionState &state) const;
+    bool operator==(const SessionActorWorld &) const = default;
+};
+struct SessionActorFacts {
+    std::string_view name;
+    std::optional<std::string_view> localHost;
+    std::optional<std::int32_t> status;
 };
 struct FinancialAccountReference {
     std::string bank;
@@ -333,8 +364,12 @@ struct SessionState {
     std::optional<SessionFinancialWorld> financial{};
     // Unknown until selected preparation. Decoding never supplies zero status.
     std::optional<SessionNpcWorld> npcWorld{};
+    // Unknown until the complete Player/population/mailbox order is captured.
+    std::optional<SessionActorWorld> actorWorld{};
     // Compare canonical facts without treating a storage-only save as a world change.
     bool sameWorld(const SessionState &other) const;
+    // Views borrow canonical owners until this state or those values change.
+    std::optional<SessionActorFacts> actorFacts(const SessionActorReference &actor) const;
     // Borrowed until hosts change or this value is replaced.
     const SessionHost *findHost(std::string_view address) const;
     // Borrowed until companyWorld changes or this value is replaced.

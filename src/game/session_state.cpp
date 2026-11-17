@@ -20,7 +20,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
-                        s.highSecurityHacks, s.financial, s.npcWorld);
+                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld);
     };
     return facts(*this) == facts(other);
 }
@@ -282,6 +282,7 @@ void SessionState::validate(const ContentSet &content) const {
                 require(!person.agent->handle.empty() && text(person.agent->handle, 63) && person.agent->uplinkRating >= 0);
         }
     }
+    if (actorWorld) actorWorld->validate(*this);
     if (socialSecurity && socialSecurity->host) {
         require(findComputer(*socialSecurity->host));
         require(!population || population->academicHost != socialSecurity->host);
@@ -346,7 +347,9 @@ void SessionState::validate(const ContentSet &content) const {
             require(!mission.traceReceiver || (!mission.traceReceiver->empty() && text(*mission.traceReceiver, 63)));
             require(mission.traceHacker && !mission.traceHacker->empty() && text(*mission.traceHacker, 63) &&
                     (*mission.traceHacker == "PLAYER" || (population && std::ranges::any_of(population->people,
-                        [&](const auto &person) { return person.name == *mission.traceHacker; }))) &&
+                        [&](const auto &person) { return person.name == *mission.traceHacker; })) ||
+                        (actorWorld && std::ranges::any_of(companyWorld->companies,
+                            [&](const auto &company) { return company.mailbox == *mission.traceHacker; }))) &&
                     findComputer(mission.target) && mission.data.empty() && mission.displayFile.empty() &&
                     !mission.links.empty() && mission.links.front() == mission.target);
         } else if (mission.type == 7) {

@@ -23,7 +23,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Pack manifests | [content/manifest.md](content/manifest.md) |
 | Catalogs and text | [content/catalogs.md](content/catalogs.md) |
 | Session lifecycle and saves | [content/sessions.md](content/sessions.md) |
-| NPC storage and dispatch | [content/npc.md](content/npc.md) |
+| Canonical actors, NPC storage and dispatch | [content/npc.md](content/npc.md) |
 | Computer logs and deletion | [content/logs.md](content/logs.md) |
 | Financial world and transfers | [content/financial-world.md](content/financial-world.md) |
 | Computer records and permissions | [content/records.md](content/records.md) |

@@ -21,10 +21,11 @@ constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
 void require(bool condition) { if (!condition) fail(); }
 void fields(const Json &value, std::initializer_list<const char *> keys, const char *extra = nullptr,
             const char *secondExtra = nullptr, const char *thirdExtra = nullptr, const char *fourthExtra = nullptr,
-            const char *fifthExtra = nullptr, const char *sixthExtra = nullptr, const char *seventhExtra = nullptr) {
+            const char *fifthExtra = nullptr, const char *sixthExtra = nullptr, const char *seventhExtra = nullptr,
+            const char *eighthExtra = nullptr) {
     require(value.is_object() && value.size() == keys.size() + (extra ? 1 : 0) + (secondExtra ? 1 : 0) +
             (thirdExtra ? 1 : 0) + (fourthExtra ? 1 : 0) + (fifthExtra ? 1 : 0) + (sixthExtra ? 1 : 0) +
-            (seventhExtra ? 1 : 0));
+            (seventhExtra ? 1 : 0) + (eighthExtra ? 1 : 0));
     for (auto key : keys) require(value.contains(key));
     if (extra) require(value.contains(extra));
     if (secondExtra) require(value.contains(secondExtra));
@@ -33,6 +34,7 @@ void fields(const Json &value, std::initializer_list<const char *> keys, const c
     if (fifthExtra) require(value.contains(fifthExtra));
     if (sixthExtra) require(value.contains(sixthExtra));
     if (seventhExtra) require(value.contains(seventhExtra));
+    if (eighthExtra) require(value.contains(eighthExtra));
 }
 void rejectNuls(const Json &value) {
     if (value.is_string()) require(value.get_ref<const std::string &>().find('\0') == std::string::npos);
@@ -538,6 +540,36 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
             return result;
         })};
 }
+Json actorWorldJson(const SessionActorWorld &world) {
+    Json order = Json::array(), mailboxes = Json::array();
+    for (const auto &reference : world.order)
+        order.push_back(std::visit([](const auto &actor) -> Json {
+            using T = std::decay_t<decltype(actor)>;
+            if constexpr (std::is_same_v<T, PlayerActor>) return {{"kind", "player"}};
+            else if constexpr (std::is_same_v<T, PersonActor>) return {{"kind", "person"}, {"person", actor.person}};
+            else return {{"kind", "mailbox"}, {"company", actor.company}};
+        }, reference));
+    for (const auto &mailbox : world.mailboxes)
+        mailboxes.push_back({{"company", mailbox.company},
+            {"local_host", mailbox.localHost ? Json(*mailbox.localHost) : Json(nullptr)},
+            {"status", mailbox.status ? Json(*mailbox.status) : Json(nullptr)}});
+    return {{"order", std::move(order)}, {"mailboxes", std::move(mailboxes)}};
+}
+SessionActorWorld actorWorldValue(const Json &value) {
+    fields(value, {"order", "mailboxes"});
+    return {array(value.at("order"), [](const Json &reference) -> SessionActorReference {
+        const auto kind = string(reference.at("kind"));
+        if (kind == "player") { fields(reference, {"kind"}); return PlayerActor{}; }
+        if (kind == "person") { fields(reference, {"kind", "person"}); return PersonActor{unsigned32(reference.at("person"))}; }
+        require(kind == "mailbox"); fields(reference, {"kind", "company"});
+        return MailboxActor{string(reference.at("company"))};
+    }, SessionActorWorld::maxActors), array(value.at("mailboxes"), [](const Json &mailbox) {
+        fields(mailbox, {"company", "local_host", "status"});
+        return SessionMailboxPerson{string(mailbox.at("company")),
+            mailbox.at("local_host").is_null() ? std::nullopt : std::optional(string(mailbox.at("local_host"))),
+            mailbox.at("status").is_null() ? std::nullopt : std::optional(signed32(mailbox.at("status")))};
+    })};
+}
 Json populationJson(const SessionPopulation &population) {
     auto people = Json::array();
     for (const auto &person : population.people)
@@ -752,6 +784,7 @@ Json stateJson(const SessionState &state) {
         {"messages", std::move(messages)}, {"missions", std::move(missions)},
         {"draft", draftJson(state.draft)}};
     if (state.npcWorld) result["npc_world"] = npcWorldJson(*state.npcWorld);
+    if (state.actorWorld) result["actor_world"] = actorWorldJson(*state.actorWorld);
     return result;
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
@@ -764,7 +797,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 18 ? "social_security" : nullptr, version >= 20 ? "initialized_world" : nullptr,
             version >= 21 ? "criminal" : nullptr, version >= 22 ? "high_security_hacks" : nullptr,
             version >= 23 ? "financial" : nullptr,
-            version >= 28 && value.contains("npc_world") ? "npc_world" : nullptr);
+            version >= 28 && value.contains("npc_world") ? "npc_world" : nullptr,
+            version >= 32 && value.contains("actor_world") ? "actor_world" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -784,6 +818,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
     result.profile = std::move(profile);
+    if (version >= 32 && value.contains("actor_world") && !value.at("actor_world").is_null())
+        result.actorWorld = actorWorldValue(value.at("actor_world"));
     if (version >= 28 && value.contains("npc_world") && !value.at("npc_world").is_null())
         result.npcWorld = npcWorldValue(value.at("npc_world"), version);
     if (version >= 23 && !value.at("financial").is_null()) result.financial = financialValue(value.at("financial"));
@@ -893,7 +929,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 31}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 32}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -914,7 +950,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 31))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 32))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

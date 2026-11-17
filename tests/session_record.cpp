@@ -7,6 +7,7 @@
 #include "access_log_fixture.h"
 #include "npc_world_fixture.h"
 #include "account_change_fixture.h"
+#include "actor_world_fixture.h"
 #include "game/account_change_mission.h"
 #include "game/session_record.h"
 #include "game/session_creation.h"
@@ -163,7 +164,7 @@ void financialRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(changed, content); }, SessionRecordCode::InvalidFields);
 
     const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 31 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
+    require(body["version"] == 32 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
                 body["state"]["financial"]["banks"][1]["accounts"][0].size() == 2,
             "Financial fields used an old body or serialized duplicate current-account money");
     auto legacy = body;
@@ -343,7 +344,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 31, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 32, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
@@ -570,7 +571,7 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == encoded,
             "Social role, canonical bank identity/fields or unrelated world facts changed");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 31 &&
+    require(body["version"] == 32 &&
                 body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
             "Social role used an old body or duplicate bank representation");
     const auto reject = [&](const Json &value) {
@@ -651,7 +652,7 @@ void initializedWorldRecords(SessionState state, const ContentSet &content) {
                 restored.worldSchedule == state.worldSchedule && encodeSessionRecord(restored, content) == encoded,
             "Initialized roles changed canonical banks, missing Created, identities, flags or existing world data");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 31 && body["state"]["initialized_world"]["roles"].size() == 6 &&
+    require(body["version"] == 32 && body["state"]["initialized_world"]["roles"].size() == 6 &&
                 body["state"]["initialized_world"]["roles"]["gateway"] == "127.0.0.1",
             "Initialized facts were duplicated or written under an old body");
     const auto reject = [&](const Json &value) {
@@ -726,7 +727,7 @@ void criminalDatabaseRecords(SessionState state, const ContentSet &content) {
                 restored.playerConvictions == state.playerConvictions && encodeSessionRecord(restored, content) == encoded,
             "Criminal role, distinct difficulties, bank identities or raw history changed on reload");
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 31 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
+    require(body["version"] == 32 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
                 body["state"]["company_world"]["computers"][0]["cypher_difficulty"].is_null(),
             "Criminal storage used an old body or inferred missing cypher setup");
     const auto reject = [&](const Json &changed) {
@@ -778,7 +779,7 @@ void passwordChallengeRecords(SessionState state, const ContentSet &content) {
     const auto original = encodeSessionRecord(state, content);
     auto &computer = state.companyWorld->computers[1];
     auto unknown = Json::parse(original.begin()+8, original.end()-4);
-    require(unknown["version"] == 31 && !unknown["state"]["company_world"]["computers"][1].contains("password_challenge"),
+    require(unknown["version"] == 32 && !unknown["state"]["company_world"]["computers"][1].contains("password_challenge"),
             "Unknown password challenge was captured while encoding");
     for (const auto &password : std::vector<std::string>{"", "word", "quote ' Unicode é", std::string(63,'x')}) {
         for (const auto difficulty : {INT32_MIN, -1, 0, 70, 300, INT32_MAX}) {
@@ -863,7 +864,7 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
     computer.highSecurity = {{SecurityChallengeKind::Password, 4}, {SecurityChallengeKind::Cypher, 10}};
     const auto encoded = encodeSessionRecord(state, content);
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 31 &&
+    require(body["version"] == 32 &&
                 body["state"]["company_world"]["computers"][0]["high_security"].is_null(),
             "Challenge storage used an old body or inferred missing configuration");
     const auto reject = [&](const Json &value) {
@@ -916,7 +917,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 31 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 32 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -953,7 +954,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
     const auto resetBytes = encodeSessionRecord(resetState,content);
     auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
-    require(resetBody["version"] == 31 &&
+    require(resetBody["version"] == 32 &&
                 resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
                 decodeSessionRecord(resetBytes, state.profile, content).worldSchedule ==
                     resetState.worldSchedule,
@@ -1417,6 +1418,117 @@ void accountChangeObjectives(SessionState state, const ContentSet &content) {
             "Objective decode fabricated missing banks, ran initialization or changed the source");
     std::cout << "Account-change signed objectives, shared references, NPC/offers, malformed wire and body-28 conversion passed\n";
 }
+void actorRecords(SessionState state, const ContentSet &content) {
+    const auto base = state;
+    Test::addFinancialWorld(state); Test::addNpcWorld(state); state.generation = 1;
+    const auto absent = encodeSessionRecord(state, content);
+    require(!decodeSessionRecord(absent, state.profile, content).actorWorld,
+            "Encoding inferred a canonical actor cohort");
+    Test::addActorWorld(state);
+    const auto bytes = encodeSessionRecord(state, content);
+    const auto restored = decodeSessionRecord(bytes, state.profile, content);
+    require(restored.sameWorld(state) && encodeSessionRecord(restored, content) == bytes,
+            "Actor references, mailbox facts or cohort order changed on restore");
+    require(restored.actorFacts(PlayerActor{})->name == "PLAYER" &&
+            restored.actorFacts(PlayerActor{})->localHost == "127.0.0.1" &&
+            restored.actorFacts(PlayerActor{})->status == INT32_MIN &&
+            restored.actorFacts(MailboxActor{"Fixture Company"})->name == "internal@Fixture Company.net" &&
+            restored.actorFacts(MailboxActor{"Fixture Company"})->localHost == Test::companyInternal,
+            "Actor binding duplicated Player or inferred the mailbox's public host");
+    auto changed = state;
+    changed.npcWorld->people[0].status = 17;
+    require(changed.actorFacts(PersonActor{7})->status == 17 && changed.actorWorld == state.actorWorld,
+            "Population actor status has a second owner");
+    std::swap(changed.actorWorld->order[0], changed.actorWorld->order[2]);
+    require(!changed.sameWorld(state), "Actor insertion order escaped the full-world guard");
+    changed = state; changed.actorWorld->mailboxes[0].status = INT32_MAX;
+    require(!changed.sameWorld(state), "Mailbox facts escaped the full-world guard");
+    changed.actorWorld->mailboxes[0].status = 0;
+    require(decodeSessionRecord(encodeSessionRecord(changed, content), state.profile, content)
+                .actorFacts(MailboxActor{"Fixture Company"})->status == 0,
+            "A captured zero mailbox status became unknown");
+    changed.actorWorld->mailboxes[0].localHost.reset();
+    changed.actorWorld->mailboxes[0].status.reset();
+    changed.npcWorld.reset();
+    changed.worldSchedule->events.erase(std::remove_if(changed.worldSchedule->events.begin(), changed.worldSchedule->events.end(),
+        [](const auto &event) { return event.kind == WorldEventKind::NpcMissionAttempt || event.kind == WorldEventKind::NpcMissionDispatch; }),
+        changed.worldSchedule->events.end());
+    const auto unknown = decodeSessionRecord(encodeSessionRecord(changed, content), state.profile, content);
+    require(!unknown.actorFacts(PlayerActor{})->status && !unknown.actorFacts(PersonActor{7})->status &&
+            !unknown.actorFacts(MailboxActor{"Fixture Company"})->status &&
+            !unknown.actorFacts(MailboxActor{"Fixture Company"})->localHost,
+            "Unknown actor facts became invented hosts or zero statuses");
+    auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    const auto reject = [&](const Json &invalid) {
+        rejects([&] { decodeSessionRecord(wireFrame(invalid), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    for (const auto &[path, value] : std::vector<std::pair<const char *, Json>>{
+        {"/version", 31}, {"/state/actor_world", Json::array()}, {"/state/actor_world/extra", 0},
+        {"/state/actor_world/order", Json::array()}, {"/state/actor_world/order/0/kind", "unknown"},
+        {"/state/actor_world/order/0/company", "missing"}, {"/state/actor_world/order/1/person", 0},
+        {"/state/actor_world/order/1/person", 7.0}, {"/state/actor_world/order/1/person", 1000},
+        {"/state/actor_world/order/1/person", -1}, {"/state/actor_world/order/2/person", 7},
+        {"/state/actor_world/order/2", {{"kind", "player"}, {"company", "Fixture Company"}}},
+        {"/state/actor_world/mailboxes", Json::array()}, {"/state/actor_world/mailboxes/0/company", "missing"},
+        {"/state/actor_world/mailboxes/0/local_host", "missing"}, {"/state/actor_world/mailboxes/0/local_host", ""},
+        {"/state/actor_world/mailboxes/0/status", 2147483648LL}, {"/state/actor_world/mailboxes/0/status", -2147483649LL},
+        {"/state/actor_world/mailboxes/0/status", true}, {"/state/actor_world/mailboxes/0/status", 0.0},
+        {"/state/actor_world/mailboxes/0/extra", 0}, {"/state/company_world", nullptr}, {"/state/population", nullptr}}) {
+        auto invalid = body; invalid[Json::json_pointer(path)] = value; reject(invalid);
+    }
+    for (const auto key : {"order", "mailboxes"}) {
+        auto invalid = body; invalid["state"]["actor_world"].erase(key); reject(invalid);
+    }
+    for (const auto key : {"company", "local_host", "status"}) {
+        auto invalid = body; invalid["state"]["actor_world"]["mailboxes"][0].erase(key); reject(invalid);
+    }
+    auto duplicate = body; duplicate["state"]["actor_world"]["order"][0] = {{"kind", "player"}}; reject(duplicate);
+    duplicate = body; duplicate["state"]["actor_world"]["mailboxes"].push_back(duplicate["state"]["actor_world"]["mailboxes"][0]); reject(duplicate);
+    auto reversed = body;
+    std::swap(reversed["state"]["actor_world"]["order"][1], reversed["state"]["actor_world"]["order"][3]); reject(reversed);
+    auto collision = body;
+    collision["state"]["company_world"]["companies"][0]["mailbox"] = state.population->people[0].name; reject(collision);
+    auto older = body; older["version"] = 31; older["state"].erase("actor_world");
+    auto expected = state; expected.actorWorld.reset();
+    require(decodeSessionRecord(wireFrame(older), state.profile, content).sameWorld(expected),
+            "Body-31 decoding inferred an actor order or changed accepted facts");
+    auto explicitUnknown = older; explicitUnknown["version"] = 32; explicitUnknown["state"]["actor_world"] = nullptr;
+    require(decodeSessionRecord(wireFrame(explicitUnknown), state.profile, content).sameWorld(expected),
+            "Explicit unknown cohort was initialized");
+    state.npcWorld->people[0].missions[1].traceHacker = "internal@Fixture Company.net";
+    require(decodeSessionRecord(encodeSessionRecord(state, content), state.profile, content).sameWorld(state),
+            "A type-6 captured mailbox lost its canonical binding");
+    state.actorWorld.reset();
+    rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
+    auto empty = base; empty.generation = 1;
+    empty.companyWorld.emplace(); empty.population.emplace();
+    empty.actorWorld = SessionActorWorld{{PlayerActor{}}, {}};
+    require(decodeSessionRecord(encodeSessionRecord(empty, content), empty.profile, content).sameWorld(empty),
+            "A Player-only known cohort was lost");
+    auto full = base; full.generation = 1; Test::addCompanyWorld(full); full.population.emplace();
+    full.actorWorld.emplace();
+    while (full.companyWorld->companies.size() < 256) {
+        const auto suffix = std::to_string(full.companyWorld->companies.size());
+        full.companyWorld->companies.push_back({"Actor company " + suffix, "mailbox" + suffix, "", 0, 0, 0, 0, false});
+    }
+    for (const auto &company : full.companyWorld->companies) {
+        full.actorWorld->mailboxes.push_back({company.name, {}, {}});
+        full.actorWorld->order.push_back(MailboxActor{company.name});
+    }
+    for (PersonId id = 1; id <= 256; ++id) {
+        full.population->people.push_back({id, "Person " + std::to_string(id), Test::companyPublic,
+            Test::companyInternal, Test::companyPublic, 30, 0, 0, false, {}});
+        full.actorWorld->order.push_back(PersonActor{id});
+        if (id == 128) full.actorWorld->order.push_back(PlayerActor{});
+    }
+    full.population->nextPersonId = 257;
+    const auto fullBytes = encodeSessionRecord(full, content);
+    require(decodeSessionRecord(fullBytes, full.profile, content).sameWorld(full),
+            "The complete 513-actor storage bound dropped an actor");
+    auto oversized = Json::parse(fullBytes.begin() + 8, fullBytes.end() - 4);
+    oversized["state"]["actor_world"]["order"].push_back({{"kind", "player"}}); reject(oversized);
+    std::cout << "Canonical actor cohort, unknown mailbox facts, exact references and body-31 conversion passed\n";
+}
 void npcRecords(SessionState state, const ContentSet &content) {
     Test::addFinancialWorld(state);
     state.generation = 1;
@@ -1520,6 +1632,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     state.highSecurityHacks.reset();
     scheduleRecords(state, content);
     npcRecords(state, content);
+    actorRecords(state, content);
     wireRejections(state, content);
     companyWorldRecords(state, content);
     populationRecords(state, content);

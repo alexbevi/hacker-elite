@@ -338,8 +338,9 @@ and any attributed name must fit the native 63-byte mission field. These are
 borrowed synchronous facts, not another player/person owner or persisted schema.
 A later live caller must capture the complete native attribution cohort and
 retain its facts for checked publication. Player's relative position alone is
-insufficient because fixed mailbox people also occupy the tree; current storage
-does not capture that combined order or every mailbox's Person facts.
+insufficient because fixed mailbox people also occupy the tree. Body 32 can
+retain the combined canonical reference order and nullable mailbox facts, but
+selected preparation and the live adapter remain unfinished.
 [Recovery and required boundary](../evidence/npc-trace-publication.md#complete-attribution-cohort).
 
 A missing target computer or unknown target bank returns a distinct unavailable
