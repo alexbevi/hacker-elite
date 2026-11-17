@@ -33,7 +33,12 @@ deadline and caught contract.
 | Agent::AttemptMission_TraceUser / AttemptMission | 0x08100200 / 0x08100b10 | Attempt the queued trace-user mission and consume the attempt. |
 | AttemptMissionEvent::Run | 0x08168240 | Resolve the scheduled agent and dispatch its mission attempt. |
 | MissionGenerator::Generate_TraceHacker | 0x081343b0 / 0x08134cc0 | Create a trace-user mission from a compromised computer or completed mission. |
-| ConsequenceGenerator::ComputerHacked | 0x081228b0 | A reachable trace-mission generation caller. Its complete admission contract remains to recover. |
+| Computer::CheckForSecurityBreaches / NotificationEvent::CheckForSecurityBreaches | 0x0810aec0 / 0x0816cd70 | Advance paired suspicion, generate investigations and recur after 480 minutes. |
+| ConsequenceGenerator::ComputerHacked | 0x081228b0 | News/recent-hack effects, trace-action eligibility, NPC chance and pending-board deduplication. |
+| NotificationEvent::GiveMissionToNPC / ScheduleStartingEvents | 0x0816bcf0 / 0x0816b5a0 | Select an investigator/mission, schedule the attempt and establish opening event order. |
+| WorldGenerator::GetRandomAgent / GenerateAgent | 0x08156aa0 / 0x08156780 | Eligible person selection and native investigator rating generation. |
+| Agent::GiveMission | 0x08101cf0 | Append the mission, apply advance payment and grant its links/codes. |
+| ConsequenceGenerator::MissionCompleted_TraceUser | 0x08123be0 | Resolve the attributed person and request caught consequences only for status zero. |
 
 ## Stored evidence and route lookup
 
@@ -316,15 +321,151 @@ No success diagnostic follows from preparing a candidate. Synthetic checks cover
 default/custom task publication, failure rollback, logging equality, fresh-process
 restore and Desktop controls; they do not establish native execution or parity.
 
-## Investigation attempts
+## Investigation admission
 
-AttemptMission_TraceUser scans suspicious target evidence for its mission's
-hacker, can restore originals under the same skill thresholds, clears the
-suspicious flag in visible/original entries and calls TraceLog for a connection
-entry's source. It resolves the returned address against the expected person
-or another person before mission completion. AttemptMission dispatches type 6
-to this operation and removes the queued mission afterward. The recursive
-lookup itself does not schedule a timed hop for each visited host.
+The following admission, dispatch and attribution findings were recovered on
+2026-11-17 from the same pinned program. They describe native behavior; the
+standalone currently implements only the separate route-lookup candidate above.
+
+NotificationEvent::CheckForSecurityBreaches visits the computer tree's converted
+array in its existing traversal order. It calls each computer's breach check,
+then schedules type 3 at the prior event date plus 480 minutes. The existing
+standalone security-reset event represents this notification. Investigation
+admission must extend that sweep rather than introduce a second breach clock.
+
+On a running computer, CheckForSecurityBreaches scans visible physical slots in
+increasing order, without recovering originals. Suspicion exactly 1 advances to
+2 in both visible and original entries, when the original exists. This also
+requests security-code changes after the scan. There is one exemption: owner
+PLAYER with a held player mission of type 6 whose second completion field equals
+this computer's address clears only the visible suspicion to 0 and skips that
+slot. It does not clear the original or request a reset for this entry.
+
+Suspicion exactly 2 calls ComputerHacked, then becomes 3 in both copies. A slot
+advanced from 1 to 2 is not processed as 2 in the same sweep. Other suspicion
+values are untouched. Existing disabled-security, deleted-files and offline
+recovery branches are separate causes/effects of this same breach check; log
+admission cannot replace them or infer that every sweep must change credentials.
+
+ComputerHacked first increments recent-hack counters and emits hacked-computer
+news, before testing eligibility. Computer::SetTraceAction at 0x081099f0 proves
+the compared field is traceAction at Computer+0xb0. Values less than 8 return;
+this admission comparison is numeric, unlike CaughtHacking's action-bit effects.
+The log owner resolves to a person. Player incidents consume no chance draw;
+other people consume RandomNumber(100) and proceed only at values 0 through 29.
+
+The function then scans Uplink's pending board for type 6 with the same hacker
+name and first link equal to this computer address. Any such pending mission
+suppresses generation. Although it constructs a date twelve hours before now,
+the duplicate loop contains no date comparison. This is not evidence for a
+twelve-hour deduplication window or a check against already assigned missions.
+
+Completed file missions provide another admission path. The steal/destroy
+consequence functions at 0x081226f0/0x081225f0 require the second completion field
+ALL; read_memory at 0x081b7f24 confirms bytes 41 4c 4c 00. Player completion
+generates a trace mission directly; other people use the same 0..29 chance.
+These callers do not apply ComputerHacked's traceAction gate or pending-board
+duplicate scan. Generate_TraceHacker(Mission*,Person*) resolves the completed
+mission's first link and delegates to the computer/person overload. Steal's
+all-files news is a separate preceding consequence.
+
+Generate_TraceHacker draws native normal difficulty with arguments (7,2), clamps
+it to at least 7, derives payment from another normal draw with mean
+difficulty*1800 and spread 30% of that mean, and truncates payment to hundreds.
+The below-7 branch uses the same payment arguments (12600,3780) before clamping.
+It draws RandomNumber(3) for the acceptance-rating increment. Minimum rating is
+min(difficulty,10); acceptance rating is min(difficulty+increment,10).
+The resulting type-6 mission captures the hacker, compromised computer, employer,
+contact, payment, ratings and first link. Computer TYPE 2 also receives a generated
+temporary security-3 account/code; this credential work precedes mission creation.
+Display strings and credentials are not tracing diagnostic payloads.
+Player targets set NPC priority. CompanyUplink::CreateMission at 0x08103920
+supplies the current date when unset and inserts newest first, retaining equal-date
+order. These effects must share the invoking world candidate and RNG.
+
+## Investigator selection and scheduling
+
+GetRandomAgent traverses the people tree's converted index array and retains
+people with targetability true, Uplink rating greater than zero and status zero.
+Person::SetIsTargetable 0x08163880 and GetStatus 0x08163840 prove the two fields
+at +0x220/+0x224. Selection is not a test of a C++ Agent subclass or handle.
+It draws one uniform index from the retained array, or generates an agent when
+empty. GenerateAgent creates the associated computers/person/records and draws
+the Uplink rating through native RandomNormalNumber(7,7) and integer conversion.
+
+The skill used by AttemptMission_TraceUser is the Uplink rating, not an additional
+statistic: Person constructs Rating at +0x188 (0x08165250), GenerateAgent passes
+that subobject to SetUplinkRating, and SetUplinkRating 0x08166720 stores at
+Rating+0x84. Their sum is Agent+0x20c, the attempted lookup's skill field.
+
+GiveMissionToNPC selects this investigator before inspecting the pending board.
+In board order it accepts nonzero mission types whose minimum rating is no
+greater than the investigator's rating, excluding type 6 naming that same
+investigator as the target. Mission::SetMinRating 0x08104130 proves +0x2d4.
+The first eligible NPC-priority mission is assigned immediately without an age
+test, and its attempt is scheduled at this notification's date plus
+RandomNumber(2)+1 hours. Priority therefore does not mean immediate tracing.
+
+Eligible nonpriority missions must have creation date plus seven days strictly
+before the current world date. They are collected in increasing difficulty,
+preserving scan order for ties; SetDifficulty 0x08104110 proves +0x2d0. With
+N candidates, the native index uses a normal draw with arguments (N>>2,N>>1),
+converted to integer and clamped below at zero. The selected mission is assigned and its
+attempt scheduled at the notification date plus RandomNumber(4)+1 hours.
+Exact normal-draw/index bounds require the existing numeric/RNG contract rather
+than substituting a uniform selection. At most one mission is assigned per
+notification. With or without an assignment, type 6 recurs after 480 minutes
+from its prior event date.
+
+GiveMission appends to the agent's queue: LList<Mission*>::PutData 0x081023d0
+delegates to PutDataAtEnd. It applies half/full advance payment for payment
+statuses 1/2 and grants the mission's links/codes. The mission is removed from
+the pending board. AttemptMissionEvent stores an agent name, not a captured
+mission pointer. On execution it resolves that person and attempts the queue
+head. A later assignment therefore cannot assume its own mission is the one
+that a particular attempt event will execute.
+
+ScheduleStartingEvents inserts native type 3 (breaches) before type 6 (NPC
+uptake), both at the current world date. For these event kinds the native opening
+order is generation, breach/reset, NPC uptake, expiry, interest.
+This ordering belongs in the shared saved queue; neither notification supplies
+a separate catch-up loop or per-hop timer. Initial scheduling for restored
+standalone worlds lacking these facts remains an explicit migration decision.
+
+## Investigation attempts and attribution
+
+AttemptMission_TraceUser takes the first queued mission and resolves its named
+hacker and first-link computer. It scans that target bank in increasing physical
+slot order. Before testing suspicion or owner, it restores markers at skill >6
+and modified entries at skill >8 using the same original-copy predicate as
+TraceLog. Recovery can therefore change evidence unrelated to this mission.
+
+A visible entry with nonzero suspicion and owner exactly matching the captured
+hacker has its visible and present original suspicion cleared to zero. For a
+type-2 connection entry this happens before resolving its source computer and
+calling TraceLog with the target address as known destination, that entry's date
+and the investigator's unchanged rating. Other matching types are cleared but
+do not initiate lookup. Unknown source, missing chain or an endpoint without an
+attributable person continues the outer target scan; earlier recovery/clearing
+remains. A failed child lookup never causes parent-bank backtracking, as above.
+
+An endpoint equal to the expected person's local host completes the mission.
+Person::GetLocalHost 0x081643f0 proves the compared Person+0x90 field; remote host
+is distinct at +0xa8. Otherwise the first person in the converted people-tree
+array with that local host becomes the attributed hacker. Its name replaces the
+mission's captured hacker (native capacity 63 bytes), and the mission completes.
+It can therefore attribute a different person rather than simply report that
+the original suspect was not found. Shared local hosts require traversal order,
+not sorting by display name or an arbitrary map iteration.
+
+ConsequenceGenerator::MissionCompleted dispatches type 6 to
+MissionCompleted_TraceUser, which resolves the attributed person and calls
+CaughtHacking only when that person's status is zero. This uses the existing
+[action-bit consequence contract](connection-tracing.md#host-defaults-and-caught-effects),
+not automatic disconnection or a newly invented passive penalty. Legal effects
+that remain unsupported there remain unsupported here. Finally Agent::AttemptMission
+destroys/removes the queue head regardless of a successful or exhausted attempt.
+All hops and terminal matching occur within that scheduled attempt.
 
 ## Ownership, diagnostics and unresolved recovery
 
@@ -339,8 +480,13 @@ They never call TraceLog again, emit raw log contents or infer successful
 chain-breaking from a completed tool caption. Report the actual matched slot,
 recovery operation, next host and stopping branch using safe IDs and counts.
 
-Before implementing the remaining mechanics, finish recovery of their
-remaining access-log producers, administration permissions, investigator selection/skill,
-appointment deadlines, generation admission and terminal consequences.
-Replacement behavior, cycle/depth bounds and unsupported operations require
-documented standalone contracts rather than invented native guarantees.
+Before implementing live passive investigations, define selected target-scan,
+admission/generation and NPC-dispatch boundaries around these recovered actions.
+The current world has no captured person status, NPC mission queue or saved
+attempt identity; do not assume zero status or treat handles as native selection
+proof. Preserve shared board ordering, queue-head dispatch, admission RNG,
+credential effects and complete-world publication. Recover the remaining legal
+event owners before enabling their effects. Administration challenges and other
+log producers retain their own recovery boundaries. Replacement behavior,
+cycle/depth bounds and unsupported operations require documented standalone
+contracts rather than invented native guarantees.

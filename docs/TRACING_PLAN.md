@@ -34,15 +34,28 @@ names alone do not prove the rule.
    NPC-account banks. Current-account catalog recipes remain immutable; admitting
    editing requires recovering their evidence ownership first. Recover the
    administration entry, permissions and cancellation before exposing these routes.
-2. Implement passive investigations from their native trigger through scheduled
-   attempt and terminal outcome. The selected log-chain rule prepares matching/
-   recovery candidates and ordered next-hop observations; connect those results
-   to checked investigation publication without rerunning lookup. Save deadlines and
-   investigation state needed for deterministic continuation. Report matched log,
-   recovered evidence, next hop and the actual stopping/failure reason. Never
-   rerun a mutating lookup for logging or derive passive progress from the active
-   route. Keep unsupported legal outcomes explicit until implemented.
-3. Verify the combined default/custom journey. Bounce through real hosts, leave
+2. Extend passive lookup with selected target-bank scanning, paired suspicion
+   clearing and person attribution. Reuse the existing selected log-chain owner
+   for ordered recovery/next-hop candidates without rerunning lookup. The
+   [native attempt](evidence/access-log-tracing.md#investigation-attempts-and-attribution)
+   can attribute another person and consumes the queue head even when no chain
+   succeeds. Keep candidates distinct from committed investigation outcomes.
+3. Add native investigation admission to the existing security-reset sweep and
+   completed file-mission consequences. Preserve the separate admission gates,
+   paired 1/2/3 suspicion transitions, pending-board deduplication, temporary
+   account effects and generation RNG. Define captured person-status facts and
+   their legacy preparation before enabling the rule. The recovered
+   [admission contract](evidence/access-log-tracing.md#investigation-admission)
+   does not justify a second breach clock or a twelve-hour deduplication window.
+4. Implement selected NPC uptake, saved mission queues and scheduled attempts in
+   the shared world queue, with checked publication of the prepared lookup and
+   terminal consequences. Preserve priority/age/rating selection, queue-head
+   dispatch, opening event order and deadlines from the prior event date. Define
+   explicit migration and unsupported legal outcomes. See
+   [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
+   Report committed matched log, recovered evidence, next hop and the actual
+   stopping/failure reason. Never derive passive progress from the active route.
+5. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation
    follow them. Compare recoverable deletion with a broken chain. Save/reload
    across due boundaries and compare world, RNG, schedule, event order and
