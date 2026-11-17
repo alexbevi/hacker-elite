@@ -108,6 +108,12 @@ definition and hardware. Unknown identity remains unknown during decoding;
 complete-world guards and slot publication preserve known IDs. Initialization,
 identity advances and delayed seizure execution remain separate.
 [Contract](docs/content/sessions.md#gateway-instance-identity).
+GatewaySeizureRule prepares selected deadline, warning-increment and terminal
+outcome candidates over captured identity facts. Lua owns delays, ID comparison
+and semantic score/outcome choices; C++ validates typed results and supported
+operations. Queries publish no event or world/UI state. The
+[policy contract](docs/content/security.md#gateway-seizure-candidates) remains
+separate from the future checked executor and terminal presenter.
 
 [AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
 canonical computers and financial accounts. SessionComputer's optional bank

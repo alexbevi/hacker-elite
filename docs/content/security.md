@@ -2,6 +2,74 @@
 
 [All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
 
+## Gateway seizure candidates
+
+`org.hackerelite.base:world.gateway-seizure` requires gateway-seizure-v1 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
+
+```text
+schedule(now: integer) -> nil
+warning(proximity: integer) -> integer
+resolve() -> nil
+```
+
+[GatewaySeizureRule](../../src/game/gateway_seizure.h) prepares private deadlines,
+warning increments and semantic terminal outcomes. The caller supplies stable
+captured facts: whether the event names canonical PLAYER, its signed-int32 captured
+gateway ID and the optional current gateway ID. This is not the registered handle.
+The caller must resolve the named person first; a non-Player classification is
+not a substitute for a failed lookup.
+The API grants no live event, score, mail, profile or UI authority. C++ event
+publication, identity initialization/advance and terminal presentation remain
+separate. [Native contract](../evidence/gateway-seizure.md).
+
+schedule receives a nonzero uint32 session date. Its sole domain host is
+`schedule(kind: string, date: integer) -> nil`. Kinds are seizure/warning protocol
+tokens; dates must be nonzero uint32. Each kind may be emitted at most once.
+The returned vector preserves call order, including equal-date requests. Empty
+output or a single request is a valid custom policy. Past dates are not moved to
+frame time. C++ does not choose the delay or require warning-before-seizure order.
+The default requests seizure at now+10800 seconds, then warning at now+10680.
+An unrepresentable default deadline rejects the entire candidate.
+
+warning and resolve instead expose invocation-only immutable observations:
+
+```text
+is_player() -> boolean
+captured_id() -> integer
+current_id_known() -> boolean
+current_id() -> integer
+```
+
+Reading an unknown current ID fails rather than supplying zero. warning receives
+raw signed-int32 proximity and returns a signed-int32 increment. It cannot schedule
+or resolve an outcome. The default returns two without checking current/captured
+IDs or target identity, matching the native warning method. C++ will own applying
+the increment to its canonical counter; this query changes nothing.
+
+resolve exposes `outcome(kind: string, uplink_delta, neuromancer_delta: integer) -> nil`
+and must emit exactly once before returning nil. Kinds are none/escape/disavow;
+score deltas must fit signed int32. None requires zero deltas. Only none is
+supported for a non-Player target; NPC terminal effects are not provided by this
+API. The default returns none for non-Player names without reading the current ID.
+For PLAYER, equal IDs return disavow with zero score changes. Different IDs return
+escape with Uplink -30 and Neuromancer +150. Unknown current identity fails for
+the default Player branch. A custom rule may choose another supported outcome,
+including handling unknown identity explicitly, without C++ rechecking equality.
+
+Every query creates a fresh ContentSet activation. No RNG, clock mutation, resource,
+world write or UI host is present. Module-load hosts, wrong phases, duplicate or
+invalid requests, missing/invalid results, late errors, budgets and cancellation
+discard candidates and retire the owner without fallback. A zero caller date
+rejects before activation and leaves a healthy owner active. The base budget is
+1 MiB, 10000 instructions and 64 host calls. No provider state is saved.
+
+The [focused check](../../tests/gateway_seizure.py) compares independent default
+and custom vectors across signed-ID/proximity extremes, unknown IDs, date bounds,
+request order and fresh queries. It also covers selected-provider
+errors and incompatible declarations. These are candidate checks; no recurring
+save/reload/UI acceptance or live seizure execution is established here.
+
 ## Security rule
 
 [T8b1](../evidence/connection-tracing.md) recovers connection tracing, monitor scans,

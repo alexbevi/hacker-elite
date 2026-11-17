@@ -54,10 +54,11 @@
     "npc-mission-dispatch-v2",
     "account-change-mission-v1",
     "bank-transfer-access-v1",
-    "actor-world-v1"
+    "actor-world-v1",
+    "gateway-seizure-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.198.0",
+  "version": "0.199.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1482,6 +1483,36 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 65536
+      }
+    },
+    "world.gateway-seizure": {
+      "script": "scripts/gateway_seizure.lua",
+      "state_schema": null,
+      "exports": {
+        "schedule": {
+          "function": "schedule",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "warning": {
+          "function": "warning",
+          "arguments": [
+            "integer"
+          ],
+          "result": "integer"
+        },
+        "resolve": {
+          "function": "resolve",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 1048576,
+        "instructions": 10000,
+        "host_calls": 64
       }
     }
   }

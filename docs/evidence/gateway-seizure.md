@@ -9,9 +9,10 @@ Responses retain revision `1792877132011:770c9b27:4`, unsaved false. No native
 execution, annotation or binary mutation was performed.
 
 This extends the [passive caught boundary](npc-trace-publication.md#passive-caught-consequences).
-Body 34 stores only the optional current gateway identity. Seizure events, warning
-proximity, replacement/destruction, score/mail outcomes and game-over presentation
-are not enabled by that storage contract.
+Body 34 stores only the optional current gateway identity. Selected gateway-seizure
+policy now prepares private schedule/warning/outcome candidates. Seizure event
+publication, proximity storage, replacement/destruction and game-over presentation
+remain separate.
 
 ## Native gateway identity
 
@@ -41,6 +42,7 @@ identity of an older standalone world that never captured the counter.
 | Gateway::IncrementProximity | `0x081135e0` | Adds the supplied integer directly to the proximity counter at offset 0x40. |
 | SeizeGatewayEvent::Run | `0x0816e210` | Resolves the captured name, asserts it exists, calls the consequence hook, then compares IDs only for protocol name PLAYER. |
 | ConsequenceGenerator::SeizeGateway | `0x081221c0` | Asserts a nonnull Person; otherwise does no work in this binary. |
+| Game::GameOver | `0x0805b5d0` | Sets game state to -1, creates an obituary if missing, stores the supplied reason and evaluates the obituary. |
 
 Run returns after the consequence hook for a non-Player name. For PLAYER, equal
 captured/current IDs call Game::GameOver with the current date and captured reason
@@ -50,9 +52,32 @@ about the old gateway, then change Neuromancer score by +150 and Uplink score by
 no matching-ID guard. A later executor must preserve that ordering and must not
 invent gateway, account or inventory confiscation in the empty consequence hook.
 
-The event handler alone does not establish how scheduler warnings are saved,
-how game-over state is persisted/presented or how replacement/destruction is
-admitted. Those boundaries need recovery before live events can publish.
+## Warning wrapper and scheduler
+
+| Qualified function | Address | Observed contract |
+| --- | --- | --- |
+| EventScheduler::ScheduleWarning | `0x08169ed0` | Asserts event/date are nonnull, creates a WarningEvent, assigns the wrapped event and a separate run date, then schedules the wrapper. |
+| WarningEvent::SetEvent | `0x0816f1e0` | Stores the supplied event pointer. |
+| WarningEvent::Run | `0x0816f1f0` | Does nothing for a null wrapped event; otherwise invokes its virtual RunWarning. |
+| WarningEvent::Save | `0x0816f2e0` | Saves its base event/date, wrapped-presence flag and, when present, the wrapped type and complete serialized event. |
+| WarningEvent::Load | `0x0816f390` | Reads those fields and constructs/loads a separate wrapped object through CreateUplinkObject. Failed required reads fail loading. |
+| UplinkEvent::Save / SetRunDate | `0x0816eeb0`, `0x0816eff0` | Base serialization stores the run Date; SetRunDate copies the supplied Date. |
+| EventScheduler::UpdateProcessEvents | `0x08169b70` | Detaches the strictly due prefix before running/deleting the collected events, in that order. Newly inserted pending events are outside that detached prefix. |
+
+A warning is not a saved warned-bit on the terminal event. Its serialized wrapped
+copy and independent run date can survive a restart. Native pointer identity is
+not a required standalone save reference. The scheduler's outer update loop and
+terminal save/presentation still need mapping before live execution can publish.
+
+GameObituary::Evaluate (`0x0805c430`) copies the Player handle, balance and several
+rating/progress values into the obituary when GameOver runs. Its Print method
+(`0x0805be00`) labels the captured values as money, Uplink, Neuromancer, special
+missions, people's lives ruined, systems destroyed and high-security hacks, plus
+the derived score and reason. Evaluate caps captured money above 10000000 and
+computes a score using additional Player, gateway and plot facts. The exact field
+and numeric mapping, obituary Save/Load and terminal presentation remain pending.
+These are snapshot facts, not a reason to recompute the obituary from later world
+state when displaying it after another due event or reload.
 
 ## Standalone mapping and checks
 
@@ -60,12 +85,26 @@ admitted. Those boundaries need recovery before live events can publish.
 signed-int32 value. [Body-34 storage](../content/sessions.md#gateway-instance-identity)
 preserves it independently of definition/hardware and includes it in complete-world
 comparison. Unknown remains unknown during pure inspection; no rule, RNG, default
-initialization or identity advance occurs. This adds no Lua export, feature,
-provider state or runtime-contract change. Game rules will own event decisions and
-outcomes; C++ owns validated identity/storage and presentation mechanisms.
+initialization or identity advance occurs. Pure storage adds no Lua export, feature,
+provider state or runtime-contract change.
+
+Selected [world.gateway-seizure policy](../content/security.md#gateway-seizure-candidates)
+now owns the recovered 180/178-minute requests, unconditional warning increment
+and non-Player/equal-ID/changed-ID outcomes in gateway_seizure.lua. C++ validates
+scoped facts, supported operations, numeric bounds and ordered private results.
+The default emits seizure before warning, even though warning is due earlier.
+Custom providers can change deadlines/order, warning increments and supported
+Player outcomes. No event, score, mail, ID or UI mutation is authorized by querying
+the rule; terminal publication remains separate.
 
 Record checks cover missing/null/zero/negative/extreme values, strict malformed
 fields, older-body rejection and complete-world comparison. Slot/restart checks
 cover ID changes, failed publication and changed/erroring-provider inspection
 without writes or initialization. These checks prove storage, not native gameplay,
 seizure execution or visual/audible parity.
+
+The selected-policy check separately compares 306 independent default vectors
+and the same custom vectors over ID/proximity extremes, unknown identity and date
+bounds. It verifies ordered/empty schedules, supported outcome/score changes,
+fresh-query state and provider/phase/result/budget/cancellation failure handling.
+These results establish the policy API, not saved event execution or terminal UI.
