@@ -3,9 +3,9 @@
 return {
   initialize = function(next_id, date) host.bank(); return nil end,
   visible = function(rank, minimum) return rank >= minimum end,
-  admit = function(rank, acceptance, kind, payment, status, contact)
+  admit = function(rank, acceptance, kind, payment, status, contact, hacker)
     if acceptance == -1 then return "contact-required" end
-    if kind == 6 and contact == "PLAYER" then return "denied" end
+    if kind == 6 and hacker == "PLAYER" then return "denied" end
     if rank < acceptance then return "insufficient-rating" end
     if kind ~= 1 and kind ~= 2 and kind ~= 3 and kind ~= 4 then return "unsupported" end
     if status == 1 then

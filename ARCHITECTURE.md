@@ -119,9 +119,21 @@ selected attribution query matches endpoints against captured local hosts in nat
 person-tree order. C++ follows explicit continuations, carries nested changes back
 into the outer scan, preserves changed banks and ordered observations, and bounds
 repeated/deep traversal. Preparing this value grants no live authority
-and emits no success diagnostic. Investigation admission, schedules, checked
-publication and consequences remain separate. The
+and emits no success diagnostic. Scheduled attempts and terminal consequences
+remain separate. The
 [lookup contract](docs/CONTENT_PACKS.md#passive-log-lookup) defines that boundary.
+
+The existing security-reset event also scans captured computer logs for breaches.
+Selected Lua advances suspicion and requests investigation admission through the
+selected mission generator. C++ composes password/system prefixes, temporary
+accounts, offers, recent-hack counters, paired banks and RNG in one private world.
+Each computer check uses a fresh selected reset VM; generation has a separate
+fresh VM and shares only the candidate and portable RNG. The world publisher
+rechecks the full captured state before adopting all effects and emitting ordered
+diagnostics. Appending a temporary account preserves an unchanged connected
+principal; changing or removing existing credentials still revokes it. Pending
+type-6 missions use the ordinary board and save owner. NPC selection, saved
+attempt queues, hacked-computer news and legal consequences remain unsupported.
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account

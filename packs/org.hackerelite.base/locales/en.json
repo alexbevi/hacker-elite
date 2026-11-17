@@ -2207,7 +2207,9 @@
     "remote.criminal.value": {
       "text": "{value}",
       "format": "icu-mf1",
-      "arguments": { "value": "string" }
+      "arguments": {
+        "value": "string"
+      }
     },
     "decypher.ui.icon.tooltip": "Decypher",
     "decypher.ui.status.target": "Select target",
@@ -2379,6 +2381,41 @@
         "account": "integer",
         "contact": "string"
       }
-    }
+    },
+    "missions.trace.description": "Trace a hacker who recently broke into our systems",
+    "missions.trace.public": {
+      "format": "icu-mf1",
+      "text": "Payment for this job is {payment,number,::precision-integer group-off} credits.\nThis job has been assigned an Uplink difficulty of {difficulty,number,::precision-integer group-off}.\nAn UplinkRating of {rank} or above will be sufficient for automatic acceptance.\n\n",
+      "arguments": {
+        "payment": "integer",
+        "difficulty": "integer",
+        "rank": "string"
+      }
+    },
+    "missions.trace.details": {
+      "format": "icu-mf1",
+      "text": "Our computer systems were recently compromised by a computer hacker.\nFind this hacker and send his name to us.  We will deal with him in our own way.\n\nThe compromised system is :\n{location}\nIP : {address}\n\nThe hack occured around {incident_date}.\nOnce completed, send the name of the hacker to {contact} and payment will be delivered.\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "incident_date": "string",
+        "contact": "string"
+      }
+    },
+    "missions.trace.details.credentials": {
+      "format": "icu-mf1",
+      "text": "Our computer systems were recently compromised by a computer hacker.\nFind this hacker and send his name to us.  We will deal with him in our own way.\n\nThe compromised system is :\n{location}\nIP : {address}\n\nThe hack occured around {incident_date}.\nWe have provided you with level 3 clearence to our system.\nYour username is {username}\nAnd your password is {password}\n\nOnce completed, send the name of the hacker to {contact} and payment will be delivered.\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "incident_date": "string",
+        "contact": "string",
+        "username": "string",
+        "password": "string"
+      }
+    },
+    "missions.trace.money_reason": "The hacker will certainly have covered his tracks",
+    "missions.trace.target": "That is for you to determine.",
+    "missions.trace.security": "You may have to hack several targets."
   }
 }

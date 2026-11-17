@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/mission_generation.h"
 #include "game/bank_transfer.h"
+#include "game/access_codes.h"
+#include "game/game_date.h"
+#include "resources/detail.h"
 #include "game/mission_contact_facts.h"
 #include "game/session_random.h"
 #include "scripts/extended_math.h"
@@ -11,6 +14,7 @@
 #include <bit>
 #include <exception>
 #include <limits>
+#include <map>
 
 namespace HackerElite {
 namespace {
@@ -31,26 +35,34 @@ FileBank bankWith(const FileBank &bank, std::vector<std::optional<FileInstance>>
     return FileBank::restore(std::move(files), std::move(memory), bank.formatted(), next);
 }
 } // namespace
-static SessionState prepareOffers(const ContentSet &content, const SessionState &state, bool initial,
-                           ScriptCancellation cancellation) {
+enum class GenerationOperation { Initialize, Generate, ComputerHacked };
+struct GenerationRequest {
+    GenerationOperation operation;
+    std::size_t computer = 0;
+    std::string_view hacker;
+    const MissionGenerationSource *source = nullptr;
+};
+static TraceAdmissionResult runOffers(const ContentSet &content, SessionState &candidate,
+                                      const GenerationRequest &request, ScriptCancellation cancellation) {
     const auto stopped = [&] {
         if (cancellation && cancellation->load()) throw ScriptError(ScriptFailure::Cancelled, "Mission generation cancelled");
     };
     stopped();
-    state.validate(content);
-    require(!initial || !state.connected, "Initial mission generation requires a disconnected world");
-    require(state.missionBoard.has_value(), "Mission generation requires a prepared board");
+    const bool initial = request.operation == GenerationOperation::Initialize;
+    const bool hacked = request.operation == GenerationOperation::ComputerHacked;
+    require(!initial || !candidate.connected, "Initial mission generation requires a disconnected world");
+    require(candidate.missionBoard.has_value(), "Mission generation requires a prepared board");
     const auto selected = content.behavior(missionGenerationTarget);
     const auto operation = selected.declaration.exports.find("initialize");
-    require(selected.requirements.contains("mission-generation-v9") && !selected.declaration.stateSchema &&
-                selected.declaration.exports.size() == 3 && operation != selected.declaration.exports.end() &&
+    require(selected.requirements.contains("mission-generation-v10") && !selected.declaration.stateSchema &&
+                selected.declaration.exports.size() == 4 && operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer} &&
                 operation->second.result == ScriptKind::Nil,
-            "Mission generation requires mission-generation-v9 and stateless commands");
-    auto candidate = state;
+            "Mission generation requires mission-generation-v10 and stateless commands");
+    TraceAdmissionResult admission;
     auto &board = *candidate.missionBoard;
     const auto firstGeneratedId = board.nextMissionId;
-    SessionRandom random(state.randomSeed);
+    SessionRandom random(candidate.randomSeed);
     ScriptExtendedMath math;
     bool invoking = false;
     std::exception_ptr transferError;
@@ -505,16 +517,131 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
                 value.references.emplace(string(a[2]), text(a[3])); return {};
             }}
     };
+    std::map<std::string, std::string> resources;
+    bool accountCreated = false;
+    const auto hackComputer = [&](const ScriptValue &value) -> SessionComputer & {
+        const auto &observed = computer(value);
+        require(hacked && &observed == &candidate.companyWorld->computers[request.computer], "Investigation target is outside this incident");
+        return candidate.companyWorld->computers[request.computer];
+    };
+    const auto observedOffer = [&](const ScriptValue &value) -> const SessionMission & {
+        active(); const auto at = integer(value, 1, static_cast<std::int32_t>(board.offers.size()));
+        return board.offers[at - 1].mission;
+    };
+    if (hacked) {
+        std::erase_if(domain, [](const auto &binding) { return binding.name.starts_with("financial_"); });
+        domain.push_back({"offer_type", {ScriptKind::Integer}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(observedOffer(a[0]).type); }});
+        domain.push_back({"offer_hacker", {ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { return observedOffer(a[0]).traceHacker.value_or(""); }});
+        domain.push_back({"offer_first_link", {ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &links = observedOffer(a[0]).links; return links.empty() ? std::string{} : links.front();
+            }});
+        domain.push_back({"hack_actor_known", {}, ScriptKind::Boolean,
+            [&](std::span<const ScriptValue>) -> ScriptValue {
+                active(); require(hacked, "Actor query requires investigation admission");
+                return request.hacker == "PLAYER" || (candidate.population && std::ranges::any_of(candidate.population->people,
+                    [&](const auto &person) { return person.name == request.hacker; }));
+            }});
+        domain.push_back({"hack_incident", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &target = hackComputer(a[0]); require(!admission.reported, "Investigation incident was already reported");
+                auto host = std::ranges::find(candidate.hosts, target.address, &SessionHost::address);
+                require(host != candidate.hosts.end(), "Investigation host is unavailable");
+                const auto amount = std::bit_cast<std::uint32_t>(integer(a[1]));
+                host->recentHacks.recent = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(host->recentHacks.recent) + amount);
+                host->recentHacks.currentPeriod = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(host->recentHacks.currentPeriod) + amount);
+                admission.reported = true; return {};
+            }});
+        domain.push_back({"resource", {ScriptKind::String}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                active(); require(hacked && request.source && bool(*request.source), "Investigation resources are unavailable");
+                const auto key = Detail::normalizeResourceName(string(a[0]), "Investigation resource");
+                require(key.starts_with("data/") && key.size() <= 127 && key.find(':') == key.npos && key.back() != '/', "Invalid investigation resource");
+                std::size_t start = 0;
+                while (start < key.size()) {
+                    const auto end = key.find('/', start); const auto part = key.substr(start, end == key.npos ? key.size() - start : end - start);
+                    require(!part.empty() && part != "." && part != "..", "Invalid investigation resource");
+                    if (end == key.npos) break; start = end + 1;
+                }
+                if (const auto found = resources.find(key); found != resources.end()) return found->second;
+                require(resources.size() < 8, "Investigation resource count exceeded");
+                const auto bytes = (*request.source)(key); active(); require(bytes.size() <= 65536, "Investigation resource is too large");
+                return resources.emplace(key, std::string(bytes.begin(), bytes.end())).first->second;
+            }});
+        domain.push_back({"trace_account", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::String,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &target = hackComputer(a[0]); require(!accountCreated, "Investigation account was already declared");
+                target.addAccount({string(a[1]), string(a[2]), integer(a[3], 0)}); accountCreated = true;
+                return userIdAccessCode(string(a[1]), string(a[2]));
+            }});
+        domain.push_back({"trace_offer", {ScriptKind::Integer, ScriptKind::String, ScriptKind::Integer,
+            ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String,
+            ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Integer,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                const auto &target = hackComputer(a[0]);
+                require(string(a[1]) == request.hacker && string(a[1]).size() <= 63 &&
+                    board.nextMissionId == firstGeneratedId && board.offers.size() < 256 &&
+                    board.nextMissionId <= UINT32_MAX, "Investigation mission scope or capacity is invalid");
+                const auto date = std::get<std::int64_t>(a[6]); require(date > 0 && date <= UINT32_MAX, "Investigation date is invalid");
+                const auto id = static_cast<std::uint32_t>(board.nextMissionId++);
+                auto details = text(a[11]); details.arguments = {{"contact", string(a[7])}};
+                SessionMission mission{id, 6, static_cast<std::uint32_t>(integer(a[2], 0, 65535)), integer(a[3]),
+                    text(a[8]), text(a[9]), std::move(details), string(a[7]), target.address, {}, {}, {target.address}};
+                mission.traceHacker = string(a[1]);
+                board.offers.push_back({std::move(mission), static_cast<std::uint32_t>(date), text(a[10]),
+                                       integer(a[4], 0, 65535), integer(a[5], -1, 65535)});
+                return std::int64_t(id);
+            }});
+        domain.push_back({"offer_priority", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue { generatedOffer(a[0]).mission.npcPriority = std::get<bool>(a[1]); return {}; }});
+        domain.push_back({"offer_code", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &codes = generatedOffer(a[0]).mission.codes;
+                require(candidate.findHost(string(a[1])) && string(a[2]).size() <= 127 && codes.size() < 256,
+                        "Investigation code scope or capacity is invalid");
+                AccessLog{1,string(a[1]),string(a[2]),0,0,{}}.validate();
+                require(std::ranges::none_of(codes,[&](const auto &code) { return code.address == string(a[1]) && code.value == string(a[2]); }),
+                        "Investigation code was already declared");
+                codes.push_back({string(a[1]), string(a[2])}); return {};
+            }});
+        domain.push_back({"offer_date_reference", {ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a) -> ScriptValue {
+                auto &value = offerText(a); argument(value, string(a[2])); const auto date = std::get<std::int64_t>(a[4]);
+                require(date > 0 && date <= UINT32_MAX, "Investigation date reference is invalid");
+                auto leaf = text(a[3]); const auto fields = GameDate(static_cast<std::uint32_t>(date)).fields();
+                leaf.arguments = {{"hour", std::int64_t(fields.hour)}, {"minute", std::int64_t(fields.minute)},
+                                  {"day", std::int64_t(fields.day)}, {"month", std::int64_t(fields.month)}, {"year", std::int64_t(fields.year)}};
+                value.references.emplace(string(a[2]), std::move(leaf)); return {};
+            }});
+    }
     hosts.insert(hosts.end(), std::make_move_iterator(domain.begin()), std::make_move_iterator(domain.end()));
     auto instance = content.activate(missionGenerationTarget, std::move(hosts), cancellation);
     math.begin();
     invoking = true;
-    const std::array<ScriptValue, 2> arguments{std::int64_t(state.date), std::int64_t(state.uplinkRating)};
+    const std::array<ScriptValue, 2> arguments{std::int64_t(candidate.date), std::int64_t(candidate.uplinkRating)};
     try {
-        if (initial) instance->invoke("initialize", arguments, cancellation);
+        if (hacked) {
+            const std::array<ScriptValue, 3> args{arguments[0], std::int64_t(request.computer + 1), std::string(request.hacker)};
+            const auto result = std::get<std::string>(instance->invoke("computer_hacked", args, cancellation));
+            constexpr std::array outcomes{"created", "trace-action", "chance", "duplicate", "declined"};
+            const auto found = std::ranges::find(outcomes, result);
+            require(found != outcomes.end(), "Invalid investigation admission outcome");
+            admission.outcome = TraceAdmissionOutcome(found - outcomes.begin());
+            if (admission.outcome == TraceAdmissionOutcome::Created) {
+                const auto offer = std::ranges::find(board.offers, firstGeneratedId,
+                    [](const auto &o) { return std::uint64_t(o.mission.id); });
+                require(board.nextMissionId == firstGeneratedId + 1 && offer != board.offers.end() &&
+                    offer->mission.type == 6 && offer->mission.traceHacker == request.hacker &&
+                    offer->mission.target == candidate.companyWorld->computers[request.computer].address,
+                    "Created investigation has no matching pending mission");
+                admission.mission = offer->mission.id;
+            } else require(board.nextMissionId == firstGeneratedId, "Rejected investigation created a mission");
+        } else if (initial) instance->invoke("initialize", arguments, cancellation);
         else {
             const std::array<ScriptValue, 3> live{arguments[0], arguments[1],
-                state.connected ? state.route.back() : std::string{}};
+                candidate.connected ? candidate.route.back() : std::string{}};
             instance->invoke("generate", live, cancellation);
         }
     } catch (...) {
@@ -526,25 +653,27 @@ static SessionState prepareOffers(const ContentSet &content, const SessionState 
     math.end();
     stopped();
     candidate.randomSeed = random.state();
-    candidate.validate(content);
     stopped();
     HE_DEBUG(2, Debug::Component::Mission, "Mission generation candidate offers=%zu provider=%s",
              board.offers.size(), instance->provider().c_str());
-    return prepareMissionContactFacts(content, candidate, cancellation);
+    admission.randomSeed = candidate.randomSeed;
+    return admission;
 }
 MissionGeneration::MissionGeneration(const ContentSet &content, ScriptCancellation cancellation)
     : _content(&content), _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(missionGenerationTarget);
+    _provider = selected.provider;
     const auto &exports = selected.declaration.exports;
     const auto matches = [&](const char *key, std::vector<ScriptKind> args, ScriptKind result) {
         const auto found = exports.find(key);
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("mission-generation-v9") && !selected.declaration.stateSchema &&
-            exports.size() == 3 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
+    require(selected.requirements.contains("mission-generation-v10") && !selected.declaration.stateSchema &&
+            exports.size() == 4 && matches("initialize", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil) &&
             matches("generate", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil) &&
-            matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer),
-            "Invalid mission-generation-v9 provider");
+            matches("next_deadline", {ScriptKind::Integer, ScriptKind::Boolean}, ScriptKind::Integer) &&
+            matches("computer_hacked", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::String),
+            "Invalid mission-generation-v10 provider");
 }
 bool MissionGeneration::checkActive() {
     if (_cancellation && _cancellation->load()) cancel();
@@ -552,13 +681,51 @@ bool MissionGeneration::checkActive() {
 }
 SessionState MissionGeneration::generate(const SessionState &state, bool initial) {
     require(checkActive(), "Mission generation is inactive");
-    try { return prepareOffers(*_content, state, initial, _cancellation); }
+    try {
+        state.validate(*_content);
+        auto candidate = state;
+        (void)runOffers(*_content, candidate,
+            {initial ? GenerationOperation::Initialize : GenerationOperation::Generate, 0, {}, nullptr}, _cancellation);
+        candidate.validate(*_content);
+        return prepareMissionContactFacts(*_content, candidate, _cancellation);
+    }
     catch (const ScriptError &error) {
         cancel();
         throw ScriptError(error.reason, "Mission generation failed: " + _content->behavior(missionGenerationTarget).provider);
     } catch (...) {
         cancel();
         throw std::runtime_error("Mission generation failed: " + _content->behavior(missionGenerationTarget).provider);
+    }
+}
+TraceAdmissionCandidate MissionGeneration::computerHacked(const SessionState &state, std::string_view address,
+    std::string_view hacker, const MissionGenerationSource &source) {
+    try {
+        state.validate(*_content);
+        auto candidate = state;
+        const auto result = prepareComputerHack(candidate, address, hacker, source);
+        candidate.validate(*_content);
+        return {std::move(candidate), result};
+    } catch (const ScriptError &error) {
+        cancel(); throw ScriptError(error.reason,"Investigation admission failed: " + _provider);
+    } catch (...) {
+        cancel(); throw std::runtime_error("Investigation admission failed: " + _provider);
+    }
+}
+TraceAdmissionResult MissionGeneration::prepareComputerHack(SessionState &candidate, std::string_view address,
+    std::string_view hacker, const MissionGenerationSource &source) {
+    require(checkActive(), "Mission generation is inactive");
+    try {
+        require(candidate.companyWorld.has_value(), "Investigation computer world is unavailable");
+        const auto &computers = candidate.companyWorld->computers;
+        const auto found = std::ranges::find(computers, address, &SessionComputer::address);
+        require(found != computers.end(), "Investigation target is unavailable");
+        AccessLog{1, "", std::string(hacker), 0, 0, {}}.validate();
+        return runOffers(*_content, candidate, {GenerationOperation::ComputerHacked,
+            std::size_t(found - computers.begin()), hacker, &source}, _cancellation);
+    } catch (const ScriptError &error) {
+        cancel(); throw ScriptError(error.reason, "Investigation admission failed: " + _content->behavior(missionGenerationTarget).provider);
+    } catch (...) {
+        cancel(); throw std::runtime_error("Investigation admission failed: " + _content->behavior(missionGenerationTarget).provider);
     }
 }
 std::uint32_t MissionGeneration::nextDeadline(std::uint32_t date, bool initial) {

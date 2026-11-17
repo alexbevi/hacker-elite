@@ -17,7 +17,7 @@ def rule(root, base, target, feature, source, identifier="org.example.flow"):
     manifest = gameplay_pack(root)
     manifest["id"] = identifier
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.185.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.186.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][target]
     )
@@ -69,7 +69,7 @@ def fixtures(root, base):
     end = security.index("local function running_system", start)
     practice = security[:start] + "local function variance(base) return 90 end\n\n" + security[end:]
     practice = practice.replace("false, 0, now\n", "false, 0, now + 90\n")
-    practice = practice.replace("recent + 1, current + 1", "recent + 2, current + 2")
+    practice = practice.replace("+ 1 + 0x80000000", "+ 2 + 0x80000000")
     rule(root / "logged-security", base, "world.security", "world-security-v9", practice,
          "org.example.loggedsecurity")
     rule(root / "refused-connection", base, "world.authentication", "world-authentication-v9",
@@ -85,14 +85,15 @@ def fixtures(root, base):
             'if address == "128.185.0.4" then error("description failure")',
         ),
         "caught-error": security.replace(
-            'host.caught(recent + 1, current + 1, previous, action == 1 and "disconnect" or "none")',
-            'host.caught(recent + 1, current + 1, previous,"disconnect"); error("caught failure")',
+            'local function caught(action, recent, current, previous)',
+            'local function caught(action, recent, current, previous)\nhost.caught(recent,current,previous,"disconnect"); error("caught failure")',
         ),
         "caught-invalid": security.replace(
-            'host.caught(recent + 1, current + 1, previous, action == 1 and "disconnect" or "none")',
-            'host.caught(-1,current,previous,"disconnect")',
+            'local function caught(action, recent, current, previous)',
+            'local function caught(action, recent, current, previous)\nhost.caught(2147483648,current,previous,"disconnect")',
         ),
     }.items():
+        assert source != security, name
         rule(root / name, base, "world.security", "world-security-v9", source)
 
 

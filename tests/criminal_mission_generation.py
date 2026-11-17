@@ -108,7 +108,7 @@ def fixtures(root, base):
     "org.hackerelite.base:missions.criminal.security")
   return nil
 end
-return {initialize=generate,generate=generate,next_deadline=function(date,initial)return initial and date or date+300 end}
+return {computer_hacked=function() return "declined" end,initialize=generate,generate=generate,next_deadline=function(date,initial)return initial and date or date+300 end}
 '''
     for name, script in {
         'custom': source,
@@ -122,7 +122,7 @@ return {initialize=generate,generate=generate,next_deadline=function(date,initia
         m = gameplay_pack(folder)
         m['id'] = 'org.example.criminal-generation'
         m['dependencies'] = {'org.hackerelite.base': model['version']}
-        m['requires'].append('mission-generation-v6' if name == 'old-feature' else 'mission-generation-v9')
+        m['requires'].append('mission-generation-v6' if name == 'old-feature' else 'mission-generation-v10')
         m['requires'].append('messageformat-v1')
         behavior = copy.deepcopy(model['behaviors']['missions.generate'])
         behavior['script'] = 'scripts/generate.lua'

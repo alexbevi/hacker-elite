@@ -37,7 +37,8 @@ class MissionContactRule {
     explicit MissionContactRule(const ContentSet &content, ScriptCancellation cancellation = {});
     MissionContactRule(const MissionContactRule &) = delete;
     MissionContactRule &operator=(const MissionContactRule &) = delete;
-    MissionContactOutcome eligible(unsigned rank, std::int32_t minimum, const std::optional<std::string> &convictions);
+    MissionContactOutcome eligible(unsigned rank, std::int32_t minimum, const std::optional<std::string> &convictions,
+        std::uint32_t type = 0, std::string_view hacker = {});
     MissionContactResult question(MissionContactQuestion question, const MissionContactInput &input);
     bool checkActive();
   private:

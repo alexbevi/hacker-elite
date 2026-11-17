@@ -94,9 +94,13 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
             "Contact-only offer was auto-accepted");
     offered.acceptRating = 2;
     offered.mission.type = 6;
-    offered.mission.contact = "PLAYER";
+    offered.mission.traceHacker = "PLAYER";
     require(native.admit(10, offered).outcome == MissionAdmissionOutcome::Denied,
-            "Employer-excluded trace mission was admitted");
+            "Player-target trace mission was admitted");
+    offered.mission.traceHacker = "Other hacker";
+    offered.mission.contact = "PLAYER";
+    require(native.admit(10, offered).outcome == MissionAdmissionOutcome::Unsupported,
+            "Trace guard used contact instead of the captured hacker");
     offered.mission = state.missions[0];
     offered.mission.type = 2;
     require(native.admit(2, offered).outcome == MissionAdmissionOutcome::Accepted,
@@ -260,6 +264,8 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
     offer.mission.payment = 101;
     offer.mission.paymentStatus = 1;
     offer.mission.links = {"128.185.0.4", "458.615.48.651"};
+    offer.mission.codes = {{"128.185.0.4", "NAME:'review', CODE:'new-code'"}};
+    fixture.codes.push_back({"128.185.0.4", "NAME:'review', CODE:'old-code'"});
     fixture.missionBoard->offers = {offer};
     fixture.missionBoard->nextMissionId = 3;
     fixture.uplinkRating = 2;
@@ -297,7 +303,9 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
                 accepted.account.logs.size() == baseline.account.logs.size() + 1 &&
                 accepted.links.front() == "128.185.0.4" &&
                 std::ranges::count(accepted.links, "458.615.48.651") == 1 &&
-                accepted.findHost("128.185.0.4")->display == 1,
+                accepted.findHost("128.185.0.4")->display == 1 &&
+                std::ranges::find(accepted.codes,offer.mission.codes.front()) != accepted.codes.end() &&
+                std::ranges::none_of(accepted.codes,[](const auto &code) { return code.value == "NAME:'review', CODE:'old-code'"; }),
             "Admission lost identity/status, grants, deduplication or upfront payment");
     const auto acceptedBytes = encodeSessionRecord(accepted, content);
     rejects([&] { admissions.commitMissionAdmission(admission); });

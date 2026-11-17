@@ -88,6 +88,14 @@ Prepared rule candidates emit no success record. Hidden views pause work without
 poll diagnostics. Neither rows nor tool records emit descriptions, actors,
 original contents, entered text or private exception payloads.
 
+The breach sweep reports committed admission outcomes at v1 with target, physical
+slot, mission ID, date and selected generation provider. Committed paired/visible
+suspicion transitions use v2 with old/new flags and reset provider; unavailable
+legacy banks and trace-action/incident/news context use v3. News is labeled
+unsupported. Dropped, stale or failed preparation emits no successful admission
+or evidence transition. There are no per-slot polling records, actor names,
+temporary usernames/passwords or raw evidence payloads.
+
 Passive LogTraceRule lookup/attempts return ordered recovery, paired clearing,
 next-hop, rejection and unattributed-endpoint observations in private candidates.
 They emit no committed record. Live scheduled

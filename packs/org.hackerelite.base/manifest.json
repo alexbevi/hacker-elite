@@ -21,15 +21,15 @@
     "file-deleter-v1",
     "file-mission-v1",
     "world-mail-v8",
-    "mission-board-v5",
+    "mission-board-v6",
     "gateway-catalogue-v1",
     "bank-loan-interest-v2",
     "debug-log-v1",
     "company-world-v1",
-    "mission-generation-v9",
+    "mission-generation-v10",
     "mission-expiry-v1",
     "mission-contact-facts-v1",
-    "mission-contact-v1",
+    "mission-contact-v2",
     "file-delete-mission-v1",
     "decrypter-v1",
     "academic-record-v1",
@@ -39,7 +39,7 @@
     "record-change-mission-v1",
     "social-security-record-v1",
     "proxy-disable-v1",
-    "security-reset-v1",
+    "security-reset-v2",
     "initialized-computers-v1",
     "criminal-record-v1",
     "criminal-world-v1",
@@ -53,7 +53,7 @@
     "log-trace-v2"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.185.0",
+  "version": "0.186.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -588,6 +588,7 @@
             "integer",
             "integer",
             "integer",
+            "string",
             "string"
           ],
           "result": "string"
@@ -688,6 +689,15 @@
             "boolean"
           ],
           "result": "integer"
+        },
+        "computer_hacked": {
+          "function": "computer_hacked",
+          "arguments": [
+            "integer",
+            "integer",
+            "string"
+          ],
+          "result": "string"
         }
       },
       "limits": {
@@ -748,6 +758,8 @@
             "integer",
             "integer",
             "boolean",
+            "string",
+            "integer",
             "string"
           ],
           "result": "string"
@@ -1008,6 +1020,13 @@
             "boolean"
           ],
           "result": "integer"
+        },
+        "check": {
+          "function": "check",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
         }
       },
       "limits": {

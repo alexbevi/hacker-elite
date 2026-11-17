@@ -373,8 +373,80 @@ local function attempts(date, rank, count, initial, connected)
     end
     return nil
 end
+local function trace_password()
+    local bytes, words, start = host.resource("data/wordlist.txt"), {}, nil
+    for i = 1, #bytes + 1 do
+        local b = string.byte(bytes, i)
+        if b == 0 then error("NUL in trace password pool is unsupported") end
+        if b == nil or b == 32 or (b >= 9 and b <= 13) then
+            if start then words[#words + 1] = string.sub(bytes, start, i - 1); start = nil end
+        elseif not start then start = i end
+    end
+    if #words == 0 then error("Empty trace password pool") end
+    return words[host.random(1, #words)]
+end
+local function trace_hacker(date, target, hacker)
+    local difficulty = truncate(normal(7.0, 2.0))
+    local payment
+    if difficulty < 7 then
+        payment = truncate(normal(12600.0, 3780.0)); difficulty = 7
+    else
+        local mean = difficulty * 1800
+        payment = truncate(normal(mean, stored(mul(integer(mean), number(0.3)))))
+    end
+    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local username, password, code
+    if host.computer_integer(target, "type") == 2 then
+        password = trace_password()
+        local a, b, c, d = host.random(0, 25), host.random(0, 25), host.random(0, 25), host.random(0, 25)
+        username = "temp" .. string.char(97 + d, 97 + c, 97 + b, 97 + a)
+        code = host.trace_account(target, username, password, 3)
+    end
+    local prefix = "org.hackerelite.base:missions.trace."
+    local owner = host.computer_text(target, "company")
+    local contact = "internal@" .. owner .. ".net"
+    local details = prefix .. (code and "details.credentials" or "details")
+    local id = host.trace_offer(target, hacker, difficulty, payment, math.min(difficulty, 10), acceptance, date,
+        contact, "org.hackerelite.base:world.company.name", prefix .. "description", prefix .. "public", details)
+    host.offer_priority(id, hacker == "PLAYER")
+    if code then host.offer_code(id, host.computer_text(target, "address"), code) end
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
+        prefix .. "money_reason", prefix .. "target", prefix .. "security")
+    host.offer_text(id, "employer", "company", owner)
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "location", host.computer_text(target, "name"))
+    host.offer_text(id, "details", "address", host.computer_text(target, "address"))
+    host.offer_date_reference(id, "details", "incident_date", "org.hackerelite.base:calendar.short", date)
+    if code then
+        host.offer_text(id, "details", "username", username)
+        host.offer_text(id, "details", "password", password)
+    end
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < date then host.offer_move(id, position); break end
+    end
+end
+local function computer_hacked(date, target, hacker)
+    host.hack_incident(target, 1)
+    if host.computer_integer(target, "trace-action") < 8 then return "trace-action" end
+    if not host.hack_actor_known() then error("Investigation actor is unavailable") end
+    if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end
+    local address = host.computer_text(target, "address")
+    for i = 1, host.offer_count() do
+        if host.offer_type(i) == 6 and host.offer_hacker(i) == hacker and host.offer_first_link(i) == address then
+            return "duplicate"
+        end
+    end
+    trace_hacker(date, target, hacker)
+    return "created"
+end
+
 return {
     initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,
     generate=function(date, rank, connected) return attempts(date, rank, 1, false, connected) end,
-    next_deadline=function(date, initial) return initial and date or date + 720 * 60 end
+    next_deadline=function(date, initial) return initial and date or date + 720 * 60 end,
+    computer_hacked=computer_hacked
 }

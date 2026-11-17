@@ -156,7 +156,7 @@ def fixtures(root, base):
       host.offer_contact(id,999,"org.example.financial-generation:money","org.hackerelite.base:missions.financial.target","")
       return nil
     end
-    return {initialize=generate,generate=generate,next_deadline=function(date,initial)return initial and date or date+300 end}
+    return {computer_hacked=function() return "declined" end,initialize=generate,generate=generate,next_deadline=function(date,initial)return initial and date or date+300 end}
     '''
     changes = {
         "custom": source, "module": "host.financial_bank(2)\n" + source,
@@ -188,7 +188,7 @@ def fixtures(root, base):
         pack = gameplay_pack(folder)
         pack["id"] = "org.example.financial-generation"
         pack["dependencies"] = {"org.hackerelite.base": model["version"]}
-        pack["requires"].extend(["messageformat-v1", "mission-generation-v8" if name == "old-feature" else "mission-generation-v9"])
+        pack["requires"].extend(["messageformat-v1", "mission-generation-v8" if name == "old-feature" else "mission-generation-v10"])
         declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
         declaration["script"] = "scripts/generate.lua"
         pack["behaviors"] = {"generate": declaration}

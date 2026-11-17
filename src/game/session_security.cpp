@@ -129,6 +129,7 @@ struct SessionSecurityChange::Data {
     std::optional<SessionSecuritySnapshot> terminalTrace;
     std::optional<SecurityEvent> traceTrigger;
     std::vector<LogOperation> logs;
+    std::vector<SecurityBreachObservation> breaches;
     void prepareLogs(AccessLogEvent event, const AccessLogContext &context = {});
     void logTrace(std::optional<SessionSecuritySnapshot> previous,
                   const SessionSecurity::Connection *accepted) const noexcept;
@@ -219,57 +220,87 @@ InitializedSecurityFacts SessionSecurity::initializedFacts(std::string_view addr
     return {_initializedWorld.has_value(), role};
 }
 std::vector<std::string> SessionSecurity::prepareReset(SessionState &after, std::optional<std::int32_t> cursor,
-                                                      std::span<const std::int32_t> accounts) {
-    std::vector<SecurityResetComputer> facts;
-    if (after.companyWorld) {
-        for (const auto &c : after.companyWorld->computers) {
-            std::string role;
-            if (after.population && after.population->academicHost == c.address) role = "academic";
-            if (after.socialSecurity && after.socialSecurity->host == c.address) role = "social-security";
-            if (after.criminal && after.criminal->host == c.address) role = "criminal";
-            if (after.initializedWorld) if (const auto value = after.initializedWorld->role(c.address))
-                role = initializedComputerRoleName(*value);
-            SecurityResetComputer value{c.address,c.name,std::move(role),c.security.type,c.running,true,c.security.systems,{}};
-            for (const auto &record : c.records.entries())
-                if (record.field("Password")) value.accounts.push_back({record.id,*record.field("Name")});
-            facts.push_back(std::move(value));
-        }
-    }
-    const auto canonicalCount = facts.size();
-    std::vector<SecurityResetHop> route;
-    if (cursor) {
-        if (accounts.size() != after.route.size()) throw std::logic_error("Reset route accounts are incomplete");
-        for (std::size_t i = 0; i < after.route.size(); ++i) {
-            const auto &address = after.route[i];
-            auto found = std::ranges::find(facts,address,&SecurityResetComputer::address);
-            if (found == facts.end()) {
-                const auto adapter = _computers.find(address);
-                if (adapter != _computers.end() && adapter->second) {
-                    const auto &description = *adapter->second;
-                    facts.push_back({address,queryComputerName(*_content,after.findHost(address)->name,_cancellation),{},
-                                     description.type,true,false,description.systems,{}});
-                    found = facts.end()-1;
-                }
+    std::span<const std::int32_t> accounts, std::vector<SecurityBreachObservation> *breaches) {
+    bool attemptedHack = false;
+    try {
+        std::vector<SecurityResetComputer> facts;
+        if (after.companyWorld) {
+            for (const auto &c : after.companyWorld->computers) {
+                std::string role;
+                if (after.population && after.population->academicHost == c.address) role = "academic";
+                if (after.socialSecurity && after.socialSecurity->host == c.address) role = "social-security";
+                if (after.criminal && after.criminal->host == c.address) role = "criminal";
+                if (after.initializedWorld) if (const auto value = after.initializedWorld->role(c.address))
+                    role = initializedComputerRoleName(*value);
+                SecurityResetComputer value{c.address,c.name,std::move(role),c.security.type,c.running,true,c.security.systems,{}};
+                value.logs = c.logs;
+                for (const auto &record : c.records.entries())
+                    if (record.field("Password")) value.accounts.push_back({record.id,*record.field("Name")});
+                facts.push_back(std::move(value));
             }
-            route.push_back({found == facts.end() ? std::nullopt : std::optional(std::size_t(found-facts.begin())),accounts[i]});
         }
+        const auto canonicalCount = facts.size();
+        std::vector<SecurityResetHop> route;
+        if (cursor) {
+            if (accounts.size() != after.route.size()) throw std::logic_error("Reset route accounts are incomplete");
+            for (std::size_t i = 0; i < after.route.size(); ++i) {
+                const auto &address = after.route[i];
+                auto found = std::ranges::find(facts,address,&SecurityResetComputer::address);
+                if (found == facts.end()) {
+                    const auto adapter = _computers.find(address);
+                    if (adapter != _computers.end() && adapter->second) {
+                        const auto &description = *adapter->second;
+                        facts.push_back({address,queryComputerName(*_content,after.findHost(address)->name,_cancellation),{},
+                                         description.type,true,false,description.systems,{}});
+                        found = facts.end()-1;
+                    }
+                }
+                route.push_back({found == facts.end() ? std::nullopt : std::optional(std::size_t(found-facts.begin())),accounts[i]});
+            }
+        }
+        const SecurityResetSource source = [this](std::string_view key) { return _resources.read(key); };
+        std::size_t passwords = 0, enabled = 0;
+        const auto apply = [&](const SecurityResetCandidate &changes) {
+            for (; passwords < changes.passwords.size(); ++passwords) {
+                const auto &p = changes.passwords[passwords];
+                if (p.computer >= canonicalCount || !after.companyWorld->computers[p.computer].records.setField(p.record,"Password",p.password))
+                    throw std::runtime_error("Reset password record is unavailable");
+            }
+            for (; enabled < changes.enabled.size(); ++enabled) {
+                const auto &s = changes.enabled[enabled];
+                if (s.computer >= canonicalCount) throw std::runtime_error("Reset system is not writable");
+                after.companyWorld->computers[s.computer].security.systems[s.system].enabled = true;
+            }
+        };
+        std::vector<SecurityResetMission> missions;
+        for (const auto &m : after.missions) missions.push_back({m.type,m.target});
+        const MissionGenerationSource generationSource = [this](std::string_view key) { return _resources.read(key); };
+        const SecurityBreachCallback admit = [&](const SecurityBreachRequest &request) {
+            if (request.computer >= canonicalCount) throw std::runtime_error("Breach target is not canonical");
+            attemptedHack = true;
+            apply(request.prefix);
+            after.randomSeed = request.randomSeed;
+            return _generation.prepareComputerHack(after, facts[request.computer].address, request.hacker, generationSource);
+        };
+        auto result = cursor ? _reset.disconnect(facts,route,*cursor,after.randomSeed,source)
+                             : _reset.sweep(facts,after.randomSeed,source,missions,admit);
+        apply(result);
+        for (auto &change : result.logs) {
+            if (change.computer >= canonicalCount) throw std::runtime_error("Breach log bank is not canonical");
+            after.companyWorld->computers[change.computer].logs = std::move(change.bank);
+        }
+        if (breaches) breaches->insert(breaches->end(), std::make_move_iterator(result.observations.begin()),
+                                      std::make_move_iterator(result.observations.end()));
+        std::vector<std::string> lost;
+        for (const auto i : result.lostLogins) lost.push_back(facts[i].address);
+        after.randomSeed = result.randomSeed;
+        after.validate(*_content);
+        return lost;
+    } catch (...) {
+        _reset.cancel();
+        if (attemptedHack) _generation.cancel();
+        throw;
     }
-    const SecurityResetSource source = [this](std::string_view key) { return _resources.read(key); };
-    const auto result = cursor ? _reset.disconnect(facts,route,*cursor,after.randomSeed,source)
-                               : _reset.sweep(facts,after.randomSeed,source);
-    for (const auto &p : result.passwords) {
-        if (p.computer >= canonicalCount || !after.companyWorld->computers[p.computer].records.setField(p.record,"Password",p.password))
-            throw std::runtime_error("Reset password record is unavailable");
-    }
-    for (const auto &s : result.enabled) {
-        if (s.computer >= canonicalCount) throw std::runtime_error("Reset system is not writable");
-        after.companyWorld->computers[s.computer].security.systems[s.system].enabled = true;
-    }
-    std::vector<std::string> lost;
-    for (const auto i : result.lostLogins) lost.push_back(facts[i].address);
-    after.randomSeed = result.randomSeed;
-    after.validate(*_content);
-    return lost;
 }
 void SessionSecurity::cancel() noexcept {
     _rule.cancel();
@@ -306,7 +337,7 @@ void SessionSecurity::prepareInterest(SessionState &after) {
         throw;
     }
 }
-bool SessionSecurity::prepareEvents(SessionState &after) {
+bool SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBreachObservation> &breaches) {
     if (!after.worldSchedule) throw std::runtime_error("World dispatch requires a prepared schedule");
     // Pending callbacks see a valid candidate without a half-detached queue.
     // The complete queue is validated and published with all of their effects.
@@ -326,7 +357,7 @@ bool SessionSecurity::prepareEvents(SessionState &after) {
                     after = _generation.generate(after);
                     schedule.insert(event.kind, _generation.nextDeadline(event.date));
                 } else if (event.kind == WorldEventKind::SecurityReset) {
-                    (void)prepareReset(after,std::nullopt);
+                    (void)prepareReset(after,std::nullopt,{},&breaches);
                     schedule.insert(event.kind,_reset.nextDeadline(event.date));
                     reset = true;
                 } else {
@@ -511,7 +542,10 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
                 }
             }
             publication.changes.push_back({i,records,std::move(description),highSecurity});
-            if (records && d.before->connected && before.address == d.before->route.back()) publication.revokeAccess = true;
+            const auto &oldRecords = before.records.entries(), &newRecords = after.records.entries();
+            const bool appendOnly = newRecords.size() >= oldRecords.size() &&
+                std::equal(oldRecords.begin(),oldRecords.end(),newRecords.begin());
+            if (records && !appendOnly && d.before->connected && before.address == d.before->route.back()) publication.revokeAccess = true;
         }
     }
     d.before->validate(*_security->_content);
@@ -642,7 +676,8 @@ SessionSecurityChange GameSession::prepareSecurityReset(std::optional<std::int32
         data->prepareLogs(AccessLogEvent::Disconnect, {.tracing = progress.tracing,
             .traced = progress.tracing && std::size_t(progress.cursor) == data->before->route.size() - 1});
     }
-    const auto lost = _security->prepareReset(*data->after,cursor,data->accounts);
+    const auto lost = _security->prepareReset(*data->after,cursor,data->accounts,&data->breaches);
+    data->world = !cursor;
     SessionSecurityChange change(std::move(data));
     prepareComputerPublication(change,std::move(cancellation),true);
     change._data->computers->lostLogins = lost;
@@ -839,7 +874,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         auto delivered = owner->_mail.prepare(*data->after);
         data->completed = delivered.completed;
         *data->after = std::move(delivered.state);
-        scheduledReset = owner->prepareEvents(*data->after);
+        scheduledReset = owner->prepareEvents(*data->after,data->breaches);
     };
     const auto finish = [&] {
         SessionSecurityChange change(std::move(data));
@@ -889,7 +924,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         data->after->worldNextUpdate = result.state.nextUpdate;
         data->prepareLogs(AccessLogEvent::Disconnect, {.tracing = result.state.tracing,
             .traced = result.state.tracing && std::size_t(result.state.cursor) == before.route.size() - 1});
-        lost = owner->prepareReset(*data->after,result.state.cursor,data->accounts);
+        lost = owner->prepareReset(*data->after,result.state.cursor,data->accounts,&data->breaches);
         result.random = SessionRandom(data->after->randomSeed);
         result = owner->_rule.evaluate(SecurityEvent::Disconnect, context, result.state, result.random);
         data->after->route = {"127.0.0.1"};
@@ -906,6 +941,8 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || (!change._data->logs.empty() && !_security->_logs.checkActive()) ||
         (change._data->computers && change._data->computers->reset && !_security->_reset.checkActive()) ||
+        (std::ranges::any_of(change._data->breaches, [](const auto &event) { return std::holds_alternative<SecurityHackAdmission>(event); }) &&
+            !_security->_generation.checkActive()) ||
         (change._data->dispatchAllowed && (!_security->_mail.active() || !_security->_interest.checkActive() ||
                                 !_security->_generation.checkActive() || !_security->_expiry.checkActive()))) {
         HE_DEBUG(1, Debug::Component::Tracing, "Security publication rejected reason=stale-consumed-or-inactive");
@@ -913,7 +950,7 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     }
     auto &d = *change._data;
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
-    if (!d.logs.empty() && d.after->companyWorld) {
+    if ((!d.logs.empty() || !d.breaches.empty()) && d.after->companyWorld) {
         static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
         for (std::size_t c = 0; c < _state->companyWorld->computers.size(); ++c)
             _state->companyWorld->computers[c].logs.swap(d.after->companyWorld->computers[c].logs);
@@ -955,6 +992,7 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         _state->creditRating = d.after->creditRating;
         for (std::size_t i = 0; i < _state->hosts.size(); ++i) {
             _state->hosts[i].display = d.after->hosts[i].display;
+            _state->hosts[i].recentHacks = d.after->hosts[i].recentHacks;
             // Preserve the host and optional FileBank addresses borrowed by UI
             // pages and running copiers. FileIds survive generation/repacking.
             if (_state->hosts[i].files && d.after->hosts[i].files &&
@@ -980,6 +1018,33 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         revokeAuthentication();
     }
     d.logTrace(previous, _security->_connection.get());
+    for (const auto &observation : d.breaches) {
+        std::visit([&](const auto &event) {
+            const auto &computer = d.before->companyWorld->computers[event.computer];
+            using Event = std::decay_t<decltype(event)>;
+            if constexpr (std::is_same_v<Event,SecurityLogFlag>) {
+                HE_DEBUG(2, Debug::Component::Tracing,
+                    "Breach evidence committed target=%s slot=%d visible=%d->%d original=%d->%d copies=%s provider=%s",
+                    computer.address.c_str(),event.slot,event.previousVisible,event.value,event.previousOriginal,
+                    event.copies == SecurityLogCopies::Paired ? event.value : event.previousOriginal,
+                    event.copies == SecurityLogCopies::Paired ? "paired" : "visible",_security->_reset.provider().c_str());
+            } else if constexpr (std::is_same_v<Event,SecurityLogUnavailable>) {
+                HE_DEBUG(3, Debug::Component::Tracing, "Breach logs unavailable target=%s scope=uncaptured provider=%s",
+                    computer.address.c_str(),_security->_reset.provider().c_str());
+            } else {
+                constexpr std::array outcomes{"created","trace-action","chance","duplicate","declined"};
+                const auto outcome = static_cast<std::size_t>(event.result.outcome);
+                HE_DEBUG(1, Debug::Component::Tracing,
+                    "Investigation admission committed target=%s slot=%d outcome=%s mission=%u date=%u provider=%s",
+                    computer.address.c_str(),event.slot,outcome < outcomes.size() ? outcomes[outcome] : "unknown",
+                    event.result.mission,_state->date,_security->_generation.provider().c_str());
+                HE_DEBUG(3, Debug::Component::Tracing,
+                    "Investigation admission context target=%s trace-action=%d incident=%s news=%s",
+                    computer.address.c_str(),computer.security.action,event.result.reported ? "recorded" : "skipped",
+                    event.result.reported ? "unsupported" : "not-requested");
+            }
+        },observation);
+    }
     for (const auto &operation : d.logs) {
         const auto event = operation.event == AccessLogEvent::Connect ? "connect" :
                            operation.event == AccessLogEvent::Login ? "login" : "disconnect";

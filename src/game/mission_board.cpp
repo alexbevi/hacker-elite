@@ -16,9 +16,9 @@ void require(bool value, const char *reason) {
 }
 void contract(const ContentSet &content) {
     const auto selected = content.behavior(missionBoardTarget);
-    require(selected.requirements.contains("mission-board-v5") && !selected.declaration.stateSchema &&
+    require(selected.requirements.contains("mission-board-v6") && !selected.declaration.stateSchema &&
                 selected.declaration.exports.size() == 3,
-            "Mission board requires mission-board-v5 and stateless initialize/visible/admit exports");
+            "Mission board requires mission-board-v6 and stateless initialize/visible/admit exports");
     for (const auto &[name, result] :
          std::array{std::pair{"initialize", ScriptKind::Nil}, std::pair{"visible", ScriptKind::Boolean}}) {
         const auto operation = selected.declaration.exports.find(name);
@@ -30,7 +30,7 @@ void contract(const ContentSet &content) {
     const auto operation = selected.declaration.exports.find("admit");
     require(operation != selected.declaration.exports.end() &&
                 operation->second.arguments == std::vector{ScriptKind::Integer, ScriptKind::Integer,
-                    ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String} &&
+                    ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String} &&
                 operation->second.result == ScriptKind::String,
             "Invalid mission-board admission signature");
 }
@@ -299,8 +299,9 @@ MissionAdmission MissionBoardRule::admit(unsigned rank, const SessionMissionOffe
     try {
         _admitting = true;
         const auto &mission = offer.mission;
-        const std::array<ScriptValue, 6> args{std::int64_t(rank), std::int64_t(offer.acceptRating),
-            std::int64_t(mission.type), std::int64_t(mission.payment), std::int64_t(mission.paymentStatus), mission.contact};
+        const std::array<ScriptValue, 7> args{std::int64_t(rank), std::int64_t(offer.acceptRating),
+            std::int64_t(mission.type), std::int64_t(mission.payment), std::int64_t(mission.paymentStatus), mission.contact,
+            mission.traceHacker.value_or("")};
         const auto value = std::get<std::string>(_instance->invoke("admit", args, _cancellation));
         _admitting = false;
         const auto found = std::ranges::find(admissionOutcomes, value);
@@ -311,7 +312,7 @@ MissionAdmission MissionBoardRule::admit(unsigned rank, const SessionMissionOffe
                  "Mission admission evaluated candidate id=%u provider=%s outcome=%s rank=%u acceptance=%d type=%u "
                  "payment=%d status=%d player-target=%u upfront-known=%u upfront=%d",
                  mission.id, _instance->provider().c_str(), value.c_str(), rank, offer.acceptRating, mission.type,
-                 mission.payment, mission.paymentStatus, unsigned(mission.contact == "PLAYER"),
+                 mission.payment, mission.paymentStatus, unsigned(mission.traceHacker == "PLAYER"),
                  unsigned(_payment.has_value()), _payment.value_or(0));
         return {outcome, std::exchange(_payment, {}), std::move(_paymentDescription)};
     } catch (...) {
@@ -346,6 +347,7 @@ void assignMissionOffer(SessionState &state, std::uint32_t id, std::optional<std
         require(host != state.hosts.end(), "Mission grant references an unknown host");
         if (!host->display) host->display = 1;
     }
+    for (const auto &code : found->mission.codes) (void)state.rememberCode(code);
     offers.erase(found);
 }
 struct SessionMissionAdmission::Data {
@@ -418,6 +420,7 @@ void GameSession::commitMissionAdmission(SessionMissionAdmission &admission) {
                       std::is_nothrow_swappable_v<std::optional<SessionMissionBoard>>);
         _state->missions.swap(data.after.missions);
         _state->links.swap(data.after.links);
+        _state->codes.swap(data.after.codes);
         swap(_state->account, data.after.account);
         _state->missionBoard.swap(data.after.missionBoard);
         for (std::size_t i = 0; i < _state->hosts.size(); ++i)

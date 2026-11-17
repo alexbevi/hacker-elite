@@ -198,6 +198,7 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
     auto offer=SessionMissionOffer{initial.missions.front(),initial.date,initial.missions.front().description,1,-1};
     offer.mission.id=2; offer.mission.payment=101; offer.mission.contactTerms=SessionMissionContact{111,{},{},{}};
     offer.mission.links={"128.185.0.4"};
+    offer.mission.codes={{"128.185.0.4","NAME:'contact-test', CODE:'new-code'"}};
     auto other=offer; other.mission.id=3;
     initial.missionBoard->offers={offer,other}; initial.missionBoard->nextMissionId=4;
     std::erase(initial.links,"128.185.0.4");
@@ -253,7 +254,8 @@ void run(const IcuData &data,const fs::path &base,const fs::path &root,bool resu
         const auto &after=*session.state();
         require(!session.missionContactId() && after.missions.back().id==2 && after.missionBoard->offers.size()==1 &&
                     after.missionBoard->offers[0].mission.id==3 && after.missionBoard->nextMissionId==4 &&
-                    after.account.balance==initial.account.balance+(status==1 ? 50 : 101) && after.findHost("128.185.0.4")->display==1,
+                    after.account.balance==initial.account.balance+(status==1 ? 50 : 101) && after.findHost("128.185.0.4")->display==1 &&
+                    std::ranges::find(after.codes,offer.mission.codes.front())!=after.codes.end(),
                 "Contact agreement lost identity, other offers, grants or signed upfront payment");
         auto submitted=after; const auto claim=formatSessionText(content,"en",after.missions.back().description);
         submitted.mail->pending.push_back({submitted.mail->nextQueueId++,submitted.date,"PLAYER","internal@Uplink.net",

@@ -108,7 +108,7 @@ def prepare_financial(root, base):
     folder = root/'changed-financial'
     changed = gameplay_pack(folder)
     changed['id'] = 'org.example.changed-financial'
-    changed['requires'] += ['mission-generation-v9', 'financial-mission-v2', 'financial-world-v1', 'world-mail-v8', 'messageformat-v1']
+    changed['requires'] += ['mission-generation-v10', 'financial-mission-v2', 'financial-world-v1', 'world-mail-v8', 'messageformat-v1']
     changed['dependencies'] = {'org.hackerelite.base':model['version']}
     changed['behaviors'] = {}
     for target, filename in [('missions.generate','generation.lua'), ('missions.financial-query','query.lua'),
@@ -265,7 +265,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         (folder / declaration['script']).write_text(original)
     custom = {'format_version': 1, 'id': 'org.example.paid-missions', 'version': '1.0.0',
               'title': 'Changed generated jobs and company rewards', 'requires': ['catalogs-v1', 'messageformat-v1',
-              'behaviors-v1', 'mission-generation-v9', 'world-mail-v8', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
+              'behaviors-v1', 'mission-generation-v10', 'world-mail-v8', 'file-deleter-v1', 'decrypter-v1'], 'default_locale': None, 'catalogs': {},
               'dependencies': {'org.hackerelite.base': manifest['version']}, 'script_api': 1, 'lua': '5.5',
               'behaviors': behaviors, 'replacements': {f'org.hackerelite.base:{key}': key for key in behaviors},
               'provenance': {'author': 'Hacker Elite contributors', 'license': 'GPL-3.0-or-later',
@@ -286,9 +286,9 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         write_json(folder/'locales/en.json', {'format_version': 1, 'locale': 'en',
             'messages': {'missions.social.details': SOCIAL_DETAILS}})
     if reset_schedule:
-        custom['requires'].append('security-reset-v1')
+        custom['requires'].append('security-reset-v2')
     if initialized:
-        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v1', 'security-reset-v1']
+        custom['requires'] = ['catalogs-v1', 'behaviors-v1', 'initialized-computers-v1', 'security-reset-v2']
     (folder / 'manifest.json').write_text(json.dumps(custom))
     if financial:
         prepare_financial(root, base)
@@ -303,7 +303,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         from gameplay_pack_fixture import gameplay_pack
         changed = gameplay_pack(root/'changed-social')
         changed['id'] = 'org.example.changed-social'
-        changed['requires'] += ['mission-generation-v9', 'messageformat-v1']
+        changed['requires'] += ['mission-generation-v10', 'messageformat-v1']
         changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
@@ -341,7 +341,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         from gameplay_pack_fixture import gameplay_pack
         changed = gameplay_pack(root/'changed-criminal')
         changed['id'] = 'org.example.changed-criminal'
-        changed['requires'] += ['mission-generation-v9', 'messageformat-v1']
+        changed['requires'] += ['mission-generation-v10', 'messageformat-v1']
         changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['missions.generate'])
         declaration['script'] = 'scripts/flow.lua'
@@ -383,7 +383,7 @@ next_deadline=function(d,i)return d+(i and 3600 or 14400)end}'''
         folder = root / 'changed-reset'
         changed = gameplay_pack(folder)
         changed['id'] = 'org.example.changed-reset'
-        changed['requires'].append('security-reset-v1')
+        changed['requires'].append('security-reset-v2')
         changed['dependencies'] = {'org.hackerelite.base': manifest['version']}
         declaration = copy.deepcopy(manifest['behaviors']['world.security-reset'])
         declaration['script'] = 'scripts/flow.lua'

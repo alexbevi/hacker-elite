@@ -114,7 +114,9 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
 end
 local function caught(action, recent, current, previous)
     if action == 0 or action == 1 then
-        host.caught(recent + 1, current + 1, previous, action == 1 and "disconnect" or "none")
+        host.caught(((recent + 1 + 0x80000000) & 0xffffffff) - 0x80000000,
+            ((current + 1 + 0x80000000) & 0xffffffff) - 0x80000000,
+            previous, action == 1 and "disconnect" or "none")
     else host.caught(recent, current, previous, "unsupported") end
     return nil
 end

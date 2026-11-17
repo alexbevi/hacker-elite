@@ -34,21 +34,23 @@ MissionContactRule::MissionContactRule(const ContentSet &content, ScriptCancella
         const auto found = exports.find(name);
         return found != exports.end() && found->second.arguments == arguments && found->second.result == ScriptKind::String;
     };
-    require(selected.requirements.contains("mission-contact-v1") && !selected.declaration.stateSchema && exports.size() == 2 &&
-                matches("eligible", {ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Boolean,ScriptKind::String}) &&
-                matches("question", {ScriptKind::String}), "Invalid mission-contact-v1 provider");
+    require(selected.requirements.contains("mission-contact-v2") && !selected.declaration.stateSchema && exports.size() == 2 &&
+                matches("eligible", {ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Boolean,ScriptKind::String,
+                    ScriptKind::Integer,ScriptKind::String}) &&
+                matches("question", {ScriptKind::String}), "Invalid mission-contact-v2 provider");
 }
 bool MissionContactRule::checkActive() {
     if (_cancellation && _cancellation->load()) _failed = true;
     return !_failed;
 }
 MissionContactOutcome MissionContactRule::eligible(unsigned rank, std::int32_t minimum,
-                                                  const std::optional<std::string> &convictions) {
+                                                  const std::optional<std::string> &convictions,
+                                                  std::uint32_t type, std::string_view hacker) {
     require(checkActive() && rank <= 65535 && minimum >= 0 && minimum <= 65535, "Invalid or inactive Contact eligibility");
     try {
         auto instance = _content->activate(missionContactTarget, {}, _cancellation);
-        const std::array<ScriptValue,4> args{std::int64_t(rank),std::int64_t(minimum),convictions.has_value(),
-                                           convictions.value_or("")};
+        const std::array<ScriptValue,6> args{std::int64_t(rank),std::int64_t(minimum),convictions.has_value(),
+                                           convictions.value_or(""),std::int64_t(type),std::string(hacker)};
         const auto result = outcome(instance->invoke("eligible",args,_cancellation));
         require(checkActive() && (result == MissionContactOutcome::Eligible || result == MissionContactOutcome::CriminalRefusal ||
                     result == MissionContactOutcome::InsufficientRating || result == MissionContactOutcome::Unsupported ||
@@ -223,7 +225,8 @@ SessionContactChange GameSession::prepareMissionContact(std::uint32_t id, const 
     require(found != offers.end(), "Contact offer is no longer available");
     auto rule = std::make_unique<MissionContactRule>(content,std::move(cancellation));
     auto eligibility = found->mission.data == "ALL" ? MissionContactOutcome::Unsupported :
-                       rule->eligible(_state->uplinkRating,found->minimumRating,_state->playerCriminalHistory());
+                       rule->eligible(_state->uplinkRating,found->minimumRating,_state->playerCriminalHistory(),
+                           found->mission.type,found->mission.traceHacker.value_or(""));
     const auto missingTerms = eligibility == MissionContactOutcome::Eligible && !found->mission.contactTerms;
     if (missingTerms)
         eligibility = MissionContactOutcome::Unsupported;
@@ -291,6 +294,7 @@ void GameSession::commitMissionContact(SessionContactChange &change) {
         _state->missions.swap(data.after.missions);
         _state->missionBoard.swap(data.after.missionBoard);
         _state->links.swap(data.after.links);
+        _state->codes.swap(data.after.codes);
         using std::swap;
         static_assert(std::is_nothrow_swappable_v<SessionAccount> &&
                       std::is_nothrow_swappable_v<std::optional<SessionMissionBoard>>);

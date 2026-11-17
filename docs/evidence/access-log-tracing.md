@@ -325,8 +325,8 @@ restore and Desktop controls; they do not establish native execution or parity.
 
 The following admission, dispatch and attribution findings were recovered on
 2026-11-17 from the same pinned program. They describe native behavior; the
-standalone implements private route-lookup/target-attempt candidates, with no live
-admission or scheduling.
+standalone implements private route-lookup/target-attempt candidates and live
+breach-driven admission. NPC selection and scheduled attempts remain separate.
 
 NotificationEvent::CheckForSecurityBreaches visits the computer tree's converted
 array in its existing traversal order. It calls each computer's breach check,
@@ -352,7 +352,8 @@ ComputerHacked first increments recent-hack counters and emits hacked-computer
 news, before testing eligibility. Computer::SetTraceAction at 0x081099f0 proves
 the compared field is traceAction at Computer+0xb0. Values less than 8 return;
 this admission comparison is numeric, unlike CaughtHacking's action-bit effects.
-The log owner resolves to a person. Player incidents consume no chance draw;
+Actor lookup occurs only after that numeric gate. The log owner resolves to a
+person. Player incidents consume no chance draw;
 other people consume RandomNumber(100) and proceed only at values 0 through 29.
 
 The function then scans Uplink's pending board for type 6 with the same hacker
@@ -383,6 +384,44 @@ Display strings and credentials are not tracing diagnostic payloads.
 Player targets set NPC priority. CompanyUplink::CreateMission at 0x08103920
 supplies the current date when unset and inserts newest first, retaining equal-date
 order. These effects must share the invoking world candidate and RNG.
+
+Disassembly at 0x081343e6..0x08134408 proves truncation of the extended difficulty
+result toward zero. The payment path similarly truncates the extended result at
+0x0813444c..0x0813446e without a final binary32 store. For difficulty at least 7,
+the spread is binary32(mean × binary64(0.3)), through FMUL/FSTP at
+0x08134425..0x08134432. Maximum Contact payment truncates the integer payment
+multiplied by binary64(1.1) at 0x081348ec..0x08134921. These stores and casts are
+independent of the financial factory's otherwise similar parameters.
+
+For TYPE 2, NameGenerator::GeneratePassword 0x0813fd80 draws one word index from
+the dense pool, retrying only holes. It does not use the complex reset password's
+two draws. Four RandomNumber(26) calls follow; 0x081344c5..0x08134529 constructs
+temp plus the fourth, third, second and first letters. Name, Password and Security
+3 enter the record bank before the mission is created, and the mission receives
+the generated UserID code. Its contact is internal@ plus the computer's company
+plus .net, rather than an independently supplied company mailbox. Mission::Mission
+0x08105ae0 initializes priority false and an empty code tree; only PLAYER trace
+targets set priority. The standalone's omitted saved codes/priority use those defaults.
+
+Computer::AddToRecentHacks 0x08109a70 uses two 32-bit ADD instructions at
+0x08109a79/0x08109a7c. The standalone retains their wrapping values, including
+negative int32 results, rather than rejecting an otherwise valid admitted world.
+
+BBSScreenInterface::AcceptClick 0x0808b7f0 and ContactClick 0x0808b580 compare the
+type-6 captured hacker at Mission+0x184 with PLAYER. This is not the contact
+address. Accept checks its -1 Contact requirement first, then this exclusion,
+then rank. Direct CompanyUplink::GetMission 0x08103340 and board Draw
+0x0808bbc0 provide no priority filter or separate private investigation list.
+
+The [pack contract](../CONTENT_PACKS.md#breach-investigation-admission) defines
+selected generation/reset APIs. C++ publishes paired banks, reset prefixes,
+temporary records, pending jobs, counters and RNG in one checked world transaction.
+Unknown legacy banks skip evidence scanning with an explicit unavailable observation.
+Empty/NUL pools, duplicate temporary names, capacity and invalid output fail without
+publication; they do not reroll or synthesize success. New hacked-computer news,
+completed-ALL-file admission, NPC queues/attempts and legal consequences remain
+unsupported. Non-self type-6 player acceptance/completion is explicitly unsupported;
+self targets retain the native denial. Private lookup candidates remain uncommitted.
 
 ## Investigator selection and scheduling
 

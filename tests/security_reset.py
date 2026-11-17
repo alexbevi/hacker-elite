@@ -144,13 +144,13 @@ def fixtures(root, base):
     default = (base / 'scripts/security_reset.lua').read_text()
     custom = '''local function change()
 host.password(0,host.account_index(0,"reader"),"Lua β");host.enable(0,2);host.random(7,7);return nil end
-return {sweep=change,disconnect=function(c) host.lost_login(0);return change() end,
+return {check=function(i)return nil end,sweep=change,disconnect=function(c) host.lost_login(0);return change() end,
 next_deadline=function(d,i) return i and d+3 or d+7 end}'''
     scripts = {
         'custom': custom,
         'paths': default.replace('data/wordlist.txt', 'data/lua-reset.txt'),
-        'empty': 'return {sweep=function()return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}',
-        'fresh': 'local n=0;local function f() n=n+1;host.password(0,0,tostring(n));return nil end;return {sweep=f,disconnect=f,next_deadline=function(d,i)n=n+1;return d+n end}',
+        'empty': 'return {check=function(i)return nil end,sweep=function()return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}',
+        'fresh': 'local n=0;local function f() n=n+1;host.password(0,0,tostring(n));return nil end;return {check=function(i)return nil end,sweep=f,disconnect=f,next_deadline=function(d,i)n=n+1;return d+n end}',
         'module-host': 'host.computer_count();' + default,
     }
     for name, body in {
@@ -178,19 +178,19 @@ next_deadline=function(d,i) return i and d+3 or d+7 end}'''
         'budget': 'while true do end',
         'heap': 'local x=string.rep("x",9000000);error(x)',
     }.items():
-        scripts[name] = 'return {sweep=function() '+body+';return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
-    scripts['return'] = 'return {sweep=function()return true end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
+        scripts[name] = 'return {check=function(i)return nil end,sweep=function() '+body+';return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
+    scripts['return'] = 'return {check=function(i)return nil end,sweep=function()return true end,disconnect=function(c)return nil end,next_deadline=function(d,i)return d+1 end}'
     for name, body in {'unknown-name': 'host.computer_name(0)', 'unknown-compare': 'host.name_compare(0,0)'}.items():
-        scripts[name] = 'return {sweep=function()return nil end,disconnect=function(c) '+body+';return nil end,next_deadline=function(d,i)return d+1 end}'
+        scripts[name] = 'return {check=function(i)return nil end,sweep=function()return nil end,disconnect=function(c) '+body+';return nil end,next_deadline=function(d,i)return d+1 end}'
     for name, body in {'deadline-zero': 'return 0', 'deadline-equal': 'return d', 'deadline-overflow': 'return 4294967296',
                        'deadline-host': 'host.random(0,1);return d+1'}.items():
-        scripts[name] = 'return {sweep=function()return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i) '+body+' end}'
+        scripts[name] = 'return {check=function(i)return nil end,sweep=function()return nil end,disconnect=function(c)return nil end,next_deadline=function(d,i) '+body+' end}'
     for name in ['feature', 'schema', 'signature', 'extra-export', 'no-gameplay']:
         scripts[name] = default
     for name, source in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        if name != 'feature': manifest['requires'].append('security-reset-v1')
+        if name != 'feature': manifest['requires'].append('security-reset-v2')
         if name == 'no-gameplay': manifest['requires'].remove('behaviors-v1')
         manifest['dependencies'] = {'org.hackerelite.base': model['version']}
         d = copy.deepcopy(model['behaviors']['world.security-reset']); d['script'] = 'scripts/flow.lua'

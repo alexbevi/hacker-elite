@@ -196,7 +196,6 @@ void SessionState::validate(const ContentSet &content) const {
     require(!hosts.empty() && hosts.size() <= 256 && findHost("127.0.0.1"));
     std::set<std::string_view> seen;
     for (const auto &host : hosts) {
-        require(host.recentHacks.recent >= 0 && host.recentHacks.currentPeriod >= 0 && host.recentHacks.previousPeriod >= 0);
         require(!host.address.empty() && text(host.address, 23) && seen.emplace(host.address).second
             && host.location.x >= 0 && host.location.x < 594 && host.location.y >= 0 && host.location.y < 315
             && host.display <= 2);
@@ -307,7 +306,7 @@ void SessionState::validate(const ContentSet &content) const {
     ids.clear();
     const auto missionFields = [&](const SessionMission &mission) {
         require(mission.id &&
-                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4) &&
+                (mission.type == 1 || mission.type == 2 || mission.type == 3 || mission.type == 4 || mission.type == 6) &&
                 mission.difficulty <= 65535 && ids.emplace(mission.id).second && findHost(mission.target) &&
                 text(mission.data, 63) && text(mission.displayFile, 127) && text(mission.contact, 127));
         const auto argumentMatches = [&](std::string_view key, std::string_view expected) {
@@ -318,6 +317,7 @@ void SessionState::validate(const ContentSet &content) const {
         require(argumentMatches("contact", mission.contact));
         require(mission.type == 4 || !mission.recordChange);
         require(mission.type == 3 || !mission.financialQuery);
+        require(mission.type == 6 || !mission.traceHacker);
         if (mission.type == 4) {
             require(mission.recordChange && mission.data.empty() && mission.displayFile.empty() && text(mission.target, 63));
             const auto &change = *mission.recordChange;
@@ -327,6 +327,12 @@ void SessionState::validate(const ContentSet &content) const {
             require(mission.financialQuery && mission.data.empty() && mission.displayFile.empty() &&
                     text(mission.target, 23));
             mission.financialQuery->validate();
+        } else if (mission.type == 6) {
+            require(mission.traceHacker && !mission.traceHacker->empty() && text(*mission.traceHacker, 63) &&
+                    (*mission.traceHacker == "PLAYER" || (population && std::ranges::any_of(population->people,
+                        [&](const auto &person) { return person.name == *mission.traceHacker; }))) &&
+                    findComputer(mission.target) && mission.data.empty() && mission.displayFile.empty() &&
+                    !mission.links.empty() && mission.links.front() == mission.target);
         } else {
             require(!mission.recordChange && argumentMatches("target_file", mission.displayFile));
         }
@@ -334,6 +340,7 @@ void SessionState::validate(const ContentSet &content) const {
         display(mission.description);
         display(mission.details);
         addresses(mission.links);
+        accessCodes(mission.codes, false);
         if (mission.contactTerms)
             for (const auto *answer : {&mission.contactTerms->moneyReason, &mission.contactTerms->targetInformation,
                                        &mission.contactTerms->securityInformation})

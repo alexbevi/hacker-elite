@@ -162,6 +162,18 @@ candidate silence have focused checks. Build log-trace-contract and run its
 same-named CTest. Feature/VM changes also select gameplay-pack-contract. These
 checks do not admit, schedule, save or publish a live investigation.
 
+trace-admission-contract compares selected ComputerHacked admission with independent
+numeric/RNG/order, complete offer/text, credential and recent-counter expectations.
+It distinguishes action/actor/chance/duplicate gates, pending versus held jobs,
+temporary account effects, capacities and failed preparation. trace-breach-contract
+uses session-security-reset-contract's executable for strict due boundaries,
+two-sweep detection/admission, default/custom/declined policy, full prepared versus
+committed records, unchanged reader authority, stale/late failures, logging equality
+and fresh-process saved continuation without storage writes. These checks do not
+select an NPC or publish a lookup/terminal outcome. Shared body-27 changes also
+select session-record/session-storage and board/Contact code-grant checks; shared
+generation changes select the financial and other affected generator contracts.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.

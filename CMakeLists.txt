@@ -195,6 +195,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite>")
     set_tests_properties(debug-cli-contract PROPERTIES TIMEOUT 90
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+    add_executable(trace-admission-contract tests/trace_admission.cpp)
+    target_link_libraries(trace-admission-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets trace-admission-contract)
+    add_test(NAME trace-admission-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/trace_admission.py"
+        "$<TARGET_FILE:trace-admission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(trace-admission-contract PROPERTIES TIMEOUT 240)
+
     add_executable(financial-mission-generation-contract tests/financial_mission_generation.cpp)
     target_link_libraries(financial-mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets financial-mission-generation-contract)
@@ -537,6 +544,9 @@ if(BUILD_TESTING)
     add_test(NAME session-security-reset-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_security_reset.py"
         "$<TARGET_FILE:session-security-reset-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(session-security-reset-contract PROPERTIES TIMEOUT 240)
+    add_test(NAME trace-breach-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/trace_breach.py"
+        "$<TARGET_FILE:session-security-reset-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(trace-breach-contract PROPERTIES TIMEOUT 360)
     add_test(NAME security-reset-schedule-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_security_reset.py"
         "$<TARGET_FILE:session-security-reset-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" --schedule)
     set_tests_properties(security-reset-schedule-contract PROPERTIES TIMEOUT 240)

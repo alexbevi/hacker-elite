@@ -34,18 +34,22 @@ names alone do not prove the rule.
    NPC-account banks. Current-account catalog recipes remain immutable; admitting
    editing requires recovering their evidence ownership first. Recover the
    administration entry, permissions and cancellation before exposing these routes.
-2. Add native investigation admission to the existing security-reset sweep and
-   completed file-mission consequences. Preserve the separate admission gates,
-   paired 1/2/3 suspicion transitions, pending-board deduplication, temporary
-   account effects and generation RNG. Define captured person-status facts and
-   their legacy preparation before enabling the rule. The recovered
+2. Add the separate completed-ALL-file-mission investigation path and hacked-computer
+   news. The existing security-reset sweep now stages paired 1/2/3 suspicion,
+   the player-mission exemption and selected ComputerHacked admission, including
+   counters, pending-board deduplication, temporary accounts and generation RNG.
+   It publishes these facts atomically and saves pending type-6 jobs/codes/priority.
+   The remaining file-completion caller must preserve its distinct chance and
+   eligibility gates. The recovered
    [admission contract](evidence/access-log-tracing.md#investigation-admission)
    does not justify a second breach clock or a twelve-hour deduplication window.
 3. Implement selected NPC uptake, saved mission queues and scheduled attempts in
    the shared world queue, with checked publication of the prepared lookup and
    terminal consequences. Preserve priority/age/rating selection, queue-head
    dispatch, opening event order and deadlines from the prior event date. Define
-   explicit migration and unsupported legal outcomes. See
+   captured person-status facts and their legacy preparation before selection,
+   explicit migration and unsupported legal outcomes. Player acceptance/completion
+   of non-self type-6 jobs also remains unsupported. See
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
    Report committed matched log, recovered evidence, next hop and the actual
    stopping/failure reason. Never derive passive progress from the active route.

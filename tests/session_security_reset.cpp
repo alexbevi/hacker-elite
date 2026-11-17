@@ -2,6 +2,7 @@
 #include "company_world_fixture.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
+#include "debug/log.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include <algorithm>
@@ -44,7 +45,7 @@ struct Window final:PasswordTaskPresentation {
     bool active()const noexcept override{return true;}
     std::unique_ptr<PasswordPresentationCommit> prepare(const PasswordTaskChange &)override{return std::make_unique<Commit>();}
 };
-struct FixtureOptions { bool social=false, resources=true, disabled=false, peer=false; };
+struct FixtureOptions { bool social=false, resources=true, disabled=false, peer=false; std::int32_t action=1; };
 struct Fixture {
     const ContentSet &content;fs::path home;OnboardingProfile profile;GameSession session;
     Fixture(const ContentSet &selected,fs::path path,const fs::path &root,FixtureOptions options={})
@@ -56,7 +57,7 @@ struct Fixture {
         auto opening=prepareSession(SessionStorage(home),content,profile,[&](ScriptCancellation token) {
             auto state=createSession(content,profile,Image{594,315,std::vector<std::uint8_t>(594*315*4,255)},SessionRandom(12345),token);
             Test::addCompanyWorld(state);
-            computer(state).security={options.social?0:2,15,1,{{1,1,!options.disabled},{4,1},{8,2,!options.disabled}}};
+            computer(state).security={options.social?0:2,15,options.action,{{1,1,!options.disabled},{4,1},{8,2,!options.disabled}}};
             computer(state).records.append({{"Name","Data Person"},{"Extra","Preserve é\r\n"}});
             state.companyWorld->computers[0].records.append({{"Name","reader"},{"Password","public-code"},{"Security","2"}});
             require(bool(state.gateway.files.insert({"Password_Breaker",2,2,0,0,1,8})),"Cannot install fixture password tool");
@@ -115,6 +116,84 @@ void resetCalendar(SessionState &state,std::uint32_t first) {
 void quietConnection(GameSession &session,const ContentSet &content) {
     auto connection=session.prepareConnection({"127.0.0.1","234.773.0.666",Test::companyPublic,Test::companyInternal},true,content);
     session.commitConnection(connection);auto stop=session.prepareSecurity(SecurityEvent::EndTrace);session.commitSecurity(stop);
+}
+void runBreach(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart,bool logging) {
+    const IcuData data(dataPath);
+    if(logging) Debug::configure({3,std::uint64_t{1}<<static_cast<unsigned>(Debug::Component::Tracing)});
+    for(const auto name:{"default","breach-custom","breach-declined"}) {
+        const bool custom=std::string_view(name)=="breach-custom",declined=std::string_view(name)=="breach-declined";
+        const auto selected=std::string_view(name)=="default"?ContentSet::load({base},&data):ContentSet::load({base,root/name},&data);
+        const auto home=root/(std::string("breach-")+name+"-saved");
+        if(restart) {
+            OnboardingProfile profile;require(OnboardingProfiles(home).load("Agent",profile).succeeded(),"Breach profile missing");
+            SessionStorage storage(home);const auto saved=storage.load(profile,selected);require(bool(saved),"Breach save missing");
+            auto opening=prepareSession(storage,selected,profile,{}, {},nullptr,reader(root));GameSession session;session.publish(opening,selected);
+            require(encodeSessionRecord(*session.state(),selected)==encodeSessionRecord(saved->state,selected),"Breach restore changed accepted facts");
+            const auto deadline=resetEvent(*session.state()).date;session.state()->date=deadline+1;session.state()->worldNextUpdate=deadline-1;
+            auto next=session.prepareWorldUpdate();session.commitSecurity(next);
+            const auto expectedPath=root/(std::string("breach-")+name+"-continued.bin");
+            std::ifstream input(expectedPath,std::ios::binary);const std::vector<std::uint8_t> expected(std::istreambuf_iterator<char>(input),{});
+            require(encodeSessionRecord(*session.state(),selected)==expected,"Fresh process breach continuation differs from uninterrupted world/RNG/queue");
+            continue;
+        }
+        Fixture f(selected,home,root,{.action=custom?7:9});auto &s=f.session;auto &state=*s.state();
+        state.missionBoard=SessionMissionBoard{2,{}};
+        for(auto &c:state.companyWorld->computers)c.logs.emplace();
+        computer(state).logs->append({state.date,Test::companyPublic,"PLAYER",2,1,{}});
+        state.randomSeed=12345;const auto first=state.date+100;resetCalendar(state,first);
+        state.date=first;state.worldNextUpdate=first-1;const auto bank=computer(state).logs;const auto seed=state.randomSeed;
+        auto equality=s.prepareWorldUpdate();s.commitSecurity(equality);
+        require(computer(state).logs==bank&&state.randomSeed==seed&&state.missionBoard->offers.empty(),"Deadline equality ran a breach sweep");
+        state.date=first+3;const auto original=f.record();auto dropped=s.prepareWorldUpdate();auto phase1=s.prepareWorldUpdate();
+        require(f.record()==original&&computer(phase1.state()).logs->entries()[0].visible->suspicious==2&&
+            computer(phase1.state()).logs->entries()[0].original->suspicious==2&&phase1.state().missionBoard->offers.empty()&&
+            phase1.state().randomSeed!=seed,"First sweep did not stage paired detection and credential reset without admission");
+        const auto prepared=encodeSessionRecord(phase1.state(),selected);s.commitSecurity(phase1);
+        require(f.record()==prepared,"First breach publication lost prepared state");rejects([&]{s.commitSecurity(dropped);});
+        f.connect();f.login();auto stop=s.prepareSecurity(SecurityEvent::EndTrace);s.commitSecurity(stop);
+        const auto access=s.remoteAccessEpoch();require(s.remotePrincipal(),"Connected breach reader has no authority");
+        const auto principal=*s.remotePrincipal();
+        const auto next=resetEvent(state).date;state.date=next+1;state.worldNextUpdate=next-1;
+        const auto before=f.record();auto stale=s.prepareWorldUpdate();++state.account.balance;const auto changed=f.record();
+        rejects([&]{s.commitSecurity(stale);});require(f.record()==changed,"Stale breach published a partial candidate");--state.account.balance;
+        auto phase2=s.prepareWorldUpdate();
+        require(f.record()==before&&computer(phase2.state()).logs->entries()[0].visible->suspicious==3&&
+            computer(phase2.state()).logs->entries()[0].original->suspicious==3,"Second sweep failed to stage consumed evidence");
+        const auto &offers=phase2.state().missionBoard->offers;
+        require(offers.size()==(declined?0u:1u),"Selected admission result was ignored: "+std::string(name)+" offers="+std::to_string(offers.size())+
+            " action="+std::to_string(computer(phase2.state()).security.action)+" recent="+std::to_string(phase2.state().findHost(Test::companyInternal)->recentHacks.recent));
+        if(!declined)require(offers[0].mission.type==6&&offers[0].mission.traceHacker=="PLAYER"&&
+            offers[0].mission.codes.size()==1&&offers[0].mission.npcPriority==!custom&&
+            phase2.state().findHost(Test::companyInternal)->recentHacks.recent== (custom?2:1),"Investigation lost selected mission/credential/priority/counter facts");
+        const auto complete=encodeSessionRecord(phase2.state(),selected);s.commitSecurity(phase2);
+        require(f.record()==complete&&s.remoteAccessEpoch()==access&&s.remotePrincipal()&&*s.remotePrincipal()==principal,
+            "Admission publication lost candidate facts or revoked unchanged connected credentials");
+        auto homeChange=s.prepareConnection({"127.0.0.1"},false,selected);s.commitConnection(homeChange);f.save();
+        const auto deadline=resetEvent(state).date;state.date=deadline+1;state.worldNextUpdate=deadline-1;
+        auto continuation=s.prepareWorldUpdate();s.commitSecurity(continuation);const auto bytes=f.record();
+        std::ofstream output(root/(std::string("breach-")+name+"-continued.bin"),std::ios::binary);
+        output.write(reinterpret_cast<const char *>(bytes.data()),bytes.size());
+    }
+    if(!restart) for(const auto name:{"breach-error","breach-budget","later-error"}) {
+        const auto selected=ContentSet::load({base,root/name},&data);Fixture f(selected,root/(std::string(name)+"-failed"),root,{.action=9});
+        auto &state=*f.session.state();state.missionBoard=SessionMissionBoard{2,{}};
+        for(auto &c:state.companyWorld->computers)c.logs.emplace();
+        computer(state).logs->append({state.date,Test::companyPublic,"PLAYER",2,2,{}});
+        const auto first=state.date+100;resetCalendar(state,first);
+        if(std::string_view(name)=="later-error") {
+            std::erase_if(state.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::OfferExpiry;});
+            state.worldSchedule->insert(WorldEventKind::OfferExpiry,first);
+        }
+        state.date=first+1;state.worldNextUpdate=first-1;const auto original=f.record();
+        bool typed=false;
+        try { (void)f.session.prepareWorldUpdate(); }
+        catch(const ScriptError &error) {
+            typed=error.reason==(std::string_view(name)=="breach-budget"?ScriptFailure::Instructions:ScriptFailure::Runtime) &&
+                std::string_view(error.what()).find("reset-publication-private-marker")==std::string_view::npos;
+        }
+        require(typed&&f.record()==original,"Failed breach lost its safe VM category or published counters, credentials, offers, flags or RNG");
+    }
+    std::cout<<"Breach detection/admission, default/custom publication, stale/failure rollback and saved continuation passed\n";
 }
 void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool restart) {
     const IcuData data(dataPath);const auto content=ContentSet::load({base},&data);
@@ -385,7 +464,8 @@ int main(int argc,char **argv) {
     try {
         if(argc!=4&&argc!=5)return 2;
         const auto mode=argc==5?fs::path(argv[4]).string():std::string{};
-        if(mode=="schedule"||mode=="schedule-restart")runSchedule(argv[1],argv[2],argv[3],mode=="schedule-restart");
+        if(mode=="breach"||mode=="breach-logged"||mode=="breach-restart")runBreach(argv[1],argv[2],argv[3],mode=="breach-restart",mode=="breach-logged");
+        else if(mode=="schedule"||mode=="schedule-restart")runSchedule(argv[1],argv[2],argv[3],mode=="schedule-restart");
         else run(argv[1],argv[2],argv[3],argc==5);
         return 0;
     }

@@ -4,7 +4,7 @@
     "catalogs-v1",
     "messageformat-v1",
     "behaviors-v1",
-    "mission-board-v5"
+    "mission-board-v6"
   ],
   "id": "org.example.mission-board",
   "version": "1.0.0",
@@ -14,7 +14,7 @@
     "en": "locales/en.json"
   },
   "dependencies": {
-    "org.hackerelite.base": "0.185.0"
+    "org.hackerelite.base": "0.186.0"
   },
   "script_api": 1,
   "lua": "5.5",
@@ -47,6 +47,7 @@
             "integer",
             "integer",
             "integer",
+            "string",
             "string"
           ],
           "result": "string"

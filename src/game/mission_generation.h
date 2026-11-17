@@ -2,9 +2,16 @@
 #pragma once
 #include "game/session_state.h"
 #include "content/content_set.h"
+#include "game/trace_admission.h"
+#include <functional>
 
 namespace HackerElite {
 inline constexpr std::string_view missionGenerationTarget = "org.hackerelite.base:missions.generate";
+using MissionGenerationSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
+struct TraceAdmissionCandidate {
+    SessionState state;
+    TraceAdmissionResult result;
+};
 // Content outlives this owner. Exports are stateless commands. A provider error
 // retires this session owner, including cadence queries; there is no default retry.
 class MissionGeneration {
@@ -13,12 +20,21 @@ class MissionGeneration {
     MissionGeneration(const MissionGeneration &) = delete;
     MissionGeneration &operator=(const MissionGeneration &) = delete;
     SessionState generate(const SessionState &state, bool initial = false);
+    TraceAdmissionCandidate computerHacked(const SessionState &state, std::string_view address,
+        std::string_view hacker, const MissionGenerationSource &source = {});
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
+    const std::string &provider() const { return _provider; }
     void cancel() noexcept { _failed = true; }
   private:
+    friend class SessionSecurity;
+    // Only the session's private world preparation uses this mutation path.
+    // Its outer checked transaction discards all edits if any later rule fails.
+    TraceAdmissionResult prepareComputerHack(SessionState &candidate, std::string_view address,
+        std::string_view hacker, const MissionGenerationSource &source);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
+    std::string _provider;
     bool _failed = false;
 };
 // Opening a newly created world calls this once, after company/board preparation.

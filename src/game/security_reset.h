@@ -3,9 +3,12 @@
 #include "content/content_set.h"
 #include "game/record_bank.h"
 #include "game/world_security.h"
+#include "game/access_log.h"
+#include "game/trace_admission.h"
 #include <functional>
 #include <optional>
 #include <span>
+#include <variant>
 
 namespace HackerElite {
 struct SecurityResetAccount {
@@ -20,6 +23,11 @@ struct SecurityResetComputer {
     bool running, writable;
     std::vector<SecuritySystemState> systems;
     std::vector<SecurityResetAccount> accounts;
+    std::optional<AccessLogBank> logs{};
+};
+struct SecurityResetMission {
+    std::uint32_t type;
+    std::string target;
 };
 struct SecurityResetHop {
     std::optional<std::size_t> computer;
@@ -35,13 +43,48 @@ struct SecurityEnableChange {
     std::size_t computer, system;
     bool operator==(const SecurityEnableChange &) const = default;
 };
+struct SecurityLogChange {
+    std::size_t computer;
+    AccessLogBank bank;
+    bool operator==(const SecurityLogChange &) const = default;
+};
+enum class SecurityLogCopies { Visible, Paired };
+struct SecurityLogFlag {
+    std::size_t computer;
+    std::int32_t slot, previousVisible, previousOriginal, value;
+    SecurityLogCopies copies;
+    bool operator==(const SecurityLogFlag &) const = default;
+};
+struct SecurityLogUnavailable {
+    std::size_t computer;
+    bool operator==(const SecurityLogUnavailable &) const = default;
+};
+struct SecurityHackAdmission {
+    std::size_t computer;
+    std::int32_t slot;
+    TraceAdmissionResult result;
+    bool operator==(const SecurityHackAdmission &) const = default;
+};
+using SecurityBreachObservation = std::variant<SecurityLogFlag, SecurityLogUnavailable, SecurityHackAdmission>;
 struct SecurityResetCandidate {
     std::vector<SecurityPasswordChange> passwords;
     std::vector<SecurityEnableChange> enabled;
     std::vector<std::size_t> lostLogins;
     std::uint32_t randomSeed;
+    std::vector<SecurityLogChange> logs{};
+    std::vector<SecurityBreachObservation> observations{};
     bool operator==(const SecurityResetCandidate &) const = default;
 };
+struct SecurityBreachRequest {
+    std::size_t computer;
+    std::int32_t slot;
+    std::string_view hacker;
+    std::uint32_t randomSeed;
+    // Password/system writes preceding this request. Log-bank edits are returned
+    // once with the final candidate; admission does not query those banks.
+    const SecurityResetCandidate &prefix;
+};
+using SecurityBreachCallback = std::function<TraceAdmissionResult(const SecurityBreachRequest &)>;
 // Callbacks and captured facts are borrowed only for one synchronous query.
 // Runtime callers must supply a source whose backing resources are still owned.
 using SecurityResetSource = std::function<std::vector<std::uint8_t>(std::string_view)>;
@@ -51,17 +94,21 @@ class SecurityResetRule {
     SecurityResetRule(const SecurityResetRule &) = delete;
     SecurityResetRule &operator=(const SecurityResetRule &) = delete;
     SecurityResetCandidate sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
-                                 const SecurityResetSource &source = {});
+        const SecurityResetSource &source = {}, std::span<const SecurityResetMission> missions = {},
+        const SecurityBreachCallback &breach = {});
     SecurityResetCandidate disconnect(std::span<const SecurityResetComputer> computers,
         std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
         const SecurityResetSource &source = {});
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
+    void cancel() noexcept { _failed = true; }
+    const std::string &provider() const { return _provider; }
 
   private:
     SecurityResetCandidate prepare(bool disconnect, std::span<const SecurityResetComputer> computers,
         std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed,
-        const SecurityResetSource &source);
+        const SecurityResetSource &source, std::span<const SecurityResetMission> missions = {},
+        const SecurityBreachCallback &breach = {});
     const ContentSet *_content;
     std::string _provider;
     ScriptCancellation _cancellation;

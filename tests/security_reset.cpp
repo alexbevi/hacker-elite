@@ -43,6 +43,50 @@ Json encoded(const SecurityResetCandidate &candidate) {
     for (const auto &s : candidate.enabled) enabled.push_back({s.computer,s.system});
     return {{"passwords",passwords},{"enabled",enabled},{"lost",candidate.lostLogins},{"after",candidate.randomSeed}};
 }
+void breachRules(const ContentSet &content,SecurityResetComputer computer,const SecurityResetSource &source) {
+    for(auto &system:computer.systems)system.enabled=true;
+    const AccessLog player{100,"relay","PLAYER",2,1,{}};
+    auto npc=player;npc.owner="NPC";
+    auto ready=player;ready.suspicious=2;ready.data[0]="retained-private-evidence";
+    auto original=ready;original.suspicious=9;
+    auto consumed=player;consumed.suspicious=3;
+    computer.logs=AccessLogBank::restore({{player,player},{npc,npc},{ready,original},{{},player},{consumed,consumed}});
+    const auto before=*computer.logs;
+    const std::array missions{SecurityResetMission{6,computer.address}};
+    SecurityResetRule rule(content);unsigned calls=0;
+    const auto result=rule.sweep(std::span(&computer,1),12345,source,missions,[&](const SecurityBreachRequest &request) {
+        require(request.computer==0&&request.slot==2&&request.hacker=="PLAYER"&&request.randomSeed==12345&&
+            request.prefix.passwords.empty()&&request.prefix.logs.empty(),"Breach admission ignored slot order or reset after-scan ordering");
+        ++calls;SessionRandom next(request.randomSeed);next.draw(7,7);
+        return TraceAdmissionResult{TraceAdmissionOutcome::Declined,next.state(),0,false};
+    });
+    auto expected=before.entries();expected[0].visible->suspicious=0;
+    expected[1].visible->suspicious=expected[1].original->suspicious=2;
+    expected[2].visible->suspicious=expected[2].original->suspicious=3;
+    require(calls==1&&*computer.logs==before&&result.logs==std::vector<SecurityLogChange>{{0,AccessLogBank::restore(expected)}}&&
+        result.passwords.size()==1&&result.observations.size()==4&&
+        std::holds_alternative<SecurityLogFlag>(result.observations[0])&&
+        std::holds_alternative<SecurityLogFlag>(result.observations[1])&&
+        std::holds_alternative<SecurityHackAdmission>(result.observations[2])&&
+        std::holds_alternative<SecurityLogFlag>(result.observations[3]),
+        "Breach scan lost paired flags, original-only holes, untouched data or observation order");
+    computer.logs=AccessLogBank::restore({{player,player}});
+    const auto exemption=rule.sweep(std::span(&computer,1),12345,source,missions);
+    require(exemption.passwords.empty()&&exemption.enabled.empty()&&exemption.randomSeed==12345&&
+        exemption.logs.size()==1&&exemption.logs[0].bank.entries()[0].visible->suspicious==0&&
+        exemption.logs[0].bank.entries()[0].original->suspicious==1,"Held trace exemption reset credentials or cleared original suspicion");
+    const std::array unrelated{SecurityResetMission{6,"different-host"}};
+    const auto ordinary=rule.sweep(std::span(&computer,1),12345,source,unrelated);
+    require(ordinary.passwords.size()==1&&ordinary.logs[0].bank.entries()[0].visible->suspicious==2,
+        "Unrelated held job exempted evidence from detection");
+    computer.logs=AccessLogBank::restore(std::vector<AccessLogPair>(AccessLogBank::maxSlots,{ready,ready}));calls=0;
+    const auto maximum=rule.sweep(std::span(&computer,1),12345,{}, {},[&](const SecurityBreachRequest &request) {
+        require(request.slot==std::int32_t(calls)&&request.randomSeed==12345,"Maximum bank reordered or redrew an admission");
+        ++calls;return TraceAdmissionResult{TraceAdmissionOutcome::Declined,request.randomSeed,0,false};
+    });
+    require(calls==4096&&maximum.passwords.empty()&&maximum.randomSeed==12345&&maximum.logs.size()==1&&
+        maximum.observations.size()==8192,"Maximum breach bank exceeded its bounded per-computer context or lost edits");
+}
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     const IcuData data(dataPath); const auto content=ContentSet::load({base},&data);
     const auto vectors=read(root/"vectors.json");
@@ -84,6 +128,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
     const SecurityResetSource source=[](std::string_view key) {
         require(key=="data/wordlist.txt","Unexpected default pool");return bytes("abcdefgh ab password x");
     };
+    breachRules(content,cs[0],source);
     const auto variant=[&](const char *name){return ContentSet::load({base,root/name},&data);};
     const auto custom=variant("custom"); SecurityResetRule selected(custom);
     SessionRandom draw(12345);(void)draw.draw(7,7);

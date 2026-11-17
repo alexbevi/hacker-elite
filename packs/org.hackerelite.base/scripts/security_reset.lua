@@ -44,6 +44,41 @@ local function reset(i)
     host.enable_all(i)
     return names ~= nil
 end
+local function check(i)
+    if not host.computer_running(i) then error("Offline recovery is unsupported") end
+    local detected, player_exempt = false, nil
+    if host.logs_known(i) then
+        for slot = 0, host.log_extent(i) - 1 do
+            if host.log_populated(i, slot) then
+                local flag = host.log_suspicion(i, slot)
+                if flag == 1 then
+                    local exempt = false
+                    if host.log_owner(i, slot) == "PLAYER" then
+                        if player_exempt == nil then
+                            player_exempt = false
+                            for m = 0, host.player_mission_count() - 1 do
+                                if host.player_mission_type(m) == 6 and
+                                    host.player_mission_target(m) == host.computer_address(i) then player_exempt = true end
+                            end
+                        end
+                        exempt = player_exempt
+                    end
+                    if exempt then host.log_set_suspicion(i, slot, 0, "visible")
+                    else host.log_set_suspicion(i, slot, 2, "paired"); detected = true end
+                elseif flag == 2 then
+                    host.hacked(i, slot)
+                    host.log_set_suspicion(i, slot, 3, "paired")
+                end
+            end
+        end
+    else host.logs_unavailable(i) end
+    local disabled = false
+    for s = 0, host.system_count(i) - 1 do
+        if not host.system_enabled(i, s) then disabled = true; break end
+    end
+    if detected or disabled then reset(i) end
+    return nil
+end
 local function sweep()
     local root
     for i = 0, host.computer_count() - 1 do
@@ -61,10 +96,7 @@ local function sweep()
     local function visit(node)
         if not node then return end
         local i = node.index
-        if not host.computer_running(i) then error("Offline recovery is unsupported") end
-        for s = 0, host.system_count(i) - 1 do
-            if not host.system_enabled(i, s) then reset(i); break end
-        end
+        host.check_computer(i)
         visit(node.left); visit(node.right)
     end
     visit(root)
@@ -82,5 +114,5 @@ local function disconnect(cursor)
     end
     return nil
 end
-return {sweep=sweep, disconnect=disconnect,
+return {sweep=sweep, check=check, disconnect=disconnect,
     next_deadline=function(date, initial) return initial and date or date + 480 * 60 end}

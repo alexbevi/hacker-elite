@@ -173,7 +173,6 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
                      [this](std::span<const ScriptValue> a) -> ScriptValue {
                          require(_phase == Phase::Caught && !_caught);
                          const RecentHacks counters{integer(a[0]), integer(a[1]), integer(a[2])};
-                         require(counters.recent >= 0 && counters.currentPeriod >= 0 && counters.previousPeriod >= 0);
                          constexpr std::array outcomes{"none", "disconnect", "unsupported"};
                          const auto found = std::ranges::find(outcomes, std::get<std::string>(a[3]));
                          require(found != outcomes.end());
@@ -279,7 +278,7 @@ SecurityEvaluation WorldSecurity::evaluate(SecurityEvent event, const SecurityCo
     }
 }
 SecurityCaughtEvaluation WorldSecurity::caught(std::int32_t action, RecentHacks current) {
-    if (action < 0 || action > 31 || current.recent < 0 || current.currentPeriod < 0 || current.previousPeriod < 0)
+    if (action < 0 || action > 31)
         throw std::invalid_argument("Invalid caught-hack input");
     if (!checkActive()) throw std::runtime_error("Security rule is inactive");
     try {

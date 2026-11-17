@@ -25,19 +25,19 @@ def fixtures(root, base):
     custom = '''local function f(lost)
 host.password(1,host.account_index(1,"reader"),"Lua reset β");host.enable(1,1)
 if lost then host.lost_login(1) end;host.random(7,7);return nil end
-return {sweep=function()return f(false)end,disconnect=function(c)return f(true)end,
+return {check=function(i)return nil end,sweep=function()return f(false)end,disconnect=function(c)return f(true)end,
 next_deadline=function(d,i)return d+7 end}'''
     scripts = {
-        'custom': ('world.security-reset', 'security-reset-v1', custom),
-        'paths': ('world.security-reset', 'security-reset-v1', reset.replace('data/wordlist.txt', 'data/lua-reset.txt')),
-        'reset-error': ('world.security-reset', 'security-reset-v1', reset.replace('host.enable_all(i)', 'host.enable_all(i);error("reset-publication-private-marker")')),
-        'module': ('world.security-reset', 'security-reset-v1', 'error("reset-publication-private-marker")'),
-        'recurring': ('world.security-reset', 'security-reset-v1', '''local function f()
+        'custom': ('world.security-reset', 'security-reset-v2', custom),
+        'paths': ('world.security-reset', 'security-reset-v2', reset.replace('data/wordlist.txt', 'data/lua-reset.txt')),
+        'reset-error': ('world.security-reset', 'security-reset-v2', reset.replace('host.enable_all(i)', 'host.enable_all(i);error("reset-publication-private-marker")')),
+        'module': ('world.security-reset', 'security-reset-v2', 'error("reset-publication-private-marker")'),
+        'recurring': ('world.security-reset', 'security-reset-v2', '''local function f()
 host.password(1,host.account_index(1,"admin"),"Lua "..host.random(1,100000));host.enable_all(1);return nil end
-return {sweep=f,disconnect=function(c)
+return {check=function(i)return nil end,sweep=f,disconnect=function(c)
 if c-(host.route_count()-1)//2<0 then return nil end;return f()end,
 next_deadline=function(d,i)return d+(i and 3 or 9)end}'''),
-        'cadence-error': ('world.security-reset', 'security-reset-v1', reset.replace(
+        'cadence-error': ('world.security-reset', 'security-reset-v2', reset.replace(
             'return initial and date or date + 480 * 60', 'if not initial then error("reset-publication-private-marker") end;return date')),
         'later-error': ('missions.expire', 'mission-expiry-v1', '''return {expire=function()
 error("reset-publication-private-marker") end,next_deadline=function(d,i)return d+99999 end}'''),
@@ -59,7 +59,7 @@ end''')
             source = source.replace('host.trace_speed(), host.trace_action())',
                 'host.trace_speed()+(saw_disabled and host.system_count()>0 and host.system_enabled(0) and 1 or 0), host.trace_action())')
         scripts[name] = ('world.security', 'world-security-v9', source)
-    scripts['recurring-new'] = ('world.security-reset', 'security-reset-v1', scripts['recurring'][2].replace('or 9', 'or 17'))
+    scripts['recurring-new'] = ('world.security-reset', 'security-reset-v2', scripts['recurring'][2].replace('or 9', 'or 17'))
     for name, (target, feature, source) in scripts.items():
         folder = root / name
         manifest = gameplay_pack(folder)

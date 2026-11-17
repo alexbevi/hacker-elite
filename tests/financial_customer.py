@@ -29,11 +29,11 @@ def fixtures(root, base):
     folder=root/'no-offers'
     pack=gameplay_pack(folder);pack['dependencies']={'org.hackerelite.base':model['version']}
     pack['id']='org.example.customer-offers'
-    pack['requires'].append('mission-generation-v9')
+    pack['requires'].append('mission-generation-v10')
     d=copy.deepcopy(model['behaviors']['missions.generate']);d['script']='scripts/flow.lua'
     pack['behaviors']={'generation':d}
     pack['replacements']={'org.hackerelite.base:missions.generate':'generation'}
-    (folder/'scripts/flow.lua').write_text('return {initialize=function() return nil end, generate=function() return nil end, next_deadline=function(date) return date+3600 end}')
+    (folder/'scripts/flow.lua').write_text('return {computer_hacked=function() return "declined" end,initialize=function() return nil end, generate=function() return nil end, next_deadline=function(date) return date+3600 end}')
     write_json(folder/'manifest.json',pack)
     rule='''return {initialize=function(n,initial)
 host.world();host.reference_current()

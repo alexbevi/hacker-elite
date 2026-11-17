@@ -243,6 +243,9 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     require(rule.caught(0, counters).outcome == SecurityCaughtOutcome::None &&
                 rule.caught(9, counters).outcome == SecurityCaughtOutcome::Unsupported,
             "Unsupported legal consequences silently became a disconnect");
+    require(rule.caught(1,{INT32_MAX,INT32_MAX,INT32_MIN}).counters==RecentHacks{INT32_MIN,INT32_MIN,INT32_MIN} &&
+        rule.caught(0,{INT32_MIN,-1,INT32_MAX}).counters==RecentHacks{INT32_MIN+1,0,INT32_MAX},
+        "Caught consequences rejected or lost wrapping native recent-hack counters");
     const auto customContent = ContentSet::load({base, example}, &data);
     WorldSecurity custom(customContent);
     require(custom.fileTargetAllowed({0, 30, 1, {{2, 1, true, false}}}),

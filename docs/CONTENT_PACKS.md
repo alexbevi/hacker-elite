@@ -689,12 +689,12 @@ Base 0.151.0/runtime v145 remain current. See
 
 ## Contact eligibility and negotiation
 
-Selected `org.hackerelite.base:missions.contact` uses mission-contact-v1,
-behaviors-v1, API 1/Lua 5.5 and null state_schema. The current base 0.151.0/runtime v145 includes
-its bindings; 30 behaviors declare 60 exports. Its stateless commands are:
+Selected `org.hackerelite.base:missions.contact` uses mission-contact-v2,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its stateless commands are:
 
 ```text
-eligible(rank, minimum: integer, convictions_known: boolean, convictions: string) -> string
+eligible(rank, minimum: integer, convictions_known: boolean, convictions: string,
+         type: integer, captured_hacker: string) -> string
 question(question: string) -> string
 ```
 
@@ -710,7 +710,9 @@ host calls per invocation. This covers byte scanning at the raw-record storage
 bound without adding a C++ conviction predicate or exposing pattern matching.
 
 Eligibility outcomes are eligible/criminal-refusal/insufficient-rating/
-unsupported/denied. The default first applies the Contact minimum-rank check,
+unsupported/denied. Type-6 PLAYER targets return denied before rank; other type-6
+targets currently return unsupported because their player workflow is unfinished.
+For supported types, the default first applies the Contact minimum-rank check,
 then rejects unknown criminal facts as unsupported. A newline byte in the raw
 field restricts exactly-minimum-rank agents to refusal; other words or CR alone
 do not count. Higher-rank agents pass that criminal-history branch. A replacement
@@ -924,14 +926,75 @@ or writes. Body 13's shape is unchanged by this provider. See
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v9,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v10,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
-`generate(date, rank: integer, connected_address: string) -> nil` and
+`generate(date, rank: integer, connected_address: string) -> nil`,
+`computer_hacked(date, computer: integer, captured_hacker: string) -> string` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
-cursor.
+cursor. The investigation export has the separate context below; it does not
+receive financial hosts. Retired generation features reject without fallback.
+
+### Breach investigation admission
+
+The existing security-reset sweep invokes computer_hacked on its private world.
+Computer is the existing one-based canonical computer index. The default increments
+the target's two int32 recent-hack counters with wrapping addition, then applies
+the numeric trace-action gate, actor lookup, conditional NPC chance and pending
+type-6 duplicate scan. It does not compare a duplicate's date or assigned jobs.
+Native eligibility, draw order, casts and factory text are recorded in
+[the evidence](evidence/access-log-tracing.md#investigation-admission).
+
+The result is exactly created, trace-action, chance, duplicate or declined.
+Created requires exactly one new type-6 offer for this target and captured hacker.
+Other outcomes cannot allocate an offer. A replacement may decline without incident
+effects, change eligibility/costs/priority or use authorized catalog text. There is
+no default fallback after an error. Preparation emits no committed tracing record.
+
+This invocation retains ordinary company/computer, text/offer placement and portable
+numeric/RNG hosts, omits financial_* hosts, and adds:
+
+```text
+offer_type(position: integer) -> integer
+offer_hacker(position: integer), offer_first_link(position: integer) -> string
+hack_actor_known() -> boolean
+hack_incident(computer, delta: integer) -> nil
+resource(data_path: string) -> string
+trace_account(computer: integer, username, password: string, security: integer) -> string
+trace_offer(computer: integer, hacker: string, difficulty, payment, minimum_rating,
+            accept_rating, date: integer, contact, employer_id, description_id,
+            public_details_id, assigned_details_id: string) -> integer
+offer_priority(offer: integer, priority: boolean) -> nil
+offer_code(offer: integer, address, value: string) -> nil
+offer_date_reference(offer: integer, field, argument, string_id: string, date: integer) -> nil
+```
+
+Pending positions are one-based. Incident/account/trace-offer hosts are restricted
+to this computer; incident and account declarations occur at most once. Incident
+delta is int32. Account creation uses existing unique-name, UTF-8, 256-account and
+4096-record bounds. It returns the UserID protocol code and does not reroll a
+collision or grant that code to the player. Resource reads are invocation-cached,
+limited to eight normalized data/ paths of at most 65536 bytes each, and use the
+runtime reader with cancellation checks. Empty/NUL password pools fail explicitly.
+
+Trace offers use the ordinary board's 256-offer and uint32-ID limits, existing
+rating/payment/date/text validation, a captured canonical hacker name of at most
+63 UTF-8 bytes, and the target as their first link. New-offer setters cannot edit
+existing offers. Codes require known hosts, distinct pairs and the existing
+bounded UserID protocol. Date references supply integer hour/minute/day/month/year
+arguments through GameDate; Lua chooses their authorized catalog ID. Default text
+uses missions.trace.*, calendar.short and the existing rank/company catalog IDs.
+Credentials and captured names never appear in tracing diagnostics.
+
+SessionSecurity applies staged reset prefixes before nested admission, shares the
+resulting RNG with the remaining sweep and returns all changed log banks once.
+Checked world publication adopts accounts, counters, board, logs and RNG together.
+Dropped/stale/failed candidates publish none of them. Hacked-computer news, separate
+completed-ALL-file admission, NPC uptake/attempts and legal outcomes remain unsupported.
+
+### Ordinary generation context
 
 The default supports ordinary file theft/deletion and academic, social-security
 and criminal record offers, plus financial Balance/Loan jobs.
@@ -1151,9 +1214,9 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v9 retains criminal_computer and the existing three exports,
+mission-generation-v10 retains criminal_computer and the ordinary generation exports,
 adding financial trace construction and NPC settlement composition. Replacements
-must declare v9 explicitly. Retired features reject at load; invalid host calls discard the candidate without
+must declare v10 explicitly. Retired features reject at load; invalid host calls discard the candidate without
 fallback. Known saved offers, Data, IDs, RNG and schedules restore without
 replaying initialization; selected live attempts use the current rules. The
 runtime inventory owns current version/count/schema information.
@@ -1359,7 +1422,7 @@ cleanup, NPC competition and assigned-job failure are separate contracts. See
 
 ### Financial generation policy
 
-mission-generation-v9 observes canonical financial banks and stages NPC financial
+mission-generation-v10 observes canonical financial banks and stages NPC financial
 changes in the same private generation candidate as offers and RNG. The existing
 reads and new active-attempt hosts are:
 
@@ -1462,19 +1525,19 @@ and rewards, retained objectives and recurring saved rule/catalog continuation.
 
 ## Mission board data and visibility
 
-`org.hackerelite.base:missions.board` uses mission-board-v5, behaviors-v1,
+`org.hackerelite.base:missions.board` uses mission-board-v6, behaviors-v1,
 API 1/Lua 5.5 and null state_schema. Automatic admission was introduced under v2;
 v3 added record objectives, authored Contact terms and detail arguments described
-below. v4 added numeric financial objectives through offer_financial; current v5
-adds captured-name objectives through offer_financial_trace. Older
-board features reject; the three export signatures and null state_schema remain.
+below. Numeric and captured-name financial objectives use offer_financial and
+offer_financial_trace. Older board features reject. The three exports retain
+null state_schema; admit now receives the captured hacker independently of contact.
 Providers export exactly:
 
 ```text
 initialize(next_mission_id: integer, world_date: integer) -> nil
 visible(uplink_rank: integer, minimum_rating: integer) -> boolean
 admit(uplink_rank, accept_rating, type, payment, payment_status: integer,
-      contact: string) -> string
+      contact, captured_hacker: string) -> string
 ```
 
 [prepareMissionBoard](../src/game/mission_board.cpp) activates the selected
@@ -1532,7 +1595,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 26, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 27, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -1562,11 +1625,12 @@ native generation, Contact or complete tutorial acceptance.
 
 MS1 adds the selected admit export. It returns exactly accepted, contact-required,
 insufficient-rating, denied or unsupported. The default tests accept_rating=-1
-first, then excludes type 6 addressed to PLAYER, then compares Uplink rank to
+first, then excludes type 6 whose captured hacker is PLAYER, then compares Uplink rank to
 accept_rating inclusively. Viewing rank is not an admission requirement. The
-current C++ adapter admits only the supported named-file type-1 payload; ALL
-targets return unsupported. Codes are absent from that payload and have no host
-or wire field, so required code grants cannot be emitted or silently dropped.
+default admits supported type-1/2/3/4 payloads; ALL-file and other type-6 targets
+return unsupported. Trace missions are generated through the investigation export,
+not the board initializer. Mission-owned codes survive storage and are granted
+through the existing checked automatic/Contact assignment mechanism.
 
 Only admit may call `pay(amount: integer, description_id: string) -> nil`, at
 most once and only with an accepted outcome. Amount is signed int32, including
@@ -1581,7 +1645,7 @@ custom; C++ does not substitute native policy after a provider error.
 GameSession::prepareMissionAdmission requires current Internal Services access
 and a live offer ID. It copies and validates the world, stages the original
 mission into the assigned list, removes its offer, prepends newly granted links
-in native order and reveals their map locations. Existing links are not duplicated
+in native order, reveals their map locations and remembers their codes. Existing links are not duplicated
 or reordered; existing orange display flags remain. A requested payment stages
 the ordinary account log even at zero. Unsupported overdraft, int32 overflow,
 account-log capacity and assigned-list capacity reject before publication.
@@ -2201,7 +2265,7 @@ or consumes RNG by default. Replacements may choose other valid state/RNG result
 | account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
 | random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
 | publish(tracing: boolean, cursor, deadline, monitor, index, monitor_deadline, flagged, next_update: integer, caught: boolean, remaining: integer) -> nil | evaluate only, exactly once. All state extents/dates must be valid; remaining is nonnegative int32. Caught requires an active terminal cursor. Final RNG includes any later successful draws. |
-| caught(recent, current_period, previous_period: integer, outcome: string) -> nil | caught only, exactly once. Counters are nonnegative int32; outcome is none, disconnect or unsupported. No RNG, context or numeric hosts are available in this phase. |
+| caught(recent, current_period, previous_period: integer, outcome: string) -> nil | caught only, exactly once. Counters are signed int32 with native wrapping; outcome is none, disconnect or unsupported. No RNG, context or numeric hosts are available in this phase. |
 
 Monitor status is 0, 1 or 2. Index is valid for the captured system list, or zero
 for an empty list. Status 2 requires one valid flagged index; other statuses
@@ -2229,7 +2293,7 @@ Unrepresentable dates, delay conversions, shifts or estimate sums reject instead
 of copying native overflow. The [practice test fixture](../tests/fixtures/rule-packs/org.example.security/manifest.json)
 changes first-hop timing, uses no RNG and increments caught counters by two
 through the same public API. The default increments recent/current_period by
-one, preserves previous_period, and returns none for action 0, disconnect for
+one with signed 32-bit wrapping, preserves previous_period, and returns none for action 0, disconnect for
 action 1, or unsupported for other masks. Unsupported does not report success
 or publish partial consequences. General legal/account/log effects remain absent.
 
@@ -2284,21 +2348,56 @@ record the supported scope.
 
 ### Selected security reset candidates
 
-`org.hackerelite.base:world.security-reset` requires security-reset-v1 and
-behaviors-v1, with API 1/Lua 5.5 and null state_schema. Base 0.157.0/runtime v151
-add three exports:
+`org.hackerelite.base:world.security-reset` requires security-reset-v2 and
+behaviors-v1, with API 1/Lua 5.5 and null state_schema. Its four exports are:
 
 ```text
 sweep() -> nil
+check(computer: integer) -> nil
 disconnect(cursor: integer) -> nil
 next_deadline(date: integer, initial: boolean) -> integer
 ```
 
 [SecurityResetRule](../src/game/security_reset.h) prepares owned password,
-system-enable, lost-login and final-RNG candidates from captured facts. Every
-query uses a fresh ContentSet::activate VM. No bank, session, grant, connection
+system-enable, lost-login, log-bank, admission-observation and final-RNG candidates
+from captured facts. Every query uses a fresh ContentSet::activate VM. No live bank, session, grant, connection
 or saved queue changes in this rule owner. The checked C++ publisher below binds
-runtime resources and applies these candidates; saved recurrence remains separate.
+runtime resources and applies these candidates. During sweep, check_computer(i)
+activates a fresh selected check VM restricted to computer i. Each computer can be
+checked once; the child has no check_computer host. Module-load calls fail, and
+nested failure/cancellation categories survive the host bridge. The parent owns
+traversal; shared copied facts, resources, descriptors and RNG preserve order.
+
+Sweep/check also expose these zero-based captured queries and operations:
+
+```text
+check_computer(i: integer) -> nil                 # sweep parent only
+logs_known(i: integer) -> boolean
+logs_unavailable(i: integer) -> nil
+log_extent(i: integer) -> integer
+log_populated(i, slot: integer) -> boolean
+log_suspicion(i, slot: integer) -> integer
+log_owner(i, slot: integer) -> string
+log_set_suspicion(i, slot, value: integer, copies: string) -> nil
+hacked(i, slot: integer) -> nil
+player_mission_count() -> integer
+player_mission_type(mission: integer) -> integer
+player_mission_target(mission: integer) -> string
+```
+
+Known banks retain physical holes and originals. Unknown banks produce one
+unavailable observation and skip log scanning, while other supported reset work
+continues. Slot reads require captured banks and populated visible entries where
+appropriate. Writes require a writable computer and copies exactly visible or
+paired, returning ordered flag observations only for meaningful changes. Hacked
+requires a populated slot, at most once per slot, and calls the selected admission
+callback with the current RNG and staged reset prefix. Held player missions are
+read-only facts. The default applies native paired 1→2 and 2→3 transitions and
+clears only visible suspicion for the held-player-type-6 exemption. A newly detected
+1 cannot be admitted during the same scan. Only newly detected evidence or disabled
+systems requests credential reset. The native 480-minute saved event remains the
+only breach clock. Offline recovery, deleted-file news and hacked-computer news
+remain explicitly unsupported.
 
 The sweep/disconnect hosts use zero-based captured indices:
 
@@ -2727,7 +2826,7 @@ or tutorial timer is involved.
 ### Saved counters and transient tracing
 
 HESESS01 body 6 adds required recent_hacks to each host, with exact keys recent,
-current_period and previous_period. All three are nonnegative int32. Versions
+current_period and previous_period. All three are signed int32; native additions wrap. Versions
 1..5 decode with zero counters without writes, RNG draws or rule activation.
 Normal checked saves write body 6, which older builds reject. Existing files,
 logs, codes and their older validation/conversion retain their contracts.
@@ -4766,7 +4865,7 @@ body 20 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 26.
+The normal encoder rejects an unprepared unknown deadline and writes body 27.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -6023,7 +6122,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..25 and normal saves emit body 26. Bodies 9/10 require
+conversion accepts bodies 1..26 and normal saves emit body 27. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -6051,6 +6150,22 @@ Body 24 adds [typed financial objectives](#financial-mission-objectives-and-clai
 for type-3 assignments/offers. Older bodies retain their existing families.
 Body 25 adds optional [computer access-log banks](#computer-access-log-storage);
 bodies 1..24 leave those banks unknown.
+Body 26 adds the optional captured receiver to type-3 TraceTransfer objectives.
+Body 27 admits type-6 assigned/pending missions with required trace_hacker, a
+nonempty UTF-8 name of at most 63 bytes identifying PLAYER or a captured person.
+Their target is a canonical computer, data/display_file are empty and the first
+link equals that target. Other types reject trace_hacker. Bodies 1..26 reject
+type 6 without running rules.
+
+Body 27 also permits mission-owned codes and npc_priority on any mission.
+Omission means empty codes/false priority, matching the native constructor.
+Nonempty codes use the existing known-host, UTF-8/protocol and distinct-pair
+bounds; normal encoding omits empty codes and false priority. Decoding does not
+grant codes, create accounts, draw RNG, admit work or schedule attempts. Checked
+automatic/Contact assignment grants mission-owned codes through rememberCode.
+Recent-hack values retain signed int32 wrapping, including negative results.
+Person status, NPC queues and attempt deadlines have no invented save fields;
+their recovery/preparation belongs to the later scheduling contract.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -6210,7 +6325,7 @@ Bodies 1..21 decode both additions as unknown without inference, Lua, RNG or
 writes. Bodies 22 and later require both keys, even when null; older bodies reject them.
 Unknown kinds, duplicate requirements, missing/extra fields, invalid types/ranges
 and cypher requirements without metadata reject during encoding and decoding.
-Normal saves write body 26 with the existing envelope/checksum and slot-generation
+Normal saves write body 27 with the existing envelope/checksum and slot-generation
 contract. Known fields retain their order and values under provider changes.
 Selected requirement preparation and partial identities are implemented in the
 [child authority contract](#criminal-and-cypher-child-authority), and final grants
@@ -6453,7 +6568,7 @@ counts retained originals; it never claims that an investigation chain broke.
 
 ### Passive log lookup
 
-Runtime org.hackerelite.lua-5.5.1.v179/base 0.185.0 uses log-trace-v2 and
+The current runtime uses log-trace-v2, introduced under runtime v179/base 0.185.0, and
 org.hackerelite.base:world.log-trace, implemented in log_trace.lua, with null
 state_schema. It exports step(string destination, integer incident_date,
 integer skill, integer computer_type, integer company_type) -> nil;
@@ -6912,7 +7027,7 @@ never creates a missing Created field or substitutes the restore date.
 
 Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
 RNG or writes. The new field under an older body and a missing field under body 20
-reject. Normal saves emit body 26 with the existing envelope/checksum; older
+reject. Normal saves emit body 27 with the existing envelope/checksum; older
 engines reject this version. Read-only probes expose only the preparation/role
 references, without record/password payloads. No provider, VM host, catalog entry
 or gameplay fingerprint changes in this storage-only checkpoint.
@@ -7561,8 +7676,8 @@ records native mappings and the local verification scope.
 
 ### Financial mission objectives and claims
 
-Record body 26 retains type-3 assignments and offers with exactly one additional
-mission key, `financial_query`. It contains signed-32 `account`, raw `mode` and
+Record body 27 retains the type-3 objective key `financial_query`. It contains
+signed-32 `account`, raw `mode` and
 `receiver`. Mode is exactly `Balance`, `Loan` or `TraceTransfer`. Balance/Loan require
 null receiver and observe the current numeric value at delivery. TraceTransfer
 requires a captured receiver name, nonempty UTF-8 without NUL and at most 63 bytes.
@@ -7595,7 +7710,7 @@ offer_financial_trace(offer_id: integer, account: integer, receiver: string) -> 
 The first host accepts Balance/Loan; the second constructs TraceTransfer. The
 offer supplies the bank through target. Both validate signed-32 account,
 ownership/type, duplicate calls and objective integrity. Module-load calls and
-missing objectives reject the entire candidate. mission-board-v5 has no additional
+missing objectives reject the entire candidate. mission-board-v6 has no additional
 export or provider state. Default admission uses existing rank/Contact/payment
 rules for all three modes. Default generation emits all three through the
 [financial generation contract](#financial-generation-policy), including checked
@@ -7689,7 +7804,7 @@ must handle unavailable facts explicitly rather than silently reporting success.
 
 Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
 inspection leaves recordChange absent and preserves known state/RNG without
-invoking Lua or writing files. Subsequent explicit saves use body 26. Malformed,
+invoking Lua or writing files. Subsequent explicit saves use body 27. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
 state publication. Required provider state remains unsupported.
 
@@ -7756,10 +7871,10 @@ rewards and checked removal. Generation follows in MS8c5. See [the evidence](evi
 
 ### Authored and delivered record missions
 
-Typed record authoring uses session-initialize-v6, current mission-board-v5 and
+Typed record authoring uses session-initialize-v6, current mission-board-v6 and
 world-mail-v8. Existing record exports and host signatures retain their contracts;
 the financial additions do not change record predicates. State schemas remain null
-and current saves retain the body-17 objective fields in body 26. These hosts declare
+and current saves retain the body-17 objective fields in body 27. These hosts declare
 or evaluate typed world facts; none controls navigation, focus, presentation timing
 or UI audio.
 

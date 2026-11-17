@@ -39,8 +39,8 @@ end}'''
     for name,script in variants.items():
         folder=root/name;(folder/'scripts').mkdir(parents=True);(folder/'locales').mkdir()
         declaration=copy.deepcopy(model['behaviors']['missions.contact']);declaration['script']='scripts/contact.lua'
-        requires=['catalogs-v1','messageformat-v1','behaviors-v1','mission-contact-v1']
-        if name=='feature':requires.remove('mission-contact-v1')
+        requires=['catalogs-v1','messageformat-v1','behaviors-v1','mission-contact-v2']
+        if name=='feature':requires.remove('mission-contact-v2')
         if name=='signature':declaration['exports']['question']['arguments']=[]
         if name=='schema':declaration['state_schema']=1
         manifest={'format_version':1,'id':'org.example.contact','version':'1.0.0','title':'Synthetic Contact rule',

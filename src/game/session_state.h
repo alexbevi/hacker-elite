@@ -220,6 +220,9 @@ struct SessionMission {
     std::optional<SessionMissionContact> contactTerms;
     std::optional<SessionRecordChange> recordChange{};
     std::optional<SessionFinancialQuery> financialQuery{};
+    std::optional<std::string> traceHacker{};
+    std::vector<SessionCode> codes{};
+    bool npcPriority = false;
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

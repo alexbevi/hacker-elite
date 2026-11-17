@@ -8,8 +8,14 @@ unsaved false. Manager status/instances/doctor and a fresh executable SHA-256
 agree with the existing reference, retaining the known basename/path doctor
 mismatch. No annotations or native execution were performed.
 
+Reinspection on 2026-11-17 at saved revision 1792877132011:770c9b27:4 confirms
+that AcceptClick and ContactClick 0x0808b580 compare the type-6 captured hacker
+at Mission+0x184 with PLAYER. Earlier contact-address wording was incorrect;
+[the admission evidence](access-log-tracing.md#investigation-admission) records
+the recovered field and independent pending-board ownership.
+
 Fresh BBSScreenInterface::AcceptClick 0x0808b7f0 confirms that -1 requires
-Contact, type-6/PLAYER excludes the player, and automatic admission uses the
+Contact, type-6 captured hacker PLAYER excludes the player, and automatic admission uses the
 acceptance rank independently of viewing rank. Success calls Agent::GiveMission
 0x08101cf0 and removes the same object from the board. GiveMission appends the
 assignment, pays signed payment/2 for status 1 or full payment for status 2, then
@@ -92,7 +98,7 @@ Selection is recorded even when viewing is denied. Automatic acceptance uses
 its own threshold; it does not add the viewing threshold as another condition.
 Clicking an invalid/empty row leaves the existing selection and details intact.
 
-Accept rank -1 requires Contact. Type 6 with contact PLAYER rejects acceptance
+Accept rank -1 requires Contact. Type 6 with captured hacker PLAYER rejects acceptance
 and contact with separate messages. Other automatic acceptance requires the
 accept rank, then Agent::GiveMission transfers the same mission and removes the
 offer, clears selection and replaces details with a space. Contact requires its

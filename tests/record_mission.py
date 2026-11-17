@@ -15,7 +15,7 @@ from record_change_mission import fixtures as predicate_fixtures
 def fixtures(root, base):
     model = json.loads((base / "manifest.json").read_text())
     for kind, target, feature in [("initial", "session.initialize", "session-initialize-v6"),
-                                  ("board", "missions.board", "mission-board-v5")]:
+                                  ("board", "missions.board", "mission-board-v6")]:
         folder = root / kind
         m = gameplay_pack(folder)
         m["id"] = "org.example.record-" + kind
@@ -74,7 +74,7 @@ def fixtures(root, base):
             (out / "scripts/flow.lua").write_text(value)
             if name == "old-feature":
                 older = copy.deepcopy(m)
-                older["requires"] = [({"session-initialize-v6": "session-initialize-v5", "mission-board-v5": "mission-board-v2"}).get(f, f) for f in older["requires"]]
+                older["requires"] = [({"session-initialize-v6": "session-initialize-v5", "mission-board-v6": "mission-board-v2"}).get(f, f) for f in older["requires"]]
                 write_json(out / "manifest.json", older)
     predicate_fixtures(root / "predicates", base)
     folder = root / "rewards"; m = gameplay_pack(folder); m["id"] = "org.example.record-rewards"

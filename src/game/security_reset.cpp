@@ -2,6 +2,8 @@
 #include "game/security_reset.h"
 #include "game/session_random.h"
 #include "resources/detail.h"
+#include "scripts/program.h"
+#include <exception>
 #include <algorithm>
 #include <array>
 #include <map>
@@ -34,6 +36,7 @@ void validate(std::span<const SecurityResetComputer> computers, bool disconnect)
             (!c.name.empty() || (disconnect && !c.writable)) && text(c.name,63) && text(c.role,63) && c.type >= 0 &&
             c.systems.size() <= WorldSecurity::maxSystems && c.accounts.size() <= 256);
         for (const auto &s : c.systems) require(s.type >= 0 && s.level >= 0);
+        if (c.logs) c.logs->validate();
         std::set<RecordId> ids; std::set<std::string_view> accounts;
         for (const auto &a : c.accounts)
             require(a.id && ids.emplace(a.id).second && !a.name.empty() && text(a.name,127) && accounts.emplace(a.name).second);
@@ -48,8 +51,8 @@ SecurityResetRule::SecurityResetRule(const ContentSet &content, ScriptCancellati
         const auto found = exports.find(std::string(name));
         return found != exports.end() && found->second.arguments == args && found->second.result == result;
     };
-    require(selected.requirements.contains("security-reset-v1") && !selected.declaration.stateSchema && exports.size() == 3 &&
-        matches("sweep", {}, ScriptKind::Nil) && matches("disconnect", {ScriptKind::Integer}, ScriptKind::Nil) &&
+    require(selected.requirements.contains("security-reset-v2") && !selected.declaration.stateSchema && exports.size() == 4 &&
+        matches("check", {ScriptKind::Integer}, ScriptKind::Nil) && matches("sweep", {}, ScriptKind::Nil) && matches("disconnect", {ScriptKind::Integer}, ScriptKind::Nil) &&
         matches("next_deadline", {ScriptKind::Integer,ScriptKind::Boolean}, ScriptKind::Integer));
 }
 bool SecurityResetRule::checkActive() {
@@ -70,8 +73,8 @@ std::uint32_t SecurityResetRule::nextDeadline(std::uint32_t date, bool initial) 
     }
 }
 SecurityResetCandidate SecurityResetRule::sweep(std::span<const SecurityResetComputer> computers, std::uint32_t seed,
-                                               const SecurityResetSource &source) {
-    return prepare(false, computers, {}, 0, seed, source);
+    const SecurityResetSource &source, std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach) {
+    return prepare(false, computers, {}, 0, seed, source, missions, breach);
 }
 SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityResetComputer> computers,
     std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source) {
@@ -82,14 +85,20 @@ SecurityResetCandidate SecurityResetRule::disconnect(std::span<const SecurityRes
     return prepare(true, computers, route, cursor, seed, source);
 }
 SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<const SecurityResetComputer> computers,
-    std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source) {
-    validate(computers,disconnect); require(seed != 0);
+    std::span<const SecurityResetHop> route, std::int32_t cursor, std::uint32_t seed, const SecurityResetSource &source,
+    std::span<const SecurityResetMission> missions, const SecurityBreachCallback &breach) {
+    validate(computers,disconnect); require(seed != 0 && missions.size() <= 256);
+    for (const auto &mission : missions) require(text(mission.target, 23));
     if (!checkActive()) throw std::runtime_error("Security reset rule is inactive");
     try {
         SecurityResetCandidate candidate{{},{},{},seed}; SessionRandom random(seed);
         bool running = false;
+        std::exception_ptr nestedError;
         const auto active = [&] { require(running && checkActive()); };
-        const auto at = [&](const ScriptValue &value) { active(); return index(value, computers.size()); };
+        std::optional<std::size_t> checking;
+        const auto at = [&](const ScriptValue &value) {
+            active(); const auto c = index(value, computers.size()); require(!checking || c == *checking); return c;
+        };
         const auto system = [&](std::span<const ScriptValue> a) -> const SecuritySystemState & {
             const auto c = at(a[0]); return computers[c].systems[index(a[1], computers[c].systems.size())];
         };
@@ -175,6 +184,89 @@ SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<con
         field("system_level",ScriptKind::Integer,[](const auto &s)->ScriptValue{return std::int64_t(s.level);});
         field("system_enabled",ScriptKind::Boolean,[](const auto &s)->ScriptValue{return s.enabled;});
         field("system_bypassed",ScriptKind::Boolean,[](const auto &s)->ScriptValue{return s.bypassed;});
+        std::vector<std::vector<AccessLogPair>> banks;
+        for (const auto &c : computers) banks.push_back(c.logs ? c.logs->entries() : std::vector<AccessLogPair>{});
+        std::set<std::size_t> changedLogs, unavailableLogs;
+        std::set<std::pair<std::size_t,std::size_t>> incidents;
+        std::vector<ScriptHostFunction> computerHosts;
+        std::set<std::size_t> checked;
+        if (!disconnect) {
+            const auto logSlot = [&](std::span<const ScriptValue> a, bool visible) {
+                const auto c = at(a[0]); require(computers[c].logs.has_value());
+                const auto slot = index(a[1], banks[c].size());
+                require(!visible || banks[c][slot].visible.has_value());
+                return std::pair{c,slot};
+            };
+            hosts.push_back({"logs_known", {ScriptKind::Integer}, ScriptKind::Boolean,
+                [&](std::span<const ScriptValue> a)->ScriptValue { return computers[at(a[0])].logs.has_value(); }});
+            hosts.push_back({"logs_unavailable", {ScriptKind::Integer}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto c = at(a[0]); require(!computers[c].logs && unavailableLogs.emplace(c).second);
+                    candidate.observations.emplace_back(SecurityLogUnavailable{c}); return {};
+                }});
+            hosts.push_back({"log_extent", {ScriptKind::Integer}, ScriptKind::Integer,
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto c = at(a[0]); require(computers[c].logs.has_value()); return std::int64_t(banks[c].size());
+                }});
+            hosts.push_back({"log_populated", {ScriptKind::Integer,ScriptKind::Integer}, ScriptKind::Boolean,
+                [&,logSlot](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto [c,s] = logSlot(a,false); return banks[c][s].visible.has_value();
+                }});
+            hosts.push_back({"log_suspicion", {ScriptKind::Integer,ScriptKind::Integer}, ScriptKind::Integer,
+                [&,logSlot](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto [c,s] = logSlot(a,true); return std::int64_t(banks[c][s].visible->suspicious);
+                }});
+            hosts.push_back({"log_owner", {ScriptKind::Integer,ScriptKind::Integer}, ScriptKind::String,
+                [&,logSlot](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto [c,s] = logSlot(a,true); return banks[c][s].visible->owner;
+                }});
+            hosts.push_back({"log_set_suspicion", {ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String}, ScriptKind::Nil,
+                [&,logSlot](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto [c,s] = logSlot(a,true); auto &pair = banks[c][s]; const auto value = integer(a[2]);
+                    const auto &scope = std::get<std::string>(a[3]); require(computers[c].writable && (scope == "visible" || scope == "paired"));
+                    const auto oldVisible = pair.visible->suspicious, oldOriginal = pair.original->suspicious;
+                    if (oldVisible != value || (scope == "paired" && oldOriginal != value)) {
+                        candidate.observations.emplace_back(SecurityLogFlag{c,std::int32_t(s),oldVisible,oldOriginal,value,
+                            scope == "paired" ? SecurityLogCopies::Paired : SecurityLogCopies::Visible});
+                        changedLogs.insert(c);
+                    }
+                    pair.visible->suspicious = value;
+                    if (scope == "paired") pair.original->suspicious = value;
+                    return {};
+                }});
+            hosts.push_back({"hacked", {ScriptKind::Integer,ScriptKind::Integer}, ScriptKind::Nil,
+                [&,logSlot](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto [c,s] = logSlot(a,true); require(bool(breach) && incidents.emplace(c,s).second);
+                    candidate.randomSeed = random.state();
+                    TraceAdmissionResult result;
+                    try { result = breach({c,std::int32_t(s),banks[c][s].visible->owner,random.state(),candidate}); }
+                    catch (...) { nestedError = std::current_exception(); throw; }
+                    active(); require(result.randomSeed != 0); random = SessionRandom(result.randomSeed);
+                    candidate.observations.emplace_back(SecurityHackAdmission{c,std::int32_t(s),result}); return {};
+                }});
+            hosts.push_back({"player_mission_count", {}, ScriptKind::Integer,
+                [&](std::span<const ScriptValue>)->ScriptValue { active(); return std::int64_t(missions.size()); }});
+            hosts.push_back({"player_mission_type", {ScriptKind::Integer}, ScriptKind::Integer,
+                [&](std::span<const ScriptValue> a)->ScriptValue { active(); return std::int64_t(missions[index(a[0],missions.size())].type); }});
+            hosts.push_back({"player_mission_target", {ScriptKind::Integer}, ScriptKind::String,
+                [&](std::span<const ScriptValue> a)->ScriptValue { active(); return missions[index(a[0],missions.size())].target; }});
+            computerHosts = hosts;
+            hosts.push_back({"check_computer", {ScriptKind::Integer}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a)->ScriptValue {
+                    const auto c = at(a[0]); require(!checking && checked.emplace(c).second);
+                    try {
+                        running = false;
+                        auto child = _content->activate(target,computerHosts,_cancellation);
+                        running = true; checking = c;
+                        const std::array<ScriptValue,1> args{std::int64_t(c)};
+                        (void)child->invoke("check",args,_cancellation);
+                        require(checkActive()); checking.reset(); return {};
+                    } catch (...) {
+                        if (!nestedError) nestedError = std::current_exception();
+                        throw;
+                    }
+                }});
+        }
         if (disconnect) {
             hosts.push_back({"route_count",{},ScriptKind::Integer,[&](std::span<const ScriptValue>)->ScriptValue{active();return std::int64_t(route.size());}});
             hosts.push_back({"route_computer",{ScriptKind::Integer},ScriptKind::Integer,[&](std::span<const ScriptValue> a)->ScriptValue{
@@ -184,8 +276,17 @@ SecurityResetCandidate SecurityResetRule::prepare(bool disconnect, std::span<con
         }
         auto instance=_content->activate(target,std::move(hosts),_cancellation);running=true;
         const std::array<ScriptValue,1> args{std::int64_t(cursor)};
-        (void)instance->invoke(disconnect ? "disconnect" : "sweep",disconnect ? std::span<const ScriptValue>(args) : std::span<const ScriptValue>{},_cancellation);
-        running=false;require(checkActive());candidate.randomSeed=random.state();return candidate;
+        try {
+            (void)instance->invoke(disconnect ? "disconnect" : "sweep",disconnect ? std::span<const ScriptValue>(args) : std::span<const ScriptValue>{},_cancellation);
+        } catch (...) { if (nestedError) std::rethrow_exception(nestedError); throw; }
+        running=false;require(checkActive());candidate.randomSeed=random.state();
+        for (const auto c : changedLogs) {
+            auto bank = AccessLogBank::restore(std::move(banks[c]));
+            if (bank != *computers[c].logs) candidate.logs.push_back({c,std::move(bank)});
+        }
+        return candidate;
+    } catch (const ScriptError &error) {
+        _failed=true;throw ScriptError(error.reason,"Security reset preparation failed: "+_provider);
     } catch (...) {
         _failed=true;throw std::runtime_error("Security reset preparation failed: "+_provider);
     }

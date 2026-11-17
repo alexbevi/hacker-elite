@@ -300,19 +300,25 @@ Json missionJson(const SessionMission &mission) {
             {"mode", financialQueryModeName(query.mode)},
             {"receiver", query.receiver ? Json(*query.receiver) : Json(nullptr)}};
     }
+    if (mission.traceHacker) result["trace_hacker"] = *mission.traceHacker;
+    if (!mission.codes.empty()) result["codes"] = codesJson(mission.codes);
+    if (mission.npcPriority) result["npc_priority"] = true;
     return result;
 }
 SessionMission missionValue(const Json &item, unsigned version) {
     const auto kind = unsigned32(item.at("type"));
     require(kind == 1 || (kind == 2 && version >= 14) || (kind == 3 && version >= 24) ||
-            (kind == 4 && version >= 17));
+            (kind == 4 && version >= 17) || (kind == 6 && version >= 27));
     if (version >= 13)
         fields(item,
                {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details",
                 "target", "data", "display_file", "links", "payment_status", "contact_terms"},
                kind == 4   ? "record_change"
                : kind == 3 ? "financial_query"
-                           : nullptr);
+               : kind == 6 ? "trace_hacker"
+                           : nullptr,
+               version >= 27 && item.contains("codes") ? "codes" : nullptr,
+               version >= 27 && item.contains("npc_priority") ? "npc_priority" : nullptr);
     else fields(item, {"id", "type", "difficulty", "payment", "employer", "contact", "description", "details", "target", "data", "display_file", "links"}, version >= 7 ? "payment_status" : nullptr);
     SessionMission result{unsigned32(item.at("id")), unsigned32(item.at("type")), unsigned32(item.at("difficulty")), signed32(item.at("payment")),
             text(item.at("employer"), version), text(item.at("description"), version), text(item.at("details"), version),
@@ -339,6 +345,9 @@ SessionMission missionValue(const Json &item, unsigned version) {
             result.financialQuery->receiver = string(query.at("receiver"));
         result.financialQuery->validate();
     }
+    if (kind == 6) result.traceHacker = string(item.at("trace_hacker"));
+    if (version >= 27 && item.contains("codes")) result.codes = codes(item.at("codes"), version);
+    if (version >= 27 && item.contains("npc_priority")) result.npcPriority = boolean(item.at("npc_priority"));
     return result;
 }
 Json boardJson(const SessionMissionBoard &board) {
@@ -807,7 +816,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 26}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 27}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -828,7 +837,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 26))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 27))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

@@ -79,7 +79,7 @@ def fixtures(root, base):
         folder = root / name
         pack = gameplay_pack(folder)
         pack["dependencies"] = {"org.hackerelite.base": model["version"]}
-        pack["requires"].append("mission-board-v5")
+        pack["requires"].append("mission-board-v6")
         pack["requires"].append("messageformat-v1")
         declaration = copy.deepcopy(model["behaviors"]["missions.board"])
         declaration["script"] = "scripts/flow.lua"

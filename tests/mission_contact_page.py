@@ -27,7 +27,7 @@ def packs(root, base):
         elif name=='provider-error':source=source.replace('host.terms(payment, status, true, upfront)','host.terms(payment, status, true, upfront); error("late Contact failure")')
         else:source=source.replace('if rank < minimum then return "insufficient-rating" end',f'if rank >= 0 then return "{name}" end')
         manifest={'format_version':1,'id':'org.example.contact-ui','version':'1.0.0','title':'Synthetic Contact UI checks',
-            'requires':['catalogs-v1','messageformat-v1','behaviors-v1','mission-contact-v1'],
+            'requires':['catalogs-v1','messageformat-v1','behaviors-v1','mission-contact-v2'],
             'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'org.hackerelite.base':model['version']},
             'script_api':1,'lua':'5.5','behaviors':{'contact':declaration},'replacements':{'org.hackerelite.base:missions.contact':'contact'},
             'provenance':{'author':'Hacker Elite contributors','license':'GPL-3.0-or-later','source':'Synthetic controller and selected outcome checks'}}
