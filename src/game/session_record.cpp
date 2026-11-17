@@ -377,6 +377,38 @@ RecordBank recordsValue(const Json &value) {
     }
     return RecordBank::restore(std::move(records), value.at("next_id").get<RecordId>());
 }
+Json accessLogJson(const AccessLog &log) {
+    auto data = Json::array();
+    for (const auto &field : log.data) data.push_back(field ? Json(*field) : Json(nullptr));
+    return {{"date", log.date}, {"source", log.source}, {"owner", log.owner},
+            {"type", log.type}, {"suspicious", log.suspicious}, {"data", std::move(data)}};
+}
+AccessLog accessLogValue(const Json &value) {
+    fields(value, {"date", "source", "owner", "type", "suspicious", "data"});
+    require(value.at("data").is_array() && value.at("data").size() == 3);
+    AccessLog result{unsigned32(value.at("date")), string(value.at("source")), string(value.at("owner")),
+                        signed32(value.at("type")), signed32(value.at("suspicious")), {}};
+    for (std::size_t i = 0; i < result.data.size(); ++i)
+        if (!value.at("data")[i].is_null()) result.data[i] = string(value.at("data")[i]);
+    result.validate();
+    return result;
+}
+Json accessLogBankJson(const AccessLogBank &bank) {
+    auto result = Json::array();
+    for (const auto &pair : bank.entries())
+        result.push_back({{"visible", pair.visible ? accessLogJson(*pair.visible) : Json(nullptr)},
+                          {"original", pair.original ? accessLogJson(*pair.original) : Json(nullptr)}});
+    return result;
+}
+AccessLogBank accessLogBankValue(const Json &value) {
+    auto logs = array(value, [](const Json &pair) {
+        fields(pair, {"visible", "original"});
+        return AccessLogPair{
+            pair.at("visible").is_null() ? std::nullopt : std::optional(accessLogValue(pair.at("visible"))),
+            pair.at("original").is_null() ? std::nullopt : std::optional(accessLogValue(pair.at("original")))};
+    }, AccessLogBank::maxSlots);
+    return AccessLogBank::restore(std::move(logs));
+}
 Json companyWorldJson(const SessionCompanyWorld &world) {
     auto companies = Json::array(), computers = Json::array();
     for (const auto &company : world.companies)
@@ -399,6 +431,7 @@ Json companyWorldJson(const SessionCompanyWorld &world) {
             {"login_difficulty", computer.loginDifficulty}, {"records", recordsJson(computer.records)},
             {"cypher_difficulty", computer.cypherDifficulty ? Json(*computer.cypherDifficulty) : Json(nullptr)},
             {"high_security", std::move(challenges)},
+            {"logs", computer.logs ? accessLogBankJson(*computer.logs) : Json(nullptr)},
             {"security", {{"type", computer.security.type}, {"speed", computer.security.speed},
                 {"action", computer.security.action}, {"systems", std::move(systems)}}}});
     }
@@ -417,7 +450,7 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
         array(value.at("computers"), [version](const Json &item) {
             fields(item, {"address", "name", "company", "running", "externally_open", "login_difficulty", "security"},
                    version >= 15 ? "records" : "accounts", version >= 21 ? "cypher_difficulty" : nullptr,
-                   version >= 22 ? "high_security" : nullptr);
+                   version >= 22 ? "high_security" : nullptr, version >= 25 ? "logs" : nullptr);
             const auto &security = item.at("security");
             fields(security, {"type", "speed", "action", "systems"});
             SessionComputer result{string(item.at("address")), string(item.at("name")), string(item.at("company")),
@@ -437,6 +470,7 @@ SessionCompanyWorld companyWorldValue(const Json &value, unsigned version) {
                 });
                 for (const auto &account : accounts) result.addAccount(account);
             }
+            if (version >= 25 && !item.at("logs").is_null()) result.logs = accessLogBankValue(item.at("logs"));
             if (version >= 21 && !item.at("cypher_difficulty").is_null())
                 result.cypherDifficulty = signed32(item.at("cypher_difficulty"));
             if (version >= 22 && !item.at("high_security").is_null()) {
@@ -484,22 +518,6 @@ SessionCriminalDatabase criminalDatabaseValue(const Json &value) {
     fields(value, {"host"});
     return {value.at("host").is_null() ? std::nullopt : std::optional(string(value.at("host")))};
 }
-Json financialLogJson(const FinancialLog &log) {
-    auto data = Json::array();
-    for (const auto &field : log.data) data.push_back(field ? Json(*field) : Json(nullptr));
-    return {{"date", log.date}, {"source", log.source}, {"owner", log.owner},
-            {"type", log.type}, {"suspicious", log.suspicious}, {"data", std::move(data)}};
-}
-FinancialLog financialLogValue(const Json &value) {
-    fields(value, {"date", "source", "owner", "type", "suspicious", "data"});
-    require(value.at("data").is_array() && value.at("data").size() == 3);
-    FinancialLog result{unsigned32(value.at("date")), string(value.at("source")), string(value.at("owner")),
-                        signed32(value.at("type")), signed32(value.at("suspicious")), {}};
-    for (std::size_t i = 0; i < result.data.size(); ++i)
-        if (!value.at("data")[i].is_null()) result.data[i] = string(value.at("data")[i]);
-    result.validate();
-    return result;
-}
 Json financialJson(const SessionFinancialWorld &world) {
     auto banks = Json::array(), people = Json::array();
     for (const auto &bank : world.banks) {
@@ -507,10 +525,7 @@ Json financialJson(const SessionFinancialWorld &world) {
         for (const auto &entry : bank.accounts.entries()) {
             Json value{{"number", entry.number}};
             if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry.value)) {
-                auto logs = Json::array();
-                for (const auto &pair : owned->logs.entries())
-                    logs.push_back({{"visible", pair.visible ? financialLogJson(*pair.visible) : Json(nullptr)},
-                                    {"original", pair.original ? financialLogJson(*pair.original) : Json(nullptr)}});
+                auto logs = accessLogBankJson(owned->logs);
                 value.update({{"kind", "owned"}, {"person", owned->person}, {"balance", owned->balance},
                               {"loan", owned->loan}, {"logs", std::move(logs)}});
             } else {
@@ -544,14 +559,9 @@ SessionFinancialWorld financialValue(const Json &value) {
             }
             require(kind == "owned");
             fields(account, {"number", "kind", "person", "balance", "loan", "logs"});
-            auto logs = array(account.at("logs"), [](const Json &pair) {
-                fields(pair, {"visible", "original"});
-                return FinancialLogPair{
-                    pair.at("visible").is_null() ? std::nullopt : std::optional(financialLogValue(pair.at("visible"))),
-                    pair.at("original").is_null() ? std::nullopt : std::optional(financialLogValue(pair.at("original")))};
-            }, FinancialLogBank::maxSlots);
+            auto logs = accessLogBankValue(account.at("logs"));
             return {signed32(account.at("number")), OwnedFinancialAccount{unsigned32(account.at("person")),
-                signed32(account.at("balance")), signed32(account.at("loan")), FinancialLogBank::restore(std::move(logs))}};
+                signed32(account.at("balance")), signed32(account.at("loan")), std::move(logs)}};
         }, FinancialBank::maxAccounts);
         return SessionFinancialBank{string(bank.at("host")), FinancialBank::restore(std::move(accounts),
             bank.at("previous_number").is_null() ? std::nullopt : std::optional(signed32(bank.at("previous_number"))))};
@@ -791,7 +801,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 24}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 25}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -812,7 +822,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 24))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 25))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

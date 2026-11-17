@@ -4,6 +4,7 @@
 #include "record_bank_fixture.h"
 #include "company_world_fixture.h"
 #include "financial_world_fixture.h"
+#include "access_log_fixture.h"
 #include "game/session_record.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -34,7 +35,13 @@ std::vector<std::uint8_t> wireFrame(const Json &body) {
     return bytes;
 }
 // Only explicit fixture downgrades discard fields added after their target body.
+void stripAccessLogs(Json &body) {
+    auto &world = body["state"]["company_world"];
+    if (world.is_object())
+        for (auto &computer : world["computers"]) computer.erase("logs");
+}
 void stripHighSecurityStorage(Json &body) {
+    stripAccessLogs(body);
     body["state"].erase("financial");
     body["state"].erase("high_security_hacks");
     auto &world = body["state"]["company_world"];
@@ -143,7 +150,7 @@ void financialRecords(SessionState state, const ContentSet &content) {
     auto &owned = std::get<OwnedFinancialAccount>(accounts[0].value);
     auto logs = owned.logs.entries();
     logs[0].original->data[2] = "changed original";
-    owned.logs = FinancialLogBank::restore(logs);
+    owned.logs = AccessLogBank::restore(logs);
     changed.financial->banks[0].accounts = FinancialBank::restore(accounts, 6);
     require(!changed.sameWorld(state), "Original log changes escaped canonical world comparison");
     changed = state;
@@ -153,13 +160,14 @@ void financialRecords(SessionState state, const ContentSet &content) {
     rejects([&] { encodeSessionRecord(changed, content); }, SessionRecordCode::InvalidFields);
 
     const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 24 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
+    require(body["version"] == 25 && body["state"]["financial"]["banks"][1]["previous_number"].is_null() &&
                 body["state"]["financial"]["banks"][1]["accounts"][0].size() == 2,
             "Financial fields used an old body or serialized duplicate current-account money");
     auto legacy = body;
     legacy["version"] = 22;
     rejects([&] { decodeSessionRecord(wireFrame(legacy), state.profile, content); }, SessionRecordCode::InvalidFields);
     legacy["state"].erase("financial");
+    stripAccessLogs(legacy);
     const auto legacyBytes = wireFrame(legacy);
     auto expected = state;
     expected.financial.reset();
@@ -221,8 +229,83 @@ void financialRecords(SessionState state, const ContentSet &content) {
     forged = body; forged["state"]["financial"]["people"][0]["accounts"].erase(1);
     forged["state"]["financial"]["people"][0]["current_account"] = 0; reject(forged);
     forged = body; forged["state"]["financial"]["banks"][0]["accounts"][0]["logs"] =
-        Json(std::vector<Json>(FinancialLogBank::maxSlots + 1, {{"visible", nullptr}, {"original", nullptr}})); reject(forged);
+        Json(std::vector<Json>(AccessLogBank::maxSlots + 1, {{"visible", nullptr}, {"original", nullptr}})); reject(forged);
     require(encodeSessionRecord(state, content) == bytes, "Malformed financial wire changed the caller's world");
+}
+void accessLogRecords(SessionState state, const ContentSet &content, const std::filesystem::path &destination) {
+    state.generation = 1;
+    Test::addFinancialWorld(state);
+    const auto unknown = encodeSessionRecord(state, content);
+    auto &computer = state.companyWorld->computers[0];
+    computer.logs.emplace();
+    const auto empty = encodeSessionRecord(state, content);
+    require(empty != unknown && decodeSessionRecord(empty, state.profile, content).findComputer(computer.address)->logs &&
+                !decodeSessionRecord(unknown, state.profile, content).findComputer(computer.address)->logs,
+            "Unknown and prepared-empty computer log banks were conflated");
+    computer.logs = Test::accessLogBank(state.date);
+    state.companyWorld->computers[1].logs.emplace();
+    const auto bytes = encodeSessionRecord(state, content);
+    const auto restored = decodeSessionRecord(bytes, state.profile, content);
+    require(restored.sameWorld(state) && encodeSessionRecord(restored, content) == bytes &&
+                restored.financial == state.financial && restored.account == state.account,
+            "Computer log round trip changed sparse evidence, financial logs or unrelated world facts");
+    auto changed = state;
+    auto pairs = changed.companyWorld->computers[0].logs->entries();
+    pairs[0].original->data[2] = "original changed";
+    changed.companyWorld->computers[0].logs = AccessLogBank::restore(pairs);
+    require(!changed.sameWorld(state) && state.companyWorld->computers[0].logs->entries()[0].original->data[2] == "",
+            "Original evidence escaped the world gate or aliased another bank");
+    const auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
+    const auto reject = [&](const Json &value) {
+        rejects([&] { decodeSessionRecord(wireFrame(value), state.profile, content); }, SessionRecordCode::InvalidFields);
+    };
+    for (const auto &[path, value] : std::vector<std::pair<const char *, Json>>{
+            {"/state/company_world/computers/0/logs", false},
+            {"/state/company_world/computers/0/logs", Json::object()},
+            {"/state/company_world/computers/0/logs/0/original", nullptr},
+            {"/state/company_world/computers/0/logs/0/visible/date", 0},
+            {"/state/company_world/computers/0/logs/0/visible/type", 5.0},
+            {"/state/company_world/computers/0/logs/0/visible/suspicious", 2147483648LL},
+            {"/state/company_world/computers/0/logs/0/visible/source", std::string(24, 'x')},
+            {"/state/company_world/computers/0/logs/0/original/owner", std::string(128, 'x')},
+            {"/state/company_world/computers/0/logs/0/visible/data", Json::array({"one"})},
+            {"/state/company_world/computers/0/logs/0/visible/data/1", false},
+            {"/state/company_world/computers/0/logs/0/visible/data/2", std::string("x\0y", 3)},
+            {"/state/company_world/computers/0/logs/0/original/data/0", std::string(AccessLogBank::maxDataBytes + 1, 'x')},
+            {"/state/company_world/computers/0/logs", Json(std::vector<Json>(AccessLogBank::maxSlots + 1,
+                                                                            {{"visible", nullptr}, {"original", nullptr}}))}}) {
+        auto invalid = body;
+        invalid[Json::json_pointer(path)] = value;
+        reject(invalid);
+    }
+    auto invalid = body; invalid["state"]["company_world"]["computers"][0].erase("logs"); reject(invalid);
+    invalid = body; invalid["state"]["company_world"]["computers"][0]["logs"][0]["extra"] = 0; reject(invalid);
+    auto legacy = body; legacy["version"] = 24; reject(legacy);
+    stripAccessLogs(legacy);
+    auto expected = state;
+    for (auto &entry : expected.companyWorld->computers) entry.logs.reset();
+    const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
+    require(old.sameWorld(expected) && old.financial == state.financial && old.date == state.date &&
+                old.randomSeed == state.randomSeed,
+            "Body-24 decode generated access logs or changed existing financial/world facts");
+    std::ofstream output(destination, std::ios::binary);
+    output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    output.close(); require(!output.fail(), "Could not write access-log fixture");
+    std::cout << "Computer log unknown/empty, paired evidence, malformed wire and body-24 conversion passed\n";
+}
+void inspectAccessLogs(const ContentSet &content, const std::filesystem::path &path) {
+    OnboardingProfile agent{{"Agent", "M9-private-secret"}, {3, true},
+        OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
+    std::ifstream input(path, std::ios::binary);
+    require(bool(input), "Cannot read access-log fixture");
+    const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+    const auto state = decodeSessionRecord(bytes, agent, content);
+    require(state.findComputer(Test::companyPublic)->logs == Test::accessLogBank(state.date) &&
+                state.findComputer(Test::companyInternal)->logs &&
+                state.findComputer(Test::companyInternal)->logs->entries().empty() &&
+                !state.findComputer(state.account.bank)->logs && encodeSessionRecord(state, content) == bytes,
+            "Fresh-process decoding lost sparse originals or unknown/empty banks");
+    std::cout << "Fresh-process computer access-log inspection passed\n";
 }
 void companyWorldRecords(SessionState state, const ContentSet &content) {
     state.generation = 1;
@@ -257,7 +340,7 @@ void companyWorldRecords(SessionState state, const ContentSet &content) {
                 restored.date == state.date && restored.randomSeed == state.randomSeed && restored.links == state.links,
             "Company/computer facts, order, credentials or unrelated world state changed on reload");
     auto value = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(value["version"] == 24, "Ordinary world fields were written under an old record version");
+    require(value["version"] == 25, "Ordinary world fields were written under an old record version");
     auto accountOnly = state;
     accountOnly.companyWorld->computers[0].records =
         Test::accountRecords({{"admin", "company-private-password", 1}, {"readonly", "second-private-password", 10}});
@@ -484,7 +567,7 @@ void socialSecurityRecords(SessionState state, const ContentSet &content) {
                 encodeSessionRecord(restored, content) == encoded,
             "Social role, canonical bank identity/fields or unrelated world facts changed");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 24 &&
+    require(body["version"] == 25 &&
                 body["state"]["social_security"] == Json{{"host", Test::companyInternal}},
             "Social role used an old body or duplicate bank representation");
     const auto reject = [&](const Json &value) {
@@ -565,7 +648,7 @@ void initializedWorldRecords(SessionState state, const ContentSet &content) {
                 restored.worldSchedule == state.worldSchedule && encodeSessionRecord(restored, content) == encoded,
             "Initialized roles changed canonical banks, missing Created, identities, flags or existing world data");
     const auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 24 && body["state"]["initialized_world"]["roles"].size() == 6 &&
+    require(body["version"] == 25 && body["state"]["initialized_world"]["roles"].size() == 6 &&
                 body["state"]["initialized_world"]["roles"]["gateway"] == "127.0.0.1",
             "Initialized facts were duplicated or written under an old body");
     const auto reject = [&](const Json &value) {
@@ -640,7 +723,7 @@ void criminalDatabaseRecords(SessionState state, const ContentSet &content) {
                 restored.playerConvictions == state.playerConvictions && encodeSessionRecord(restored, content) == encoded,
             "Criminal role, distinct difficulties, bank identities or raw history changed on reload");
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 24 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
+    require(body["version"] == 25 && body["state"]["criminal"] == Json{{"host", Test::companyInternal}} &&
                 body["state"]["company_world"]["computers"][0]["cypher_difficulty"].is_null(),
             "Criminal storage used an old body or inferred missing cypher setup");
     const auto reject = [&](const Json &changed) {
@@ -721,7 +804,7 @@ void highSecurityRecords(SessionState state, const ContentSet &content) {
     computer.highSecurity = {{SecurityChallengeKind::Password, 4}, {SecurityChallengeKind::Cypher, 10}};
     const auto encoded = encodeSessionRecord(state, content);
     auto body = Json::parse(encoded.begin() + 8, encoded.end() - 4);
-    require(body["version"] == 24 &&
+    require(body["version"] == 25 &&
                 body["state"]["company_world"]["computers"][0]["high_security"].is_null(),
             "Challenge storage used an old body or inferred missing configuration");
     const auto reject = [&](const Json &value) {
@@ -774,7 +857,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     state.worldSchedule->insert(WorldEventKind::OfferExpiry, *state.loanInterestNext + 604800);
     const auto bytes = encodeSessionRecord(state, content);
     auto body = Json::parse(bytes.begin() + 8, bytes.end() - 4);
-    require(body["version"] == 24 && body["state"]["loan_interest_next"].is_null() &&
+    require(body["version"] == 25 && body["state"]["loan_interest_next"].is_null() &&
                 decodeSessionRecord(bytes, state.profile, content).worldSchedule == state.worldSchedule,
             "Canonical schedule was duplicated or changed on reload");
     const auto reject = [&](const Json &changed) {
@@ -811,7 +894,7 @@ void scheduleRecords(SessionState state, const ContentSet &content) {
     resetState.worldSchedule->insert(WorldEventKind::SecurityReset,*state.loanInterestNext + 8 * 86400);
     const auto resetBytes = encodeSessionRecord(resetState,content);
     auto resetBody = Json::parse(resetBytes.begin()+8,resetBytes.end()-4);
-    require(resetBody["version"] == 24 &&
+    require(resetBody["version"] == 25 &&
                 resetBody["state"]["world_schedule"]["events"][2]["kind"] == "security-reset" &&
                 decodeSessionRecord(resetBytes, state.profile, content).worldSchedule ==
                     resetState.worldSchedule,
@@ -945,6 +1028,7 @@ void financialObjectives(SessionState state, const ContentSet &content) {
     const auto original = encodeSessionRecord(state, content);
     auto legacy = Json::parse(original.begin() + 8, original.end() - 4);
     legacy["version"] = 23;
+    stripAccessLogs(legacy);
     const auto old = decodeSessionRecord(wireFrame(legacy), state.profile, content);
     require(old.sameWorld(state) && old.financial == state.financial,
             "Body-23 inspection created financial objectives or changed financial facts");
@@ -1093,6 +1177,9 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     criminalDatabaseRecords(state, content);
     highSecurityRecords(state, content);
     financialRecords(state, content);
+    auto logDestination = destination;
+    logDestination += ".logs";
+    accessLogRecords(state, content, logDestination);
     contactRecords(state, content);
     deletionRecords(state, content);
     recordChangeObjectives(state, content);
@@ -1192,10 +1279,17 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
 #endif
     try {
-        if (argc != 6) return 2;
+        const bool inspectLogs = argc == 7 && std::filesystem::path(argv[6]) == "--inspect-logs";
+        if (argc != 6 && !inspectLogs) return 2;
         const IcuData data{std::filesystem::path(argv[1])};
         const auto base = std::filesystem::path(argv[2]);
         const auto content = ContentSet::load({base, std::filesystem::path(argv[3])}, &data);
+        if (inspectLogs) {
+            auto path = std::filesystem::path(argv[5]);
+            path += ".logs";
+            inspectAccessLogs(content, path);
+            return 0;
+        }
         const auto withState = ContentSet::load({base, std::filesystem::path(argv[4])}, &data);
         run(content, withState, std::filesystem::path(argv[5]));
         return 0;

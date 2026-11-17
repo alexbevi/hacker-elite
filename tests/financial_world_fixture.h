@@ -22,20 +22,20 @@ inline void addFinancialWorld(SessionState &state) {
                                        {"Account Number", key}},
                                       "Name");
     }
-    FinancialLog log{state.date - 3600,
+    AccessLog log{state.date - 3600,
                      companyInternal,
                      "Raw actor é",
                      6,
                      0,
                      {std::string("77.8.9.12 700"), std::string("500"), std::nullopt}};
-    FinancialLogBank logs;
+    AccessLogBank logs;
     logs.append(log);
     auto pairs = logs.entries();
     pairs[0].visible->data[1] = "";
     pairs.push_back({{}, log});
     pairs.push_back({{}, {}});
     FinancialBank accounts(999);
-    accounts.insert({50, OwnedFinancialAccount{7, -200, 3000, FinancialLogBank::restore(pairs)}});
+    accounts.insert({50, OwnedFinancialAccount{7, -200, 3000, AccessLogBank::restore(pairs)}});
     accounts.insert({3, OwnedFinancialAccount{9, INT32_MAX, -7, {}}});
     accounts.insert({6, OwnedFinancialAccount{7, INT32_MIN, 0, {}}});
     const auto key = std::to_string(state.account.number);

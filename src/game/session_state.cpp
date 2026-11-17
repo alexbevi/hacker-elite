@@ -228,6 +228,7 @@ void SessionState::validate(const ContentSet &content) const {
                     computer.security.type >= 0 && computer.security.action >= 0 && computer.security.action <= 31 &&
                     computer.security.systems.size() <= WorldSecurity::maxSystems && computer.loginDifficulty >= 0);
             computer.validateHighSecurity();
+            if (computer.logs) computer.logs->validate();
             for (const auto &system : computer.security.systems)
                 require(system.type >= 0 && system.level >= 0 && !system.bypassed);
             (void)computer.accounts();

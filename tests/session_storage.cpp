@@ -3,6 +3,7 @@
 #include "game/session_creation.h"
 #include "content/content_set.h"
 #include "financial_world_fixture.h"
+#include "access_log_fixture.h"
 #include <fstream>
 #include <iostream>
 #if defined(__unix__) || defined(__APPLE__)
@@ -54,6 +55,9 @@ void run(const ContentSet &content, const fs::path &root) {
     state.socialSecurity.emplace();
     state.initializedWorld.emplace();
     Test::addFinancialWorld(state);
+    state.companyWorld->computers[0].logs = Test::accessLogBank(state.date);
+    state.companyWorld->computers[1].logs.emplace();
+    const auto computers = state.companyWorld;
     const auto financial = state.financial;
     const auto random = state.randomSeed, date = state.date;
 #if defined(__unix__) || defined(__APPLE__)
@@ -64,7 +68,8 @@ void run(const ContentSet &content, const fs::path &root) {
     require(state.generation == 0 && state.randomSeed == random && state.date == date &&
         state.socialSecurity && !state.socialSecurity->host && state.initializedWorld &&
         state.initializedWorld->roles.at(InitializedComputerRole::PlayerBank) == state.account.bank
-        && state.financial == financial && !storage.load(profile, content), "Failed first save changed or published the candidate");
+        && state.financial == financial && state.companyWorld == computers && !storage.load(profile, content),
+        "Failed first save changed or published the candidate");
 #endif
     auto first = storage.save(state, content);
     require(state.generation == 1 && first.slot == 0 && !first.cleanup, "Initial generation was not published");
@@ -72,6 +77,8 @@ void run(const ContentSet &content, const fs::path &root) {
     auto stale = state;
     state.account.balance = 4567; state.bootComplete = true; state.draft.body = "Pending Unicode draft 👩🏽‍💻";
     state.financial->people[0].creditRating = -13;
+    state.companyWorld->computers[0].logs->append(
+        {state.date, "1.2.3.4", "PLAYER", 1, 0, {"saved edit", std::nullopt, ""}});
     auto second = storage.save(state, content);
     require(state.generation == 2 && second.slot == 1 && bytes(root / "Agent.state0") == firstBytes, "Save changed the selected slot");
     const auto secondBytes = bytes(root / "Agent.state1");
@@ -81,10 +88,12 @@ void run(const ContentSet &content, const fs::path &root) {
     require(restored && restored->slot == 1 && !restored->recovered && restored->state.account.balance == 4567
         && restored->state.bootComplete && restored->state.draft.body == state.draft.body &&
         restored->state.socialSecurity == state.socialSecurity && restored->state.initializedWorld == state.initializedWorld &&
-        restored->state.financial == state.financial &&
+        restored->state.financial == state.financial && restored->state.companyWorld == state.companyWorld &&
         restored->state.financialAccount({state.account.bank, std::int32_t(state.account.number)})->balance == 4567,
         "Restart lost saved changes");
     state.draft.body += " retained across failure";
+    state.companyWorld->computers[0].logs->append(
+        {state.date, "1.2.3.4", "PLAYER", 1, 0, {"retry edit", "", std::nullopt}});
 #if defined(__unix__) || defined(__APPLE__)
     const auto pending = encodeSessionRecord(state, content);
     {
@@ -112,6 +121,22 @@ void run(const ContentSet &content, const fs::path &root) {
     for (const auto &entry : fs::directory_iterator(root))
         require(!entry.path().filename().string().starts_with(".he-session-"), "Owned staging directory leaked");
 }
+void inspectLogs(const ContentSet &content, const fs::path &root) {
+    OnboardingProfile profile;
+    require(OnboardingProfiles(root).load("Agent", profile).succeeded(), "Cannot load saved log owner");
+    const auto stored = SessionStorage(root).load(profile, content);
+    require(stored.has_value(), "Saved log slot is absent");
+    const auto &state = stored->state;
+    auto expected = Test::accessLogBank(state.date);
+    expected.append({state.date, "1.2.3.4", "PLAYER", 1, 0, {"saved edit", std::nullopt, ""}});
+    expected.append({state.date, "1.2.3.4", "PLAYER", 1, 0, {"retry edit", "", std::nullopt}});
+    require(state.findComputer(Test::companyPublic)->logs == expected &&
+                state.findComputer(Test::companyInternal)->logs &&
+                state.findComputer(Test::companyInternal)->logs->entries().empty() &&
+                !state.findComputer(state.account.bank)->logs && encodeSessionRecord(state, content) == stored->record,
+            "Fresh-process slot inspection lost computer logs or changed the saved world");
+    std::cout << "Fresh-process computer log storage inspection passed\n";
+}
 }
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
@@ -119,9 +144,11 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
 #endif
     try {
-        if (argc != 4) return 2;
+        const bool inspect = argc == 5 && fs::path(argv[4]) == "--inspect-logs";
+        if (argc != 4 && !inspect) return 2;
         const IcuData data{std::filesystem::path(argv[1])};
         const auto content = ContentSet::load({std::filesystem::path(argv[2])}, &data);
+        if (inspect) { inspectLogs(content, fs::path(argv[3])); return 0; }
         run(content, std::filesystem::path(argv[3])); return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

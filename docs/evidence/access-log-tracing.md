@@ -9,8 +9,9 @@ exact program /Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000,
 ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
 These are control-flow findings, not native execution or parity results.
 
-Remote access-log banks, Logs controls, Log Deleter and passive investigations
-are not implemented yet. The [active plan](../TRACING_PLAN.md) includes them.
+Optional computer access-log banks now have C++ ownership and standalone
+persistence. Automatic writes, Logs controls, Log Deleter and passive investigations
+remain in [the active plan](../TRACING_PLAN.md).
 [Connection tracing](connection-tracing.md) owns the separate active cursor,
 deadline and caught contract.
 
@@ -20,6 +21,8 @@ deadline and caught contract.
 | UserIDScreenInterface::ProceedClick | 0x080b75b0 | Append a successful-login entry before the admin trace trigger. |
 | Connection::Disconnect | 0x0811fff0 | Append target disconnect evidence and mark matching recent evidence suspicious. |
 | LogBank::AddLog / LogModified | 0x0811b7b0 / 0x0811bad0 | Paired visible/original ownership and modified comparison. |
+| LogBank::LogBank / Save / Load | 0x0811b230 / 0x0811bbb0 / 0x0811b450 | Construct paired arrays and serialize sparse slots plus modified originals. |
+| Computer::Save / Load | 0x0810a340 / 0x0810a570 | Persist the computer-owned bank between its data and record banks. |
 | LogBank::TraceLog | 0x0811bd70 | Restore eligible evidence and recursively follow matching routing logs. |
 | LogDeleter::SetTarget / Tick | 0x080cf4b0 / 0x080ce350 | Admission, monitor trace trigger, removal and version-specific completion. |
 | Agent::AttemptMission_TraceUser / AttemptMission | 0x08100200 / 0x08100b10 | Attempt the queued trace-user mission and consume the attempt. |
@@ -32,6 +35,29 @@ deadline and caught contract.
 AddLog with index -1 appends at the sparse array extent. It owns an independent
 original copy at the same index. LogModified compares type, suspicious flag,
 source, owner and date; it does not compare the three data strings.
+
+## Computer storage
+
+LogBank constructs two owned arrays. Save writes the visible array extent, then
+each visible slot or a -1 hole marker. A modified flag follows; true stores its
+original separately. Load rebuilds both arrays and copies an unmodified visible
+entry into an independent original. It rejects failed reads, extents greater
+than 262144 and stored indices greater than 262143. Computer Save/Load explicitly
+delegate to their LogBank between DataBank and RecordBank. This establishes the
+computer owner independently of BankAccount's separate bank.
+
+The standalone [storage contract](../CONTENT_PACKS.md#computer-access-log-storage)
+uses one AccessLogBank value for both owners. Body 25 adds optional SessionComputer
+banks without moving financial data or changing its raw-log fields. Earlier
+bodies convert to unknown computer banks; no evidence is generated during decode.
+The existing 4096-slot/32768-byte-data bounds and explicit visible/original pairs
+are standalone integrity choices, not native loader limits. Standalone saves
+retain original-only slots and every captured original rather than relying on
+native LogModified to decide which originals to write. Retail save import remains
+unsupported. Record and slot-storage checks cover unknown/empty banks, sparse
+copies, malformed wire, rollback and no-write inspection in a fresh process.
+
+## Route lookup
 
 Connect writes type 4 at route index zero with source LOCAL, type 5 at relay
 indices with the preceding host as source, and type 2 at the final target.
@@ -89,8 +115,8 @@ lookup itself does not schedule a timed hop for each visited host.
 The standalone mapping must keep log values/storage and checked publication in
 C++, matching/recovery, game work and scheduling in selected Lua rules, and
 Logs/tool controls and catalog formatting in C++. No rule IDs, host signatures
-or save fields are defined by this recovery alone. The existing paired
-financial-log contract is a representation lead, not proof of remote ownership.
+or rule APIs are defined by this recovery alone. Computer/account persistence
+proves the two owners; the standalone wire mapping is defined separately above.
 
 Diagnostics observe the actual selected candidate and accepted publication.
 They never call TraceLog again, emit raw log contents or infer successful
@@ -101,6 +127,6 @@ Before implementation, finish recovery of disconnect suspicion/time bounds,
 all access-log write callers, Logs permissions/rendering, deletion arithmetic,
 movement/work ordering, task cancellation, investigator selection/skill,
 appointment deadlines, generation admission and terminal consequences.
-Native save/load and missing-state standalone conversion need explicit checks.
+Missing-state live preparation still needs its selected-rule contract and checks.
 Replacement behavior, cycle/depth bounds and unsupported operations require
 documented standalone contracts rather than invented native guarantees.

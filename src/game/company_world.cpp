@@ -497,7 +497,7 @@ SessionState prepareGeneratedWorld(PopulationDomain domain, const ContentSet &co
             ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer,
             ScriptKind::String, ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
             [&, moneyBank, serial](std::span<const ScriptValue> a) -> ScriptValue {
-                computer(a[0]); moneyBank(a[0]).appendLog(integer(a[1]), FinancialLog{serial(a[2]), string(a[3]), string(a[4]),
+                computer(a[0]); moneyBank(a[0]).appendLog(integer(a[1]), AccessLog{serial(a[2]), string(a[3]), string(a[4]),
                     integer(a[5]), integer(a[6]), {string(a[7]), string(a[8]), string(a[9])}}); return {};
             }});
         declarations.push_back({"world_date", {}, ScriptKind::Integer,

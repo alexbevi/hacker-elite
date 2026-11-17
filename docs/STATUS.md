@@ -46,6 +46,9 @@ and [test-selection policy](TESTING.md).
 Use [AUDIT](../AUDIT.md) for gaps and [MISSIONS_PLAN](MISSIONS_PLAN.md) for the
 active mission sequence. [The tracing plan](TRACING_PLAN.md) covers diagnostics,
 remote access logs, Log Deleter and passive investigations.
+Optional canonical computer log banks now share paired storage with financial
+accounts and survive save/reload. Automatic access-log writes and live log
+preparation remain separate from this storage boundary.
 Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical

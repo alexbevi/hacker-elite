@@ -100,9 +100,9 @@ void order() {
     rejects([&] { FinancialBank::restore(oversized, 9999); });
 }
 void logs() {
-    FinancialLog log{42, "1.2.3.4", "Renée",
+    AccessLog log{42, "1.2.3.4", "Renée",
                      6,  0,         {std::string("5.6.7.8 123"), std::string("500"), std::nullopt}};
-    FinancialLogBank bank;
+    AccessLogBank bank;
     bank.append(log);
     log.data[0] = "caller changed";
     auto changed = bank.entries();
@@ -110,7 +110,7 @@ void logs() {
     changed[0].visible->data[2] = "";
     changed.push_back({{}, {}});
     changed.push_back({{}, changed[0].original});
-    auto restored = FinancialLogBank::restore(changed);
+    auto restored = AccessLogBank::restore(changed);
     require(restored.entries()[0].original->data[0] == "5.6.7.8 123" &&
                 !restored.entries()[0].original->data[2] && restored.entries()[0].visible->data[2] == "" &&
                 bank.entries()[0].visible->data[0] == "5.6.7.8 123",
@@ -121,7 +121,7 @@ void logs() {
             "Append reused a hole or failed to retain an independent original");
     auto invalid = changed;
     invalid[0].original.reset();
-    rejects([&] { FinancialLogBank::restore(invalid); });
+    rejects([&] { AccessLogBank::restore(invalid); });
     const auto before = bank;
     FinancialBank accounts(1);
     accounts.insert(account(12));
@@ -151,18 +151,18 @@ void logs() {
         rejects([&] { bank.append(bad); });
     }
     require(bank == before, "Rejected log data published a visible/original pair");
-    log.data = {std::string(FinancialLogBank::maxDataBytes, 'x'), "", std::nullopt};
+    log.data = {std::string(AccessLogBank::maxDataBytes, 'x'), "", std::nullopt};
     bank.append(log);
     const auto boundary = bank;
     log.data[0]->push_back('x');
     rejects([&] { bank.append(log); });
     require(bank == boundary, "Oversized log data changed accepted pairs");
-    std::vector<FinancialLogPair> slots(FinancialLogBank::maxSlots);
-    auto full = FinancialLogBank::restore(slots);
+    std::vector<AccessLogPair> slots(AccessLogBank::maxSlots);
+    auto full = AccessLogBank::restore(slots);
     rejects([&] { full.append(*before.entries()[0].visible); });
     require(full.entries() == slots, "A full log bank changed on append failure");
     slots.push_back({});
-    rejects([&] { FinancialLogBank::restore(slots); });
+    rejects([&] { AccessLogBank::restore(slots); });
 }
 } // namespace
 int main() {

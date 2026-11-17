@@ -26,12 +26,13 @@ names alone do not prove the rule.
 
 ## Remaining slices
 
-1. Implement canonical remote access-log banks and save compatibility. Recover
-   the native visible/original pairs, sparse slots, append ordering and
-   connect/login/disconnect writes. Reuse the existing financial-log value
-   contract where its recovered representation agrees. Preserve unknown versus
-   prepared-empty banks on opening and restore. Test default/custom writes,
-   atomic rollback and fresh-process round trips before adding the UI.
+1. Implement selected connection/login/disconnect log writes and missing-bank
+   preparation using the shared canonical AccessLogBank owner. Finish recovery of
+   write ordering and disconnect suspicion before defining the host API. Preserve
+   known evidence and unknown versus prepared-empty banks on opening and restore.
+   Test default/custom writes and atomic rollback through the real session before
+   adding the UI. [Storage and save compatibility](CONTENT_PACKS.md#computer-access-log-storage)
+   are implemented; storage alone does not create evidence.
 2. Implement authenticated remote Logs access and Log Deleter. Recover target
    admission, monitor-triggered tracing, work/cancellation and version-specific
    marker/replacement/removal/compaction. C++ owns the Logs page and tool window;

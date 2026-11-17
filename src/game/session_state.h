@@ -5,6 +5,7 @@
 #include "game/world_point.h"
 #include "game/file_bank.h"
 #include "game/record_bank.h"
+#include "game/access_log.h"
 #include "game/financial_bank.h"
 #include "game/recent_hacks.h"
 #include "game/mission_claim.h"
@@ -66,6 +67,8 @@ struct SessionComputer {
     std::optional<std::int32_t> cypherDifficulty{};
     // Null is uncaptured setup; an empty vector is a prepared requirement set.
     std::optional<std::vector<SessionSecurityChallenge>> highSecurity{};
+    // Unknown in older saves; an engaged empty bank is captured empty evidence.
+    std::optional<AccessLogBank> logs{};
     void validateHighSecurity() const;
     // A typed observation of Password-bearing records, never a second owner.
     std::vector<SessionComputerAccount> accounts() const;

@@ -86,6 +86,13 @@ tests/internal_services.py --scenario NAME --trace-logging --test-machine.
 The shared hidden-view fixture also has a tracker-recreate scenario. These use
 synthetic resources and the local macOS host, not native input/audio acceptance.
 
+Computer access-log storage shares financial-bank-contract's paired-value checks.
+session-record-contract covers unknown/empty/populated banks, sparse originals,
+malformed wire and body-24 conversion; session-storage-contract covers failed and
+stale saves, retry and no-write fresh-process inspection. The corresponding probe
+matrices retain independent wire/compatibility cases. Pair with
+financial-world-contract when changing the shared raw-log owner or codec.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.

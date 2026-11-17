@@ -76,6 +76,14 @@ pack selection owns live rules. Native retail save import and arbitrary
 serialized provider state remain unsupported. Exact versions and conversion
 rules live in [Saves and compatibility](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
+[AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
+canonical computers and financial accounts. SessionComputer's optional bank
+keeps unknown distinct from captured empty state. The codec preserves both owners
+without generating logs; computer evidence participates in complete-world guards.
+[The storage contract](docs/CONTENT_PACKS.md#computer-access-log-storage) defines
+bounds and compatibility. Log-writing decisions and investigation rules follow
+separately through selected providers.
+
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account
 entry references the existing money/log owner. The independent financial domain

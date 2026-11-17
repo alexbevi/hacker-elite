@@ -604,7 +604,7 @@ existing SessionAccount. A bank permits at most one such tag. The world owner
 validates canonical people, endpoint/account identity, credentials and account
 lists before accepting these values.
 
-FinancialLogBank appends at the slot extent, preparing independent visible and
+[AccessLogBank](../../src/game/access_log.h) appends at the slot extent, preparing independent visible and
 original copies before publication. Its value representation retains holes,
 original-only slots, different visible/original values and each data pointer's
 null versus allocated-empty distinction. A visible log requires an original.

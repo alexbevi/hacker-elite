@@ -1415,7 +1415,8 @@ Accounts, people, credentials, logs, money and files remain unchanged by financi
 generation; checked publication adds only offers/terms/IDs and RNG. Any later
 failure, invalid text/reference or cancellation discards the entire candidate.
 Known saved offers/schedules remain authoritative; current selection owns later
-attempts. Record body 24, export signatures and provider-state schemas are unchanged.
+attempts. This generation boundary adds no saved fields, export signatures or
+provider-state schemas.
 [Evidence and numeric/order checks](evidence/financial-missions.md#selected-financial-mission-generation)
 cover this subset. Paid UI and recurring saved financial journeys are separate
 acceptance work.
@@ -1491,7 +1492,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 24, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 25, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -4656,7 +4657,7 @@ body 20 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 24.
+The normal encoder rejects an unprepared unknown deadline and writes body 25.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -5913,7 +5914,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..23 and normal saves emit body 24. Bodies 9/10 require
+conversion accepts bodies 1..24 and normal saves emit body 25. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -5939,6 +5940,8 @@ Body 22 adds [high-security requirements, partial levels and score](#high-securi
 Body 23 adds the independent [financial world](#financial-world-storage).
 Body 24 adds [typed financial objectives](#financial-mission-objectives-and-claims)
 for type-3 assignments/offers. Older bodies retain their existing families.
+Body 25 adds optional [computer access-log banks](#computer-access-log-storage);
+bodies 1..24 leave those banks unknown.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -6095,16 +6098,49 @@ remote pages and live authority are not serialized here. The high-security score
 belongs to SessionState independently of any one computer or requirement list.
 
 Bodies 1..21 decode both additions as unknown without inference, Lua, RNG or
-writes. Bodies 22/23 require both keys, even when null; older bodies reject them.
+writes. Bodies 22 and later require both keys, even when null; older bodies reject them.
 Unknown kinds, duplicate requirements, missing/extra fields, invalid types/ranges
 and cypher requirements without metadata reject during encoding and decoding.
-Normal saves write body 24 with the existing envelope/checksum and slot-generation
+Normal saves write body 25 with the existing envelope/checksum and slot-generation
 contract. Known fields retain their order and values under provider changes.
 Selected requirement preparation and partial identities are implemented in the
 [child authority contract](#criminal-and-cypher-child-authority), and final grants
 use [checked publication](#checked-high-security-publication). The
 [entry controller](#criminal-entry-presentation) retains the body-22 schema.
 [Native persistence and deliberate adaptations](evidence/criminal-authentication.md#saved-facts-and-transient-state).
+
+### Computer access-log storage
+
+HESESS01 body 25 requires logs on every canonical company-world computer. Null
+means uncaptured evidence; an empty array is a prepared empty bank. Bodies 1..24
+leave this field unknown and reject the added key. Current decoding rejects a
+missing key. Pure conversion never creates evidence, calls Lua, draws RNG or
+writes a file. Computer log banks are independent of account-owned financial
+logs and the current player's catalog-backed purchase logs.
+
+[AccessLogBank](../src/game/access_log.h) is the shared C++ owner for computer and
+financial-account raw logs. Its array has at most 4096 slots. Every slot has exactly
+visible and original, each null or a raw log. A visible log requires an original;
+holes and original-only slots retain their indices. A raw log has exactly date,
+source, owner, type, suspicious and data. Date is nonzero unsigned-32;
+type/suspicious are signed-32. Source is at most 23 bytes and owner at most 127.
+data is exactly three nullable UTF-8 strings of at most 32768 bytes each. Null and
+allocated empty strings differ. Text rejects embedded NUL. Append uses the array
+extent and owns an independent original copy; it never fills a hole implicitly.
+
+Computer banks participate in complete-world equality and validation. The codec
+preserves every visible/original value, including raw historical sources and
+owners that no longer resolve to live hosts or accounts. These strings are
+stored evidence, not live access grants or developer-log payloads. Financial
+account serialization keeps its existing fields and uses the same bank codec.
+
+This storage boundary adds no Lua host, feature, provider state or runtime-contract
+change. Automatic connection/login/disconnect writes, missing-bank preparation,
+Logs pages, deletion and investigations remain in [the tracing plan](TRACING_PLAN.md).
+A bank's presence does not prove any of those operations. Current new/known worlds
+retain their existing preparation state until a selected log-writing contract is
+implemented. [Native ownership/persistence and adaptations](evidence/access-log-tracing.md#computer-storage)
+record the recovered computer/account owner and standalone bounds.
 
 ### Financial world storage
 
@@ -6152,17 +6188,12 @@ prepared financial domain have no declared financial facts; decoding does not
 create them. Other player-owned accounts and native NPC remembered-code behavior
 are not implemented by this representation.
 
-An owned account's logs array has at most 4096 slots. Every slot has exactly
-visible and original, each null or a raw log. A visible log requires an original;
-holes and original-only slots remain at their indices. A raw log has exactly
-date, source, owner, type, suspicious and data. Date is nonzero unsigned-32;
-type/suspicious are signed-32. Source is at most 23 bytes and owner at most 127.
-data is exactly three nullable UTF-8 strings of at most 32768 bytes each. Null and
-allocated empty strings differ. Text rejects embedded NUL. Original values are
-independent of visible edits. Historical source/data strings do not grant access
-or require a still-existing counterpart account. The current player's existing
-catalog-backed purchase logs remain in SessionAccount and are not guessed into
-raw logs. No log editing, transfer or investigation rule is introduced here.
+An owned account's logs use the [shared access-log value and bank](#computer-access-log-storage).
+Its account-specific JSON fields and authority are unchanged. Historical source/data
+strings do not grant access or require a still-existing counterpart account. The
+current player's existing catalog-backed purchase logs remain in SessionAccount
+and are not guessed into raw logs. No log editing, transfer or investigation rule
+is introduced by this representation.
 
 SessionState owns this domain and includes all fields in sameWorld comparisons,
 ignoring only storage generation. C++ validates it before encoding and after
@@ -6380,7 +6411,7 @@ never creates a missing Created field or substitutes the restore date.
 
 Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
 RNG or writes. The new field under an older body and a missing field under body 20
-reject. Normal saves emit body 24 with the existing envelope/checksum; older
+reject. Normal saves emit body 25 with the existing envelope/checksum; older
 engines reject this version. Read-only probes expose only the preparation/role
 references, without record/password payloads. No provider, VM host, catalog entry
 or gameplay fingerprint changes in this storage-only checkpoint.
@@ -7141,7 +7172,7 @@ must handle unavailable facts explicitly rather than silently reporting success.
 
 Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
 inspection leaves recordChange absent and preserves known state/RNG without
-invoking Lua or writing files. Subsequent explicit saves use body 24. Malformed,
+invoking Lua or writing files. Subsequent explicit saves use body 25. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
 state publication. Required provider state remains unsupported.
 
@@ -7211,7 +7242,7 @@ rewards and checked removal. Generation follows in MS8c5. See [the evidence](evi
 Typed record authoring uses session-initialize-v6, current mission-board-v4 and
 world-mail-v7. Existing record exports and host signatures retain their contracts;
 the financial additions do not change record predicates. State schemas remain null
-and current saves retain the body-17 objective fields in body 24. These hosts declare
+and current saves retain the body-17 objective fields in body 25. These hosts declare
 or evaluate typed world facts; none controls navigation, focus, presentation timing
 or UI audio.
 
