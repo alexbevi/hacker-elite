@@ -2,6 +2,7 @@
 #include "debug/log.h"
 #include "game/game_date.h"
 #include "game/game_session.h"
+#include "scripts/program.h"
 #include "game/initialized_computers.h"
 #include "game/session_creation.h"
 #include "game/world_population.h"
@@ -99,7 +100,7 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         [](auto) -> std::vector<std::uint8_t> { throw std::runtime_error("Known opening read a resource"); }};
     if (restart) {
         const auto changed = selected("module-error");
-        for (const auto name : {"default", "custom", "empty", "legacy-default", "legacy-custom"}) {
+        for (const auto name : {"default", "custom", "empty", "legacy-default", "legacy-custom", "live-transfer"}) {
             stage = std::string(name) + ": restart";
             const SessionStorage storage(root / (std::string("saved-") + name));
             const auto stored = storage.load(profile, changed);
@@ -189,6 +190,61 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
         game.publish(opening, rules);
         require(storage.load(profile, rules)->record == stored, "Legacy publication saved implicitly");
         game.save(storage, rules);
+    }
+    stage = "live financial publication";
+    const auto liveRules = ContentSet::load({base, root / "custom", root / "live-transfer"}, &icu);
+    const auto liveHome = root / "saved-live-transfer";
+    checkpoint(liveHome, profile);
+    const SessionStorage liveStorage(liveHome);
+    GameSession liveGame;
+    auto liveOpening = prepareSession(liveStorage, liveRules, profile, [&](auto) { return seed; }, {}, &source);
+    liveGame.publish(liveOpening, liveRules);
+    auto &liveState = *liveGame.state();
+    liveState.bootComplete = true;
+    const auto next = std::ranges::find(liveState.worldSchedule->events, WorldEventKind::MissionGeneration, &WorldEvent::kind);
+    require(next != liveState.worldSchedule->events.end(), "Live financial fixture lacks its generation deadline");
+    liveState.date = std::max(liveState.worldNextUpdate, next->date) + 1;
+    const auto accepted = encodeSessionRecord(liveState, liveRules);
+    const auto money = liveState.account;
+    auto prepared = liveGame.prepareWorldUpdate();
+    auto stale = liveGame.prepareWorldUpdate();
+    require(encodeSessionRecord(liveState, liveRules) == accepted &&
+                prepared.state().financialAccount({"lua-opening-bank", 100})->balance == 1200 &&
+                prepared.state().financialAccount({"lua-opening-bank", 101})->balance == 1200 &&
+                prepared.state().missionBoard->offers.size() == 1 &&
+                prepared.state().missionBoard->offers.front().mission.financialQuery->mode == FinancialQueryMode::TraceTransfer &&
+                prepared.state().randomSeed != liveState.randomSeed && prepared.state().account == money,
+            "Live preparation published early or lost credit, settlement, typed offer or RNG");
+    const auto published = encodeSessionRecord(prepared.state(), liveRules);
+    liveGame.commitSecurity(prepared);
+    require(encodeSessionRecord(liveState, liveRules) == published,
+            "World publication omitted prepared financial money/log values");
+    bool rejected = false;
+    try { liveGame.commitSecurity(stale); } catch (const std::logic_error &) { rejected = true; }
+    require(rejected && encodeSessionRecord(liveState, liveRules) == published,
+            "Stale world publication duplicated a financial settlement");
+    liveGame.save(liveStorage, liveRules);
+    require(liveStorage.load(profile, liveRules)->state.sameWorld(liveState), "Live financial result did not persist");
+    for (const auto name : {"budget", "failure"}) {
+        stage = std::string("live financial ")+name;
+        const auto bad = ContentSet::load({base, root / "custom", root / "live-transfer", root / (std::string("transfer-")+name)}, &icu);
+        GameSession failedGame;
+        auto known = prepareSession(liveStorage, bad, profile, {}, {}, &forbidden);
+        failedGame.publish(known, bad);
+        auto &state = *failedGame.state();
+        state.bootComplete = true;
+        const auto generation = std::ranges::find(state.worldSchedule->events, WorldEventKind::MissionGeneration, &WorldEvent::kind);
+        state.date = std::max(state.worldNextUpdate, generation->date) + 1;
+        const auto before = encodeSessionRecord(state, bad);
+        const auto stored = liveStorage.load(profile, bad)->record;
+        bool typed = false;
+        try { failedGame.prepareWorldUpdate(); }
+        catch (const ScriptError &error) {
+            typed = error.reason == (std::string_view(name) == "budget" ? ScriptFailure::Instructions : ScriptFailure::Runtime) &&
+                    std::string_view(error.what()).find("financial-opening-private-marker") == std::string_view::npos;
+        }
+        require(typed && encodeSessionRecord(state, bad) == before && liveStorage.load(profile, bad)->record == stored,
+                "Scheduled financial failure lost its safe category or leaked state/storage effects");
     }
     stage = "failed financial preparation";
     const auto failing = selected("late-error");

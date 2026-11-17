@@ -353,6 +353,12 @@ unchanged. Build its target and run the same-named CTest. Pair with other genera
 changes and financial-opening-contract/session-startup-contract when the initial
 offer stream changes. These checks do not close paid financial UI acceptance.
 
+financial-opening-contract also checks live dispatch publication of a selected
+credit/settlement/trace offer. It compares the complete prepared/committed record,
+rejects stale duplicate publication, saves/restores the money/log effects and
+preserves safe VM categories plus state/storage on scheduled failures. Pair with
+session-security-contract when changing this shared publication path.
+
 financial-mission-contract owns the selected Balance/Loan/TraceTransfer query and
 its connection to deferred mail. Independent signed substring vectors cover zero, extremes,
 negative signs and non-token matches. The same driver checks Lua-authored objectives,

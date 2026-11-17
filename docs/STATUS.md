@@ -90,7 +90,9 @@ Current-account raw writes and registered-Player transfer/legal paths remain una
 Typed trace objectives retain captured names through saves and selected deferred
 claims, including native ASCII matching and retry responses. Default TraceTransfer
 generation now publishes pre-credit, selected settlement, paired logs, captured
-objectives, offers and RNG atomically. Paid generated-trace gameplay and recurring
+objectives, offers and RNG atomically, including the live world-publication path.
+Prepared/committed records match; stale and failed scheduled operations retain
+accepted state and storage. Paid generated-trace gameplay and recurring
 save/reload/UI acceptance are next.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.

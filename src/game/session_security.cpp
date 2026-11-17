@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/session_security.h"
+#include "scripts/program.h"
 #include "debug/log.h"
 #include "game/game_session.h"
 #include "game/access_codes.h"
@@ -332,6 +333,8 @@ bool SessionSecurity::prepareEvents(SessionState &after) {
                     after = _expiry.expire(after);
                     schedule.insert(event.kind, _expiry.nextDeadline(event.date));
                 }
+            } catch (const ScriptError &error) {
+                throw ScriptError(error.reason, "Scheduled world event evaluation failed");
             } catch (...) {
                 throw std::runtime_error("Scheduled world event evaluation failed");
             }
@@ -938,7 +941,9 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         static_assert(std::is_nothrow_swappable_v<SessionAccount> && std::is_nothrow_swappable_v<SessionMailState>);
         static_assert(std::is_nothrow_swappable_v<SessionMissionBoard> &&
                       std::is_nothrow_swappable_v<WorldSchedule> && std::is_nothrow_swappable_v<FileBank>);
+        static_assert(std::is_nothrow_swappable_v<std::optional<SessionFinancialWorld>>);
         swap(_state->account, d.after->account);
+        _state->financial.swap(d.after->financial);
         _state->messages.swap(d.after->messages);
         _state->missions.swap(d.after->missions);
         _state->mail.swap(d.after->mail);

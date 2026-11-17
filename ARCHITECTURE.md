@@ -144,8 +144,10 @@ for the selected read-only financial predicate, then stages
 the common reward/reply/removal candidate. Selected mission generation reads the
 same canonical account preorder/owners. Numeric offers leave money/logs alone;
 trace offers compose Lua-requested silent credit and selected NPC settlement with
-the captured receiver, offer and RNG in one checked candidate. Default/custom paid,
-recurring and changed-rule saved Balance/Loan journeys use these same mechanisms,
+the captured receiver, offer and RNG in one checked candidate. Live world
+publication swaps the prepared financial domain with the board and schedule under
+the same stale-state guard; readers retain account references or owned snapshots.
+Default/custom paid, recurring and changed-rule saved Balance/Loan journeys use these same mechanisms,
 including local retail-asset views without implicit profile writes. Paid generated
 transfer-tracing gameplay acceptance follows separately.
 

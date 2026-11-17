@@ -613,6 +613,18 @@ Standalone seed 2854037 at rank 0 reaches a payment below 5500: direct truncatio
 gives 5499, then 5400 credits; an extra binary32 store would give 5500. This is a
 standalone draw-stream vector, not a native libc-seed comparison.
 
+Live publication must include the financial domain. GameSession::commitSecurity
+swaps the prepared SessionFinancialWorld with board, messages, schedule and RNG,
+after its complete-world/epoch guard. The swap is statically no-throw; statement
+and task readers keep references/snapshots rather than pointers into replaced banks.
+The scheduled-event wrapper retains ScriptError categories without raw payloads.
+[Opening/publication checks](../../tests/financial_opening.cpp) prepare a live
+credit/transfer/trace offer, compare the complete committed record to its candidate,
+reject a stale duplicate and retain the result across a fresh process. Scheduled
+settlement errors leave accepted state and storage unchanged. This closes the
+publication omission exposed by statement-to-receiver acceptance, where offers
+had advanced while the live bank still held its earlier logs.
+
 Custom cases cover terms/cadence, independent credit/trace publication, selected
 transfer refusal/zero-value override, malformed captured names, first/second log
 capacity, late errors and nested safe failure categories. Complete accepted records

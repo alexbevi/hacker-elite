@@ -45,6 +45,57 @@ return {initialize=f}'''
         write_json(folder / 'manifest.json', manifest)
         (folder / 'scripts/flow.lua').write_text(source)
 
+    live = gameplay_pack(root / "live-transfer")
+    live["id"] = "org.example.financial-opening-live"
+    live["dependencies"] = {"org.hackerelite.base": model["version"]}
+    live["requires"] += ["mission-generation-v9", "messageformat-v1"]
+    declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
+    declaration["script"] = "scripts/flow.lua"
+    live["behaviors"] = {"generate": declaration}
+    live["replacements"] = {"org.hackerelite.base:missions.generate": "generate"}
+    write_json(root / "live-transfer/manifest.json", live)
+    (root / "live-transfer/scripts/flow.lua").write_text('''return {
+      initialize=function()return nil end,
+      generate=function(date)
+        local bank,employer
+        for i=1,host.computer_count() do if host.computer_text(i,"address")=="lua-opening-bank" then bank=i end end
+        for i=1,host.company_count() do if host.company_type(i)==2 then employer=i;break end end
+        assert(bank and employer)
+        host.financial_credit(bank,100,1000)
+        assert(host.financial_transfer(bank,100,bank,101,500,host.financial_person(bank,100))=="transferred")
+        host.random(7,7)
+        local p="org.hackerelite.base:missions.financial."
+        local id=host.financial_trace_offer(employer,bank,100,host.financial_owner(bank,101),5,500,0,0,date,
+          "org.hackerelite.base:world.company.name",p.."description.trace",p.."public",p.."details.trace")
+        host.offer_text(id,"employer","company",host.company_name(employer))
+        host.offer_integer(id,"public-details","payment",500)
+        host.offer_integer(id,"public-details","difficulty",5)
+        host.offer_reference(id,"public-details","rank","org.hackerelite.base:desktop.status.rating.uplink.unregistered")
+        host.offer_text(id,"details","location",host.computer_text(bank,"name"))
+        host.offer_text(id,"details","address","lua-opening-bank")
+        host.offer_text(id,"details","person",host.financial_owner(bank,100))
+        host.offer_integer(id,"details","account",100)
+        host.offer_contact(id,550,p.."money_reason",p.."target","")
+        return nil
+      end,
+      next_deadline=function(date,initial)return date+(initial and 60 or 43200) end
+    }''')
+    for name,source in {
+        "budget": 'return {evaluate=function()while true do end end}',
+        "failure": 'return {evaluate=function()error("financial-opening-private-marker") end}',
+    }.items():
+        folder=root/("transfer-"+name)
+        pack=gameplay_pack(folder)
+        pack["id"]="org.example.financial-opening-transfer"
+        pack["dependencies"]={"org.hackerelite.base":model["version"]}
+        pack["requires"].append("bank-transfer-v1")
+        entry=copy.deepcopy(model["behaviors"]["bank.transfer"])
+        entry["script"]="scripts/flow.lua"
+        pack["behaviors"]={"transfer":entry}
+        pack["replacements"]={"org.hackerelite.base:bank.transfer":"transfer"}
+        write_json(folder/"manifest.json",pack)
+        (folder/"scripts/flow.lua").write_text(source)
+
 
 if __name__ == '__main__':
     binary, data, base = [Path(arg).resolve() for arg in sys.argv[1:4]]
