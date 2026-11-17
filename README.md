@@ -116,6 +116,12 @@ Configure/build there with the same presets. Each task owns its build directory;
 one integration owner brings verified commits into the main checkout. Keep
 retail data and personal profiles outside task commits.
 
+Ninja/Makefile builds use `ccache` when installed. It is optional and preserves
+explicit compiler launchers. Configure with `-DHACKER_ELITE_COMPILER_CACHE=OFF`
+to disable automatic selection. Use `ccache --show-stats` to check reuse; a changed
+header still invalidates its dependent compilations. Task worktrees share the
+user's compiler cache, while keeping their generated build files separate.
+
 Read [AGENTS.md](AGENTS.md) and use the
 [development-slice workflow](.agents/skills/development-slice/SKILL.md): one
 observable result, relevant docs and useful checks, then a local Conventional

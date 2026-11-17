@@ -235,6 +235,13 @@ remain available for acceptance fixtures alongside normal data discovery.
 
 ## Build and dependencies
 
+Ninja/Makefile builds optionally select ccache through CMake's C/C++ compiler
+launchers before dependency targets are created. Explicit launchers take
+precedence, and HACKER_ELITE_COMPILER_CACHE=OFF disables automatic selection.
+The cache is a developer tool, not a runtime or required build dependency. Each
+task retains its own build directory; cache hits are verified separately from
+genuine source/header invalidations.
+
 [CMake](CMakeLists.txt) defines targets around resource, UI, content, script,
 profile, session, audio and frontend dependencies. Private headers stay private
 unless another target consumes them. Third-party source archives and hashes

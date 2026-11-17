@@ -6,6 +6,8 @@ endif()
 
 project(HackerElite VERSION 0.1.0 LANGUAGES C CXX)
 
+include(cmake/CompilerCache.cmake)
+
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set(minimum_compiler_version 12)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang)$")
@@ -37,6 +39,7 @@ include(cmake/SoftFloat.cmake)
 include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME compiler-cache-tooling COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/compiler_cache.py")
 endif()
 
 add_library(hacker-elite-frontend STATIC src/app/high_security_page.cpp src/app/public_service_page.cpp src/app/mission_contact_page.cpp src/app/gateway_catalogue_page.cpp src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/log_screen_page.cpp src/app/software_market_page.cpp src/app/person_record_page.cpp src/app/criminal_record_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)

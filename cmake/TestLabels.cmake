@@ -315,6 +315,8 @@ set_property(TEST
     APPEND PROPERTY LABELS extended)
 
 # New tests need an owning domain before they enter the default registry.
+set_property(TEST compiler-cache-tooling APPEND PROPERTY LABELS domain:tooling)
+
 get_property(registered_tests DIRECTORY PROPERTY TESTS)
 foreach(check IN LISTS registered_tests)
     get_property(labels TEST "${check}" PROPERTY LABELS)
