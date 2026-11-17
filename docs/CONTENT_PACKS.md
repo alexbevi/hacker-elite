@@ -219,6 +219,9 @@ page directly.
 <a id="public-bank-and-internic-entry"></a>
 [Public bank and InterNIC entry](content/authentication.md#public-bank-and-internic-entry)
 
+<a id="voice-identification-candidates"></a>
+[Voice identification candidates](content/authentication.md#voice-identification-candidates)
+
 <a id="connection-admission"></a>
 [Connection admission](content/authentication.md#connection-admission)
 

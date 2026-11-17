@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.206.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v199`, 57 Lua providers, 54 scripts and 120 exports.
+The base manifest is 0.207.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v200`, 58 Lua providers, 55 scripts and 121 exports.
 The English catalogue has 1564 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 38
@@ -66,6 +66,7 @@ none owns a screen, input focus, animation or UI audio.
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |
 | world.initialized-computers | initialize, administration_cypher, password_challenges | Initial metadata/accounts/roles for existing fixed hosts, selected password sources and new-world Created fields. Opening also prepares missing cypher/password metadata; known values skip selected execution/resources. |
 | world.authentication | authenticate, permits, credential, connection, cypher, password | Canonical account/initialized/criminal roles, account, password-only and cypher identities, operation permissions including bank.account.read/manage and bank.statement.read, and connection admission. GameSession keeps protected child identities partial until final aggregation. |
+| world.voice-identification | authenticate | Exact raw company-administrator name matching and a private child identity/denial candidate. No live grant, parent completion or world/RNG changes. [Contract](content/authentication.md#voice-identification-candidates). |
 | world.high-security | initialize, review, finish, satisfied | Required challenge order/levels, returned-child capture and trace requests, final aggregation/principal/reset candidates and pure per-requirement satisfaction. Fresh queries feed checked GameSession publication and C++ status presentation without a second threshold. Opening prepares missing criminal facts before challenge authority. |
 | software.market | catalogue, purchase | Product data, prices, prerequisites and purchase outcomes. |
 | tasks.password-breaker | target, password, advance | Account-scaled and raw password-only targeting, variance, byte work and completion. |
@@ -130,6 +131,7 @@ arguments, phase restrictions, outcomes and failure semantics.
 | [TaskCpuPolicy](../src/game/task_cpu_policy.cpp) | priority, publish_priority, publish_work, publish_cycle |
 | [TutorialProgression](../src/game/tutorial_progression.cpp) | is_connected, remote_host, remote_page, software_menu_open, attachment_title, route_count, route_host, file_count, file_title, file_version, task_count, task_title, task_phase, selected_task, lesson, hint, suspend |
 | [WorldAuthentication](../src/game/world_authentication.cpp) | grant, deny, credential, computer_type, initialized_known, criminal_known, computer_role, cypher_known, cypher_difficulty, password_known, password_code, account_count, account_name, account_code, account_security, login_difficulty |
+| [Voice identity query](../src/game/world_authentication.cpp) | administrator_known, administrator_name, grant, deny. Invocation-only captured reads and one private child identity outcome; no live authority, UI or RNG hosts. |
 | [SoftwareMarket](../src/game/software_market.cpp) | product, version, charge_description |
 | [PasswordBreaker](../src/game/password_breaker.cpp) | random31, publish |
 | [WorldSecurity](../src/game/world_security.cpp) | computer, unavailable, system, has_computer, initialized_known, computer_role, computer_type, trace_speed, trace_action, system_count, route_size, account, system_type, system_level, system_enabled, system_bypassed, random31, publish, caught |
@@ -307,6 +309,7 @@ runtime parity. IDs have prefix `org.hackerelite.base:`.
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
 | [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
 | [world.authentication](../packs/org.hackerelite.base/scripts/world_authentication.lua) | [world_authentication.cpp](../src/game/world_authentication.cpp), GameSession | [world-authentication-contract](../tests/world_authentication.py), [password-authority-contract](../tests/password_authority.py), [initialized-authority-contract](../tests/initialized_authority.py), [evidence](evidence/internal-services-entry.md#session-owned-authentication) |
+| [world.voice-identification](../packs/org.hackerelite.base/scripts/voice_identification.lua) | [identifyVoice](../src/game/world_authentication.cpp) | [voice-identification-contract](../tests/voice_identification.py), [API](content/authentication.md#voice-identification-candidates), [evidence](evidence/voice-identification.md) |
 | [tutorial.progression](../packs/org.hackerelite.base/scripts/tutorial.lua) | [tutorial_progression.cpp](../src/game/tutorial_progression.cpp), independent GameSession task context | [tutorial-progression-contract](../tests/tutorial_progression.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
 | [tasks.password-breaker](../packs/org.hackerelite.base/scripts/password_breaker.lua) | [password_breaker.cpp](../src/game/password_breaker.cpp), candidate evaluation, session-owned task and C++ [window](../src/ui/password_breaker_window.cpp) | [password-breaker-contract](../tests/password_breaker.py), [password-screen-task-contract](../tests/password_screen_task.py), [raw-target evidence](evidence/password-administration.md), [evidence](evidence/password-breaker.md) |
 | [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |

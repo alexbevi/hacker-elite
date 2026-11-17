@@ -80,8 +80,11 @@ selection/boss-draw order and an atomic ordinary-person factory fallback. Known
 empty or unresolved names survive changed-provider initialization. Selected raw
 status application now stages administrator replacement atomically; restored
 opening repairs resolved nonzero administrators through the separate current rule.
-Unresolved names remain unchanged by default. Live voice and legal-event callers
-remain unfinished.
+Unresolved names remain unchanged by default. The selected voice-identification
+query now compares captured raw administrator names and prepares child identities;
+known-empty/unresolved names stay literal and unknown metadata rejects by default.
+It changes no live grant, world or RNG. Voice recording/playback, bank parent
+integration and live legal-event callers remain unfinished.
 Body 35 separately preserves optional consumed person naming pools. Selected
 initial population now captures remaining pools and reads known pools without
 discarding another token or drawing extra RNG. Selected dynamic person/agent

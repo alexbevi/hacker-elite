@@ -71,6 +71,44 @@ remote record banks. Known phases use canonical records and role authority below
 world-authentication-v1/v2/v3/v4/v5/v6/v7/v8/v9 are rejected; fixtures and checks use v10. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
 
+### Voice identification candidates
+
+`org.hackerelite.base:world.voice-identification` is a separate stateless behavior
+requiring behaviors-v1 and voice-identification-v1. Its sole export is
+`authenticate(name: string) -> nil`. Existing six-entry world.authentication
+providers keep their contract and do not provide this entry.
+
+[identifyVoice](../../src/game/world_authentication.h) validates a captured session
+and resolves the requested canonical computer's owning company. It activates the
+selected provider afresh for each query. The sample name is UTF-8, NUL-free and
+at most 127 bytes; empty is allowed. Missing computers or company references
+reject before activation. These bounds are standalone validation rules.
+
+During authenticate, the provider can observe `administrator_known() -> boolean`
+and `administrator_name() -> string`. The latter requires captured metadata.
+These hosts are unavailable during module evaluation. The provider must emit
+exactly one `grant(name: string, security: integer) -> nil` or `deny() -> nil`,
+then return nil. Granted names are nonempty UTF-8, NUL-free and at most 127 bytes;
+levels are 0..INT32_MAX. No account, credential, RNG, status-write or UI hosts are
+provided. Errors and cancellation discard the candidate and omit private
+provider/sample data from diagnostics. There is no default-provider fallback.
+
+Default Lua rejects unknown administrator metadata. For known metadata it
+compares the complete raw sample name with the company administrator and supplies
+Admin/1 on equality, otherwise denies. It does not trim, fold case, sanitize
+semicolons, resolve a Person or check that person's current status. Known-empty,
+Unlisted and unresolved names retain their literal meaning. Replacements may
+choose different outcomes, including explicit policy for unknown metadata.
+
+The result is an owned child-identity candidate. It grants no live session access,
+completes no parent requirement, emits no login/log/security event and changes no
+world, clock, RNG, score or saved state. A future controller must bind successful
+playback to its live page and publish through the checked parent mechanism.
+The bank still requires password, voice and cypher children. Voice recording,
+sample-file transfer, playback and bank parent integration remain unsupported.
+[Native mapping](../evidence/voice-identification.md) and
+[default/custom checks](../../tests/voice_identification.py).
+
 ### Customer bank account authority
 
 The operation vocabulary includes `bank.account.read`, `bank.account.manage`

@@ -111,6 +111,7 @@ label_test_domain(security
     world-security-contract
     password-breaker-contract
     world-authentication-contract
+    voice-identification-contract
     internal-services-contract
     uplink-administration-contract
     test-machine-contract)

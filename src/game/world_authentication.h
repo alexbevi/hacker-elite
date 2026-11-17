@@ -34,6 +34,10 @@ struct RemoteCredential {
     std::int32_t security, difficulty;
     bool operator==(const RemoteCredential &) const = default;
 };
+// An owned child identity candidate, not a live grant or parent completion.
+std::optional<RemotePrincipal> identifyVoice(const ContentSet &content, const SessionState &state,
+                                            std::string_view address, std::string_view sampleName,
+                                            ScriptCancellation cancellation = {});
 // Selected connection/account/challenge/permission policy. Canonical facts and initialized
 // roles are copied. Legacy profile adapters apply only to an unknown phase.
 // Neither display text nor known-code convenience strings supply account records.

@@ -206,8 +206,10 @@ ClickAccess at 0x080b84e0 accepts only state 3, supplies Admin/1 and runs the
 child's configured return page. This is partial identity for bank parent review,
 not authority to bypass its other children. The bank voice child is GenericScreen
 type 27, with subtitle Voice print analysis required and return page 6.
-Voice playback/task lifetime, voice-sample acquisition, parent integration and
-complete bank UI acceptance remain separate recovery/implementation work.
+The selected standalone query now prepares that identity without a live grant.
+[Voice recovery](voice-identification.md) records playback/acquisition dependencies
+and the default/custom candidate boundary. Voice task/page lifetime, sample
+acquisition, parent integration and complete bank UI acceptance remain unfinished.
 
 Company::SetAdmin at 0x08102e40 checks strlen less than 128, copies the raw name
 into that buffer and terminates byte 127. It does not require a nonempty name,

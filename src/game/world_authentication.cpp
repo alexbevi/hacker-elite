@@ -21,6 +21,68 @@ bool text(std::string_view value, std::size_t limit) {
     }
 }
 } // namespace
+std::optional<RemotePrincipal> identifyVoice(const ContentSet &content, const SessionState &state,
+                                            std::string_view address, std::string_view sampleName,
+                                            ScriptCancellation cancellation) {
+    constexpr std::string_view voiceTarget = "org.hackerelite.base:world.voice-identification";
+    if (address.empty() || !text(address, 23) || !text(sampleName, 127))
+        throw std::invalid_argument("Invalid voice identification input");
+    if (cancellation && cancellation->load()) throw std::runtime_error("Voice identification cancelled");
+    state.validate(content);
+    const auto *computer = state.findComputer(address);
+    if (!computer) throw std::invalid_argument("Voice identification requires a canonical computer");
+    const auto company = std::ranges::find(state.companyWorld->companies, computer->company, &SessionCompany::name);
+    if (company == state.companyWorld->companies.end())
+        throw std::invalid_argument("Voice identification requires the owning company");
+    const auto administrator = company->administrator;
+    const auto selected = content.behavior(voiceTarget);
+    const auto entry = selected.declaration.exports.find("authenticate");
+    if (!selected.requirements.contains("voice-identification-v1") || selected.declaration.stateSchema ||
+        selected.declaration.exports.size() != 1 || entry == selected.declaration.exports.end() ||
+        entry->second.arguments != std::vector{ScriptKind::String} || entry->second.result != ScriptKind::Nil)
+        throw std::runtime_error("Voice identification requires voice-identification-v1 and stateless authenticate");
+    bool active = false, emitted = false;
+    std::optional<RemotePrincipal> principal;
+    const auto require = [](bool valid) {
+        if (!valid) throw std::runtime_error("Invalid voice identification operation");
+    };
+    std::vector<ScriptHostFunction> hosts;
+    hosts.push_back({"administrator_known", {}, ScriptKind::Boolean, [&](auto) -> ScriptValue {
+        require(active);
+        return administrator.has_value();
+    }});
+    hosts.push_back({"administrator_name", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+        require(active && administrator.has_value());
+        return *administrator;
+    }});
+    hosts.push_back({"grant", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+        [&](std::span<const ScriptValue> a) -> ScriptValue {
+            const auto &name = std::get<std::string>(a[0]);
+            const auto level = std::get<std::int64_t>(a[1]);
+            require(active && !emitted && !name.empty() && text(name, 127) && level >= 0 && level <= INT32_MAX);
+            principal = RemotePrincipal{name, static_cast<std::int32_t>(level)};
+            emitted = true;
+            return {};
+        }});
+    hosts.push_back({"deny", {}, ScriptKind::Nil, [&](auto) -> ScriptValue {
+        require(active && !emitted);
+        emitted = true;
+        return {};
+    }});
+    try {
+        auto instance = content.activate(voiceTarget, std::move(hosts), cancellation);
+        const std::array<ScriptValue, 1> arguments{std::string(sampleName)};
+        active = true;
+        (void)instance->invoke("authenticate", arguments, cancellation);
+        active = false;
+        require(emitted && (!cancellation || !cancellation->load()));
+        return principal;
+    } catch (const ScriptError &error) {
+        throw ScriptError(error.reason, "Voice identification failed: " + selected.provider);
+    } catch (...) {
+        throw std::runtime_error("Voice identification failed: " + selected.provider);
+    }
+}
 std::string_view remoteOperationName(RemoteOperation operation) {
     constexpr std::array names{"news.read",        "missions.list", "software.purchase", "hardware.purchase",
                                "gateway.exchange", "rankings.read", "help.read",         "host.admin",

@@ -97,6 +97,14 @@ Status, names, factory effects and RNG remain one candidate. Bank voice/parent
 review and live legal-event callers remain separate.
 [Contract](docs/content/records.md#selected-company-administrators).
 
+The separate selected voice-identification query observes the owning company's
+captured administrator and returns an owned child identity or denial. It leaves
+the existing six-entry authentication API intact. Lua owns name matching and the
+identity outcome; C++ validates canonical facts and supplies no live grant, RNG
+or UI operations. Playback/page lifetime and checked bank-parent publication
+remain separate work.
+[Contract](docs/content/authentication.md#voice-identification-candidates).
+
 SessionState separately owns optional person naming pools. Storage preserves
 their consumed order and exhausted state without resource access or Lua. Saving
 these native global lists is an explicit adaptation for deterministic standalone
