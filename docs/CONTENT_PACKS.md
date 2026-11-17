@@ -6412,6 +6412,68 @@ v1; accepted edits and phase transitions use v2. Only checked publication emits
 edit success. Completion states whether this candidate changed its bank and
 counts retained originals; it never claims that an investigation chain broke.
 
+### Passive log lookup
+
+Runtime org.hackerelite.lua-5.5.1.v177/base 0.183.0 adds log-trace-v1 and
+org.hackerelite.base:world.log-trace, implemented in log_trace.lua. Its single
+export is step(string destination, integer incident_date, integer skill,
+integer computer_type, integer company_type) -> nil, with null state_schema.
+LogTraceRule uses ContentSet::activate for default and replacement providers,
+creating a fresh VM for each bank. No fallback runs after a provider error.
+
+Each step owns a copy of one computer AccessLogBank and observes a supplied set
+of canonical source-computer addresses. These are computer-owned logs, including
+on TYPE 8 computers, rather than a financial account's separate bank. Addresses
+are unique, nonempty bounded raw strings; at most 256 source computers are
+captured. Incident dates are nonzero uint32 game seconds, skill is signed int32,
+and computer/company types are nonnegative int32. The rule has no RNG, clock,
+credential, UI, financial-value or live-world host.
+
+| Host | Contract |
+| --- | --- |
+| next_visible(integer after) -> integer | Next increasing visible physical slot, or -1. after is -1..extent. Original-only holes stay holes. |
+| integer(integer slot, string field) -> integer | Visible type, date or suspicious value. |
+| equal_original(integer slot, string field) -> boolean | Compare visible/original type, date, suspicious, source, owner or data1/data2/data3. Null and allocated empty data differ. Lua chooses which fields matter. |
+| matches(integer slot, string field, string value) -> boolean | Visible source/owner/data1/data2/data3 byte equality. Null data never matches. |
+| has_source(integer slot) -> boolean | Whether the visible source address names a captured canonical computer. It grants no read authority or bank access. |
+| restore(integer slot, string kind) -> nil | Copy the original over the visible entry, retaining the original and physical extent. kind is marker or modified. Once per slot; record the index, selected kind and actual value change without raw contents. |
+| reject(integer slot, string reason) -> nil | Record one rejected routing candidate per slot. Reasons are source-unavailable, computer-skill or company-skill. It does not stop scanning or mutate evidence. |
+| publish(string outcome, integer slot) -> nil | Exactly once. origin/follow require a visible slot; follow additionally requires a captured source and returns that exact address. gateway/missing require slot -1. No lookup host may follow publication. |
+
+All lookup hosts require the active step; module-load calls reject. Failure/cancellation
+retires this owner and returns no candidate. Caller input validation does not
+retire a valid rule. Default limits are 8 MiB heap, 1,000,000 instructions and
+65536 host calls per bank. Output is a private bank plus semantic continuation,
+matched slot, recoveries and rejected-match descriptors. Preparation changes no
+input and emits no committed tracing diagnostic.
+
+The default scans physical order and restores markers at skill >6, modified
+non-markers at skill >8. Its modification predicate compares type, suspicion,
+source, owner and date, excluding data fields. Recovery happens before the date
+test. Candidates must be strictly within incident date minus/plus ten seconds.
+Matching type 4 returns the current bank. Matching type 5 follows a valid source
+only if current computer TYPE 8 has skill >5 and current company TYPE 6 has
+skill >7. A blocked candidate permits scanning later entries. Exhaustion returns
+the current bank only for computer TYPE 16; otherwise it is missing.
+
+LogTraceRule::trace captures canonical computer/company metadata and collects
+the selected steps without re-evaluating lookup for diagnostics. Continuation
+passes the current bank as the next known destination, preserving incident date
+and skill. It does not backtrack to later parent records after following a child.
+The candidate retains earlier recovery even when the final lookup is missing.
+Unknown initial computers, companies and banks have separate unavailable stops;
+known empty banks still run the selected policy. Replacements may choose other
+valid matches, recovery thresholds or outcomes through the same scoped API.
+
+Native recursion has no proven cycle/depth limit. Standalone traversal stops on
+a repeated (bank, destination) pair, then enforces at most 256 admitted steps.
+Cycle and depth-limit are explicit unsupported-continuation outcomes, never an
+invented origin or missing-match claim. A bank may be revisited with a different
+destination. Changed banks are returned in captured world order, observations in
+visit order. No candidate is a live edit or a saved investigation. Scheduling,
+suspicious-target admission, person attribution and consequences remain separate.
+[Native findings and adaptations](evidence/access-log-tracing.md#route-lookup).
+
 ### Financial world storage
 
 HESESS01 body 23 requires `state.financial`. Null means financial preparation is

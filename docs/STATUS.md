@@ -57,7 +57,10 @@ bank/RNG edits and refreshed rows after checked preflight. It preserves retained
 originals, pauses hidden work and reports actual committed outcomes. Company
 administration now opens Logs and supports Close/Escape back to its submenu and
 Exit to the authenticated main menu. Uplink cypher/InterNIC/bank administration
-entry and passive investigations remain in the plan.
+entry and live passive investigations remain in the plan. Selected passive
+log-bank lookup now prepares recovery/continuation candidates with explicit
+missing/unavailable/cycle/depth outcomes; it does not admit or schedule an
+investigation or publish recovered evidence.
 Recover each new native contract before implementing it;
 unsupported operations must remain explicit. Financial account/type-3 dependencies
 are [recovered](evidence/financial-missions.md); C++ account/log values and canonical

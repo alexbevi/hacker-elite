@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/log_trace.h"
+#include "game/session_state.h"
+#include "debug/log.h"
+#include <fstream>
+#include <iostream>
+#include <nlohmann/json.hpp>
+
+namespace {
+using namespace HackerElite;
+using Json = nlohmann::json;
+namespace fs = std::filesystem;
+void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
+template<class F> void rejects(F action) {
+    try { action(); } catch (const std::exception &error) {
+        require(std::string_view(error.what()).find("private-trace-payload") == std::string_view::npos,
+                "Provider failure escaped its safe category");
+        return;
+    }
+    throw std::runtime_error("Expected log-trace rejection");
+}
+std::optional<AccessLog> entry(const Json &value) {
+    if (value.is_null()) return {};
+    AccessLog log{value.at("date").get<std::uint32_t>(), value.at("source").get<std::string>(),
+        value.at("owner").get<std::string>(), value.at("type").get<std::int32_t>(), value.at("suspicious").get<std::int32_t>(), {}};
+    for (unsigned i = 0; i < 3; ++i)
+        if (!value.at("data").at(i).is_null()) log.data[i] = value.at("data").at(i).get<std::string>();
+    return log;
+}
+AccessLogBank bank(const Json &values) {
+    std::vector<AccessLogPair> pairs;
+    for (const auto &pair : values) pairs.push_back({entry(pair.at(0)), entry(pair.at(1))});
+    return AccessLogBank::restore(std::move(pairs));
+}
+Json json(const std::optional<AccessLog> &value) {
+    if (!value) return nullptr;
+    Json data = Json::array();
+    for (const auto &field : value->data) data.push_back(field ? Json(*field) : Json(nullptr));
+    return {{"date", value->date}, {"source", value->source}, {"owner", value->owner},
+            {"type", value->type}, {"suspicious", value->suspicious}, {"data", data}};
+}
+Json json(const AccessLogBank &bank) {
+    Json values = Json::array();
+    for (const auto &pair : bank.entries()) values.push_back(Json::array({json(pair.visible), json(pair.original)}));
+    return values;
+}
+Json json(const LogTraceStep &step) {
+    Json recovered = Json::array(), rejected = Json::array();
+    for (const auto &value : step.recoveries) recovered.push_back({value.slot, int(value.kind), value.changed});
+    for (const auto &value : step.rejected) rejected.push_back({value.slot, int(value.reason)});
+    return {{"bank", json(step.bank)}, {"outcome", int(step.outcome)}, {"slot", step.slot},
+            {"next", step.next}, {"recoveries", recovered}, {"rejected", rejected}};
+}
+AccessLog routing(std::string source, std::string next, int type = 5) {
+    return {100, std::move(source), "private-trace-owner", type, 1, {std::move(next), "private-trace-data2", "private-trace-data3"}};
+}
+SessionComputer computer(std::string address, int type, AccessLogBank logs = {}) {
+    SessionComputer result{std::move(address), "Synthetic", "Example", {type, 0, 0, {}}, 0, true, true, {}};
+    result.logs = std::move(logs); return result;
+}
+void chains(const ContentSet &content) {
+    const std::string gateway = "192.0.2.1", relay = "192.0.2.2", target = "192.0.2.3";
+    AccessLogBank local, middle;
+    local.append(routing("LOCAL", relay, 4)); middle.append(routing(gateway, target));
+    auto pairs = middle.entries(); pairs[0].visible = AccessLog{100, "Unknown", " ", -1, 0, {}};
+    const auto marker = AccessLogBank::restore(pairs);
+    SessionCompanyWorld world{{{"Example", "", "", 0, 0, 0, 0, false}},
+        {computer(gateway, 16, local), computer(relay, 2, marker), computer(target, 2)}};
+    const auto original = world;
+    LogTraceRule rule(content);
+    const auto found = rule.trace(world, relay, target, 100, 7);
+    require(world == original && found.stop == LogTraceStop::Origin && found.endpoint == gateway && found.steps.size() == 2 &&
+        found.banks.size() == 1 && found.banks[0].address == relay && found.banks[0].bank == middle &&
+        found.steps[0].next == gateway && found.steps[0].recoveries == std::vector{LogTraceRecovery{0, LogRecoveryKind::Marker, true}},
+        "Recovery/continuation mutated the input or lost the native path");
+    const auto weak = rule.trace(world, relay, target, 100, 6);
+    require(weak.stop == LogTraceStop::Missing && weak.endpoint.empty() && weak.banks.empty(), "Skill six recovered a deleted marker");
+    auto localPairs = local.entries(); localPairs[0].visible = AccessLog{100, "Unknown", " ", -1, 0, {}};
+    world.computers[0].logs = AccessLogBank::restore(localPairs);
+    const auto both = rule.trace(world, relay, target, 100, 7);
+    require(both.banks.size() == 2 && both.banks[0].address == gateway && both.banks[1].address == relay &&
+        both.steps[0].bank == relay && both.steps[1].bank == gateway,
+        "Publication-bank order replaced the actual traversal observation order");
+    world = original;
+    pairs[0].visible.reset(); world.computers[1].logs = AccessLogBank::restore(pairs);
+    require(rule.trace(world, relay, target, 100, 9).stop == LogTraceStop::Missing, "An original-only hole became visible evidence");
+    world = original; world.computers[0].logs = AccessLogBank{};
+    require(rule.trace(world, relay, target, 100, 7).stop == LogTraceStop::Gateway, "Gateway fallback required a matching log");
+    world.computers[0].security.type = 2;
+    world.computers[1].logs->append(routing("LOCAL", target, 4));
+    const auto failedChild = rule.trace(world, relay, target, 100, 7);
+    require(failedChild.stop == LogTraceStop::Missing && failedChild.stoppedAt == gateway && failedChild.steps.size() == 2 &&
+        failedChild.banks.size() == 1, "A failed child resumed later parent logs or discarded earlier recovery");
+    world = original; world.computers[0].logs.reset();
+    require(rule.trace(world, relay, target, 100, 7).stop == LogTraceStop::BankUnavailable, "Unknown bank was treated as empty");
+    world.computers[0].company = "Missing";
+    require(rule.trace(world, relay, target, 100, 7).stop == LogTraceStop::CompanyUnavailable, "Missing company metadata was invented");
+    require(rule.trace(world, "192.0.2.99", target, 100, 7).stop == LogTraceStop::ComputerUnavailable, "Missing initial computer was invented");
+    world = original;
+    AccessLogBank repeated;
+    repeated.append(routing(relay, target)); repeated.append(routing("LOCAL", relay, 4));
+    world.computers[1].logs = repeated;
+    const auto revisit = rule.trace(world, relay, target, 100, 9);
+    require(revisit.stop == LogTraceStop::Origin && revisit.steps.size() == 2 && revisit.endpoint == relay,
+        "A legitimate revisit with a different destination was treated as a cycle");
+    pairs = repeated.entries(); pairs[1].visible = pairs[1].original = routing(relay, relay);
+    world.computers[1].logs = AccessLogBank::restore(pairs);
+    require(rule.trace(world, relay, target, 100, 9).stop == LogTraceStop::Cycle, "Cyclic evidence did not stop explicitly");
+    SessionCompanyWorld deep{{{"Example", "", "", 0, 0, 0, 0, false}}, {}};
+    for (unsigned i = 0; i < LogTraceRule::maxDepth; ++i) {
+        const auto current = "node" + std::to_string(i);
+        AccessLogBank logs;
+        logs.append(routing("node" + std::to_string((i + 1) % LogTraceRule::maxDepth), i ? "node" + std::to_string(i - 1) : target));
+        deep.computers.push_back(computer(current, 2, std::move(logs)));
+    }
+    deep.computers.front().logs->append(routing("node1", "node255"));
+    const auto bounded = rule.trace(deep, "node0", target, 100, 9);
+    require(bounded.stop == LogTraceStop::DepthLimit && bounded.steps.size() == 256 && bounded.stoppedAt == "node0",
+        "Depth bound changed the last accepted step or fabricated an endpoint");
+    deep.computers.back().logs = AccessLogBank{}; deep.computers.back().logs->append(routing("LOCAL", "node254", 4));
+    require(rule.trace(deep, "node0", target, 100, 9).stop == LogTraceStop::Origin, "The final admitted depth could not resolve an origin");
+    require(rule.checkActive(), "Ordinary lookup outcomes retired the provider");
+    rejects([&] { (void)rule.step({}, {target, 0, 7, 2, 0}, {}); });
+    require(rule.checkActive(), "Invalid caller input retired the selected provider");
+}
+void providers(const ContentSet &baseContent, const IcuData &data, const fs::path &base, const fs::path &root) {
+    AccessLogBank logs; logs.append(routing("192.0.2.1", "192.0.2.3"));
+    const auto original = logs;
+    const LogTraceContext context{"192.0.2.3", 100, 9, 2, 0};
+    const std::vector<std::string> computers{"192.0.2.1"};
+    const auto custom = ContentSet::load({base, root / "custom"}, &data);
+    LogTraceRule selected(custom);
+    require(selected.step(logs, context, computers).outcome == LogTraceOutcome::Gateway &&
+        selected.step(logs, context, computers).outcome == LogTraceOutcome::Gateway && logs == original,
+        "Custom replacement was ignored, retained a VM or changed the input");
+    for (const auto name : {"load-host", "missing-result", "invalid-slot", "invalid-field", "after-publish",
+                            "duplicate-publish", "duplicate-restore", "duplicate-reject", "bad-source", "late-error", "instructions"}) {
+        const auto broken = ContentSet::load({base, root / name}, &data);
+        const auto available = std::string_view(name) == "bad-source" ? std::span<const std::string>{} : std::span<const std::string>(computers);
+        LogTraceRule rule(broken); rejects([&] { (void)rule.step(logs, context, available); });
+        require(logs == original && !rule.checkActive(), "Failed lookup leaked recovery or retained its provider");
+        rejects([&] { (void)rule.step(logs, context, available); });
+    }
+    for (const auto name : {"signature", "missing-export", "extra-export", "schema", "missing-feature"})
+        rejects([&] { const auto broken = ContentSet::load({base, root / name}, &data); LogTraceRule rule(broken); });
+    const auto late = ContentSet::load({base, root / "chain-error"}, &data);
+    LogTraceRule chainFailure(late);
+    auto pairs = logs.entries(); pairs[0].visible = AccessLog{100, "Unknown", " ", -1, 0, {}};
+    SessionCompanyWorld world{{{"Example", "", "", 0, 0, 0, 0, false}},
+        {computer("192.0.2.2", 2, AccessLogBank::restore(pairs)), computer("192.0.2.1", 16)}};
+    const auto before = world;
+    rejects([&] { (void)chainFailure.trace(world, "192.0.2.2", "192.0.2.3", 100, 9); });
+    require(world == before && !chainFailure.checkActive(), "A later hop failure leaked an earlier recovery or used a default provider");
+    auto token = std::make_shared<std::atomic_bool>(false); LogTraceRule cancelled(baseContent, token);
+    token->store(true); rejects([&] { (void)cancelled.step(logs, context, computers); });
+    require(!cancelled.checkActive() && logs == original, "Cancellation published recovery or retained the rule");
+}
+void run(const fs::path &icu, const fs::path &base, const fs::path &root, bool logging) {
+    const IcuData data(icu); const auto content = ContentSet::load({base}, &data);
+    if (logging) Debug::configure({3, std::uint64_t{1} << static_cast<unsigned>(Debug::Component::Tracing)});
+    std::ifstream input(root / "vectors.json"); Json cases; input >> cases;
+    Json results = Json::array(); LogTraceRule rule(content);
+    for (const auto &test : cases) {
+        const auto logs = bank(test.at("bank")); const auto before = logs;
+        const auto result = rule.step(logs, {test.at("destination").get<std::string>(), test.at("date").get<std::uint32_t>(),
+            test.at("skill").get<std::int32_t>(), test.at("type").get<std::int32_t>(), test.at("company").get<std::int32_t>()},
+            test.at("computers").get<std::vector<std::string>>());
+        require(logs == before, "Lookup mutated its input bank"); results.push_back(json(result));
+    }
+    chains(content); providers(content, data, base, root);
+    std::cout << results.dump() << '\n';
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t **argv) {
+#else
+int main(int argc, char **argv) {
+#endif
+    try {
+        if (argc != 4 && argc != 5) throw std::invalid_argument("Expected DATA BASE ROOT [--logging]");
+        run(fs::path(argv[1]), fs::path(argv[2]), fs::path(argv[3]), argc == 5); return 0;
+    } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

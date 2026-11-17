@@ -49,10 +49,11 @@
     "financial-world-v1",
     "financial-mission-v2",
     "access-logs-v1",
-    "log-deleter-v1"
+    "log-deleter-v1",
+    "log-trace-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.182.0",
+  "version": "0.183.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -1280,6 +1281,28 @@
         "heap_bytes": 8388608,
         "instructions": 10000000,
         "host_calls": 32768
+      },
+      "state_schema": null
+    },
+    "world.log-trace": {
+      "script": "scripts/log_trace.lua",
+      "exports": {
+        "step": {
+          "function": "step",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "integer",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 65536
       },
       "state_schema": null
     }

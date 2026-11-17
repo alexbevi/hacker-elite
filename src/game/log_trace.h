@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "content/content_set.h"
+#include "game/access_log.h"
+#include <span>
+
+namespace HackerElite {
+struct SessionCompanyWorld;
+struct LogTraceContext {
+    std::string destination;
+    std::uint32_t date;
+    std::int32_t skill, computerType, companyType;
+};
+enum class LogTraceOutcome { Origin, Follow, Gateway, Missing };
+enum class LogRecoveryKind { Marker, Modified };
+struct LogTraceRecovery {
+    std::int32_t slot;
+    LogRecoveryKind kind;
+    bool changed;
+    bool operator==(const LogTraceRecovery &) const = default;
+};
+enum class LogTraceRejectionReason { SourceUnavailable, ComputerSkill, CompanySkill };
+struct LogTraceRejection {
+    std::int32_t slot;
+    LogTraceRejectionReason reason;
+    bool operator==(const LogTraceRejection &) const = default;
+};
+struct LogTraceStep {
+    AccessLogBank bank;
+    LogTraceOutcome outcome;
+    std::int32_t slot = -1;
+    std::string next;
+    std::vector<LogTraceRecovery> recoveries;
+    std::vector<LogTraceRejection> rejected;
+};
+enum class LogTraceStop { Origin, Gateway, Missing, ComputerUnavailable, CompanyUnavailable, BankUnavailable, Cycle, DepthLimit };
+struct LogTraceObservation {
+    std::string bank, destination;
+    LogTraceOutcome outcome;
+    std::int32_t slot;
+    std::string next;
+    std::vector<LogTraceRecovery> recoveries;
+    std::vector<LogTraceRejection> rejected;
+};
+struct LogTraceBank {
+    std::string address;
+    AccessLogBank bank;
+};
+struct LogTraceCandidate {
+    LogTraceStop stop;
+    std::string endpoint, stoppedAt;
+    // Changed banks only, including recoveries preceding an unsuccessful lookup.
+    std::vector<LogTraceBank> banks;
+    std::vector<LogTraceObservation> steps;
+};
+// ContentSet outlives this owner. Other inputs are borrowed for a synchronous
+// call. The caller supplies a stable snapshot and owns checked publication.
+// Results are private candidates, never live edits.
+class LogTraceRule {
+  public:
+    static constexpr std::size_t maxDepth = 256;
+    explicit LogTraceRule(const ContentSet &content, ScriptCancellation cancellation = {});
+    LogTraceStep step(const AccessLogBank &bank, const LogTraceContext &context,
+                      std::span<const std::string> computers);
+    LogTraceCandidate trace(const SessionCompanyWorld &world, std::string bank, std::string destination,
+                            std::uint32_t date, std::int32_t skill);
+    bool checkActive();
+    const std::string &provider() const { return _provider; }
+  private:
+    const ContentSet *_content;
+    ScriptCancellation _cancellation;
+    std::string _provider;
+    bool _failed = false;
+};
+std::string_view logTraceStopName(LogTraceStop stop) noexcept;
+} // namespace HackerElite

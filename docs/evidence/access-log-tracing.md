@@ -128,8 +128,12 @@ not permitted developer-log payloads.
 TraceLog takes the next known destination, current log-bank address, incident
 date and investigator skill. It scans visible slots in increasing index order.
 A type -1 marker can be restored from its original at skill greater than 6.
-A modified non-marker can be restored at skill greater than 8. Restoration
-replaces the visible entry; this lookup is not a read-only query.
+A modified non-marker can be restored at skill greater than 8. LogModified at
+0x0811bad0 compares type, suspicion, source, owner and Date::Equal in that order;
+it ignores data1/data2/data3. Restoration copies the entire original, including
+data fields, into the visible entry and retains the original. It happens before
+the incident-date test, including for records that cannot match this incident.
+Original-only holes are skipped. This lookup is not a read-only query.
 
 Candidate dates must be strictly after incident minus ten seconds and strictly
 before incident plus ten seconds. A type-4 entry whose data1 matches the known
@@ -143,7 +147,23 @@ After exhausting slots, TraceLog returns the current bank address only for
 computer TYPE 16, otherwise null. Disassembly at 0x0811c137..0x0811c149 confirms
 this fallback; 0x0811c03f..0x0811c086 confirms the two skill gates and recursion.
 Do not collapse these branches into a generic claim that a missing log was
-deleted or that every marker stops an investigation.
+deleted or that every marker stops an investigation. A matching type-5 record
+with an unavailable source or a failed skill gate does not stop the scan: later
+slots can still match. Once recursion is entered, however, the child result is
+returned directly, including null; the parent does not resume its scan. The
+incident date and skill are passed unchanged through every recursive call.
+
+The standalone [lookup contract](../CONTENT_PACKS.md#passive-log-lookup) maps
+matching/recovery to selected world.log-trace steps over copied banks. C++ follows
+explicit continuations and collects actual observations without repeating a
+mutating query. Per-bank fresh VMs keep work within the existing host/instruction
+budgets; they introduce no delay between hops. Missing canonical metadata or an
+uncaptured bank produces a distinct unavailable result. Native recursion proves
+no cycle/depth guard: repeated (bank,destination) detection and a 256-step bound
+are explicit standalone integrity choices. Earlier recovery remains in a valid
+missing-result candidate, but provider failure returns no candidate at all.
+Live scheduled publication, target suspicion/actor admission and person
+attribution remain separate from this bounded lookup owner.
 
 ## Computer Logs presentation
 

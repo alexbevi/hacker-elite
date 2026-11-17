@@ -147,6 +147,17 @@ remote-logs-contract and log-deleter-ui-contract; text additions select
 base-catalog-contract. None establishes the separate Uplink, InterNIC or bank
 administration challenge, which remains unsupported.
 
+log-trace-contract compares selected Lua lookup with an independent physical-slot
+oracle across strict date boundaries, skill gates, marker/modified restoration,
+ignored data-only changes, null data, holes and maximum banks. Chain checks cover
+ordered continuation, failed-child return without parent backtracking, retained
+recovery on missing results, unavailable metadata, legitimate revisits, cycles
+and the 256-step boundary. Custom providers use the same activation path; fresh
+VMs, invalid hosts/results, late failure, cancellation, logging equality and
+candidate silence have focused checks. Build log-trace-contract and run its
+same-named CTest. Feature/VM changes also select gameplay-pack-contract. These
+checks do not admit, schedule, save or publish a live investigation.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.

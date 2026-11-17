@@ -112,6 +112,14 @@ ordered semantic work samples preserve presentation across a batched CPU tick.
 The [rule and task contract](docs/CONTENT_PACKS.md#log-deleter-rule) defines
 failure, hidden-view and current-account restrictions.
 
+LogTraceRule prepares passive log-chain candidates. Selected Lua steps own
+matching, skill gates and original recovery on one copied computer bank. C++
+follows explicit continuations, preserves changed banks and ordered observations,
+and bounds repeated/deep traversal. Preparing this value grants no live authority
+and emits no success diagnostic. Investigation admission, schedules, checked
+publication and consequences remain separate. The
+[lookup contract](docs/CONTENT_PACKS.md#passive-log-lookup) defines that boundary.
+
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account
 entry references the existing money/log owner. The independent financial domain

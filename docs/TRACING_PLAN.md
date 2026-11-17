@@ -35,7 +35,9 @@ names alone do not prove the rule.
    editing requires recovering their evidence ownership first. Recover the
    administration entry, permissions and cancellation before exposing these routes.
 2. Implement passive investigations from their native trigger through scheduled
-   attempt, log-chain matching/recovery and terminal outcome. Save deadlines and
+   attempt and terminal outcome. The selected log-chain rule prepares matching/
+   recovery candidates and ordered next-hop observations; connect those results
+   to checked investigation publication without rerunning lookup. Save deadlines and
    investigation state needed for deterministic continuation. Report matched log,
    recovered evidence, next hop and the actual stopping/failure reason. Never
    rerun a mutating lookup for logging or derive passive progress from the active
