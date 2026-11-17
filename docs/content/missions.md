@@ -4,16 +4,75 @@
 
 ## Initial ordinary mission generation
 
-Selected `org.hackerelite.base:missions.generate` uses mission-generation-v10,
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v11,
 behaviors-v1, API 1/Lua 5.5 and null state_schema.
 Its exports are `initialize(date, rank: integer) -> nil`,
 `generate(date, rank: integer, connected_address: string) -> nil`,
-`computer_hacked(date, computer: integer, captured_hacker: string) -> string` and
+`computer_hacked(date, computer: integer, captured_hacker: string) -> string`,
+`money_transferred(date: integer, captured_hacker: string, initial: boolean) -> string` and
 `next_deadline(date: integer, initial: boolean) -> integer`. Initial population
 and live attempts use the same validated hosts below. The cadence query has no
 domain hosts. These are stateless command activations; VM locals are not a saved
-cursor. The investigation export has the separate context below; it does not
-receive financial hosts. Retired generation features reject without fallback.
+cursor. Investigation exports use the separate contexts below and omit financial
+hosts. Retired generation features reject without fallback.
+
+### Money-transfer investigation candidates
+
+`MissionGeneration::playerMoneyTransferred` and `npcMoneyTransferred` prepare an
+owned candidate through the selected `money_transferred` export. The request
+captures exact source/destination bank/account references and a signed int32
+amount. The Player wrapper supplies the actual Player token; the NPC wrapper
+requires a nonzero canonical PersonId. A person with the same name as the
+registered player remains an NPC. This call neither settles a transfer nor
+requires matching transfer evidence. A later checked completion transaction owns
+publication of the candidate with payment, scores, queue and mail.
+
+The invocation receives common portable math/debug hosts, RNG, read-only
+company/computer/person facts, existing offer observations/placement and
+new-offer text/terms/priority/code setters. It omits file-bank mutation,
+ordinary file/record/financial offer creation, `financial_*`, resource,
+temporary-account and computer-incident hosts. Six captured-fact hosts are added:
+
+```text
+transfer_source() -> integer
+transfer_account(), transfer_amount() -> integer
+transfer_receiver(), transfer_password(), transfer_code() -> string
+```
+
+`transfer_source` returns the one-based source-computer index. Account and amount
+return the captured signed values. Receiver is the destination owner's captured
+name. Password is the existing source account's canonical password; code is its
+numeric UserID protocol grant. Account lookup is lazy, so an NPC chance refusal
+can finish before resolving missing accounts. A fact query requiring an absent
+account fails explicitly. No credential is generated or account created.
+
+`trace_offer` is scoped to this source and hacker and installs the captured
+receiver. A `created` result requires one new type-6 offer and its exact existing
+source-account code. Other accepted results are `chance` and `declined`, which
+create no offer. C++ checks that prior offers, their relative order and every
+world fact outside the new offer and RNG remain unchanged. Cancellation, bounds,
+late script/catalog failure, missing credentials or an incorrect grant discard
+the private candidate and retire the owner. Errors never select the default
+provider. There is no new save schema beyond the existing body-31 receiver.
+
+Default Lua always proceeds for actual Player completion. NPC completion draws
+R(100) first and proceeds only below 30. It uses difficulty truncation of
+Normal(8,2), minimum 8, payment Normal(d*1800, binary32(d*1800*0.3)), direct
+extended-result truncation followed by signed truncation to a multiple of 100, acceptance
+min(d+R(3),10), minimum rating min(d,10) and maximum payment trunc(payment*1.1).
+R(96)/R(60) are always consumed; only initial creation uses the backdated offer
+date. The brief's incident date remains the current date. The source bank's
+company supplies the employer; only the source link/code is granted. Player
+culprits set NPC priority. Existing matching investigations do not suppress this
+factory, and no computer trace-action gate or breach counter applies.
+
+Custom providers may decline, change terms/payment/priority, consume different
+RNG or choose authorized text and placement. They retain the captured identities
+and exact source credential grant. Default vectors and replacement failures are
+checked separately by [money-transfer-investigation-contract](../../tests/money_transfer_investigation.py).
+The [native mapping](../evidence/account-change-missions.md#selected-money-transfer-factory)
+records numeric/order evidence. Live type-7 claims and generation remain gated on
+their complete consequence and NPC-attempt transactions.
 
 ### Breach investigation admission
 
@@ -292,7 +351,7 @@ copy, and an encrypted mail submission still gets a retry without payment or
 assignment removal. No generation, task or claim rule is duplicated in C++.
 See [native numeric and content mapping](../evidence/decrypter.md#ms8b3-generated-encrypted-theft).
 
-mission-generation-v10 retains criminal_computer and the ordinary generation exports,
+mission-generation-v11 retains criminal_computer and the ordinary generation exports,
 adding financial trace construction and NPC settlement composition. Replacements
 must declare v10 explicitly. Retired features reject at load; invalid host calls discard the candidate without
 fallback. Known saved offers, Data, IDs, RNG and schedules restore without
@@ -500,7 +559,7 @@ cleanup, NPC competition and assigned-job failure are separate contracts. See
 
 ### Financial generation policy
 
-mission-generation-v10 observes canonical financial banks and stages NPC financial
+mission-generation-v11 observes canonical financial banks and stages NPC financial
 changes in the same private generation candidate as offers and RNG. The existing
 reads and new active-attempt hosts are:
 

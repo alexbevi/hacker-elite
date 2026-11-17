@@ -11,7 +11,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Lua execution and replacement | [content/runtime.md](content/runtime.md) |
 | Mail routing and results | [content/mail.md](content/mail.md) |
 | Mission failure and contacts | [content/mission-contact.md](content/mission-contact.md) |
-| Mission generation and offers | [content/missions.md](content/missions.md) |
+| Mission generation, investigations and offers | [content/missions.md](content/missions.md) |
 | File tools and file missions | [content/file-tools.md](content/file-tools.md) |
 | Security rules | [content/security.md](content/security.md) |
 | Software and challenges | [content/software.md](content/software.md) |

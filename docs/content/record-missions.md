@@ -226,10 +226,10 @@ and gameplay fingerprint contract are unchanged.
 
 The [native money-transfer factory](../evidence/account-change-missions.md#captured-investigation-receiver)
 captures the destination owner for a distinct receiver-only retry answer.
-This storage contract adds no Lua operation, mission subtype, selected provider
-or enabled mission family. The money-transfer factory, claim consequences and
-receiver-specific reply still require their selected rules. NPC tracing retains
-the shared source-bank Computer-log path.
+The [selected money-transfer factory](missions.md#money-transfer-investigation-candidates)
+now supplies this fact when preparing an investigation. There is no new mission
+subtype or provider. Claim consequences and the receiver-specific reply remain
+unfinished. NPC tracing retains the shared source-bank Computer-log path.
 
 ### Record-change objective storage
 

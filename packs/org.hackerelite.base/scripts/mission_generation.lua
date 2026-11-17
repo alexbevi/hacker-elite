@@ -443,10 +443,48 @@ local function computer_hacked(date, target, hacker)
     trace_hacker(date, target, hacker)
     return "created"
 end
+local function money_transferred(date, hacker, initial)
+    if hacker ~= "PLAYER" and host.random(0, 99) > 29 then return "chance" end
+    local target = host.transfer_source()
+    local account, amount = host.transfer_account(), host.transfer_amount()
+    local difficulty = math.max(8, truncate(normal(8.0, 2.0)))
+    local mean = difficulty * 1800
+    local payment = truncate(normal(mean, stored(mul(integer(mean), number(0.3)))))
+    local acceptance = math.min(10, difficulty + host.random(0, 2))
+    payment = payment < 0 and -((-payment) // 100) * 100 or (payment // 100) * 100
+    local password, code = host.transfer_password(), host.transfer_code()
+    local backdate = date - host.random(0, 95) * 3600 - host.random(0, 59) * 60
+    local prefix = "org.hackerelite.base:missions.trace.transfer."
+    local owner = host.computer_text(target, "company")
+    local contact = "internal@" .. owner .. ".net"
+    local id = host.trace_offer(target, hacker, difficulty, payment, math.min(difficulty, 10), acceptance,
+        initial and backdate or date, contact, "org.hackerelite.base:world.company.name", prefix .. "description",
+        "org.hackerelite.base:missions.trace.public", prefix .. "details")
+    host.offer_priority(id, hacker == "PLAYER")
+    host.offer_code(id, host.computer_text(target, "address"), code)
+    host.offer_contact(id, truncate(mul(integer(payment), number(1.1))),
+        prefix .. "money_reason", prefix .. "target", prefix .. "security")
+    host.offer_text(id, "employer", "company", owner)
+    host.offer_integer(id, "public-details", "payment", payment)
+    host.offer_integer(id, "public-details", "difficulty", difficulty)
+    host.offer_reference(id, "public-details", "rank",
+        "org.hackerelite.base:desktop.status.rating.uplink." .. ranks[acceptance + 1])
+    host.offer_text(id, "details", "location", host.computer_text(target, "name"))
+    host.offer_text(id, "details", "address", host.computer_text(target, "address"))
+    host.offer_integer(id, "details", "account", account)
+    host.offer_integer(id, "details", "amount", amount)
+    host.offer_text(id, "details", "password", password)
+    host.offer_date_reference(id, "details", "incident_date", "org.hackerelite.base:calendar.short", date)
+    for position = 1, host.offer_count() do
+        if host.offer_date(position) < (initial and backdate or date) then host.offer_move(id, position); break end
+    end
+    return "created"
+end
 
 return {
     initialize=function(date, rank) return attempts(date, rank, 20, true, "") end,
     generate=function(date, rank, connected) return attempts(date, rank, 1, false, connected) end,
     next_deadline=function(date, initial) return initial and date or date + 720 * 60 end,
-    computer_hacked=computer_hacked
+    computer_hacked=computer_hacked,
+    money_transferred=money_transferred
 }

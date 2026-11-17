@@ -206,6 +206,13 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:trace-admission-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(trace-admission-contract PROPERTIES TIMEOUT 240)
 
+    add_executable(money-transfer-investigation-contract tests/money_transfer_investigation.cpp)
+    target_link_libraries(money-transfer-investigation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets money-transfer-investigation-contract)
+    add_test(NAME money-transfer-investigation-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/money_transfer_investigation.py"
+        "$<TARGET_FILE:money-transfer-investigation-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(money-transfer-investigation-contract PROPERTIES TIMEOUT 180)
+
     add_executable(financial-mission-generation-contract tests/financial_mission_generation.cpp)
     target_link_libraries(financial-mission-generation-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets financial-mission-generation-contract)

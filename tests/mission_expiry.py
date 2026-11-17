@@ -14,7 +14,7 @@ def fixtures(root, base):
     custom = native.replace('(), 2, -1', '(), 1, -1').replace('43200 * 60', '5').replace('10080 * 60', '7')
     assert custom != native and '(), 1, -1' in custom
     live = '''return {
-computer_hacked=function()return "declined" end,
+money_transferred=function() return "declined" end,computer_hacked=function()return "declined" end,
 initialize=function() return nil end,
 generate=function(date,rank,connected)
   host.random(0,99)
@@ -60,7 +60,7 @@ next_deadline=function(date,initial) return initial and date or date+604800 end
             (folder / generate['script']).write_text(live)
             behaviors['generate'] = generate
             replacements['org.hackerelite.base:missions.generate'] = 'generate'
-            requires.append('mission-generation-v10')
+            requires.append('mission-generation-v11')
         if name == 'feature':
             requires.remove('mission-expiry-v1')
         if name == 'signature':

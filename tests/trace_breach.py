@@ -28,7 +28,7 @@ def fixtures(root, base):
         folder = root / name
         manifest = gameplay_pack(folder)
         manifest["id"] = "org.example.breach"
-        manifest["requires"] += ["mission-generation-v10", "messageformat-v1"]
+        manifest["requires"] += ["mission-generation-v11", "messageformat-v1"]
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["missions.generate"])
         declaration["script"] = "scripts/flow.lua"

@@ -12,6 +12,10 @@ struct TraceAdmissionCandidate {
     SessionState state;
     TraceAdmissionResult result;
 };
+struct MoneyTransferInvestigation {
+    FinancialAccountReference source, destination;
+    std::int32_t amount = 0;
+};
 // Content outlives this owner. Exports are stateless commands. A provider error
 // retires this session owner, including cadence queries; there is no default retry.
 class MissionGeneration {
@@ -22,6 +26,10 @@ class MissionGeneration {
     SessionState generate(const SessionState &state, bool initial = false);
     TraceAdmissionCandidate computerHacked(const SessionState &state, std::string_view address,
         std::string_view hacker, const MissionGenerationSource &source = {});
+    TraceAdmissionCandidate playerMoneyTransferred(const SessionState &state,
+        const MoneyTransferInvestigation &request, bool initial = false);
+    TraceAdmissionCandidate npcMoneyTransferred(const SessionState &state,
+        const MoneyTransferInvestigation &request, PersonId hacker, bool initial = false);
     std::uint32_t nextDeadline(std::uint32_t date, bool initial = false);
     bool checkActive();
     const std::string &provider() const { return _provider; }
@@ -32,6 +40,8 @@ class MissionGeneration {
     // Its outer checked transaction discards all edits if any later rule fails.
     TraceAdmissionResult prepareComputerHack(SessionState &candidate, std::string_view address,
         std::string_view hacker, const MissionGenerationSource &source);
+    TraceAdmissionCandidate moneyTransferred(const SessionState &state, const MoneyTransferInvestigation &request,
+        std::optional<PersonId> hacker, bool initial);
     const ContentSet *_content;
     ScriptCancellation _cancellation;
     std::string _provider;

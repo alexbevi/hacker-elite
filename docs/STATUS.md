@@ -132,7 +132,10 @@ identity. Selected access/Proxy permission and scoped session authority now stag
 and publish those transfers under full-world and transient-grant checks. The
 customer transfer form now preserves exact account keys, signed amount prefixes,
 native keyboard behavior and result presentation with default/custom saved
-continuation. Current-account transfers and complete deferred consequences remain
+continuation. The selected money-transfer investigation factory now prepares
+the existing account grant, captured receiver, offer and RNG under native
+Player/NPC admission. Live completion still needs its full consequence transaction.
+Current-account transfers and complete deferred consequences remain
 MS8f9 work; live type-7 jobs are unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.

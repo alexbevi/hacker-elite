@@ -112,7 +112,7 @@ def fixtures(root, base):
   host.offer_contact(id,999,"org.example.academic-generation:money","org.hackerelite.base:missions.academic.target.friend","")
   return nil
 end
-return {computer_hacked=function() return "declined" end,initialize=generate,generate=generate,next_deadline=function(date,initial) return initial and date or date+300 end}
+return {money_transferred=function() return "declined" end,computer_hacked=function() return "declined" end,initialize=generate,generate=generate,next_deadline=function(date,initial) return initial and date or date+300 end}
 '''
     variants = {
         'custom':source,
@@ -141,7 +141,7 @@ return {computer_hacked=function() return "declined" end,initialize=generate,gen
         behavior['script']='scripts/generate.lua'
         custom={'format_version':1,'id':'org.example.academic-generation','version':'1.0.0',
             'title':'Changed academic offers','requires':['catalogs-v1','messageformat-v1','behaviors-v1',
-            'mission-generation-v6' if name=='old-feature' else 'mission-generation-v10'],
+            'mission-generation-v6' if name=='old-feature' else 'mission-generation-v11'],
             'default_locale':'en','catalogs':{'en':'locales/en.json'},'dependencies':{'org.hackerelite.base':manifest['version']},
             'script_api':1,'lua':'5.5','behaviors':{'generate':behavior},
             'replacements':{'org.hackerelite.base:missions.generate':'generate'},

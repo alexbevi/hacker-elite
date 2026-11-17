@@ -158,6 +158,39 @@ Do not infer a new account-bank walk or subtype timer from the factory name.
 Shared computer-log attempt publication and terminal consequences still need
 their tracing integration before live type-7 completion is enabled.
 
+### Selected money-transfer factory
+
+`MissionGeneration::playerMoneyTransferred` / `npcMoneyTransferred` and the
+selected `missions.generate` money_transferred export implement this factory as
+an owned candidate. [The API](../content/missions.md#money-transfer-investigation-candidates)
+defines the new extension contract separately from the native function layout.
+Lua owns the NPC chance gate, numeric/RNG order, terms, priority, date and offer
+placement. C++ owns canonical actors/account facts, protocol codes, receiver
+capture and a checked boundary permitting only the new offer and RNG changes.
+The NPC draw precedes lazy account resolution, matching `0x08122240`. The actual
+Player wrapper consumes no admission draw, even when an NPC shares its display
+name. No transfer execution, computer-breach counter or temporary account is
+part of this factory. The caller still owns live completion publication.
+
+| Catalog suffix under missions.trace.transfer | Native source |
+| --- | --- |
+| description | `0x081b5fe8` |
+| details | Factory `0x081363e0` stream assembly, beginning at literal `0x081b6010`; captured account/password/amount and current short date are named arguments. |
+| money_reason | `0x081b61c0` |
+| security | `0x081b61ec` |
+| target | Shared literal `0x081b819b` |
+
+The existing trace public-details recipe, rank labels and calendar recipe retain
+their catalog owners. The bank brief preserves native spelling and adjoining
+sentence fragments. Independent rational/binary32 vectors check admission,
+direct extended payment truncation, live/initial backdate draws, priorities,
+aliases/current accounts, duplicate admission and exact complete offer/text
+values. Separate replacement checks cover changed payment/priority, refusal,
+late errors, wrong/missing grants, unavailable mutation hosts, module-load calls,
+budget failure and unchanged input state. Saved candidates retain their body-31
+receiver/code facts. These checks run on macOS; native execution, live type-7
+claim publication and NPC terminal consequences remain unverified or unfinished.
+
 ### Captured investigation receiver
 
 Read-only recovery on 2026-11-17 retained the program identity and revision above.
@@ -188,8 +221,9 @@ C++ [body-31 storage](../content/record-missions.md#investigation-receiver-stora
 preserves optional `traceReceiver` across assignments, offers and NPC queues.
 Nonempty values retain the native 63-byte bound. Absent stays absent, including
 older records, without inventing a subtype or consulting a current owner.
-The selected factory and receiver-specific claim reply remain unimplemented;
-this recovery does not establish live or native-execution parity.
+The selected factory supplies this field; the receiver-specific claim reply
+remains unimplemented. This recovery does not establish live or native-execution
+parity.
 
 The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
 applies to actual Player transfers from an external account into a registered

@@ -2460,6 +2460,23 @@
     "desktop.bank.transfer.access.body": "Access denied",
     "desktop.bank.transfer.unsupported.body": "This transfer is not available.",
     "desktop.bank.transfer.invalid-amount.body": "Enter a transfer amount.",
-    "access-log.password": "Password authentication accepted"
+    "access-log.password": "Password authentication accepted",
+    "missions.trace.transfer.description": "Trace an unauthorised money transfer",
+    "missions.trace.transfer.details": {
+      "format": "icu-mf1",
+      "text": "One of our bank accounts was recently hacked, and funds were transfered to an unknown account.Use any methods necessary to trace this hacker.\nOur compromised account is at:\n{location}\n IP    : {address}\n ACCNO : {account,number,::precision-integer group-off}\nThe access code to the hacked account is {password}\n(The username is the account number)\nThe amount transfered was {amount,number,::precision-integer group-off} credits.\nThis occured around {incident_date}\n\nYou are authorised to access the compromised account.\n\nOnce you have traced the hacker, send his name to us at\n{contact} and we will take matters further if necessary.\n\nEND",
+      "arguments": {
+        "location": "string",
+        "address": "string",
+        "account": "integer",
+        "password": "string",
+        "amount": "integer",
+        "incident_date": "string",
+        "contact": "string"
+      }
+    },
+    "missions.trace.transfer.money_reason": "Bank records are notoriously hard to crack",
+    "missions.trace.transfer.security": "Banks are always well defended.",
+    "missions.trace.transfer.target": "That's for you to find out."
   }
 }

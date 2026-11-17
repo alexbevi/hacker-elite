@@ -170,6 +170,13 @@ principal; changing or removing existing credentials still revokes it. Pending
 type-6 missions use the ordinary board and save owner. Live NPC dispatch,
 hacked-computer news and legal consequences remain unsupported.
 
+The same selected generator has a distinct money-transfer investigation command.
+Lua owns its admission, terms, priority and RNG order; C++ captures canonical
+actors, receiver and existing numeric source-account credentials. Its private
+candidate may add one offer and change RNG, with all other world facts retained.
+It neither settles the transfer nor records a computer breach. Live completion
+publication remains separate. [Contract](docs/content/missions.md#money-transfer-investigation-candidates).
+
 NpcMissionDispatchRule prepares selected investigator and mission choices from
 captured status/rating and board facts. Lua owns tree-order eligibility, priority,
 age/difficulty selection and game-time deadlines. C++ validates captured indices,
