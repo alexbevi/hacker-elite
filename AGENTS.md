@@ -154,7 +154,12 @@ An unresolved relevant failure keeps the slice incomplete.
 The user authorizes local automatic commits for completed narrow slices. After
 verification, stage only the slice's files, check the staged diff and commit.
 Update durable contracts when they change and `docs/STATUS.md` when scope or
-open acceptance changes. Git records per-slice results; do not create another
+open acceptance changes. For delivered capability changes, update affected
+[AUDIT.md](AUDIT.md) rows in the same slice, including newly usable partial scope.
+Recount Done/Partial/Open and the rounded `100 × Done / total` percentage; preserve
+the checklist scope and give unfinished or partial work no completion credit.
+Slices without capability changes need no audit edit.
+Git records per-slice results; do not create another
 progress diary. Stop at that checkpoint unless the user requested further slices.
 Do not commit failing or unfinished work just to reach a checkpoint. Do not amend
 unrelated history.

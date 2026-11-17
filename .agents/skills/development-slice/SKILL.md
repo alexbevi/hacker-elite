@@ -53,6 +53,9 @@ Update architecture decisions, native mappings and public contracts in place
 when they change. Do not append per-slice reports, version histories or test
 transcripts to these documents or NOTICE. Update STATUS.md when scope, an open
 check or a reported defect changes.
+For delivered capability changes, update affected AUDIT.md rows and recompute
+its counts/percentage before committing, as required by AGENTS.md. Partial scope
+also needs updating; unfinished acceptance cannot be counted as Done.
 Keep exact per-slice checks and limitations in the commit body when needed or
 the final report; do not recreate a progress diary. Record durable recovery
 findings in tracked evidence; temporary output must not be their only source.
