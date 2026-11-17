@@ -134,7 +134,7 @@ Convictions field after complete-world/access/security guards. The explicit
 full-principal and noncredential-record checks are standalone integrity boundaries,
 not new native callback branches. C++ owns selection, input clearing after an
 accepted Add, caption retention/refresh and dialogs. There is no UI host or extra
-success outcome. The [public API](../CONTENT_PACKS.md#criminal-edit-rules-and-publication)
+success outcome. The [public API](../content/records.md#criminal-edit-rules-and-publication)
 keeps controller and Arrest/offer work separate.
 
 The [kernel check](../../tests/criminal_edit.py) compares 896 independent default
@@ -179,7 +179,7 @@ Its view/input preflight surrounds the checked edit kernel without adding Lua
 UI hosts or saved state. Requiring the original registrations and captured bank
 is a standalone stale-view guard. The integer frame-clock bridge and Unicode
 layout are explicit adaptations described in the
-[controller contract](../CONTENT_PACKS.md#criminal-record-presentation).
+[controller contract](../content/records.md#criminal-record-presentation).
 The [UI check](../../tests/criminal_record_page.py) covers native scan/cursor and
 Add/Clear differences, real installed Proxy work, custom permissions/text,
 rollback, retired controls, clipping pixels and disconnected saved views without
@@ -246,7 +246,7 @@ owned candidates through the existing record_offer/Contact operations. No new
 mission type, completion callback, saved field or retained VM state is added.
 The thirteen missions.criminal.* catalog entries preserve recovered descriptions,
 brief whitespace/spelling, public terms and Contact answers. Conviction/filter
-identities remain Lua data. [The pack contract](../CONTENT_PACKS.md#initial-ordinary-mission-generation)
+identities remain Lua data. [The pack contract](../content/missions.md#initial-ordinary-mission-generation)
 defines the API and deliberate differences.
 
 [The generator check](../../tests/criminal_mission_generation.py) independently
@@ -345,7 +345,7 @@ parity, standalone partial-challenge persistence or any arrest consequence.
 The recovered record generator maps to org.hackerelite.base:records.criminal,
 criminal-record-v1. Lua owns the raw conviction lists, ordinary/agent gate,
 attempt count, normal draws, skipped IDs and exact None/trailing-newline output.
-registered emits Name/None without RNG. The [public contract](../CONTENT_PACKS.md#selected-criminal-record-generation)
+registered emits Name/None without RNG. The [public contract](../content/records.md#selected-criminal-record-generation)
 defines name/age/rating inputs and bounded candidate hosts explicitly; it does
 not expose native pointers or use a UI script.
 
@@ -515,7 +515,7 @@ Default legacy-history preservation and deliberate absence have separate checks.
 Explicit default/custom/absent saves reopen in a fresh process under an erroring
 replacement without activation, source access, record/RNG changes or file writes.
 
-The public API is [the current pack contract](../CONTENT_PACKS.md#selected-criminal-world-preparation).
+The public API is [the current pack contract](../content/world.md#selected-criminal-world-preparation).
 Normal session opening activates this mechanism as described below. Entry and
 Decypher have their [own contract](criminal-authentication.md); editing, Arrest
 and criminal mission offers remain separate.
@@ -550,7 +550,7 @@ Live Contact tests deliberately conflict the two sources, including missing
 records/fields and higher-rank behavior. Fact and migration checks cover raw
 empty/CR/LF/UTF-8 bytes, independent terms, failing legacy initializers, custom
 preservation/rejection and fresh-process restoration without file writes.
-The [current ownership contract](../CONTENT_PACKS.md#canonical-player-criminal-history)
+The [current ownership contract](../content/records.md#canonical-player-criminal-history)
 adds no script API, provider, runtime or save schema. Normal opening below uses
 this authority; criminal record editing and mission mechanisms follow separately.
 

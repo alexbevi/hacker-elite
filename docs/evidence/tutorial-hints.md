@@ -40,7 +40,7 @@ outcome carries a complete list of up to eight distinct semantic targets.
 The VM result token, observations and objective completion predicates keep
 their existing shapes. Hints live with the transient lesson. Invalid targets,
 duplicate hints and script failures reject publication through the existing
-staged outcome boundary. See [the pack contract](../CONTENT_PACKS.md#tutorial-progression-chapter-1).
+staged outcome boundary. See [the pack contract](../content/tutorial.md#tutorial-progression-chapter-1).
 
 `TutorialDaemon` resolves the typed targets to the current button instances.
 Missing targets leave that lesson without the corresponding halo. Detached
@@ -59,7 +59,7 @@ records the draw-order inference and the standalone check. The custom Finance
 pack chooses `finance` through the same API. The new binding is
 `tutorial-progression-v2` in base 0.98.0 and runtime v98. At landing, the
 compatibility check rejected older gameplay identities. The
-[current save policy](../CONTENT_PACKS.md#saves-and-compatibility) allows them.
+[current save policy](../content/sessions.md#saves-and-compatibility) allows them.
 
 The corrected v99 Tutorial binding is `tutorial-progression-v3`. It passes the
 first mail sender reference and retains these hint operations unchanged. v1/v2

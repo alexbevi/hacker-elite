@@ -1,0 +1,330 @@
+# Mission failure and contacts
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Assigned-mission failure preparation
+
+MS6a implements backend abandonment under world-mail-v4. MS6b connects the
+mission pane's native confirmation to the checked outcome.
+`GameSession::prepareMissionAbandonment(id)` captures one live assigned mission
+and the complete world. It uses the session's retained SessionMail/MailRule
+owner and selected `world.mail.process("abandon")` through ContentSet::activate.
+The input has exactly one remaining mission, no attachment/claims, current
+ratings/economy/message limits and canonical employer facts. This is a player
+action, independent of the world-event gate; it does not run recipient queues.
+
+The default supports types 1 and 2. It applies ChangeUplinkScore(-2*difficulty): zero
+changes are ignored; negative changes are ignored below rank 3, otherwise the
+score is floored at 2 and the rank is recomputed. The shared Lua rating helper
+also retains promotion/Skilled-information branches for differing saved
+score/rank facts. Rank notifications precede the employer's failure message.
+Neuromancer and historical credit remain unchanged on ordinary demotion. The
+helper rejects an int32-overflowing score calculation rather than inventing a
+native overflow result. There is no default payment/refund, bank log, link hiding,
+Data deletion, deadline or RNG draw. Completion retains its existing ordering
+and uses the same rating helper.
+
+Native failure's raw From is the employer name, distinct from the completion
+contact mailbox. Current ordinary jobs use canonical company mailbox/name facts;
+C++ supplies the matching name in the captured failure observation. The default
+Lua initialized-world adapter maps internal@Uplink.net to Uplink. An unknown
+employer remains unsupported; no formatted caption or arbitrary mail address is
+parsed into an identity. Additional employer/contact relationships require a
+separate authored mapping. Failure From/subject/body use qualified
+mail.failed.from, mail.failed.subject and mail.failed.abandoned catalog IDs under
+org.hackerelite.base. Employer/description remain producer-authorized references.
+Nested description/employer references are unsupported by the existing reply
+format; errors discard the complete candidate.
+
+The rule must mark exactly the captured assigned ID failed and may not mark a
+completion or hide links. Custom providers may choose different ratings, payment,
+log and response consequences, or return unsupported. Effects remain candidates.
+SessionMail validates the result, allocates message identities and removes only
+that assignment. It preserves available offers, nextMissionId, source Data,
+retained drafts and accepted queues, including old claims for the retired ID.
+Such a claim cannot complete a newly allocated assignment with the same text.
+
+The existing move-only SessionMailSend carries this mail/lifecycle candidate with
+outcome MissionAbandoned. Its ordinary commitMailSend path rechecks the retained
+owner, session revision and full canonical record, normalizing only storage
+generation. Dropped, stale, cancelled or repeated commands publish nothing.
+Explicit saves may occur between preparation and publication. Provider failure
+retires the shared mail owner without fallback; presentation preflight failure
+can retry before commit. Preparing/publishing does not itself save.
+
+world-mail-v3/v4/v5/v6 are retired. v4 added failure, employer_name and mission_description
+hosts; v5 extended file_result to the selected deletion predicate and its copied
+target-bank observation. v6 added record_result for typed record-change objectives
+and delivery-time bank snapshots. Current v7 adds financial_result for delivery-time
+Balance/Loan queries. Four exports and null state_schema remain. These mail operations use the current [record layout](sessions.md#saves-and-compatibility).
+Current selected rules own failure effects after reload; saved gameplay identity
+remains diagnostic. See [native mapping](../evidence/ordinary-missions.md#ms6a-assigned-mission-failure).
+
+### Abandon confirmation and publication
+
+MissionPane owns the two-release confirmation and pending captured notification
+identity. The first release changes only the caption to desktop.mission.abandon.confirm;
+it does not run Lua or save. Closing/replacing the pane cancels confirmation.
+The second release rechecks the captured index/ID. Desktop checks the request
+against its current pane and notification before preparing the failure outcome.
+A shifted/removed assignment closes the pane without failing its replacement.
+The normal HUD pause dialog blocks both releases; resuming retains the armed
+confirmation. No new simulation gate or Lua UX host is introduced.
+
+Desktop prepares notification registrations/pixels and the close cue before
+commitMailSend. The old pane's controls are temporarily detached under the same
+rollback transaction. Failure leaves the world and old pane intact; a repaired
+presentation can retry the confirmed action. Provider errors keep the backend's
+permanent retirement/no-fallback contract. Acknowledging feedback does not submit
+another abandonment request.
+
+Successful publication removes the pane and selected mission notification,
+clears its selection and publishes the prepared notification rows. The native
+local-none transition requests sounds/close.wav at one-quarter gain, followed
+by ordinary arrival cues for the new rating/failure messages. It never requests
+the mission-completion success cue. Finance, Status and MailReader present the
+selected consequences through their existing code. No save occurs until the
+normal explicit save/autosave path runs. Confirmation itself is transient;
+only its published world consequences persist.
+
+The obsolete desktop.mission.abandon.unavailable.title/body catalog entries are
+retired. The controller adds no VM, behavior, export, schema or saved field.
+Base 0.151.0/runtime v145 remain current. See
+[controller evidence](../evidence/ordinary-missions.md#ms6b-abandonment-controller).
+
+## Contact eligibility and negotiation
+
+Selected `org.hackerelite.base:missions.contact` uses mission-contact-v2,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its stateless commands are:
+
+```text
+eligible(rank, minimum: integer, convictions_known: boolean, convictions: string,
+         type: integer, captured_hacker: string) -> string
+question(question: string) -> string
+```
+
+[MissionContactRule](../../src/game/mission_contact.cpp) creates a fresh VM per
+command, with no retained script locals between preparations. Provider errors
+retire that conversation's rule, including later eligibility/question calls;
+there is no fallback. Content outlives the rule, active conversation and prepared
+changes. Eligibility has no domain hosts. The known flag distinguishes missing
+criminal data from a known empty field; an unknown value's string argument is
+empty and must not be mistaken for a known empty record.
+The default provider declares a 1 MiB heap, one million instructions and 4,096
+host calls per invocation. This covers byte scanning at the raw-record storage
+bound without adding a C++ conviction predicate or exposing pattern matching.
+
+Eligibility outcomes are eligible/criminal-refusal/insufficient-rating/
+unsupported/denied. Type-6 PLAYER targets return denied before rank; other type-6
+targets currently return unsupported because their player workflow is unfinished.
+For supported types, the default first applies the Contact minimum-rank check,
+then rejects unknown criminal facts as unsupported. A newline byte in the raw
+field restricts exactly-minimum-rank agents to refusal; other words or CR alone
+do not count. Higher-rank agents pass that criminal-history branch. A replacement
+can explicitly choose different eligibility using the same known/raw inputs.
+Viewing and automatic-Accept policy remain separate.
+
+Question protocol values are money-reason/target/security/more-money/half-upfront/
+all-upfront/agree/refuse. Nonterminal questions return answered, denied or
+unsupported; agree returns agreed, denied or unsupported; refuse returns refused.
+C++ rejects mismatched outcomes. These are game decisions, not navigation calls.
+C++ owns which choice is clicked, legal controls, chat presentation, return to the
+board and screen retirement. Domain hosts are active only during question:
+
+```text
+mission_integer(field: string) -> integer
+mission_flag(field: string) -> boolean
+random(low, high: integer) -> integer
+terms(payment, status: integer, money_requested, upfront_requested: boolean) -> nil
+pay(amount: integer, description_id: string) -> nil
+answer(field: string) -> boolean
+reply(string_id: string) -> nil
+reply_integer(name: string, value: integer) -> nil
+reply_text(name, value: string) -> nil
+reply_reference(name, string_id: string) -> nil
+```
+
+Integer fields are rank/minimum/acceptance/difficulty/payment/status/maximum/
+original-payment/original-status. Flags are money-requested/upfront-requested.
+Inputs are current captured-offer facts and the C++ conversation's opening terms
+and attempt flags. Rank is read afresh for each answer. maximum requires known
+Contact terms. random uses inclusive signed-32 bounds and a copied session RNG.
+Even a fixed range consumes a draw. There is no real-time, storage or UI host.
+
+terms emits at most one complete signed-32 payment, status 0..2 and next attempt
+flags. C++ imposes no price increase, ceiling relationship or status-upgrade rule.
+Lua owns those decisions. pay is allowed once, only for an agreed agreement;
+zero remains a real request. C++ checks account/log bounds and owned description.
+Denied/unsupported commands cannot emit terms or consume RNG. Other valid
+commands can choose new terms/flags through the same narrow candidate API.
+
+answer fields money/target/security copy a present stored SessionText into the
+reply list and return true. Absent answers return false. Known empty text remains
+present. reply emits a selected-provider-authorized reference. There are at most
+two replies; named arguments apply only to the latest reply owned by this
+behavior, with unique names of at most 64 bytes and at most 64 combined scalar/
+reference arguments. Existing one-level reference/format authority applies.
+Formatting is checked before return. Catalog IDs `missions.contact.*` retain the
+recovered responses; optional answers keep their original producer authority.
+
+The default uses separate information fallbacks and native difficulty buckets.
+Security's proxy/firewall continuation appears only without an explicit security
+answer. More-money threshold is `(rank-3-acceptance)*30+90`; half upfront uses
+`(rank-7)*10+100`, all upfront `(rank-10)*10+100`. At most zero rejects without a
+draw; at least 100 succeeds without a draw; otherwise random(0,99) <= threshold
+succeeds. More-money rolls before testing maximum zero/equality and can replace
+payment with any distinct nonzero maximum. Requests consume their attempt even
+when rejected; half/all upfront share a flag. Reopening resets both flags.
+Agreement bypasses automatic admission's rating gate, with signed truncating
+half/full upfront policy in Lua. Native odd half payments round down separately
+upfront and on completion, so payment 101 pays 50+50, not 101. Refusal selects the
+opening payment/status; ordinary interruption preserves current terms. Stored
+public/details text is not regenerated by negotiation.
+
+GameSession's prepareMissionContact captures one available ID and eligibility.
+Eligible starts require known Contact terms. Criminal refusal permits only the
+explicit Refuse command. prepareMissionContactQuestion rechecks live membership;
+a missing offer yields unavailable without RNG/effects, while Refuse safely ends
+the conversation without dereferencing it. No automatic acceptance or stale row
+can transfer a replacement ID. Agreement and automatic Accept share the checked
+C++ assignment/grant/account mechanism, with independently selected policy for
+their distinct native triggers. A mission transfers and receives grants once.
+
+SessionContactChange is move-only and owns a candidate world/replies. Dropping it
+publishes nothing. commitMissionContact checks the session revision, current
+Internal Services access, conversation epoch, provider liveness and complete
+captured record, ignoring only an intervening save-generation advance. C++
+prepares before UI preflight, then commits with no-throw swaps while preserving
+FileBank addresses. Every committed answer advances the conversation epoch,
+including no-effect information replies. Parallel/stale preparations cannot
+reuse an earlier flag snapshot. Account/assignment capacity errors remain
+unpublished and can be explicitly retried after repair.
+
+interruptMissionContact, authentication revocation, disconnect, reset and session
+publication retire the context without restoring terms. Save/reload preserves
+payment/status/RNG in body 13; it restores no active chat, original-term snapshot,
+attempt flags or VM. Known partial terms remain authoritative under changed
+providers. The [C++ Contact controller](#contact-presentation) presents this runtime. See
+[native evidence and checks](../evidence/ordinary-missions.md#ms7a3-contact-eligibility-and-negotiation).
+
+### Contact presentation
+
+MS7b connects the mission board's Contact action to C++ MissionContactPage and
+Desktop. Selected missions.contact still owns eligibility, information replies,
+terms, attempts, RNG and agreement/refusal outcomes. The controller adds no Lua
+behavior, host, export or persistent field. At that checkpoint, base 0.138.0
+versioned its English catalogs; runtime v135, 23 behaviors/50 exports, null
+schemas and body 13 were unchanged.
+
+C++ owns the native header, fourteen transcript rows, eight two-column choices
+and criminal-refusal-only choice. It drains a FIFO one line at a time, retaining
+the old bottom caption while revealing the next at UTF-8 byte count times five
+milliseconds. CaptionReveal advances complete graphemes. Choice input remains
+available during reveals. Return has no text-input target and Escape has no
+navigation effect. Explicit Refuse returns to a fresh board through selected
+policy; disconnect/page retirement interrupts without restoring terms.
+
+Entry prepares all text, fonts, art and controls before committing the runtime
+start. Each nonterminal answer prepares its complete queued text before game
+publication. Agreement/refusal preflight the replacement board and affected HUD
+notifications before commit. Text/control/capacity failures preserve the live
+context for explicit retry; a failed Lua provider retires to the board without
+fallback. Session revision, route/access identity, owned controls and conversation
+epoch reject stale callbacks, including a reopened conversation for the same ID.
+
+Insufficient-rating/denied starts reveal the native response in board details;
+unsupported starts show the existing unavailable notice. No rejected start
+publishes a conversation or game changes. A removed offer produces the native
+unavailable reply; refusal can safely close that conversation. Nonterminal
+unsupported/denied outcomes without authored replies use explicit standalone
+feedback. No UI action implicitly saves. Negotiated state survives normal
+save/reload, while transcript, queue and conversation remain transient.
+
+UI catalogs under org.hackerelite.base are remote.contact.* and
+mission.board.ui.contact.*. They own introductions, choices, speaker/entry
+formatting and rejected-start feedback. Game replies retain the selected rule's
+SessionText authority and existing missions.contact.* references. Catalog-only
+overrides do not change gameplay identity. Fixed native row bounds clip longer
+text using the existing remote text painter; this slice adds no alternate layout
+or bundled language. [Native mapping and checks](../evidence/ordinary-missions.md#ms7b-contact-controller)
+separate default behavior, custom outcomes and rendering limits.
+
+## Contact fact preparation
+
+`org.hackerelite.base:missions.contact-facts` uses mission-contact-facts-v1,
+behaviors-v1, API 1/Lua 5.5 and a null state_schema. Base 0.151.0/runtime v145
+includes this provider and its bindings; the 30 behaviors declare 60 exports.
+It supplies durable game facts, separately from Contact eligibility, negotiation
+and C++ chat/navigation. Its stateless exports are:
+
+```text
+convictions() -> string
+mission() -> boolean
+```
+
+[prepareMissionContactFacts](../../src/game/mission_contact_facts.cpp) validates and
+copies the input. Without a present canonical criminal role, an unknown legacy
+player_convictions carrier invokes convictions once. A present role suppresses
+that initializer even when the canonical record/field is missing. It then invokes
+mission for each unknown assigned mission in stored order,
+followed by each unknown offer in board order. A known object, including a zero
+ceiling with absent answers, is never regenerated. Known convictions, including
+an empty string, are never regenerated. If everything is known, it does not
+activate or validate a provider's script/command declaration.
+
+The mission export returns true with exactly one terms declaration, or false
+without one to leave explicitly unsupported facts unknown. Mismatched outcomes,
+duplicate emission, invalid text/record data, cancellation, budget exhaustion,
+script/host errors or unsupported declarations discard the whole candidate.
+There is no default-provider retry. Domain hosts operate only during mission, after
+module initialization; convictions has no domain hosts. There are no RNG, clock,
+storage, world-mutation or presentation hosts. The ten extended-math hosts are
+available during mission with fresh invocation-local handles.
+
+```text
+mission_integer(field: string) -> integer
+mission_text(field: string) -> string
+terms(maximum: integer, money_id, target_id, security_id: string) -> nil
+answer_text(field, name, value: string) -> nil
+answer_integer(field, name: string, value: integer) -> nil
+answer_reference(field, name, string_id: string) -> nil
+```
+
+mission_integer fields are id/type/difficulty/payment/payment-status.
+mission_text fields are producer/description/contact/target/file. Producer and
+description are the stored description's behavior target and catalog ID, not
+translated text; other fields are raw canonical data. Read hosts observe only
+the captured mission. terms declares a signed-32 ceiling and three optional
+producer-authorized SessionText answers. An empty ID means absent; a nonempty
+reference that formats to empty remains present. Answer fields are money/target/
+security and must already be present. Argument names are unique across scalar
+and reference arguments, nonempty, at most 64 bytes, with at most 64 combined
+entries. References use the existing one-level owned-text contract. C++ validates
+authority/formatting and the stored raw-record bounds described below.
+
+The default convictions export explicitly returns the native registered-player
+value None. This also prepares missing facts in older standalone worlds, whose
+supported mechanics have not produced criminal history. It is selected migration
+policy, not evidence that an arbitrary missing retail record is clean. Retail
+save import is unsupported. A replacement may supply different raw data.
+
+For supported type-1 missions the default uses the starter mission's producer/key
+to retain SetPayment(payment,-1)'s ceiling, otherwise truncates the extended
+product of payment and the binary64 constant 1.1. It supplies
+`org.hackerelite.base:missions.theft.money_reason` above difficulty 3 and leaves
+the other answers absent. Type 2 uses the same extended payment ceiling and
+`org.hackerelite.base:missions.deletion.money_reason` above difficulty 4. Other
+types return false. This derivation also fills
+missing older standalone terms. Known negotiated/saved terms remain authoritative.
+Extended arithmetic outside signed-32 representability rejects; enabling native
+out-of-range generated terms is outside this supported subset.
+
+New-session creation prepares registered-player/starter facts. Live opening fills
+remaining missing facts after initial generation. Initial/live generation adds
+facts to its complete staged file/offer candidate, so a fact-provider failure
+discards generation's Data, IDs, RNG and offers together. Preparation does not
+itself save; ordinary checked opening/world publication and saving remain C++.
+Pure codec/storage inspection still leaves unknown fields unknown without Lua
+or writes. Body 13's shape is unchanged by this provider. See
+[storage](npc.md#contact-and-criminal-record-storage) and
+[native recovery/checks](../evidence/ordinary-missions.md#ms7a2-selected-contact-facts).

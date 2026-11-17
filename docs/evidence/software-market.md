@@ -183,7 +183,7 @@ Localized labels/units must keep those game values and identities independent.
 
 The following T7b1 design separates the later T7b2 backend from T7b3 UI.
 [T7b2 below](#t7b2-implementation) now implements its game/storage side. The
-[pack guide](../CONTENT_PACKS.md#software-market-contract) owns the public
+[pack guide](../content/software.md#software-market-contract) owns the public
 contract as implementation evolves.
 
 - Selected `org.hackerelite.base:software.market` owns product definitions,
@@ -237,7 +237,7 @@ other-platform parity. Retail resources stay unchanged. The missing CPU row rema
 ## T7b2 implementation
 
 Base 0.104.0/runtime v104 implement the selected catalogue/purchase API and
-GameSession transaction described in the [pack contract](../CONTENT_PACKS.md#software-market-contract).
+GameSession transaction described in the [pack contract](../content/software.md#software-market-contract).
 Full default catalogue metadata and description hashes are checked against the
 record above. C++ preserves first-fit placement, owned HUD strings and atomic
 account/gateway publication. Record version 4 adds the immutable purchase-log
@@ -257,7 +257,7 @@ SoftwareMarketPage now consumes the frozen selected catalogue through Desktop's
 real authenticated Software upgrades route. C++ owns the native selection,
 version/scroll controls, description/feedback reveal, sound request and menu
 return. No new Lua export/host, provider state or saved field is added. The
-public UI/catalog contract is in [CONTENT_PACKS.md](../CONTENT_PACKS.md#software-market-contract).
+public UI/catalog contract is in [CONTENT_PACKS.md](../content/software.md#software-market-contract).
 
 Fresh reads of the same analyzed program/revision confirm DrawSWButton's
 selected-version and affordability branches, DrawDetails, generic button/text

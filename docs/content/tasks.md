@@ -1,0 +1,326 @@
+# Tasks and CPU policy
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Session-owned transient tasks
+
+T3a3a's [TaskRegistry](../../src/game/task_registry.h) consumes the CPU and Tutorial
+contracts below. It adds no Lua export, host, rule or persistent state schema.
+Base 0.97.0/runtime v97 and all eight existing scripts stay fixed. That slice retained v97 save compatibility. Translation-only contributions keep gameplay identity.
+
+GameSession prepares the empty registry before publication. Failed preparation,
+save, logoff or publication keeps live tasks. Successful restore/replacement,
+reset/logoff and destruction cancel them all. Ordinary save leaves priorities,
+work and independent Tutorial cursors running. No task/clock/handle/VM is saved;
+relaunch starts a fresh rule. Selected content must outlive its Tutorial contexts.
+
+C++ handles contain a registry identity and increasing instance number, never
+Lua pointers or list indices. Duplicate names remain distinct; first-name lookup
+uses current order. Add/remove/priority changes publish complete selected-policy
+outcomes. Stale/foreign handles cannot affect another instance. Selection follows
+launch and explicit valid selection; removing that instance clears it.
+Generic C++ admission requires a nonempty canonical ASCII title of at most
+63 bytes without whitespace and a finite version in (0,1000], matching the
+supported session-software domain. These are engine bounds, not native caps.
+
+Dispatch samples a monotonic uint32 clock, asks selected cycle once, then visits
+the live list in increasing index order. Each task gets current priority/work
+inputs immediately before selected work. C++ publishes accumulated work before
+one callback and the remainder only if that handle survives. Removal can skip
+an entry shifted behind the current index; appending can run a new entry later
+in the same cycle. Entries remain alive through their own callback even after
+removal/reset. The count bound also bounds traversal. Update cannot reenter.
+
+After one due dispatch, including an empty list, C++ samples time again and
+consumes the shared timestamp. It preserves elapsed time through pause and uint32
+wrap, saturates the input interval and rebases ambiguous backward/half-range
+jumps. Lua still chooses cadence, rate and pause behavior. A task callback error
+removes that task and reports once; already completed callbacks stay committed,
+and survivors resume at the next due cycle. CPU-provider failure freezes the
+registry without fallback. A failed post-dispatch clock sample also freezes it
+so completed callbacks cannot replay.
+Tutorial intents and new launches reject while that registry is inactive.
+
+GameSession's direct Tutorial launch preserves Script43's lack of an installed
+file check. Software-menu admission checks the live canonical title and finite
+exact float version before dispatch; unsupported tools remain unavailable.
+Tutorial ignores work units and updates once with current typed pane/map and real
+session message/mission observations. UI intents cannot call Tick. There are no
+new task mutation, widget or clock hosts in Lua.
+
+[The registry contract](../../tests/task_registry.py) checks actual default/custom
+dispatch, callback mutation/lifetime, time, selected failures and session
+save/load teardown. [Evidence](../evidence/task-registry.md) records the native
+mapping. Desktop clock/observation wiring, CPU-column/view/target lifecycle and
+the visible daemon remain T3a3b/T3b. These transient checks do not satisfy L3's
+durable recurring-gameplay/restart requirement.
+
+## Password Breaker rule
+
+T8a2 adds `org.hackerelite.base:tasks.password-breaker`, requiring behaviors-v1,
+password-breaker-v1 and null state_schema under base 0.105.0/runtime v105.
+[PasswordBreakerRule](../../src/game/password_breaker.h) activates the selected
+provider through ContentSet::activate. T8a3b consumes candidates through the live
+C++ task owner described below; T8a4 connects its C++ window/target click route.
+
+```text
+target(secret: string, difficulty: integer, security: integer, locked: integer) -> nil
+advance(secret: string, nominal: integer, threshold: integer, counter: integer,
+        locked: integer, guess: string, work: integer, visible: boolean,
+        target_alive: boolean) -> nil
+```
+
+C++ supplies captured account data and accepted progress. secret is nonempty,
+NUL-free UTF-8 up to 63 bytes. difficulty, nominal, threshold and counter are
+signed-32 values; security is nonnegative signed-32; locked is 0..63. The cursor
+can exceed a new shorter secret after retargeting. guess is a NUL-free byte buffer
+of exactly the secret's byte length. It can contain partial UTF-8 while native
+byte work runs; it is not a caption or a saved text value. The future C++ view
+must project complete graphemes. A complete outcome reveals the captured secret,
+even when retargeting left the working guess with an unrevealed prefix.
+
+The exports return explicit nil after exactly one outcome:
+
+```text
+publish(nominal: integer, threshold: integer, counter: integer, locked: integer,
+        guess: string, status: string, locked_events: integer) -> nil
+random31() -> integer
+```
+
+Status is active, idle, complete or retired. locked_events is 0..63, for C++ to
+present character-lock cues after publication. No host grants access, changes
+world state, targets controls, presents UI or plays audio. random31 consumes one
+inclusive 0..INT32_MAX draw from a private SessionRandom copy. The accepted result
+contains candidate progress and RNG state; evaluating or discarding it does not
+mutate caller inputs. SessionRandom preserves the existing saved RNG sequence,
+not native libc rand's sequence. The default preserves native draw order/count.
+
+advance accepts nonnegative signed-32 work. C++ transports it in consecutive
+quanta of at most 128, with fresh numeric scratch/VM budgets each time and no
+other task interleaving. It stops on idle/complete/retired and aggregates lock
+counts across the evaluation. The default declares 1,000,000 instructions,
+32,768 host calls and an 8 MiB heap per invocation. Remaining work is never
+silently dropped on an active outcome. Provider state must be in the supplied
+progress/outcome values; call partitioning is not a game clock. VM locals are
+transient, not serialized or rolled back. A failed quantum discards the entire
+candidate and retires that context. A caller abandoning publication after a
+custom provider ran must retire that context before retrying.
+
+The rule receives the CPU context's ten extended numeric hosts plus
+`ext_store_float(value: integer) -> number`, a direct nearest-even binary32 store
+returned as an exact double. Scratch IDs follow the same per-invocation bounds
+and cannot cross calls or quanta. These hosts are inactive during module load.
+Overflow, invalid handles, malformed/duplicate/missing outcomes, provider errors,
+budget exhaustion and observed cancellation retire the rule without fallback.
+Diagnostics omit secret/guess values and provider exception text. Default
+security modifiers cover 0..10; other levels or signed-32 numeric overflow fail
+explicitly. These bounds do not define additional native account support.
+
+The [native evidence](../evidence/password-breaker.md) records exact numeric stores,
+retarget cursor retention, signed counter wrap, randomization order, final-byte
+variance and next-unit completion. The [custom test fixture](../../tests/fixtures/rule-packs/org.example.password-breaker/manifest.json)
+uses two units per byte without RNG draws through the same API. Independent
+rational vectors check the default; replacement and failure checks are separate.
+Neither direct evaluation nor transient task cancellation proves L3 persistence.
+
+### Live task publication
+
+T8a3b activates the same selected tasks.password-breaker provider for each real
+installed Password_Breaker task. It also queries the active world.authentication
+provider for the named account; remembered strings never supply a secret or grant.
+The C++ host consumer keeps progress, captured account data and accepted RNG per
+instance, while the session shares CPU dispatch and the saved RNG sequence.
+Retargeting uses a fresh rule context and the accepted locked cursor.
+
+C++ presentations prepare owned publication commands before any candidate becomes
+live. The form owns a scoped target token tied to the session, connection/access
+epoch, full route, registration and original controls. Reconnecting to the same
+host, closing/replacing the form or replacing session ownership makes it stale.
+Weak task views implement hiding; hidden work does not call the cracking rule.
+An expired target retires the task when visible work resumes.
+
+Both target and advance accept active, idle, complete and retired outcomes.
+On complete, the consumer prepares the full captured field value and remembers
+that account/code through the existing bounded storage operation. It removes the
+task through selected CPU policy before publishing progress, RNG, codes and
+prepared views without failure. A failed/stale presentation discards candidates
+and retires that rule; no default provider runs as fallback. CPU cleanup failure
+cancels the affected registry rather than leaving live payloads with dead policy.
+
+Completion does not change the name field, authenticate, click Proceed or start
+a tutorial-specific trace. Only empty-name targeting requests the native admin
+fallback. Saves keep active work running; restore/logoff/reset drop it, preserving
+durable codes/RNG under the save contract. T8a4 supplies tool presentation and
+target clicks; security tracing remains T8b. This slice adds no Lua host/export,
+behavior ID, VM contract, base version or save format. It is transient gameplay,
+not L3's recurring persisted-world acceptance.
+
+T8a4 keeps targeting, caption timing and sounds entirely in C++. The window
+retains its caption on target and updates it on work. Semantic lock counts map
+to done.wav at quarter gain. UserID completion prepares a Code reveal lasting
+50 ms per secret byte; its prefixes use whole graphemes. Name, its active
+composition and unrelated pending animation are unchanged.
+The C++ phase marker distinguishing target/work/reattachment is not a Lua export
+or argument. No script host, behavior declaration, runtime/base version or save
+format changes. The five password-breaker.ui catalog IDs own title, waiting,
+body tooltip, Close tooltip and compact CPU caption. Canonical Password_Breaker
+remains unchanged.
+
+English ASCII work uses native cells. For a partial multibyte grapheme the view
+shows an unlocked ASCII working byte or x until the complete captured grapheme
+is available. Long secrets wrap within the logical viewport so Close remains
+reachable. These are C++ presentation adaptations; byte work, RNG, thresholds,
+completion and code identity remain selected-rule outcomes.
+
+## Task CPU policy
+
+Target `org.hackerelite.base:tasks.cpu-policy` requires behaviors-v1 and
+`task-cpu-policy-v1`, null state_schema, and exactly these exports:
+
+```text
+allocate(event: string, count: integer, index: integer, removed_priority: number) -> nil
+work(budget: integer, priority: number, accumulator: number) -> nil
+cycle(cpu_speed: integer, elapsed_ms: integer, game_speed: integer) -> nil
+```
+
+Return explicit `nil`; returning no values is a contract error. The game-owned
+[TaskCpuPolicy](../../src/game/task_cpu_policy.h) selects/activates through
+ContentSet::activate. It owns a VM and numeric scratch arena, independent of
+views and of the selection/files after activation. It computes checked
+candidates without changing caller state or invoking tasks. T3a3a's registry
+publishes them with session ownership and ordered headless dispatch. Desktop
+wiring, CPU rows and a visible launcher remain T3a3b/T3b.
+
+### Cycle, allocation and work outcomes
+
+Cycle receives nonnegative signed-32 CPU speed, uint32 elapsed milliseconds since
+the shared dispatch timestamp, and game speed 0..4. Its only outcome host is:
+
+```text
+publish_cycle(due: boolean, budget: integer) -> nil
+```
+
+Emit exactly once, with a nonnegative signed-32 budget. A non-due outcome must
+have budget zero. A due outcome can also have zero budget. The default Lua rule
+requires positive game speed and elapsed >= 100, then grants cpu_speed // 10.
+Positive game speeds do not multiply the budget. Lua owns these thresholds and
+rates; C++ only transports clock/hardware inputs and validates the outcome.
+The registry dispatches at most once per update and publishes the shared timestamp
+after dispatch, including an empty list. Pause retains that timestamp. Resume can
+therefore produce one due cycle, without catching up missed periods. Monotonic
+clock wrapping/rebase transport and registry publication are implemented in T3a3a.
+
+C++ accepts at most 256 entries. This is a standalone resource bound, not a
+recovered native task limit. Each priority is a finite fraction in [0,1]; their
+sum may exceed one, as native redistribution can over-allocate. Each accumulator
+is finite in [0,2147483647]. These are integrity bounds, not a C++ clamp or
+normalization rule. Invalid caller count/index/enum/numeric input rejects before
+execution without poisoning a valid policy.
+
+The C++ add/remove/change methods create a post-operation ordered snapshot.
+Add appends one zero-priority/zero-work slot. Remove omits the chosen slot and
+passes its former priority. Change retains the list. Existing accumulated work
+is preserved across all allocation operations. C++ indices are zero-based;
+Lua indices and publication rows are one-based. The allocation inputs are:
+
+| Input | Meaning |
+| --- | --- |
+| event | `add`, `remove`, `increase`, `decrease`, chosen through typed C++ operations. Lua owns the adjustment amount and allocation policy. |
+| count | Snapshot entry count after add/removal, otherwise current count. |
+| index | Chosen one-based index for increase/decrease; zero for add/remove. |
+| removed_priority | Removed task's fraction for remove; 0.0 otherwise. |
+
+Allocation-only hosts:
+
+```text
+priority(index: integer) -> number
+publish_priority(index: integer, priority: number) -> nil
+```
+
+Reads always observe the immutable input snapshot, never earlier staged output.
+Publish every row exactly once. Missing, duplicate, invalid or out-of-phase
+writes fail the whole call; zero survivors require zero writes and explicit nil.
+Lua can compute working arrays locally. C++ validates complete output before
+returning it, preserving accumulated work and ordered cardinality.
+
+Work receives one task's current priority/accumulator and a nonnegative signed-32
+work budget. Evaluate one current task per call so later registry dispatch can
+observe callback priority changes before evaluating the following task. Its
+work-only host is:
+
+```text
+publish_work(accumulated: number, units: integer, remainder: number) -> nil
+```
+
+Emit exactly once. Both accumulators obey the bound above; units are in
+[0,2147483647]. Zero units require identical accumulated/remainder double bits,
+so an undispatched second value cannot be silently ignored. For a due task, the
+registry publishes accumulated before calling Tick once with units, then publishes
+remainder only if the same task still exists. This API does not invoke callbacks
+or determine list mutation order. A custom policy may grant a different count;
+there is no C++ permission or fallback calculation hiding behind this host.
+
+### Extended numeric operations
+
+T3a1's [finite binary80 helper](../evidence/task-arithmetic.md) now has narrow
+primitive bindings in [ScriptExtendedMath](../../src/scripts/extended_math.h).
+They are supplied to the selected CPU and Password Breaker contexts, not added
+to Lua globals or unrelated behaviors. Numeric IDs refer to scratch values, not tasks or pointers:
+
+| Host | Signature and result |
+| --- | --- |
+| ext_number | `(value: number) -> integer`, exact finite double promotion. |
+| ext_integer | `(value: integer) -> integer`, exact signed-32 promotion. |
+| ext_add, ext_sub, ext_mul, ext_div | `(left: integer, right: integer) -> integer`, 64-bit-significand nearest-even operation. |
+| ext_neg | `(value: integer) -> integer`, sign negation. |
+| ext_compare | `(left: integer, right: integer) -> integer`, -1/0/1 numeric ordering, with signed zeros equivalent. |
+| ext_store | `(value: integer) -> number`, explicit nearest-even binary64 store. |
+| ext_truncate | `(value: integer) -> integer`, signed-32 truncation toward zero. |
+
+IDs are positive signed-64 integers, local to the owner and valid only during
+one exported invocation. At most 16384 values may be created per call. All
+numeric values are cleared on success or failure; IDs never reset/reuse within
+that owner. A stale, forged, exhausted or out-of-phase reference fails. Preserve
+intermediates through these operations until an explicit store is required.
+Integer and number arguments do not coerce into one another. Division by zero,
+nonfinite input and unrepresentable conversion fail through the selected rule.
+No numeric token or VM heap is serialized.
+
+Default [task_cpu_policy.lua](../../packs/org.hackerelite.base/scripts/task_cpu_policy.lua)
+owns cycle eligibility/budget, add/remove redistribution, +/-0.2 change/clamping,
+deficit-only compensation and strict work dispatch/truncation. The numeric ledger
+fixes evaluation/store order, including multiplying actual_delta * other_priority before the negative
+ratio. Tutorial remains one transition per eligible Tick, not one per work unit.
+The chosen x87 precision profile is checked independently; the retail process's
+ambient FPU mode remains unmeasured. Do not equate these vectors with native
+runtime parity.
+
+### Failure, identity and extension checks
+
+Host writes remain staged until the declared export returns exactly nil and
+all output/cancellation checks succeed. On selected module/type/host/budget/
+math/publication failure, discard candidates and numeric values, retire that
+instance and report its provider. There is no default fallback or automatic
+retry. Observed cancellation latches even if a caller clears its token. Construct
+an explicit fresh context for retry. VM locals are transient; these exports
+compute candidates from supplied state, not a supported persisted provider heap.
+Registry lifetime and drop-on-load are implemented in T3a3a; durable world/provider
+state is still separate and required for L3.
+
+The default declares 32768 host calls, 500000 instructions and 8 MiB Lua heap
+per invocation. The independent C++ scratch/count bounds apply even when a
+custom provider chooses other valid VM limits. Maximum-size default add/change/
+remove calls are tested within these budgets.
+
+Base 0.97.0/runtime org.hackerelite.lua-5.5.1.v97 add this feature, selected rule,
+three exports and fourteen context hosts. All eight providers are game rules/data.
+API 1, existing saved fields/schema/wire formats, catalogs and seven other rule
+signatures stay fixed. v96 saves reject unchanged without conversion; catalog-
+only contributions preserve gameplay identity. The [custom-provider test fixture](../../tests/fixtures/rule-packs/org.example.cpu-policy/manifest.json)
+gives a new task all CPU, leaves other allocations unchanged, uses a 5 ms cycle
+with cpu_speed // 5 budget and doubles per-task work within the host's numeric
+bounds. It deliberately differs from native. The
+[contract](../../tests/task_cpu_policy.py) checks exact-rational default outcomes,
+that actual example, translation identity, complete candidates, numeric lifetime,
+errors and cancellation. [Evidence](../evidence/task-cpu-policy.md) maps the native
+contract. No live task or persistent recurring-rule acceptance is claimed.

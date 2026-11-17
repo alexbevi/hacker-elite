@@ -1,6 +1,6 @@
 # Pack-owned plain catalog loading
 
-The [current catalog schema](../CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
+The [current catalog schema](../content/manifest.md#implemented-m4a-manifest-and-plain-catalogs)
 accepts plain JSON strings and defaults an object's omitted `format` to `plain`.
 It removes `context` from entries and lookup results. The original M4a findings
 below describe the earlier schema.
@@ -14,7 +14,7 @@ in M4; the source checkout remains a read-only reference.
 
 ## Format and dependency choice
 
-[CONTENT_PACKS.md](../CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
+[CONTENT_PACKS.md](../content/manifest.md#implemented-m4a-manifest-and-plain-catalogs)
 owns the implemented schema, fallback and error rules. JSON is selected for
 plain catalogs as well as manifests. Semantic IDs, translator context and an
 explicit message-format discriminator stay in one validated data structure.

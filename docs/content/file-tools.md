@@ -1,0 +1,423 @@
+# File tools and file missions
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Decrypter work rule
+
+MS8b1 adds selected `org.hackerelite.base:tasks.decrypter`, requiring decrypter-v1
+and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.151.0/runtime v145
+include this provider among 30 behaviors and 60 exports. Its two exports are:
+
+```text
+required(size: integer) -> integer
+advance(required, completed, units: integer, version: number, encrypted: integer) -> nil
+```
+
+DecrypterRule activates the selected provider with a fresh VM per call. Content
+outlives the owner. required receives size 0..65536 GQ and returns nonnegative
+signed-32 work. It has no domain hosts. advance receives nonnegative signed-32
+required/completed/units/encrypted values and the task's binary32 version as a
+number, finite and greater than zero through 1000, matching FileData bounds.
+It must return nil after exactly one scoped candidate declaration:
+
+```text
+publish(completed: integer, outcome: string) -> nil
+```
+
+Completed is 0..INT32_MAX. Outcome is exactly progress, decrypted or failed.
+Completed may exceed required: native work retains its crossing-unit overshoot,
+and replacements can choose a different completion predicate. C++ does not clamp
+counts, compare levels or infer completion. Missing/duplicate/out-of-phase
+publication, wrong types/results, unknown outcome, bounds, provider errors,
+budget exhaustion or cancellation retire the owner without fallback. Invalid
+caller inputs reject before invocation without retiring a healthy owner. VM
+locals do not survive calls. Default limits are 1 MiB heap, 100,000 instructions
+and sixteen host calls. The common bounded debug binding remains available;
+there is no file, bank, phase, UI, clock, RNG or storage host.
+
+The default chooses size*90 work. Zero units preserve count/progress. Each positive
+unit adds one, except that a higher version adds trunc(version-encrypted). The
+first count at or above required selects decrypted if version >= encrypted,
+otherwise failed. It stops at that unit, retains overshoot and discards surplus
+allocation. Fractional differences below one produce a zero increment; zero-size
+work still completes after the first positive allocation. Bulk arithmetic avoids
+iteration proportional to a large allocation while preserving those results.
+The default source costs stay below 5,898,241; an output outside the public
+nonnegative signed-32 counter range fails explicitly.
+
+[DecrypterTask](../../src/game/decrypter_task.cpp) now owns targeting, identity,
+phases and checked encryption-field publication. It captures required work at
+binding and observes the same file ID's current encryption on each work tick.
+A replaced or vanished source enters failed; remote disconnection removes the
+task. Hidden views pause the task. The first visible bound tick selects decrypting
+without spending work; a later visible terminal tick clears fields. Successful
+candidates set only the captured file's encryption to zero on a copied bank.
+Before publication, C++ rechecks the session/access revision, source observation,
+selection, view and world. Saving during preflight may advance generation; other
+world changes reject. Bank views and captions prepare before mutation. Provider,
+caption, bank-view or stale-publication errors retire the task without fallback.
+Closing cancels it. No task or VM heap is saved; canonical encryption metadata
+already persists under body 14. No record or runtime-contract change is needed.
+
+The shared C++ FileToolWindow uses software/dec.tif, native controls, hover/press
+colors, target movement and catalog IDs decrypter.ui.title, progress.tooltip,
+close.tooltip and status.target/decrypting/finished/failed. Terminal reset retains
+the native width and caption; reselection only occurs if this task remains the
+last target. Progress retains crossing-unit overshoot and masked x87 conversion
+indefinite for zero/overflow. MS8b2 added seven plain English messages. With MS8b3's two encrypted-brief recipes,
+the current catalog has 1,232 entries (1,133 plain and 99 ICU). Existing memory-interval targeting does
+not expose zero-size entries; the work rule checks their arithmetic separately.
+MS8b3 now supplies encrypted generated objectives through the generation API.
+See [native mapping](../evidence/decrypter.md).
+
+## Proxy Disable work candidates
+
+Selected `org.hackerelite.base:tasks.proxy-disable` requires proxy-disable-v1 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.155.0/runtime v149 add
+this provider for 32 behaviors and 65 exports. The two fresh-VM exports are:
+
+```text
+required(stage: string, system_count: integer) -> integer
+advance(stage: string, required, completed, units: integer, version: number) -> nil
+```
+
+Stage is analyze or disable. required receives count 0..64 and returns
+0..INT32_MAX work, without domain hosts. advance receives nonnegative signed-32
+work/units, a positive finite binary32 tool version at most 1000 and an immutable
+captured system list of at most 64 entries. Types and levels are nonnegative
+signed-32 values; enabled/bypassed are independent flags. Its hosts are:
+
+```text
+system_count() -> integer
+system_type(index: integer) -> integer
+system_level(index: integer) -> integer
+system_enabled(index: integer) -> boolean
+system_bypassed(index: integer) -> boolean
+disable(index: integer) -> nil
+publish(completed: integer, outcome: string, trace: boolean) -> nil
+```
+
+Indices are zero-based and refer only to that captured list. disable stages each
+index at most once. It changes no live or saved system. publish must occur exactly
+once, last among domain host calls, with completed 0..INT32_MAX. Analyze permits
+progress or ready; disable permits progress, succeeded or failed. This typed
+result distinguishes finished analysis from finished disabling. A complete export
+returns explicit nil. C++ returns owned completed/outcome/trace/disabled-index
+candidates; the caller retains responsibility for checked world publication.
+
+The default Lua budgets are count*50 and count*100, including all systems. Each
+advance increments work by one regardless of admitted units. It returns progress
+below the budget. Completed analysis returns ready and requests tracing when any
+enabled, unbypassed type-4 Monitor exists. Completed disabling visits enabled,
+unbypassed type-1 Proxies in captured order. It stages levels at most the tool
+version and reports failed if any eligible higher level remains. Earlier disables
+survive that semantic failure. No eligible Proxy is succeeded. A zero budget still
+requires one advance; bar division/rendering is outside this rule.
+
+Replacements can choose budgets, unit consumption, early/delayed outcomes, trace
+requests and other captured systems. C++ does not infer completion from work,
+enforce a native type/version predicate or undo a valid partial failed outcome.
+Disable indices and trace requests may accompany progress or analysis candidates
+as an explicit custom-policy extension. The default preserves native timing and
+selection. No resource, RNG, bank, session mutation or UX host is available.
+
+Content outlives ProxyDisableRule; input systems are borrowed only for advance.
+Each export gets a fresh selected ContentSet::activate instance. Module-time or
+post-publish host use, invalid/duplicate indices, missing/duplicate/wrong-stage
+outcomes, bad work values, errors, exhaustion and cancellation retire the owner.
+Diagnostics suppress private script errors and never fall back. Caller input
+validation does not retire a healthy owner. Clearing an observed cancellation
+token cannot revive it. Default limits are 1 MiB heap, 100,000 instructions and
+512 host calls.
+
+This API adds no task, controls, canonical system publication, reset recurrence,
+catalog entry or saved field. Body 18 and English bytes are unchanged. The
+[native contract](../evidence/proxy-disable.md) separates partial disable from the
+later credential/reset paths; the playable tool remains gated on both.
+
+## File Deleter work rule
+
+MS8a1 adds selected org.hackerelite.base:tasks.file-deleter, requiring
+file-deleter-v1 and behaviors-v1, API 1/Lua 5.5 and null state_schema. Base
+0.151.0/runtime v145 include this provider among 30 behaviors and 60 total exports.
+Its two stateless exports are:
+
+```text
+required(size: integer) -> integer
+advance(required, completed, units: integer) -> nil
+```
+
+FileDeleterRule activates the selected provider through ContentSet::activate
+with a fresh VM per call. Content outlives the owner. required receives a size
+0..65536 GQ and returns 0..INT32_MAX work. It has no domain hosts. advance receives
+nonnegative signed-32 work values, with completed at most max(1,required), and
+must explicitly return nil after exactly one scoped declaration:
+
+```text
+publish(completed: integer, erase: boolean) -> nil
+```
+
+The declared count is 0..max(1,required). Publication during module loading or
+another export, missing/duplicate publication, wrong types/results, bounds,
+provider errors, budget exhaustion or cancellation retire the rule without
+fallback. Invalid caller inputs reject before invocation without poisoning a
+live owner. VM locals are not carried between queries. Default budgets are 1 MiB
+heap, 100,000 instructions and sixteen host calls. The common bounded debug
+binding remains available; no file, UI, phase, clock, RNG or storage host exists.
+
+The default chooses size*9 work. Zero units preserve the current count with
+erase=false. Positive units advance by their allocation, capped at max(1,required),
+and emit erase when the count reaches required. This retains native completion
+on the first positive unit for a zero-size file and discards surplus work.
+Replacement providers can change cost/progress or suppress/request deletion
+independently of that default comparison. C++ validates a candidate, without
+repeating the factor or deciding completion from the count itself.
+
+The task owner will retain phases, captured bank/FileId/session identity,
+permissions, source-loss retirement and checked removal. UI visibility, motion,
+captions, selection and notifications remain C++. MS8a2 now connects installed File_Deleter launch, task/view integration and
+checked bank removal as described below. The [named-file claim rule](#named-file-deletion-missions)
+and [generation rule](missions.md#initial-ordinary-mission-generation) now supply type-2 missions.
+MS8a1 added no catalog, saved field or record-body change. Known worlds remain
+authoritative and saved gameplay identity remains diagnostic. See
+[native recovery, scope and checks](../evidence/file-deleter.md).
+
+## File Deleter task and window
+
+MS8a2 connects installed File_Deleter to GameSession's FileDeleterTask and the
+C++ FileToolWindow. The latter shares rendering, caption reveal and movement
+with File Copier while retaining each tool's catalogs, icon, control IDs,
+geometry and presentation adapter. No Lua UI host or phase API is added.
+
+The task binds an authorized Memory/File Server selection through the shared
+SessionFileTarget command. FileTargetPosition includes row height for the native
+move below the clicked row; FileTaskTargetCommit serves both file tools. The
+command captures the selected handle, source bank and current remote principal/
+route/access epoch, rechecking them before publication. Free/other targets and
+targets while already deleting are ignored but retain native target-completion
+selection behavior.
+
+C++ owns Target/Deleting/Finished phases. A bound Target consumes its first
+visible tick entering Deleting without spending allocation. Deleting checks the
+captured source and remote connection before querying the selected work rule.
+The source retains its bank/address, memory slot and FileId. Replacement Data
+cannot inherit deletion work. The same file may change encryption between ticks
+without cancelling deletion; the full current FileInstance is captured across
+each publication preparation, so a metadata change during preflight still
+rejects. Native remote
+work requires a connection, without requiring that the current route still
+ends at the original host. Target authorization remains distinct from these
+later source-lifetime checks. A later visible Finished tick resets the source
+and counters. Last-target eligibility controls reselection. No live view means
+no work or source-loss check; Close removes the task without deleting anything.
+
+An erase outcome prepares a validated bank clone and candidate world. The window
+prepares its next caption/progress/movement; Desktop preflights affected Memory
+and File Server pages before one checked publication. Current session/task/view,
+source, selection and complete record must still match, ignoring only an
+intervening storage generation. Publication swaps the bank while retaining its
+address, then publishes prepared task/view state. FileBank preserves capacity,
+other files and monotonic IDs, and records formatted when the last file is gone.
+Preparation/provider failure retires the task with no unpublished deletion;
+explicit relaunch can retry a presentation failure. There is no implicit save.
+
+C++ uses input time for the 1000-ms target movement, independent of the last
+rendered frame. Native x87 ratio-times-120 width, including integer-indefinite
+at required zero, uses the shared file-tool helper. Captions use complete
+graphemes, immediate Deleting... and existing fifty-ms reveal for other changes.
+Task phases, handles, source snapshots and views remain transient across restore;
+normal body-14 saves retain the resulting bank.
+
+Six org.hackerelite.base:file-deleter.ui.* keys own title/progress/close tooltips
+and Target/Deleting/Finished captions. Base 0.140.0 versions these catalogs.
+This UI-only slice left runtime/state unchanged. MS8a3a adds the
+[named-file mission lifecycle](#named-file-deletion-missions), and MS8a3b adds generation. See
+[native task/UI mapping](../evidence/file-deleter.md#ms8a2-task-and-window).
+
+## Named-file deletion missions
+
+MS8a3a adds selected `org.hackerelite.base:missions.file-delete`, requiring
+`file-delete-mission-v1`, `behaviors-v1`, API 1/Lua 5.5 and null state_schema.
+Base 0.151.0/runtime v145 declare 30 behaviors and 60 exports. Its one export is:
+
+```text
+evaluate(recipient, body, contact, description, filename: string,
+         bank_known, file_present: boolean) -> string
+```
+
+FileDeleteMissionRule activates the selected provider through ContentSet::activate.
+Inputs carry the exact recipient/contact, body, captured claim description and raw
+filename. C++ SessionMail copies the current target bank's title-existence fact at
+deferred processing, after Send and before reward publication. Known empty and
+unavailable banks differ. A valid entry with any Data type counts as present;
+titles compare exact bytes, without case folding or metadata checks. The host
+`contains(body, needle: string) -> boolean` performs bounded literal byte matching,
+with the same 32,768-byte UTF-8/NUL validation as file-copy claims. Contact is
+bounded to 127 bytes and filename to 63. No attachment, player bank, backup list,
+UI, RNG, clock or storage host is exposed to this predicate.
+
+Results are exactly `unmatched`, `file-present`, `completed`, `rejected` or
+`unsupported`. The default requires exact contact and description substring;
+ALL and unavailable banks return unsupported, present files return file-present,
+and absence returns completed. The query is a candidate only. Wrong results,
+provider errors, invalid host calls, budget exhaustion or cancellation retire the
+owner without fallback. Caller validation fails before invocation without retiring
+a healthy rule. An explicit replacement can change the predicate using the same
+observations; C++ does not repeat the absence decision.
+
+`world-mail-v5` introduced `file_result(index)` dispatch to file-copy for type 1
+and file-delete for type 2. Current mail retains this dispatch, with separate
+record_result and financial_result hosts. The default handles
+file-present with `mail.incomplete.not-deleted`, consumes the queued reply and
+keeps the assignment for retry. Completed type 2 uses the existing full/half/
+already-paid payment, log and response order, then Uplink difficulty score and
+Neuromancer score +5 with signed-32 wrap and no stored-score clamp. Lua recomputes
+rank and selects rank-change mail before link hiding/removal. Abandonment uses
+the existing -2*difficulty Uplink policy without a Neuromancer change, refund or
+target deletion. C++ validates the compound outcome and publishes through the
+existing captured queue/session/full-record guard. Changing a bank after preparation
+invalidates a pending completion. Neither evaluation nor publication implicitly saves.
+
+The existing session.initialize `mission` and missions.board `offer` hosts now
+accept types 1 and 2. Automatic admission uses the existing selected thresholds
+and signed upfront payment policy. Contact-facts supports type 2 with the existing
+binary80 payment-times-1.1 truncation, and `missions.deletion.money_reason` only
+above difficulty 4. Known Contact facts remain authoritative. These APIs let Lua
+author supported deletion assignments/offers; the default generator still emits
+its supported theft/deletion subset. ALL admission remains gated on news mechanisms.
+
+Record body 14 expands the validated mission type domain to 1/2 with no added
+fields. Assigned and available missions retain raw names, Contact terms, payment
+status and canonical IDs. Bodies 1..13 remain type-1-only and reject type 2 even
+when their remaining fields have a valid legacy shape. Pure decoding invokes no
+rule, fills no bank/terms, consumes no RNG and writes nothing. Active provider
+selection owns subsequent claims/rewards; saved fingerprints remain diagnostic.
+See [native evidence and checks](../evidence/file-deleter.md#ms8a3a-named-file-claims).
+
+## File Copier rule
+
+T9b1 implements org.hackerelite.base:tasks.file-copier under file-copier-v1,
+behaviors-v1 and null state_schema in base 0.111.0/runtime v111. The selected
+[FileCopierRule](../../src/game/file_copier.h) activates through ContentSet::activate;
+default and replacement providers use the same context and candidate validator.
+[Native evidence](../evidence/file-copier.md) supplies the default phases and numeric
+stores. T9b2b connects its session task and C++ view; T9c1 publishes bank placement.
+Mail attachment publication remains T10.
+
+```text
+evaluate(event: string, phase, required, completed: integer) -> nil
+host.publish(phase, required, completed: integer, action: string) -> nil
+```
+
+Events are target and tick. Phases are 0 selecting source, 1 downloading,
+2 awaiting destination and 3 stored. Counts are nonnegative signed-32 integers;
+completed is at most max(required, 1), preserving the native zero-work case.
+Without a source binding, state must be phase/counts 0. A bound source may be
+unavailable; a remote/available source must also be bound. C++ owns those facts
+and rejects invalid caller extents before invoking the provider.
+
+| Read-only host | Scope and contract |
+| --- | --- |
+| source_bound(), source_remote(), source_available() -> boolean | Either event. A scoped reference exists, came from a remote file-server target, or still resolves to the intended source. No pointer or FileId is exposed. |
+| target_kind() -> string | target only; other, bank or message. Native object IDs do not become a script ABI. |
+| target_available() -> boolean; target_size() -> integer | target only; an actual file at the candidate bank interval, with size 0..65536 from the supported FileBank model. Free memory is not a file. |
+| placement_free() -> boolean | target only; C++ has validated the requested/automatic destination for the current source metadata. This is not publication authority. |
+| modem(), bandwidth_limit() -> integer | target only; installed modem 1..100000 and positive signed-32 definition cap. Default Lua takes their minimum. |
+| units() -> integer; visible(), connected() -> boolean | tick only; nonnegative signed-32 CPU work and observed view/connection facts. The rule cannot change visibility or navigate. |
+
+Target evaluation alone enables the existing bounded extended-math hosts and
+binary32 store. Handles expire at return. Default Lua stores size as binary32,
+divides by effective bandwidth in binary80, multiplies the live ratio by 45 and
+truncates to required work. A non-popping native ratio store does not round that
+live value. Required zero remains zero; its first positive download work unit
+sets completed to 1 and phase to 2. C++ progress rendering must separately recover
+the native divide-by-zero conversion rather than invent a minimum duration.
+
+Exactly one publish is required, returning nil within 1,000,000 instructions,
+8 MiB heap and 32,768 host calls. Actions are none, bind-source, store, attach,
+clear-source or retire. Bind requires a real bank file. Store requires a bound,
+available source, bank target and valid placement; attach requires that source
+and a message target. Clear releases the source and must publish unbound state.
+These are candidate requests, not successful file writes. The C++ session must
+recheck source/destination identities and publish the file plus rule state once.
+Missing/duplicate results, invalid state/action, forbidden hosts, wrong types,
+budget errors, cancellation or a late script error retire the provider without
+fallback or partial publication. Diagnostics omit provider error text.
+
+The default preserves one phase transition per Tick, visible-only work,
+source/remote checks before the phase-1 units gate, phase-2 connection-only checks,
+and next-visible-Tick reset after placement. A ready copy rereads/clones its source
+at destination targeting; it does not own a downloaded snapshot. Copying preserves
+metadata, with no encryption/compression/version work multiplier. Native
+last-target reselection, movement, captions and progress colors remain C++ UX.
+No filename, UI control, clock, RNG, arbitrary file or navigation host is exposed.
+
+[The fast-copy test fixture](../../tests/fixtures/rule-packs/org.example.file-copier/manifest.json) halves
+required work and uses a minimum of one. That is a deliberate custom difference;
+its other phases/outcomes match the default. Script overrides cannot bypass the
+validated C++ effect capabilities. The API has no display/narrative keys or UI
+catalog changes in this slice. Thirteen providers are game rules/data; body 6
+and saved fields stay unchanged. Transient task counters/source references are
+not serialized Lua locals. This candidate rule does not close L3 recurring
+world-rule/save/restart acceptance or the full tutorial.
+
+T9b2a supplies the C++ last-target mechanism needed by the copier view. Checked
+file/UserID targets record completion separately from manual deselection. A
+view can reselect only its still-live completed origin, with no intervening
+selection or explicit empty drop. Lua cannot request selection or inspect these
+handles. This adds no host, behavior, catalog, persistent field or runtime change;
+base/runtime v113 and body 7 remain current; this File Copier API is unchanged.
+
+T9b2b activates the selected rule through the real installed-software route.
+The task copies the selected retail gateway catalog at admission, then supplies
+current modem and definition bandwidth on each source target. File-server
+permission still runs before row/task evaluation. Source binding retains the
+session's remote host identity and memory slot; subsequent work rereads that
+slot, so replacing its file does not silently turn it into an early snapshot.
+The initial row click still validates its FileId and bank/grant/task scope.
+
+Target preparation evaluates a fresh selected instance and accepts it only at
+commit. Stale preparations discard it; provider/preflight failures retire the
+task without partial progress or fallback. Work dispatch supplies visible=false
+when no active view exists; default Lua then preserves the native hidden-task
+return. Keep copy state in the explicit arguments/outcomes, not private Lua
+locals. The transient source reference, counters and VM are not saved.
+
+C++ presents phase changes and clear/retire outcomes, including valid custom
+transitions. Scripts cannot move a window, select a task or choose captions.
+Seven file-copier.ui keys own the icon/task labels, source/downloading/destination
+captions and tooltips, with [native provenance](../evidence/file-copier.md).
+English keeps native unclipped text; localized text clips horizontally to the
+fixed 120-pixel field while retaining vertical glyph ink. Caption reveal uses
+whole graphemes at the native 50 ms cadence; Downloading uses the native 1 ms
+minimum. An existing caption retains its rendering/language until the new text
+is revealed, including a translation followed by a reference English caption.
+Recreation starts with Select source and width 120 even during a live
+download, independently of game counters.
+
+T9c1 accepts store candidates through checked gateway-memory and remote-bank
+targets. A source can be local or remote. C++ supplies source_remote from the
+typed bank reference, not a translated control/file name. Gateway targets can
+select any occupied block, and an explicit destination -1 uses native first fit.
+The remote page still requires a displayed interval start and runs the selected
+firewall query before target evaluation. Local targets do not acquire or require
+remote grants. Default remote disconnection checks remain in visible work, not
+an extra C++ target policy.
+
+Placement clones current source metadata at target preparation and exposes a
+read-only candidate bank for C++ presentation preflight. A slot replacement
+accepted before this preparation therefore supplies the new Data; changes during
+preparation make the command stale. Commit rechecks the bank/task/source/view
+scope and swaps the prepared bank with its new bank-scoped FileId. No accepted
+copy points into the original bank. Occupied, full and outside placements retain
+the ready state, record native target completion and permit conditional pickup.
+Successful storage enters phase 3; the next visible eligible Tick clears the
+source/counters and requests pickup. Pausing can retain phase 3 after storage.
+
+Memory and File Server preflight their proposed text before durable publication;
+Memory also accepts its prepared page at commit. Provider/preflight failure does
+not insert a file or call another provider. Copied Data uses existing body-6
+storage and survives save/reload; transient copier state still drops on restore.
+Mail attachment targets remain T10. Base/runtime v111, thirteen providers and the
+Lua API are unchanged. Custom work changes are checked separately from default
+native timing; this transient task does not close L3 recurring-rule acceptance.

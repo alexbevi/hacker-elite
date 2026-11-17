@@ -61,7 +61,7 @@ Final Proceed uses a 32-bit ADD at 0x0809c064. Native signed score overflow wrap
 a standalone implementation must avoid C++ signed-overflow undefined behavior.
 The score advances once on final success, not once per child or reconnect.
 
-The [standalone storage contract](../CONTENT_PACKS.md#high-security-challenge-and-score-storage)
+The [standalone storage contract](../content/world.md#high-security-challenge-and-score-storage)
 uses optional per-computer SessionSecurityChallenge vectors and independent
 SessionState::highSecurityHacks. It represents supported child mechanisms by
 semantic kind instead of native page indices. Null and known-empty requirements
@@ -267,7 +267,7 @@ work retains the native inclusive threshold, including its first zero-percent
 cell. This is a deliberate error-path adaptation; no native execution was run.
 
 [DecypherRule](../../src/game/decypher.h) and selected tasks.decypher expose
-owned target/work candidates through the [public API](../CONTENT_PACKS.md#decypher-work-candidates).
+owned target/work candidates through the [public API](../content/software.md#decypher-work-candidates).
 Lua owns required work, variance/draw order, trace request, signed arithmetic,
 completion and desired locked count. C++ validates supported count/range/phase
 bounds, supplies scoped numeric operations and returns a copied RNG candidate.
@@ -358,7 +358,7 @@ C++ owns canonical levels/score, child/parent navigation, transient grants and
 cells, task registration/lifetime, movement and checked publication. Lua owns
 configured requirements and permissions, aggregate/completion policy, work and
 variance. Rules emit semantic outcomes; no page indices, navigation or animation
-hosts belong in Lua. [world.high-security](../CONTENT_PACKS.md#high-security-challenge-policy)
+hosts belong in Lua. [world.high-security](../content/software.md#high-security-challenge-policy)
 defines fresh initialization, returned-child review and final-aggregation
 candidates through the selected provider. The default script preserves option
 order, below-10 capture, one trace request per completed row, max/floor denial
@@ -372,7 +372,7 @@ the native predicate with its completed-row trace logic. Custom providers may
 change it without changing C++ presentation or rewriting stored levels.
 The query exposes no domain hosts, grant or mutation. It is a standalone
 content API derived from this native use case, not an existing native script API.
-[world.authentication](../CONTENT_PACKS.md#criminal-and-cypher-child-authority)
+[world.authentication](../content/authentication.md#criminal-and-cypher-child-authority)
 now supplies role-aware permissions and cypher child identities. Default cypher
 authorization requires known metadata and zero unlocked cells, matching native
 Proceed. C++ CypherTarget binds the actual presentation count, session, route,

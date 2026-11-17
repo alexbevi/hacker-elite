@@ -7,7 +7,7 @@ still uses the static preview's developer text file. Native login/help extractio
 and its qualified base-pack mappings remain M4d; Lua behavior selection is M5.
 
 The implemented authoring contract and complete translation example live in
-[CONTENT_PACKS.md](../CONTENT_PACKS.md#implemented-m4b-translation-selection).
+[CONTENT_PACKS.md](../content/catalogs.md#implemented-m4b-translation-selection).
 No new library or toolchain floor is needed. Existing JSON/path/UTF-8 validation
 also handles contributed catalog files; the new capability is explicit so an
 older reader cannot silently ignore it.

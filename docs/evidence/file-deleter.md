@@ -90,7 +90,7 @@ the ordinary mixed-family attempts.
 
 MS8a1 adds org.hackerelite.base:tasks.file-deleter through ContentSet::activate,
 with FileDeleterRule as its C++ owner. The
-[public contract](../CONTENT_PACKS.md#file-deleter-work-rule) defines required(size)
+[public contract](../content/file-tools.md#file-deleter-work-rule) defines required(size)
 and advance(required,completed,units), with only a scoped publish(completed,erase)
 candidate host during advance. There are no file, phase, UI, clock, RNG or storage
 hosts. Fresh VMs prevent hidden locals from changing the next query. C++ bounds
@@ -261,7 +261,7 @@ hosts can declare type 2 through Lua. Default board admission preserves its
 existing rank/upfront-payment policy; Contact fact preparation uses the native
 deletion threshold/text. ALL admission/evaluation remains unsupported until news
 mechanisms exist. Default generation is unchanged and still emits theft only.
-The [public API](../CONTENT_PACKS.md#named-file-deletion-missions) is a standalone
+The [public API](../content/file-tools.md#named-file-deletion-missions) is a standalone
 contract, not a recovered native script interface.
 
 Two English entries are added: `mail.incomplete.not-deleted` combines the native

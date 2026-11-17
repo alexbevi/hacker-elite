@@ -10,7 +10,7 @@ and its linked recovery record. Use current code to locate the question, then
 check the actual native caller and state contract.
 
 For game-policy recovery, read
-[CONTENT_PACKS.md](../../../docs/CONTENT_PACKS.md#mapping-recovered-behavior-into-packs).
+[the recovery mapping](../../../docs/content/overview.md#mapping-recovered-behavior-into-packs).
 Map the native contract to a default-pack behavior, host operations, owned text
 and persistent state; keep C++ mechanisms separate. Update the pack guide when
 the slice implements or changes an authoring/API contract.
@@ -28,12 +28,18 @@ The imported reference is project `/Users/alex/Uplink.gpr`, program
 `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
 These are expected identities, not proof of the current connection.
 
-When `ghidra-manager` is available, start with `status`, `instances --json` and
-`doctor /Users/alex/Uplink.gpr --program /Linux/uplink.bin.x86 --json`. Use
-`sync --dry-run` when checking version drift, not an unrequested upgrade.
-Discover available MCP tools, verify the responding project and open program,
-then inspect language, image base, imported-file hash and analysis state.
-Pass the exact program path on every call that accepts `program`.
+At the first connection, use MCP `list_instances`, `list_open_programs` and
+`get_metadata` to verify the responding project, exact program path, language
+and image base. Verify the imported-file hash and analysis readiness once for
+that connection. Reuse the verified identity while the instance/program stays
+the same; repeat after reconnect, restart or a program switch. Pass the exact
+program path on every call that accepts `program`.
+
+Use `ghidra-manager doctor /Users/alex/Uplink.gpr --program
+/Linux/uplink.bin.x86 --json` on first connection or a readiness failure. Use
+`status` and `instances --json` to diagnose discovery/installation problems;
+`sync --dry-run` checks version drift without upgrading. Do not repeat the full
+manager checklist for every function or behavior in a healthy connection.
 
 If the project is elsewhere, locate it through manager project discovery or
 the user's configured path and prove its identity. Never silently select a
@@ -42,6 +48,16 @@ continue independent source/docs work and state which native claims remain
 unverified; do not manufacture implementation details.
 
 ## Recover one contract
+
+Start from the existing evidence address and the runtime inventory's owner.
+Use `get_functions` with `fields=entry_point,signature,callers,callees` to inspect
+the boundary without decompiling. Batch related functions with `functions=`
+(up to 20). Request `decompiled_code` only for the branches needed by the question;
+add disassembly or call context when it resolves a specific ambiguity. Retain
+the returned revision with working evidence and refresh after database edits.
+If a plugin reports an address-space error for a qualified C++ name, resolve
+the exact symbol/address and use that address; do not repeatedly retry the name
+or silently select a same-named function in another namespace.
 
 Start with one trigger and follow its reachable calls, state reads/writes,
 resource lookup, output text, timing and failure paths. Inspect disassembly

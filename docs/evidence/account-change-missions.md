@@ -168,7 +168,7 @@ C++ validates captured references, signed facts and complete bank values. It
 exposes originals with physical slots and nullable-field masks; Lua chooses
 matching, malformed-fact outcome, wrapping fallback and retry precedence. Each
 call activates the selected provider afresh through ContentSet::activate.
-[The pack contract](../CONTENT_PACKS.md#account-change-mission-completion-candidates)
+[The pack contract](../content/record-missions.md#account-change-mission-completion-candidates)
 defines the registered query and host operations.
 
 The [focused check](../../tests/account_change_mission.py) compares 675 cases

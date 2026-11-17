@@ -43,7 +43,7 @@ range, reference, lifetime and supported-operation checks remain in C++.
 - Saves retain gameplay identity for diagnostics and bind live rules from the
   active selection. Preserve known world facts across provider/catalog changes.
   Schema, version, checksum and reference integrity still validate. See
-  [saves and compatibility](CONTENT_PACKS.md#saves-and-compatibility).
+  [saves and compatibility](content/sessions.md#saves-and-compatibility).
 - C++ owns UI string lookup. Game-produced narrative references retain their
   producer's authority and named arguments. Catalog-only changes remain
   independent of gameplay identity. Keep protocol identities separate from

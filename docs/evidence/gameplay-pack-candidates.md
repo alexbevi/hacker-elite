@@ -9,7 +9,7 @@ No native policy, game callback or base-pack Lua script is introduced.
 
 ## Schema and ownership
 
-[CONTENT_PACKS.md](../CONTENT_PACKS.md#implemented-m5b1-behavior-candidates) defines
+[CONTENT_PACKS.md](../content/runtime.md#implemented-m5b1-behavior-candidates) defines
 the `behaviors-v1` manifest extension. Owned behavior IDs, exported operations,
 primitive signatures, state-schema declarations, source paths, limits and explicit
 replacement targets are parsed before publication. Script-only candidates may

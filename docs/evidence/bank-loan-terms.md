@@ -68,7 +68,7 @@ exports, seven hosts and desktop-bank-account-v1. The new terms feature/export
 replace the economic part only. Six providers remain: five game rules/data and
 one mixed Links controller. API 1, catalogs, saved fields/schema/wire formats stay
 fixed. v93 sessions reject unchanged without conversion; translations preserve
-gameplay identity. [The pack contract](../CONTENT_PACKS.md#l2a-bank-loan-terms-and-c-account-view)
+gameplay identity. [The pack contract](../content/banking.md#l2a-bank-loan-terms-and-c-account-view)
 records the full API. Existing bank provenance retains the retired record;
 [terms provenance](content-origins.json)
 maps the new rule. The [custom fixture](../../tests/fixtures/rule-packs/org.example.loan-terms/manifest.json)

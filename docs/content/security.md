@@ -1,0 +1,693 @@
+# Security rules
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Security rule
+
+[T8b1](../evidence/connection-tracing.md) recovers connection tracing, monitor scans,
+account-delay arithmetic, caught actions and Trace Tracker presentation. The
+current `org.hackerelite.base:world.security` requires behaviors-v1 and
+world-security-v9 under base 0.180.0/runtime v174, with null state_schema.
+T9a2a added the read-only file-target permission export; MS2b1 adds canonical
+computer facts to describe without adding an export.
+[WorldSecurity](../../src/game/world_security.h) activates base and replacements
+through ContentSet::activate. T8b2b adds session ownership, prepared publication
+and saved caught counters. T8b2c connects real target/login/calendar dispatch and
+prepared C++ disconnect presentation. T8b3 adds the separate C++ tracker observer.
+
+```text
+describe(address, bank: string) -> nil
+evaluate(event: string, now: integer, login_name: string, tracing: boolean,
+         cursor, deadline, monitor, index, monitor_deadline, flagged,
+         next_update: integer) -> nil
+caught(action, recent, current_period, previous_period: integer) -> nil
+idle(now, next_update: integer) -> integer
+file_target_allowed() -> boolean
+log_target_allowed() -> boolean
+```
+
+The context supplies computer TYPE, speed, action and ordered systems, plus one
+validated account Security per route entry, including gateway and target. -1
+means no valid account. Credential validity must come from the existing account
+authority; this rule receives no secrets and must not maintain another account
+table. now/deadlines/next_update use uint32 game seconds. Cursor indexes the
+captured route of 2..256 entries for remote events. v8 also admits one local entry
+for trace-request and systems-changed only. Its account observation remains -1
+when the canonical local bank has no valid account. Computers allow nonnegative int32 TYPE,
+signed-int32 speed, action mask 0..31 and up to 64 systems with nonnegative
+int32 type/level and separate enabled/bypassed flags.
+
+Events are connect, password-target, log-target, login, update, end-trace,
+disconnect, trace-request and systems-changed. The latter two accompany checked
+system publication below. Replacements must declare world-security-v9, provide
+all six exports and handle both remote and singleton local contexts.
+Earlier security feature tags reject; the default uses the same policy for both.
+The session prepares login only for a validated authentication outcome and target
+only for validated Password Breaker or admitted Log Deleter setup. The default
+log permission rejects an enabled, unbypassed Proxy (type 1), while file permission
+checks Firewall (type 2). Neither query can mutate state or draw RNG. Log-target
+uses the same running-Monitor (type 4) BeginTrace policy as password-target.
+Each trigger publishes with its grant
+or task after presentation preflight. Denial, failed preparation and immediate
+task retirement do not begin tracing. Lua owns start eligibility and exact
+admin-name comparison. The default update preserves strict sweep/trace/scan
+deadlines, one hop per eligible call and the terminal variance draws. It computes
+TimeRemaining independently of elapsed/varied delay. C++ supplies portable
+binary80 operations and stages SessionRandom draws; it owns no delay formula.
+Default trace-request calls the shared native BeginTrace policy: positive action
+and an inactive trace start cursor zero without replacing the connection deadline.
+It adds no Monitor check because the requesting rule owns that decision.
+Default systems-changed retains trace/monitor progress, then recomputes the estimate
+from the new captured flags. Neither event advances a hop, dispatches world work
+or consumes RNG by default. Replacements may choose other valid state/RNG results.
+
+| Host | Availability and contract |
+| --- | --- |
+| computer(type, speed, action: integer) -> nil | describe only; exactly one computer or unavailable outcome. |
+| system(type, level: integer, enabled, bypassed: boolean) -> nil | describe only, after computer, in native order; at most 64. |
+| unavailable() -> nil | describe only; unknown host, without fabricated metadata. |
+| has_computer() -> boolean | describe only; whether C++ supplied canonical computer facts. Unknown differs from an empty system list. |
+| initialized_known() -> boolean; computer_role() -> string | describe only; captured preparation and role. A supplied role requires known preparation and canonical facts. Empty role is distinguished by initialized_known. These observations are unavailable during evaluation/target checks/module load. |
+| computer_type(), trace_speed(), trace_action(), system_count() -> integer | describe with known canonical facts, evaluate or either target-permission export; immutable captured computer. |
+| route_size() -> integer | evaluate only; captured route length, including one for local trace-request/systems-changed. |
+| system_type(index), system_level(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | describe with known canonical facts, evaluate or either target-permission export; zero-based bounds-checked system lookup. |
+| account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
+| random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
+| publish(tracing: boolean, cursor, deadline, monitor, index, monitor_deadline, flagged, next_update: integer, caught: boolean, remaining: integer) -> nil | evaluate only, exactly once. All state extents/dates must be valid; remaining is nonnegative int32. Caught requires an active terminal cursor. Final RNG includes any later successful draws. |
+| caught(recent, current_period, previous_period: integer, outcome: string) -> nil | caught only, exactly once. Counters are signed int32 with native wrapping; outcome is none, disconnect or unsupported. No RNG, context or numeric hosts are available in this phase. |
+
+Monitor status is 0, 1 or 2. Index is valid for the captured system list, or zero
+for an empty list. Status 2 requires one valid flagged index; other statuses
+require flagged=-1. This compacts the native array whose scan flags one system
+at a time. Existing extended-math hosts and ext_store_float are available only
+during evaluate; handles expire when it returns. Descriptions cannot draw RNG,
+read route/account/evaluation state or publish state. They can read only their
+copied canonical computer facts. Module load cannot call hosts.
+
+describe, evaluate and caught return explicit nil within their declared
+instruction/heap/host-call limits. Base limits are 1,000,000 instructions, 8 MiB
+heap and 32,768 host calls.
+idle has no hosts. It receives and returns a uint32 next-update date, with the
+same instruction/heap limits. The default uses a strict now > next_update test
+and sets the date to now+2 once, without catching up missed intervals. This
+preserves the world sweep while disconnected, without inventing target metadata.
+Connected evaluate handles that same cursor; Connect resets the target binding
+but retains the cursor. Negative/overflow results, wrong types, host calls and
+budget failures retire the provider. Its cursor remains transient on restore.
+Inputs and RNG remain unchanged on discarded/failed candidates. Provider,
+type/budget/phase, cancellation, missing/duplicate or invalid outcomes retire
+the instance without fallback. Diagnostics name the provider without its error
+text or login name. Invalid caller extents reject before invoking the provider.
+Unrepresentable dates, delay conversions, shifts or estimate sums reject instead
+of copying native overflow. The [practice test fixture](../../tests/fixtures/rule-packs/org.example.security/manifest.json)
+changes first-hop timing, uses no RNG and increments caught counters by two
+through the same public API. The default increments recent/current_period by
+one with signed 32-bit wrapping, preserves previous_period, and returns none for action 0, disconnect for
+action 1, or unsupported for other masks. Unsupported does not report success
+or publish partial consequences. General legal/account/log effects remain absent.
+
+### Checked system disable publication
+
+C++ GameSession::prepareSystemDisable takes SecurityDisableRequest with captured
+system indices and a semantic trace request, plus optional cancellation. A selected
+tool rule supplies these decisions. The method requires a live supported connection
+to a canonical computer, without requiring a committed login grant. The initialized
+host adapter has no mutable canonical systems and remains unsupported here.
+
+securityComputer returns the selected current target description, borrowed until
+security/connection publication or reset. A caller copies it before evaluating
+the selected tool rule. The description's system count/type/level/enabled values
+must map in order to the canonical list. Each requested index must be in scope
+and unique. C++ clears only those canonical enabled flags. It chooses no Proxy
+type, level predicate, work threshold or outcome from the tool's semantic result.
+A valid partial failed result can therefore publish its successful indices.
+
+Preparation copies the full world and re-describes changed canonical facts through
+selected world.security. Resulting systems must map to the new flags without
+changing system identity or trace metadata. A custom description that changes
+shape/metadata or ignores canonical enabled values cannot support this mutation;
+the operation rejects without fallback. Current transient bypass flags are retained
+and never copied into durable state. It then evaluates trace-request or
+systems-changed against the new captured description and validated route-account
+facts. Caught consequences are outside this operation and reject.
+
+The returned SessionSecurityChange previews flags, RNG and world-update cursor
+without changing live facts. It retains the complete before-record, session/access/
+security lifetime and cancellation. Commit uses the existing checked security
+publication: stale, foreign, moved, consumed, cancelled or inactive preparations
+publish nothing. Observed request cancellation latches. An explicit save during
+preflight may advance generation; other world changes still reject.
+
+Commit changes enabled flags in place, swaps the prepared derived description and
+active trace snapshot, and adopts a prepared copy of canonical authentication
+facts. It does not replace the live SessionState, computer, RecordBank or FileBank.
+Credentials, personal fields, IDs, order, metadata and current access epoch remain
+unchanged. Valid grants and active password targets survive; the advanced security
+epoch invalidates older security/login preparations. External unapproved changes
+still fail WorldAuthentication::matchesWorld. This is a trusted C++ mechanism,
+not a new script mutation host or a second rule implementation.
+
+No implicit save, credential rotation, reset event, task/window or catalog change
+is added. Body 18 already persists canonical enabled flags. Restore drops transient
+grants/tracing and derives fresh owners from those saved flags. A later connection
+to a still-disabled system follows selected Connect policy; the default starts
+tracing rather than re-enabling it. Selected credential/reset recurrence and the
+playable Proxy task remain later work. [Native mapping and checks](../evidence/proxy-disable.md#ms8d3a2b-consistent-system-publication)
+record the supported scope.
+
+### Selected security reset candidates
+
+`org.hackerelite.base:world.security-reset` requires security-reset-v2 and
+behaviors-v1, with API 1/Lua 5.5 and null state_schema. Its four exports are:
+
+```text
+sweep() -> nil
+check(computer: integer) -> nil
+disconnect(cursor: integer) -> nil
+next_deadline(date: integer, initial: boolean) -> integer
+```
+
+[SecurityResetRule](../../src/game/security_reset.h) prepares owned password,
+system-enable, lost-login, log-bank, admission-observation and final-RNG candidates
+from captured facts. Every query uses a fresh ContentSet::activate VM. No live bank, session, grant, connection
+or saved queue changes in this rule owner. The checked C++ publisher below binds
+runtime resources and applies these candidates. During sweep, check_computer(i)
+activates a fresh selected check VM restricted to computer i. Each computer can be
+checked once; the child has no check_computer host. Module-load calls fail, and
+nested failure/cancellation categories survive the host bridge. The parent owns
+traversal; shared copied facts, resources, descriptors and RNG preserve order.
+
+Sweep/check also expose these zero-based captured queries and operations:
+
+```text
+check_computer(i: integer) -> nil                 # sweep parent only
+logs_known(i: integer) -> boolean
+logs_unavailable(i: integer) -> nil
+log_extent(i: integer) -> integer
+log_populated(i, slot: integer) -> boolean
+log_suspicion(i, slot: integer) -> integer
+log_owner(i, slot: integer) -> string
+log_set_suspicion(i, slot, value: integer, copies: string) -> nil
+hacked(i, slot: integer) -> nil
+player_mission_count() -> integer
+player_mission_type(mission: integer) -> integer
+player_mission_target(mission: integer) -> string
+```
+
+Known banks retain physical holes and originals. Unknown banks produce one
+unavailable observation and skip log scanning, while other supported reset work
+continues. Slot reads require captured banks and populated visible entries where
+appropriate. Writes require a writable computer and copies exactly visible or
+paired, returning ordered flag observations only for meaningful changes. Hacked
+requires a populated slot, at most once per slot, and calls the selected admission
+callback with the current RNG and staged reset prefix. Held player missions are
+read-only facts. The default applies native paired 1→2 and 2→3 transitions and
+clears only visible suspicion for the held-player-type-6 exemption. A newly detected
+1 cannot be admitted during the same scan. Only newly detected evidence or disabled
+systems requests credential reset. The native 480-minute saved event remains the
+only breach clock. Offline recovery, deleted-file news and hacked-computer news
+remain explicitly unsupported.
+
+The sweep/disconnect hosts use zero-based captured indices:
+
+```text
+computer_count() -> integer
+computer_name(i), computer_address(i), computer_role(i) -> string
+computer_type(i), system_count(i), account_count(i) -> integer
+computer_running(i), computer_writable(i) -> boolean
+name_compare(i, j) -> integer
+system_type(i, s), system_level(i, s) -> integer
+system_enabled(i, s), system_bypassed(i, s) -> boolean
+account_name(i, a) -> string
+account_index(i: integer, name: string) -> integer
+resource(key: string) -> string
+random(minimum, maximum: integer) -> integer
+password(i, a: integer, value: string) -> nil
+enable(i, s: integer), enable_all(i: integer) -> nil
+lost_login(i: integer) -> nil
+```
+
+Only disconnect additionally registers route_count() -> integer,
+route_computer(hop: integer) -> integer and route_account(hop: integer) -> integer.
+lost_login rejects during sweep. No domain host is available to next_deadline,
+and module initialization cannot use these hosts. Shared host.debug retains its
+existing contract; there is no UI, bank, filesystem or live-mutation host.
+
+Captured computers are in creation order, at most 256, with unique nonempty
+addresses of at most 23 UTF-8 bytes. Known raw names are nonempty and at most
+63 bytes; equal names are allowed. Read-only disconnect adapters may have an
+unknown raw name, represented by an empty captured field. computer_name and
+name_compare reject an unknown observation; sweep still requires known names.
+Role is at most 63 bytes. Runtime publication now supplies the six initialized
+role strings alongside academic/social-security, with an empty string for no role.
+Default reset decisions retain native type/address semantics; custom rules can
+observe these roles without a second bank/security owner. Type and system type/level are
+nonnegative signed-32 values; there are at most 64 systems per computer. At most
+256 accounts have positive unique bank-local uint64 IDs and unique nonempty
+UTF-8 names of at most 127 bytes. Passwords are never observations. C++ resolves
+account positions to captured record IDs, including IDs above INT64_MAX.
+account_index returns -1 for an absent exact name. name_compare returns -1/0/1
+using raw UTF-8 byte order, leaving tree insertion/traversal policy to Lua.
+
+password requires a writable computer and a nonempty UTF-8 value of at most
+63 bytes without NUL. Duplicate writes to a captured computer/record reject.
+enable and enable_all stage only disabled-to-enabled changes, requiring writable
+facts and rejecting duplicate actual changes. Already-enabled systems are
+confirmed no-ops, including on read-only initialized adapters. Bypass flags are
+untouched. lost_login stages a unique computer index as a semantic outcome,
+independently of presentation and remembered-code deletion.
+
+A disconnect captures 2..256 hops, cursor 0..size-1, and account values >=-1.
+Each known computer index must be in range and occur only once; -1 account means
+no valid captured login. route_computer returns -1 for an unresolved hop. Other
+account values are observations selected by the caller's authentication check,
+not a C++ reset threshold. A default reset that reaches an unresolved logged-in
+hop rejects instead of inventing mutable authority.
+
+resource accepts normalized relative data/ keys of at most 127 bytes, without
+absolute, colon, dot, parent, empty or trailing components. At most eight distinct
+keys return at most 65,536 raw bytes each, cached for one query. The synchronous
+source and facts are borrowed only for that call; the caller owns their lifetime.
+Lua chooses paths and parsing, or can supply its own password values without a
+source. C++ has no retail path or fallback pool. random draws inclusive signed-32
+bounds from staged nonzero session RNG, including fixed-range draws. Neither
+resource nor RNG is available during deadline evaluation.
+
+The resource owner offers Resources::reader for runtime binding. A C++ source
+captures that Reader by value and calls read(key), retaining the selected mount
+across owner destruction/reload. This retains archive bytes and the loose index,
+not loose contents; read failures still reject through the rule. It does not
+retain opening callbacks that capture local mask/error state. The mechanism is
+bound by the session publisher below; saved event dispatch is not connected yet.
+It adds no Lua host, pack/runtime identity change or saved field. See
+[retained-reader checks](../evidence/resource-mounts.md#retained-dataset-readers).
+
+next_deadline accepts a nonzero uint32 date and requires a nonzero uint32 result,
+at least the date for initial scheduling and strictly later otherwise. Invalid
+caller facts reject before activation without retiring a healthy rule. Provider
+errors, malformed outcomes, resource failures, budgets and observed cancellation
+retire the owner without exposing script/resource error text or falling back.
+The default limits are 4 MiB heap, 4,000,000 instructions and 65,536 host calls.
+
+The default reconstructs native name-tree insertion and preorder traversal,
+resets running computers with any disabled system, and uses the recovered
+disconnect cursor/half-route order without an active-trace gate. It enables all
+systems on each reset. Types 2/4 rotate admin; type 0 at the three native database
+addresses rotates admin, readwrite, readonly in that order. The academic and
+social-security roles also select those accounts at custom addresses, an explicit
+standalone extension. Missing required accounts reject. Offline repair/news/
+Revelation recovery is unsupported and rejects rather than silently repairing.
+
+Default complex passwords use data/wordlist.txt with ASCII whitespace parsing
+and retain its final token. They consume the checked discarded word, copied word,
+0..4 mutation count, then index/letter draw pairs over an eight-byte buffer.
+An overlong discarded word or NUL-containing pool rejects; the copied word can
+truncate to eight bytes. Final values still require valid UTF-8. The first
+deadline is the supplied date; later deadlines add 480 minutes from that date.
+[Evidence and checks](../evidence/proxy-disable.md#ms8d3a3a-selected-reset-candidates)
+separate this policy from live publication and recurring-save acceptance.
+
+### Checked reset publication
+
+GameSession::prepareSecurityReset(cancellation) prepares a sweep through the
+selected reset rule and returns SessionSecurityChange. It can run while connected
+or at the gateway. The publisher requires booted, current authentication/security
+authority and a live reset rule. It captures the complete world and stages
+password RecordBank changes, canonical enabled flags, derived descriptions, copied
+authentication authority, RNG and current trace binding together. Preparation
+changes no live record or connection and adds no implicit save.
+
+Canonical computers retain their saved creation order. Facts project only
+Password-bearing record IDs/names, canonical type/running/systems and the selected
+academic/social roles. Sweep does not invent the omitted native world or insert
+initialized adapter nodes into its name tree. For disconnect, known read-only
+initialized adapters are appended as route observations; an unmodeled raw name
+stays unknown. A valid account at an unresolved computer rejects when selected.
+Already-enabled adapter systems can confirm a no-op; actual writes remain
+unsupported. No adapter credentials are fabricated as mutable records.
+
+prepareSession accepts an optional final Resources::Reader. SessionSecurity
+retains that mount by value, independently of the borrowed opening
+CompanyWorldSource. Frontend passes its selected retail mount for created and
+restored sessions. Asset-free callers may omit it, but a selected rule that
+requests bytes then fails explicitly. A custom rule requiring no resource can
+still run; there is no C++ password source or default fallback. Known saves do
+not activate reset Lua merely by opening, publishing or rebuilding authority.
+
+The normal prepareConnection transaction resets an existing connection before
+preparing its replacement or return home. It validates remembered codes through
+selected authentication and supplies the old trace cursor even when tracing is
+inactive. The reset and destination Connect evaluation share staged RNG. Redial
+admission and route-account observations use prepared post-reset authentication
+facts, so stale codes cannot extend the new trace. A rejected new destination
+still stages the old disconnect, then returns home through the existing admission
+outcome. The full preview is available from SessionConnectionChange::state;
+lostLogins exposes owned raw addresses for later C++ presentation preflight.
+
+Caught-hack Disconnect resets with the updated trace cursor and RNG before trace
+teardown and recipient/event dispatch. Logoff prepares the same disconnect and
+saves its complete candidate before retiring the session. A failed logoff save
+retains the original live world/access for retry. Session restore itself retains
+the existing structural disconnected-opening contract and does not replay a reset.
+
+Every changed computer must map its canonical systems to the selected description
+before and after publication, preserving count/type/level/enabled order and
+description metadata. Current transient bypass flags survive; they are not saved.
+Unknown/mismatched descriptions, changed metadata, rule/source errors or invalid
+results reject the whole preparation. Passwords modify existing records only;
+IDs, next ID, account names/security, unrelated fields and bank order stay intact.
+
+Commit rechecks the complete before-record, session/access/security epochs,
+selection-owned authority and cancellation. A preflight explicit save may advance
+generation; other world changes reject. Foreign, moved, consumed, stale or
+cancelled preparations publish nothing. Observed request cancellation latches.
+Accepted publication swaps prepared RecordBank contents in place, writes enabled
+flags, swaps derived descriptions/trace and adopts prepared authentication facts
+without allocating. SessionState, computer, host, RecordBank and FileBank objects
+keep their addresses. The security epoch retires older prepared security/logins.
+
+An actual credential change at the connected endpoint additionally retires that
+endpoint's access/password-target epoch. This is a C++ lifetime guard for the
+standalone model, not a recovered native forced-logout UI operation. Other
+computers' changes preserve a valid current grant; flag-only changes do likewise.
+Old cracking work retires on its next admitted visible tick without publishing
+an old credential, code or RNG. Remembered code strings are retained and become
+stale through authentication checks. C++ owns any resulting UI flow and text.
+
+There is no Lua binding/signature, numeric, catalog, pack/runtime identity or
+body-18 schema change in this integration. Existing records already store the
+accepted bank/security/RNG fields. The saved breach queue and migration/order
+are described below. Offline repair/news/Revelation and general legal/log effects remain unsupported.
+[Native mapping and checks](../evidence/proxy-disable.md#ms8d3a3b2-checked-reset-integration)
+record the supported transaction separately from recurrence and lost-login UI.
+
+### Scheduled security resets
+
+WorldSchedule admits one `security-reset` event. Body 19 adds this tag to the
+existing kind/date/sequence shape, without another deadline, callback, heap or
+provider-state field. Body 18 rejects it. Bodies 1..18 decode structurally without
+rules or writes, leaving a missing reset phase unprepared. loan_interest_next
+still derives only from the canonical interest event when the queue is known.
+
+prepareWorldSchedule calls selected world.security-reset next_deadline only when
+this kind is absent. New worlds pass initial=true. Supported initial order is
+generation/reset/expiry/interest, matching native types 2/3/8/9. Missing restored
+phases pass initial=false, preserving existing dates, sequences, banks and RNG.
+The default first event uses the current date; missing restore uses current date
+plus 480 minutes. Known dates, including overdue ones, survive provider changes.
+An absent kind is unprepared, not a persistent request to suppress scheduling.
+
+World admission processes mail before the strictly due event prefix in saved
+order. A reset sees preceding callbacks' candidate facts/RNG, stages a selected
+sweep and inserts its successor with next_deadline(event.date,false). Cadence
+uses the prior event date, including the existing fast-clock head alias. Stable
+equal-date insertion and the two-pass bound remain; large jumps leave overdue
+successors queued for later admission.
+
+Bank/flag/description/authentication, trace/RNG, recipient results and the complete
+queue publish together for connected and disconnected updates. Trace processing
+precedes events, so a reset cannot retroactively prevent a caught hack. Current
+trace/monitor progress remains for later observation. Target credential changes
+retire old access/password scopes; unrelated grants survive. Default enabled
+computers consume no reset RNG; replacements can choose other valid effects.
+
+Sweep, cadence or later callback failures publish none of the staged effects.
+The failing domain retains its retirement semantics. The scheduler sanitizes
+script error bodies without default fallback. Reset publication reuses an existing
+complete-world value guard without encoding a save record.
+
+Explicit saves retain phases/effects under body 20. Restore fills only missing
+preparation and adds no implicit save. The active rule owns later outcomes after
+the preserved pending date. Base 0.157.0/runtime v151, 33 behaviors/68 exports,
+null schemas, bindings, numeric semantics and English catalogs remain unchanged.
+Offline repair, general legal/log effects and lost-login presentation remain
+unsupported. [Evidence and checks](../evidence/proxy-disable.md#ms8d3a3c-saved-breach-recurrence)
+separate kernel/codec behavior from the live UI acceptance.
+
+### Playable Proxy Disable on canonical targets
+
+MS8d3b1 connects the existing tasks.proxy-disable required/advance exports to
+[ProxyDisableTask](../../src/game/proxy_disable_task.cpp) and
+[ProxyDisableWindow](../../src/ui/proxy_disable_window.cpp). The installed raw title
+Proxy_Disable selects the task through the normal owned-file/version admission.
+It appears in Security, matching the retail catalogue's category 3. This adds no
+Lua binding, signature, behavior, state schema or presentation host.
+
+Lua still owns work budgets, advancement, trace requests, version/eligibility
+checks and partial outcomes. Each admitted visible task tick calls advance once
+with the CPU owner's units; the default advances one work unit regardless of
+that input. C++ owns Idle/Analyze/Disable/Failed/Success task phases, current
+endpoint and cancellation, controls, progress conversion, caption reveal and
+terminal presentation time. No login is required to start the tool on a supported
+connected computer.
+
+Go captures the current canonical endpoint, clears work and requests the selected
+analysis budget. It leaves the visible bar and caption intact. Ready requests
+the selected disable budget from the current systems, clears work and publishes
+any selected trace/system candidate before entering that phase. Terminal outcomes
+publish successful partial disables even when the overall result is Failed.
+Close removes the task and controls without re-enabling systems or rotating codes.
+
+Hidden/detached views return before endpoint or deadline checks. A visible
+positive-phase tick removes the task when its endpoint differs. A same-endpoint
+credential/reset publication does not invalidate the task; later work observes
+the current systems. Terminal completion retains the task until a later visible
+admitted tick observes whole seconds strictly greater than completion seconds
+plus two. C++ extends the scoped monotonic uint32 task clock across wrap, using
+the existing less-than-half-cycle observation bound. This is a presentation
+clock mapping, not a new game-time rule or a recovered Unix epoch phase.
+
+Work/flags/trace and prepared UI publish once after task/view/endpoint, session,
+access and security-epoch checks. Flag commits use SessionSecurityChange, keeping
+canonical facts, selected descriptions and authentication consistent. A failed,
+stale, cancelled or unrenderable preparation publishes no candidate effects and
+retires the failed task. Successful existing disables survive failure of later
+work. Tool/view/clock state is transient; explicit saves retain only the accepted
+canonical world effects under body 20. Reopen does not recreate a task.
+
+The C++ window uses proxydisable_title/border/progress/close identities plus task
+instance, independently of text. Seven English IDs add proxy-disable.ui.title,
+go.tooltip, progress.tooltip, close.tooltip, status.success, status.failed and
+desktop.software.program.proxy_disable under org.hackerelite.base. Work bars use
+the recovered extended division and truncation. Zero required work retains native
+integer-indefinite conversion; rendering bounds the resulting rectangle to the
+viewport. English terminal captions use the existing 50-ms reveal contract;
+new text advances by complete graphemes.
+The border and progress controls retain native null pointer callbacks. They do
+not acquire hover/press feedback or request tooltips through pointer movement.
+Their draw branches still accept an explicit programmatic highlight.
+
+Known initialized roles now supply canonical local and built-in remote targets.
+Local Go observes the saved gateway computer, including its native zero systems,
+and uses the same selected two-stage work. Local flag publication does not create
+a remote connection, grant or trace. Unknown-phase read-only adapters still reject
+mutation. Default/custom local/public/test/Internal/bank/InterNIC saved Desktop
+continuation now passes the [supported UI acceptance](authentication.md#initialized-service-ui-acceptance),
+including unknown/empty role restoration and changed live reset rules. This closes
+the supported initialized-target gate. The social generator remains gated on its
+search/edit controller and generated-job acceptance. See the [initial task mapping](../evidence/proxy-disable.md#ms8d3b1-canonical-task-and-window)
+and [initialized routing integration](authentication.md#initialized-opening-and-local-tool-routing).
+
+### Initialized-computer recovery boundary
+
+MS8d3b2a [records the native initialized subset](../evidence/initialized-computers.md).
+Local Gateway has zero systems. Fixed Uplink public/Internal/test computers use
+TYPE 0; their purpose does not make them ordinary TYPE-1/2 machines. Internal
+Services has a generated admin and a distinct registered security-5 member.
+The bank uses TYPE 8 and a decimal account-number login with Security 3. Its
+customer credentials and financial account have separate native owners. The
+fixed services' reset paths re-enable without rotating these passwords, and
+PasswordScreen secrets are not RecordBank admin records.
+
+The [initialized_world storage contract](records.md#initialized-computer-role-storage) is
+implemented separately from selected world.initialized-computers preparation.
+Selected candidate preparation and opening activation are implemented below,
+with authentication/reset/UI-role owners consuming the same facts. Raw names,
+initial accounts, resources/password draws and role decisions belong in
+Lua; controller dispatch, local observation and atomic publication belong in
+C++. No new UX Lua behavior or hardcoded fallback is authorized by this recovery.
+
+### File-target permission
+
+T9a2a adds file_target_allowed() -> boolean to world-security-v4. C++ validates
+and captures one SecurityComputer before invoking the selected instance. The
+export can read that computer and its ordered systems through the getters above.
+It receives no account, route, login, task, file, clock or RNG authority. Descriptor,
+publication, RNG and extended-math hosts are unavailable. A wrong return type,
+forbidden host, script error, exhausted budget or cancellation retires the
+instance without default fallback. Invalid caller inputs reject before invocation.
+
+Default Lua allows targeting unless a type-2 system is enabled and not bypassed.
+This matches the firewall check at the start of native FileClick, before row or
+selected-task lookup. It does not start/advance tracing or authorize files.list.
+The practice replacement deliberately permits targeting through a firewall.
+C++ still owns authorization, current bank/FileId/memory identity, task lifetime,
+target dispatch and the localized denial dialog. No Lua UI host is introduced.
+T9a2b connects this query to the C++ file-server page and checked target handoff.
+
+Base 0.110.0/runtime v110 retire world-security-v3. Replacements must declare the
+new feature and all five exports. Current examples pin base 0.113.0. The File
+Copier and file-mission additions leave the security API unchanged. The v110 checkpoint had
+twelve providers. Security state_schema stays null. Body 6 and saved fields
+do not change; older
+standalone saves reopen under the active rules without inspection writes.
+[The evidence](../evidence/file-server.md#t9a2a-selected-file-target-permission)
+records the native predicate and its limits. This stateless query does not close
+L3 recurring gameplay or the full tutorial.
+
+### Authorized remote file server
+
+T9a2b's [FileServerPage](../../src/app/file_server_page.h) opens from the real test
+machine menu only with a current files.list grant. It projects the existing
+host-owned bank in memory order, including free intervals; a null bank is an
+explicit unavailable operation. It never regenerates files from a separate UI
+list. C++ owns headings, fifteen-row scrolling, current-row targeting, Close to
+menu page 2, Escape and catalog presentation. The local panes and shared security
+update keep their existing owners. Opening/browsing the page does not stop tracing.
+
+The prepared [session target](../../src/game/session_file_target.h) captures the
+session, grant epoch/principal/registration, route, security owner/epoch, bank
+contents and selected task handle. C++ validates FileId plus interval start;
+free space has a null FileId. Commit rechecks those inputs after presentation
+preflight. Moves consume the old command; successful/failed commits cannot be
+replayed. Row controls are replaced on bank/offset changes, and callbacks retain
+a weak page plus its display generation. A stale display refreshes without
+consuming a selection. No caption, display index or reused sparse slot is a file
+identity. Reconnect with matching account values still invalidates the old page.
+
+The selected world.security permission runs before row/task targeting, including
+invalid rows. Firewall refusal preserves task selection and uses the existing
+C++ modal. No selected task/row is a no-op. Tutorial and Trace Tracker inherit
+empty native bank-target handlers; Password Breaker rejects this object type
+before work/RNG/tracing. These supported ignored targets only end selection.
+An unmodeled task rejects explicitly, even if its title matches a supported one.
+File Copier and its Lua work outcome remain T9b; this is not a copy success API.
+Remote access logs remain unsupported, separate from purchase-account logs.
+
+The remote.files catalog family contains title/subtitle, header.filename/size/
+encryption/compression, free-space, row.tooltip, close.tooltip, denied.title/body,
+name.test-data/random-file/sample-program and size/level templates. size takes
+integer size; level takes integer level, both without digit grouping. Zero levels
+are omitted. Native filename aliases affect display only. Other canonical file
+names display as stored; a general per-file catalog-reference schema remains
+future work. English retains native unclipped row glyphs. Translated single
+lines are shaped whole and clipped to their columns; long headings can clip,
+without truncating UTF-8 or changing target identity.
+
+[Caption provenance](../evidence/file-server.md)
+and [native evidence](../evidence/file-server.md#t9a2b-authorized-page-and-targeting)
+record the mapping. This adds no Lua UI host, export, feature, provider or saved
+field. Base 0.110.0/runtime v110, twelve providers and body 6 remain unchanged.
+Gameplay identity is independent of these new UI catalogs. Public/installed tests
+cover default/custom permission, actual bank changes, translated captions,
+preparation failures and target lifetimes; platform and physical/listening gates
+remain separate.
+
+### Session authority and publication
+
+[SessionSecurity](../../src/game/session_security.h) belongs to GameSession. Session
+preparation activates the selected rule and describes the saved host set using
+the actual bank address. Unavailable descriptions remain explicit. Failed
+opening leaves the existing live owner intact; successful replacement/reset
+cancels it and invalidates pending commands.
+
+GameSession::prepareSecurity captures the current route, registration, remembered
+codes, date, RNG, access epoch and target counters. For every route entry it
+parses matching codes and queries the existing selected WorldAuthentication.
+The smallest valid Security wins; otherwise the fact is -1. This query publishes
+no remote grant and creates no second account table. Two-quote native codes use
+the same text as name and password, without the UserID prefill's admin fallback.
+The default authority covers initialized Internal Services/test accounts only;
+bank and mutable account records remain unsupported.
+
+A prepared command owns the candidate state and RNG. Caught candidates invoke
+the selected caught export. Disconnect candidates also evaluate trace teardown
+and prepare a home route. GameSession::commitSecurity rechecks captured inputs
+and owner epochs before publishing only the RNG, target counters, trace snapshot
+and supported connection/grant changes. Discarded, stale, consumed or failed
+commands publish none of those fields. Unrelated accepted fields and save
+generation are retained. Provider errors retire the selected instance without
+fallback; unsupported consequences reject without changing the live world.
+No command writes storage implicitly. Connection preparation includes the
+selected Connect candidate and account queries. Publication replaces target
+state even on a same-route reconnect. An external disconnect clears that binding;
+it is not a separate prepareSecurity event. Login preparation includes the
+selected login candidate; committing the grant also commits its trigger. The
+public standalone login event requires an already accepted grant. A Password
+Breaker target stages security against its candidate RNG/codes and publishes
+both after view/field and task-removal checks.
+
+Desktop services security after the calendar advances and before pane/task
+updates. Positive game speed admits one update; Lua owns its sweep/hop/scan
+gates. Pause stops dispatch. A caught outcome is supported only from a world
+update; other trigger callbacks must not request caught consequences. An
+unavailable target description or unsupported consequence rejects explicitly.
+C++ prepares the disconnected page, header and map against the
+candidate before committing route, RNG, counters and grant revocation. Failed
+destination preparation leaves accepted state and controls intact and reports
+failure. Repeated failures are reported once until a successful update. Remote
+termination collapses an expanded map and uses the catalog ID
+desktop.gateway.disconnected.remote.body. Its English text comes from native
+gateway page 2, distinct from manual page 1. Both reveal over 2000 ms and
+acknowledge to Links. Closing the tool or its CPU row does not cancel the connection's trace. No tracker task
+or tutorial timer is involved.
+
+### Saved counters and transient tracing
+
+HESESS01 body 6 adds required recent_hacks to each host, with exact keys recent,
+current_period and previous_period. All three are signed int32; native additions wrap. Versions
+1..5 decode with zero counters without writes, RNG draws or rule activation.
+Normal checked saves write body 6, which older builds reject. Existing files,
+logs, codes and their older validation/conversion retain their contracts.
+
+These counters map to native Computer offsets +4/+8/+c. Period names are
+structural; rollover and any later consumers need their own recovered rules.
+Trace deadlines, monitor scan state and the shared next-update cursor are
+transient. Saving keeps them live; restore deliberately disconnects and creates
+a fresh owner with no trace. This preserves standalone restore policy rather
+than claiming native deadline restoration. The caught counters survive restore.
+
+Provider-state storage and L3 recurring-rule/restart acceptance remain open.
+Transient traces plus saved counters do not satisfy that gate. This API retires
+world-security-v1/v2, updates active fixture/example pins and adds the remote-
+termination catalog entry without changing body-6 records. Rules replacing
+security now declare all four exports, including idle. Other legal/account/log
+effects remain unsupported; live tracing alone does not complete chapter 2.
+
+### Trace Tracker presentation
+
+T8b3 admits installed canonical Trace_Tracker versions 1..4 through GameSession
+and the shared task registry. This C++ observer reads the accepted selected
+security snapshot; it does not start/advance tracing, consume game RNG or choose
+caught consequences. Custom security providers use this same view unchanged.
+Unknown versions remain explicitly unavailable.
+
+TraceTrackerState owns presentation prediction, caption throttling, beep phase
+and mute state. Tick observes only while its view is present and the selected
+CPU policy supplies work. Pause and zero allocation stop observation; hiding or
+closing the observer cannot stop shared tracing. View recreation retains timers
+and mute, starts with the native title and repeats the entrance movement.
+Save retains live tasks; restore drops the tracker and transient trace, retaining
+purchased software. TraceTrackerWindow owns controls, glyph/bitmap preparation,
+500-ms movement, clipping and quarter-gain tracebleep.wav requests. A failed
+preparation publishes neither caption state nor a beep; dispatch retires a
+failed task through the existing registry contract.
+
+The trace-tracker.ui catalog family contains title, task.title, close.tooltip,
+audio.tooltip and status.traced/none/begun/progress/imminent/percentage/seconds/
+estimate. Percentage takes integer percentage; seconds takes integer seconds;
+estimate takes integer seconds and estimate. Templates suppress digit grouping.
+English retains native wording; translated single lines are shaped whole and
+clipped to the native 100x13 display, which can clip long translations. Canonical
+file/task/control/resource identities remain independent of text.
+[Evidence](../evidence/trace-tracker.md)
+records the native mapping. This adds no Lua UX behavior, public host, feature,
+runtime/base version or saved field. Base 0.109.0/runtime v109 and body 6 remain
+unchanged; catalog changes do not change gameplay identity.
+
+T8b4's installed checks exercise default and custom security through this same
+observer with the native direct/prescribed three-relay routes. Caught counters
+survive save/reload while transient tasks/tracing drop; actual target credentials
+remain usable. [The acceptance record](../evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
+defines controlled clock/input scope and the remaining mutable-account/log,
+physical/listening and full-chapter limits. It adds no API or persistence change.

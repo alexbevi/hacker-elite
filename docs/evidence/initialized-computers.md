@@ -194,7 +194,7 @@ must use the real task/window before MS8d3b2 can close.
 
 ## MS8d3b2b1 role storage
 
-The [storage contract](../CONTENT_PACKS.md#initialized-computer-role-storage)
+The [storage contract](../content/records.md#initialized-computer-role-storage)
 implements only the independent preparation/reference portion of this mapping.
 Body 20 stores null, prepared-empty or sparse initialized roles. Each reference
 uses the existing canonical SessionComputer/RecordBank; no second security,
@@ -237,7 +237,7 @@ native behavior claim or analysis mutation.
 ## MS8d3b2b2 selected initialized candidates
 
 The selected world.initialized-computers boundary now prepares owned candidates
-through initialize(new_world), with the [authoring API](../CONTENT_PACKS.md#selected-initialized-computer-candidates).
+through initialize(new_world), with the [authoring API](../content/records.md#selected-initialized-computer-candidates).
 Lua chooses raw identities, company/service metadata, computer/security fields,
 record-backed accounts, roles, resource keys, password parsing/draws and raw Created.
 C++ supplies captured facts, bounded source/RNG operations and declarations scoped
@@ -300,7 +300,7 @@ live opening, visual/audio/tool parity, other OS or hosted CI is claimed.
 
 ## MS8d3b2c1 core initialized authority
 
-The [core contract](../CONTENT_PACKS.md#initialized-authority-and-known-absence)
+The [core contract](../content/authentication.md#initialized-authority-and-known-absence)
 now connects the saved initialized phase/roles to WorldAuthentication and
 WorldSecurity. Authentication copies the role map beside its canonical computer/
 account snapshot. initialized_known/computer_role observe that captured target
@@ -360,7 +360,7 @@ visual/audio/physical parity, other OS and hosted CI remain unverified.
 
 ## MS8d3b2c2 role routing, local tool and opening
 
-The [opening/tool contract](../CONTENT_PACKS.md#initialized-opening-and-local-tool-routing)
+The [opening/tool contract](../content/authentication.md#initialized-opening-and-local-tool-routing)
 now activates selected initialized preparation after company/population/social
 preparation when the application supplies its world source. New worlds receive
 new_world=true. Restored missing phases preserve unknown historical Created data;

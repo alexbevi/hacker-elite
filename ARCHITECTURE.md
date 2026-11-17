@@ -74,13 +74,13 @@ RNG draws or writes. Selected opening preparation fills only missing facts;
 known saved facts are preserved. Gameplay fingerprints are diagnostic: current
 pack selection owns live rules. Native retail save import and arbitrary
 serialized provider state remain unsupported. Exact versions and conversion
-rules live in [Saves and compatibility](docs/CONTENT_PACKS.md#saves-and-compatibility).
+rules live in [Saves and compatibility](docs/content/sessions.md#saves-and-compatibility).
 
 [AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
 canonical computers and financial accounts. SessionComputer's optional bank
 keeps unknown distinct from captured empty state. The codec preserves both owners
 without generating logs; computer evidence participates in complete-world guards.
-[The storage contract](docs/CONTENT_PACKS.md#computer-access-log-storage) defines
+[The storage contract](docs/content/logs.md#computer-access-log-storage) defines
 bounds and compatibility. Selected AccessLogRule owns missing-bank capture and
 connection/login/disconnect decisions. SessionSecurity stages its edits with
 connection/authentication/teardown and publishes only bank values after a complete
@@ -90,11 +90,11 @@ rows format the existing immutable catalog recipes without another raw log bank;
 rows never become a second evidence owner. RemoteComputerPage owns the company
 administration submenu under existing selected permissions, with a captured grant
 epoch. Logs returns to that submenu; failed preflight retains the preceding page.
-Other administration entry and investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
+Other administration entry and investigations remain separate work. [The view contract](docs/content/logs.md#remote-computer-logs)
 defines presentation and physical-slot targeting.
 
 Selected bank.transfer policy owns NPC amount/funds/refusal decisions.
-[The candidate mechanism](docs/CONTENT_PACKS.md#npc-bank-transfer-candidates)
+[The candidate mechanism](docs/content/financial-world.md#npc-bank-transfer-candidates)
 resolves canonical population actors and account references, wraps balances and
 prepares paired raw logs in one owned world candidate. Its caller supplies the
 publication guard. Current-account recipes retain their existing owner; raw
@@ -109,7 +109,7 @@ permission and prepares the Monitor event only after selected tool admission.
 LogDeleterTask checks the complete world and task/view scope before swapping the
 captured bank and RNG. FileToolWindow owns movement, controls and captions;
 ordered semantic work samples preserve presentation across a batched CPU tick.
-The [rule and task contract](docs/CONTENT_PACKS.md#log-deleter-rule) defines
+The [rule and task contract](docs/content/logs.md#log-deleter-rule) defines
 failure, hidden-view and current-account restrictions.
 
 LogTraceRule prepares passive log-chain and target-attempt candidates. Selected
@@ -121,7 +121,7 @@ into the outer scan, preserves changed banks and ordered observations, and bound
 repeated/deep traversal. Preparing this value grants no live authority
 and emits no success diagnostic. Scheduled attempts and terminal consequences
 remain separate. The
-[lookup contract](docs/CONTENT_PACKS.md#passive-log-lookup) defines that boundary.
+[lookup contract](docs/content/logs.md#passive-log-lookup) defines that boundary.
 
 The existing security-reset event also scans captured computer logs for breaches.
 Selected Lua advances suspicion and requests investigation admission through the
@@ -141,7 +141,7 @@ age/difficulty selection and game-time deadlines. C++ validates captured indices
 one assignment request and the returned RNG. Separate fresh exports preserve
 agent-before-board ordering and leave an explicit agent-factory request when the
 eligible cohort is empty. These are private candidates. The independent optional
-[NPC domain](docs/CONTENT_PACKS.md#npc-status-queues-and-attempt-storage) saves raw
+[NPC domain](docs/content/npc.md#npc-status-queues-and-attempt-storage) saves raw
 player/person status, grants and ordered mission queues against canonical people.
 Named attempt events share the ordered world queue and resolve its current head
 at execution. Pure decoding leaves missing status unknown. When population is
@@ -151,15 +151,15 @@ known domains skip the provider. C++ validates all writes before checked opening
 publication. Agent creation, grants/payment and live event publication/execution
 remain separate; due NPC events reject world preparation until their executor is
 implemented.
-The [dispatch contract](docs/CONTENT_PACKS.md#npc-mission-dispatch-candidates)
+The [dispatch contract](docs/content/npc.md#npc-mission-dispatch-candidates)
 defines the inputs without assigning a live mission.
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account
 entry references the existing money/log owner. The independent financial domain
 retains unknown versus prepared-empty state; decoding never generates accounts.
-[The storage contract](docs/CONTENT_PACKS.md#financial-world-storage) defines its
-references and bounds. [Selected preparation](docs/CONTENT_PACKS.md#selected-financial-world-preparation)
+[The storage contract](docs/content/financial-world.md#financial-world-storage) defines its
+references and bounds. [Selected preparation](docs/content/financial-world.md#selected-financial-world-preparation)
 lets Lua choose banks, account terms and history in one checked candidate. Opening
 prepares unknown financial facts before offers, preserving known worlds and using
 an explicit history policy for new versus restored sessions. Remote customer reads

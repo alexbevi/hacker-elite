@@ -1,0 +1,375 @@
+# Session lifecycle and saves
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Implemented M9a2 session starting date
+
+Base 0.19.0 declares `org.hackerelite.base:session.start-date`, requiring
+`session-start-date-v1` and behaviors-v1. It exports exactly `choose() -> integer`
+with null base state_schema. A custom pack declares the same public export and
+explicitly replaces the base target. Current examples/fixtures pin base 0.21.0.
+This is synchronous candidate construction, not a timer or live clock API.
+
+| Host operation | Contract |
+| --- | --- |
+| `random(minimum: integer, maximum: integer) -> integer` | Inclusive int32 bounds. Reversed/out-of-range inputs fail without a draw. A singleton interval consumes one draw. Uses the owned portable session generator, never Lua math.random or host time. |
+| `date(year, month, day, hour, minute, second: integer) -> integer` | Full year, one-based month/day and the checked M9a1 360-day calendar. Arguments must fit int32; invalid/unrepresentable dates fail. No timezone or Gregorian conversion. |
+
+Hosts are available only during choose, not module loading. C++ works from a copy
+of the supplied generator. It accepts only a nonzero uint32 serial result and
+returns the checked date and final RNG state together. Provider failures, bad
+results, limits or cancellation return no candidate and do not advance caller state.
+No default-provider fallback or automatic retry occurs. Future creation passes the
+generator after earlier world draws and commits these results with the complete
+session; this slice does not create, save or activate one.
+
+The default starts at 24 February 2010 and repeatedly adds a day plus -6..5 hours
+then 0..59 minutes until at least 24 March. Dates, order and termination live only
+in Lua. This preserves the supported source subset, which omits native world
+updates, mission generation and extra random draws. It does not claim the native
+RNG stream or exact timestamp. A custom policy can choose a different date:
+
+```lua
+return {
+  choose = function()
+    return host.date(2010, 2, 30, 0, 0, 0) + host.random(0, 59) * 60
+  end
+}
+```
+
+Declare the feature, matching export, dependency on base `0.21.0` and explicit
+replacement of `org.hackerelite.base:session.start-date`. This needs no display
+catalog entry. Numeric results and RNG are independent of language; date rendering
+continues through the existing selected calendar catalogs.
+
+The portable generator uses the source Common xorshift state transition and wrapped
+multiply/modulo mapping. State is the scrambled value before multiplication. A zero
+input constructor seed becomes one; future saved-state validation must reject zero
+rather than silently reseeding. Signed width is computed in 64 bits, including the
+full int32 range. The mapping retains source modulo bias. The host exposes no raw
+state/reseed operation; persist the engine-owned result through future session saves.
+
+Runtime `org.hackerelite.lua-5.5.1.v19` records these game-visible semantics. API 1,
+Lua/numeric patches and HEONBD01 stay fixed. New behavior/runtime changes gameplay
+identity, so v18 checkpoints need explicit compatibility/migration handling in M9b.
+Catalog-only contributions remain compatible. See
+[evidence](../evidence/session-start-date.md).
+
+## Implemented M9a3 session creation
+
+Historical initialization host inventory. [T7a2](files.md#gateway-file-bank-contract)
+replaces software with gateway_file; T7a3 adds initialize_files under
+session-initialize-v3. [T10b4b](mail.md#raw-sender-facts) adds the current v4 sender query.
+
+Base 0.20.0/runtime v20 add gateway-locations-v1 and session-initialize-v1. Each
+requires behaviors-v1. Base state schemas are null; locals are transient and the
+engine owns the produced values. API 1, Lua/numeric patches, HEONBD01 and pinned
+dependencies stay fixed. The new behaviors/hosts change gameplay identity, so older
+checkpoints require explicit migration. Current examples/fixtures pin base 0.21.0.
+
+`org.hackerelite.base:world.gateway-locations` exports exactly
+`coordinate(index: integer, defcon: boolean, axis: string) -> integer`.
+It receives no hosts, RNG, locale or time. The engine queries x/y for indices 0..7,
+checks x 0..593/y 0..314 and caches the values for the consumer. The default two
+native tables now live only in this behavior. Both the map and candidate creation
+resolve it through ContentSet::activate. Custom providers must return deterministic
+coordinates for a given snapshot; there is no fallback on errors. Changing physical
+slot meaning requires replacing this behavior. Custom map presentation remains a
+separate gateway-selection-v1 concern.
+
+The map context adds `coordinate(index: integer, axis: string) -> integer`, using
+its current variant and the shared resolver. Existing start/activate exports and
+location/presentation hosts are unchanged. The default map script queries this
+operation rather than duplicating coordinate tables.
+
+`org.hackerelite.base:session.initialize` exports exactly initialize/deliver() -> nil.
+The sequence is initialize, selected session.start-date, then deliver. Initialize
+and deliver share one VM; the date rule uses its own instance. All three phases
+share one copied session RNG. Returned values
+are fully checked before publication to the caller; no live state or files change.
+The engine resets initial connection to localhost and retains boot-incomplete,
+generation-zero and empty-draft lifecycle values. Rules supply all player/hardware/
+account defaults explicitly. Limits/ranges/counts are engine integrity constraints,
+not replaceable defaults.
+
+| Host | Phase and contract |
+| --- | --- |
+| `random(minimum, maximum: integer) -> integer` | Both callbacks; M9a2 inclusive int32 sequence. No reseeding or global Lua RNG. |
+| `land_count() -> integer` | Initialize; nonzero-red points in row-major x 0..592/y 0..313 order. Empty masks fail before activation. |
+| `land_coordinate(index: integer, axis: string) -> integer` | Initialize; zero-based land index, x/y axis. No sampling or RNG is hidden here. |
+| `gateway_coordinate(axis: string) -> integer` | Initialize; x/y for the checkpoint's selected slot/variant from shared data. Initial localhost must match it. |
+| `occupied(x, y, margin: integer) -> boolean` | Initialize; checks existing candidate hosts within the supplied square margin. Point bounds are 594x315; margin 0..594. |
+| `has_host(address: string) -> boolean` | Initialize; exact game-address identity membership. Addresses are not host-network endpoints. |
+| `stats(age, uplink, neuromancer, credit, speed: integer) -> nil` | Initialize, once. Age 0..150, ratings 0..65535, speed 0..4. |
+| `hardware(definition: string, modem, memory: integer) -> nil` | Initialize, once. Definition is a resource identifier, not translated text. Modem 1..100000, memory 1..65536. |
+| `cpu(speed: integer) -> nil` | Initialize; append up to 32 CPUs, speed 1..100000. |
+| `software(title: string, slot, size: integer, version: number) -> nil` (retired in T7a2) | Initialize; append bounded inventory. Title is a data identifier; slot 0..65535, size 1..65536, version finite (0,1000], converted to binary32. Final validation rejects overlap/out-of-memory placement. |
+| `add_host(address, name_key, owner_key: string, x, y: integer, listed: boolean, display: integer) -> nil` | Initialize; unique address, x 0..593/y 0..314 and display 0..2. Keys resolve through the selected initialization provider. |
+| `account(bank: string, number, balance, loan: integer) -> nil` | Initialize, once. Number/loan 0..INT32_MAX; balance int32. Bank must reference a host. Amounts are final fields, not a cash-plus-loan operation. |
+| `code(address, role: string) -> nil` | Initialize; role agent/account derives opaque credentials from the accepted profile. Account requires the current bank. No credential value or password is returned to Lua. |
+| `link(address: string) -> nil` | Initialize; append in explicit desired order. Final validation rejects unknown/duplicate references. |
+| `world_date() -> integer` | Deliver; chosen current serial date. |
+| `message(id: integer, to, from_key, subject_key, body_key: string) -> nil` | Deliver; create message at the chosen date. Recipient is a mailbox identity; display keys have no arguments. |
+| `message_link(id: integer, address: string, credentials: boolean) -> nil` | Deliver; append link and optionally copy already known credentials into the message. |
+| `mission(id, type, difficulty, payment: integer, employer_key, contact, description_key, details_key, target, data, display_file: string) -> nil` | Deliver; supported types 1/2, difficulty 0..65535, payment int32. Target is a host identity; contact/data are protocol values. Details requires string arguments target_file/contact, filled from display_file/contact. |
+| `mission_link(id: integer, address: string) -> nil` | Deliver; append a known host reference. |
+
+IDs are nonzero uint32. Collections are bounded to 256 except CPUs. Game addresses
+are nonempty UTF-8 values up to 23 bytes, not restricted to ordinary IPv4 octets.
+Definition/identifier/credential bounds follow the supported source model. Duplicate
+IDs/references, invalid UTF-8/NUL, missing required fields, bad inventory or catalog
+authority/signatures reject the entire candidate. Hosts are callable only during
+their declared phases; module-loading host calls remain prohibited.
+
+The default has a 1024-host-call budget per callback so its five placement loops can
+each exhaust the source's 33 attempts. It preserves resulting six-host/one-account
+state, 3000 balance/loan, source inventory and final link order. Native full world
+updates, record generation and intervening RNG draws are omitted as in the source
+subset. See [evidence](../evidence/session-creation.md) for exact defaults and differences.
+
+Initial display values retain an engine-stamped producer target, qualified catalog
+key and typed arguments. Creation stamps session.initialize; rendering authorizes
+through that target's frozen provider/dependencies. Future mission producers can
+retain their own authority instead of borrowing initialization permissions. Keys
+session.host.*, session.owner.*, session.mail.welcome.* and session.mission.test.* belong to the
+base pack. Mission details has target_file/contact string arguments; these values
+are inserted without translation. Rendering at another locale does not regenerate
+state or change RNG. User draft text, mailbox PLAYER, resource/data IDs and opaque
+codes remain values. No arbitrary persisted Lua state, mission execution, tutorial,
+mail sending or full-world simulation is introduced by this creation API.
+
+For custom starting content, replace session.initialize with the same two exports
+and declare session-initialize-v1 plus an exact base dependency. Use owned keys or
+direct dependency namespaces; declare matching formatter signatures. Replace the
+shared coordinate/date behaviors separately when changing those rules. A failed
+custom provider never invokes a default initializer or publishes a partial model.
+
+## Implemented M9b1 session records
+
+Historical version-1 codec. [The current security contract](security.md#saved-counters-and-transient-tracing) writes
+version 6 and reads versions 1/2/3/4/5. Pure decoding remains separate from the
+one-time file upgrade during session preparation.
+
+HESESS01 carries the supported SessionState independently of Lua VM instances.
+The root version-1 UTF-8 JSON object has version, encoding, profile and state,
+preceded by the eight-byte magic and followed by little-endian CRC32 over all
+preceding bytes. Total size is at most 4 MiB. The nested profile is the existing
+HEONBD01 JSON body and retains canonical resolved gameplay identity/SHA-256,
+selected schema metadata and diagnostic release versions. It uses that codec's
+validation and 256-KiB limit. Unknown fields/versions, duplicate keys, depth over
+32, invalid UTF-8/NUL or narrowing numeric conversions reject the whole record.
+Native retail save import is unsupported. See the current save contract for standalone conversions.
+
+State preserves all supported fields and requires nonzero generation and RNG.
+It stores each text reference's behavior, key and typed arguments, never rendered
+English. An argument is an object with type string/integer/number and value;
+integer-valued doubles retain number type. References allow at most 64 named
+arguments, 255-byte argument names and 32768-byte strings. Existing formatter
+signatures/numeric limits apply. Software versions represent their exact binary32
+value as JSON numbers. No implicit rounding is accepted on decode.
+
+Restore validates the saved and expected connected agent/gateway against the
+frozen selection before returning a candidate. Gameplay/provider/schema changes
+fail explicitly. Catalog-only contributions, catalog bytes and diagnostic releases
+do not change compatibility, but referenced keys, authority and signatures must
+still resolve. Restore runs no initializer, date rule or delivery callback and
+retains saved RNG/date, mail/mission, route and boot values. Later live-open policy
+may disconnect/reset the connection; decoding itself does not.
+
+The initial provider VMs have transient locals. Nonempty required state-schema
+metadata is rejected as unsupported-provider-state until persistent provider state
+has a public export/import contract. Do not claim schema metadata saves Lua locals.
+Future mission persistence must extend that contract explicitly. No new script
+host, feature, text or base/runtime version is introduced here: base 0.20.0/runtime
+v20, API 1 and Lua/numeric patches remain fixed.
+
+This codec and the installed --restore probe are read-only with respect to profile
+storage. They do not select slots, publish files, advance generation, regenerate
+content or install live state. M9b2 adds generation-checked two-slot publication and
+retry. Record bytes contain credentials; inspection JSON omits their values. See
+[evidence](../evidence/session-record.md) for source/native boundaries and checks.
+
+## Implemented M9b2 session storage
+
+SessionStorage publishes HESESS01 to the connected profile's NAME.state0/state1.
+It rereads .usr/.tmp and checks exact agent/gateway plus frozen gameplay/schema
+identity before every operation and again before publication. The greatest valid
+nonzero generation wins; equal generations conflict. Only two absent slots mean
+no state. UINT32_MAX can load but cannot save again. Onboarding files are unchanged.
+
+Recognized checksum, truncated-frame or size-limit damage can recover from a valid
+peer, reported explicitly without repairing on load. Unknown formats, versions,
+agent/gameplay/schema incompatibility, valid-checksum semantic/text failures,
+nonregular/aliased files and I/O errors are hard failures. Never treat them as
+missing state, regenerate content or silently fall back to an older provider.
+Both damaged or otherwise unusable slots also fail. This is stricter than the
+source engine's general invalid-slot fallback, to preserve content compatibility.
+
+Save requires the caller's generation to match the latest slot. It encodes a copy
+at generation + 1, writes, flushes and closes a staging file below the selected root,
+rechecks checkpoint and slot snapshots, then renames to the other slot. The
+previously selected record is untouched. Only success advances caller generation.
+All other fields, typed text, RNG/date and deliveries are preserved. A caller
+retries the same candidate; it must not acquire another seed or rerun rules.
+Cleanup errors after publication are warnings, not permission to repeat delivery.
+
+This is a C++ transport/storage mechanism, with no Lua filesystem capability or new
+host, behavior, feature, catalog, provider-state schema or runtime version. Base
+0.20.0/runtime v20, API 1, HESESS01/HEONBD01 and dependency/toolchain pins remain fixed.
+Required persistent Lua state stays explicitly unsupported pending its public API.
+
+The directory must exist and be quiescent; snapshot checks are not cross-process
+locking. Symbolic/nonregular entries, multiple hard links and ASCII case aliases
+are rejected. POSIX files/staging use 0600/0700; Windows inherits the directory ACL.
+No ACL management, fsync/power-loss or concurrent-writer guarantee is claimed.
+See [storage evidence](../evidence/session-storage.md) for publication guidance,
+source/native differences and checks. Live owner/clock, boot and restoration routing
+remain subsequent slices; the developer probe alone does not activate a session.
+
+## Implemented M9c1 session opening
+
+prepareSession first loads compatible storage. It invokes a synchronous engine-owned
+creation factory only for absent slots, not on corruption/incompatibility. Existing
+state needs no mask, seed acquisition or initialization/date/delivery execution.
+New factory output must have generation zero, boot incomplete and the requested
+agent/gateway/stage, then pass full selected-content validation. Diagnostic releases
+do not affect identity. No factory is retained.
+
+A move-only SessionOpening owns the pending model, original saved-state baseline
+and selected store path. It resets connected/active route to disconnected localhost,
+while preserving savedRoute, boot, date/RNG and all other fields. It does not save or
+replace live state. The frontend can inspect its const candidate to prepare a
+complete destination and retain the same preparation across explicit save retry.
+
+GameSession publication rechecks a restored canonical snapshot or saves a new
+candidate before transferring live ownership. Restore rejects changed saved state,
+including same-generation field edits, and performs no writes. New publication
+advances generation through storage only. Failure preserves pending and old live
+state; success consumes the preparation once. No allocation or validation follows
+a successful first save. Reset releases memory and preserves files.
+
+This is a C++ ownership/open mechanism, not a new scripting capability. Starting
+policy/text still uses the selected base/custom behaviors; restore never falls back
+to a default rule. The disconnected home route is the native/source open invariant.
+No new host, feature, catalog, provider state, base/runtime tag or wire version is
+introduced: base 0.20.0/runtime v20, API 1, HESESS01/HEONBD01 and dependency/toolchain
+pins remain fixed. Persistent provider state is still explicitly unsupported.
+
+Cancellation applies before commit; a completed save is not reported cancelled.
+Storage remains quiescent. Main-thread callers prepare their destination before
+publish and install it through a nonthrowing handoff afterward. The installed --open
+probe exercises the owner, with lazy mask/seed arguments and redacted output. The
+application's boot destination/routing remains M9c2. See
+[evidence](../evidence/session-opening.md) for native/source findings and exact scope.
+
+## Saves and compatibility
+
+Standalone records retain their original gameplay selection, SHA-256 and
+release metadata for diagnostics. Restore validates that metadata within each
+record and checks the format, version, checksum, agent and gateway. A different
+fingerprint in the current installation is allowed. Login leaves the records
+intact, and subsequent saves use the normal two-slot publication path.
+
+Current pack resolution selects the providers for the live session. Known saved
+world values are restored without rerunning initialization or delivery. Structural
+conversion accepts bodies 1..27 and normal saves emit body 28. Bodies 9/10 require
+a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
+Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
+nonzero field only when the queue is unknown. Known queues encode the compatibility
+field as null and derive it from the canonical interest event on decode. Body 12
+adds the typed offer-expiry event; body 11 rejects that tag. Pure decoding leaves
+missing expiry unknown. Selected opening preparation adds it without reseeding
+known events or changing their insertion IDs. Body 13 adds optional Contact terms
+and player-conviction facts as described below; older records leave them unknown.
+Body 14 admits types 1/2 on assignments/offers without new fields. Bodies 1..13
+remain type-1-only; see [named deletion storage](file-tools.md#named-file-deletion-missions).
+Body 15 replaces typed computer accounts with [record banks](records.md#computer-record-banks).
+Body 16 adds [generated-person facts](records.md#generated-person-and-service-storage) and
+permits explicitly absent company services.
+Body 17 adds [typed record-change objectives](record-missions.md#record-change-objective-storage)
+for type-4 assignments/offers; it retains the other body-16 fields.
+Body 18 adds the independent [social-security preparation fact](records.md#social-security-role-storage).
+Body 19 adds the typed [security-reset event](security.md#scheduled-security-resets).
+Body 18 rejects the tag. Pure older decoding does not seed its phase or change
+credentials/RNG; selected opening preparation supplies only missing scheduling.
+Body 20 adds the independent [initialized-computer preparation fact](records.md#initialized-computer-role-storage).
+Body 21 adds the independent [criminal role and cypher metadata](world.md#criminal-database-role-and-cypher-storage).
+Body 22 adds [high-security requirements, partial levels and score](world.md#high-security-challenge-and-score-storage).
+Body 23 adds the independent [financial world](financial-world.md#financial-world-storage).
+Body 24 adds [typed financial objectives](record-missions.md#financial-mission-objectives-and-claims)
+for type-3 assignments/offers. Older bodies retain their existing families.
+Body 25 adds optional [computer access-log banks](logs.md#computer-access-log-storage);
+bodies 1..24 leave those banks unknown.
+Body 26 adds the optional captured receiver to type-3 TraceTransfer objectives.
+Body 27 admits type-6 assigned/pending missions with required trace_hacker, a
+nonempty UTF-8 name of at most 63 bytes identifying PLAYER or a captured person.
+Their target is a canonical computer, data/display_file are empty and the first
+link equals that target. Other types reject trace_hacker. Bodies 1..26 reject
+type 6 without running rules.
+
+Body 27 also permits mission-owned codes and npc_priority on any mission.
+Omission means empty codes/false priority, matching the native constructor.
+Nonempty codes use the existing known-host, UTF-8/protocol and distinct-pair
+bounds; normal encoding omits empty codes and false priority. Decoding does not
+grant codes, create accounts, draw RNG, admit work or schedule attempts. Checked
+automatic/Contact assignment grants mission-owned codes through rememberCode.
+Recent-hack values retain signed int32 wrapping, including negative results.
+Body 28 adds optional [NPC status, queues, grants and named attempt events](npc.md#npc-status-queues-and-attempt-storage).
+Older records leave these facts unknown. Decoding never initializes status or
+assigns a pending mission.
+Selected session preparation may initialize explicitly missing domain facts,
+including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
+in memory; codec/storage inspection invokes no rules and writes nothing. Any
+referenced catalog entry still needs to resolve with the expected arguments and producer
+authority. A missing pack matters when it leaves a required reference unresolved.
+Required saved or selected provider state still rejects because the current
+record format cannot transport that state. Legacy records require explicit import.
+
+The gameplay fingerprint covers scripts, gameplay data, relevant manifest/API
+contracts and resolved providers/dependencies. Catalog bytes, chosen locale,
+display metadata and translation-only packs are tracked separately. The live
+session uses a fixed gameplay selection. Pack edits take effect on the next open.
+
+## Implemented M9d session clock
+
+Selected `org.hackerelite.base:session.clock` uses session-clock-v2, API 1/Lua 5.5
+and null state_schema. Its sole export is
+`advance(speed, elapsed, date, head_date: integer) -> nil`. The head is zero when
+no event queue is available. Host `step(seconds: integer, shift_head: boolean,
+force_world: boolean) -> nil` declares at most one candidate. No declaration or a
+zero step suppresses advancement without consuming elapsed time. A zero step
+cannot shift the head or force the world. Seconds are 0..UINT32_MAX. A positive
+step consumes now even at the date limit; date addition saturates at UINT32_MAX.
+
+C++ creates one clock instance before session publication and invokes it only
+after boot completion. Speed is 0..4; elapsed wraps as uint32 milliseconds from
+the last positive step, initially zero. Date/speed persist; elapsed and VM locals
+reset on open. A candidate head shift requires a real, incrementable head and
+changes that exact event by one second without sorting. force_world requires a
+world cursor and a nonzero resulting date, and sets the cursor to date-1.
+Date, head, interest view and cursor publish together after validation. Errors,
+wrong types/ranges, budgets or cancellation preserve all these facts and retire
+the clock. There is no fallback after custom failure or suppression.
+
+The default preserves strict elapsed >1000 at speed 1 and >150 at speeds 2..4,
+with steps 1/303/3903/86583. Pause declares no step. Normal speed ignores events.
+Fast speed takes its full step unless the head is strictly before the proposed
+saturated date. An already overdue head gives a one-second step and forces the
+world. Otherwise it shifts the pending head by one and advances to its original
+date+2, then forces the world. At equality it takes the full step without a
+shift/force; strict dispatch leaves that event pending. This reproduces the
+native mutable-head pointer, including recurrence phase changes.
+
+A custom slower clock uses the same interface:
+
+```lua
+return {advance=function(speed, elapsed, date, head)
+  if speed > 0 and elapsed > 2000 then host.step(1, false, false) end
+  return nil
+end}
+```
+
+This is a game-clock command, not a general tick callback or UI presentation
+host. No clock step itself delivers mail, creates jobs or writes storage. The
+[scheduled-event evidence](../evidence/ordinary-missions.md#ms5a-scheduled-generation)
+extends the earlier [no-event clock checks](../evidence/session-clock.md).

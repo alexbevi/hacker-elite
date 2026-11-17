@@ -178,7 +178,7 @@ retain the same reference identity/revision, unsaved false. The implementation
 uses the proven integer cost/load/multiply/truncate order; no decompiler float
 cast or binary32 intermediate is carried into the default rule.
 
-The [public API](../CONTENT_PACKS.md#gateway-catalogue-contract) defines five
+The [public API](../content/services.md#gateway-catalogue-contract) defines five
 phase-scoped read/declaration hosts, one-based source indices and stateless
 catalogue/quote exports. C++ validates usable capacity, unique source identities,
 catalog authority and signed 32-bit quote results. It does not sort, calculate a

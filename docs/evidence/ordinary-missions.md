@@ -70,7 +70,7 @@ from the company-facts subset below.
 
 MS2a1 maps these facts to optional `SessionState.companyWorld`, ordered
 SessionCompany/SessionComputer values, the existing SessionHost targetable flag
-and FileBank owner. The [body-10 contract](../CONTENT_PACKS.md#company-and-computer-facts)
+and FileBank owner. The [body-10 contract](../content/npc.md#company-and-computer-facts)
 stores raw identifiers/credentials/security rather than UI captions or transient
 bypass state. Bounds and referential integrity belong in C++; choosing values,
 company-name paths/pools/composition/reuse and RNG consumption belong in Lua.
@@ -122,7 +122,7 @@ numeric choices, security thresholds, credentials and empty-bank capacity.
 operations, bounded mounted-resource access, reference validation and combined
 RNG publication. GameSession applies it only to unknown company facts before
 publishing an opening; Frontend supplies lazy mask/resource callbacks. The
-[public contract](../CONTENT_PACKS.md#selected-company-generation) defines
+[public contract](../content/world.md#selected-company-generation) defines
 authoring semantics independently of native object layout. The three world
 catalog IDs own company/public/internal display recipes; raw identifiers remain
 separate from their formatted captions.
@@ -164,7 +164,7 @@ or retail executable run occurred.
 | Agent::HasAccount | 0x08101b70 | Parses remembered codes, validates each against the actual remote RecordBank, then returns the lowest valid Security, or -1. Remembering a code alone grants no account. |
 | RemoteInterface::RunNewLocation | 0x080aed20 | Checks running and external-open separately after creating the new remote. Offline disconnects/resets and displays page 8. A private computer permits the ghost computer's matching company, otherwise disconnects/resets and displays page 9. These connection outcomes belong to MS2b2. |
 
-The [current API](../CONTENT_PACKS.md#canonical-account-observations) maps the
+The [current API](../content/authentication.md#canonical-account-observations) maps the
 record-bank queries to an owned SessionCompanyWorld snapshot in
 [WorldAuthentication](../../src/game/world_authentication.cpp). C++ bounds and
 phase-checks observations; Lua chooses matching, grants, difficulty and operation
@@ -224,7 +224,7 @@ body at 50,120 sized 400x245, and reveals it over 2000ms. The OK control is
 40x20 at 300,370, from native strlen*10+20. ReturnKeyPressed `0x080a5890` and
 Click `0x080a59e0` both follow next-page metadata.
 
-The [connection API](../CONTENT_PACKS.md#connection-admission) classifies the
+The [connection API](../content/authentication.md#connection-admission) classifies the
 running/private-company decision as Lua game policy in world.authentication.
 The six copied inputs and three outcomes are a new standalone contract, not a
 recovered native API. C++ keeps canonical facts, connection/security publication,
@@ -277,7 +277,7 @@ types remain unsupported destinations. [Desktop](../../src/app/desktop.cpp)
 preflights selected permissions, navigation and screen/header/map replacement.
 [FileServerPage](../../src/app/file_server_page.cpp) uses the route's actual bank,
 company title and next page 1, retaining initialized-test captions/aliases only
-for that adapter. [The pack contract](../CONTENT_PACKS.md#ordinary-target-interface)
+for that adapter. [The pack contract](../content/authentication.md#ordinary-target-interface)
 owns the catalog IDs. This adds no Lua UX behavior, host or persisted field;
 base 0.130.0 retains runtime v128, nineteen behaviors and forty-one exports.
 
@@ -331,7 +331,7 @@ canonical company mailbox IDs only during selected world.mail route calls.
 queued dispatch and document mail, independently of current assignments or
 display text. Default Lua matches exact IDs after player/Uplink aliases. Custom
 providers can recognize different IDs or deny; they never receive an implicit
-default fallback. The [API](../CONTENT_PACKS.md#canonical-employer-routing)
+default fallback. The [API](../content/mail.md#canonical-employer-routing)
 defines scope, validation and failure behavior. Base 0.131.0/runtime v129 require
 world-mail-v3; nineteen behaviors/forty-one exports, body 10 and RNG/numeric
 semantics are unchanged. C++ still owns queues, snapshots and publication;
@@ -675,7 +675,7 @@ after insertion and before swaps; the native loop uses live-file count, not the
 pre-insertion sparse extent. Connected targets keep their memory layout. Unsupported family
 and encrypted branches still schedule a successor without inventing success.
 
-The [pack contract](../CONTENT_PACKS.md#scheduled-world-events) defines body 11,
+The [pack contract](../content/missions.md#scheduled-world-events) defines body 11,
 mission-generation-v2/session-clock-v2 and host semantics. Old records decode
 without scheduling or Lua. Their known interest date is preserved; a missing
 restored-world generation phase starts 12 hours later under explicit Lua policy.
@@ -750,7 +750,7 @@ assigned jobs survive; nextMissionId never moves backward. Log/news cleanup,
 NPC uptake and failure of assigned missions are explicitly unsupported here.
 No new display text or Lua UI API is required.
 
-The [authoring contract](../CONTENT_PACKS.md#offer-ageing-and-expiry) defines the
+The [authoring contract](../content/missions.md#offer-ageing-and-expiry) defines the
 four captured-list hosts and two exports, mission-expiry-v1, base 0.134.0/runtime
 v132. Body 12 adds only the typed offer-expiry event to the existing queue shape.
 Body 11 still rejects this tag. Pure legacy decode never initializes expiry;
@@ -813,7 +813,7 @@ and failure narrative. The shared change_uplink helper retains completion behavi
 without a second rating policy. C++ captures one assigned ID, canonical company
 name/mailbox facts, current scores/economy and publication bounds. Three new
 hosts expose failure removal, raw employer name and the captured description
-reference; [the pack contract](../CONTENT_PACKS.md#assigned-mission-failure-preparation)
+reference; [the pack contract](../content/mission-contact.md#assigned-mission-failure-preparation)
 defines their scopes and outcomes. No new export, required provider state or
 record field is added; body 12 and 21 behaviors/46 exports remain current.
 
@@ -880,7 +880,7 @@ retires it, clears selection and publishes the notification/cue candidates. A
 stale selection closes without penalizing another assignment. Pause retains its
 normal modal input block; confirmation, layout, navigation and audio stay in C++.
 
-The [public contract](../CONTENT_PACKS.md#abandon-confirmation-and-publication)
+The [public contract](../content/mission-contact.md#abandon-confirmation-and-publication)
 uses existing world-mail-v4, desktop.mission.abandon/abandon.confirm and generic
 action-failure catalogs. The obsolete unavailable title/body entries are removed.
 Base 0.135.0/runtime v133, 21 behaviors/46 exports, null schemas and body 12 are
@@ -930,7 +930,7 @@ No native execution, Ghidra annotation or repair was performed.
 | ContactScreenInterface::AskQuestion | 0x08094380 | Read the three optional answers or apply their distinct fallback branches. Money/upfront requests mutate live mission payment/status; explicit refusal restores the opening snapshot when the offer exists. More-money draws can precede the maximum-zero/equality check, and upfront variants share one attempt flag. |
 | ContactScreenInterface::Remove / destructor | 0x08093e70 / 0x08094f50 | Retire controls/container state without the explicit-refusal restoration. Original terms/attempt flags belong to one Contact lifetime, not the saved mission fields. |
 
-The new [record contract](../CONTENT_PACKS.md#contact-and-criminal-record-storage)
+The new [record contract](../content/npc.md#contact-and-criminal-record-storage)
 maps only durable facts. C++ SessionMissionContact retains the signed ceiling and
 optional producer-authorized answers under each assigned/offered mission.
 SessionState retains optional raw playerConvictions independently of captions.
@@ -994,7 +994,7 @@ sets WhySoMuchMoney to "The files contain sensitive data."; target/security
 information retain the constructor's absent values. No additional RNG draw is
 involved in these facts.
 
-The [fact-preparation API](../CONTENT_PACKS.md#contact-fact-preparation) maps this
+The [fact-preparation API](../content/mission-contact.md#contact-fact-preparation) maps this
 game policy to selected `org.hackerelite.base:missions.contact-facts`, exports
 mission/convictions and mission-contact-facts-v1. The default Lua module selects
 the starter by its producer/key and otherwise derives supported type-1 terms.
@@ -1107,7 +1107,7 @@ mutates payment/status, not that string or the maximum/information fields.
 Standalone therefore retains the existing public/details recipes when terms
 change instead of inventing a dynamic public-caption rewrite.
 
-The [API contract](../CONTENT_PACKS.md#contact-eligibility-and-negotiation) maps
+The [API contract](../content/mission-contact.md#contact-eligibility-and-negotiation) maps
 decisions to selected `org.hackerelite.base:missions.contact`, exports
 eligible/question and mission-contact-v1. Lua chooses eligibility, answer/fallback
 narrative, conditional RNG, payment/status/attempt outcomes and agreement/refusal

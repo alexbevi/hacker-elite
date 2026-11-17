@@ -23,7 +23,7 @@ grants links/codes. Agent::GiveLink 0x08100cf0 prepends only unknown links and
 always reveals their locations. VLocation::SetDisplayed 0x0816f680 changes the
 displayed boolean, preserving the independent color flag.
 
-The [pack contract](../CONTENT_PACKS.md#automatic-admission) defines the single
+The [pack contract](../content/missions.md#automatic-admission) defines the single
 public mission-board-v2 API. GameSession stages a complete captured-world
 candidate; MissionBoardPage prepares its replacement while Desktop preflights
 new notifications and affected account/rating views. Commit preserves the
@@ -187,7 +187,7 @@ board state. Inspection never activates an initializer or writes files. Known
 banks, including empty banks, survive provider changes. Normal explicit saves
 publish body 8. No persistent Lua VM/schema is introduced.
 
-The [pack guide](../CONTENT_PACKS.md#mission-board-data-and-visibility) defines
+The [pack guide](../content/missions.md#mission-board-data-and-visibility) defines
 signatures, host phases, typed text/reference arguments and failure semantics.
 The [public fixture](../../tests/fixtures/rule-packs/org.example.mission-board/manifest.json)
 emits two authored offers in newest-first order and deliberately changes viewing

@@ -65,7 +65,7 @@ native runtime parity or other native-build equivalence.
 ## Standalone and content mapping
 
 `org.hackerelite.base:tasks.cpu-policy` requires task-cpu-policy-v1 and null
-state_schema. The [public contract](../CONTENT_PACKS.md#task-cpu-policy) defines
+state_schema. The [public contract](../content/tasks.md#task-cpu-policy) defines
 three exports: cycle, allocate and work. [TaskCpuPolicy](../../src/game/task_cpu_policy.h)
 activates the selected provider through ContentSet::activate and returns checked
 candidates. Four context hosts read priorities or stage cycle/priority/work

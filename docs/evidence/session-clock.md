@@ -46,7 +46,7 @@ C++ owns deterministic dispatch and accepted publication.
 `org.hackerelite.base:session.clock` through session-clock-v1 and exactly
 advance(speed, elapsed) -> integer. It owns the pace/pause rule and has no hosts or
 display strings. Custom providers replace it through normal ContentSet selection.
-[The pack guide](../CONTENT_PACKS.md#implemented-m9d-session-clock) specifies inputs,
+[The pack guide](../content/sessions.md#implemented-m9d-session-clock) specifies inputs,
 zero/positive effects, failure semantics and transient state.
 
 [SessionClock](../../src/game/session_clock.cpp) owns the selected VM and last tick.

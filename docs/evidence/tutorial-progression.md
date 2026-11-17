@@ -44,7 +44,7 @@ arbitrary remaining mail actually be the original welcome message at 1.23.
 
 ## Standalone contract
 
-[The pack guide](../CONTENT_PACKS.md#tutorial-progression-chapter-1) defines
+[The pack guide](../content/tutorial.md#tutorial-progression-chapter-1) defines
 `org.hackerelite.base:tutorial.progression`, tutorial-progression-v1, the exact
 primitive advance export and lesson/suspend outcome hosts. [TutorialProgression](../../src/game/tutorial_progression.cpp)
 owns staging, selected-provider/catalog authority, cancellation and borrowed

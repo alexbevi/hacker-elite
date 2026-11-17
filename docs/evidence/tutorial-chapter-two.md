@@ -145,7 +145,7 @@ them or resolve T5b's missing-row report. Both plans remain open.
 
 Base 0.116.0/runtime v116 implement tutorial-progression-v4. The six primitive
 advance arguments and lesson/hint/suspend outcomes stay unchanged. Fourteen
-[read-only hosts](../CONTENT_PACKS.md#chapter-two-observation-reads) expose an
+[read-only hosts](../content/tutorial.md#chapter-two-observation-reads) expose an
 owned invocation snapshot. Queries are unavailable at module initialization or
 outside invocation. C++ validates indices, text, session identity and cancellation;
 Lua retains title/host matching, version thresholds, first-task choice and gates.

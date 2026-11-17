@@ -1,0 +1,249 @@
+# NPC storage and dispatch
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+### NPC status, queues and attempt storage
+
+Body 28 optionally carries `npc_world`. Missing or null means unknown; normal
+encoding omits unknown state. A known object has signed int32 `player_status`
+and `people`, with exactly one unique entry for every canonical population person.
+Each entry contains `person`, signed int32 `status`, ordered `links`, remembered
+`codes` and ordered `missions`. Person IDs resolve the existing population; this
+is not another identity/name/rating owner. An empty cohort requires known-empty
+population. Status values are raw captured facts, not a newly defined enum.
+
+Links are distinct known hosts, at most 256. Codes retain host/value order and use
+the existing parsed access-code account key, with no duplicate host/key or exact
+pair. NPC code values are valid UTF-8, at most 127 bytes, parseable and free of
+control bytes. Standalone decoding rejects malformed codes rather than applying
+native Agent::Load's destructive cleanup. Each person has at most 256 queued
+missions, using the same typed payloads and catalog authority as player jobs.
+Queue order survives decoding without payment, grants, RNG or mission execution.
+Nonempty NPC queues require a known mission board. IDs are unique across player
+assignments, pending offers and every NPC queue, below its shared next_mission_id.
+Player draft/pending-mail claims cannot reserve an NPC-owned mission ID.
+
+The canonical world queue gains `npc-dispatch` and `npc-attempt`. Dispatch has
+only the existing kind/date/sequence fields, at most one recurring entry, and
+requires known NPC facts. An attempt additionally requires `agent`, a nonempty
+UTF-8/NUL-free canonical population name of at most 127 bytes with captured NPC
+facts. Other kinds reject that payload. Attempts store no mission ID. Repeated
+attempts for one person and attempts with an empty current queue are valid.
+Date/sequence ordering, strict due boundaries and the fast-clock head shift apply
+unchanged. Bodies 1..27 reject the new domain and tags.
+
+Selected [NPC preparation](#npc-mission-dispatch-candidates) now initializes a
+missing domain during opening when population is known. The default supplies
+zero player/person status and empty grants/queues. This is an explicit standalone
+legacy policy, not proof of an older person's native status. Known NPC facts skip
+the provider and remain unchanged; unknown population stays unknown. Agent
+creation, mission transfer/payment/grants and live event execution remain separate.
+Opening does not seed NPC events. A due NPC event currently fails the complete
+world preparation atomically; it cannot fall through to offer expiry. The
+[private selected dispatch candidates](#npc-mission-dispatch-candidates) do not
+publish these facts. [Native persistence and adaptations](../evidence/access-log-tracing.md#npc-persistence)
+define the recovered source mapping. Body 28 is unchanged by selected preparation;
+the initialization export and scoped hosts are part of the script runtime contract.
+
+### Contact and criminal record storage
+
+Body 13 requires `contact_terms` on every assigned mission and every embedded
+available-offer mission. The value is null for unknown/not yet supplied, or an
+object with exactly these fields:
+
+```text
+maximum_payment: int32
+money_reason: SessionText | null
+target_information: SessionText | null
+security_information: SessionText | null
+```
+
+C++ SessionMissionContact stores these values with the canonical mission. A known
+object with maximum_payment zero and three absent answers differs from unknown.
+Each null answer represents an absent native information string; a present
+producer-authorized reference rendering an empty string remains present. Text
+uses the existing named-argument/reference/authority contract. C++ validates
+format/reference integrity, without selecting fallback answers or imposing a
+relationship between maximum_payment and current payment. Native SetPayment
+accepts independent signed values; negotiation eligibility belongs in Lua.
+
+Body 13 also requires `player_convictions`, null for unknown or a raw UTF-8,
+NUL-free string of at most 32,768 bytes. Known empty, None, CR/LF and other field
+bytes round-trip without trimming, normalization or C++ conviction counting. The
+size bound is a standalone storage limit, not a recovered native gameplay rule.
+The value is game record data, distinct from a translated UI caption. Missing
+facts never imply a clean history. Native registration explicitly creates the
+Convictions field with None; selected preparation must establish new-world data
+before Contact can consume it.
+
+Bodies 1..12 decode both domains as unknown. New fields under an older body
+version reject, and missing fields in body 13 or later reject rather than being silently
+reinterpreted as legacy data. Pure codec/storage inspection runs no Lua, fills no
+terms/record, consumes no RNG and writes nothing. The read-only probes report
+player_convictions and each assigned mission's contact_terms using their existing
+compact text/argument/rendered inspection form; that output is not a wire schema.
+
+MS7a1 adds storage/validation; [selected preparation](mission-contact.md#contact-fact-preparation)
+now supplies new/missing Lua facts. [Selected negotiation](mission-contact.md#contact-eligibility-and-negotiation)
+prepares game outcomes around checked C++ operations; the
+[C++ controller](mission-contact.md#contact-presentation) presents them. Storage adds no competing rule or
+provider-state schema. Current provider/runtime versions are listed in the
+[runtime inventory](../runtime-inventory.md). See
+[native facts and scope](../evidence/ordinary-missions.md#ms7a1-contact-fact-storage).
+
+### Company and computer facts
+
+Body 10 requires `company_world`, either null for unknown/not generated or an
+object with ordered `companies` and `computers` arrays. A known-empty object is
+distinct from null. Bodies 1..9 retain unknown state without generation, RNG
+draws, Lua calls or writes. The selected generation API below prepares missing
+facts separately from decoding. The same company fields remain in bodies 11..16.
+
+Each company stores raw `name`, `mailbox`, `public_host`, signed 32-bit `type`,
+`size`, `growth`, `alignment`, and boolean `mailbox_targetable`. Each computer
+stores `address`, raw `name`, owner `company`, booleans `running` and
+`externally_open`, nonnegative `login_difficulty`, a [record bank](records.md#computer-record-banks)
+and `security`. Bodies 10..14 instead hold ordered typed `accounts` with raw
+`name`, `password` and nonnegative integer `security`. Computer security holds
+integer `type`, `speed`, `action` and ordered `systems` with `type`, `level`,
+`enabled`. Temporary system bypass is excluded.
+Computer targetability remains the existing `SessionHost.targetable` fact and
+must be known for every computer. File banks remain owned by SessionHost.
+
+C++ validates UTF-8/NUL exclusion, identities, references and bounds on both
+encode and decode. Companies are limited to 256; computers must reference
+distinct existing hosts and have unique raw names/addresses. Localhost requires
+the explicit initialized gateway role under body 20. Every owner must exist; a
+present company public host must be its own type-1 computer or the explicitly
+referenced initialized uplink-public computer. The exception follows the role,
+not an inferred computer type. Body 16 permits an empty public_host or mailbox
+as explicit absence.
+An empty mailbox requires mailbox_targetable=false and contributes no routing
+entry; multiple personal owners can have absent services. Bodies 10..15 still
+require nonempty service identities. Company/computer names and passwords are
+at most 63 bytes; mailbox and account names are at most 127 bytes. Mailboxes are unique and cannot shadow
+PLAYER or the current agent. Accounts are unique per computer and limited to
+256. Security allows at most 64 systems and action bits 0..31; types, levels,
+company size/type and account security are nonnegative. These are standalone
+integrity limits, not recovered population or generation policy. Credentials
+belong in the private record and must not appear in diagnostics.
+
+### NPC mission dispatch candidates
+
+`org.hackerelite.base:missions.npc-dispatch` requires npc-mission-dispatch-v2 and
+behaviors-v1, API 1/Lua 5.5 and null state_schema. It exports exactly:
+
+```text
+initialize(person_count: integer) -> nil
+choose_agent() -> integer
+choose_mission(now, notification_date: integer, investigator: string, rating: integer) -> nil
+next_deadline(date: integer, initial: boolean) -> integer
+```
+
+[NpcMissionDispatchRule](../../src/game/npc_mission_dispatch.h) prepares private
+investigator and assignment choices. The caller first chooses an investigator,
+then passes that choice or a separately generated agent and the resulting RNG to
+mission selection. This preserves native agent-before-board ordering and permits
+the native factory to return a new agent without rerunning eligibility selection.
+The rule does not create people, grant payment/links/codes, move board entries,
+modify saved queues, publish attempt events or emit committed tracing diagnostics.
+Those effects require the later checked session publisher.
+
+`prepareNpcWorld` fills only a missing NPC domain with a known population. It runs
+initialize in a fresh selected VM and validates the complete world before returning
+an owned candidate. The export receives the captured person count, including zero,
+and observes only:
+
+```text
+person_id(index: integer) -> integer
+person_name(index: integer) -> string
+person_targetable(index: integer) -> boolean
+set_player_status(status: integer) -> nil
+set_person_status(index, status: integer) -> nil
+```
+
+Indices follow captured population order, are zero-based and bounded to 256.
+The input is the canonical population, not a name sorted copy or an Agent-only
+filter. IDs/names/targetability are immutable observations. Status writes require
+signed int32, exactly once for the player and every person. Empty cohorts still
+require a player status. Missing/duplicate/out-of-range writes, forbidden phases,
+module-load calls, late errors, invalid returns, budgets and cancellation discard
+the candidate and retire the owner. No RNG, deadline, assignment, grant or queue
+host is available during initialize. Separate exports cannot use its write hosts.
+
+The default uses the recovered Person constructor's zero for every status. C++
+constructs empty grant/code/mission containers. For older standalone worlds this
+is a declared selected migration policy; the constructor does not prove a past
+status. A custom provider can supply other raw int32 statuses. Known domains skip
+the export, preserving player/person status, grants, queue order, named events and
+RNG even if the newly selected initializer fails. Unknown population remains
+unknown without activating the provider. The normal C++ opening invokes this
+phase after optional world preparation, including financial records. Publication
+uses the existing checked opening/save path; restore preparation writes no files.
+No NPC dispatch/attempt event is seeded here.
+
+choose_agent receives a captured creation-order cohort through these hosts:
+
+```text
+person_count() -> integer
+person_compare(a, b: integer) -> integer
+person_targetable(index: integer) -> boolean
+person_rating(index: integer) -> integer
+person_status_known(index: integer) -> boolean
+person_status(index: integer) -> integer
+random(minimum, maximum: integer) -> integer
+```
+
+Indices are zero-based and bounded to the captured cohort, at most 256 people.
+Names are unique, nonempty UTF-8 without NUL and at most 127 bytes. Comparison
+uses their raw bytes and returns -1/0/1. Rating is nonnegative int32. Status is
+optional signed int32; reading an unknown status fails rather than inventing zero.
+The default reconstructs native tree preorder, retains targetable people with
+rating greater than zero and status zero, and draws one uniform index, including
+a singleton draw. It does not require an Agent subclass or handle. Unknown status
+on an otherwise eligible person fails explicitly. No eligible person returns -1,
+which requests agent generation; it is not successful dispatch. An empty native
+cohort is unsupported. Custom providers may select another captured index or -1.
+
+choose_mission has a separate host context with at most 256 immutable offers:
+
+```text
+offer_count() -> integer
+offer_type(index), offer_minimum(index), offer_difficulty(index), offer_date(index) -> integer
+offer_hacker(index: integer) -> string
+offer_priority(index: integer) -> boolean
+random(minimum, maximum: integer) -> integer
+random31() -> integer
+assign(index, attempt_date: integer) -> nil
+```
+
+This context also supplies the existing extended numeric bindings and binary32
+store. Offers have distinct nonzero uint32 IDs, nonzero uint32 dates, type and
+difficulty 0..65535, minimum rating 0..65535 and, for type 6, a nonempty captured
+hacker of at most 63 UTF-8 bytes. Other types have no hacker. The investigator
+name is bounded to 127 bytes and rating to nonnegative int32. assign may be called
+once and records one captured mission ID plus a nonzero uint32 attempt date.
+Returning explicit nil without assign is a valid no-assignment result. C++ checks
+identity and bounds; eligibility, age, priority and delay are selected Lua policy.
+
+The default scans board order, excluding type 0, excessive minimum rating and
+self-target type-6 missions. The first eligible priority job wins without an age
+check; its attempt date is notification_date plus a one-to-two-hour draw. Otherwise
+jobs whose date plus seven days is strictly before now are sorted by increasing
+difficulty, retaining ties. Selection truncates native normal(N>>2,N>>1) toward
+zero and clamps negative indices to zero. It then draws a one-to-four-hour delay
+from notification_date. Even N=1 consumes the twelve normal draws. Overdue attempt
+dates are retained rather than changed to frame time. The native cadence returns
+the initial date or prior notification date plus 480 minutes.
+
+Each export uses a fresh ContentSet activation; no Lua locals survive between
+calls. Module-load, wrong-context, duplicate assignment, invalid result/date,
+provider, budget and cancellation failures discard the candidate and retire its
+owner without fallback. Caller fact errors reject before activation and leave a
+healthy owner active. Error messages retain safe VM categories and selected
+provider identity without raw names or private payloads. Logging configuration
+cannot change the candidate or RNG. The provider budget is 4 MiB, four million
+instructions and 65536 host calls; maximum-cohort/offer checks cover tree and
+stable insertion bounds. Body 27, saved statuses/queues and live dispatch remain
+unchanged. [Native scheduling](../evidence/access-log-tracing.md#investigator-selection-and-scheduling)
+and [the tracing plan](../TRACING_PLAN.md) retain the integration requirements.

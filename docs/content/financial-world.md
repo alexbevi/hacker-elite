@@ -1,0 +1,244 @@
+# Financial world and transfers
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+### Financial world storage
+
+HESESS01 body 23 requires `state.financial`. Null means financial preparation is
+unknown; an object with empty banks/people is prepared empty. This domain is
+independent of company, person, initialized-computer and criminal preparation.
+Bodies 1..22 decode it as unknown without deriving accounts, choosing counters,
+running Lua, drawing RNG or writing files. Body 23 rejects a missing key; older
+bodies reject the added key. The [selected initializer](#selected-financial-world-preparation)
+prepares missing facts during normal opening with an explicit new/legacy policy.
+
+The object has exactly banks and people arrays, each bounded to 256. Each bank
+has exactly host, previous_number and accounts. Host references one distinct
+canonical TYPE-8 computer. previous_number is a nullable signed-32 allocation
+cursor; unknown stays unknown, independently of existing accounts. accounts
+retains native decimal-key tree preorder, not numeric order or the RecordBank's
+sorted credential order. Duplicate numbers and invalid preorder reject.
+
+Each account has a signed-32 number and a semantic kind:
+
+| Kind | Other fields | Authority |
+| --- | --- | --- |
+| current | None. Money, person, credential or log fields are forbidden. | Must match the existing player account's bank/number and canonical player-bank initialized role. Reads use SessionAccount and the registered profile name. |
+| owned | person, balance, loan, logs | person is a canonical nonzero generated-person ID. Balance/loan are signed-32 raw values, including negative values. logs owns paired raw slots. |
+
+Every bank entry needs exactly one Password-bearing canonical record whose Name
+and Account Number equal its decimal number. Every such bank credential needs a
+financial entry. Password/Security remain in RecordBank; no second credential copy
+is serialized. A bank at the current player's bank must include its current tag,
+and an owned entry cannot duplicate that endpoint/number. Distinct canonical banks
+can have equal account numbers. Financial banks cannot double as other initialized
+services or academic/social/criminal roles. A company's public_host may reference
+TYPE 8 only when that computer is a canonical financial bank; TYPE alone does not
+grant that capability. Customer/admin UI and permissions remain separate mechanisms.
+
+Each people entry has exactly person, credit_rating, current_account and accounts.
+person must exist once in the population and occur once in this array.
+credit_rating is signed-32 raw data, separate from the player's existing rating.
+accounts is an ordered array of exactly bank/number objects, bounded to 256.
+Every reference resolves to an owned account belonging to that same person;
+duplicates, foreign ownership and orphan owned accounts reject. A nonempty list
+requires an in-range unsigned-32 current_account index. An empty list requires
+null. List order is retained separately from bank preorder. Omitted people in a
+prepared financial domain have no declared financial facts; decoding does not
+create them. Other player-owned accounts and native NPC remembered-code behavior
+are not implemented by this representation.
+
+An owned account's logs use the [shared access-log value and bank](logs.md#computer-access-log-storage).
+Its account-specific JSON fields and authority are unchanged. Historical source/data
+strings do not grant access or require a still-existing counterpart account. The
+current player's existing catalog-backed purchase logs remain in SessionAccount
+and are not guessed into raw logs. No log editing, transfer or investigation rule
+is introduced by this representation.
+
+SessionState owns this domain and includes all fields in sameWorld comparisons,
+ignoring only storage generation. C++ validates it before encoding and after
+decoding. Normal saves use the unchanged HESESS01 envelope/checksum, 4 MiB record
+limit and two-slot publication. This representation adds no provider-state schema
+or serialized locals. Known financial values survive selection changes without
+initialization. Type-3 objectives remain unsupported.
+See [native findings and checks](../evidence/financial-missions.md#financial-world-and-records).
+
+### Selected financial world preparation
+
+`org.hackerelite.base:world.financial` requires financial-world-v1 and behaviors-v1,
+API 1/Lua 5.5, null state_schema and exactly
+`initialize(registered_name: string, initial: boolean) -> nil`.
+[prepareFinancialWorld](../../src/game/company_world.cpp) returns a checked session
+candidate. It activates the selected provider only for unknown financial facts;
+known empty or populated facts skip providers, resources and RNG. Missing
+preparation requires known company, population and initialized-role domains.
+The caller supplies initial explicitly. Normal session opening invokes it after
+criminal preparation and before challenge facts, mail and initial offers. It
+grants no connection, UI or account authority.
+
+Call world once before declarations, then return explicit nil. Common company-world
+resource, numeric, RNG, placement and new-object hosts retain their bounds. The
+computer display recipes take the named string argument value, as in population
+preparation. Existing companies, computers, people, credentials, files and player
+money/logs are read-only. Company/person queries observe the captured input;
+financial queries observe this invocation's declarations. Indices are zero-based
+and person IDs are stable canonical references.
+
+```text
+company_count() -> integer
+company_name(index: integer) -> string
+person_count() -> integer
+person_id(index: integer) -> integer
+person_name(id: integer) -> string
+current_bank() -> string
+reference_current() -> nil
+financial_bank(address: string, previous_number: integer) -> nil
+financial_count() -> integer
+financial_host(index: integer) -> string
+financial_text(bank, key: string) -> string
+financial_flag(bank, key: string) -> boolean
+financial_previous(bank: string) -> integer
+financial_has(bank: string, number: integer) -> boolean
+financial_accounts(bank: string) -> integer
+financial_number(bank: string, index: integer) -> integer
+financial_owner(bank: string, number: integer) -> string
+financial_value(bank: string, number: integer, key: string) -> integer
+financial_account(bank: string, person, number: integer, password: string,
+                  security, balance, loan: integer) -> nil
+financial_person(person, credit, current_index: integer) -> nil
+financial_log(bank: string, number, date: integer, source, actor: string,
+              type, suspicious: integer, data1, data2, data3: string) -> nil
+world_date() -> integer
+date(year, month, day, hour, minute, second: integer) -> integer
+advance_date(serial, days, hours, minutes: integer) -> integer
+```
+
+current_bank returns the captured PlayerBank role or empty string. reference_current
+declares that bank once with a value-free current-account tag and unknown allocation
+cursor. It copies no money, credentials or logs. financial_bank declares a unique
+new TYPE-8 computer with a signed-32 known allocation cursor. Other initialized or
+database roles cannot become banks. Bank vector order follows declarations;
+financial_number visits native decimal-key account preorder, independently of
+sorted login records. financial_previous rejects an unknown cursor. text keys
+are company/name, flag keys are running/targetable and value keys are balance/loan.
+These expose facts; Lua chooses eligible banks and draws.
+
+financial_account creates a unique signed-32 account on a new declared bank,
+with owned balance/loan, canonical person reference and sorted decimal Name/
+Account Number/Password/Security credentials. It appends the person's reference
+and advances the bank cursor only on success. Security is nonnegative signed-32;
+credit, money and loan retain signed-32 values. Each declared person requires
+exactly one financial_person call. current_index is -1 for an empty list or an
+in-range list index. Terms may be declared before or after account creation;
+complete validation rejects absent terms, orphan accounts and foreign references.
+
+financial_log appends an independent visible/original pair to an owned account
+on a new bank. The current player's account is read-only. All three data strings
+are required by this initializer API, though storage separately preserves nullable
+raw log fields. Existing raw-log bounds apply. Calendar/date helpers use the
+30-day calendar, signed-32 components and nonzero unsigned-32 serial dates;
+advance_date validates the signed offset result rather than saturating it.
+
+The default Lua provider selects the company/password resource paths and parses
+the token pools. Names can instead come from custom Lua tables. It declares the
+current account, seven bank companies with public/internal/bank computers, one
+account per captured person, credit/current selection and paired seeded history.
+All population, naming, placement, security, credentials, terms, collision retries
+and history choices live in Lua. Missing PlayerBank yields prepared empty without
+resources or RNG. If no eligible bank or unused name is available, initialization fails.
+
+For initial=true the default seeds history from 24 February 2010 to strictly before
+24 March. Otherwise it starts at the saved world date, so legacy preparation does
+not backdate history. History writes logs without transferring money. This separate
+phase uses fresh naming pools with exact existing-company exclusion, omits native
+mainframes/LANs and uses declared bank order. It does not claim full native startup
+RNG parity. [Native evidence and deliberate adaptations](../evidence/financial-missions.md#selected-financial-preparation)
+define the supported subset. Provider errors, invalid output, limits and cancellation
+discard the whole candidate, including RNG, without fallback or caller mutation.
+
+### NPC bank transfer candidates
+
+`org.hackerelite.base:bank.transfer` requires bank-transfer-v1, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. It exports exactly:
+
+```text
+evaluate(amount: integer, financial_known: boolean,
+         source_known: boolean, destination_known: boolean,
+         source_balance: integer, destination_balance: integer,
+         source_writable: boolean, destination_writable: boolean) -> string
+```
+
+Each request activates a fresh selected VM with no domain hosts. C++ captures
+the facts; the selected rule returns transferred, refused or unsupported.
+Missing account balances are transported as zero;
+the known flags distinguish them from real zero balances. Writable means an
+owned raw account; a valid current-account tag is known but not writable.
+Default Lua returns unsupported for an unknown financial domain. In a known
+domain, missing accounts, amount <=0 or
+source_balance <amount return refused. Otherwise immutable current-account logs
+return unsupported; owned raw account endpoints permit a transfer. Destination balance
+is available to replacement policies and does not affect the native default.
+
+[prepareNpcBankTransfer](../../src/game/bank_transfer.h) accepts complete bank/account
+references, a signed-32 amount and a canonical nonzero population PersonId as the
+actor. The registered Player has no identity in this NPC request. A matching human
+caption does not turn a population person into the Player. Invalid actors or worlds
+fail integrity validation. Registered-Player transfers and their theft/legal events
+remain separate mechanisms.
+
+C++ returns a BankTransferResult with an owned SessionState candidate only for
+transferred. Refused/unsupported outcomes have no candidate. The caller owns
+publication and its enclosing world/authority guards. A returned state supplies
+no access grant. This boundary changes no live session, profile or saved file.
+
+The mechanism debits then credits with deliberate signed-32 wrapping. Aliased
+source/destination references keep the balance and still append both logs. Type 6
+and 7 use the captured date, source bank IP and canonical actor name on both sides.
+Data1 is the counterpart bank/account, data2 is the signed decimal amount and
+data3 is the counterpart owner. Each append retains independent visible/original
+copies at the array extent. Loans, order, allocation cursors, credit, other accounts,
+queued events, date and RNG remain unchanged. Current SessionAccount logs keep
+their existing owner and cannot receive these raw writes.
+
+All bank copies remain private until the complete candidate validates. A second
+append/capacity failure, cancellation, bad provider/signature/schema/outcome or
+script limit publishes nothing and has no default fallback. Script failures retain
+their safe category without private payloads. Replacements may allow zero/negative
+amounts or an overdraft; C++ does not repeat the default amount/funds policy.
+Canonical writable targets and value bounds remain mandatory.
+
+The operation uses existing account/log values and adds no persistent field
+or VM state. Saved fingerprints remain diagnostic; current selection owns later
+transfers. TraceTransfer generation composes this operation; the player transfer UI
+remains unavailable.
+[Native arithmetic and paired evidence](../evidence/financial-missions.md#settlement-arithmetic-and-original-evidence)
+and the [focused check](../../tests/bank_transfer.py) cover this boundary.
+
+### Financial session opening
+
+With an explicit world source, prepareSession runs financial preparation after
+company/population/social/initialized/criminal facts and before high-security
+facts, mail, initial offers and schedules. SessionOrigin::Created supplies initial=true;
+restored unknown facts use false. Missing-state preparation therefore starts history
+at the saved date. Known financial domains, including prepared empty, skip the
+selected initializer and all its source/RNG access. A source-free structural
+opening retains unknown facts; decode never creates a world phase.
+
+The default supported full world now has 120 companies, 252 canonical computers,
+eight declared banks including the existing player bank, and financial facts for
+all 80 generated people. New bank-company internal servers participate in existing
+supported target selection. The extra phase changes subsequent initial offers and
+RNG; earlier saved offers remain authoritative rather than being regenerated.
+Customer account views use the authenticated read contract above. Initial/live
+Balance/Loan offers use the selected generator. Admin identity and transfers remain unavailable.
+
+Preparation and restored publication perform no implicit storage write. First
+new-world publication saves the complete candidate once. A first-save failure
+retains the prepared financial world for retry without another Lua run. A later
+provider/source failure discards the whole opening. Explicit saves persist the new
+phase using the existing body-23 contract. Restore starts disconnected with no
+transient tasks or account grant. Active provider selection owns later rules, while
+known saved banks, money, credentials, history and RNG retain their canonical values.
+The [opening check](../../tests/financial_opening.py) covers default/custom/empty worlds,
+new/legacy origin, failed first-save retry and changed-provider fresh-process records.
+The VM, provider signature and record schema are unchanged by this integration.

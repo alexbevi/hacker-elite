@@ -125,7 +125,7 @@ UI host, catalog text or saved field is introduced. Other hosts reject this
 phase, including route/account lookup, publication, RNG and extended arithmetic.
 An invalid result/error/budget/cancellation retires the selected instance without
 fallback. Caller validation failures leave it usable. The public contract is in
-[CONTENT_PACKS.md](../CONTENT_PACKS.md#file-target-permission).
+[CONTENT_PACKS.md](../content/security.md#file-target-permission).
 
 Further target recovery establishes TaskManager::SetProgramTarget at 0x080dbce0
 forwards bank/object, control ID and memory position to the selected task, then

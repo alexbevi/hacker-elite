@@ -108,7 +108,7 @@ new scoped hosts. API 1, Lua/numeric patches, HEONBD01 and dependency/toolchain 
 stay fixed. Gameplay identity changes; earlier checkpoints need explicit migration.
 Base provider state schemas are null; VM locals are transient, while schema metadata
 is retained in the frozen checkpoint identity. Arbitrary persisted Lua state remains
-unimplemented. [The pack guide](../CONTENT_PACKS.md#implemented-m9a3-session-creation)
+unimplemented. [The pack guide](../content/sessions.md#implemented-m9a3-session-creation)
 defines signatures/phases and [provenance](content-origins.json)
 maps text, protocol exceptions and native/source differences.
 

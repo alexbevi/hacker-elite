@@ -57,7 +57,7 @@ may be active. Owner/message copies share it. Each compiled message serializes
 formatting because ICU may cache internal state. Results own UTF-8 bytes and
 no input file is consulted after compilation.
 
-[CONTENT_PACKS.md](../CONTENT_PACKS.md#m4c1-formatter-boundary) defines the supported
+[CONTENT_PACKS.md](../content/catalogs.md#m4c1-formatter-boundary) defines the supported
 syntax, argument types, limits and the remaining catalog integration. The wrapper
 uses ICU's parsed parts to check every referenced argument and branch. It rejects
 undeclared/unused names, positional arguments, incompatible types and unsupported

@@ -1,0 +1,513 @@
+# Mail routing and results
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Mail routing and result candidates
+
+T10b2b introduced `org.hackerelite.base:world.mail` under world-mail-v1.
+The current provider requires world-mail-v8, behaviors-v1 and
+null state_schema. MS2c added canonical company mailbox observations during route;
+MS6a adds captured assigned-mission failure outcomes during process.
+The [MailRule](../../src/game/mail_rule.h) owner activates this provider and the
+independently selected missions.file-copy, missions.file-delete, missions.record-change
+and missions.financial-query queries through ContentSet::activate.
+Replacing file acceptance therefore changes the result seen by world.mail.
+There is no default fallback after a provider fails.
+
+The exports are exactly:
+
+```text
+initialize(uplink, neuromancer, credit: integer) -> nil
+route(recipient, agent: string) -> string
+process(event: string) -> string
+targetable(address: string) -> string
+```
+
+Initialize emits one ratings candidate, using the current displayed ranks to
+initialize missing scores. It does not write or migrate a save. The default uses
+the recovered 17 Uplink/11 Neuromancer thresholds. The host accepts int32 scores
+and ranks/credit 0..65535; unsupported default rank indexes fail explicitly.
+
+Route returns an empty string for unknown recipients, PLAYER for the player's
+inbox, or a canonical person-mailbox ID. These IDs are bounded UTF-8 values up to
+127 bytes, independent of translations and active missions. The default checks
+PLAYER/the exact player-handle alias, internal@Uplink.net, then the captured
+SessionCompanyWorld company mailboxes. No parsing, case folding, suffix matching
+or trimming occurs. Removing a job does not remove its employer mailbox. Other
+native people and plot hooks remain outside this supported population; selected
+replacements can define additional known IDs.
+
+### Canonical employer routing
+
+world-mail-v3 adds `host.mailbox_count() -> integer` and
+`host.mailbox_name(index: integer) -> string` only during route. C++ captures a
+copy of the ordered raw company mailbox IDs for each Send, queued dispatch and
+document-mail query. At most 256 nonempty, distinct, UTF-8/NUL-free IDs of at
+most 127 bytes are allowed; PLAYER and the player handle are reserved. Unknown or
+known-empty company state supplies an empty list, leaving the initialized
+player/Uplink adapter available. The caller validates saved company references;
+no mission contact or displayed employer caption supplies a known recipient.
+
+Mailbox lookup uses zero-based checked indices. Module load, initialize,
+process and targetable cannot read these observations. Existing process/effect
+hosts remain unavailable during route. Invalid provider results, forbidden hosts,
+errors, budget exhaustion or cancellation retire the selected owner and publish
+nothing. There is no default fallback after a custom route denies or fails.
+Changing the selected rule can make a queued mailbox unavailable; dispatch then
+fails without dropping, bouncing or consuming that accepted queue head.
+
+C++ owns admission/queue identities, one-head-per-mailbox delivery under the
+existing strict shared world gate, captured claims/Data and atomic publication.
+Lua still owns recipient recognition and mission/file/reward outcomes. Completion
+uses the existing evaluator; duplicate/post-removal submissions are consumed
+without another reward, while unmatched mail to a known employer is silent.
+Full, half and already-paid statuses retain their existing numeric semantics.
+Raw sender identity and producer-authorized employer text remain separate.
+
+Runtime v129 accounts for the two new bindings; nineteen behaviors/forty-one
+exports and body 10 are unchanged. Old world-mail-v1/v2 declarations reject.
+Saved company mailboxes and queued IDs persist without a Lua heap or new field.
+Cross-recipient dispatch retains deterministic raw-key order, including ordinary
+companies. The omitted native people-tree topology is not reconstructed; this
+is a standalone ordering adaptation, not native preorder parity. Per-recipient
+head/mission-scan/removal order retains the recovered behavior. See the
+[delivery evidence](../evidence/ordinary-missions.md#employer-mail-delivery).
+
+Process receives recipient, bounce or abandon and a copied/bounded C++ snapshot:
+
+- Agent identity, date, current balance/ratings, current message/log counts.
+- Sender, canonical mailbox, raw To/Subject/body, owned Data and captured claims.
+- Ordered missions, explicit payment status and targetable links. Each targetable
+  link must belong to that mission. IDs/claims are unique and nonzero; a stale
+  claim whose mission is absent does not create work.
+
+Only process may use its input/effect hosts. Initialize may only call ratings;
+route may only read its canonical mailbox observations. Module-loading calls are
+forbidden. No filesystem, UI, clock or RNG host is exposed. Existing world.security owns the shared
+world-update gate. Integration must use its accepted cursor and preserve
+computer-before-person order, not add a second mail timer. The dispatcher supplies
+one queued head per recipient per eligible update. The default process rule
+scans current missions by index; completing one removes its candidate entry and
+the loop still advances, preserving the native shifted-index skip.
+
+| Host | Contract |
+| --- | --- |
+| agent(), sender(), mailbox(), body() -> string | Raw copied identity/body fields, with no translation. |
+| analysis() -> boolean | Actual connection-analyser ownership fact. |
+| balance(), mission_count() -> integer | Current candidate balance and remaining mission count. |
+| mission(index: integer, field: string) -> integer | Zero-based remaining index; field type, difficulty, payment or payment_status. |
+| contact(index: integer) -> string | Current mission's protocol contact. |
+| has_claim(index: integer) -> boolean | Whether the submission carries that stable mission ID. |
+| file_result(index: integer) -> string | Requires a captured claim; invoke the selected file evaluator with actual Data/body. No C++ acceptance fallback. |
+| financial_result(index: integer) -> string | Requires a captured type-3 claim; query selected missions.financial-query with delivery-time account values. |
+| encryption() -> integer | Requires an attachment; return its actual level for failure narrative. |
+| rating(field: string) -> integer | Current candidate uplink_score, neuromancer_score, uplink, neuromancer or credit. |
+| ratings(uplink_score, neuromancer_score, uplink, neuromancer, credit: integer) -> nil | Set checked candidate values. Exactly once during initialize; available during process for ordered awards. |
+| pay(delta: integer, description_key: string) -> nil | Checked int32 addition and one owned log description, including delta zero. The description resolves through this selected provider. |
+| reply(sender, from_key, subject_key, body_key: string) -> nil | Append a player-directed response recipe with a raw sender and three text references. No live message ID, date stamp or delivery occurs. |
+| text(slot, name, value: string) -> nil | Add a literal string argument to the last reply. Slots are from, subject or body. |
+| integer(slot, name: string, value: integer) -> nil | Add an integer argument to the last reply. |
+| reference(slot, name, key: string) -> nil | Add a plain catalog reference under this selected provider's authority. |
+| employer(index: integer, slot, name: string) -> nil | Copy the mission's existing producer-authorized employer reference. Do not resolve English into an argument. |
+| hide_links(index: integer) -> nil | Recipient only. Request hiding only that mission's supplied targetable links, deduplicated. |
+| complete(index: integer) -> nil | Recipient only. Record that completed ID and remove its remaining-index entry. |
+| failure(index: integer) -> nil | Abandon only. Record that failed ID and remove its remaining-index entry. |
+| employer_name(index: integer) -> string | Captured canonical company name when supplied; an empty string means unknown. It is independent of employer captions. |
+| mission_description(index: integer, slot, name: string) -> nil | Copy the captured producer-authorized description reference into the last reply. Like employer, this requires a plain reference without nested references. |
+
+Raw fields reject NUL/invalid UTF-8 and preserve the draft/file bounds. Collections
+are bounded to 256. Current count plus new response/log count must fit that same
+limit; there is no eviction. A reply field has at most 32 unique arguments and
+references combined. Field/name/namespace/signature errors reject the candidate.
+Formatted reply keys are resolved after all typed arguments/references are staged.
+`formatMailText` resolves the one-level references at the requested display locale,
+then formats the parent under its producer authority. Raw sender remains separate
+so a translated From caption cannot become a routing address.
+
+The default single-file result keeps full/half/already-paid payment semantics,
+signed half-payment truncation, the zero-credit bank log, Uplink score/rank/credit
+updates and type-1 zero Neuromancer change/recomputation. Completion mail precedes
+rank mail. Entering exactly Skilled can add analyser information before the
+promotion mail. Employer/rank values remain catalog references. The native
+targetable flag controls requested link hiding. No RNG is used by this supported
+single-file path. Negative payments that would require the unsupported overdraft
+fine branch, matching other mission families and ALL return unsupported.
+
+Processed returns an owned MailEvaluation, including balance/ratings, completed
+IDs, hidden links, log descriptions and ordered responses. Unsupported returns
+no candidate and discards even earlier staged effects; the instance stays usable.
+Wrong results, invalid host operations, bounds, provider errors, limits or
+cancellation discard everything and retire the owner. Bad caller inputs reject
+before invocation and preserve a healthy instance. Repeated preparation against
+the same unchanged input is possible; it is not a publication or reward.
+
+The base owns 22 mail.* catalog IDs. The custom-rejected response and raw-sender
+formatter are authored additions; other text is mapped in
+[provenance](../evidence/mission-mail.md).
+[The training test fixture](../../tests/fixtures/rule-packs/org.example.mail/manifest.json) changes
+mailboxes, payments, scores and narrative through the same API. These changes
+are deliberately different from native defaults and require no C++ UI changes.
+T13b's [installed submission/restore check](../evidence/tutorial-custom-gameplay.md)
+uses this public replacement on a saved default world. The actual copied file
+and Send produce 25 credits, score 6, rank Novice and the pack's response.
+Finance, Status and MailReader present the result before and after restart.
+Known saved initialization facts remain unchanged. This one-shot result does
+not satisfy L3's recurring-gameplay/provider-state acceptance.
+
+T10b3/T10b4 now store the claims, owned queue Data, scores, scheduling cursor and
+deferred text; initialize only missing saved facts; and bind publication to live
+session/queue identities. Composer capture includes manually written matching
+bodies and retains earlier claims after locale changes. Send uses Desktop's
+checked notification/view preflight. session-mail and tutorial-hack cover live
+publication and restore separately from world-mail's candidate checks. This
+one-shot result does not establish recurring-rule/provider-state acceptance.
+
+### Mail storage in body 7
+
+T10b3a adds storage, not live dispatch. SessionDraft now owns its claim snapshots
+alongside raw text and optional Data. Queued records own a full copy of that draft,
+a nonzero ID/date, raw sender and canonical non-player mailbox. Queue IDs are
+strictly increasing; next_queue_id must exceed every retained ID. The inbox's
+next_message_id must exceed every retained message ID. Both counters are nonzero
+uint32 values and must never wrap or reuse an erased ID. Queue and claim lists
+are bounded to 256; the complete record remains bounded to 4 MiB.
+
+The optional mail object stores signed-int32 uplink_score and neuromancer_score,
+allocation cursors and pending mail. Absence means selected initialization is
+still required, not zero scores. Displayed ranks remain in the existing ratings
+object. Missions store signed-int32 payment_status; hosts store nullable boolean
+targetable. Unknown targetability is not false. The next dispatch slice must
+obtain these facts through the selected rule/data owner before evaluating mail.
+
+SessionText now stores references alongside arguments. Each of at most 64
+combined names is unique; a reference cannot collide with a literal argument.
+A reference is a leaf SessionText with its own producer authority and typed
+arguments. Nesting beyond that level rejects, as do unresolved/foreign catalog
+keys. formatSessionText resolves leaves in the requested display locale before
+formatting the parent. MailRule still bounds its authored reply fields to 32
+combined arguments/references; MailText is an alias for this saved representation.
+An inbox message's raw sender is stored separately from its translated From text.
+
+world_next_update is the existing shared gate's uint32 cursor. Security
+preparation/commit now reads/writes it through SessionState and rejects a stale
+cursor. The same value must gate future computer-before-person dispatch. Unlike
+native serialization, standalone stores both queued Data and this cursor so a
+reload does not lose the attachment or repeat a sweep at the strict boundary.
+Transient trace/connection state continues to reset on open.
+
+Readers accept bodies 1..7; writers emit 7. Older bodies gain empty reference/
+claim collections, empty raw sender, unknown targetability, absent mail scores/
+queues and cursor zero. The existing unpaid mission subset gains payment status
+zero. Structural decode executes no Lua and writes no files. The next selected
+preparation must initialize missing scores/facts explicitly; it must not regenerate
+inboxes, missions or files. Body-7 null mail/targetability also preserves an older
+world saved before that upgrade. Base/runtime v113, fifteen providers, Lua/numeric
+patches and public rule signatures are unchanged.
+
+Live queue admission, selected fact initialization, one-time publication, UI
+preflight and duplicate/save-retry acceptance remain T10b3b/T10b4. No mission
+completion or recurring-rule acceptance follows from a codec round trip.
+
+### Prepared world mail
+
+T10b3b1 extends world.mail to `world-mail-v2` under base 0.114.0/runtime v114.
+The three existing exports retain their signatures. The fourth is
+`targetable(address: string) -> string`, with no hosts, returning targetable,
+protected or unsupported. Unsupported leaves the saved host fact unknown. The
+base identifies only 128.185.0.4 as protected from the recovered generator;
+other addresses remain unsupported. This is initialization data, not permission
+to reinterpret an existing saved flag on every open. Custom providers can supply
+different facts for new/previously unknown locations. Old world-mail-v1 providers
+must update explicitly; there is no compatibility fallback.
+
+prepareMailState uses selected initialize/targetable queries for missing scores
+and flags. Existing scores, flags, queues, allocation cursors and other world
+values are preserved. New worlds prepare these fields before returning from
+createSession; older worlds upgrade in memory during prepareSession. No inbox,
+mission, file bank, date or RNG is regenerated and no upgrade save is forced.
+The default initial scores remain 1/0 for Registered/Neutral. A custom initializer
+may choose its returned ratings; that is a custom migration policy.
+
+SessionMail uses the independently selected file and mail rules. It supplies
+actual account/rating/draft/claim/payment facts, gateway upgrade ownership and
+saved targetability. Missing targetability on a mission link is explicitly
+unsupported. HUD_ConnectionAnalysis is the existing canonical upgrade tag for
+native HasHUDUpgrade(2), independent of translated software names.
+
+GameSession::prepareWorldUpdate stages computers first, then recipients when the
+selected security rule changes the shared next-update cursor. An unchanged cursor
+suppresses the sweep; there is no C++ date formula or catch-up loop. Each canonical
+recipient consumes at most its first queued message. The default supported world
+has one non-player recipient, internal@Uplink.net. For custom recipients the API
+uses ascending raw mailbox-key order, independently of arrival order across
+mailboxes. This is a deterministic standalone choice, not a claim that native
+BTree traversal is sorted. Native UpdateBTree converts the tree using node/left/
+right preorder; general native people/tree construction remains unsupported.
+
+The prepared result includes queue consumption, mission removal, account/logs,
+scores/ratings, response IDs/raw sender/deferred text, host display and the shared
+cursor. Hiding a targetable location sets its existing display state to hidden;
+it does not delete the saved link, its codes or route. Each response gets a
+monotonic inbox ID and the current world date. Completed-mission count is a
+semantic result for future C++ success cues, not a Lua audio operation.
+
+commitSecurity publishes the combined result after checking its session, owners,
+access epoch and complete captured world. Transport-only save-generation changes
+are allowed; draft/queue, mission, funds, ratings, host, clock or RNG edits reject
+as stale. A preparation can publish once. Failed/unsupported dispatch returns no
+partial world and retires its mail owner, with no default fallback. Successful
+publication is in memory; existing checked save/retry publishes its complete
+record without rerunning the rule. Tests compare uninterrupted and restarted
+processing, duplicate submissions and saved custom effects.
+
+An unchanged selected dispatch cursor produces a security-only candidate. It
+uses the existing connection/date/RNG/access guards and publishes no mail,
+board, record, account or other world collection. Unrelated draft edits remain
+untouched. C++ validates the captured world when the cursor changes, before
+recipient/event processing begins; those dispatch candidates retain the complete
+captured-world guard above. SessionSecurityChange::dispatchesWorld identifies
+which preview may be used for world presentation. Desktop refreshes world views
+and notifications only for that preview, while retaining normal trace/UI updates
+on idle frames. Dispatch permission and owner-liveness checks remain in effect
+for every prepareWorldUpdate command. This avoids repeated save encoding on
+idle frames with a populated world and does not move scheduling policy into C++.
+Desktop uses GameSession::updateWorld to commit scoped ordinary security progress
+without copying world collections. Lua is invoked once; a changed cursor or caught
+effect creates full snapshots and returns a candidate for presentation preflight.
+Explicit prepareWorldUpdate callers still receive an owned preview.
+
+T10b3b2 adopts prepareWorldUpdate in Desktop. The selected provider's candidate
+must pass C++ notification/control/tooltip/render preparation, prospective text
+checks for open Finance/Status views, cue capacity and any caught-disconnect
+destination before world publication. Dropped preparation leaves the complete
+world, queue, RNG and cursor intact. Success cues publish before new-mail cues;
+both use quarter gain. Audio sample decoding/playback remains best effort.
+
+These checks preserve native view timing: Finance changes on its existing poll,
+and an open Status pane retains its entry ratings until reopened. Notifications
+retain their existing arrival/reflow and selection semantics. Custom rewards,
+ratings and mail use the same C++ consumers as defaults. This changes no Lua
+signature, provider/schema identity, save body or content version.
+
+T10b4b/T10b4c must still supply raw-sender reply routing and checked admission/
+Send. Backend and Desktop checks use authored queues; they do not
+prove real Send, complete tutorial gameplay or the recurring-rule acceptance.
+
+### Composed mission claims
+
+T10b4a connects the existing body-7 claim field to Mission Reply and MailComposer.
+The UI captures the mission ID and exact description that it formats into the
+reply body. It does not translate that snapshot again when storing, restoring or
+evaluating the draft. Editing, changing attachments and replacing/reopening the
+local pane preserve the claim. Clear and an unrelated email Reply reset claims;
+failed reply preparation leaves the old draft and pane intact.
+
+This metadata is input to selected missions.file-copy, not a completion flag.
+Default Lua still requires the captured description as a literal body substring.
+A partially revealed body or an edit that removes the description cannot bypass
+that predicate. A saved French reply can still match after an English/pseudo
+locale reopen, because delivery uses its captured text rather than a new catalog
+lookup. New manually composed submissions still need admission-time claim capture
+in T10b4c; this slice captures Mission Reply only.
+
+No new Lua host/export, behavior ID, catalog key, state schema or runtime identity
+is introduced. Fifteen providers, base/runtime v114 and body 7 remain unchanged.
+T10b4b below supplies raw sender recovery/routing; admission/Send remain T10b4c.
+
+### Raw sender facts
+
+T10b4b adds session-initialize-v4 under base 0.115.0/runtime v115. The selected
+org.hackerelite.base:session.initialize provider retains its three nil-returning
+initialize/deliver/initialize_files exports and must additionally declare:
+
+```text
+message_sender(message_id: integer, from_key, subject_key: string) -> string
+```
+
+This query runs in a fresh initialization context with no hosts, clock, RNG or UI
+operations. Treat it as a deterministic data lookup; VM locals are not durable
+state. One context serves the missing entries of one preparation. It receives a
+persistent nonzero uint32 message ID and qualified
+catalog references, never rendered captions, message body or credentials. It
+returns a raw identity of at most 127 UTF-8 bytes without NUL. Empty means unknown.
+The identity need not name an available recipient; selected world.mail still
+owns recipient lookup and future bouncing.
+
+The default recognizes its welcome From/Subject references and returns the native
+value Uplink public access system. It does not substitute internal@Uplink.net.
+New/restored world preparation asks only for empty sender fields whose From and
+Subject producer target is session.initialize. Other producers retain explicit
+unknown state. Inbox order determines query order. Existing nonempty senders are
+saved facts and never invoke the query or change with selection/catalog/locale.
+Tutorial's sender-reference observation remains a separate semantic input. This
+query supplies raw mail routing, not a replacement for that objective predicate.
+
+T12a2c reuses this same contract for live server-document receipts. Base 0.119.0
+also recognizes session.host.internal and returns its canonical native computer
+name. C++ supplies the new message ID and qualified source/document references;
+there are still no hosts or UI operations in this query. Subject/Body recipes
+retain the source initializer's namespace authority. This adds data and a C++
+consumer, without changing the v4 signature or runtime v118. See
+[Help document receipts](services.md#help-document-receipts).
+
+Preparation returns a checked copy and publishes no files, RNG/date, new messages
+or regenerated world/file banks. Query errors, invalid output and cancellation
+discard the complete candidate, including earlier assigned sender fields. No
+default provider is invoked after custom failure. A normal explicit save persists
+accepted facts through the existing body-7 sender field.
+Structural record inspection does not run the query. Live GameSession preparation
+runs it before publication; restore's stale-record check retains the original
+decoded record rather than comparing storage to upgraded fields.
+
+C++ MailReader copies the captured raw sender into Reply's To field. It continues
+to localize displayed From and reply framing separately. If the raw fact remains
+unknown, existing failure feedback and an explicit diagnostic leave the reader
+and retained draft intact; Close/Delete remain available after dismissing it.
+
+Version-3 initializer requirements retire. Custom initializers must implement
+this same export and use the v4 feature plus an exact base dependency. No new host,
+behavior/provider, schema or body version is introduced; fifteen providers remain.
+Saved gameplay fingerprints remain diagnostic, so supported older worlds reopen
+under the current selection. Admission and actual Send remain T10b4c.
+
+### Canonical computer names
+
+L3b3a adds session-initialize-v5 under base 0.124.0/runtime v123 and retires v4.
+The same selected org.hackerelite.base:session.initialize provider now declares
+five exports with null state_schema. Alongside initialize/deliver/initialize_files
+and message_sender, it supplies:
+
+```text
+computer_name(name_key: string) -> string
+```
+
+C++ queryComputerName accepts an initializer-owned SessionText with no arguments
+or nested references. Its qualified key must be an authorized plain catalog entry.
+C++ checks that reference through ContentSet::lookup, then passes only the key to
+a fresh host-free selected context. The catalog's value never supplies the raw
+identity. Other producer targets, missing/unauthorized keys and dynamic recipes
+reject. This explicit data API is a standalone decision, not a native Lua API.
+
+The result is a canonical computer name, at most 63 UTF-8 bytes without NUL,
+matching native Computer's supported name capacity. Empty means explicitly
+unknown; consumers decide whether the operation can proceed. The default knows
+session.host.bank and session.host.internal, returning Uplink International Bank
+and Uplink Internal Services System. Other authorized keys return empty. Custom
+initializers supply their own names through this same export. UI captions remain
+catalog-driven and may differ from these raw facts.
+
+No clock, RNG, world-generation, mail or UI host is available. Activation/query
+errors, wrong result types, invalid UTF-8, overlong/NUL results, budget exhaustion
+and cancellation reject without fallback. VM locals are not persistent state.
+The query does not mutate its input, change saved state or write files. No new
+behavior/provider, catalog ID, state schema or body version is added: eighteen
+providers and body 9 remain. Current replacements need all five exports and an
+exact base dependency; no v4 compatibility path is retained.
+
+The existing message_sender boundary stays limited to initializer-owned messages.
+It is not used with a fabricated message to look up a bank name. L3b3b queries
+computer_name while preparing interest notices and captures the accepted raw
+sender in the existing saved message field. See
+[live publication](banking.md#l3b3b-live-loan-interest).
+[Native evidence](../evidence/loan-interest.md#l3b3a-canonical-computer-data)
+records the generator, name capacity and notice use sites.
+
+### Send admission
+
+T10b4c1 implements GameSession::prepareMailSend(draft, locale) and commitMailSend.
+The caller supplies an owned snapshot of accepted visible text, attachment and
+claims. Preparation publishes nothing. Its move-only SessionMailSend exposes a
+read-only proposed world and Queued/Delivered/Bounced outcome for C++ preflight.
+T10b4c2 connects the composer through [the C++ Send path](#composer-send).
+
+Selected world.mail route chooses the canonical destination, independently of
+active missions and translations. PLAYER or the selected player alias delivers
+immediately. An unknown recipient invokes the selected bounce event immediately;
+the default creates MAIL SERVER mail with the original body and recovered
+unknown-recipient subject. Bounce input has no mission/link facts because native
+Message::Send does not evaluate missions. No default is called after custom error
+or unsupported output. Other canonical recipients append one owned body-7 queue
+entry stamped with the current date and raw sender PLAYER.
+
+Recipient admission captures any missing claim IDs from the current mission
+descriptions in the composing locale. This is text capture, not an acceptance
+predicate. Existing claim snapshots are never reformatted. The selected file rule
+still searches the actual body and evaluates actual Data at the later world gate.
+An older manually written draft without metadata has no recoverable prior locale;
+its missing claims use the locale supplied for this submission. Reply-created
+saved claims retain their original text across locale/catalog changes.
+
+Direct player mail keeps raw To/sender and stores From/Subject/body through the
+new mail.authored ICU template, whose sole value argument contains literal user
+text. The template uses exactly {value}; braces/apostrophes inside the
+argument are data. No authored text enters Lua source or a formatting template.
+Incoming player attachments remain outside the current inbox model and reject
+explicitly, without clearing the draft or discarding Data as success. Recipient
+queue attachments remain owned and persist independently of gateway files.
+
+Admission does not change RNG, date, world cursor, security connection or task
+state. It does not process a recipient mission inline. IDs are monotonic, queues
+and inboxes retain the 256-entry bound, and no existing message is evicted. Full
+collections/exhausted IDs reject; freeing capacity allows a new preparation.
+Immediate player delivery and bounce both require a free inbox slot and ID before
+invoking an outcome provider. This is the standalone capacity contract, not a
+native eviction policy. Custom bounce output must also fit the remaining space.
+Candidate encoding checks the existing record-size contract before publication.
+
+Commit checks the original session/revision, selected rule owner, cancellation
+and complete encoded world. A changed transport generation alone is permitted,
+so an explicit save between preparation and commit neither repeats nor consumes
+the candidate. Stale, moved, consumed, reset or cancelled candidates reject.
+Successful commit retains the SessionState allocation and atomically publishes
+draft clearing with inbox/queue and any selected bounce effects. It never invokes
+Lua a second time. Explicit saves retain their existing separate ownership.
+
+The existing world dispatcher consumes queued recipient heads under its strict
+computer-before-person gate; no timer is added. Default/custom admitted Data and
+manual claims reach that same path after save/reload. No Lua signature, host,
+feature, schema, provider, base/runtime version or body version changes. Only the
+literal catalog recipe is added under base/runtime v115. T10b4c2 below supplies
+the UI handoff and completes T10b4's local automated acceptance.
+
+### Composer Send
+
+MailComposer now emits one owned SessionDraft from the committed captions at the
+Send click. It captures the visible prefix of a reveal, not its future target,
+and excludes IME preedit. Claims and Data are copied with those fields. A pending
+request coalesces duplicate callbacks; cancellation, failed ownership or teardown
+discards it. C++ owns this UX path, with no new Lua UI behavior or host.
+
+Desktop passes the snapshot to checked admission, temporarily detaches the
+composer/picker registrations, and prepares prospective notification callbacks,
+tooltips and rendering through the same path as world-result publication.
+Only after acceptance does it commit mail, publish notifications and destroy the
+composer. Ordinary close storage is deliberately bypassed so old visible fields
+cannot overwrite the cleared draft. Selection/input retire with the controls.
+
+Preflight or capacity failure leaves live game state, retained draft, controls
+and files intact. Existing generic failure feedback appears once; the user can
+dismiss it, edit or repair capacity and click Send again. No automatic Send retry
+occurs. A selected provider error retains the existing retirement/no-fallback
+contract, including when the next request addresses PLAYER.
+Previously prepared computer-only updates recheck the queue at commit. If Send
+has admitted recipient mail, those commands reject instead of advancing the
+shared cursor without recipient processing. The combined world path remains the
+only update authority for pending mail.
+
+Send itself adds no Close or success cue. Immediate player/bounce arrivals use
+the HUD's native arrival cues. Recipient outcomes still publish later under the
+shared gate, with success cues before arrival cues. Save failure after accepted
+Send does not resubmit or restore the draft; a later explicit save persists the
+already accepted queue/outcome.
+
+Default/custom UI checks exercise actual Mission Reply, copied and owned Data,
+manual and partial/edited claims, wrong/missing/encrypted Data, direct/unknown
+recipients, rollback, explicit retry and duplicate clicks. Captured reply text remains valid after its catalog provider is removed. Installed-content frontend drivers check default/custom queued and
+completed restart, the existing Finance presentation and no repeated outcome.
+These use synthetic input and controlled game dates; physical listening/native
+raster and other-platform acceptance remain separate.
+
+The temporary desktop.compose.send.unavailable.title/body keys retire. No Lua
+signature, feature, provider/schema, runtime/base version, numeric patch or
+body-7 field changes. Fifteen providers remain. Incoming player attachments,
+plot recipients and other mission families remain explicitly unsupported.

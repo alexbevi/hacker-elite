@@ -119,7 +119,7 @@ source-binding/state extents, effect capabilities, budgets, types and lifetime.
 Only target evaluation has scratch extended-math/binary32-store hosts. No rule
 can read filenames, control IDs, clocks, RNG, UI controls or arbitrary world files.
 
-[The API](../CONTENT_PACKS.md#file-copier-rule) defines the engine-created extension
+[The API](../content/file-tools.md#file-copier-rule) defines the engine-created extension
 point; Ghidra supplies its default behavior, not the meaning of the modding API.
 The fast-copy example halves work and uses a minimum of one, deliberately changing
 the default zero-count case. Candidate requests do not publish files or attach

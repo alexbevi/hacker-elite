@@ -68,7 +68,7 @@ Body 15 stores fields, order, IDs and next ID once. Bodies 10..14 convert their
 ordered typed accounts to records 1..N without Lua, RNG or writes. This preserves
 known credentials; it does not generate academic facts or declare their
 population initialized. Bodies 1..9 still leave company facts unknown. See the
-[save schema](../CONTENT_PACKS.md#computer-record-banks).
+[save schema](../content/records.md#computer-record-banks).
 
 Academic population/person rules, search/edit permissions, C++ record screens,
 type-4 objective storage/evaluation and generated paid jobs remain unsupported.
@@ -164,7 +164,7 @@ all qualification rules and raw data. C++ owns scoped declarations, a copied RNG
 field/identity validation, cancellation and failure retirement. Only the completed
 owned fields/final seed return. No bank, durable ID, session or disk is mutated.
 Custom providers may omit default qualification fields or add others, but cannot
-change the captured person's Name. The [public contract](../CONTENT_PACKS.md#selected-academic-record-generation)
+change the captured person's Name. The [public contract](../content/records.md#selected-academic-record-generation)
 defines this adaptation and its limits.
 
 Base 0.146.0/runtime v141 add academic-record-v1 and two exports, for 27 behaviors
@@ -243,7 +243,7 @@ photo/voice indices, targetability and optional agent handle/Uplink rank. The
 registered player and canonical employer-mail adapters retain their current
 owners. These entries do not duplicate player or account state. An optional
 academic-host role references the canonical computer independently of its caption
-or fixed retail address. The [schema](../CONTENT_PACKS.md#generated-person-and-service-storage)
+or fixed retail address. The [schema](../content/records.md#generated-person-and-service-storage)
 defines known-empty/unknown, reference checks and explicit bounds.
 
 Stable IDs/counters, 256 generated humans, age 0..150, nonnegative int32 indices
@@ -358,7 +358,7 @@ allocates stable human IDs and inserts selected records.academic fields into the
 new academic bank. Qualification preparation receives the captured canonical
 person name/age or registered handle, and the current staged RNG. Returned RNG
 advances only that copied candidate. No second qualification rule lives in C++.
-[The public API](../CONTENT_PACKS.md#selected-academic-population) defines custom
+[The public API](../content/records.md#selected-academic-population) defines custom
 replacements, empty suppression, errors, text recipes and integrity limits.
 
 Opening prepares company facts then population before initial mission attempts.
@@ -493,7 +493,7 @@ all record data, preventing stale effects from overwriting a newer edit.
 
 Base 0.148.0/runtime v143 add academic-access-v1 and one selected export, for 29
 modules/behaviors and 59 exports with null schemas. Numeric patches, English
-catalog and record body 16 are unchanged. The [public contract](../CONTENT_PACKS.md#academic-edit-permissions-and-publication)
+catalog and record body 16 are unchanged. The [public contract](../content/records.md#academic-edit-permissions-and-publication)
 defines the authoring and persistence semantics. Search/dialog/presentation,
 physical input, paid ChangeData jobs and recurring academic gameplay remain
 unfinished; MS8c3 as a whole is not complete.
@@ -676,7 +676,7 @@ The C++ [SessionRecordChange](../../src/game/session_state.h) owns the four
 record-specific slots as record, field, firstFragment and secondFragment.
 SessionMission.target retains the completion address. There is no borrowed
 record pointer, generated qualification, live query, secondary bank or saved
-lookup result. [Body 17](../CONTENT_PACKS.md#record-change-objective-storage)
+lookup result. [Body 17](../content/record-missions.md#record-change-objective-storage)
 stores record_change only for type 4; file types retain their existing shape.
 All raw bytes survive storage, including semicolons, casing, CR/LF and empty
 fragments. Names are nonempty and bounded UTF-8 without NUL as explicit
@@ -766,7 +766,7 @@ base provider and replacements use the same ContentSet::activate path. Module
 load cannot read the snapshot. Invalid contracts/queries/results, provider errors,
 budgets and cancellation reject without fallback or a published outcome.
 
-The [public contract](../CONTENT_PACKS.md#selected-record-change-predicate)
+The [public contract](../content/record-missions.md#selected-record-change-predicate)
 defines record-change-mission-v1 and the eight-string evaluate signature. Each
 query uses a new VM, so there is no stored module counter or provider state.
 The optional snapshot distinguishes unavailable computers from known empty banks.
@@ -841,7 +841,7 @@ mutation or native execution was performed.
 
 ### Ownership and authoring
 
-The [public contract](../CONTENT_PACKS.md#authored-and-delivered-record-missions)
+The [public contract](../content/record-missions.md#authored-and-delivered-record-missions)
 defines initializer v6, board v3 and mail v6 under base 0.151.0/runtime v145.
 The previous API feature versions reject at load. Exports remain unchanged for
 30 behaviors/60 exports, all null schemas. Numeric patches and body 17 are unchanged.
@@ -1054,7 +1054,7 @@ observations and candidate offer/objective/Contact operations, validate the
 combined world and retain atomic ID/RNG publication. It must not choose names,
 qualifications, policy or success, and must not add a fallback generator.
 Company-name paths, pools, composition and reuse remain in selected
-[world.companies](../CONTENT_PACKS.md#selected-company-generation).
+[world.companies](../content/world.md#selected-company-generation).
 
 The target mapping must use the saved academic role and canonical records,
 including custom target names/addresses, rather than add a second host with a
@@ -1085,7 +1085,7 @@ generated academic gameplay and visual/audio parity remain unverified.
 The preceding read-only recovery supplies the native contract. Base 0.152.0 and
 runtime v146 add generation v5, retaining the existing missions.generate target,
 three exports, null state schema, numeric patches and body 17. The public
-[generation API](../CONTENT_PACKS.md#initial-ordinary-mission-generation) defines
+[generation API](../content/missions.md#initial-ordinary-mission-generation) defines
 the new observation and candidate operations independently of native layouts.
 
 [mission_generation.lua](../../packs/org.hackerelite.base/scripts/mission_generation.lua)

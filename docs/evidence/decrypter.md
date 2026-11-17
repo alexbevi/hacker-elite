@@ -79,7 +79,7 @@ retaining overshoot and zero-increment behavior. Native source costs fit within
 is nonnegative signed 32-bit; an out-of-range custom/default result fails rather
 than publishing a wrapped negative count. The API is a standalone authoring
 contract, not a recovered native script interface. See
-[the public contract](../CONTENT_PACKS.md#decrypter-work-rule).
+[the public contract](../content/file-tools.md#decrypter-work-rule).
 
 Base 0.143.0/runtime v139 add one behavior and two exports, for 26/55, all null
 schemas. Catalogs and body 14 do not change. The kernel adds no task or bank mutation; MS8b2 below connects them. Encrypted

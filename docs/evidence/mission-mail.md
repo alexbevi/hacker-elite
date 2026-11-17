@@ -182,7 +182,7 @@ capture, old-draft conversion and saved claim fields remain T10b3/T10b4.
 Default/custom candidates share ContentSet::activate. The authored replacement
 adds type/size/compression/version/software restrictions that the native default
 does not have. No reward, message, queue or file mutation is exposed. The
-[public contract](../CONTENT_PACKS.md#file-mission-acceptance) specifies the
+[public contract](../content/missions.md#file-mission-acceptance) specifies the
 thirteen arguments, semantic results and failure lifetime. Base/runtime v112
 adds the fourteenth provider; body 6/catalogs and source inventory are unchanged.
 Focused checks cover default acceptance/order, UTF-8 capture, custom metadata
@@ -452,7 +452,7 @@ Base 0.115.0/runtime v115 require session-initialize-v4 and retire v3. Fifteen
 providers, null initializer schema, body 7, numeric patches, existing initialization
 hosts and catalog keys remain unchanged. Existing custom packs/fixtures advance
 their exact base pins; initializer replacements add the typed query. See
-[the authoring contract](../CONTENT_PACKS.md#raw-sender-facts).
+[the authoring contract](../content/mail.md#raw-sender-facts).
 
 Focused checks cover default/custom new worlds and restored missing facts,
 known-fact preservation under replacement/failing modules, producer/reference

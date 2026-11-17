@@ -1,0 +1,896 @@
+# Computer records and permissions
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+### Criminal session opening
+
+Frontend creates a starter candidate with SessionCreationFacts::PendingWorld.
+This C++ factory mode defers Contact terms and compatibility history; it runs no
+second history initializer before the selected registered criminal rule. The
+standalone starter/probe mode retains its existing complete-starter behavior.
+A caller supplying already known compatibility history keeps that known fact.
+
+With a world source, prepareSession prepares companies, population, social,
+initialized computers and criminal facts in that order. Financial preparation
+follows before missing high-security requirements, initial offer admission and Contact facts.
+The default criminal provider supplies its registered Name/Convictions record;
+a custom provider can change those fields through the same selected API.
+A present canonical role suppresses the legacy Contact convictions export.
+Known absence retains compatibility history preparation. Missing criminal facts
+on an older world preserve known legacy history through the migration check.
+This supported phase sequence does not reproduce the native full startup RNG
+interleaving.
+
+Known criminal roles, banks, challenge levels and scores skip initialization,
+including under changed world/record providers. Restored opening remains
+structural until selected missing-fact preparation; it publishes disconnected
+without tasks, grants or implicit storage writes. New publication saves the
+complete candidate once. Provider/source errors discard preparation without
+fallback or partial publication. Live authentication consumes the canonical role;
+password success alone remains a partial identity until both challenges finish.
+Criminal search/edit uses the controller below. Typed criminal offers use the
+existing selected generator and deferred mail path. Arrest remains unsupported.
+No script host, provider state, record schema or runtime identity is added by
+this opening integration.
+
+### Canonical player criminal history
+
+A present criminal role makes its canonical RecordBank the history authority.
+SessionState::playerCriminalHistory resolves the first Name equal to the registered
+handle and returns its raw Convictions field. A missing computer, record or field
+is unknown; a present empty string stays known. Typed lookup preserves exact
+saved Name bytes; native text-query sanitization is outside this API. It does not
+inspect a fixed IP, raw database caption, account grant or cypher setup.
+C++ copies the observation;
+selected missions.contact owns eligibility and newline counting through its
+existing known/value inputs. Default unknown-history handling is unsupported,
+without a clean-history fallback.
+
+Unknown or deliberately absent criminal roles retain the legacy player_convictions
+observation. Supporting an absent database with independent legacy character
+history is a standalone compatibility choice, not a native missing-database
+success path. The carrier remains saved, but a present role ignores it and
+Contact preparation never synchronizes it from the bank or initializes a missing
+bank field. Missing mission terms can still be prepared independently.
+Pure codec inspection and restored opening do not rewrite either owner.
+
+[Native mapping and checks](../evidence/criminal-records.md#ms8e3c1-canonical-registered-history)
+cover conflicting values, unknown versus empty data, live Contact, custom migration
+and fresh-process no-write restoration. Automatic criminal-world activation and
+the two-part login remain subsequent work. No Lua API, provider, catalog, runtime
+contract or save-body version changes in this authority correction.
+
+### Initialized-computer role storage
+
+HESESS01 body 20 requires `state.initialized_world`. Null means that this
+preparation is unknown. An object with exactly `roles` means prepared; roles is
+an object mapping these stable identities to existing canonical computer addresses:
+`gateway`, `internic`, `uplink-public`, `uplink-internal`, `uplink-test`,
+`player-bank`. An empty roles object is prepared-empty; an omitted individual role
+is known absent. This phase is independent of company/population/social generation.
+Prepared-empty can coexist with an unknown company world. Nonempty roles require
+canonical computers in company_world and never create or mark that world generated.
+
+C++ rejects unknown role keys, wrong shapes/types, duplicate keys or addresses,
+missing canonical references and aliases with academic/social/criminal database roles.
+Only gateway can reference 127.0.0.1, and gateway must reference that local address.
+A local canonical computer requires that reference. player-bank must reference the
+existing SessionAccount bank address. Other remote addresses and all raw names,
+owners, types, systems and record fields remain selected game data. A company
+public_host may reference its own uplink-public role even when its TYPE is not 1.
+No other TYPE-0 computer gains that exception merely from its type or raw name.
+
+The map owns no credentials, banks, systems, files or financial data. Each address
+retains its single SessionComputer/RecordBank; local physical files remain in
+SessionGateway, with no localhost SessionHost file bank. Existing stable record
+IDs, deleted-ID gaps, field order/bytes, flags and RNG survive unchanged. Storage
+never creates a missing Created field or substitutes the restore date.
+
+Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
+RNG or writes. The new field under an older body and a missing field under body 20
+reject. Normal saves emit body 28 with the existing envelope/checksum; older
+engines reject this version. Read-only probes expose only the preparation/role
+references, without record/password payloads. No provider, VM host, catalog entry
+or gameplay fingerprint changes in this storage-only checkpoint.
+
+Selected initialization prepares these candidates through the API below.
+Opening activation and authority/reset/UI-role publication are subsequent work.
+Persistence alone does not enable initialized Proxy targets. [Native mapping and checks](../evidence/initialized-computers.md#ms8d3b2b1-role-storage).
+
+### Selected initialized-computer candidates
+
+`org.hackerelite.base:world.initialized-computers` uses initialized-computers-v1,
+behaviors-v1, API 1/Lua 5.5, null state_schema and the sole export
+`initialize(new_world: boolean) -> nil`. Base 0.158.0/runtime v152 add this provider
+and its host contract. The selection now has 34 behaviors/modules, 69 exports and
+36 runtime files. All state schemas remain null; body 20 and the 1289 English
+messages are unchanged. Numeric/RNG semantics are unchanged. The new selection
+has SHA-256 `d54d12413f913a306c1f940ba3398876e33fcfbf6617d838b4fdd6f896fcc963`.
+
+[prepareInitializedComputers](../../src/game/initialized_computers.cpp) validates and
+copies captured session state, activates the selected provider through ContentSet,
+and returns a complete checked candidate plus staged RNG. It never publishes,
+saves or falls back after a provider failure. Known preparation, including an
+empty role map, skips activation and source access even under a changed provider.
+An observed cancellation rejects, including before a known-fact return. Module-time
+host calls reject; all domain hosts are scoped to the one initialize invocation.
+Private script errors are suppressed at this owner. Limits are the selected
+manifest's existing bounded VM/instruction/host-call budgets.
+
+The base initializer allows 2,000,000 instructions, a 1 MiB heap and 1,024 host
+calls. Its byte-wise password-pool parser must admit resources up to the host's
+65,536-byte bound; the former 200,000-instruction limit rejected the valid retail
+24,919-byte pool. The larger bounded budget changes no rule, numeric/RNG order,
+host API or saved schema. Budget failure categories survive the sanitized C++
+boundary for startup feedback; arbitrary script error text remains private.
+
+```text
+has_world() -> boolean
+agent_name(), agent_code(), bank_address() -> string
+account_number() -> integer
+date_part(part: string) -> integer
+host_exists(address), has_computer(address), has_company(name: string) -> boolean
+resource(key: string) -> string
+random(minimum, maximum: integer), random31() -> integer
+company(name, mailbox, public_host: string, type, size, growth, alignment: integer,
+        mailbox_targetable: boolean) -> nil
+computer(address, raw_name, company: string, type, trace_speed, trace_action,
+         login_difficulty: integer, running, externally_open, targetable: boolean) -> nil
+system(address: string, type, level: integer, enabled: boolean) -> nil
+account(address, name, password: string, security: integer) -> nil
+account_field(address, account_name, key, value: string) -> nil
+role(role, address: string) -> nil
+```
+
+Profile/account/date observations read the captured state. date_part admits year,
+month, day, hour, minute and second using the existing game calendar. Exposing
+these values supplies no clock mutation or inferred registration date. Host
+existence reads captured physical hosts; company/computer existence includes
+candidate declarations. company requires known company_world and adds a distinct
+owner without replacing existing metadata. computer adds canonical metadata to an
+existing physical host, never creates a physical host or file bank, and rejects a duplicate
+canonical address or conflicting known targetability. It fills unknown
+targetability with the declared boolean while retaining all other host data.
+
+system/account/account_field can write only computers newly created in this
+invocation. account_field locates a Password-bearing record by exact Name;
+RecordBank field/identity bounds and final credential validation still apply.
+Existing computer banks, IDs, credentials, flags, companies, files, finances,
+missions and queue phases are preserved. role accepts only the six stored role
+identities, once each, and can reference a later declaration; the complete
+candidate must satisfy the role/storage constraints. Returning nil with no
+roles explicitly prepares known absence. A custom empty rule need not create a
+company world; declarations into an unknown company world reject.
+
+resource uses the caller's synchronous mounted-data reader. Lua chooses every
+relative data/ key, parses bytes and creates names/passwords. Absolute, traversal,
+dot, empty, colon-containing and over-127-byte keys reject; at most eight distinct
+keys of at most 65,536 bytes are cached for one invocation. C++ has no name/password
+pool, retail path or fallback. random uses inclusive signed-32 bounds and staged
+SessionRandom, drawing even for a fixed range. random31 draws 0..INT32_MAX.
+There are no physical-file, financial, navigation or presentation hosts.
+
+Default Lua requires known ordinary company preparation. It preserves existing
+Player/Government/Uplink companies and adds missing owners/service identities
+with zero type/size/growth/alignment. It declares the supported Gateway, InterNIC,
+Uplink public/Internal/test and player-bank roles in that order for existing
+hosts, retaining any already canonical computers without writes or RNG. New
+canonical fields/systems/accounts follow the recovered six-host table. Only the
+Internal admin requires the recovered complex-password draws from the selected
+Lua data/wordlist.txt path. The distinct member uses the registered name/password,
+Security 5 and existing account number; new_world=true adds native long-date
+Created, while older unknown historical data remains absent. The bank customer
+uses decimal account number as Name and Account Number, registered Password and
+Security 3. No Guest/admin bank account is invented.
+
+InterNIC and bank admin PasswordScreen secrets remain unmodeled, distinct from
+these record-backed accounts. InterNIC has no customer UserID and retains
+login_difficulty zero. The bank customer UserID uses native difficulty 100; it
+does not substitute for admin PasswordScreen difficulty 300. Neither canonical
+field supplies the separate PasswordScreen secrets or InterNIC difficulty 70.
+Raw names/owners, password resources, initial metadata, role declarations and
+Created formatting are Lua policy. Display recipes remain the existing C++/catalog
+owners; local files and customer finances retain their existing owners.
+
+The supported declaration order appends fixed computers after existing ordinary/
+population facts and consumes only included rule draws. This is deterministic
+standalone generation, not full native startup/RNG parity. Session opening now
+calls this initializer after the other world phases, with canonical authentication,
+security/reset authority and C++ role routing enabled. Known phases remain unchanged
+under selected-provider replacement. [Candidate evidence and checks](../evidence/initialized-computers.md#ms8d3b2b2-selected-initialized-candidates)
+and [opening integration](authentication.md#initialized-opening-and-local-tool-routing) describe
+the separate preparation and live-use boundaries.
+
+### Computer record banks
+
+Body 15 replaces each computer's `accounts` array with `records`, an object
+containing exactly `next_id` and ordered `entries`. Each entry has exactly `id`
+and `fields`, an object mapping raw field keys to raw string values. IDs and the
+next ID are uint64, nonzero; entry IDs are unique and less than next_id. Removal
+never reuses an ID. All fields, order and the counter persist. A known computer
+has one bank for both login and other data records, with no second credential
+owner. File banks remain separate.
+
+C++ RecordBank owns append, insertion before the first greater sort value, exact
+case-sensitive field/value lookup, field replacement/creation, field removal and
+record removal. It preserves duplicate data names and empty field values. It
+never trims, folds case, sanitizes semicolons or evaluates a native query string.
+Missing differs from present empty. A sorted insertion checks each encountered
+sort field, preserves equal-value order and does not sort existing entries.
+Failures preserve the bank and next ID.
+
+Standalone integrity limits are 4,096 records per bank, 64 fields per record,
+nonempty keys of at most 127 bytes and values of at most 32,768 bytes. Keys and
+values must be UTF-8 without NUL. The session envelope still has a 4-MiB bound.
+These limits and stable IDs are adaptations, not recovered population rules.
+
+Existing account observations are a typed projection of records containing
+Password. Those records must also contain Name and Security. Name/password retain
+the preceding nonempty 127/63-byte bounds; Security must be canonical decimal
+text for a nonnegative int32. At most 256 such records may exist, with unique
+account names. Other records may use the same Name without Password. Security
+alone does not make a record an account. Invalid account-shaped records reject
+session validation and authentication preparation. The frozen authentication
+owner derives its query observations from its copied bank; changing the bank
+invalidates the preceding authority through the existing world comparison.
+
+Bodies 10..14 require their original accounts layout and convert it in order to
+records with Name, Password and decimal Security, IDs 1..N and next_id N+1. Empty
+accounts become an empty bank with next_id 1. Decode performs no generation,
+Lua, RNG or writes. It establishes no academic-population completion marker.
+Bodies 1..9 still leave company_world unknown. New records under an old body,
+old accounts under body 15, duplicate/zero IDs, counters not above all IDs,
+non-string fields and malformed account records reject.
+
+This is a C++ storage mechanism. Lua still chooses world content and game
+outcomes. Existing company-generation/account and authentication hosts retain
+their signatures and observations. Base 0.151.0/runtime v145 now provide
+30 behaviors/60 exports with null schemas.
+The selected academic candidate API below adds no live bank host, academic
+edit UI or type-4 mission rule. Selected population preparation follows below.
+See [native evidence and remaining work](../evidence/academic-records.md).
+
+### Generated-person and service storage
+
+Body 16 requires `state.population`, null for unknown or an object with exactly
+`next_person_id`, `people` and `academic_host`. A known empty people list differs
+from unknown. academic_host is null for no academic role or a nonempty address
+of an existing canonical SessionComputer. The role is independent of a display
+caption or fixed retail address. This storage slice supplies no role-driven UI.
+
+Each ordered person entry has exactly:
+
+```text
+id: uint32
+name, local_host, remote_host, phone: string
+age, photo, voice: int32
+targetable: boolean
+agent: {handle: string, uplink_rating: int32} | null
+```
+
+IDs are nonzero, unique and below nonzero uint32 next_person_id. Order, retired
+ID gaps and the counter persist; decoding never fills gaps or resets an exhausted
+counter. The C++ population producer allocates monotonically and
+rejects exhaustion. Raw names are nonempty UTF-8/NUL-free, unique in this generated
+cohort and at most 127 bytes. PLAYER is reserved for the existing player owner.
+All three address fields must reference existing SessionHosts; local and remote
+may differ, and a phone identifier is not parsed as an IPv4 address. The existing
+host bounds provide their 23-byte UTF-8/NUL limits. A known agent has a nonempty
+UTF-8/NUL-free handle of at most 63 bytes. Aliases are facts, not stable IDs; C++
+does not require distinct handles. Null agent denotes an ordinary generated
+person, without inventing an alias or rank.
+
+Standalone integrity bounds are 256 generated people, age 0..150 and nonnegative
+photo, voice and agent rank within int32. These are supported storage limits,
+not recovered qualification, lifespan or picture-selection rules. Lua must supply
+population counts, names/resources, ages, indices, ranks and targetability. C++
+contains no person generator. The registered player's profile/ratings and the
+employer-mail adapters retain their existing owners. Population entries do not
+create a second player or duplicate canonical credentials.
+
+Company mailbox/public_host fields keep their existing wire keys. Body 16 allows
+either to be empty for known absence; no dummy host or recipient is generated.
+Present services retain uniqueness/reference checks. The existing company-world-v1
+API still requires both services, with unchanged default/custom behavior. A
+selected population API below declares personal owners. Storage itself adds no
+provider or persistent Lua state.
+
+Bodies 1..15 decode population as unknown without generation, RNG or writes.
+Their company-service requirements remain unchanged. New population fields under
+an older version, absent body-16 population, invalid IDs/counters/types, broken
+host/academic references and malformed agent facts reject. The normal envelope
+still has its 4-MiB bound. Mail transport omits absent company mailboxes and keeps
+canonical employer routing; it does not activate personal-human mail delivery.
+Checked world/mail publication includes population in its captured record, so a
+changed person cannot be overwritten by an older prepared candidate.
+
+Opening prepares missing person/host facts and selected academic records through
+the population API below. No academic edit screen, type-4 mission or NPC simulation is enabled.
+See [native references and limits](../evidence/academic-records.md#ms8c2b1-person-and-owner-storage).
+
+### Social-security role storage
+
+Body 18 requires `state.social_security`, either null for not yet prepared or
+an object containing exactly `host`. An object with host=null means preparation
+deliberately supplied no database. A nonempty host identifies an existing
+canonical SessionComputer by address. It must differ from a known academic role,
+so connected controller selection remains unambiguous. These are standalone
+reference/integrity rules; the codec imposes no retail name, address, owner,
+computer type, status vocabulary or record-generation policy.
+
+C++ SessionSocialSecurity stores that fact independently of SessionPopulation.
+Adding a social database later must not require regenerating known people or
+academic fields. Accounts and personal data remain in the referenced computer's
+single RecordBank, with its existing stable IDs/order/counter, field bytes and
+security state. No bank, credentials or provider state is duplicated in the role.
+Known absence remains distinct from unknown through inspection and explicit saves.
+
+Bodies 1..17 retain unknown social preparation without examining raw computer
+names or generating records. The new field under an older body, a missing field
+in body 18, wrong object/key/value types, unknown or localhost-only references,
+an academic-role alias and extra keys reject. Decoding runs no Lua, reads no
+resources and writes nothing. Normal saves write body 20 under the unchanged
+HESESS01 envelope/checksum; older engines reject that body version.
+
+The read-only session/storage probes expose social_security with the same three
+states and no record/password payload. This storage slice does not connect a
+world initializer, create a social computer or enable edit/mission UI. Base
+0.153.0/runtime v147, the 31 providers/62 exports, English messages, numeric
+patches and resolved gameplay identity remain unchanged. See
+[the storage checks](../evidence/social-security.md#ms8d2b1-social-role-storage).
+
+### Selected academic record generation
+
+`org.hackerelite.base:records.academic` uses academic-record-v1, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. It first shipped in base 0.146.0/runtime v141
+with two nil-returning exports:
+
+```text
+generate(name: string, age: integer) -> nil
+registered(name: string) -> nil
+```
+
+[AcademicRecordRule](../../src/game/academic_record.h) takes the captured person name
+and a nonzero uint32 session RNG seed. generate also requires age 0..150. Names
+are nonempty UTF-8, NUL-free and at most 127 bytes. These are standalone input
+bounds. Invalid caller input does not retire a healthy rule. Each query activates
+a fresh selected instance through ContentSet::activate. There is no default
+fallback after a provider error, malformed candidate, budget or cancellation.
+Failure retires the owner and returns no record/RNG candidate.
+
+The hosts are scoped to the export, with no module-time access:
+
+```text
+field(key: string, value: string) -> nil
+random(minimum, maximum: integer) -> integer
+random31() -> integer
+```
+
+field declares one distinct key/value pair; repeated keys reject. The completed
+record must contain exactly the captured Name value. C++ validates RecordBank
+field bounds, UTF-8 and identity, without requiring IQ/College/University/Other
+or imposing native qualification rules on a replacement. Empty values and
+custom fields remain legal. random uses inclusive signed-32 bounds and the
+staged session RNG; a fixed range consumes a draw. random31 draws 0..INT32_MAX.
+The existing eleven binary80/binary32 math hosts are also available, with
+invocation-local handles and unchanged numeric semantics. The default limit is
+1 MiB heap, 100,000 instructions and 2,048 host calls.
+
+Success returns AcademicRecordCandidate with owned fields and final randomSeed.
+It does not insert into a bank, mutate a session, allocate a durable ID or save.
+Population preparation must stage these fields and RNG together with the host,
+person and other records, then publish that complete candidate. Known records
+must not be regenerated on reopening. That integration is still pending. Body
+16 can persist the resulting fields once inserted;
+there is no serialized Lua heap or provider state.
+
+The default generate retains the recovered ability draw, age/ability gates,
+subject selection without replacement, grade truncation/clamp, degree class,
+professional qualification, raw spacing/newlines and conditional draw order.
+registered emits the fixed native registration record without RNG. The raw
+qualification values are game record data used by mission predicates, separate
+from catalog-owned screen labels. A custom provider may change qualification
+content, criteria and random consumption while preserving the input identity.
+C++ contains no second qualification generator. Default numeric checks and
+custom replacement checks are separate; see [the evidence](../evidence/academic-records.md#ms8c2a-selected-record-rules).
+
+### Selected social-security record generation
+
+`org.hackerelite.base:records.social-security` uses social-security-record-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Base 0.153.0/runtime v147 add
+this provider for 31 modules/behaviors and 62 exports, with unchanged numeric
+patches and English catalog. The independent social-role storage uses body 18.
+Its exports are:
+
+```text
+generate(name: string, age: integer) -> nil
+registered(name: string) -> nil
+```
+
+[SocialSecurityRecordRule](../../src/game/social_security_record.h) accepts a captured
+name, age 0..150 for generate and a nonzero uint32 session RNG seed. Names use the
+same nonempty UTF-8/NUL-free 127-byte limit as academic records. Invalid caller
+inputs do not retire a healthy owner. Every query activates the selected target
+through ContentSet::activate with a fresh VM and requires an explicit nil return.
+There is no fallback after a provider, contract, budget or cancellation failure.
+
+The domain hosts, available only during the export, are:
+
+```text
+field(key: string, value: string) -> nil
+random(minimum, maximum: integer) -> integer
+```
+
+field declares a distinct key/value pair. C++ requires exactly the captured Name
+value and applies RecordBank's field count, UTF-8/NUL and key/value bounds. It
+does not require the other default fields or validate dates, social numbers or
+status vocabularies. Empty values and additional fields remain legal. random
+uses inclusive signed-32 bounds and the staged session RNG, consuming a draw
+even for a fixed range. random31, extended math, resource, bank and UI hosts are
+not exposed. Common host.debug retains its usual contract. Default limits are
+1 MiB heap, 100,000 instructions and 128 host calls.
+
+The default Lua provider emits the five recovered fields. It draws month, day,
+social number, marital status and personal status in that order, keeps the fixed
+2010-minus-age birth year and raw legacy status spellings, and permits nine-digit
+social numbers. registered emits the fixed registration values without RNG.
+Replacement scripts may change values, pools, date rules and draw consumption.
+All of these choices live in Lua, independently of catalog-owned screen text.
+
+Success returns SocialSecurityRecordCandidate with owned fields and final
+randomSeed. [PersonRecordRule](../../src/game/person_record.h) shares the name-bound
+validation, fresh export and failure/cancellation mechanism with AcademicRecordRule;
+the academic API and its numeric hosts are unchanged. Neither owner inserts a
+bank record, allocates a durable ID, mutates a session or saves. The selected
+[social preparation owner](#selected-social-world-preparation) now stages these
+fields/RNG with the canonical role and the rest of world preparation. Proxy work,
+record screens and generated social missions remain separate. See
+[native evidence and checks](../evidence/social-security.md#ms8d2a-selected-record-rules).
+
+### Selected criminal-record generation
+
+`org.hackerelite.base:records.criminal` uses criminal-record-v1, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Base 0.164.0/runtime v157 adds this provider
+and the rating input to the shared person-record mechanism. It exposes exactly:
+
+| Export | Arguments | Result |
+| --- | --- | --- |
+| generate | name: string, age: integer, uplink_rating: integer | nil |
+| registered | name: string | nil |
+
+[CriminalRecordRule](../../src/game/criminal_record.h) transports one captured name,
+age 0..150, nonnegative signed-32 Uplink rating and a nonzero session RNG seed.
+The caller supplies zero for the native ordinary-person rating. C++ treats these
+as inputs; selected Lua decides their effect. The C++ result is owned fields plus
+the final RNG seed. It does not allocate a durable record ID, insert into a bank,
+prepare a criminal role, mutate a session or save. World insertion remains a later slice.
+
+Each operation activates the selected provider through ContentSet::activate with
+a fresh VM. Hosts are field(key,value), inclusive signed-32 random(low,high),
+random31() and the same eleven extended-math bindings as academic records.
+Field/RNG declarations require the active export; module-time calls reject.
+C++ requires the exact captured Name, distinct field keys and RecordBank's
+UTF-8/NUL/count/key/value limits. Convictions is optional for custom candidates;
+C++ imposes no conviction strings, table, probability or count policy. No resource,
+bank, credentials, clock or UI host is exposed. Limits are 1 MiB heap, 100,000
+instructions and 2,048 host calls, plus the existing numeric-node bound.
+
+The default follows [the native record contract](../evidence/criminal-records.md#records).
+Rating zero uses the 20% ordinary branch and age/count draws; nonzero rating uses
+the 40% agent branch. Each conviction attempt consumes twelve normal draws,
+including IDs 4..7 that append nothing. Successful rows retain trailing newlines;
+no rows produce exact None. Raw lists, legacy spellings and all decisions live
+in Lua. Rating plus its extra draw wraps as native signed 32-bit before the
+positive-count guard. A very large positive count can exceed invocation budgets;
+it fails without a candidate rather than silently truncating the list. registered
+emits the supplied Name and Convictions=None without RNG. Replacements may change
+both exports and lists.
+
+Invalid features/signatures/schema, provider errors, invalid fields/RNG, budgets
+or cancellation reject the candidate and retire a failed invocation owner. No
+fallback is called. Invalid caller age/rating/name/seed rejects before invocation.
+Academic/social signatures and behavior remain unchanged; all share candidate
+validation and fresh-VM lifetime. There is no persisted provider state, new save
+field or catalog message. Body 20 and the 1352-message shipped catalog remain
+unchanged. The base has 36 Lua providers/scripts, 72 exports and 38 runtime pack
+files including manifest/catalog. [Mapping and checks](../evidence/criminal-records.md#ms8e2-selected-criminal-record-rules)
+keep this candidate API separate from criminal access/editing and offer generation.
+
+### Criminal edit rules and publication
+
+org.hackerelite.base:records.criminal-edit requires criminal-edit-v1,
+behaviors-v1 and null state_schema. Its exports are:
+
+```text
+can_edit(security: integer) -> boolean
+change(action: string, security: integer, proxy_running: boolean,
+       history_known: boolean, history: string, conviction: string) -> nil
+```
+
+CriminalEditRule activates a fresh selected VM for every call. can_edit is a pure
+permission query without domain hosts. change accepts add or clear and exposes
+only publish(outcome: string, write_history: boolean, history: string) -> nil.
+Exactly one candidate is required. Outcomes are allowed, access-denied or
+proxy-denied. A false write flag requires empty output bytes and preserves an
+absent or existing field. Denied outcomes cannot carry writes. Module-time
+publication, wrong signatures/results, malformed candidates, errors, budgets and
+observed cancellation reject without fallback. Failure retires the rule object;
+VM locals are never retained between queries. No bank, credentials, UI, RNG or
+clock is exposed. The default limits are 256 KiB heap, 1,000,000 instructions
+and 32 host calls. Input/output text retains raw external bytes, excluding NUL,
+within RecordBank's 32 KiB value bound.
+
+Default Lua permits editing below security 3 and denies changes while a Proxy
+is running. Proxy observation comes from the current selected security description:
+an enabled, non-bypassed type-1 system. Add replaces history containing exact,
+case-sensitive None anywhere; otherwise it appends LF and the input. Empty input
+is accepted. Add leaves a missing history field absent. Clear writes exact None,
+including when the field was missing. A byte comparison preserves this literal
+substring rule in the restricted VM. Custom providers may change permission,
+Proxy, replacement, append and missing-field outcomes through the same API.
+
+GameSession binds a command to its canonical criminal role/current route, a full
+principal and the existing selected records.read permission. Data records must
+have Name and no Password, an explicit integrity boundary protecting credential
+records. prepareCriminalEdit captures owned before/after worlds and applies only
+the selected optional Convictions write in the copied bank. It preserves IDs,
+order/counter, other fields, compatibility history, credentials, date/RNG and
+score. The canonical registered-history projection observes accepted edits.
+
+commitCriminalEdit rechecks owner/registry/session/access/security identity,
+cancellation, active full principal and the complete captured world by value.
+Only storage generation is ignored. It swaps the validated bank without Lua,
+allocation, extra RNG or storage writes, retaining live generation. Denied,
+foreign, moved, consumed, reset, disconnected or stale commands cannot publish.
+Known edits reopen under a changed provider without invoking this rule or
+restoring grants. Record/body and provider-state schemas are unchanged.
+
+C++ owns search navigation/timing, selection, input clearing, refresh and dialogs.
+An accepted Add clears input even when no field was written; Clear does not clear
+input. Native success has no extra modal. These are controller responsibilities,
+not rule hosts. The controller below presents these operations; ordinary offers
+use missions.generate. Arrest remains unavailable.
+[Native contract](../evidence/criminal-records.md#search-and-mutations).
+
+### Criminal record presentation
+
+[CriminalRecordPage](../../src/app/criminal_record_page.h) owns the query dialog,
+record scan, photos, history and Add/Clear controls. Desktop replaces it with
+the criminal menu on Cancel, Done or an unconsumed Escape. C++ owns navigation,
+input and drawing; Lua supplies can_edit and checked change outcomes through
+the existing rule above. There is no UI provider, new host or saved cursor.
+Catalog IDs remote.criminal.search.*, record.*, proxy.* and value supply text.
+The value message takes a named string argument. Catalog-only changes retain
+the gameplay selection and VM contract.
+
+Each controller starts its scan timestamp at zero. An admitted presentation
+update requires an interval strictly greater than 100 ms and shows one record,
+including during game pause. ASCII case comparison follows display. A nonmatch
+advances the mutation cursor while retaining the shown record; Add/Clear use
+that cursor. No catch-up loop exists. The integer frame-clock bridge rejects
+negative signed-wrap intervals; it is not an equivalence claim for every native
+fractional-clock value. Query capture is bounded to 127 bytes at a grapheme
+boundary. Missing Convictions retains its prior caption; an unknown person
+still shows Name and photo0. Name stays on one clipped line; history wraps and
+clips vertically within its permanent border. Authored Unicode uses the measured
+fallback renderer inside these bounds.
+
+An edit first prepares the selected bank candidate, formatted name/history,
+photo, glyphs and optional cleared input. Original control registrations,
+connection/principal, captured bank, cursor, frame and input proofs must remain
+current before checked publication. Accepted Add clears input, including a
+missing-field no-op; Clear retains input. Success adds no modal. Proxy/permission
+denial retains the bank and draft. Preparation failure or stale/retired controls
+cannot publish either. Page navigation reveals hidden task windows before later
+task work. Restore rebuilds disconnected without grants, tasks, search or draft;
+saved history appears after a new connection/search. Arrest, Logs and Security
+have explicit unavailable feedback without invented effects.
+
+[The controller check](../../tests/criminal_record_page.py) covers default/custom
+policy and captions, actual Proxy work, preflight rollback, hidden/retired views,
+clipping pixels and separate-process saved captions without storage writes.
+Its entry fixture locks cypher cells through the existing C++ mechanism; the
+separate purchased-Decypher check owns that tool's full entry workflow.
+
+### Academic edit permissions and publication
+
+`org.hackerelite.base:records.academic-access` uses academic-access-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema. Its one export is
+`permits(operation: string, security: integer, proxy_running: boolean) -> string`.
+The operation is edit or commit. Results are allowed, access-denied or
+proxy-denied, semantic outcomes for the C++ owner rather than display text.
+[academicAccess](../../src/game/academic_access.h) activates through ContentSet for
+each fresh query, exposing no domain hosts, bank, credentials, RNG or clock.
+Limits are 256 KiB heap, 4,096 instructions and eight host calls. Invalid
+signatures/features/results, errors, budgets and cancellation reject without
+fallback; private script error text stays out of diagnostics.
+
+Default Lua permits editing below security 3 and rejects commit while a Proxy is
+running. Edit visibility and commit permission are separate queries: a Proxy
+does not hide Commit. C++ observes Proxy in the live selected security description
+as any type-1 system that is enabled and not bypassed. Canonical saved systems do
+not store transient bypass flags. Lua decides the consequence. Separately,
+world.authentication.permits allows records.read at security <=3 and logs.read
+at <=1 for canonical type-0 computers. Those are native menu admission rules;
+they do not create screens for other databases. A custom permission provider can
+change edit and Proxy outcomes. Changing search/login admission uses the existing
+world.authentication replacement, without adding an academic UI rule.
+
+[GameSession](../../src/game/academic_edit.cpp) binds academic access to the current
+canonical population.academic_host, connected route, accepted principal and
+active gameplay selection.
+academicEditAccess evaluates edit/commit policy only after the existing selected
+records.read permission. prepareAcademicEdit takes one stable RecordId and an
+AcademicQualifications value with college, university and other strings. The
+record must exist, have Name and contain no Password field. That last constraint
+protects credential records from this data-edit mechanism; it is an explicit
+standalone integrity boundary. C++ changes only College, University and Other in
+a copied bank, preserving Name, IQ, unknown fields, record IDs/order/counter,
+credentials and unrelated world state. Missing qualification fields are added,
+matching native ChangeField. Raw UTF-8/NUL/field bounds remain RecordBank's.
+
+SessionAcademicEdit owns an outcome, complete preview and captured encoded world.
+Preparation changes no live state and writes nothing. The controller must
+preflight the outcome and presentation before commitAcademicEdit. Commit checks
+owner, session/access and live-security epochs, cancellation, active login and the
+complete captured world, then swaps one validated record bank without throwing.
+Denied, foreign, moved, consumed, disconnected or stale edits cannot publish. A changed record,
+replacement with the same name, bank, role, date or credentials invalidates an
+older preparation. No time/RNG, payment, logs or mission consequence is invented.
+Normal explicit save persists the accepted fields; read-only restore runs no
+academic-access query and restores no transient authentication.
+
+WorldAuthentication now compares company/computer metadata, security and the
+projected Name/Password/Security accounts when checking its captured authority.
+Noncredential data-record fields and IDs/counters do not revoke login, tracing or
+password authority. Account projection changes and malformed credentials still
+invalidate them. Whole-world transaction snapshots continue to include all data,
+so this does not weaken stale effect/record-publication checks.
+
+Base 0.151.0/runtime v145 include the provider/export among 30 behaviors/60 exports,
+all null schemas. Numeric patches and the academic bank/edit fields are unchanged.
+The academic screens below use this kernel; type-4 claims and generation remain
+separate work. See [the evidence](../evidence/academic-records.md#ms8c3a-academic-edit-kernel).
+
+### Social-security edit permissions and publication
+
+org.hackerelite.base:records.social-security-access uses social-security-access-v1,
+behaviors-v1, API 1/Lua 5.5, null state_schema and exactly
+permits(operation: string, security: integer, proxy_running: boolean) -> string.
+Operations edit/commit return allowed, access-denied or proxy-denied. The edit
+query controls eligibility for Commit; it does not prevent local draft editing.
+Default Lua allows security below 3 and rejects commit while any live type-1
+system is enabled and not bypassed. A Proxy does not hide the Commit control.
+Selected world.authentication still owns records.read menu admission separately.
+
+[socialSecurityAccess](../../src/game/social_security_access.h) and academicAccess
+share the fresh query mechanism in [recordEditAccess](../../src/game/record_edit_access.cpp).
+Targets and providers remain independently replaceable. No domain hosts, bank,
+credentials, RNG or clock are exposed. Limits are 256 KiB heap, 4096 instructions
+and eight host calls. Invalid feature/schema/signature/result, error, exhaustion
+or cancellation rejects without default fallback or private script error text.
+
+[GameSession](../../src/game/social_security_edit.cpp) binds the operation to the
+canonical social_security.host, connected route, accepted principal, selected
+records.read permission and active gameplay selection. prepareSocialSecurityEdit
+accepts a stable RecordId and SocialSecurityFields containing number, dateOfBirth,
+maritalStatus and personalStatus. It changes only Social Security, D.O.B,
+Marital Status and Personal Status in a copied bank. Missing fields are added.
+Name, other fields/records, IDs/order/counter, credentials, time/RNG, finances and
+missions remain unchanged. There is no numeric/date/status-vocabulary validation
+or re-sorting; RecordBank's UTF-8/NUL and field bounds apply. A record needs Name
+and must contain no Password field, preserving the existing credential boundary.
+
+SessionSocialSecurityEdit owns the semantic outcome, complete preview, captured
+record and session/access/live-security epochs. Presentation must preflight before
+commitSocialSecurityEdit swaps the validated bank. Foreign, moved, consumed,
+stale, denied, disconnected or cancelled commands reject. Data edits preserve the
+canonical bank object and valid authentication/security authority. Explicit saves
+retain fields under body 20; restore activates no access provider and restores no
+transient grant. Academic edits now also bind live security and its epoch, so a
+transient bypass is observed without adding it to saved canonical systems.
+
+Base 0.162.0/runtime v155 add this provider/export: 35 modules/behaviors, 70 exports,
+37 runtime files and null schemas. English inventory 1308 and body 20 are unchanged.
+Numeric patches and existing export signatures are unchanged. Gameplay SHA-256 is
+469d7dbd0e13e7e44f6c04bebcbd94a32183da7a459b89b0dfd47c1a8ced4490.
+These are kernel/API contracts; social search/edit screens and generated jobs
+remain separate. [Native mapping and checks](../evidence/social-security.md#ms8d4a-edit-permissions-and-checked-publication).
+
+### Academic screens and text areas
+
+The C++ [PersonRecordPage](../../src/app/person_record_page.h) owns search, the timed record
+scan, editable qualification fields, photos, focus and result presentation.
+[RemoteComputerPage](../../src/app/remote_computer.cpp) supplies the welcome/UserID
+and two-option menu. Desktop identifies the saved population.academic_host role,
+including a custom address, then uses the existing dial, login and checked
+screen-replacement owners. Lua does not choose pages, focus or presentation time.
+Search admission still uses selected world.authentication. View Logs uses the
+[shared computer view](logs.md#remote-computer-logs) under its independent permission.
+
+The search dialog captures at most 127 bytes at a whole grapheme boundary for
+UTF-8 safety. It folds ASCII A..Z only and walks the existing bank order. Exact
+Name values admin, readwrite and readonly are skipped, matching native search.
+One record is presented only when elapsed presentation time is strictly over
+100 ms; it stops on a case-insensitive exact match. Desktop retains the scan tick
+across screen replacement. No time/RNG or qualifications are generated by entry.
+No match retains the last shown captions and disables effective commit through
+an absent current record. Unknown people select photo0 without replacing field
+captions, preserving the recovered branch. Current record IDs follow the native
+scan cursor, independently of rendered row indices.
+
+The three qualification fields remain editable even without Commit permission.
+Typing alone is transient. Default selected edit policy controls Commit visibility;
+commit policy returns success, access or Proxy outcomes. The C++ controller
+preflights the message and draw before publishing the kernel's prepared bank.
+A changed captured bank or invalidated access rejects the old form. Failed field,
+photo, catalog, permission or modal preparation publishes no partial data and
+uses the existing generic action-error presentation. Done and unfocused Escape
+return to the menu without committing. Focused Escape clears the field first.
+
+LoginInput adds a C++ TextArea style for these multiline values. It shares the
+existing highlighted-field focus, Tab order, grapheme Backspace and IME owner.
+Editing and commit remain available without resuming a paused game.
+Return appends LF while a text area has focus; IME confirmation remains with
+composition until committed text arrives. Raw CR/LF and UTF-8 values are retained,
+wrapped and clipped to their field. Caption replacement validates all fields and
+glyphs before publication. Single-line callers retain their control-character
+rejection and submit behavior. A text area's border uses the native academic
+highlighted details style; presentation/caret state is not persisted or scripted.
+
+The English remote.academic.* entries own headings, instructions, tooltips and
+result messages. title and value take named string arguments computer and value.
+Raw computer/person names and qualifications remain game data. Base 0.149.0 adds
+34 catalog entries for 1267 messages, 1165 plain and 102 ICU. The current runtime
+v145 has 30 behaviors/60 exports with unchanged numeric patches. Body 17 retains only the
+existing accepted field bytes, without scan, focus, IME, draft edits or a
+resumed connection. Type-4 claims and mission generation remain separate work.
+[Native evidence](../evidence/academic-records.md#ms8c3b-academic-screens) records the
+UI contract, scoped differences and verification.
+
+### Selected academic population
+
+`org.hackerelite.base:world.population` uses world-population-v2, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Its exports are
+`initialize(registered_name: string) -> nil` for people/academic preparation and
+`social_security(registered_name: string) -> nil` for the independent social domain
+below. Base 0.154.0/runtime v148 have 31 behaviors and 63 exports. The retired
+world-population-v1 requirement rejects; replacements must declare both exports.
+Numeric patches and body 18 are unchanged.
+The English catalog retains `org.hackerelite.base:world.population.identity`, an
+ICU message with the named string argument value. It displays Lua-authored raw
+identity data without using a caption as that identity.
+
+[preparePopulation](../../src/game/world_population.h) validates the input, requires
+known company facts and appends only when population is unknown. A known empty
+population skips activation and source reads. Application opening prepares company
+facts, then population, then social data before initial mission attempts. Restores
+prepare missing population once, without rerunning initial offers or writing inspected files.
+Explicit save persists the prepared facts; new-world publication saves them with
+the existing first-save transaction. Pure decoding and tools without a dataset
+source still leave missing population unknown.
+
+All providers use ContentSet::activate with one copied session candidate. The
+provider calls world once and returns explicit nil. The company-generation hosts
+below are available with the same resource cache, mask, RNG, numeric operations
+and bounds. Differences are explicit:
+
+- company permits empty public/mailbox values for personal owners.
+- computer name_id and owner_id each require one string argument value, supplied
+  from raw_name and company respectively. The producer is world.population.
+- system, account and bank can modify only computers created by this invocation.
+  Existing companies, hosts, files and computer banks are read-only.
+
+Additional hosts during initialize are:
+
+```text
+person(name: string, age: integer, local_host, remote_host, phone: string,
+       photo, voice: integer, targetable: boolean) -> integer
+agent(person_id: integer, handle: string, uplink_rating: integer) -> nil
+academic(address: string) -> nil
+academic_record(person_id: integer) -> nil
+registered_record() -> nil
+```
+
+person allocates a new stable C++ ID. agent adds facts once to a person created
+by this invocation. academic selects one newly created canonical computer.
+academic_record reads that person's canonical name/age and invokes the selected
+records.academic.generate with the current staged RNG. registered_record uses
+the captured registration handle and selected records.academic.registered.
+Each inserts the returned fields before the first greater Name, preserving bank
+IDs/order, then advances only the candidate RNG. Neither chooses qualifications
+or supplies missing fields. The selected nested provider may replace all content.
+The initialized bank may also contain account records; it is one canonical bank.
+
+Conflicting identities, invalid references, exhausted IDs/budgets, provider errors
+and cancellation reject the complete candidate, including nested records and RNG.
+There is no partial publication or default fallback. Module-time hosts reject;
+private script error text is absent from population failure diagnostics. Provider
+limits are 4 MiB heap, 1,000,000 instructions and 32,768 host calls.
+
+The default Lua provider selects fornames.txt, surnames.txt, agentaliases.txt and
+wordlist.txt under data/. Lua owns parsing, final-token removal, surname/alias
+consumption/reload, composed names and device suffixes. It declares a Government
+public/internal pair, the International Academic Database with three login
+accounts, 50 ordinary humans, 30 agents and two devices per human. It invokes
+selected qualifications per person and adds the registered handle record.
+The increment is 81 companies, 163 hosts/computers, 80 people and 84 academic
+bank records including accounts. Custom providers may choose other pools, paths,
+counts, attributes, owners and academic locations, or declare an empty population.
+C++ contains none of these names, paths or cohort constants.
+
+This is the supported academic subset. Seven native banks, other fixed databases,
+central/LAN computers, criminal/financial predecessor records and RNG draws,
+full startup order, warm-up and active NPC simulation remain unfinished. Portable
+session RNG and those omissions preclude native seeded-world parity. Academic
+search/edit and type-4 missions follow separately. See
+[the native contract and checks](../evidence/academic-records.md#ms8c2b-selected-population).
+
+### Selected social world preparation
+
+[prepareSocialSecurity](../../src/game/world_population.h) invokes the same selected
+world.population provider's social_security export only when the body-18 fact is
+unknown. Missing preparation requires known company and population facts. Known
+roles and known absence skip activation and source reads. Opening invokes it after
+person preparation, before initial mission attempts and authentication/security
+construction. Tools without a world source leave the fact unknown. Restored
+preparation writes nothing until explicit save; a new world uses the existing
+first-save publication. A failed phase discards the whole opening candidate.
+
+The common company/population creation, resource, RNG and numeric hosts remain
+available. They can append companies/computers and modify only newly created
+computers. Existing people, academic records, credentials, hosts and files are
+read-only. A map is loaded/validated on the first land observation in this phase;
+an empty or fixed-coordinate provider needs no map read. Additional hosts are:
+
+```text
+company_exists(name: string) -> boolean
+person_count() -> integer
+person_id(index: integer) -> integer
+person_name(person_id: integer) -> string
+person_age(person_id: integer) -> integer
+social(address: string) -> nil
+account_field(address, account_name, key, value: string) -> nil
+social_record(person_id: integer, sort_field: string) -> nil
+social_registered_record(sort_field: string) -> nil
+```
+
+Queries observe captured existing company/person facts. person_id uses a zero-based
+index and returns the stable ID; name/age and record generation resolve that ID,
+not an index or caption. social binds one newly created canonical computer. The
+role is optional, so world() followed by nil explicitly prepares known absence.
+account_field writes a raw field on an existing Password-bearing account with
+that exact Name on a newly created computer. Personal records with the same Name
+are not accounts. RecordBank bounds and final account validation still apply.
+
+social_record invokes selected records.social-security.generate for the captured
+person name/age and current staged RNG. social_registered_record invokes its
+registered export for the registration handle. Both insert into the new social
+bank before the first greater caller-selected sort field and then advance only
+the candidate RNG. Missing sort fields reject; C++ supplies no native values or
+fallback record. Person/agent/academic creation hosts are unavailable in this
+phase, and the social hosts are unavailable during initialize. Module-time calls,
+stale/foreign object references, errors, budget exhaustion and cancellation reject
+the candidate. Existing world/population limits and private-error suppression apply.
+
+The default Lua export creates no role if Government is absent, consuming no RNG
+or source reads. Otherwise it chooses data/wordlist.txt, a valid map position,
+the native social name/address, type 0, trace 15/action 5, login difficulty 120,
+enabled level-1 Proxy/Monitor and admin/readwrite/readonly accounts at 1/2/4.
+It adds each account's Social Security=-1 field, binds the protected role, generates
+each captured person in saved order with Social Security sorting, then inserts
+the registered record using Name. A default 80-person world adds one host/computer
+and 84 bank records, with no company/person/academic replacement.
+
+Custom replacements may choose other identities, sources, systems/accounts,
+people/filters, sort keys and nested social record providers, including known
+absence. These declarations and data remain Lua policy. C++ validates references,
+identity/field integrity, ordering and atomic publication. No public sample pack,
+catalog entry, saved field or provider-state schema is added by this API slice.
+
+This supported sequence appends social generation after the known academic
+population; it does not replay existing academic draws on old worlds. Native full
+startup creates fixed services earlier and interleaves record families. Omitted
+families, warm-up and portable RNG still preclude native seeded-world parity.
+Social mission generation remains gated on Proxy/tool/edit mechanisms. See
+[native mapping and default/custom checks](../evidence/social-security.md#ms8d2b2-selected-world-preparation).

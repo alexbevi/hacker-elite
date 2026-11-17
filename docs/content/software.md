@@ -1,0 +1,415 @@
+# Software and challenges
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Software market contract
+
+T7b2 adds `org.hackerelite.base:software.market` under base 0.104.0/runtime v104,
+with software-market-v1, behaviors-v1 and null state_schema. The selected
+session-owned SoftwareMarket activates through ContentSet::activate. It freezes
+one ordered catalogue during preparation, independently of any shop page.
+
+```text
+catalogue() -> nil
+purchase(offer: string, version, balance: integer,
+         can_place, connection_analysis, lan_view: boolean) -> string
+```
+
+Only catalogue can use these declaration hosts; module load and purchase reject
+them. Each export uses the declared instruction/heap/host-call limits. The base
+allows 1,000,000 instructions, 8 MiB heap and 4,096 host calls per invocation.
+
+| Host | Contract |
+| --- | --- |
+| product(id, title: string, category: integer, name_id, upgrade: string) -> nil | Up to 256 unique offers and canonical titles. ID is 1..64 ASCII lowercase letters/digits/dots/hyphens. Title is UTF-8, 1..63 bytes, NUL-free. Category is nonnegative int32. name_id resolves as plain provider-authorized text. upgrade is empty for a stored program, or one of HUD_MapShowTrace, HUD_ConnectionAnalysis, HUD_IRC-Client, HUD_LANView. |
+| version(offer: string, version, cost, size: integer, description_id: string) -> nil | Existing offer only; 1..1000 version value, unique per offer. Cost 0..INT32_MAX credits, size 0..65536 Gq. Up to 256 versions per offer and 2048 overall. Description resolves as plain provider-authorized text. Preserve declaration order; numeric versions are not row indices. |
+| charge_description(id: string) -> nil | Exactly once. Plain provider-authorized catalog ID for the saved charge description. |
+
+Catalogue must declare at least one product and one version per product, then
+return one explicit nil. Catalog IDs are nonempty, NUL-free and at most 255
+bytes. English resolution validates text ownership during preparation; a view
+must still preflight its selected locale/font. No constructor-local callback
+references or ContentSet borrow survive declaration. The VM retains its own
+program snapshot. The catalogue cannot change during purchases.
+
+purchase receives the captured account balance, actual first-fit memory result
+and canonical HUD ownership. It returns exactly one semantic string: purchased,
+memory, credits, connection-analysis, lan-view or denied. It cannot mutate files,
+accounts, clocks, RNG or UI. Unknown offers/versions reject before rule execution.
+Wrong results, script/host/budget errors or observed cancellation retire the
+selected instance without default fallback. Default/custom providers use the
+same declaration and purchase API.
+
+Default data preserves all [27 products/73 versions](../evidence/software-catalogue.json),
+prices, categories, description bytes and [failure order](../evidence/software-market.md).
+Repeated purchases remain allowed. Product upgrades select a supported mechanism
+independently of their launcher category; defaults map native category 9 to HUD.
+C++ does not own the price table or bypasser/LAN prerequisite decisions. A custom
+provider may change prices and eligibility but cannot request invalid placement
+or an unsupported negative-balance/fine effect. Overdrafts and multiple/current
+accounts remain unimplemented. The [test fixture](../../tests/fixtures/rule-packs/org.example.software-market/manifest.json)
+changes two prices and owns its saved charge text.
+
+GameSession prepares a move-only SessionSoftwarePurchase only with the current
+software.purchase permission and frozen gameplay selection. The preview contains
+candidate state, semantic outcome and an optional new FileId. Preparation changes
+no live state. Catalogue references last until session reset/republication;
+preview pointers last until successful commit, move or destruction. C++ stages
+ordinary type-2 Data with full metadata, or idempotent
+canonical gateway.upgrades ownership, then the debit and log. First-fit insertion
+keeps the existing sparse bank/IDs. Repeated HUD purchases charge/log again without
+adding duplicate ownership. Full file/log/upgrade bounds fail without publication.
+
+Commit consumes the handle and rechecks owner, session revision, access epoch,
+route/connection, registration, date, account, gateway, active market, content
+and current permission. It validates against the live world before no-throw
+account/gateway swaps. It does not replace unrelated mail, RNG or save generation.
+Cancelled, stale, foreign, consumed or failed candidates cannot charge/install/log.
+SoftwareMarketPage preflights presentation before commit. Declines publish
+no game-state difference. There is no forced save or UI callback in this API.
+
+HESESS01 body **version 4** adds required account.logs, up to 256 immutable
+purchase entries, each `{date:uint32, source:string, owner:string, type:int32,
+suspicious:int32, description:SessionText}`. Date is nonzero, source is unknown,
+owner nonempty UTF-8 at most 127 bytes, type 1 and suspicious 0. Description is
+engine-stamped with the selected software.market target and its authorized ID.
+It localizes when read, including after restart. There is no native amount field.
+Native data2/data3 are null, and an unedited original equals the visible record;
+editing, deletion, sparse log indices and separate modified originals are not
+implemented by this subset. Versions 1/2/3 decode with empty logs without rules,
+RNG draws, invented history or inspection writes. Current normal saves write version 7.
+
+T7b3's C++ SoftwareMarketPage owns authenticated entry, selection, version and
+scroll controls, description/feedback reveals, failure audio and Exit/Escape.
+Product names/descriptions use `software.market.product.<offer>.name` and
+`.description.v<version>`, with provider authority independent of canonical titles.
+The launcher resolves known installed titles through that same selected catalogue;
+Tutorial and starting-title aliases remain fallbacks for titles absent from it.
+Rules never select a UI flow or callback.
+
+Thirty `software.market.ui.*` catalog IDs cover headers/tooltips, actions,
+scrollbar tooltips, semantic feedback and named integer version/cost/size values.
+The default wording follows the native page; feedback.denied is authored for the
+new API outcome. Catalog contributions can translate this UI independently of
+the selected rule. Market rows and action captions keep full UTF-8 values and
+clip horizontal overflow. Localized actions widen from 72 to 124 pixels. Details
+wrap within the panel and clip vertical overflow, without an invented scrolling
+API. Launcher program/version rows widen to measured translated names/suffixes
+within the logical screen; text that still cannot fit rejects before publication.
+
+Selection is absolute and survives scrolling offscreen. Descriptions reveal over
+2,000 ms; feedback uses UTF-8 byte length times 50 ms and whole-grapheme reveals.
+Purchase preflights the full feedback and updated rows before commit; a declined
+outcome emits the native quarter-gain failure cue, with no game-state change.
+Provider or presentation errors retain accepted state and stop that page's actions;
+Exit remains available. No implicit save occurs. Existing Memory, Finance and
+launcher consumers read the committed inventory/balance through their own refresh
+contracts. Buying a tool does not implement its task. Base/runtime, public API,
+record schema and gameplay digest are unchanged by this C++/catalog-only slice.
+This stateless one-shot rule does not close L3 recurring gameplay or T5b physical
+window/listening acceptance.
+
+## Decypher work candidates
+
+org.hackerelite.base:tasks.decypher requires decypher-v1, behaviors-v1 and null
+state_schema. Runtime v162/base 0.169.0 add this API without changing numeric
+patches, the English catalogue or record body 22:
+
+~~~text
+target(difficulty: integer, monitor_running: boolean) -> nil
+advance(required: integer, completed: integer, units: integer,
+        version: number, locked: integer) -> nil
+~~~
+
+[DecypherRule](../../src/game/decypher.h) activates a fresh selected VM for each
+query. Target receives a nonnegative signed-32 difficulty and a copied session
+RNG. Its domain hosts are random31() -> integer and
+required(work: integer, trace: boolean) -> nil. Required must be called exactly
+once; further random draws after it reject. Its owned result includes the final
+RNG candidate. Neither the input RNG nor a live session changes on preparation,
+failure or discard. The default multiplies difficulty by 42, truncates to signed
+32 bits, then evaluates native fifteen-percent variance with twelve ordered
+draws. The selected trace request defaults to the captured Monitor observation.
+
+Advance has no RNG host. publish(completed: integer, outcome: string,
+locked: integer) -> nil supplies exactly one progress or complete candidate.
+Required/completed and their results retain the full signed-32 range, including
+native overflow and integer-indefinite conversions. Units are 0..INT32_MAX;
+version is the installed finite binary32 value greater than zero and at most
+1000. Locked is a count in 0..420 and publication cannot reduce the captured
+count. C++ checks these mechanism bounds without choosing completion or imposing
+the default work/lock formula. A custom complete result can retain fewer cells;
+the separate selected cypher authentication still observes the actual grid.
+
+The default adds truncate(units * version) with signed-32 wrapping. Reaching
+required work requests all cells and completion. Otherwise it uses the native
+truncated percent and inclusive locked*100/420 comparison, including one locked
+cell at zero percent. Zero-denominator conversion retains native integer
+indefinite. Negative-work arithmetic that leaves an incomplete percentage at or
+above 100 would loop forever in native code after locking all cells. The default
+provider explicitly rejects that unsupported case without publishing work/cells.
+
+Both queries expose the existing scoped binary80 helpers and explicit binary32
+store. The default implements integer-indefinite conversion in Lua; the shared
+ext_truncate host remains strict. Domain/numeric hosts are unavailable at module
+load; target and advance cannot call each other's publication hosts. Wrong signatures/results, duplicate
+publication, phase violations, provider errors, budget exhaustion and observed
+cancellation retire the rule without fallback or accepted effects. The base
+limits each VM to 256 KiB heap, 50,000 instructions and 4,096 host calls.
+
+These are rule candidates. C++ owns visibility/admission, task phases,
+current-page resolution, cell coordinates/UI randomness, movement, progress
+geometry, text/audio and checked live publication. No task, launcher, UI host,
+saved provider state, grant or forced save is introduced by the rule API.
+The task/controller integration below consumes these candidates.
+[Normal opening](records.md#criminal-session-opening) prepares their canonical targets.
+[Native arithmetic and checks](../evidence/criminal-authentication.md#selected-decypher-candidates).
+
+### Decypher task and current-page publication
+
+GameSession admits the canonical installed Decypher title and exact binary32
+version through runInstalledSoftware. C++ owns Idle/Work/Finished phases, the
+weakly attached DecypherPresentation and shared CPU dispatch. Targeting requires
+the selected task, a visible window and a live configured cypher page. A running
+task ignores another target without resetting its work, then drops selection,
+matching the native target manager. File targets are ignored and also drop
+selection. Neither operation grants access.
+
+The target operation captures canonical difficulty and Monitor state. Selected
+Decypher RNG/required-work/trace candidates run first; requested tracing then
+uses selected world.security with that candidate RNG. Window/caption preparation
+and source/world/lifetime checks precede combined publication. Target failure
+accepts no work, RNG, trace or movement. Targeting does not reset existing cells.
+
+Each visible admitted work tick resolves the current DecypherGrid anew. The
+task retains its required/completed work, not its original endpoint or page.
+Another live cypher can therefore receive the old work, while a non-cypher page
+retires a working task. Hidden ticks defer both work and retirement. Finished
+tasks retire on the next visible admitted tick. C++ performs no movement wait;
+the one-second window movement and caption reveal use presentation time.
+
+CPU-row Show recreates missing Decypher controls with the native initial
+Select target caption and width 120, retaining task phase/work and the current
+grid. Showing a visible task leaves its controls intact. Recreated work updates
+the width on its next admitted tick without inventing a new working caption.
+Page navigation reveals hidden tasks before the next admitted tick; normal
+connection installation does not. Removing controls alone hides the task;
+Close removes it. No extra player-facing hide control is added.
+
+Work prepares selected progress/count, cloned grid cells/UI RNG and the window
+packet before publication. Guards cover registry/session/task/access/security
+epochs, original controls, current-grid identity, canonical authority and the
+prepared cell/window revisions. Targeting also rechecks the complete world.
+Work changes only transient task/cell/view state and takes no complete-world
+copy. Publication uses checked no-fail cell/view commits after the final guards;
+errors retire the task without accepting its candidate or calling a default
+provider. Already accepted external changes remain intact.
+
+HighSecurityPage supplies a weak grid proxy; retaining it cannot retain a retired
+page or renderer. The task owns no raw grid pointer across calls. Completion
+does not imply authentication: Proceed still asks the selected authentication
+rule about the actual locked cells, and the parent owns final aggregation/score.
+
+DecypherWindow and Desktop own launcher/CPU integration, the native four controls,
+selection/following, independent per-control movement, clipping and caption
+shaping. The base catalog IDs are decypher.ui.icon.tooltip,
+decypher.ui.status.target, decypher.ui.status.working,
+decypher.ui.progress.tooltip and decypher.ui.close.tooltip. Catalog replacement
+uses ordinary translation contributions; no Lua UX behavior or host is exposed.
+Cell/work/window state is transient. Reopening restores disconnected, with no
+task, cells or grant, while canonical challenge levels and the score retain
+their existing save contract.
+
+## High-security challenge policy
+
+org.hackerelite.base:world.high-security requires high-security-v2, behaviors-v1
+and null state_schema. API 1/Lua 5.5 declares exactly:
+
+~~~text
+initialize(cypher_known: boolean) -> nil
+review(returned_kind: string, security: integer, monitor_running: boolean) -> nil
+finish() -> nil
+satisfied(kind: string, security: integer) -> boolean
+~~~
+
+[The C++ query owner](../../src/game/high_security.h) activates a fresh selected VM
+for every call. It returns an owned outcome without modifying a session,
+computer, score, connection or UI. Module load cannot use domain hosts.
+No clock, RNG, credentials, files, raw record bank or navigation hosts exist.
+The manifest bounds each VM to 256 KiB heap, 10,000 instructions and 256 host
+calls. Public functions validate caller input before activation; provider errors,
+budget failures and cancellation discard the candidate without fallback. Error
+messages identify the provider without exposing its arbitrary error payload.
+
+`satisfied` observes one supported kind and nonnegative signed-32 level. Its
+invocation cannot use any domain host, including count/kind/security. It returns
+a strict boolean for the rule's per-requirement satisfaction predicate. C++
+receives that fact for status caption/bitmap selection without choosing a threshold.
+The default returns security != 10, matching native parent status and its
+completed-row trace condition. It uses the same Lua function for both.
+Custom providers own consistency between satisfaction, capture, tracing and final
+aggregation; the host never derives a grant or a write from this boolean.
+No result is persisted. Known levels stay intact under reselection, and a later
+observation uses the active provider. This query has no UI navigation or timing
+inputs. Provider errors, bad signatures/results, host use and cancellation fail
+without a native fallback.
+
+high-security-v1 providers are rejected. A replacement declares v2 and all four
+exports. Base 0.168.0/runtime v161 expose this contract; authentication v6, the
+body-22 schema, English inventory and numeric patches are unchanged.
+
+Initialization exposes only:
+
+~~~text
+require(kind: string, security: integer) -> nil
+~~~
+
+Declarations append supported password/cypher requirements in provider order,
+at most once per kind. Levels are nonnegative signed-32 integers. A cypher
+declaration requires the captured cypher_known input. Returning without a
+declaration deliberately prepares an empty set. The default requires known
+cypher metadata and declares password/10 followed by cypher/10. It neither
+invents difficulty nor supplies a password-only fallback.
+
+Review and finish receive an owned copy of known requirements and expose
+zero-based candidate observations:
+
+~~~text
+count() -> integer
+kind(index: integer) -> string
+security(index: integer) -> integer
+level(index: integer, security: integer) -> nil
+~~~
+
+Reads observe earlier candidate writes in the same query. Writes preserve
+requirement identity/order and may update each level at most once. Review may
+write only the returned child's matching requirement. Empty returned_kind means
+no returning child. C++ validates this binding from a supported kind; it does
+not decide whether a level completes that challenge. The default captures
+returned levels below 10, preserving older completion on Guest/10 reentry.
+
+Review additionally exposes trace(index: integer) -> nil, once per requirement.
+The result retains the request count for later checked world publication.
+Default review requests tracing for every level unequal to 10 while Monitor is
+running, including previously completed rows on reconnect. These are game trace
+requests, not UI cues. Custom rules may change capture thresholds and trace
+conditions within the same supported-operation bounds.
+
+Finish instead requires exactly one grant(name: string, security: integer) -> nil
+or deny() -> nil. Names are nonempty UTF-8/NUL-free up to 127 bytes. Levels
+retain the nonnegative signed-32 bound. Finish can stage level changes on either
+outcome; it cannot change the requirement set or request tracing. The default
+computes max(1, all levels), denies at or above 10 without changing levels, and
+otherwise grants Valid/aggregate and resets every level to 10. A custom rule may
+choose different aggregation, principal and reset levels.
+
+The [body-22 storage contract](world.md#high-security-challenge-and-score-storage) owns
+durable requirements/levels and the independent optional score. These queries
+do not initialize or increment that score. Known saved facts are supplied to
+review/finish directly; neither operation calls initialize. GameSession publishes
+these candidates through the checked C++ mechanism below. The
+[entry controller](#criminal-entry-presentation) presents those outcomes.
+[Normal opening](records.md#criminal-session-opening) prepares canonical criminal roles.
+[Native control flow and adaptations](../evidence/criminal-authentication.md).
+
+### Checked high-security publication
+
+GameSession::prepareHighSecurityReview takes a live HighSecurityPresentation and
+the actual previous child from C++ navigation. It passes the retained remote
+identity's level, or Guest/10, and the current selected Monitor state to review.
+Identity origin does not restrict which previous child can capture that level.
+Each requested trace evaluates selected world.security in order against the
+preceding candidate progress/RNG. Zero requests run no security event. Levels,
+trace state and any selected RNG/schedule changes publish together.
+
+prepareHighSecurityReturn consumes one fresh SessionAuthentication from a
+password/cypher child and the live source page's HighSecurityPresentation. It
+stages that child identity, parent capture and tracing in one command. Password
+returns retain the child's prepared Login security effects before parent trace
+requests; cypher returns retain their original page/count proof and add no Login
+event. The child kind comes from this fresh operation. The separate review API
+still captures retained identity from the actual previous page without requiring
+a new same-kind login.
+
+The child result is consumed even if return preparation fails. Ordinary full
+authentication and stale/foreign child results are rejected. The command's
+authentication() preview remains partial; it cannot authorize an operation.
+The controller prepares its parent from the candidate state and selected
+satisfaction facts while keeping the source child and its original controls
+registered. Failure or discarded preflight publishes neither the identity nor
+its levels, Login/trace progress or RNG. commitHighSecurity rechecks the source
+page, child proof and captured authority before publishing them together. Only
+then may the controller retire the source page. Accepted partial identities
+release the child proof so they survive the return. Score counting remains final
+Proceed's responsibility.
+
+prepareHighSecurityFinish returns a SessionHighSecurityChange containing final
+levels and an optional full SessionAuthentication for permission/view preflight.
+A custom deny may still edit levels. A grant stages exactly one C++ score
+increment when the historical total is known, with native signed-32 wrap;
+unknown totals stay unknown. Newly created players start at zero. Child success,
+review, denial, reconnect and credential reset do not increment this count.
+
+These preparations capture the complete canonical world, account authority,
+connection, registration and access/security epochs. The page's active predicate
+must check its original registrations, including replacement and retirement.
+commitHighSecurity rechecks the page and captured facts, then publishes by moves
+and swaps without Lua or further draws. Closed/expired views, cancellation and
+stale, foreign, moved or consumed commands cannot publish. Observed retirement
+and cancellation remain latched. Failed preparation/preflight leaves accepted
+levels, score, trace and access unchanged. Record/file bank objects retain their
+addresses. Final grants become full operation authority only at publication.
+
+Save/reopen retains levels and score, restores disconnected and recreates no
+grant. Known requirements skip initialization even under a replacement provider;
+subsequent review/finish use the active selection. These operations add no Lua
+hosts or saved fields. The satisfaction query above supplies a separate rule
+observation for status presentation. C++ owns the entry presentation below;
+the [purchased task](#decypher-task-and-current-page-publication) consumes the selected work rule.
+
+### Criminal entry presentation
+
+Desktop routes a canonical criminal role through RemoteComputerPage's welcome,
+HighSecurityPage's parent, UserID or cypher child, and the criminal menu. Names,
+addresses and computer types do not infer this role. The parent keeps selected
+requirement order and calls satisfied for each row. Status, row shading and menu
+permissions observe the active providers. They do not authorize operations.
+Known-empty custom requirements still show Proceed so the selected finish rule
+can run. Native Create registers Proceed inside its option loop; default
+requirements are nonempty and retain its ordinary controls.
+
+Child and final returns prepare and draw their destination before checked
+publication, retaining original source registrations until commit. Provider,
+catalog, font or drawing errors keep the source page and accepted world. Denied
+final outcomes publish their selected level changes and prepared status together.
+After success, old callbacks and weak page proofs retire. Remote transitions
+reveal task windows before subsequent task dispatch, using the existing C++
+window owner and ordering.
+
+The cypher matrix uses CypherGrid's independent presentation stream and accurate
+UI clock. Reopening creates fresh cells without clearing captured canonical
+challenge levels. Grid clicks only request targeting; they cannot lock cells.
+The C++ tool mechanism can lock cells on the current live page. It grants no
+authority. CypherGrid prepares owned cell/RNG snapshots before lock publication.
+Discarded or failed preparations leave accepted cells and UI randomness intact;
+animation, direct locking, another publication or source destruction retires an
+older snapshot. Commit rejects foreign, stale or consumed commands before
+swapping cells/RNG without allocation. Moving transfers the proof to the new
+command. Preparation preserves the animation clock.
+Only seed-constructed grids own clonable random state. The injected callable
+constructor keeps direct animation/locking but explicitly rejects staged locks,
+because its captures may borrow mutable services. These operations are confined
+to the UI thread. Proceed authenticates the actual current count through the
+selected rule. There are no added Back, Cancel or free bypass controls.
+
+The English remote.criminal.* entry IDs cover title, welcome, child/parent/menu
+captions, status, tooltips and explicit denied/unavailable feedback. The title
+takes a named computer argument. Reference English uses retail status/Proceed
+bitmaps; changed captions use the existing text renderer. Lua gains no UI hosts,
+providers, exports or saved fields. Catalog-only changes retain gameplay identity.
+Search Records uses the [criminal controller](records.md#criminal-record-presentation).
+View Logs uses the [shared computer view](logs.md#remote-computer-logs); Security remains
+explicitly unavailable. Normal opening prepares
+the canonical criminal role; the purchased
+Decypher uses the task contract above.
+[Native mapping and checks](../evidence/criminal-authentication.md#entry-navigation).

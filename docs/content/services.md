@@ -1,0 +1,282 @@
+# Record screens and Internal Services
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+### Social-security screens
+
+The C++ [PersonRecordPage](../../src/app/person_record_page.h) shares the academic
+search/scan and checked result owner with a SocialSecurity kind. Desktop resolves
+the saved social_security.host role, including custom Lua addresses and raw
+names, through RemoteComputerPage welcome, UserID and the two-option menu.
+The social screen title is catalog text, independently of raw computer identity.
+View Logs uses the [shared computer view](logs.md#remote-computer-logs). The separate
+generic Records screen remains unavailable.
+
+The bank-order scan, strict over-100-ms presentation gate, ASCII-only comparison,
+127-byte whole-grapheme query capture and unknown-person photo0 fallback follow
+the academic contract above. The two native interface clocks remain independent. Photos resolve to the
+default-theme graphics/photos/imageN.tif resource keys, matching native
+button_assignbitmap through Options::ThemeFilename.
+A detached or retired frame does not scan. Fields are Social Security, D.O.B,
+Marital Status and Personal Status, with the native ss_* control identities.
+All four drafts remain editable regardless of Commit permission. They use
+LoginInput BoxedText: single-line text, permanent borders, existing Tab/grapheme/
+IME ownership and no newline insertion. Name is a passive bordered caption.
+The shared single-line renderer rejects control characters and unavailable glyphs
+without replacing fields or changing the bank; the raw record kernel does not
+introduce date, number or status validation.
+
+Selected records.social-security-access supplies Commit eligibility and live
+Proxy outcomes. C++ preflights every row and result before checked publication.
+Done or unfocused Escape discards drafts; focused Escape clears a field.
+Only accepted raw record bytes persist. Reopen starts disconnected and recreates
+search/fields from the canonical saved bank, without storing scan/focus/drafts.
+The 36 remote.social-security.* English entries own captions, headings, tooltips
+and results. value uses one named string argument value; title is plain.
+English inventory is 1344. Base 0.162.0, runtime v155, 35 providers/70 exports,
+37 runtime files, null schemas and body 20 remain unchanged. Catalog-only changes
+do not change the gameplay fingerprint. The recovered Log in button is 80 pixels
+wide in both academic and social welcome screens. Test Machine retains its
+160-pixel Start the test button. [Evidence](../evidence/social-security.md#ms8d4b-social-screens)
+records native mappings and the local verification scope.
+
+## Internal Services Help
+
+T12a2a's [native evidence](../evidence/internal-services-help.md) and
+[content ledger](../evidence/internal-services-help-pages.json) recover the complete
+five-menu/24-document Help tree. These are C++ UX and localizable explanatory
+content, governed by the existing selected ReadHelp permission. T12a2b implements
+the tree in C++ `HelpPage`; the evidence ledger is not a runtime pack input.
+Add no Lua UI behavior or presentation host. Help descriptions do not implement
+the gameplay they explain.
+
+Catalogs use the qualified `org.hackerelite.base:remote.help.` prefix. Each ledger
+page's semantic ID owns `.title` and `.subtitle`; documents add `.body` and
+`.return`. Menus own `.option.<destination-id>.label` and `.tooltip`, with
+`main-menu` for the external return. Shared `mail.label`/`mail.tooltip` retain
+native wording. T12a2c retires the earlier unsupported-receipt feedback. The English catalog contains 174 Help entries. Native text hashes and attribution are in
+[the provenance](../evidence/internal-services-help.md).
+
+Translation packs can replace these catalog entries through the existing catalog
+selection API. Reference base English uses native geometry. A translated entry,
+non-English locale or forced localized mode selects the measured layout for its
+whole page: wider headings/menu rows, a 640-pixel body region up to 480 pixels
+high and measured footer widths below the accepted body. Invalid glyphs or a page
+that cannot fit fail before replacing the previous page. Revealed prefixes remain
+valid UTF-8. Catalog selection affects neither the graph nor saved gameplay state.
+The route uses current selected ReadHelp access and rejects stale callbacks. No
+new behavior, feature, host, export or persistent state is introduced by the tree.
+
+### Help document receipts
+
+T12a2c connects pages 42..47 to `GameSession::prepareDocumentMail(subject_key,
+body_key)`. This C++ API requires the current connected principal's ReadHelp
+permission. HelpPage supplies complete document catalog IDs, never the partial
+caption. The candidate uses the current date, a new monotonic inbox ID, To=PLAYER,
+the source host's existing From recipe and empty links/codes. Each accepted click
+appends another message. Draft/attachment/claims, queue/cursor, RNG, ratings,
+balances and missions are preserved; the Help page and reveal keep running.
+
+C++ stamps Subject/Body SessionText references with the source name's initializer
+producer target. Existing selected-provider/dependency namespace authorization
+governs their catalogs; document text is not returned by a Lua UI behavior. The
+same selected session.initialize-v4 message_sender query receives the new inbox
+ID, From key and Subject key in a fresh host-free context. The default's added
+host.internal mapping returns the recovered raw Uplink Internal Services System.
+Custom initializers can supply distinct canonical data through the same query.
+Empty/invalid output or provider failure rejects the receipt without fallback.
+Known saved identities are not queried again. Display names remain localizable.
+
+Existing selected world.mail routing must resolve PLAYER to PLAYER. Other results
+are explicitly unsupported here; a server-authored receipt is not silently
+converted to a queued player draft or bounce. Bounds and catalog validation run
+before publishing. The SessionMailSend handle is one-shot/move-only and binds the
+complete original world plus remote principal/access epoch. No rules rerun at
+commit. Changes in world, access, session or cancellation reject stale candidates.
+The existing save-generation exception remains: a storage-only generation advance
+does not invalidate an otherwise unchanged candidate.
+
+Desktop preflights the proposed notification controls/tooltip glyphs and prepares
+the arrival sound command before commit. Playback retains the existing audio
+device/cache failure contract. Preparation failure retains the page/reveal/draft and consumes
+no inbox identity or cue. Success publishes the notification alongside the inbox;
+there is no additional receipt-success sound. Body/Subject remain qualified
+references through body-8 save/reload and locale/catalog changes. Raw sender stays
+the captured fact used by Reply, independently of the rendered From caption.
+
+Base 0.119.0 versions the default canonical-data addition; examples and fixture
+dependencies advance together. All Lua exports/hosts, numeric/VM contracts, sixteen
+providers and body 8 are unchanged, so scriptRuntimeContract remains v118. No new
+state field or compatibility conversion is needed. See
+[receipt provenance](../evidence/internal-services-help.md).
+
+## Gateway catalogue recovery
+
+T12a3a's [native contract](../evidence/gateway-catalogue.md) and
+[resource ledger](../evidence/gateway-catalogue.json) establish the page, ordered
+definitions, current-gateway lookup, price and description behavior. T12a3b1 now
+retains costs, upgrade capacities and raw legacy descriptions in the C++ resource
+catalogue/probe. It preserves source order, resource precedence and image indices;
+it performs no semantic description correction, quote or catalogue admission.
+The same-line description is bounded to 255 bytes, independently of translations.
+There is no new pack API, catalog entry, saved field or provider in that slice.
+Base 0.119.0/runtime v118, sixteen providers and body 8 stay unchanged.
+
+### Gateway catalogue contract
+
+T12a3b2 introduces gateway-catalogue-v1 and the stateless selected target
+org.hackerelite.base:gateway.catalogue. It uses ContentSet::activate for defaults
+and explicit replacements. It declares exactly these exports:
+
+| Export | Arguments | Result |
+| --- | --- | --- |
+| catalogue | none | nil |
+| quote | candidate source index, current source index, both integers | integer credits |
+
+Each export returns exactly one primitive value. catalogue must explicitly
+return nil, as in the existing script execution contract.
+
+The C++ GatewayCatalogue owner copies the parsed definitions before activating
+the provider. The snapshot stays fixed if the original resource owner reloads.
+Lua source indices are one-based declaration indices, independent of sorted row,
+translated text and the attached source image index. There is no VM or catalogue
+cursor in a save. An unloaded resource catalogue rejects before activation.
+
+| Host | Contract |
+| --- | --- |
+| count() | Number of source definitions, 1..128. |
+| name(index) | Exact legacy name bytes, including padding; never a translated caption. |
+| description(index) | Raw legacy description bytes, before correction or localization. |
+| value(index, field) | Integer metadata. Fields are cost, cpus, memory, upgrades, security, bandwidth, width and height. Memory is the slot count, not Gq. |
+| offer(index, nameId, descriptionId) | Append one catalogue row referring to the source definition and qualified plain-text catalog IDs. Only valid during catalogue. |
+
+Read hosts work only inside either export, never at module load. Indices must
+identify a source definition; unknown fields reject. Each source may be offered
+once. Offered definitions require positive CPU/memory capacity and bandwidth as
+an engine integrity constraint. Empty offer lists are allowed. Both text IDs
+must resolve in English through the selected provider's own namespace or direct
+dependencies, using normal catalog authorization. Other locales resolve when
+the C++ view presents them. No filesystem, presentation, mutation, RNG or clock
+host is provided.
+
+C++ quote callers identify an offered row and the current exact legacy name.
+The current definition must exist and be usable, even when a custom provider
+does not offer it. Missing/invalid references reject; they never yield a fake
+zero quote. Lua receives the two source indices and may query the frozen data.
+Its integer result must fit signed 32-bit credits, including negative values.
+Quote is a read-only query; authors must return the same result for the same
+source pair within the frozen snapshot. It must not advance a gameplay rule.
+Provider error, wrong result, exhausted budget or cancellation retires that
+owner without retrying the default. Calling offer during quote rejects. Quotes
+do not debit, grant, schedule or authorize an exchange.
+
+The default provider skips unusable definitions and sorts by cost, then unsigned
+legacy name bytes as native strcmp does. Each row keeps its source definition
+and image identity. Its quote is candidate cost minus current cost times three
+integer-divided by four. The bounded nonnegative resource costs make this exact
+for the recovered x87 expression, including truncation; no binary32 store or
+new numeric host is introduced.
+
+Known default names map to `gateway.catalogue.definition.<id>.name/description`
+catalog entries. English preserves native name padding and corrected description
+text, including VIRTUANET. Catalogs own display text independently of retail
+resource precedence. Replacing a raw description alone does not replace its
+catalog entry. An unknown usable name requires a selected provider with explicit
+text mappings; the default rejects rather than inventing a translation or hiding
+the row. Custom providers can read raw bytes and declare their own localized
+entries. Dynamic data/gateways discovery remains unsupported.
+
+The feature requires behaviors-v1. Base 0.120.0/runtime v119 version this new
+five-host surface and seventeenth provider; body 8 and numeric patches remain
+unchanged. Saved gameplay fingerprints stay diagnostic. The frozen rule is
+transient and never mutates saved state. T12a3c binds the authenticated C++
+page below; chapter-three semantic observation and progression remain T12b.
+
+Default availability/order/quote data belong in the base pack; the view, reveal,
+scrolling, input and localization layout belong in C++. Native description
+correction must map to default data/catalogs, with raw external bytes retained
+separately. Legacy names and image indices remain resource identity, independent
+of translations and sorted rows. Defaults/custom providers must use the same
+ContentSet::activate path and reject unsupported identities/errors without
+silently calling defaults. Viewing/quotes do not authorize or complete an exchange.
+Dynamic definition discovery and multiple-account economics remain separate gaps.
+The evidence ledger is not a runtime input. Full native exchange and multiple-
+account charging need separate contracts and checks.
+
+### Gateway catalogue presentation
+
+T12a3c binds the selected catalogue to the authenticated C++
+[GatewayCataloguePage](../../src/app/gateway_catalogue_page.h). Gateway upgrades
+opens the real view on Internal Services. The current principal, connection
+route, access epoch, session revision and registration scope its controls.
+Preparing a page or selection validates captions and images before publishing;
+failure retains the previous menu or selected details. A failed rule owner has
+no default fallback. Closing the page retires its controls.
+
+Ten fixed row slots consume selected offers and quotes. Names/descriptions come
+from each offer's authorized catalog references, while source definition/image
+indices remain untranslated. Current-model selection uses the exact raw name,
+including padding. Selecting an empty slot retains the preceding details and
+thumbnail. Scrolling changes visible rows without changing details; its offset
+survives page/session replacement within the process and is never saved.
+
+C++ owns the three independent caption reveals, source-sized clipped thumbnails,
+affordability colors, input and return to the same host menu. Stats reveal over
+formatted UTF-8 byte length times 50 ms; descriptions use 1500 ms. Native English
+retains recovered geometry. Other catalog providers/locales use measured name,
+quote and row sizes, a separate detail column and full-text preflight. Text that
+cannot fit or lacks glyphs rejects preparation without publishing partial text.
+Reveals advance whole graphemes. Return is inert; positive-speed Escape returns
+when no modal is open. Pointer Close works while paused.
+
+Seventeen `gateway.catalogue.ui.*` keys own headings, tooltips, actions, numeric
+formats, initial accessing text, shared scrollbar wording and authored feedback.
+`price` takes integer cost; `stats.left` takes integer cpus/memory, and
+`stats.right` takes integer security/bandwidth. Their ICU ungrouped-integer
+formats preserve reference numbers and allow independent translation. Memory is
+presented as eight Gq per slot. Catalog-only changes do not change gameplay
+identity, base 0.120.0/runtime v119, seventeen providers or body 8.
+
+Upgrade explicitly reports that purchases are unimplemented. It does not debit,
+schedule or fabricate an exchange, including for negative/affordable quotes.
+Actual exchange and dynamic definition discovery remain separate work. The page
+alone implements no progression; T12b supplies
+[the chapter-three observations and rule](#chapter-three-progression). This transient read-only view does not satisfy L3 recurring
+rule/save/reload acceptance.
+
+### Chapter-three progression
+
+T12b extends tutorial.progression under tutorial-progression-v6, base 0.121.0 and
+runtime v120. select-future starts chapter three through the same selected
+advance export. v1/v2/v3/v4/v5 requirements are retired; enabled examples and
+fixtures update their exact base pins. Host/export signatures, seventeen game
+providers, numeric patches and body 8 remain unchanged. Gameplay identity changes;
+saved fingerprints remain diagnostic and loaded sessions bind current providers.
+There is no saved chapter or VM state.
+
+Default Lua owns 28 narrated entries and the final menu return, inherited Next/
+latch values and all objective predicates from
+[the native contract](../evidence/tutorial-chapter-three.md). Existing invocation
+snapshots gain five semantic page tags. HelpPage's committed root/category/
+document kind supplies Help tags independently of translations. For native
+ComputerScreen type 33, Lua accepts main-menu, help-root or help-menu at Internal
+Services. The exact Help/ gate accepts only help-root; the exact Internal
+Services Main Menu gate accepts only main-menu. Mission-board and gateway-
+catalogue gates require those actual pages at the correct host. The accepted
+empty mission bank needs no fabricated offer to progress.
+
+C++ owns chapter-picker input, the existing speed-control hints and the five
+1000-ms reveals; other chapter-three captions use 3000 ms. Next may latch during
+reveal, and each eligible task Tick advances once. Menu entry, Skip, cancellation
+and Close retain owned-hint cleanup. Both chapter-three labels dispatch the
+public select-future event; the custom Finance provider replaces its objective
+and narrative through that same API. Temporary unsupported-chapter intent,
+request and catalog feedback are removed.
+
+Twenty-eight tutorial.future.* English/pseudo entries retain native text and
+[provenance](../evidence/tutorial-chapter-three.md).
+Descriptions of pay, ratings, gateway exchange and security remain narration.
+The tutorial cannot grant software, generate/accept a mission, debit a gateway,
+change ratings or alter RNG. Restore/recreation starts fresh chapter one.
+T13's whole-plan acceptance and L3's recurring-rule save/restart proof remain
+separate gates.

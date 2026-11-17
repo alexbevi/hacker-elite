@@ -303,7 +303,7 @@ The C++ owner validates bounded descriptions/state and returns one candidate.
 Its monitor snapshot compacts the native one-flag scan into a flagged index.
 Provider failure/cancellation publishes nothing, retires the instance and never
 falls back. Module/description/evaluation hosts are phase-scoped. See
-[the public contract](../CONTENT_PACKS.md#security-rule) for signatures and ranges.
+[the public contract](../content/security.md#security-rule) for signatures and ranges.
 
 Base 0.107.0/runtime v107 add the provider/host contract; catalogs and record
 version 5 remain unchanged. The practice provider deliberately waits 90 seconds
@@ -331,7 +331,7 @@ owner for each parsed route code, without publishing a remote principal. This
 uses initialized account authority, not mere saved-code presence or a second
 security account table. Unknown account banks still deny explicitly.
 
-The [world-security-v2 contract](../CONTENT_PACKS.md#security-rule) adds caught
+The [world-security-v2 contract](../content/security.md#security-rule) adds caught
 outcomes and counter candidates under base/runtime v108. Default action 0/1
 increments recent/current-period once, preserves previous-period, and returns
 none/disconnect respectively. Other effects remain unsupported. The practice

@@ -199,7 +199,7 @@ remain unverified.
 ## MS8d3a2a selected work rule
 
 Selected `org.hackerelite.base:tasks.proxy-disable` now provides stateless
-required/advance exports under proxy-disable-v1. The [public API](../CONTENT_PACKS.md#proxy-disable-work-candidates)
+required/advance exports under proxy-disable-v1. The [public API](../content/file-tools.md#proxy-disable-work-candidates)
 specifies stage names, typed outcomes, captured-system hosts and bounds.
 ProxyDisableRule returns owned work/outcome, trace-request and ordered disable
 indices. It never changes a live system, account, saved record or RNG. Every
@@ -275,7 +275,7 @@ C++ GameSession::prepareSystemDisable consumes captured indices and a semantic
 trace request from the selected tool result. It extends the existing
 SessionSecurityChange rather than adding a parallel world/publication owner.
 It does not choose eligible types/levels, infer completion or reject a valid
-partial failed result. [The public contract](../CONTENT_PACKS.md#checked-system-disable-publication)
+partial failed result. [The public contract](../content/security.md#checked-system-disable-publication)
 defines index scope, mapping restrictions, cancellation and lifetimes.
 
 The current target must have canonical computer facts and a supported live
@@ -422,7 +422,7 @@ Already-enabled read-only adapter systems are confirmed no-ops. Actual writes
 to read-only facts reject. The source/facts are borrowed for one synchronous
 call; no callback or Lua heap survives. Resource-key limits/cache and staged
 RNG are mechanisms; C++ contains no account-selection, password pool or cadence
-fallback. [The public API](../CONTENT_PACKS.md#selected-security-reset-candidates)
+fallback. [The public API](../content/security.md#selected-security-reset-candidates)
 defines host types, limits, scopes and failure semantics as standalone choices.
 
 Base 0.157.0/runtime org.hackerelite.lua-5.5.1.v151 add one provider/three exports,
@@ -545,7 +545,7 @@ and flag-only changes preserve a valid grant. Remembered strings remain; selecte
 authentication makes old codes stale. Old Password Breaker work cannot publish
 the captured old password or RNG after retirement. Semantic lost-login addresses
 are available during C++ preflight; their native screen presentation is still
-separate work. [The API](../CONTENT_PACKS.md#checked-reset-publication) defines
+separate work. [The API](../content/security.md#checked-reset-publication) defines
 these lifetime and publication choices independently of native account policy.
 
 ### Focused verification

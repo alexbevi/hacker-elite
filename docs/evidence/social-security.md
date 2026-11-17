@@ -255,7 +255,7 @@ Lua owns month/day/social-number selection, the fixed 2010 year, raw status pool
 legacy spellings and registration values. Default generate consumes exactly five
 bounded draws in native order. registered consumes none. C++ contains no second
 field generator or fallback data. The provider uses ContentSet::activate just as
-replacement providers do. [The public contract](../CONTENT_PACKS.md#selected-social-security-record-generation)
+replacement providers do. [The public contract](../content/records.md#selected-social-security-record-generation)
 defines signatures, input/field bounds, scoped field/random hosts and limits.
 
 PersonRecordRule shares academic generation's field/RNG candidate mechanism:
@@ -338,7 +338,7 @@ names or fields. A new key under an older body, missing body-18 key, malformed
 object/value, extra key, invalid reference or academic alias rejects. Decoding
 and read-only storage inspection invoke no Lua, resource access, RNG, initialization
 or file publication. Older engines reject body 18. The HESESS01 envelope,
-checksum and four-MiB bound are unchanged. [The public schema](../CONTENT_PACKS.md#social-security-role-storage)
+checksum and four-MiB bound are unchanged. [The public schema](../content/records.md#social-security-role-storage)
 records the compatibility contract.
 
 The read-only probes report the role fact without including its bank/passwords.
@@ -413,7 +413,7 @@ existing companies and people; writes target newly created computers only.
 
 The nine additional hosts are company_exists, person_count, person_id, person_name,
 person_age, social, account_field, social_record and social_registered_record.
-The public [API](../CONTENT_PACKS.md#selected-social-world-preparation) defines
+The public [API](../content/records.md#selected-social-world-preparation) defines
 their signatures, invocation phase and bounds. Person IDs are durable identities,
 not indices. account_field changes only an exact Name/Password-bearing account
 on a new computer. Nested social record calls resolve the selected
@@ -535,7 +535,7 @@ Default Lua owns the security/Proxy outcomes; C++ supplies captured observations
 stable IDs, copied field edits and checked publication. The edit operation means
 Commit eligibility, not a gate on local draft input. Future C++ Social UI owns
 focus, scan, timing, captions and result preflight. No UX Lua host is added.
-[The API](../CONTENT_PACKS.md#social-security-edit-permissions-and-publication)
+[The API](../content/records.md#social-security-edit-permissions-and-publication)
 defines signatures, bounds, selection/error semantics and save behavior.
 
 recordEditAccess shares query validation/activation with academic access while

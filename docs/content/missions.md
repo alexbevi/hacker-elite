@@ -1,0 +1,852 @@
+# Mission generation and offers
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Initial ordinary mission generation
+
+Selected `org.hackerelite.base:missions.generate` uses mission-generation-v10,
+behaviors-v1, API 1/Lua 5.5 and null state_schema.
+Its exports are `initialize(date, rank: integer) -> nil`,
+`generate(date, rank: integer, connected_address: string) -> nil`,
+`computer_hacked(date, computer: integer, captured_hacker: string) -> string` and
+`next_deadline(date: integer, initial: boolean) -> integer`. Initial population
+and live attempts use the same validated hosts below. The cadence query has no
+domain hosts. These are stateless command activations; VM locals are not a saved
+cursor. The investigation export has the separate context below; it does not
+receive financial hosts. Retired generation features reject without fallback.
+
+### Breach investigation admission
+
+The existing security-reset sweep invokes computer_hacked on its private world.
+Computer is the existing one-based canonical computer index. The default increments
+the target's two int32 recent-hack counters with wrapping addition, then applies
+the numeric trace-action gate, actor lookup, conditional NPC chance and pending
+type-6 duplicate scan. It does not compare a duplicate's date or assigned jobs.
+Native eligibility, draw order, casts and factory text are recorded in
+[the evidence](../evidence/access-log-tracing.md#investigation-admission).
+
+The result is exactly created, trace-action, chance, duplicate or declined.
+Created requires exactly one new type-6 offer for this target and captured hacker.
+Other outcomes cannot allocate an offer. A replacement may decline without incident
+effects, change eligibility/costs/priority or use authorized catalog text. There is
+no default fallback after an error. Preparation emits no committed tracing record.
+
+This invocation retains ordinary company/computer, text/offer placement and portable
+numeric/RNG hosts, omits financial_* hosts, and adds:
+
+```text
+offer_type(position: integer) -> integer
+offer_hacker(position: integer), offer_first_link(position: integer) -> string
+hack_actor_known() -> boolean
+hack_incident(computer, delta: integer) -> nil
+resource(data_path: string) -> string
+trace_account(computer: integer, username, password: string, security: integer) -> string
+trace_offer(computer: integer, hacker: string, difficulty, payment, minimum_rating,
+            accept_rating, date: integer, contact, employer_id, description_id,
+            public_details_id, assigned_details_id: string) -> integer
+offer_priority(offer: integer, priority: boolean) -> nil
+offer_code(offer: integer, address, value: string) -> nil
+offer_date_reference(offer: integer, field, argument, string_id: string, date: integer) -> nil
+```
+
+Pending positions are one-based. Incident/account/trace-offer hosts are restricted
+to this computer; incident and account declarations occur at most once. Incident
+delta is int32. Account creation uses existing unique-name, UTF-8, 256-account and
+4096-record bounds. It returns the UserID protocol code and does not reroll a
+collision or grant that code to the player. Resource reads are invocation-cached,
+limited to eight normalized data/ paths of at most 65536 bytes each, and use the
+runtime reader with cancellation checks. Empty/NUL password pools fail explicitly.
+
+Trace offers use the ordinary board's 256-offer and uint32-ID limits, existing
+rating/payment/date/text validation, a captured canonical hacker name of at most
+63 UTF-8 bytes, and the target as their first link. New-offer setters cannot edit
+existing offers. Codes require known hosts, distinct pairs and the existing
+bounded UserID protocol. Date references supply integer hour/minute/day/month/year
+arguments through GameDate; Lua chooses their authorized catalog ID. Default text
+uses missions.trace.*, calendar.short and the existing rank/company catalog IDs.
+Credentials and captured names never appear in tracing diagnostics.
+
+SessionSecurity applies staged reset prefixes before nested admission, shares the
+resulting RNG with the remaining sweep and returns all changed log banks once.
+Checked world publication adopts accounts, counters, board, logs and RNG together.
+Dropped/stale/failed candidates publish none of them. Hacked-computer news, separate
+completed-ALL-file admission, NPC uptake/attempts and legal outcomes remain unsupported.
+
+### Ordinary generation context
+
+The default supports ordinary file theft/deletion and academic, social-security
+and criminal record offers, plus financial Balance/Loan jobs.
+[Financial generation evidence](../evidence/financial-missions.md#selected-financial-mission-generation)
+defines the supported financial branches. Generation v7 and earlier reject at load;
+no compatibility fallback remains.
+
+[prepareInitialMissionOffers](../../src/game/mission_generation.cpp) activates the
+selected provider on a copied, validated world and RNG. `prepareSession` invokes
+it only for a newly created, disconnected session with known company facts,
+after company, mail and board preparation, before the opening is saved or published. The
+existing board initializer declares the bank; this provider owns world-aware
+initial offers. Restoring any record never replays initial generation, including
+when its saved board is empty or its company facts need preparation. Tools
+without a company source may still create an unknown world and empty board.
+The saved schedule below supplies subsequent attempts without replaying startup.
+
+All domain hosts require an active initialize or generate invocation. They expose
+canonical observations and candidate operations, without filesystem, UI or live
+container access:
+
+```text
+company_count() -> integer
+company_name(index: integer) -> string
+company_type(index: integer) -> integer
+computer_count() -> integer
+academic_computer() -> integer
+social_security_computer() -> integer
+criminal_computer() -> integer
+financial_bank(target: integer) -> boolean
+financial_count(target: integer) -> integer
+financial_number(target, account_index: integer) -> integer
+financial_owner(target, account: integer) -> string
+player_name() -> string
+person_known(name: string) -> boolean
+record_count(target: integer) -> integer
+record_has(target, record_index: integer, field: string) -> boolean
+record_value(target, record_index: integer, field: string) -> string
+contains(value, fragment: string) -> boolean
+computer_text(index: integer, field: string) -> string
+computer_integer(index: integer, field: string) -> integer
+computer_flag(index: integer, field: string) -> boolean
+system_enabled(index, system_type: integer) -> boolean
+bank_capacity(target: integer) -> integer
+bank_count(target: integer) -> integer
+bank_live_count(target: integer) -> integer
+bank_fits(target, size: integer) -> boolean
+bank_resize(target, capacity: integer) -> nil
+file_offer(kind, employer, target: integer, title: string,
+           size, encrypted, insertion_index, difficulty, payment, minimum_rating,
+           accept_rating, created_date: integer,
+           employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
+record_offer(employer, target: integer, record, field, first, second: string,
+             difficulty, payment, minimum_rating, accept_rating, created_date: integer,
+             employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
+financial_offer(employer, target, account: integer, mode: string,
+                difficulty, payment, minimum_rating, accept_rating, created_date: integer,
+                employer_id, description_id, public_details_id, assigned_details_id: string) -> integer
+offer_contact(offer_id, maximum_payment: integer,
+              money_reason_id, target_information_id, security_information_id: string) -> nil
+bank_swap(target, left, right: integer) -> nil
+bank_pack(target: integer) -> nil
+offer_count() -> integer
+offer_date(index: integer) -> integer
+offer_move(offer_id, index: integer) -> nil
+offer_text(offer_id: integer, field, argument, value: string) -> nil
+offer_integer(offer_id: integer, field, argument: string, value: integer) -> nil
+offer_reference(offer_id: integer, field, argument, qualified_string_id: string) -> nil
+random(minimum, maximum: integer) -> integer
+random31() -> integer
+```
+
+Company/computer/offer indices are one-based in their saved provider/emission
+order. File entry indices are zero-based, independently of stable FileIds and
+memory slots. Computer text fields are name/company/address; integer fields
+are type/trace-action; flags are running/open/targetable/bank. Unknown fields or
+indices reject. system_enabled reads actual canonical enabled systems. Unknown
+company state has count zero. The existing ten extended-math hosts plus
+ext_store_float preserve the recovered binary80 expressions/binary32 stores.
+RNG bounds are inclusive int32; random31 draws 0..INT32_MAX, including fixed
+ranges consuming a draw, from the candidate's SessionRandom stream.
+
+file_offer creates a type-1, uncompressed Data object, version 1, software type 0,
+and its named-file offer together. encrypted is authored nonnegative int32
+metadata (0..INT32_MAX); C++ does not impose the default provider's level cap. kind selects mission type
+1 or 2; Data type stays 1. Other objective types reject. Target must be canonical
+type 2 with a bank. Title is nonempty valid UTF-8, at most 63 bytes and cannot
+be ALL; size is 1..65536 and must fit. C++ allocates monotonic FileId and mission
+ID values. With an empty bank the insertion index is zero. Otherwise it selects
+an existing entry: a live entry moves to the end, its memory references are
+updated, and the new file takes its index and first valid memory placement.
+The bank and board remain bounded to 256 entries/offers; exhausted identities
+reject. There is no implicit growth, payment or upfront award in this host.
+Lua decides terms, eligibility and whether to request generation at all.
+
+academic_computer, social_security_computer and criminal_computer return the
+canonical computer's one-based index from its saved role, or zero when
+that role is unknown or prepared absent. They do not match English names
+or create a computer. player_name returns the registered raw name. person_known
+checks exact generated person names, independently of captions and agent handles;
+its nonempty input is at most 127 bytes. The registered player is not part of that
+generated collection; default Lua excludes that name before checking the person.
+
+record_count observes a canonical computer's complete ordered RecordBank, including
+accounts. Record indices are one-based bank positions for this invocation, not
+stable IDs. record_has distinguishes missing fields from present empty values;
+record_value rejects a missing field. Field keys are nonempty and at most 127
+bytes. No filtering, name sanitation or case folding occurs in C++. contains
+performs a case-sensitive byte substring check on two strings of at most 32768
+bytes; an empty fragment matches. There is no record mutation host. Lua chooses
+which fields to read and which records match before drawing an index.
+
+record_offer creates one type-4 offer with its record/field/two-fragment objective,
+empty file identities and target link. Both indices must identify canonical
+employer/computer facts; the target need not be type 2 or have a file bank.
+The objective has the existing body-17 constraints: each string is at most 63
+bytes, record/field are nonempty, and fragments may be empty. The host does not
+require an existing person, matching record or particular field value: those are
+selected generation policy. Default Lua requires the selected record and person.
+Assigned details start with contact only. Identity, date, rating, payment,
+producer and final text validation use the same bounds as file_offer.
+
+offer_contact attaches terms once to an offer created in this invocation,
+including a file offer. Maximum payment is signed int32. Empty information IDs
+mean known absence; other IDs create zero-argument recipes owned by
+missions.generate. Known terms bypass missing-fact preparation. Unknown terms
+retain that existing preparation path; there is no fallback after its failure.
+Both hosts only stage changes. Any later error, bad objective/text, budget
+exhaustion or cancellation discards offers, terms, IDs, banks and RNG together.
+
+bank_count returns the sparse entry-array extent; bank_live_count counts its live
+files. Default shuffle compacts after insertion before applying its chosen swaps,
+so holes consume neither file swaps nor extra RNG draws. Connected targets retain
+their physical layout and skip that compaction/shuffle.
+
+bank_resize only grows, up to 65536 slots, preserving files/IDs and existing
+placement. bank_swap swaps entries and their memory references; bank_pack
+compacts live entries and places their Data contiguously from slot zero,
+preserving IDs/metadata/capacity/counter. Lua chooses all random indices, growth
+and relayout policy. C++ validates each resulting bank before replacing it in
+the world candidate. These hosts do not mutate canonical computer security.
+
+Generated offers retain the canonical employer mailbox, target address/file and
+target link independently of captions. Payment is int32; difficulty/minimum are
+0..65535, acceptance is -1..65535 and creation date is 1..UINT32_MAX. As with the
+board API, catalog IDs are qualified; the producer is missions.generate. Text
+argument hosts allow fields employer/description/public-details/details, unique
+literal/reference names and at most 64 arguments per recipe. Assigned details
+start with exact string arguments target_file/contact for file offers and contact
+for record offers; further named arguments
+are supported and validated by the selected catalog. offer_move changes only an
+offer created in this invocation, using a one-based board position; the argument
+hosts likewise cannot edit preexisting offers. C++ does not impose date sorting.
+
+The default Lua module retains the native 17-rank/11-type weights and makes 20
+attempts, without renormalizing or guaranteeing a nonempty board. The
+single-file theft/deletion and academic branches are delivered. They choose raw employer/target identities,
+native terms/name/description/backdating and file insertion/shuffle order;
+jobs receive newest-first, stable equal-date ordering. Named-file theft now
+includes its native encrypted branch. ALL-files and other unsupported families are skipped without creating a file or
+offer or rerolling. Missing-bank targets cannot produce a job. Private targets
+retain native eligibility and use the existing same-company relay admission. The
+[evidence](../evidence/ordinary-missions.md#ms3-initial-supported-offers) records
+the exact numeric conversions, selection differences, omitted draws/population
+and warm-up. This is a supported startup subset, not native world/RNG parity.
+
+MS8a3b adds the named-file deletion branch without renormalizing type weights or
+rerolling skipped ALL/unsupported attempts. Both supported kinds consume their
+native single/ALL choice. Deletion uses difficulty*800 payment, binary32 payment
+stores and signed truncation/hundreds, while its size truncates the extended normal
+result before adding one. Theft retains its prior binary32 size store and optional
+encryption draw. Deletion creates unencrypted Data without an encryption draw.
+The native mainframe bonus is outside these ordinary type-2 targets; mainframe
+and ALL mechanisms remain unsupported. Starter B, full population and native
+startup warm-up are still separate work.
+
+For type 4, Lua consumes the native three-way family draw: academic at 0, social
+at 1 and criminal at 2. An unknown/absent role returns no offer without retry,
+before difficulty draws. This is an explicit
+adapter-world difference from native's required named computer/assertion. With a
+known academic role, Lua preserves its four subtype filters, conditional
+subject/qualification selection, registered-player exclusion, payment conversions
+and date-draw order.
+It uses the canonical employer mailbox; default world.companies supplies the native
+internal@<company>.net value. Custom world providers retain their own mailbox.
+Live academic offers still consume both unused backdating draws. Empty match
+lists consume no record-selection draw; selecting the player ends the attempt.
+Subject/qualification pools, filtering and reuse belong to Lua, independently of
+the population rule's distinct qualification pool. C++ does not parse degree classes.
+English academic briefs and Contact answers use the missions.academic catalog
+family. Record and fragment identities remain separate Lua data.
+The [MS8c5c paid journey](../evidence/academic-records.md#ms8c5c-paid-academic-journey)
+checks default/custom generation through existing Desktop controllers, real
+qualification edits, incomplete retry, payment and Finance/Status. A test-only
+replacement changes the endpoint, live qualification selection, cadence and
+awards using these public providers. Exact saved records/fields and three
+controlled due boundaries match after process restart with catalog-only changes;
+later academic offers reach the board. This acceptance changes no public API,
+shipped content or runtime/save version. It does not establish native executable,
+physical-input, audible or retail pixel parity.
+
+Three `missions.deletion.description.*` entries plus `missions.deletion.public`
+and `missions.deletion.details` preserve native wording. Public deletion
+terms have payment/difficulty/rank but no storage requirement; assigned details
+carry employer/location/address/filename/size/contact and request destruction
+followed by a completion notice. Contact facts use the existing deletion ceiling
+and explanation rule. See [numeric/text recovery](../evidence/file-deleter.md#ms8a3b-generated-deletion-missions).
+
+MS8b3 publishes the encryption draw instead of discarding its job. Difficulty 2
+keeps level zero without that draw. Other theft difficulties use direct extended
+normal truncation with a default cap of 7, after naming and before placement.
+Theft assigned details choose missions.theft.details.encrypted for levels 1..4
+or missions.theft.details.heavy-encryption above 4; zero retains the existing
+recipe. Both new ICU messages use the same named arguments and native blank
+lines. File copy preserves the encrypted metadata. Decrypter transforms the local
+copy, and an encrypted mail submission still gets a retry without payment or
+assignment removal. No generation, task or claim rule is duplicated in C++.
+See [native numeric and content mapping](../evidence/decrypter.md#ms8b3-generated-encrypted-theft).
+
+mission-generation-v10 retains criminal_computer and the ordinary generation exports,
+adding financial trace construction and NPC settlement composition. Replacements
+must declare v10 explicitly. Retired features reject at load; invalid host calls discard the candidate without
+fallback. Known saved offers, Data, IDs, RNG and schedules restore without
+replaying initialization; selected live attempts use the current rules. The
+runtime inventory owns current version/count/schema information.
+
+For social-security offers, an unknown/absent role returns no offer before
+family-specific draws.
+With a canonical role, difficulty is max(4,trunc(normal(4,2))); payment uses a
+binary32-stored normal with mean 1200*difficulty and a binary32 variation from
+the binary64 0.3 constant, then truncation and signed rounding toward zero to
+hundreds. Acceptance is min(difficulty+R(2),10), minimum view rank is
+min(difficulty,10), and the Contact ceiling truncates the extended payment*1.1
+product using its binary64 constant.
+
+One R(2) subtype selects Personal Status not equal to Deceased for a Deceased
+objective, or equal to Deceased for an Employed objective. Equality is raw and
+case-sensitive. Missing fields do not match; present empty values may match.
+The default scans all bank records in existing order, draws one matching index
+including singleton ranges, then rejects the registered player without reroll.
+The selected Name must resolve to a canonical generated person. Both objective
+fragments contain the desired status. Generation changes neither records nor
+security. Initial jobs backdate by R(96) hours/R(60) minutes; live jobs consume
+the same draws but keep the current date. Equal-date order remains stable.
+
+The eight missions.social-security.* English entries own descriptions, public
+terms, assigned briefs and the three Contact answers. Public terms take payment,
+difficulty and rank; briefs take location/address/person/contact. Raw record and
+field/status identities remain Lua data. Existing type-4 deferred
+record evaluation and mail rewards handle completion; there is no second social
+completion callback. The [paid social journey](../evidence/social-security.md#ms8d5b1-paid-social-journey)
+checks default/custom earned access, purchased Proxy Disable, Contact, retry,
+record editing and deferred rewards through the C++ UI. Fresh processes restore
+all four fields and match complete saved records and three controlled recurring
+world/RNG/queue projections without profile writes.
+The [live social acceptance](../evidence/social-security.md#ms8d5b2-live-recurrence-and-rule-reselection)
+also checks recurring assignments before/after process restart, changed catalog
+captions and both saved origins under a new fifteen-minute generator. Its UTF-8
+objective and payment reach the existing C++ brief UI, with three exact future
+record comparisons and unchanged profile files. A retained custom pack removes
+its generation replacement explicitly; the new provider declares the dependency
+needed to authorize its saved private text. Local retail-asset views also pass.
+This changes acceptance coverage, not the public API or saved schema.
+
+For criminal offers, difficulty is max(5,trunc(normal(5,2))). Payment uses the
+same binary32 and signed-hundreds conversions with mean 1500*difficulty and a
+binary32 variation from the binary64 0.3 product. Acceptance is
+min(difficulty+R(2),10), minimum rank is min(difficulty,10), and Contact's ceiling
+truncates the extended payment*1.1 product. R(3) selects rival, hacker or clear.
+The first two filter exact Convictions = None and request Robbery or High tech
+fraud in both fragments; clear filters Convictions ! None and requests None in
+both. Missing fields never match, while empty values match clear. The hacker
+branch has no agent-only filter. Bank order, singleton draws, player no-reroll,
+canonical-person checks and initial/live backdating follow the record contracts
+above. There are no record/security edits during generation.
+
+Thirteen missions.criminal.* English entries supply three descriptions, public
+terms, three assigned briefs and Contact answers. Public terms take payment,
+difficulty and rank; briefs take location/address/person/contact. Conviction
+identities and target selection remain Lua data. C++ emits existing type-4
+objectives through record_offer and preserves their IDs, terms, text recipes and
+fragments in body 22. Completion reuses the existing deferred record evaluator
+and mail rewards. [The focused generation check](../../tests/criminal_mission_generation.py)
+compares independent default numeric/RNG/filter/text vectors and selected custom
+terms, scoped failures and candidate rollback. The
+[paid criminal journey](../evidence/criminal-records.md#paid-missions-and-saved-continuation)
+checks earned rank/purchases, actual two-part tool entry, Proxy/Add/Clear,
+retry/rewards and recurring assignments. Default/custom saved history, complete
+records and controlled world/RNG/queue continuations survive process restart.
+Changed catalogs and a reselected fifteen-minute rule with a different UTF-8
+objective/payment reach the existing C++ UI. Known facts skip initialization,
+and profile files remain unchanged during inspections. Retail-asset saved views
+are checked locally on macOS; this does not establish native execution, physical
+input or audio parity.
+
+Financial type-3 Balance/Loan/TraceTransfer offers use the existing
+[financial world](financial-world.md#financial-world-storage), [customer views](authentication.md#customer-bank-pages)
+and [deferred claim contract](record-missions.md#financial-mission-objectives-and-claims).
+The financial generation observations/publication and default policy are defined below.
+TraceTransfer stages its silent credit and selected NPC settlement with the offer
+and RNG. The current-account alternative still binds the existing player account
+without copying money or logs; general Player transfers remain unavailable.
+
+Custom providers use the same activation and hosts to choose names, templates,
+terms, placement and initial population. A provider may emit no offers; that is
+distinct from failure. Invalid references/data, module/export errors, budgets or
+cancellation discard all file, capacity, placement, offer, ID and RNG changes.
+No default is invoked after custom failure. Generator and cadence failures expose
+bounded provider messages; typed Lua limit/cancellation reasons remain available
+to their callers without forwarding raw error payloads. Saved file/offer facts and text
+recipes use the existing codec; no generator closure or VM local is persisted.
+Catalog-only edits keep canonical terms and raw references intact.
+
+The [paid UI/restart check](../evidence/ordinary-missions.md#ms4-paid-mission-ui-and-restart)
+combines default generation with actual admission, target access, copying and
+deferred company mail. A separate replacement changes generated Data/terms and
+the award through the same UI; both saved outcomes reopen in a fresh process.
+This covers initial jobs. The following contract adds recurring attempts.
+
+## Scheduled world events
+
+Body 11 introduced optional `world_schedule`, containing `next_sequence` and ordered
+`events` with `kind`, `date` and `sequence`. Bodies 12/13 support `mission-generation`,
+`offer-expiry` and `loan-interest`; body 11 accepts only generation/interest.
+Body 19 also supports [security-reset](security.md#scheduled-security-resets).
+Arbitrary callback/module names are invalid. Dates are
+nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
+below next_sequence. The queue holds at most 256 events, with exactly one interest
+event, at most one generation event, one reset event and one expiry event. Generation
+requires known company/board facts; expiry requires a known board. There are no
+placeholder events for unsupported native simulation.
+
+C++ inserts before the first later date and retains equal-date insertion order.
+The native fast clock can shift only the head one second without resorting, so
+validation permits that head exception. Other dates/order must remain sorted.
+Known queues restore exactly, including overdue events and insertion identities.
+Their wire `loan_interest_next` is null: the decoder derives the existing C++
+loanInterestNext compatibility view from the interest event and validates equality.
+It is not a second authority. With world_schedule null, loan_interest_next retains
+its body-9/10 nonzero form for unprepared/tool worlds. Bodies 1..10 decode without
+creating a queue, running Lua, advancing time or writing storage.
+
+Opening preparation preserves the selected interest deadline. Missing generation
+uses next_deadline(current_date, new_world). Default new worlds start at the
+current date, matching the native type-2 opening event. Restored worlds missing a
+generation schedule start 12 hours later, an explicit standalone migration policy
+because native warm-up is omitted. Adding company facts to a known queue adds
+its missing generation event. Existing dates never reseed when providers change. Missing expiry uses its selected
+next_deadline(current_date, new_world); the default starts now for new worlds
+and one week later for restored worlds. This restored-world phase is an explicit
+migration choice. Equal deadlines in a new queue put generation, expiry and
+interest in that order, matching the native supported opening order. Adding an
+event to a known queue preserves its existing insertion order.
+
+Under the shared strict world gate, C++ prepares computer/security updates, then
+recipient mail, then the event queue. Each pass detaches the complete strictly due
+prefix before invoking its callbacks. A second pass runs only if callbacks changed
+the remaining list count. There are at most two passes, including during large
+jumps; no rule has an independent catch-up loop. Newly generated jobs observe ranks
+changed by earlier mail. `generate` makes one attempt, not the 20 startup attempts.
+Its default still consumes backdating draws but publishes the current world date.
+It skips shuffle/pack and their RNG draws when connected_address names the target.
+An unsupported/no-job attempt still schedules its successor.
+
+After generation, next_deadline(prior_event_date, false) must return a nonzero
+uint32 strictly later than that event date. Default cadence is 720 minutes.
+Custom providers choose different cadence and job consequences through these same
+exports. There is no C++ default period, extra reroll or fallback after failure.
+Interest retains its selected evaluate/schedule operations and uses its captured
+prior event date. Its compatibility view updates mechanically with that event.
+
+Queue, offers, target bank changes, RNG, earlier mail, loan and scores share one
+candidate/publication. Host and FileBank object addresses remain stable; file-page
+and copier references continue to resolve the current memory slot as native does.
+Open board/file pages prepare replacement rows before the world commit. Failures,
+stale records, cancellation, capacity/identity exhaustion and unrepresentable
+successors discard the complete world candidate. A failed generation, expiry or
+interest owner stays inactive for that session; no custom error calls the default provider.
+Clock stepping and its head mutation are a preceding atomic operation, described
+below. Normal save/autosave owns storage. No VM closure or UI timer is persisted.
+
+See [native recovery and checks](../evidence/ordinary-missions.md#ms5a-scheduled-generation).
+NPC uptake and other scheduled native events remain unsupported.
+
+## Offer ageing and expiry
+
+Selected `org.hackerelite.base:missions.expire` uses mission-expiry-v1,
+behaviors-v1, API 1/Lua 5.5 and null state_schema under base 0.151.0/runtime v145.
+It exports exactly `expire(now: integer) -> nil` and
+`next_deadline(date: integer, initial: boolean) -> integer`. Each command uses a
+fresh VM. The cadence query has no domain hosts; its result must be a nonzero
+uint32, at least date for initial preparation and strictly later otherwise.
+There is no persisted provider-local state or C++ fallback cadence.
+
+During expire only, the owner registers:
+
+```text
+offer_count() -> integer
+offer_id(index: integer) -> integer
+offer_date(index: integer) -> integer
+remove(mission_id: integer) -> nil
+```
+
+Indices are one-based into an immutable captured list of available offers.
+Removal stages a unique, nonzero uint32 ID from that list. Unknown, assigned or
+duplicate IDs, invalid indices and module-load host calls reject. Observations
+retain their original indices after staged removals. C++ applies removals only
+after successful invocation and validation, preserving surviving order, the
+monotonic next mission ID, target Data and all assigned missions. Failure retires
+the rule owner and discards the entire enclosing world candidate, including any
+earlier mail or generation effects. It never retries the default provider.
+
+The default Lua rule scans backward from the last entry through the second. It
+retains the native first-entry exception, including a singleton list, and removes
+an offer only when creation date plus 43,200 minutes is strictly before now.
+Exactly 30 days survives. Successors use the captured event date plus 10,080
+minutes, including any preceding fast-clock head mutation. Custom providers may
+change the age, first-entry policy and cadence, or choose no removals. Opening the
+board does not run expiry. C++ preflights open board rows and clears selection and
+details when the selected ID disappears; a stale Accept cannot transfer a new job.
+
+Only the available-offer portion of native type 8 is supported. Old log/news
+cleanup, NPC competition and assigned-job failure are separate contracts. See
+[native evidence and checks](../evidence/ordinary-missions.md#ms5b-offer-ageing).
+
+### Financial generation policy
+
+mission-generation-v10 observes canonical financial banks and stages NPC financial
+changes in the same private generation candidate as offers and RNG. The existing
+reads and new active-attempt hosts are:
+
+```text
+financial_bank(target: integer) -> boolean
+financial_count(target: integer) -> integer
+financial_number(target, position: integer) -> integer
+financial_owner(target, account: integer) -> string
+financial_player_account(target, account: integer) -> boolean
+financial_person(target, account: integer) -> integer
+financial_credit(target, account, amount: integer) -> nil
+financial_transfer(source_target, source_account, receiver_target, receiver_account,
+                   amount, actor: integer) -> string
+```
+
+financial_bank reports whether the canonical computer has a financial declaration.
+financial_count requires that declaration and counts all entries. financial_number
+uses one-based decimal-key tree preorder, independently of sorted credentials.
+financial_owner returns the canonical NPC name or registered handle for a current
+tag. Unknown banks/accounts and invalid indices reject the other reads. They do
+not select Finance or reveal passwords, credit or raw logs.
+
+financial_player_account compares the complete bank/account reference with the
+canonical current Player account, independently of owner text. Additional Player
+accounts remain unsupported by the world model. financial_person returns an owned
+NPC account's canonical PersonId; current-account tags reject. financial_credit
+silently adds a signed-32 amount with signed wrapping to an owned balance. It
+preserves loans, account order/cursors and both log copies. It creates no log,
+account or player money. Zero/negative credits are valid mechanism inputs; Lua
+owns when and how much to credit.
+
+financial_transfer resolves canonical computer/account references and a positive
+uint32 actor ID, then invokes the selected [bank.transfer](financial-world.md#npc-bank-transfer-candidates)
+rule over the credited candidate. The actor must be an existing NPC. A transferred
+result composes only its owned financial changes; refused returns without undoing
+an earlier credit. Unsupported facts, invalid results, capacity failures, provider
+errors and cancellation reject the whole generation candidate. Nested ScriptError
+categories survive the Lua callback boundary, even if Lua catches the callback
+error. No default fallback occurs. The transfer observes a structurally valid
+candidate, so call it before constructing an incomplete offer.
+
+financial_offer retains its numeric account/mode contract. financial_trace_offer
+replaces the mode argument with a captured receiver name:
+
+```text
+financial_offer(employer, target, account: integer, mode: string,
+                difficulty, payment, minimum_rating, accept_rating, created: integer,
+                employer_id, description_id, public_id, details_id: string) -> integer
+financial_trace_offer(employer, target, account: integer, receiver: string,
+                      difficulty, payment, minimum_rating, accept_rating, created: integer,
+                      employer_id, description_id, public_id, details_id: string) -> integer
+```
+
+Both require a canonical source account and retain common ID,
+date/rating/payment/producer/text bounds, empty file identities and the target
+link. Trace names use the [objective bound](record-missions.md#financial-mission-objectives-and-claims).
+The trace constructor does not require a prior transfer; custom generation owns
+that policy through the same public API. Module-load calls reject. Exports and
+null provider-state schemas remain unchanged; older generation features reject.
+
+Default attempts use the existing rank-weighted type draw and the TYPE-8 mask,
+running/targetable/Government filters. Externally open is not a filter. Saved
+computer order is the standalone
+adaptation of native computer-index traversal. An empty pool does not fabricate a
+bank; a selected undeclared financial bank stops that branch after its target draw.
+An empty declared account bank rejects the candidate.
+
+With a declared bank, difficulty truncates normal(5,2). Below 5, payment truncates
+normal(6000,1800) and difficulty becomes 5. Otherwise payment truncates a normal
+with mean 1200*difficulty and binary32 variation from mean times binary64 0.3.
+Payment has no intervening binary32 store. Acceptance draws R(2), adds difficulty
+and caps at 10; minimum viewing rank is min(difficulty,10). Payment rounds to
+signed hundreds; maximum Contact payment truncates its extended product with
+binary64 1.1. A singleton still consumes its account draw. Exact registered-owner
+rejection precedes R(3), which chooses Balance, Loan or
+TraceTransfer. Numeric modes add no money/log effects. TraceTransfer draws another
+eligible bank and one account, then rejects the same reference or either Player
+reference without rerolling. It truncates extended normal(1000000,700000), rounds
+to signed multiples of 100000, credits the source, and requests a transfer as its
+canonical person. Ordinary refusal is deliberately unchecked. The offer captures
+the receiver's owner with no later identity lookup. Receiver names equal to the
+player handle do not imply Player-account membership.
+
+Every surviving subtype consumes R(96)/R(60) for backdating, including live attempts
+that replace the result with current time. Initial offers retain it; insertion
+remains newest-first/stable-equal. The two trace catalog IDs join the seven existing
+missions.financial.* IDs. Briefs expose the source owner/account, without revealing
+the captured receiver or creating a credential/code grant. No due date is added.
+
+C++ validates the complete financial/offer/RNG candidate before publication. Any
+later host/text/reference failure discards every effect, including a pre-credit
+and successful earlier settlement. Known saved offers/schedules and account/log
+values restore without generation; current providers own later attempts. Body 26
+and query/board/mail contracts are unchanged. [Independent checks](../evidence/financial-missions.md#selected-financial-mission-generation)
+cover default initial/live outcomes, wrapping balances, paired logs/originals,
+custom credit/settlement/offer composition, replacement refusal and failures.
+The [paid trace journey](../evidence/financial-missions.md#default-paid-financial-journey)
+checks source-statement discovery, receiver account names, default/custom claims
+and rewards, retained objectives and recurring saved rule/catalog continuation.
+
+## Mission board data and visibility
+
+`org.hackerelite.base:missions.board` uses mission-board-v6, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. Automatic admission was introduced under v2;
+v3 added record objectives, authored Contact terms and detail arguments described
+below. Numeric and captured-name financial objectives use offer_financial and
+offer_financial_trace. Older board features reject. The three exports retain
+null state_schema; admit now receives the captured hacker independently of contact.
+Providers export exactly:
+
+```text
+initialize(next_mission_id: integer, world_date: integer) -> nil
+visible(uplink_rank: integer, minimum_rating: integer) -> boolean
+admit(uplink_rank, accept_rating, type, payment, payment_status: integer,
+      contact, captured_hacker: string) -> string
+```
+
+[prepareMissionBoard](../../src/game/mission_board.cpp) activates the selected
+initializer only for unknown board state, during new/restored session preparation.
+It operates on an isolated candidate. Call bank exactly once, emit any offers,
+and return explicit nil. Module-load calls, omitted/duplicate declarations,
+invalid data, errors, budget exhaustion or cancellation reject the candidate;
+there is no default fallback. The caller's world and RNG remain unchanged.
+A known bank, including a known-empty bank, is validated and retained without
+instantiating the initializer. Catalog/producer references must still resolve.
+
+Only initialization has these hosts:
+
+```text
+bank() -> nil
+offer(created_date, minimum_rating, accept_rating, type, difficulty, payment: integer,
+      employer_id, contact, description_id, public_details_id, assigned_details_id,
+      target_host, data_title, display_file: string) -> integer
+offer_link(offer_id: integer, address: string) -> nil
+offer_text(offer_id: integer, field, argument, value: string) -> nil
+offer_integer(offer_id: integer, field, argument: string, value: integer) -> nil
+offer_reference(offer_id: integer, field, argument, qualified_string_id: string) -> nil
+```
+
+C++ allocates the returned nonzero uint32 identity. Lua cannot supply or reuse it.
+A bank holds at most 256 offers, in emission order. Native CreateMission inserts
+newest first, retaining equal-date insertion order; a provider must emit its
+ordered candidate because C++ does not impose game-policy sorting. Types 1/2/3/4
+are supported. Type 3 requires offer_financial before initialization returns. Creation dates are 1..UINT32_MAX;
+minimum rating/difficulty are 0..65535; accept rating is -1..65535; payment is
+signed int32. Viewing and acceptance thresholds remain distinct facts. The latter
+is used by automatic admission; [Contact negotiation](mission-contact.md#contact-eligibility-and-negotiation)
+uses its separately selected rule.
+
+Text IDs are qualified catalog IDs, independent of resource paths and translated
+captions. The recipe producer is the stable missions.board target, resolved to
+the selected provider by the existing authority checks. Fields for the argument
+hosts are exactly public-details, description, employer and details. Argument names are
+unique across literal/reference maps, 1..64 UTF-8 bytes, with at most 64 per
+recipe. Text/integer hosts retain their primitive type. A reference supplies a
+leaf SessionText recipe under the same producer; nested reference emission is
+not exposed. File details retain exact target_file/contact string arguments,
+populated from display_file/contact. Type-4 details begin with contact only;
+offer_text can add named arguments. The typed objective and Contact setters
+are documented under [record authoring](record-missions.md#authored-and-delivered-record-missions). Links use known host
+addresses. Existing SessionState bounds, UTF-8, formatting and producer checks
+apply to every completed candidate.
+
+[MissionBoardRule](../../src/game/mission_board.h) activates the same selected
+provider for visible with no permitted hosts. Inputs are rank/minimum 0..65535. The default
+returns rank >= minimum, including equality. Bad caller inputs reject before Lua;
+provider failures or cancellation retire that rule owner. UI code must consume
+the result without duplicating the threshold. T12a1c retains one owner per
+prepared GameSession. missionOfferVisible checks the current Internal Services
+principal/ListMissions permission and live offer identity before querying rank.
+The authenticated C++ page consumes this result; it never recomputes visibility.
+
+Body 8 introduced mission_board, retained in current body 28, as null for unknown state or an object containing
+next_mission_id and offers. Each offer holds the existing mission payload, date,
+public_details, minimum_rating and accept_rating. Offers and assigned missions
+have disjoint IDs; no offer may use a saved draft or queued claim's identity.
+The cursor is strictly above every assigned/offered/claim ID, survives emptying
+the bank and never decreases. UINT32_MAX+1 is a saved exhausted sentinel; further
+allocation rejects. Initial preparation seeds it above every existing assigned
+mission and draft/queued claim. This reserves retired claim identities without
+inventing an available job. Acceptance transfers the same identity.
+
+Bodies 1..7 decode with unknown bank state, without running Lua or writing files.
+Session preparation fills only that missing state; normal explicit saves write
+body 22. A changed provider cannot refill an already known-empty bank. These are
+canonical world values, not persistent provider state; non-null state_schema
+remains unsupported. The HESESS01 envelope/checksum is unchanged.
+
+The [native evidence](../evidence/mission-board.md) separates a constructor's empty
+list from populated NewGame startup. The default declares an explicitly empty
+current-world subset; full native startup/recurring generation is unsupported.
+The [custom-provider fixture](../../tests/fixtures/rule-packs/org.example.mission-board/manifest.json) emits
+two authored offers and deliberately permits viewing one rank earlier. It owns
+an English catalog and uses typed arguments/references. The focused contract
+checks both policies, bounds/failures, unchanged caller/RNG, identity exhaustion,
+known/unknown restore and read-only inspection. These checks do not establish
+native generation, Contact or complete tutorial acceptance.
+
+### Automatic admission
+
+MS1 adds the selected admit export. It returns exactly accepted, contact-required,
+insufficient-rating, denied or unsupported. The default tests accept_rating=-1
+first, then excludes type 6 whose captured hacker is PLAYER, then compares Uplink rank to
+accept_rating inclusively. Viewing rank is not an admission requirement. The
+default admits supported type-1/2/3/4 payloads; ALL-file and other type-6 targets
+return unsupported. Trace missions are generated through the investigation export,
+not the board initializer. Mission-owned codes survive storage and are granted
+through the existing checked automatic/Contact assignment mechanism.
+
+Only admit may call `pay(amount: integer, description_id: string) -> nil`, at
+most once and only with an accepted outcome. Amount is signed int32, including
+zero. Description is a producer-authorized catalog recipe with no arguments.
+The default requests signed payment/2 for payment_status=1, full payment for
+status=2 and no payment otherwise. Division truncates toward zero. Status stays
+on the assigned mission so deferred world.mail completion pays the remaining
+native amount once. For odd amounts, two half payments deliberately total one
+less than the full positive amount. Custom admission/payment differences remain
+custom; C++ does not substitute native policy after a provider error.
+
+GameSession::prepareMissionAdmission requires current Internal Services access
+and a live offer ID. It copies and validates the world, stages the original
+mission into the assigned list, removes its offer, prepends newly granted links
+in native order, reveals their map locations and remembers their codes. Existing links are not duplicated
+or reordered; existing orange display flags remain. A requested payment stages
+the ordinary account log even at zero. Unsupported overdraft, int32 overflow,
+account-log capacity and assigned-list capacity reject before publication.
+
+Commit rechecks the complete captured world, selected owner, session/access
+epochs and authorization, allowing save-generation changes only. It publishes
+account, assigned missions, available bank, known links and display flags once
+without replacing SessionState or rerunning Lua. Dropped, stale, repeated and
+failed preparations leave live state/storage intact. Provider errors retire the
+rule; expected host-capacity failures leave it available for a later retry.
+
+The board requests admission through Desktop. Board text, scrollbar replacement,
+callbacks, notifications and any affected Finance/Status presentation preflight
+before the session commits. C++ then publishes prepared controls without new
+allocation. Success clears selection/details while retaining the board page.
+Rejected admission animates the native feedback in bbs_details using the default
+50 ms/byte duration. New English IDs are mission.board.ui.accept.contact-required,
+mission.board.ui.accept.insufficient-rating and mission.board.ui.accept.denied.
+Contact retains explicit unsupported feedback. There is no unsolicited save.
+
+### Mission board presentation
+
+T12a1c adds MissionBoardPage and the real Internal Services Mission list route.
+C++ owns row registration, dates, captions/colors, scroll/selection, reveal and
+Exit/Escape navigation. Public details use formatSessionTextSelection, preserving
+producer authority, typed arguments/references and the actual resolved language
+for shaping. Stable BBmessage/bbs_* identities remain untranslated. UI labels,
+tooltips, encrypted/unknown captions, denial and unsupported feedback use the
+mission.board.ui.* catalog IDs recorded in the native evidence. New English text and
+pseudo translations do not change gameplay identity.
+
+The 1024x768 view retains native W=620, 26 slots, a separate scrollbar window
+size of twelve and 2000-ms details reveal. Localized action controls expand from
+70 to 124 pixels; bounded row/details layout shapes complete UTF-8. Native Escape
+returns to the same computer's menu only at positive game speed. Return has no
+assigned action. Modal, foreign-window, session/access-epoch and stale-control
+checks prevent old requests. Invalid/empty rows retain selection. A removed offer
+clears selection/details instead of silently targeting the replacement at its
+old index; that stable-ID guard is an explicit standalone safety choice.
+
+Candidate text/layout/rendering precede page publication. Provider errors never
+fall back; failed entry retains the authenticated menu. A failed row/details
+preparation latches feedback while keeping Exit/Escape available. No-selection
+Accept/Contact are inert. With a selected offer, Contact shows explicit unsupported
+feedback. Accept uses the automatic-admission contract above.
+
+The initial browsing slice added no Lua host/export or saved field. MS1 extends
+the selected admission contract above without changing the board's stored shape.
+Native offer generation remains separate work; browsing/acceptance do not prove
+recurring generation or paid ordinary gameplay.
+
+## File-mission acceptance
+
+T10b2a adds `org.hackerelite.base:missions.file-copy` under `file-mission-v1`,
+`behaviors-v1` and null `state_schema`. Base 0.112.0/runtime v112 now has fourteen
+game providers. API 1, Lua/numeric patches, dependency/toolchain pins and body-6
+records are unchanged. The runtime/version change updates gameplay identity;
+saved fingerprints remain diagnostic under the current restore policy. Existing
+examples and fixtures pin the new base release.
+
+[FileMissionRule](../../src/game/file_mission.h) activates the selected provider
+through ContentSet::activate and exports exactly:
+
+```text
+evaluate(recipient, body, contact, description, target: string,
+         attached: boolean, title: string, file_type, size, encrypted, compressed: integer,
+         version: number, software_type: integer) -> string
+```
+
+The only host is `contains(body: string, needle: string) -> boolean`, a literal
+byte search. Both inputs must be valid UTF-8 without NUL and at most 32,768 bytes.
+It uses no pattern syntax, normalization or case folding; an empty needle matches.
+It is callable only during evaluate and consumes the normal host-call budget.
+Lua decides when to use the query and what a match means. The sandbox's pattern
+functions remain disabled. No locale, time, RNG, filesystem, UI or publication
+capability is exposed. All arguments are copied primitive values. For an absent attachment,
+title is empty and all numeric metadata is zero, including version. Present
+metadata is the actual owned FileData; binary32 version is widened exactly to
+binary64. The subject is intentionally absent because native matching ignores it.
+
+The C++ call requires a supported type-1 SessionMission and an owned
+[MissionClaim](../../src/game/mission_claim.h) with that mission's nonzero ID. The
+claim description is a snapshot captured with the body, not an active catalog
+lookup during evaluation. Recipient/contact are bounded to 127 UTF-8 bytes,
+body/description to 32,768 and target to 63. NUL/invalid UTF-8 and invalid present
+FileData reject before invoking Lua. An empty description retains native
+`strstr(body, "")` matching. Limits and identity checks are integrity constraints,
+not game acceptance policy. Other mission families need their own supported rule
+boundary rather than passing through this binding.
+
+The default checks exact recipient/contact equality and a literal, case-sensitive
+description substring in the body. It then returns `unsupported` for the native
+ALL marker, `missing-file` for absent/wrong-title Data, `encrypted-file` for
+positive encryption and `completed` for matching unencrypted Data. It does not
+check type, size, compression, version or source. C++ already excludes negative
+encryption. See [native recovery](../evidence/mission-mail.md).
+
+The accepted results are `unmatched`, `missing-file`, `encrypted-file`,
+`completed`, `rejected` and `unsupported`. `rejected` lets a replacement decline
+data for its own conditions. A replacement can change matching/acceptance using
+the same complete metadata. Unknown values, wrong return types, callback errors,
+limits or cancellation discard the result and retire that instance. There is no
+default fallback or retry. Invalid caller inputs leave a healthy instance usable.
+
+Capture claim identity/text when composing a mission reply and retain both with
+the raw body through later edits, dispatch and save/reload. Lua searches the
+actual submitted body, so deleting/changing the claimed description no longer
+matches. Translation changes must not regenerate an already captured claim.
+New localized replies capture their own description. This extends native English
+matching without turning a rendered caption into a mission identity. A claim
+whose ID differs from the supplied mission is rejected before invocation. Live
+dispatch must also validate the current session and active mission lifetime.
+
+T10b3/T10b4 now capture and persist claims with drafts and queued Data. The
+query itself sends no message and awards nothing: selected world.mail supplies
+routing/payment/score/log/narrative candidates, and C++ stages ordered
+publication with Desktop preflight. Candidate checks remain separate from the
+live Send/restore checks. This stateless query does not satisfy L3 recurring
+gameplay acceptance.
+
+The [replacement test fixture](../../tests/fixtures/rule-packs/org.example.file-mission/manifest.json)
+requires type-1, uncompressed version-2 data of at least six units and software
+type zero. It declares an explicit replacement and exact base dependency. The
+focused `file-mission-contract` checks that changed acceptance separately from
+native defaults, captured Unicode claims and failures. No new display strings
+are added; result names and file identities are protocol data.

@@ -161,7 +161,7 @@ only the probe or contract target needed for the issue.
 | [UPLINK-ARCHITECTURE](UPLINK-ARCHITECTURE.md) | Reference binary identity and a native-contract index. |
 | [Script boundary](docs/script-boundary.md) | Lua/C++ ownership and recurring gameplay acceptance. |
 | [Runtime inventory](docs/runtime-inventory.md) | Active rules, host owners, checks and persistent/transient state. |
-| [Content packs](docs/CONTENT_PACKS.md) | Manifests, replacement, script APIs, catalogs and saves. |
+| [Content packs](docs/CONTENT_PACKS.md) | Topic index for manifests, replacement, script APIs, catalogs and saves. |
 | [Native evidence](docs/evidence/README.md) | Focused recovery records and deliberate adaptations. |
 
 GPL-3.0-or-later; see [COPYING](COPYING) and [NOTICE](NOTICE). Installed runtime

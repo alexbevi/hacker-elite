@@ -13,7 +13,9 @@ and [runtime inventory](docs/runtime-inventory.md) describe the implemented boun
   relevant sections of [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) for native
   contracts linked from its native-evidence index.
 - For rules, script APIs, catalogs, loading or saves, read the affected contract
-  in [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md) and the owning code. Update the
+  through [the topic index](docs/CONTENT_PACKS.md) and the owning code. Use
+  [the runtime inventory](docs/runtime-inventory.md) to find the owner and checks;
+  do not load every domain page for a bounded change. Update the
   current contract in place; do not append a slice report or release ledger.
 - Read [docs/STATUS.md](docs/STATUS.md) for current scope and open acceptance.
   Follow the user's requested slice; do not restart retired migration queues.
@@ -84,7 +86,7 @@ For each recovered game-logic slice:
    with what is implemented, checked and still unsupported.
 
 Keep retail resource precedence separate from pack selection. Follow the
-[save contract](docs/CONTENT_PACKS.md#saves-and-compatibility) for state schemas
+[save contract](docs/content/sessions.md#saves-and-compatibility) for state schemas
 and references. Saved gameplay fingerprints are diagnostic. The active selection
 owns live rules. Ghidra establishes native behavior, not the meaning of a new
 modding API. Define that API explicitly from the recovered use case.

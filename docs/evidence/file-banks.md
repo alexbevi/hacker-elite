@@ -160,7 +160,7 @@ historical file indices cannot be recovered from that record.
 ## Implementation requirements
 
 The [architecture decision](../../ARCHITECTURE.md#runtime-ownership) and
-[pack guide](../CONTENT_PACKS.md#gateway-file-bank-contract) assign ownership.
+[pack guide](../content/files.md#gateway-file-bank-contract) assign ownership.
 T7a2 must replace the active gateway inventory and all dependent consumers in
 one verified migration, with explicit old-save conversion. T7a3 must initialize
 and persist real remote banks through selected content, including the old-save
@@ -195,7 +195,7 @@ placement follows the recovered distinction. Randomized policies remain deferred
 Session record version 2 stores the full table/map/flag/counter and owned draft
 values. Version 1 converts valid software in ascending memory order, preserving
 slots/version and declaring missing type/flags/category as documented in the
-[pack contract](../CONTENT_PACKS.md#gateway-file-bank-contract). Historical file
+[pack contract](../content/files.md#gateway-file-bank-contract). Historical file
 indices cannot be reconstructed. Inspection does not write, initialize content
 or consume RNG. Persisted attachment copies are an explicit standalone extension.
 
@@ -229,7 +229,7 @@ entries/holes/IDs, deleted files and Formatted history remain intact. The gatewa
 is never duplicated in a localhost host bank. Failure/cancellation leaves the
 input, live session and stored records unchanged.
 
-The [pack guide](../CONTENT_PACKS.md#remote-banks-and-one-time-file-initialization)
+The [pack guide](../content/files.md#remote-banks-and-one-time-file-initialization)
 defines exact exports/hosts/schema and custom-provider behavior. [historical slice log](../STATUS.md#historical-checks)
 records default/custom, persistence, old-save and failure checks. The file server,
 password-breaking/purchase/copy tools, randomized insertion and native runtime/

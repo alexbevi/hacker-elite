@@ -121,7 +121,7 @@ T6a2 implements the rule/mechanism portion under base 0.100.0/runtime v100.
 Fresh read-only ProceedClick, MakeSafeField, RunNewLocation and Script33 reads
 retain the reference identity above. The exact primitive exports, hosts, bounds
 and operation IDs are specified in
-[CONTENT_PACKS.md](../CONTENT_PACKS.md#remote-authentication-and-permissions).
+[CONTENT_PACKS.md](../content/authentication.md#remote-authentication-and-permissions).
 The initialized profile supplies the registered-agent record subset. Default
 Lua matches only that account on Internal Services and grants security 5.
 It truncates entered name/code to 127/63 bytes, sanitizes semicolons in the

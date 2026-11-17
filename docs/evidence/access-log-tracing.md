@@ -56,7 +56,7 @@ than 262144 and stored indices greater than 262143. Computer Save/Load explicitl
 delegate to their LogBank between DataBank and RecordBank. This establishes the
 computer owner independently of BankAccount's separate bank.
 
-The standalone [storage contract](../CONTENT_PACKS.md#computer-access-log-storage)
+The standalone [storage contract](../content/logs.md#computer-access-log-storage)
 uses one AccessLogBank value for both owners. Body 25 adds optional SessionComputer
 banks without moving financial data or changing its raw-log fields. Earlier
 bodies convert to unknown computer banks; no evidence is generated during decode.
@@ -96,7 +96,7 @@ shutdown, compromised-code changes and cursor/active-flag reset. The scan is by
 physical index, so an old populated entry can stop a search even when earlier
 slots have later dates. Equality at five minutes still permits a match.
 
-The [selected standalone API](../CONTENT_PACKS.md#selected-access-log-writes) maps
+The [selected standalone API](../content/logs.md#selected-access-log-writes) maps
 this policy to world.access-logs in access_logs.lua and checked SessionSecurity
 publication. prepare fills unknown canonical banks without inventing activity;
 known sparse values survive opening and restore. Record body 25 is unchanged.
@@ -158,7 +158,7 @@ slots can still match. Once recursion is entered, however, the child result is
 returned directly, including null; the parent does not resume its scan. The
 incident date and skill are passed unchanged through every recursive call.
 
-The standalone [lookup contract](../CONTENT_PACKS.md#passive-log-lookup) maps
+The standalone [lookup contract](../content/logs.md#passive-log-lookup) maps
 matching/recovery to selected world.log-trace steps over copied banks. C++ follows
 explicit continuations and collects actual observations without repeating a
 mutating query. Per-bank fresh VMs keep work within the existing host/instruction
@@ -310,7 +310,7 @@ FileDeleter::BorderDraw 0x080c33b0, Decrypter::BorderDraw 0x080bb570 and
 Decypher::BorderDraw 0x080bcb70 confirm the same palette/orientation. The shared
 FileToolWindow texture arguments now match that orientation.
 
-The selected [rule/task contract](../CONTENT_PACKS.md#log-deleter-rule) maps this
+The selected [rule/task contract](../content/logs.md#log-deleter-rule) maps this
 work to tasks.log-deleter, private C++ bank/RNG candidates and checked live
 publication. Both default and replacements use ContentSet::activate. C++ owns
 typed source binding, controls and catalog text. Semantic work samples are a
@@ -413,7 +413,7 @@ address. Accept checks its -1 Contact requirement first, then this exclusion,
 then rank. Direct CompanyUplink::GetMission 0x08103340 and board Draw
 0x0808bbc0 provide no priority filter or separate private investigation list.
 
-The [pack contract](../CONTENT_PACKS.md#breach-investigation-admission) defines
+The [pack contract](../content/missions.md#breach-investigation-admission) defines
 selected generation/reset APIs. C++ publishes paired banks, reset prefixes,
 temporary records, pending jobs, counters and RNG in one checked world transaction.
 Unknown legacy banks skip evidence scanning with an explicit unavailable observation.
@@ -436,7 +436,7 @@ constructs empty link/code/mission containers. Player::Player at 0x081664a0 and
 0x08166530 calls Agent::Agent without another status write. Selected standalone
 opening now uses this zero/empty contract for an explicitly missing NPC domain
 with known population. That legacy policy is defined separately from native save
-facts in the [preparation contract](../CONTENT_PACKS.md#npc-mission-dispatch-candidates).
+facts in the [preparation contract](../content/npc.md#npc-mission-dispatch-candidates).
 GetRandomAgent draws one uniform index from the retained array, or generates an agent when
 empty. GenerateAgent creates the associated computers/person/records and draws
 the Uplink rating through native RandomNormalNumber(7,7) and integer conversion.
@@ -478,7 +478,7 @@ converts the extended result directly and masks negative indices to zero. There
 is no upper clamp or final binary32 result store. A singleton candidate still
 calls RandomNormalNumber(0,0), consuming its twelve draws before the attempt delay.
 
-The standalone [NPC dispatch contract](../CONTENT_PACKS.md#npc-mission-dispatch-candidates)
+The standalone [NPC dispatch contract](../content/npc.md#npc-mission-dispatch-candidates)
 implements private selected investigator, board-selection and cadence candidates.
 Captured optional status is explicit; an eligible unknown status fails and an
 empty eligible cohort requests the separate agent factory. No board entry moves,
@@ -522,7 +522,7 @@ Types 3/4 do not call an attempt implementation, but still lose that head.
 An empty queue has no mission effect. Event identity therefore remains independent
 of the mission that caused scheduling, and more than one event can name a person.
 
-The [standalone body-28 contract](../CONTENT_PACKS.md#npc-status-queues-and-attempt-storage)
+The [standalone body-28 contract](../content/npc.md#npc-status-queues-and-attempt-storage)
 is a deliberate mapping, not native save interoperability. An optional independent
 domain captures every existing person's raw status, grants and queue plus player
 status. It references canonical IDs and shares the board's mission allocator.
@@ -573,7 +573,7 @@ that remain unsupported there remain unsupported here. Finally Agent::AttemptMis
 destroys/removes the queue head regardless of a successful or exhausted attempt.
 All hops and terminal matching occur within that scheduled attempt.
 
-The standalone [target-attempt contract](../CONTENT_PACKS.md#target-bank-attempts)
+The standalone [target-attempt contract](../content/logs.md#target-bank-attempts)
 adds selected attempt/attribute exports to world.log-trace. Lua owns target filtering,
 recovery, clearing and attribution; C++ reuses the selected chain steps on cumulative
 private banks and retains actual ordered observations. Person attribution has a

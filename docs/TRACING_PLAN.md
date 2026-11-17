@@ -52,7 +52,7 @@ names alone do not prove the rule.
    of non-self type-6 jobs also remains unsupported. See
    [native scheduling](evidence/access-log-tracing.md#investigator-selection-and-scheduling).
    Selected investigator/offer/cadence candidates are implemented through
-   [missions.npc-dispatch](CONTENT_PACKS.md#npc-mission-dispatch-candidates).
+   [missions.npc-dispatch](content/npc.md#npc-mission-dispatch-candidates).
    Body 28 now saves explicit status, grants, ordered NPC queues and named
    attempt events. Selected opening preparation now fills missing player/person
    status only with known population and preserves known NPC facts. Its default

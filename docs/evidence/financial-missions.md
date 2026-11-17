@@ -75,7 +75,7 @@ contract. A custom known-empty world must not silently acquire a fabricated bank
 
 ## Selected financial preparation
 
-[The public preparation contract](../CONTENT_PACKS.md#selected-financial-world-preparation)
+[The public preparation contract](../content/financial-world.md#selected-financial-world-preparation)
 maps the recovered rules to `org.hackerelite.base:world.financial`,
 `financial-world-v1` and stateless `initialize(string, boolean) -> nil`.
 [Lua](../../packs/org.hackerelite.base/scripts/financial_world.lua) owns company
@@ -118,7 +118,7 @@ This separate phase has explicit standalone adaptations:
   the selected invocation budget.
 
 These differences and omitted factory draws prevent a full native startup/RNG
-parity claim. [Normal opening](../CONTENT_PACKS.md#financial-session-opening)
+parity claim. [Normal opening](../content/financial-world.md#financial-session-opening)
 uses this phase after criminal preparation and before initial offers. Known financial
 facts skip selected activation and sources. Unknown facts publish only as a fully
 validated candidate; errors/cancellation retain the caller and RNG. No financial
@@ -164,7 +164,7 @@ customer path. These are native control/data-flow observations, not native execu
 | UserIDScreenInterface::Remove / AccountScreenInterface::Remove | `0x080b6840`, `0x0808a3f0` | Retire the page's own controls, including its known-code rows or account fields. |
 | RemoteInterface::RunScreen / RunNewLocation | `0x080ae120`, `0x080aed20` | Screen replacement rejects another computer, retires the old page and creates the chosen page without resetting security. New-location replacement resets Guest/10 before creating the destination. Thus management/account/public navigation within the same bank differs from disconnect/reconnect. |
 
-[The permission/read contract](../CONTENT_PACKS.md#customer-bank-account-authority)
+[The permission/read contract](../content/authentication.md#customer-bank-account-authority)
 maps threshold policy to existing selected world.authentication, feature
 world-authentication-v8 and operations bank.account.read/manage. Exports, hosts and null
 provider state remain unchanged. Lua owns whether a security level can read or navigate;
@@ -263,7 +263,7 @@ not native executable, physical-input or full gameplay parity. Shared log-tool
 targeting now uses selected Proxy admission and typed financial references/physical
 slots. The task contract checks owned-bank deletion, retained originals, foreign
 targets and current-account refusal without money/credential/RNG changes. Current
-recipes remain immutable. [Shared tool contract](../CONTENT_PACKS.md#live-log-deleter).
+recipes remain immutable. [Shared tool contract](../content/logs.md#live-log-deleter).
 
 ## Ordinary financial generation
 
@@ -537,7 +537,7 @@ instruction failure, cancellation, incompatible providers and first/second appen
 failures. Capacity errors retain the input money, logs and RNG, including a self
 transfer with room for only one pair. These are synthetic macOS candidates;
 live generation, transfer UI, player-theft events and paid TraceTransfer acceptance
-remain separate. [Public contract](../CONTENT_PACKS.md#npc-bank-transfer-candidates).
+remain separate. [Public contract](../content/financial-world.md#npc-bank-transfer-candidates).
 
 ### Deferred player-theft gate
 
@@ -595,7 +595,7 @@ attempts. Export signatures and provider-state schemas stay unchanged. C++ expos
 scoped bank/person/reference observations, silent wrapping credit, selected NPC
 transfer composition and numeric/trace offer construction. Lua owns filters,
 draws, amounts, terms, ordinary-refusal handling and catalog selection. The
-[pack contract](../CONTENT_PACKS.md#financial-generation-policy) defines these APIs.
+[pack contract](../content/missions.md#financial-generation-policy) defines these APIs.
 
 The default retains TYPE-8, running/targetable/Government filters and account
 preorder. Exact registered-owner rejection precedes R(3). TraceTransfer draws the
@@ -685,7 +685,7 @@ MissionFailed `0x0812f100` applies -2*difficulty Uplink score and the ordinary f
 message to type 3; only type 20 takes its fine/legal branch. No account mutation,
 refund or Neuromancer change appears in that path.
 
-[The authoring/storage/query contract](../CONTENT_PACKS.md#financial-mission-objectives-and-claims)
+[The authoring/storage/query contract](../content/record-missions.md#financial-mission-objectives-and-claims)
 maps objectives to C++ SessionFinancialQuery and body 26. The existing target
 retains the bank; account is signed-32. Balance/Loan have no stored numeric answer.
 TraceTransfer retains the captured receiver in the third native slot with the
@@ -757,8 +757,8 @@ independent visible and original copies before publication. Its value representa
 retains holes, original-only slots, different visible/original values and each data pointer's
 null versus allocated-empty distinction. A visible log requires an original.
 This value owner does not choose editing or settlement policy; those live in
-[Log Deleter](../CONTENT_PACKS.md#live-log-deleter) and
-[NPC bank transfer](../CONTENT_PACKS.md#npc-bank-transfer-candidates).
+[Log Deleter](../content/logs.md#live-log-deleter) and
+[NPC bank transfer](../content/financial-world.md#npc-bank-transfer-candidates).
 
 The standalone limits are 256 accounts per bank, 4096 log slots per account,
 23-byte source, 127-byte actor and 32768-byte optional data values. Text must be
@@ -791,7 +791,7 @@ additional player accounts, arbitrary free-form account owners and NPC remembere
 bank codes remain separate work. Historical log payloads remain raw rather than
 being treated as live account references or credential authority.
 
-The [body-23 schema](../CONTENT_PACKS.md#financial-world-storage) stores optional
+The [body-23 schema](../content/financial-world.md#financial-world-storage) stores optional
 financial preparation independently from population/initialized facts, preserving
 known-empty domains and unknown allocation cursors. Old bodies retain unknown;
 decode does no generation, RNG, historical transaction replay or storage write.
@@ -836,7 +836,7 @@ against known saved companies or people.
 
 The independent preparation target is
 `org.hackerelite.base:world.financial`, with the
-[implemented initialization contract](../CONTENT_PACKS.md#selected-financial-world-preparation)
+[implemented initialization contract](../content/financial-world.md#selected-financial-world-preparation)
 for new bank/account/reference/log candidates. Type-3 claims use the registered
 `org.hackerelite.base:missions.financial-query` through the existing selected
 mail dispatcher. `missions.generate`, `missions.board`, `missions.contact`,

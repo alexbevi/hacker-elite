@@ -7,7 +7,7 @@ needed. Native login/help extraction remains M4d and UI layout remains separate.
 
 ## Schema and ownership
 
-[CONTENT_PACKS.md](../CONTENT_PACKS.md#implemented-m4c2-formatted-catalogs) defines
+[CONTENT_PACKS.md](../content/catalogs.md#implemented-m4c2-formatted-catalogs) defines
 `messageformat-v1`, `icu-mf1`, the argument signature and authoring/probe examples.
 The [M4c1 evidence](message-formatting.md) remains authoritative for the pinned
 ICU API/build/data decision and supported syntax. No dependency or toolchain

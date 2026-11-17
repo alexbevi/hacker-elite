@@ -1,0 +1,712 @@
+# Remote authentication and permissions
+
+[All content contracts](../CONTENT_PACKS.md). Read only the affected domain.
+
+## Remote authentication and permissions
+
+`org.hackerelite.base:world.authentication` requires behaviors-v1,
+world-authentication-v9 and null state_schema. It exports exactly:
+
+```text
+authenticate(address, name, code, registered_name, registered_code: string) -> nil
+permits(address: string, name: string, security: integer, operation: string) -> boolean
+credential(address, name, registered_name, registered_code: string) -> nil
+connection(address, source_address, company, source_company: string,
+           running, externally_open: boolean) -> string
+cypher(unlocked: integer) -> nil
+```
+
+The game-owned [WorldAuthentication](../../src/game/world_authentication.h) activates
+the selected provider through ContentSet::activate. GameSession prepares it
+before session publication and owns it until replacement/reset. C++ supplies
+the actual remote address and current saved profile's registered credentials.
+Known-code strings are UI prefill data and never supply the account record.
+MS2b1 supplies an owned snapshot of SessionState.companyWorld to the same owner.
+The default reads known canonical accounts before considering the initializer's
+registered-agent/test-machine adapter. An existing canonical computer with no
+matching account denies; it cannot fall back to a fixed address's credentials.
+The adapter remains only while initialized_world is unknown and no canonical
+computer exists. A prepared phase, including an empty role map, disables that
+fallback. There is one selected authentication/credential authority.
+
+Authentication must emit exactly one outcome through these hosts, then return
+explicit nil:
+
+```text
+grant(name: string, security: integer) -> nil
+deny() -> nil
+```
+
+grant is available during authenticate or cypher. deny is available during
+authenticate, credential or cypher. Neither is available during module load,
+permits or connection.
+Names must be nonempty UTF-8, at most 127 bytes, without NUL. Security is an
+integer in 0..INT32_MAX. Input strings are UTF-8/NUL-free and bounded by 65536
+bytes, with addresses at most 23 bytes. These are engine bounds. Default Lua
+preserves native input truncation to 127/63 bytes and semicolon-to-period
+sanitization before case-sensitive comparison. It grants the registered agent
+level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
+level 1; the agent's credentials do not apply there. Ordinary canonical accounts
+use their stored passwords/security and the computer's login difficulty.
+Remote login logs remain unsupported.
+
+The credential query shares the same account function as authentication.
+It emits one `credential(name: string, code: string, security: integer,
+difficulty: integer) -> nil` or deny(), then returns nil. The query cannot call
+grant, and authenticate cannot call credential. The queried name is
+UTF-8/NUL-free and at most 127 bytes; its lookup sanitizes semicolons to periods,
+as recovered in RecordBank::GetRecordFromName. The returned name retains the
+query bytes and is nonempty with the same
+bound, code is nonempty UTF-8/NUL-free up to 63 bytes, security is 0..INT32_MAX,
+and difficulty is signed-32. Registered inputs retain the authenticate bounds.
+The default returns security 5/difficulty 300 for the registered Internal Services
+account and security 1/difficulty 30 for test-machine admin/rosebud. Unknown
+records deny without retiring the rule. Malformed, missing, duplicate or errored
+outcomes retire it; errors omit credentials and never fall back. This component
+query creates no grant, discovered code, task target or saved mutation. T8a3
+must bind the returned value to live session/connection/field identity before
+publication. The unknown-phase initialized account adapter does not support mutable
+remote record banks. Known phases use canonical records and role authority below.
+world-authentication-v1/v2/v3/v4/v5/v6/v7/v8 are rejected; examples and checks use v9. Existing standalone saves remain structurally compatible
+under the current diagnostic-fingerprint policy.
+
+### Customer bank account authority
+
+The v9 operation vocabulary includes `bank.account.read`, `bank.account.manage`
+and `bank.statement.read` without changing exports, hosts or state_schema.
+Default Lua permits each at security <=10 on the PlayerBank role and on otherwise unassigned canonical TYPE-8
+computers. Manage controls management-menu navigation independently of account
+reads and statement reads. Other bank operations remain unsupported. Numeric
+customer names/passwords use the canonical account/credential queries and each bank's login difficulty. Human owner text is
+not a login identity. A replacement may change the permission threshold or deny it.
+
+[GameSession::remoteBankAccount](../../src/game/game_session.cpp) queries that selected
+permission under a current full remote principal. It then requires a declared
+canonical financial bank at the connected endpoint, looks up the principal's
+exact Record Name, and resolves its matching Account Number as a canonical signed-32 decimal
+key in that bank. TYPE alone, a remembered code, a public connection, an unpublished
+login or a custom principal without a matching account record supplies no account.
+Unknown/empty financial domains return no result, without an implicit player-account
+fallback. Partial, stale, disconnected or retired authentication supplies no result.
+Permission errors retire the grant and propagate a sanitized failure without fallback.
+
+The returned RemoteBankAccount owns a reference, raw human owner/company and current
+signed balance/loan values. It is a read snapshot, not an access token. Controllers
+must keep their page/session/access lifetime and requery for later polls. Subsequent
+queries see current values; existing returned strings/numbers do not alias mutable
+world storage. Equal account numbers at different banks remain distinct. A current
+account tag reads SessionAccount; it never duplicates or selects a second money
+owner. This query changes no Finance selection, account, RNG, route, log or save.
+The selected bank.loan-terms query remains the APR authority for the observed loan.
+
+### Customer bank statement authority
+
+[GameSession::remoteBankStatement](../../src/game/game_session.cpp) uses the same
+canonical account lookup under the independent `bank.statement.read` permission.
+Read Account or Manage permission alone grants no statement access. Lua owns the
+default security <=10 decision; replacements may deny it or allow a higher level.
+The query requires the current full principal and connection/credential scope,
+with no fallback to Finance's account or a remembered password.
+
+RemoteBankStatement owns the exact bank/account reference, raw company name and
+a variant of `AccessLogBank` or `std::vector<SessionAccountLog>`. Owned accounts return
+complete sparse visible/original pairs, including original-only slots and null
+versus allocated-empty data values. The current-account tag copies its existing
+immutable purchase-log recipes instead of creating another raw log bank or
+formatting catalog text in the game layer. A prepared empty statement returns an
+empty value; unavailable financial data or authority returns no snapshot.
+
+Snapshots are observations, not access grants or editing targets. Controllers
+must retain their own page/access lifetime and requery for later observations.
+Queries consume no RNG and change no account, log, route, Finance selection or
+saved file. Permission errors retire authority and propagate a sanitized failure.
+Body 25 is unchanged. Log-task targeting remains unimplemented.
+[Native binding](../evidence/financial-missions.md#account-statement-binding-and-presentation)
+and the [access check](../../tests/financial_access.py) cover this boundary.
+
+### Customer bank pages
+
+C++ Desktop routes declared financial banks through PublicServicePage's public
+menu, RemoteComputerPage's UserID form, BankMenu and BankAccountPage. Canonical
+bank/company names come from the prepared world. The new catalog ID
+`org.hackerelite.base:public-service.bank.userid.subtitle` owns the login subtitle;
+the pages reuse existing UserID and bank catalog IDs. No Lua UI behavior is added.
+The existing password task can target the numeric customer form using selected
+credentials, work and security rules. Discovering a password supplies no grant.
+
+Successful login prepares the menu and its selected account-read, statement-read
+and manage permissions before
+publishing authentication. Manage permits all five navigation rows; View Account
+also requires account Read and View Statement requires statement Read. Disabled rows use dimmed text/icons and have no callbacks.
+Default thresholds match the native five-row menu. Custom providers may deny Read
+while allowing Done, or admit security levels above the default threshold.
+
+The customer menu and account page capture the session revision, connection endpoint,
+access epoch and full principal. Account polls requery the authenticated reference
+and selected APR after the existing strict five-second interval. Closing Account
+returns to management; Done returns to the public menu on the same connection,
+preserving authentication. Disconnect/reconnect retires that authority. View
+preparation failure retains the source page; a provider failure still retires its
+authority according to the authentication contract. No customer navigation selects
+or changes Finance's current account. The Finance shortcut keeps its existing
+current-account adapter and behavior.
+
+View Statement opens the shared C++ LogScreenPage with a captured canonical
+account reference. It retains the same fifteen physical rows, sparse raw values,
+scroll behavior and catalog descriptions as the [computer view](logs.md#remote-computer-logs).
+Current-account vectors stay as SessionAccountLog recipes; only visible rows
+format the selected catalog recipe as data1 before applying the generic From
+description. No raw bank or original copy is fabricated for that immutable subset.
+`remote.logs.statement.subtitle` owns Account Statement; the title is the raw
+canonical bank company. Transfer rows never display data3 receiver names.
+
+Close/Escape returns to the same authenticated customer menu. Updates requery the
+captured bank/account under live authority, and compound world changes preflight
+their new rows before publication. Failed entry keeps the source menu and world;
+retired callbacks cannot act after a connection/grant changes. The Finance
+shortcut's legacy adapter does not supply this new canonical read authority.
+Log-task targeting and current-account editing remain unavailable.
+
+Known financial worlds restore disconnected without grants or tasks. Reauthentication
+and inspection do not rewrite profiles or regenerate saved financial facts.
+Transfers, loans, account creation/closure and admin
+authentication remain unsupported. Computer login logs use the separate
+[access-log rule](logs.md#computer-access-log-storage). [Evidence](../evidence/financial-missions.md#customer-account-access)
+records native destinations, thresholds, binding and lifetime; the
+[customer UI check](../../tests/financial_customer.py) covers supported default/custom
+flows and failure preservation on the local macOS host.
+
+### Criminal and cypher child authority
+
+A present canonical criminal role reports computer_role as criminal, independently
+of address, raw name, owner or TYPE. criminal_known observes its preparation
+phase. Unknown and known-absent roles stay distinct; neither invents a role from
+cypher metadata or a retail address. Role edits, cypher-difficulty edits and
+challenge configuration/level edits invalidate captured authentication authority.
+Default criminal permissions use records.read at level 10 and logs.read/host.admin
+at level 1. Other operations deny. This corrects the generic TYPE-0 threshold
+without changing academic/social permissions.
+
+During cypher only, cypher_known() reports captured metadata presence and
+cypher_difficulty() returns its nonnegative signed-32 value or rejects unknown
+metadata. Account/credential hosts are unavailable. The cypher export receives
+an integer count in 0..420 and must emit exactly one grant or denial. Default Lua
+grants Admin/1 only with known metadata and zero unlocked cells. Custom rules may
+choose another count condition, identity or level. Errors retire the owner with
+no fallback; activation preserves typed VM-limit reasons while hiding arbitrary
+provider error text.
+
+[prepareHighSecurityFacts](../../src/game/high_security.h) initializes only missing
+requirements on the present canonical criminal computer, through selected
+world.high-security. Known-empty and known populated requirements skip activation,
+even under an erroring initializer. Unknown/absent roles do not initialize a
+computer from its address or metadata. Preparation validates the candidate and
+preserves banks, score, time and RNG. Normal session opening prepares this fact
+before capturing authentication. It does not activate criminal world generation.
+
+[C++ cypher page tokens](../../src/game/cypher_target.h) bind the owning session,
+revision, route, registration, access epoch and weak current presentation.
+Closing the token or retiring/replacing the page invalidates pending results.
+The presentation active predicate includes current visibility and the original
+control registrations.
+GameSession::prepareCypherAuthentication reads the real presentation count and
+rechecks its lifetime and unchanged count at publication. Accepted identities
+release the page proof, so the child identity can survive return to its parent.
+No Lua host opens a page or sets a cell.
+
+GameSession marks successful password and cypher identities on configured
+high-security computers as partial. A canonical criminal role also requires
+this boundary when configuration is missing; it never falls back to ordinary
+account access. Password authentication requires a configured password child.
+A child identity is observable through remoteIdentity. remotePrincipal supplies
+full authority only, so record/mail/file helpers and both live/prepared
+permitsRemote reject child access until final aggregation. These
+identities do not update requirements or the high-security score. Cypher identity
+publication emits no UserID Login event; parent review owns its trace requests.
+Connection/session changes, modified metadata, closed views and cancellation
+reject stale publication. Restore recreates no partial or full grant.
+
+The C++ CypherGrid owns transient digit/lock animation and samples the accurate
+presentation clock twice for an admitted cycle. Its UI random stream is separate
+from saved gameplay RNG. It exposes no pack API or serialized state. Native
+navigation, draw order and timing are recorded in the
+[cypher evidence](../evidence/criminal-authentication.md#grid-and-presentation);
+page drawing and entry-controller wiring remain pending.
+
+The selected reset rule receives the criminal role, so relocated TYPE-0 criminal
+computers rotate admin/readwrite/readonly with the same native password draws.
+Reset publication preserves challenge levels and score, and invalidates exposed
+account identities. Existing fixed-address reset compatibility remains unchanged.
+[Checked parent/final publication](software.md#checked-high-security-publication) supplies
+the final authority boundary. C++ entry screens remain pending; these mechanisms
+do not yet enable playable criminal entry.
+
+### Initialized authority and known absence
+
+WorldAuthentication copies initialized_world and the independent criminal role
+with its canonical computer/account snapshot, including cypher metadata and
+high-security requirements/levels. Its initialized_known and computer_role hosts observe only captured
+facts during authenticate/credential/permits/connection/cypher, never module load.
+computer_type is now available during connection as well; account hosts and
+outcome grants remain forbidden there. The target role comes from the selected
+address, independently of raw name, display text or TYPE. Role/preparation edits
+invalidate cached authority, accepted/pending grants, password scopes and security
+observations. Checked flag/password publication replaces the canonical snapshot
+while retaining the unchanged role authority. It does not duplicate credentials
+or create a mutable role host.
+
+Default Lua still reads the one canonical RecordBank for authentication and tool
+credentials. Internal Services' uplink-internal role uses its service thresholds;
+uplink-test retains test file/log/console thresholds even when TYPE is zero.
+Other initialized roles do not inherit generic TYPE-0 record permissions. This
+keeps the registered member at Security 5, the bank customer at 3 and the generated
+Internal admin separate. Guest is not a record or remembered account. HasAccount
+route observations revalidate saved codes through this same selected authority;
+a bank credential string alone creates no grant.
+
+WorldSecurity::describe receives InitializedSecurityFacts with canonical metadata.
+Both description preparation and later flag/reset refreshes use the same captured
+phase/role. The role is borrowed for that synchronous call, nonempty only with known
+preparation and canonical facts, and bounded to 31 UTF-8/NUL-free bytes. Default
+Lua emits canonical security when supplied. Otherwise known preparation returns
+unavailable, suppressing all legacy fixed-address descriptions. Only an unknown
+phase can use the existing read-only adapters. Trace/caught/RNG rules are unchanged.
+
+Security reset snapshots now include initialized role strings and canonical bank
+IDs. Default resets for the six fixed computers re-enable without rotating
+admin/member/customer credentials, consuming password RNG or reporting lost-login. Changed flags,
+derived descriptions/trace and authentication publish through the existing checked
+transaction, preserving RecordBank addresses/IDs and valid grants. Selected custom
+reset rules may distinguish roles and choose different outcomes through the same
+hosts. Account, finance, files and scheduling retain their existing owners.
+
+This records the MS8d3b2c1 core authority/publication integration. The subsequent
+[opening and local tool integration](#initialized-opening-and-local-tool-routing)
+activates these facts and routes the C++ pages. [Core native mapping and checks](../evidence/initialized-computers.md#ms8d3b2c1-core-initialized-authority)
+remain distinct from full saved Desktop acceptance.
+
+### Initialized opening and local tool routing
+
+Base 0.160.0/runtime v154 advance security to world-security-v8 for the singleton
+local evaluation input. Authentication remains v5. Provider/module/export/runtime
+file counts, null schemas, body 20 and 1289 English messages are unchanged. The
+resolved gameplay SHA-256 is
+`b0e2b77ea77be489d273c364d30086380b994c53d8232941bd7b25aff21a11af`.
+
+prepareSession now prepares initialized facts after ordinary company, population
+and social preparation when supplied the application's world source. Creation
+passes new_world=true; restoring a missing phase passes false, preserving unknown
+historical Created fields. Known phases skip selected activation/resources. All
+preparation remains a copied candidate; later failure writes nothing and does not
+publish a partial opening. Tools without a world source may retain an unknown
+phase. A selected empty initializer remains known-empty without default fallback.
+
+C++ binds Internal Services/test/public controllers through saved roles. Internal
+Services board, Contact, Help, software-market and gateway-catalogue domain guards
+use that same service binding. Known absence suppresses fixed-address dispatch;
+only unknown phases retain the old routing. Help button identities use the live
+address. This binding chooses a controller, while selected authentication still
+owns operation permissions. Physical gateway files/hardware and financial accounts
+retain their separate owners.
+
+GameSession::securityComputer observes a disconnected canonical local computer
+only for the known gateway role at the sole localhost route, with live matching
+authentication and security authority. It creates no remote connection. Checked
+local disables use the existing canonical flag/description/authentication transaction
+and the one-entry security evaluation context. Local results may change RNG or
+next_update, but must leave remote trace/monitor state quiescent, with no caught
+outcome and zero remaining time. Invalid local outcomes reject before publication;
+they are not discarded or replaced by another rule. Default local action zero
+leaves those fields and RNG unchanged. Default zero-system work reaches Success
+through the same two admitted task phases and real C++ window.
+
+[Evidence and checks](../evidence/initialized-computers.md#ms8d3b2c2-role-routing-local-tool-and-opening)
+cover local default/custom work, real flags, built-in remote work, relocated Help
+and missing/known opening. Supported default/custom Desktop continuation now
+passes below, including public bank/InterNIC entry, full tool continuation and
+remaining unknown/empty role UI outcomes.
+
+### Initialized service UI acceptance
+
+MS8d3b2c3a checks selected initialized metadata, real local/public/test/Internal
+Proxy windows, canonical member/test login and password discovery, exposed versus
+unexposed disconnect, repeated default/custom reset policy and fresh-process UI
+continuation. The custom initializer changes raw metadata, password resource path
+and initial test credentials. Its recurring reset changes test credentials with
+session RNG, enables Internal systems, keeps disconnect a no-op and recurs every
+four hours. These are deliberate custom outcomes through the public APIs.
+
+Synthetic fixtures install tools and provide discovered relays. Internal work uses
+forty actual map relays, normal game time and native budgets/trace semantics.
+Fixed Internal/customer banks retain addresses, IDs and credentials. Fresh-process
+checks compare the whole saved record and three recurring-boundary hashes,
+including RNG and ordered events, while changed broken initialization stays inactive.
+Continued UI work rejects stale selected credentials, discovers current ones and
+retains canonical service permissions. Saved bytes/timestamps remain unchanged.
+
+Bank Finance entry retains its canonical Go setup/cancel check. Public bank map
+entry and InterNIC pages use the [entry controller](#public-bank-and-internic-entry).
+MS8d3b2c3c now completes their actual tool/window, exposed/unexposed disconnect,
+recurring reset and fresh-process paths. Bank titles display the Lua-owned raw
+company name, and public callbacks remain live after Proxy flag publication.
+Three complete recurring-record comparisons include both bank and Internal work.
+An additional fresh process reselects a bank-only two-hour reset rule and checks
+two recurring UI continuations, preserving saved initialization under an erroring
+provider. Save bytes/timestamps remain unchanged.
+
+The public-entry check separately saves/restores unknown and known-empty roles.
+Known-empty preparation skips changed initialization/resources and suppresses old
+public destinations. Unknown preparation without a world source retains read-only
+compatibility; mutable tool work rejects with feedback and retirement. Supplying
+the selected source prepares missing canonical facts without inventing historical
+Created values. No VM/export/schema/catalog or save-body changes accompany these
+acceptance extensions. [Earlier supported-target checks](../evidence/initialized-computers.md#ms8d3b2c3a-supported-initialized-ui-and-recurrence)
+and [bank/InterNIC continuation](../evidence/initialized-computers.md#ms8d3b2c3c-bank-and-internic-continuation)
+close the supported initialized-target gate. Unimplemented bank destinations,
+InterNIC search/admin, PasswordScreen secrets and social UI remain separate.
+
+### Bank customer UserID difficulty
+
+Base 0.161.0 corrects the default initialized player bank's login_difficulty to
+100. GeneratePublicBankServer 0x08157500 sets customer UserIDScreen 2 to that value,
+separately from its generated admin PasswordScreen 13 at difficulty 300. This is
+Lua initial metadata in world.initialized-computers. C++ observes it through the
+same canonical credential query; it adds no difficulty override or fallback.
+
+Known preparation and already canonical computers remain unchanged. Older saved
+zero values, custom values, records/IDs, credentials, systems, RNG and schedules
+are preserved. Missing banks receive 100; custom initializers can choose another
+value through the existing declarations. No generic bank entry controller or
+PasswordScreen secret is added. Runtime v154, all API features/signatures, body 20,
+provider/export/file counts, null schemas and English messages are unchanged.
+The resolved gameplay SHA-256 is
+`36073883fde487cab6a85c8f36022cee339db5ef7036d805a21e5a763c0e9440`.
+[Native evidence and checks](../evidence/initialized-computers.md#bank-customer-userid-correction).
+
+### Public bank and InterNIC entry
+
+PublicServicePage is a C++ UI owner for the bank's public menu and InterNIC's
+welcome/menu. Desktop selects banks by canonical financial declaration or initialized
+role, and InterNIC by initialized role, preserving
+fixed-address compatibility only for unknown preparation. Known absence suppresses
+that fallback. Selected world.authentication connection admission remains in force.
+Entry adds no Guest record, authentication grant or financial identity.
+
+The bank title formats the canonical computer.company through
+org.hackerelite.base:public-service.bank.title with company:string. Lua supplies
+that raw name through the existing initialized-computer API. Unknown legacy
+computers use the host's existing owner text. The controller never infers a company
+from its displayed caption. The ordinary company generator's name-token sources
+also remain selected Lua policy.
+
+Catalog IDs under public-service.internic and public-service.bank own
+welcome/menu captions, login subtitle and tooltips. C++ owns reveal,
+row motion, icon hover art, Return/OK navigation and callback/dialog lifetime.
+Connection and page publication preflight text/images/rendering before retiring
+the old view. Manage opens customer UserID for a declared financial bank. Without
+that declaration, Manage remains unavailable. Bank About/Create/Admin and InterNIC
+Browse/Admin give explicit unavailable feedback and retain the public page. Finance
+retains its separate current-account route. Full bank/InterNIC task/reset/reopen acceptance
+now passes through the preceding initialized-service checks.
+
+These C++ controllers add no UI Lua behavior, host or saved fact. Customer
+permissions use the selected authentication contract above. The
+[entry check](../../tests/public_service_entry.py) covers selected names/text/admission,
+role relocation/absence, actual map/link routes, stale callbacks, cancellation,
+preparation rollback and menu pixels. Optional --retail reads local assets on the
+macOS host. [Native mapping and limits](../evidence/initialized-computers.md#public-bank-and-internic-entry).
+
+### Connection admission
+
+Base 0.129.0/runtime v128 add connection to authentication-v4, retaining nineteen
+behaviors and adding the forty-first export. It receives the target and immediate
+preceding route address, their raw canonical company identities, and the target's
+running/externally-open facts. Missing canonical companies are empty strings;
+initialized targets without canonical facts receive true for both flags. No
+caption is treated as an owner. Raw ownership of initialized adapter hosts is
+not modeled by this API yet; they cannot establish company trust for a canonical
+private target. The default ordinary population uses canonical public hosts for
+such routes.
+
+The selected rule returns exactly `allowed`, `offline` or `private`. These are
+semantic outcomes, not screen names. Default Lua checks running first, then denies
+an externally closed target unless the preceding computer's company matches
+exactly. Intermediate hops' running/external flags are not admission checks.
+No RNG, clock or account observations are available to this export. Custom
+providers can replace the decision from the same facts. Invalid output, forbidden
+host use, provider failure or cancellation retires the owner without fallback.
+
+GameSession prepares connection security first, then admission, matching the
+native Connect/RunNewLocation order. It stages the final route as either the
+requested route or the single local gateway. Commit revalidates the captured
+security/account/world facts, applies prepared security effects and retires a
+rejected connection's transient security binding. Explicit disconnect does not
+invoke admission and remains available after a rule failure. A rejected candidate
+never creates an active principal or a briefly visible connected target.
+
+Desktop preflights the final header/map and native gateway error screen before
+publication. Offline and private outcomes use recovered MessageScreen text,
+two-second UTF-8 caption reveal and mouse/Enter return to gateway links. The
+catalog IDs are `desktop.gateway.connection.offline.{title,subtitle,body}` and
+`desktop.gateway.connection.private.{title,subtitle,body}`. C++ owns those screens,
+controls and timing. Screen preparation failure keeps the preceding UI/model.
+This supplies connection restrictions for initialized and ordinary type-2
+target routes. C++ presents the accepted canonical target as described below.
+
+### Ordinary target interface
+
+Base 0.130.0 adds the C++ type-2 target controller mapping and English captions.
+Runtime v128, authentication-v4/security-v5, nineteen behaviors/forty-one exports
+and saved body 10 are unchanged. No Lua UX behavior or presentation host is added.
+
+Desktop and RemoteComputer select a canonical type-2 computer before considering
+initialized IP adapters. Other canonical types do not acquire a type-2 screen
+through an address match. Public type-1 computers can be route hops; their own
+public/company-info screens are not implemented yet. Display names and raw company
+identities do not select capabilities.
+
+An accepted type-2 connection opens UserID directly with the canonical company
+title and Log in subtitle. The selected credential/authentication/permission
+owner remains authoritative. Password Breaker uses the same C++ field targeting,
+work and discovery flow. Successful login preflights a four-entry menu before
+publishing the grant. File Server, View records, View links and Admin retain native
+page identities 2/4/6/7 and 250/500/750/1000ms row arrivals. Selected denial dims
+an entry and removes its callbacks. Record/link pages remain unsupported and
+show explicit unavailable feedback when an allowed entry is used.
+
+Admin opens the company administration menu under the existing host.admin
+permission. It retains the company title, Admin menu subtitle and native ordered
+View logs/page 3, Security/page 5, Console/page 8 and Exit/page 1 identities.
+The first three rows use selected logs.read, host.admin and console.open
+permissions, respectively. Exit is C++ navigation to the authenticated main menu;
+it grants no operation. Security and Console retain explicit unavailable feedback.
+RemoteComputerPage captures the grant epoch for this submenu, so replacement
+authentication with the same principal still retires its actions.
+
+View logs opens the shared LogScreenPage over the canonical computer bank.
+Its title is the company name, rather than the computer's longer raw name.
+Close/Escape preflights the administration menu and its current child permissions;
+Exit then preflights the main menu. Navigation changes no grant, evidence, RNG or
+storage. Failed text, image or renderer preparation preserves the preceding page.
+The existing live Log Deleter runs through these rows without a separate tool
+implementation. remote.company.admin.* owns the submenu text. This C++ UI
+mapping adds no Lua export, feature, provider state or saved field.
+Uplink's cypher-gated administration and InterNIC/bank PasswordScreens remain
+separate native contracts. [Evidence](../evidence/access-log-tracing.md#company-administration).
+
+File Server reuses the actual SessionHost FileBank, row generation, firewall/tool
+permissions, File Copier and Memory placement. Its company title, File server
+subtitle and Close-to-page-1 identity replace the test-machine adapter's headers
+and next page. Test-file display aliases apply only to the initialized test
+screen; an ordinary file with the same raw title keeps its own name. Return and
+disconnect preserve the existing grant/route/cancellation checks. Missing banks
+or failed text/renderer preparation retain the preceding page and world state.
+
+C++ owns `remote.company.title` with a named company string, the UserID/menu/file
+subtitles, menu labels/tooltips and unavailable/denied messages in the English
+catalog. Lua owns the raw company name and stored account/security facts. The
+[native and source mapping](../evidence/ordinary-missions.md#ordinary-target-interface)
+records delivered scope and the generated-target UI/copy check.
+
+### Canonical account observations
+
+Base 0.128.0/runtime v127 advance authentication to v3 and security to v5. Exports
+and saved body 10 are unchanged. GameSession captures canonical company/computer
+facts when preparing its rule owners. Known facts, including empty account/system
+lists, are explicit data. They do not trigger an initializer fallback.
+
+| Authentication host | Scope and result |
+| --- | --- |
+| computer_type() -> integer | All four exports; stored target type, or -1 when no canonical computer was supplied for this address. |
+| initialized_known() -> boolean; computer_role() -> string | All four exports; captured initialized preparation and target role. Empty role means unknown or known absence, distinguished by initialized_known. Role strings use the six stored identities. No account or mutation capability. |
+| account_count() -> integer | authenticate or credential; count of canonical accounts, zero for an absent record. |
+| account_name(index), account_code(index: integer) -> string | authenticate or credential; raw name/password at a zero-based checked index. |
+| account_security(index: integer) -> integer | authenticate or credential; that account's nonnegative security level. |
+| login_difficulty() -> integer | authenticate or credential with a known canonical computer; its stored UserID difficulty. |
+
+The snapshot is owned C++ data, not mutable provider state. Inputs are validated
+before activation, and scripts receive no pointers or container mutation API.
+Permission calls cannot read passwords or use grant/deny. Default authentication
+and credential lookup share the canonical account function, including native
+semicolon sanitization; credential results retain the requested name for known
+code identity. C++ wraps provider errors without entered or stored credentials.
+Invalid indices/phases, malformed results or provider errors retire the owner
+without publishing or falling back.
+
+The same selected account authority validates remembered codes for every route
+entry and chooses the lowest valid security level. Password Breaker uses the
+stored password/security/difficulty; its progress, RNG, discovery and login remain
+separate checked operations. Security describe receives a copied SecurityComputer
+for known canonical hosts. The default preserves its type/speed/action/ordered
+systems; custom rules can return different valid descriptions or unavailable.
+No secret is passed to the security rule. Its existing trace, monitor and firewall
+permission mechanisms consume the accepted description.
+
+External mutation of these facts invalidates current opened rule owners. Connected-target
+preparation, login and security publication require the captured canonical facts.
+Changed facts invalidate access/password work; disconnect remains available.
+Restore prepares fresh owners from the saved facts.
+The [checked system publication](security.md#checked-system-disable-publication) below can
+update flag authority without discarding unchanged credentials or valid access.
+There is no live account or metadata editing API yet. Private/offline connection
+outcomes and their C++ screens are implemented. Ordinary C++ destination routing
+and type-2 target UI are implemented. Native warning-mail,
+code-change/fine/legal effects for caught actions beyond 0/1 remain unsupported;
+canonical action values are preserved rather than weakened to disconnect-only.
+
+Default permits uses the native menu thresholds for these semantic game
+operations. C++ passes canonical values from RemoteOperation, not translated
+captions or control IDs.
+
+| Operation | Maximum permitted level |
+| --- | --- |
+| news.read, missions.list, software.purchase, hardware.purchase | 10 |
+| gateway.exchange, rankings.read, help.read | 10 |
+| host.admin | 1 |
+| files.list, logs.read, console.open (test machine only) | 10 |
+| files.list, records.read, links.list (ordinary type-2 internal services) | 10 |
+| logs.read, console.open (ordinary type-2 internal services) | 1 |
+
+host.admin also uses level 1 on ordinary type-2 internal services. Uplink's
+news/mission/purchase/gateway/rank/help operations remain specific to Uplink
+Internal Services. Host identity is part of the decision; a level-1 principal
+alone grants no operation on another host. Permission calls remain queries,
+not game progression.
+
+Permission is not successful execution. T7b implements software purchases;
+other destination mechanics remain separate work. Their future validated backend operations must enforce
+permission themselves; dimming a menu is not that authority.
+
+GameSession::prepareAuthentication returns a move-only accepted outcome, or
+no value on denial. It changes no live rights/world/storage. Commit checks the
+owner, session revision, access epoch, complete route, connection, account
+snapshot and active provider, then publishes once. The session outlives its
+preparations. Another grant supersedes old preparations. Denial retains a
+valid same-connection grant. Provider/type/budget/duplicate/missing outcome
+failures publish nothing, latch the context and revoke effective access with
+diagnostics naming the selected provider without its exception text or entered
+credentials. There is no fallback.
+
+Every runtime connection publication uses prepareConnection/commitConnection.
+It validates the route and rechecks its source before one swap. Successful
+publication revokes access and advances the epoch, including same-route
+reconnects. Failed/stale/foreign/consumed publications preserve the live state.
+Mutable SessionState remains a legacy C++/fixture interface; connection writers
+must use this publication API. Observed profile/host/route changes invalidate
+grants too. Arbitrary unobserved mutation and restoration of raw C++ fields is
+outside this API contract.
+
+remotePrincipal is absent for Guest. permitsRemote requires a current committed
+principal. Save preserves live access; successful restore disconnects and starts
+with none, following the existing standalone restore policy. Failed restore or
+logoff preserves it. Successful logoff/reset destroys it. No principal, epoch,
+candidate or authentication VM is serialized. Native security serialization is
+not claimed. Existing supported saves retain their field layout and reopen
+with fresh selected rules; saved gameplay metadata remains diagnostic.
+
+Base 0.100.0/runtime v100 version the new binding. The
+[custom test fixture](../../tests/fixtures/rule-packs/org.example.authentication/manifest.json)
+deliberately grants level 8 and rejects hardware purchasing through the same
+public API. It is transient authentication policy, not L3 recurring saved-game
+acceptance. The [contract](../../tests/world_authentication.py) checks native default
+vectors separately from custom rules, publication, failure and save/restore.
+[Evidence](../evidence/internal-services-entry.md) records the native mapping and
+remaining record-bank, log and trace work. No UI flow, widget or presentation
+host is added.
+
+### Internal Services presentation
+
+T6a3 connects the existing world.authentication API to the C++
+[RemoteComputerPage](../../src/app/remote_computer.h). No rule, export, host,
+feature or saved field is added. Base 0.100.0/runtime v100, its nine providers
+and gameplay digest stay fixed. The 34 new `remote.internal.*` catalog IDs own
+UserID/menu headings, labels, tooltips and feedback. The named string argument
+`code` in `remote.internal.userid.known-code` is literal saved prefill data.
+Changing that caption, including its quotes, does not change parsing or login.
+
+Known-code clicks retain the native two-quote admin and four-quote name/code
+branches. Other quote counts leave fields alone. They animate whole graphemes
+at 50 ms each, without an authentication call or forced focus. Proceed/Return
+submits the current visible fields, bounded to 127/63 bytes without splitting
+graphemes. It does not finish pending prefill. A denied login reveals the
+native failure caption; an accepted grant and its menu publish together after
+all fallible presentation work. The login cue publishes only on success.
+
+GameSession::permitsRemote(prepared, operation) evaluates a current unpublished
+grant for menu preparation. Stale, foreign or inactive values reject. This is
+permission preview, not live access. The operation-only overload still requires
+a committed grant, and future backend actions must enforce it themselves.
+Permission queries may repeat during preflight and operation checks; providers
+must not treat query count as gameplay progression.
+The menu displays the eight recovered rows; denied choices have no callbacks.
+Allowed choices currently show page-unavailable feedback. Permission failure
+does not invoke a fallback or publish a grant.
+
+Reference English retains retail UserID/Proceed art. Translated panel labels use
+a 340-pixel C++ panel and plain button rendering; the 148×15 fields keep their
+native positions. Other text uses the existing shaping/fallback rules. Known
+codes clip horizontally rather than rejecting an otherwise valid long code.
+The [evidence record](../evidence/internal-services-entry.md#userid-and-main-menu-route)
+maps native callbacks, clocks, art and explicit adaptations. Tool targeting,
+login logs, administrator records/traces and later destination pages remain
+separate work. Neither these transient permissions nor translated UI close L3.
+
+### Test-machine presentation
+
+T6b extends the same C++ RemoteComputerPage to the test machine. Real saved-link
+and bounced-map routes first publish its native welcome page. Start the test or
+Return reaches an empty UserID form, without authentication or fabricated known
+codes. The welcome text reveals over two seconds and can be advanced earlier.
+Native form behavior and connection-scoped grants are shared with Internal
+Services; no Lua navigation or presentation host is added.
+
+The fixed default account and permission thresholds live in selected
+world.authentication. The custom example instead accepts tester/practice at
+level 7, permits files/console and denies logs. Both use the same C++ form/menu,
+credential validation and grant publication. The three menu arrivals are
+333/666/999 ms. Empty native tooltips remain empty. Allowed choices report
+unimplemented destinations until their actual mechanics land.
+
+Twelve `remote.test.*` IDs own the host-specific welcome, subtitles, menu labels
+and failure feedback. The common form retains its existing catalog IDs. Default
+gameplay selection changes under v101; catalogs do not enter that digest. No
+saved field or state schema is added. Current rules reopen existing saves with
+the existing diagnostic-fingerprint policy. Native admin login's log write and
+trace initiation are recorded dependencies, still unimplemented alongside trace
+progression and the remote pages. [Evidence](../evidence/test-machine-entry.md)
+maps these limits and the C++/Lua owners.
+
+## Remembered-code storage
+
+T8a3a adds the C++ [remembered-code mechanism](../../src/game/access_codes.h) and
+[its native evidence](../evidence/access-codes.md). Lua decides when a discovery
+occurs; SessionState::rememberCode operates on a prepared world candidate and
+performs no authentication, RNG consumption or disk write. T8a3b uses this on a
+prepared candidate when the selected cracking rule completes. It is not a new
+Lua behavior or direct world-write host.
+
+The player's bank can hold multiple codes per host. Exact host/value duplicates
+are unchanged. Two- or four-quote values use the first quoted field as their
+storage key; matching host/key replaces the old entry by erase/append. Other
+values append as opaque data. Labels do not define the key. A password-only
+value's key is its password, while UserID prefill separately supplies admin.
+No escaping is invented; extra apostrophes can make a value unparseable.
+New insertions and protocol construction require UTF-8/NUL-free values up to
+127 bytes. A full 256-entry bank permits duplicates/replacements, but rejects an
+additional entry without mutation. Persisted legacy values retain their 128-byte
+bound. Keys and protocol bytes are independent of translated captions.
+
+HESESS01 body version 5 keeps address/value entries and expands their collection
+validity. The player bank rejects duplicate values and colliding parsed keys;
+message bundles permit distinct updates to the same key, with delivery still
+unimplemented. Versions 1–4 retain their original per-host uniqueness checks
+when decoded. Read/open converts in memory without writes; normal save writes
+version 5. Base 0.106.0/runtime v106 record expanded initialization output validity.
+Host signatures, Lua sources, eleven providers and null state schemas stay fixed.
+Initialization's existing code(address, role) host can now declare distinct
+account/agent keys for one host. Exact duplicate definitions still fail candidate
+validation; this host is not GiveCode. message_link(..., true) still attaches the
+first declared matching-host value. Remembered values never create account records.
+Existing agents reopen with the selected content under the diagnostic-fingerprint
+policy. The UserID controller shares the quote parser and preserves independent
+row values; its existing viewport bound remains, with no new scrolling.
