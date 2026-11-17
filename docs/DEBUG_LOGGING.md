@@ -76,6 +76,13 @@ opens, caption reveal and repeated drawing do not log the text again. This
 applies to dialog copy, not input fields or private mail views.
 The logger's usual record-size bound and control-byte escaping still apply.
 
+HUD notification arrivals use `ui` v2 for published row counts, the arrival cue
+and prepared motion starts with kind/slot/ID, origin, target, duration and queued
+time before the first HUD update.
+Completion uses v3 with elapsed time. These are lifecycle records, not per-frame
+motion or mail-content logs. Accepting a mission creates a mission icon and uses
+the same newmail.wav arrival cue as email.
+
 VM readiness uses `scripts` v3. Person-record generation creates a scoped VM per
 record, so many readiness records during world creation are expected at that
 level. Failed loads/exports/contracts use v1 with provider, behavior, script,

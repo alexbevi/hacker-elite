@@ -344,12 +344,14 @@ void run(const fs::path &root, const fs::path &dataFile, const fs::path &base, c
         rejects([&] { admissions.prepareMissionAdmission(2, content); });
         require(encodeSessionRecord(*admissions.state(), content) == before, "Payment overflow partially admitted mission");
     }
-    for (const auto edit : {0, 1, 2}) {
+    for (const auto edit : {0, 1, 2, 3, 4}) {
         *admissions.state() = baseline;
         auto stale = admissions.prepareMissionAdmission(2, content);
         if (edit == 0) ++admissions.state()->date;
         if (edit == 1) admissions.state()->missionBoard->offers[0].mission.payment++;
-        if (edit == 2) {
+        if (edit == 2) admissions.state()->draft.body = "changed during admission preflight";
+        if (edit == 3) admissions.state()->profile.identity->releases.begin()->second = "9.8.7";
+        if (edit == 4) {
             auto disconnect = admissions.prepareConnection({"127.0.0.1"}, false, content);
             admissions.commitConnection(disconnect);
         }

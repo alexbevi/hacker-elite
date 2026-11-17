@@ -352,6 +352,17 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                             session.state()->account.balance == balance + 12 &&
                             desktop.buttons().get("hud_mission 1") && button("bbs_details")->caption.empty(),
                         "Accept failed to publish identity, payment, board and notification together");
+                const auto icon = button("hud_mission 1");
+                const int target = 994 - static_cast<int>(session.state()->messages.size() + assigned.size()) * 30;
+                require(icon->bounds.x == 222, "Prepared mission notification skipped its arrival origin");
+                // Model time spent preparing and publishing a populated-world admission.
+                advance(1500);
+                require(icon->bounds.x == 222, "Admission work consumed the notification before its first frame");
+                advance(500);
+                require(icon->bounds.x == 222 + (target - 222) / 2,
+                        "Accepted mission did not slide through its midpoint");
+                advance(500);
+                require(icon->bounds.x == target, "Accepted mission missed its one-second arrival deadline");
                 const auto after = snapshot();
                 click("bbs_accept");
                 require(snapshot() == after, "Repeated Accept paid twice or accepted an unselected offer");

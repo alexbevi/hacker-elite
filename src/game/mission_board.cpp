@@ -330,9 +330,8 @@ struct SessionMissionAdmission::Data {
     const GameSession *session;
     const ContentSet *content;
     const MissionBoardRule *rule;
-    std::uint64_t revision, access, generation;
-    std::vector<std::uint8_t> original;
-    SessionState after;
+    std::uint64_t revision, access;
+    SessionState before, after;
     MissionAdmissionOutcome outcome;
 };
 SessionMissionAdmission::SessionMissionAdmission(std::unique_ptr<Data> data) : _data(std::move(data)) {}
@@ -353,7 +352,8 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
         !usesGameplay(content) || !_state->connected || _state->route.size() < 2 ||
         !_state->isInternalServices(_state->route.back()) || !permitsRemote(RemoteOperation::ListMissions))
         throw std::logic_error("Mission admission requires current Internal Services access");
-    auto original = encodeSessionRecord(*_state, content);
+    _state->validate(content);
+    auto before = *_state;
     const auto &offers = _state->missionBoard->offers;
     const auto found = std::ranges::find(offers, id, [](const auto &offer) { return offer.mission.id; });
     if (found == offers.end()) throw std::invalid_argument("Mission offer is no longer available");
@@ -363,10 +363,10 @@ SessionMissionAdmission GameSession::prepareMissionAdmission(std::uint32_t id, c
                       : _board->admit(_state->uplinkRating, *found);
     if (result.outcome == MissionAdmissionOutcome::Accepted)
         assignMissionOffer(after,id,result.payment,std::move(result.paymentDescription));
-    (void)encodeSessionRecord(after, content);
+    after.validate(content);
     return SessionMissionAdmission(std::make_unique<SessionMissionAdmission::Data>(SessionMissionAdmission::Data{
-        this, &content, _board.get(), _revision, _accessEpoch, _state->generation,
-        std::move(original), std::move(after), result.outcome}));
+        this, &content, _board.get(), _revision, _accessEpoch,
+        std::move(before), std::move(after), result.outcome}));
 }
 void GameSession::commitMissionAdmission(SessionMissionAdmission &admission) {
     if (!admission._data || admission._data->session != this || !_state || !_state->bootComplete ||
@@ -375,9 +375,7 @@ void GameSession::commitMissionAdmission(SessionMissionAdmission &admission) {
         !usesGameplay(*admission._data->content) || !permitsRemote(RemoteOperation::ListMissions))
         throw std::logic_error("Mission admission is stale, consumed or unauthorized");
     auto &data = *admission._data;
-    auto current = *_state;
-    current.generation = data.generation;
-    if (encodeSessionRecord(current, *data.content) != data.original)
+    if (!_state->sameWorld(data.before))
         throw std::logic_error("World changed after mission admission preparation");
     if (data.outcome == MissionAdmissionOutcome::Accepted) {
         using std::swap;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_notifications.h"
+#include "debug/log.h"
 #include <algorithm>
 #include <set>
 #include <utility>
@@ -36,6 +37,7 @@ struct Motion {
     std::uint32_t start = 0, duration = 1;
     float rate = 0;
     bool active = false;
+    bool awaitingUpdate = false;
 };
 struct Row {
     NotificationIdentity entry;
@@ -159,9 +161,10 @@ struct HudNotifications::State {
         std::optional<NotificationIdentity> selected;
         std::unique_ptr<ButtonManager::Replacement> transaction;
         std::uint32_t time;
+        std::size_t arrivals = 0;
     };
     std::unique_ptr<PreparedRows> prepareRows(const SessionState &model, const std::weak_ptr<State> &weak,
-                                              std::uint32_t time) {
+                                              std::uint32_t time, bool deferMotionStart = false) {
         if (model.messages.size() > 256 || model.missions.size() > 256)
             throw std::runtime_error("Too many notification entries");
         struct Prepared {
@@ -201,11 +204,14 @@ struct HudNotifications::State {
                               .message.text;
                     buttons->validateTooltip(tip);
                     row.motion = movement(222, target, 1000, time);
+                    row.motion.awaitingUpdate = deferMotionStart;
                     nextSounds.emplace_back(PlaySound{"sounds/newmail.wav", 0.25f});
                 } else {
                     row.motion = old->motion;
-                    if (kind == NotificationKind::Mission && !row.motion.active && existing->bounds.x != target)
+                    if (kind == NotificationKind::Mission && !row.motion.active && existing->bounds.x != target) {
                         row.motion = movement(existing->bounds.x, target, 300, time);
+                        row.motion.awaitingUpdate = deferMotionStart;
+                    }
                 }
                 next.push_back({std::move(row), std::move(tip), !existing || old->entry != entry});
             }
@@ -217,6 +223,7 @@ struct HudNotifications::State {
             throw std::runtime_error("Notification sound queue is full");
         auto result = std::make_unique<PreparedRows>();
         result->time = time;
+        result->arrivals = nextSounds.size();
         result->selected = selected && matches(model, *selected) ? selected : std::nullopt;
         result->rows.reserve(next.size());
         result->bindings.reserve(next.size());
@@ -264,6 +271,9 @@ struct HudNotifications::State {
         selected = next.selected;
         now = next.time;
         next.transaction->commit(ButtonManager::Replacement::Interaction::Retain);
+        if (next.arrivals && started)
+            HE_DEBUG(2, Debug::Component::Ui, "Notification arrivals published count=%zu rows=%zu cue=sounds/newmail.wav",
+                     next.arrivals, rows.size());
     }
     void refresh(const SessionState &model, const std::weak_ptr<State> &weak) {
         auto next = prepareRows(model, weak, now);
@@ -281,7 +291,7 @@ HudNotifications::Change HudNotifications::prepareChange(const SessionState &mod
     if (_state->stopped() || !_state->live() || _state->failed) throw std::runtime_error("Notifications are inactive");
     auto data = std::make_unique<Change::Data>();
     data->owner = _state;
-    data->rows = _state->prepareRows(model, _state, now);
+    data->rows = _state->prepareRows(model, _state, now, true);
     return Change(std::move(data));
 }
 void HudNotifications::publishChange(Change &change) noexcept {
@@ -337,6 +347,17 @@ void HudNotifications::update(std::uint32_t now, bool animations) {
     for (auto &row : state.rows)
         if (row.motion.active) {
             auto &m = row.motion;
+            if (m.awaitingUpdate) {
+                // Native HUD movement starts after the world mutation, not at the input event.
+                const auto queued = now - m.start;
+                if (animations && queued >= 0x80000000U)
+                    continue;
+                m.start = now;
+                m.awaitingUpdate = false;
+                HE_DEBUG(2, Debug::Component::Ui,
+                         "Notification motion started kind=%s slot=%u id=%u from=%d to=%d duration-ms=%u queued-ms=%u",
+                         name(row.entry.kind).data(), row.entry.index, row.entry.id, m.origin, m.target, m.duration, queued);
+            }
             const auto elapsed = now - m.start;
             if (animations && elapsed >= 0x80000000U)
                 continue;
@@ -345,6 +366,9 @@ void HudNotifications::update(std::uint32_t now, bool animations) {
                 row.button->bounds.x =
                     done ? m.target : m.origin + static_cast<int>(static_cast<double>(elapsed) * m.rate);
             m.active = !done;
+            if (done)
+                HE_DEBUG(3, Debug::Component::Ui, "Notification motion finished kind=%s slot=%u id=%u elapsed-ms=%u target=%d",
+                         name(row.entry.kind).data(), row.entry.index, row.entry.id, elapsed, m.target);
         }
     if (state.failed)
         return;

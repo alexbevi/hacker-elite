@@ -39,6 +39,31 @@ Notification refresh creates each missing slot independently of old count.
 Desktop forwards pane requests; control retirement and motion follow UI owner
 lifetime. Arrival cues have a separate publication/playback contract.
 
+### Arrival publication timing
+
+Read-only recovery on 2026-11-16 reverified the same reference at revision
+1792877132011:770c9b27:4, unsaved false. BBSScreenInterface::AcceptClick
+(0x0808b7f0) gives the mission to the player before HUDInterface::Update creates
+its icon and requests newmail.wav. EclRegisterAnimation (0x08178450), reached
+through EclRegisterMovement, reads accurate time when registering the movement.
+The one-second arrival therefore starts after admission work, not at the input
+event that requested it. Acceptance adds a mission icon; it does not add an email.
+
+Prepared standalone notification changes retain their origin through preflight
+and commit, then start new arrival/reflow clocks on the first HUD update. Earlier
+active motions retain their clocks. This prevents expensive world preparation
+from consuming an arrival before the first displayed frame. Automatic admission
+also compares captured world values directly, ignoring only storage generation;
+semantic validation remains at preparation and save encoding stays in persistence.
+
+The board-page regression delays the first post-admission update by 1500 ms,
+then checks origin, midpoint and the full 1000 ms arrival. It reproduced the
+instant-snap failure before the fix. Existing HUD movement/pixel and sound checks
+retain ordering, in-flight motion and one-cue-per-arrival coverage. UI v2 records
+published arrival counts/cue and motion start identity, geometry, duration and
+queued time. V3 records completion elapsed time. These logs omit per-frame motion
+and mail content. The checks do not establish physical-input or audible parity.
+
 ## Standalone mechanism and policy
 
 [HudNotifications](../../src/ui/hud_notifications.h) borrows stable GameSession,
