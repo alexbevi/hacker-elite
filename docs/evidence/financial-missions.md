@@ -446,11 +446,12 @@ Person; its settlement does not require enabling this player-theft path.
 
 ### Implementation boundary
 
-The following identifiers are planned extensions, not registered APIs:
+Shared log storage is integrated. The remaining API and controller rows describe
+planned extensions, not registered operations:
 
-| Owner | Planned contract |
+| Owner | Contract |
 | --- | --- |
-| Shared log storage | Reuse the tracing worktree's AccessLog/AccessLogPair/AccessLogBank extraction. Body 25 is reserved there for optional computer logs; financial nested JSON stays unchanged. Verify and integrate that checkpoint before bank code depends on it. |
+| Shared log storage | Financial accounts and optional computer logs share AccessLog/AccessLogPair/AccessLogBank values. Body 25 adds optional computer logs; bodies 1..24 retain unknown computer logs without preparation. Financial nested JSON and the current SessionAccount log owner are unchanged. Sparse visible/original values remain independent through record/storage round trips. No automatic writes or statement operation is enabled by this storage boundary. |
 | Selected authentication and C++ authority | Add bank.statement.read / RemoteOperation::ReadBankStatement through the next authentication feature. Lua owns the default threshold; GameSession resolves the current full principal's exact account under connection/credential scope, preserving unknown versus prepared-empty data. Reuse the current-account log adapter. |
 | C++ log controller and catalogs | Reuse one log-page mechanism for computer and account sources with typed bindings, fifteen physical-slot rows, scoped callbacks, Proxy-gated task targeting and same-bank close. Proposed text prefixes are remote.logs.* and desktop.bank.statement.*; presentation does not need a Lua behavior. |
 | Selected bank.transfer rule | One proposed bank.transfer behavior owns positive-amount, sufficient-funds and supported-consequence decisions. C++ supplies captured canonical facts and one validated settlement operation for balance wrapping and paired log publication. Do not put a second active funds policy in the C++ mechanism. Player-theft outcomes stay explicitly unsupported until their complete path exists. |
@@ -604,9 +605,9 @@ existing SessionAccount. A bank permits at most one such tag. The world owner
 validates canonical people, endpoint/account identity, credentials and account
 lists before accepting these values.
 
-[AccessLogBank](../../src/game/access_log.h) appends at the slot extent, preparing independent visible and
-original copies before publication. Its value representation retains holes,
-original-only slots, different visible/original values and each data pointer's
+[AccessLogBank](../../src/game/access_log.h) appends at the slot extent, preparing
+independent visible and original copies before publication. Its value representation
+retains holes, original-only slots, different visible/original values and each data pointer's
 null versus allocated-empty distinction. A visible log requires an original.
 There is no editor/delete/transfer operation or claim that native log-tool
 behavior is implemented. Those consumers need their own recovery.
