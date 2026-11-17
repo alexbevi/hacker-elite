@@ -1,0 +1,196 @@
+# Account-change missions
+
+## Scope and reference
+
+This recovers ordinary type-7 ChangeAccount generation, completion and its
+required money-transfer investigation. It does not enable type-7 offers, player
+transfer controls or live consequences. Type-3 Balance/Loan/TraceTransfer remains
+covered by [financial missions](financial-missions.md).
+
+Read-only MCP calls identify project Uplink, exact open program
+`/Linux/uplink.bin.x86`, language `x86:LE:32:default`, gcc, base `0x08048000`,
+6710 functions and imported SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Function responses retain revision `1792877132011:770c9b27:4`, unsaved false.
+Manager status/instances identify ready PID 9614 at port 8089; doctor retains
+the basename/full-path reporting mismatch. Exact MCP program identity is checked
+separately. No annotations, binary changes or native execution occurred.
+
+## Native entry points
+
+| Qualified function | Address | Contract |
+| --- | --- | --- |
+| MissionGenerator::GenerateMission(int, Company*) | `0x0813ee60` | Type 7 independently chooses two type-8 bank computers, then calls Generate_ChangeAccount. A null result does not trigger a reroll here. |
+| MissionGenerator::Generate_ChangeAccount | `0x081335f0` | Chooses accounts, terms and amount; captures both balances without transferring money. |
+| MissionGenerator::IsMissionComplete | `0x081325e0` | Dispatches type 7 to the account-change evaluator. |
+| MissionGenerator::IsMissionComplete_ChangeAccount | `0x08130fa0` | Accepts original transfer evidence on either side or the captured-balance fallback; reply body is unused. |
+| BankAccount::HasTransferOccured(char*, char*, int, int, bool) | `0x08108a40` | Matches original outgoing/incoming metadata. True selects either-side evidence. |
+| MissionGenerator::MissionCompleted | `0x0812f480` | Common payment, Uplink/moral scores and consequence dispatch precede link hiding and the success cue. |
+| ConsequenceGenerator::MissionCompleted / MissionCompleted_ChangeAccount | `0x08123d90` / `0x08122240` | Type-7 completion always requests a money-transfer investigation for the Player; an NPC completion does so when R(100)<30. |
+| MissionGenerator::Generate_TraceUser_MoneyTransfer | `0x081363e0` | Creates a type-6 investigation with source-account access, the culprit and receiver identity; Player culprit gives NPC priority. |
+| Computer::GenerateAccessCode(int, char*, char*, unsigned int) | `0x08109b30` | Formats an existing numeric account/password as an access code; it creates no account or credential. |
+| Agent::AttemptMission_ChangeAccount | `0x081008b0` | Connects to the source, requests settlement as the Agent and calls the completion consequence without checking the transfer result. |
+
+## Generation and arithmetic
+
+Native generation performs these operations in order:
+
+1. Truncate Normal(7,2) directly from the x87 result, then clamp difficulty d to
+   at least 7. Minimum rating is min(d,10). Payment mean is d*1700, converted to
+   binary32; deviation is the signed dword product d*1700 times the binary64
+   constant 0.3, stored as binary32. The lower branch uses 11900 and 3570.
+2. Draw the payment normal and store its result as binary32. Draw R(3) before
+   selecting the accounts. Acceptance rating later becomes min(d+R(3),10).
+3. Select one account from each supplied bank using its native account order.
+   Both account pointers must exist. Reject if either owner name equals the
+   Player's handle. This compares names, unlike the registered-reference checks
+   used by generated type-3 transfer tracing. There is no same-bank or
+   same-account rejection and no reroll on these failures.
+4. Draw Normal(mean, deviation) for the amount. Mean is the signed source
+   balance times binary32 0.5, stored as binary32; deviation is that integer
+   balance times binary32 0.4, stored as binary32. The integer is loaded by FILD
+   before multiplication, with no preceding binary32 balance store. Truncate
+   the returned x87 result and use signed division to round toward zero to a
+   multiple of 500. Reject a nonpositive result.
+5. If this amount exceeds the signed source balance, replace it with truncation
+   of source balance times binary64 0.9. There is no second positivity check or
+   rounding to 500 after this replacement. Do not add one in the default rule.
+6. Capture source reference, destination reference, amount, source balance and
+   destination balance in the five completion fields. No balance, loan, log or
+   password is changed. Truncate the earlier binary32 payment and round toward
+   zero to a multiple of 100; maximum Contact payment truncates payment times
+   binary64 1.1.
+7. Consume R(96) hours and R(60) minutes for a backdated creation value even
+   during live generation. Apply that date only while the game is not running.
+   Give only the source-bank link; the target answer identifies the source
+   computer. Create the ordinary type-7 board job.
+
+The financial account order and normal/RNG implementation retain their existing
+[native contracts](financial-missions.md#canonical-bank-and-account-facts).
+The one-line description is the donation job. The brief names the source owner
+and account, destination bank/account and requested amount. Contact's money and
+security answers identify defended financial systems; no fine or expiry event
+is added by this generator.
+
+Disassembly distinguishes the stores and conversions from decompiler ROUND
+notation. At `0x08133613..0x08133635`, the code saves the x87 control word,
+sets its high byte to 0x0c and performs FISTP, then restores it. Payment is stored
+as binary32 at `0x0813371a` and reloaded before FISTP at `0x08133bdb..0x08133bff`.
+Amount parameters are stored to binary32 at `0x08133991` and `0x0813399b`; its
+returned value goes directly to FISTP at `0x081339c4`. Signed division/multiply
+and the initial positivity test are at `0x081339d0..0x081339f0`. The optional
+0.9 replacement at `0x08133a00..0x08133a19` follows that test. Constant reads
+confirm binary64 0.3/0.9 at `0x081b8988`/`0x081b8990`, binary32 0.4 at
+`0x081b84a8` and binary32 0.5 at `0x0818ea4c`.
+
+## Completion and original evidence
+
+Let S0 and T0 be the captured source/destination balances, S and T their current
+balances, and A the captured amount. The evaluator resolves both accounts before
+testing evidence. Missing accounts assert in native code; a standalone query
+must report unavailable/unsupported facts rather than inventing success.
+
+HasTransferOccured examines the original arrays, not the visible statement rows.
+The [shared-log recovery](financial-missions.md#statement-and-transfer-dependencies)
+establishes bank-account+0xe8 as that original array. Outgoing type 6 matches
+data1 containing both the destination bank string and its signed decimal account
+number, with data2 exactly equal to the signed decimal amount. Incoming type 7
+uses the source bank/account substrings and that same exact amount. These are
+independent substring tests, not token-equality or numeric comparisons. The
+evaluator passes true, so either matching side completes the job. Both arrays
+retain physical order and holes. Null required data pointers on a visited
+transfer entry assert natively; malformed facts need an explicit standalone
+unsupported outcome. Actor, date, suspicion, data3 and visible deletions do not
+participate.
+
+Without a matching original log, completion still succeeds when:
+
+```text
+S <= int32_wrap(S0 - A) and T >= int32_wrap(T0 + A)
+```
+
+The dword SUB/ADD and signed JGE/JG at `0x08131120..0x0813117a` establish the
+wrapping and comparisons. Larger independent balance changes can therefore
+complete a job without one exact transfer. If the condition fails and either
+S==S0 or T==T0, the retry reason is "The transfer has not occured." Otherwise
+it is "A transfer seem to have occured, verify the amount transfered."
+Preserve those native spellings in the English catalog. The evaluator does not
+read the mail body, require an attachment or perform the requested transfer.
+
+Common success uses the captured payment status, adds difficulty to Uplink score
+and uses a -10 Neuromancer delta for type 7. Disassembly at `0x0812f61c` reads
+the type-indexed table at `0x0818fbc0`; the type-7 dword at `0x0818fbdc` is
+`f6ffffff`. It dispatches the completion consequence before hiding attached
+links and requesting the presentation cue. These effects must share the normal
+checked mail candidate; a failed consequence cannot leave a paid/removed job.
+
+## Money-transfer investigation dependency
+
+For Player completion, MissionCompleted_ChangeAccount consumes no R(100) gate.
+For an NPC it consumes one draw and returns at values 30..99. The accepted path
+resolves both banks/accounts and chooses the source bank's company as employer.
+It calls Generate_TraceUser_MoneyTransfer with the requested amount and actual
+completing person, even when completion came from the balance fallback. It does
+not require another matching transfer before creating the investigation.
+
+The factory uses difficulty Normal(8,2), minimum 8, payment Normal(d*1800,
+d*1800*0.3), acceptance min(d+R(3),10), payment rounding to 100 and maximum
+payment truncation of payment*1.1. Unlike type-7 generation, this factory
+truncates the normal payment result directly from x87: FISTP at `0x081364c2`
+or `0x08136bcc`, without an intervening binary32 payment store. It consumes
+backdate draws even during live play.
+Type-6 completion fields are culprit name, source-bank address and destination
+account owner. The brief gives source bank/account, its existing password,
+amount and current date. The access code uses the existing numeric source
+account/password through GenerateAccessCode, and only the source link is given.
+It does not create a temporary administrative account. The factory marks the job
+NPC priority when the completing person is the actual Player object.
+
+Do not route this through the computer-breach factory: its source is a bank
+account and its continuation includes the receiver identity. The selected
+investigation admission, account grant, saved type-6 objective and later attempt
+must preserve those facts. Detailed money-transfer attempt/terminal behavior
+still needs its own tracing slice before live type-7 completion is enabled.
+
+The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
+applies to actual Player transfers from an external account into a registered
+Player account. A supported NPC-to-NPC transfer as Player does not satisfy that
+endpoint condition. Type-7 default generation rejects player-named owners, so
+its scoped transfer path and immediate investigation can be implemented before
+general player-account transfers and the delayed robbery/terminal path.
+
+## Standalone ownership and implementation order
+
+These are planned mappings, not registered APIs or enabled gameplay:
+
+- Lua owns type-7 generation, terms, account choices, captured balance policy,
+  original-evidence matching, balance fallback, retry result, -10 moral delta,
+  investigation admission and gameplay timing. A separate
+  `org.hackerelite.base:missions.account-change` query should keep type-3
+  `missions.financial-query` semantics intact. Default/custom rules must activate
+  through the same ContentSet API.
+- C++ owns canonical endpoint lookup, raw original-log snapshots, signed-value
+  integrity, checked settlement/publication, scoped bank authority, transfer
+  dialog flow and save encoding. Captured references and signed balances/amount
+  need typed state; reply captions and Lua VM locals cannot own the objective.
+- English catalog IDs belong under `missions.account-change.*`, with separate
+  semantic mail retry IDs for no transfer and wrong amount. Narrative source,
+  destination, owner and amount use named arguments; bank/account identities
+  remain protocol values.
+- First implement the independently replaceable read-only evaluator and typed
+  objective candidates, then storage and scoped Player-actor NPC-to-NPC transfer
+  authority/mechanisms/UI. Integrate selected money-transfer investigations and
+  live completion atomically before exposing ordinary type-7 admission/generation.
+  Coordinate saved NPC queue/schema ownership with the tracing task.
+- Default arithmetic/order/evidence vectors must be independent of the shipped
+  rule. Cover either-side originals, missing/malformed facts, substring and
+  decimal equality, balance-only completion, aliasing, signed overflow, retry
+  precedence, generator stores/rounding, Player/NPC investigation gates and late
+  failure. Custom replacements need separate outcome checks. Finish with earned
+  paid default/custom jobs, recurring rule/catalog replacement and exact
+  save/reload/UI continuation without inspection writes.
+
+This is native decompilation, disassembly, constant-data and current-source
+mapping evidence. No runtime API, save body, provider, catalog or supported
+mission type changes in this recovery. It does not establish native execution,
+standalone gameplay, visual/audio parity or another platform's behavior.

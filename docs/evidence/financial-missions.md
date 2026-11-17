@@ -8,8 +8,10 @@ bank/account/history subset below, ordinary Balance/Loan generation and deferred
 claims, including generated TraceTransfer objectives and atomic transfer effects.
 Default/custom paid trace-job and recurring save/reload/UI acceptance use the
 [financial journey](#default-paid-financial-journey).
-Type 7 account-change jobs, bank robbery investigations, account
-creation/closure UI, loan mutations and bank administration need separate recovery.
+Type-7 account-change generation, completion and required investigations are
+[recovered separately](account-change-missions.md); their standalone operations
+remain unavailable. Bank robbery investigations, account creation/closure UI,
+loan mutations and bank administration remain separate implementation work.
 
 Read-only MCP project, metadata, Program Information, analysis and function calls
 identify `/Users/alex/Uplink.gpr`, exact open `/Linux/uplink.bin.x86`,
@@ -856,6 +858,12 @@ statement-to-receiver journeys are implemented. General transfers, type-7 jobs,
 robbery/legal outcomes, admin voice authentication, full NPC accounts and native full-world warm-up remain
 separate gates. Account preorder, numeric/RNG vectors, rollback, changed Lua
 providers and recurring paid save/reload/UI checks belong to their owning slices.
+
+Type-7 [completion and consequences](account-change-missions.md) distinguish a
+scoped NPC-to-NPC transfer as Player from the general player-account robbery
+path. Its immediate priority money-transfer investigation must publish with
+mail rewards before enabling live completion; it cannot reuse the computer-breach
+factory or omit that consequence.
 
 This is read-only control/data-flow and disassembly evidence. It does not prove
 standalone gameplay, native execution, visual/audio parity or another platform.

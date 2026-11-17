@@ -109,6 +109,10 @@ tools/rank, follow the statement to the receiver account and submit its displaye
 owner through deferred retry/reward mail. Retained trace objectives, complete
 record/projection comparisons, recurring rule/catalog continuation and local
 retail-asset statement/receiver views pass without inspection writes.
+Type-7 account-change generation/completion is recovered separately, including
+either-side original evidence, captured-balance fallback and required bank-target
+investigations. Its selected query, saved objective, scoped Player-actor transfer
+and complete deferred consequences remain implementation work in MS8f9.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 
