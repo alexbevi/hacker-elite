@@ -114,6 +114,14 @@ and semantic score/outcome choices; C++ validates typed results and supported
 operations. Queries publish no event or world/UI state. The
 [policy contract](docs/content/security.md#gateway-seizure-candidates) remains
 separate from the future checked executor and terminal presenter.
+Pending seizures and warnings now own captured payload values in the world queue,
+including the warning's separate wrapped-event date. SessionGateway keeps optional
+raw proximity. SessionObituary owns the point-in-time terminal result, independently
+of later world statistics. Shared SessionText moved into a value header for queue
+and session use; catalog validation/rendering remain with the session/content owner.
+Pure decoding initializes nothing. Known terminal opening and due legal execution
+reject explicitly until the C++ executor/presenter is implemented.
+[Storage contract](docs/content/sessions.md#saved-seizures-and-terminal-results).
 
 [AccessLogBank](src/game/access_log.h) owns sparse visible/original evidence for
 canonical computers and financial accounts. SessionComputer's optional bank

@@ -17,13 +17,21 @@ void validateEvent(const WorldEvent &event) {
     case WorldEventKind::LoanInterest:
     case WorldEventKind::SecurityReset:
     case WorldEventKind::NpcMissionDispatch:
-        require(!event.agent);
+        require(!event.agent && !event.seizure);
         break;
     case WorldEventKind::NpcMissionAttempt:
-        require(event.agent && !event.agent->empty() && event.agent->size() <= 127 &&
+        require(!event.seizure && event.agent && !event.agent->empty() && event.agent->size() <= 127 &&
                 event.agent->find('\0') == std::string::npos);
         try { (void)nlohmann::json(*event.agent).dump(); }
         catch (const nlohmann::json::exception &) { require(false); }
+        break;
+    case WorldEventKind::GatewaySeizure:
+    case WorldEventKind::GatewaySeizureWarning:
+        require(!event.agent && event.seizure && !event.seizure->name.empty() && event.seizure->name.size() <= 127 &&
+                event.seizure->name.find('\0') == std::string::npos);
+        try { (void)nlohmann::json(event.seizure->name).dump(); }
+        catch (const nlohmann::json::exception &) { require(false); }
+        require(!event.seizure->wrappedDate || (event.kind == WorldEventKind::GatewaySeizureWarning && *event.seizure->wrappedDate));
         break;
     default: require(false);
     }
@@ -31,10 +39,15 @@ void validateEvent(const WorldEvent &event) {
 }
 }
 void WorldSchedule::insert(WorldEventKind kind, std::uint32_t date, std::optional<std::string> agent) {
-    require(date && events.size() < 256 && nextSequence && nextSequence != UINT64_MAX);
-    WorldEvent event{kind, date, nextSequence, std::move(agent)};
+    insert(WorldEvent{kind, date, nextSequence, std::move(agent)});
+}
+void WorldSchedule::insertSeizure(WorldEventKind kind, std::uint32_t date, GatewaySeizureEventData data) {
+    insert(WorldEvent{kind, date, nextSequence, {}, std::move(data)});
+}
+void WorldSchedule::insert(WorldEvent event) {
+    require(event.date && events.size() < 256 && nextSequence && nextSequence != UINT64_MAX);
     validateEvent(event);
-    const auto at = std::ranges::find_if(events, [&](const auto &event) { return date < event.date; });
+    const auto at = std::ranges::find_if(events, [&](const auto &existing) { return event.date < existing.date; });
     events.insert(at, std::move(event));
     ++nextSequence;
 }

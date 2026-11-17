@@ -20,7 +20,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
-                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames);
+                        s.highSecurityHacks, s.financial, s.npcWorld, s.actorWorld, s.personNames, s.obituary);
     };
     return facts(*this) == facts(other);
 }
@@ -190,6 +190,12 @@ void SessionState::validate(const ContentSet &content) const {
         require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
         (void)formatSessionText(content, "en", value);
     };
+    if (worldSchedule) for (const auto &event : worldSchedule->events)
+        if (event.seizure) display(event.seizure->reason);
+    if (obituary) {
+        require(obituary->date && !obituary->handle.empty() && text(obituary->handle, 127));
+        display(obituary->reason);
+    }
     require(!playerConvictions || text(*playerConvictions, 32768));
     require(!personNames || (text(personNames->forenames, 65536) && text(personNames->surnames, 65536) &&
                              text(personNames->aliases, 65536)));

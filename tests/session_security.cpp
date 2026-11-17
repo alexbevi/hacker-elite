@@ -208,6 +208,19 @@ void unsupportedNpcEvents(const ContentSet &content, const fs::path &root) {
                 "Unsupported NPC execution consumed a queue, expired offers or published world/RNG effects");
         std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
     }
+    for (const auto kind : {WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning}) {
+        GatewaySeizureEventData payload{"PLAYER", -1, s.state()->missions.front().description};
+        if (kind == WorldEventKind::GatewaySeizureWarning) payload.wrappedDate = now + 1;
+        s.state()->worldSchedule->insertSeizure(kind, now - 1, payload);
+        s.state()->worldNextUpdate = 0;
+        s.state()->validate(content);
+        const auto before = *s.state();
+        const auto files = disk(f.home);
+        rejects([&] { s.prepareWorldUpdate(); }, "Gateway seizure execution is unavailable");
+        require(s.state()->sameWorld(before) && disk(f.home) == files && !s.security(),
+            "Unsupported seizure execution published earlier due work or consumed saved evidence");
+        std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
+    }
 }
 void lifecycle(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "lifetime");

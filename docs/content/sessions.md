@@ -280,8 +280,64 @@ under changed/erroring providers. There is no provider-state or VM contract chan
 
 This is storage for the [native gateway counter](../evidence/gateway-seizure.md),
 not a rule for assigning or advancing it. New-world/legacy initialization,
-replacement/destruction, captured seizure events, warning proximity and terminal
-outcomes remain separate work. None is simulated by loading a known ID.
+replacement/destruction and live seizure/terminal outcomes remain separate work.
+[Body 36](#saved-seizures-and-terminal-results) retains captured events, proximity
+and terminal snapshots. None of those values is inferred by loading a known ID.
+
+## Saved seizures and terminal results
+
+Body 36 permits optional gateway.proximity, a raw signed-int32 counter. Missing/null
+means unknown; encoding omits it. Zero, negatives and int32 extremes remain known
+facts. Loading never initializes or increments proximity.
+
+The world queue gains gateway-seizure and gateway-seizure-warning. Each requires
+a seizure object containing raw name, signed-int32 gateway_id and a SessionText
+reason. Names are nonempty UTF-8 without NUL, at most 127 bytes. They are captured
+lookup names, independent of current actor presence. Decoding resolves no victim
+and never substitutes the current gateway ID. Reason retains producer/catalog
+references and arguments rather than rendered English.
+
+Warnings additionally permit wrapped_date, the nonzero uint32 run date of their
+wrapped seizure. Missing/null retains unknown wrapped metadata. It is independent
+of the warning's own deadline and forbidden on a primary seizure. Every entry owns
+its payload; no parent pointer, pairing requirement or shared mutable object is
+introduced. Repeated captures and equal-date events are valid. Date/sequence order,
+strict due comparison, head shifting and the 256-event bound remain unchanged.
+Other event kinds reject seizure payloads; legal events reject NPC agent payloads.
+Invalid insertion cannot consume sequence or change the queue.
+
+The optional top-level obituary is a captured terminal result. Missing/null means
+no captured result; encoding omits it. A known object contains exactly:
+
+```text
+handle, date, reason,
+money, uplink, neuromancer, special_missions, lives_ruined,
+systems_destroyed, high_security_hacks, score, demo, warez
+```
+
+Handle is nonempty raw UTF-8 without NUL, at most 127 bytes, independent of the
+current profile handle. Date is a nonzero uint32 fatal-processing date, not the
+nominal event deadline. This explicit clock fact is a standalone adaptation;
+native reason text already captures the processing date. Reason is SessionText.
+The eight statistics are raw signed int32 and the two flags are strict booleans.
+These are point-in-time results, not additional current-statistic owners. Decoding
+never caps money, derives score, copies current ratings or reevaluates a snapshot.
+Complete-world comparison and checked saves include every captured field.
+
+Bodies 1..35 reject the new keys/kinds, including null keys. Their prior data retains
+absent facts without Lua, world resources, RNG or writes. Read-only probes report
+known proximity and obituary fields using their existing compact reason inspection
+format. Normal opening rejects a captured terminal result before remote-file or
+world-rule preparation. Due seizure/warning execution is also explicitly unavailable
+and discards the whole private update, including earlier due work. These gates stay
+until the checked executor and C++ terminal presenter are implemented.
+
+[Native mapping](../evidence/gateway-seizure.md) establishes this data boundary.
+Record, slot/restart, opening and world-update checks cover strict fields, old
+bodies, independent warnings, frozen results, rollback and changed providers.
+This adds no Lua API, provider-state schema or runtime-contract change. The shared
+SessionText value moved to session_text.h for queue/session use; its authority and
+formatting semantics are unchanged.
 
 ## Saves and compatibility
 
@@ -293,7 +349,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..34 and normal saves emit body 35. Bodies 9/10 require
+conversion accepts bodies 1..35 and normal saves emit body 36. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](missions.md#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -357,6 +413,8 @@ independent of definition/hardware. Earlier bodies retain unknown identity.
 Body 35 adds optional [person naming pools](records.md#person-naming-pool-storage),
 preserving consumed pool order and known exhaustion independently of population.
 Earlier bodies leave the pools unknown. Decoding does not load names or run a factory.
+Body 36 adds [saved seizure and terminal state](#saved-seizures-and-terminal-results),
+including proximity, independent warning payloads and frozen obituary results.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

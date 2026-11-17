@@ -10,7 +10,7 @@
 #include "game/recent_hacks.h"
 #include "game/mission_claim.h"
 #include "game/world_security.h"
-#include "i18n/message.h"
+#include "game/session_text.h"
 #include "profiles/onboarding_profile.h"
 #include <map>
 #include <variant>
@@ -20,14 +20,6 @@ namespace HackerElite {
 class ContentSet;
 struct CatalogSelection;
 struct SessionState;
-struct SessionText {
-    // Engine-stamped producer target; catalog authority follows its frozen provider.
-    std::string behavior, key;
-    MessageArguments arguments;
-    // One level of producer-authorized references, resolved in the display locale.
-    std::map<std::string, SessionText, std::less<>> references{};
-    bool operator==(const SessionText &) const = default;
-};
 struct SessionHost {
     std::string address;
     SessionText name, owner;
@@ -204,6 +196,7 @@ struct SessionGateway {
     std::vector<std::string> security, upgrades;
     FileBank files;
     std::optional<std::int32_t> instanceId = {};
+    std::optional<std::int32_t> proximity = {};
     bool operator==(const SessionGateway &) const = default;
 };
 // Immutable purchase-log subset. Native ChangeBalance leaves data2/data3 null;
@@ -329,6 +322,15 @@ struct SessionPersonNames {
     std::string forenames, surnames, aliases;
     bool operator==(const SessionPersonNames &) const = default;
 };
+struct SessionObituary {
+    std::string handle;
+    std::uint32_t date;
+    SessionText reason;
+    std::int32_t money, uplink, neuromancer, specialMissions, livesRuined,
+        systemsDestroyed, highSecurityHacks, score;
+    bool demo, warez;
+    bool operator==(const SessionObituary &) const = default;
+};
 struct SessionState {
     OnboardingProfile profile;
     std::uint32_t generation = 0, randomSeed = 0, date = 0;
@@ -376,6 +378,8 @@ struct SessionState {
     std::optional<SessionActorWorld> actorWorld{};
     // Captured resource-derived naming state, independent of population presence.
     std::optional<SessionPersonNames> personNames{};
+    // Captured terminal results, never derived again from later world facts.
+    std::optional<SessionObituary> obituary{};
     // Compare canonical facts without treating a storage-only save as a world change.
     bool sameWorld(const SessionState &other) const;
     // Views borrow canonical owners until this state or those values change.

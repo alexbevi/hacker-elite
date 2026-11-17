@@ -87,7 +87,6 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     if (stored) {
         *state = std::move(stored->state);
         original = std::move(stored->record);
-        *state = prepareRemoteFiles(content, *state, cancellation);
     } else {
         if (!makeNew) throw std::logic_error("New session preparation requires a factory");
         *state = makeNew(cancellation);
@@ -97,6 +96,8 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
             throw std::runtime_error("New session factory returned a different checkpoint or existing state");
         origin = SessionOrigin::Created;
     }
+    if (state->obituary) throw std::runtime_error("Terminal session presentation is unavailable");
+    if (origin == SessionOrigin::Restored) *state = prepareRemoteFiles(content, *state, cancellation);
     if (worldSource) {
         *state = prepareCompanyWorld(content, *state, *worldSource, cancellation);
         *state = preparePopulation(content, *state, *worldSource, cancellation);

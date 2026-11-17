@@ -94,6 +94,15 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"credential_addresses",codes(state.codes)},{"messages",std::move(messages)},{"missions",std::move(missions)},
         {"draft",{{"to",state.draft.to},{"subject",state.draft.subject},{"body",state.draft.body},{"attachment",state.draft.attachment ? fileData(*state.draft.attachment) : Json(nullptr)}}}};
     if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
+    if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
+    if (state.obituary) {
+        const auto &value = *state.obituary;
+        result["obituary"] = {{"handle", value.handle}, {"date", value.date}, {"reason", text(value.reason)},
+            {"money", value.money}, {"uplink", value.uplink}, {"neuromancer", value.neuromancer},
+            {"special_missions", value.specialMissions}, {"lives_ruined", value.livesRuined},
+            {"systems_destroyed", value.systemsDestroyed}, {"high_security_hacks", value.highSecurityHacks},
+            {"score", value.score}, {"demo", value.demo}, {"warez", value.warez}};
+    }
     return result;
 }
 }

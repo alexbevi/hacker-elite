@@ -182,6 +182,26 @@ def administrator_body(body):
     return body
 
 
+def seizure_body(body):
+    body = administrator_body(body)
+    body["version"] = 36
+    state = body["state"]
+    reason = copy.deepcopy(state["missions"][0]["description"])
+    state["gateway"].update(instance_id=0, proximity=-(2**31))
+    payload = dict(name="Unresolved captured person é", gateway_id=2**31-1, reason=reason)
+    wrapped = {**copy.deepcopy(payload), "wrapped_date": state["date"]+20}
+    state["loan_interest_next"] = None
+    state["world_schedule"] = {"next_sequence": 5, "events": [
+        dict(kind="gateway-seizure-warning", date=state["date"]+10, sequence=3, seizure=copy.deepcopy(wrapped)),
+        dict(kind="gateway-seizure", date=state["date"]+20, sequence=2, seizure=payload),
+        dict(kind="gateway-seizure-warning", date=state["date"]+20, sequence=4, seizure=copy.deepcopy(wrapped)),
+        dict(kind="loan-interest", date=state["date"]+100, sequence=1)]}
+    state["obituary"] = dict(handle="Captured previous handle é", date=state["date"]-1, reason=copy.deepcopy(reason),
+        money=25000001, uplink=-(2**31), neuromancer=2**31-1, special_missions=-(2**31), lives_ruined=-3,
+        systems_destroyed=0, high_security_hacks=19, score=2**31-1, demo=False, warez=True)
+    return body
+
+
 def custom(root, state_schema=None):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
@@ -256,6 +276,51 @@ class SessionRecord(unittest.TestCase):
         if (self.body if body is None else body)["version"] < 21 and raw is None:
             self.assertIsNone(restored["criminal"])
         return restored
+
+    def test_seizure_payloads_proximity_and_terminal_snapshot(self):
+        body = seizure_body(self.body)
+        loaded = self.restore(body=body)
+        expected = copy.deepcopy(body["state"]["obituary"])
+        expected["reason"] = loaded["missions"][0]["description"]
+        self.assertEqual(loaded["obituary"], expected)
+        self.assertEqual(loaded["gateway"]["proximity"], -(2**31))
+        changed = copy.deepcopy(body)
+        changed["state"]["date"] += 10
+        changed["state"]["account"]["balance"] = 7
+        changed["state"]["ratings"]["uplink"] = 4
+        self.assertEqual(self.restore(body=changed)["obituary"], expected)
+        for key in ("money", "uplink", "neuromancer", "special_missions", "lives_ruined", "systems_destroyed", "high_security_hacks", "score"):
+            for value in (False, 0.0, "0", None, -(2**31)-1, 2**31):
+                invalid = copy.deepcopy(body)
+                invalid["state"]["obituary"][key] = value
+                self.restore(body=invalid, error="invalid-fields")
+        for path, value in [("date", 0), ("date", -1), ("handle", ""), ("handle", "é"*64), ("demo", 1), ("warez", None)]:
+            invalid = copy.deepcopy(body)
+            invalid["state"]["obituary"][path] = value
+            self.restore(body=invalid, error="invalid-fields")
+        for version in (35, 34):
+            invalid = copy.deepcopy(body)
+            invalid["version"] = version
+            invalid["state"].pop("obituary")
+            invalid["state"]["gateway"].pop("proximity")
+            self.restore(body=invalid, error="invalid-fields")
+        for item in ({}, None):
+            invalid = copy.deepcopy(body)
+            invalid["state"]["world_schedule"]["events"][0]["seizure"] = item
+            self.restore(body=invalid, error="invalid-fields")
+        empty = administrator_body(self.body)
+        empty["version"] = 36
+        empty["state"].update(obituary=None)
+        empty["state"]["gateway"]["proximity"] = None
+        unknown = self.restore(body=empty)
+        self.assertNotIn("obituary", unknown)
+        self.assertNotIn("proximity", unknown["gateway"])
+        for key in ("obituary", "proximity"):
+            older = copy.deepcopy(empty)
+            older["version"] = 35
+            if key == "obituary": older["state"]["gateway"].pop("proximity")
+            else: older["state"].pop("obituary")
+            self.restore(body=older, error="invalid-fields")
 
     def test_person_name_pools_wire_and_older_body_boundaries(self):
         body = administrator_body(self.body)
@@ -676,7 +741,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 36, "version"),
+            ("version", 37, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -778,7 +843,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 35
+            assert log_body["version"] == 36
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -794,7 +859,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 35
+            assert body["version"] == 36
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

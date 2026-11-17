@@ -2,6 +2,7 @@
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
+#include "seizure_state_fixture.h"
 #include <fstream>
 #include <iostream>
 
@@ -121,6 +122,17 @@ void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &ne
         "Preparation was not bound to its original store");
     session.reset();
     require(!session.state() && fs::exists(newRoot/"Agent.state0"), "Reset removed persisted state");
+    auto terminal = *SessionStorage(newRoot).load(profile, content);
+    Test::addSeizureState(terminal.state);
+    SessionStorage(newRoot).save(terminal.state, content);
+    const auto selected = SessionStorage(newRoot).load(profile, content);
+    require(selected && selected->state.obituary, "Terminal fixture did not publish");
+    const auto original = bytes(newRoot/(selected->slot ? "Agent.state1" : "Agent.state0"));
+    bool rejected = false;
+    try { (void)prepareSession(SessionStorage(newRoot), content, profile, forbidden); }
+    catch (const std::exception &error) { rejected = std::string_view(error.what()) == "Terminal session presentation is unavailable"; }
+    require(rejected && bytes(newRoot/(selected->slot ? "Agent.state1" : "Agent.state0")) == original && !session.state(),
+        "Unsupported terminal opening ran preparation, rewrote storage or resumed play");
 }
 }
 #ifdef _WIN32

@@ -22,10 +22,10 @@ void require(bool condition) { if (!condition) fail(); }
 void fields(const Json &value, std::initializer_list<const char *> keys, const char *extra = nullptr,
             const char *secondExtra = nullptr, const char *thirdExtra = nullptr, const char *fourthExtra = nullptr,
             const char *fifthExtra = nullptr, const char *sixthExtra = nullptr, const char *seventhExtra = nullptr,
-            const char *eighthExtra = nullptr, const char *ninthExtra = nullptr) {
+            const char *eighthExtra = nullptr, const char *ninthExtra = nullptr, const char *tenthExtra = nullptr) {
     require(value.is_object() && value.size() == keys.size() + (extra ? 1 : 0) + (secondExtra ? 1 : 0) +
             (thirdExtra ? 1 : 0) + (fourthExtra ? 1 : 0) + (fifthExtra ? 1 : 0) + (sixthExtra ? 1 : 0) +
-            (seventhExtra ? 1 : 0) + (eighthExtra ? 1 : 0) + (ninthExtra ? 1 : 0));
+            (seventhExtra ? 1 : 0) + (eighthExtra ? 1 : 0) + (ninthExtra ? 1 : 0) + (tenthExtra ? 1 : 0));
     for (auto key : keys) require(value.contains(key));
     if (extra) require(value.contains(extra));
     if (secondExtra) require(value.contains(secondExtra));
@@ -36,6 +36,7 @@ void fields(const Json &value, std::initializer_list<const char *> keys, const c
     if (seventhExtra) require(value.contains(seventhExtra));
     if (eighthExtra) require(value.contains(eighthExtra));
     if (ninthExtra) require(value.contains(ninthExtra));
+    if (tenthExtra) require(value.contains(tenthExtra));
 }
 void rejectNuls(const Json &value) {
     if (value.is_string()) require(value.get_ref<const std::string &>().find('\0') == std::string::npos);
@@ -710,14 +711,43 @@ std::string_view eventKindName(WorldEventKind kind) {
     case WorldEventKind::SecurityReset: return "security-reset";
     case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
     case WorldEventKind::NpcMissionAttempt: return "npc-attempt";
+    case WorldEventKind::GatewaySeizure: return "gateway-seizure";
+    case WorldEventKind::GatewaySeizureWarning: return "gateway-seizure-warning";
     }
     fail();
+}
+Json seizureJson(const GatewaySeizureEventData &value) {
+    Json result{{"name", value.name}, {"gateway_id", value.gatewayId}, {"reason", textJson(value.reason)}};
+    if (value.wrappedDate) result["wrapped_date"] = *value.wrappedDate;
+    return result;
+}
+GatewaySeizureEventData seizureValue(const Json &value, unsigned version, bool warning) {
+    fields(value, {"name", "gateway_id", "reason"}, warning && value.contains("wrapped_date") ? "wrapped_date" : nullptr);
+    GatewaySeizureEventData result{string(value.at("name")), signed32(value.at("gateway_id")), text(value.at("reason"), version)};
+    if (value.contains("wrapped_date") && !value.at("wrapped_date").is_null()) result.wrappedDate = unsigned32(value.at("wrapped_date"));
+    return result;
+}
+Json obituaryJson(const SessionObituary &value) {
+    return {{"handle", value.handle}, {"date", value.date}, {"reason", textJson(value.reason)},
+        {"money", value.money}, {"uplink", value.uplink}, {"neuromancer", value.neuromancer},
+        {"special_missions", value.specialMissions}, {"lives_ruined", value.livesRuined},
+        {"systems_destroyed", value.systemsDestroyed}, {"high_security_hacks", value.highSecurityHacks},
+        {"score", value.score}, {"demo", value.demo}, {"warez", value.warez}};
+}
+SessionObituary obituaryValue(const Json &value, unsigned version) {
+    fields(value, {"handle", "date", "reason", "money", "uplink", "neuromancer", "special_missions",
+        "lives_ruined", "systems_destroyed", "high_security_hacks", "score", "demo", "warez"});
+    return {string(value.at("handle")), unsigned32(value.at("date")), text(value.at("reason"), version),
+        signed32(value.at("money")), signed32(value.at("uplink")), signed32(value.at("neuromancer")),
+        signed32(value.at("special_missions")), signed32(value.at("lives_ruined")), signed32(value.at("systems_destroyed")),
+        signed32(value.at("high_security_hacks")), signed32(value.at("score")), boolean(value.at("demo")), boolean(value.at("warez"))};
 }
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
     for (const auto &event : schedule.events) {
         Json item{{"kind", eventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
         if (event.agent) item["agent"] = *event.agent;
+        if (event.seizure) item["seizure"] = seizureJson(*event.seizure);
         events.push_back(std::move(item));
     }
     return {{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
@@ -729,18 +759,23 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
         array(value.at("events"), [version](const Json &item) {
             require(item.is_object() && item.contains("kind"));
             const auto kind = string(item.at("kind"));
-            fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr);
+            const bool seizure = kind == "gateway-seizure" || kind == "gateway-seizure-warning";
+            fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr,
+                version >= 36 && seizure ? "seizure" : nullptr);
             std::optional<WorldEventKind> parsed;
             for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
                     WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
-                    WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt})
+                    WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt,
+                    WorldEventKind::GatewaySeizure, WorldEventKind::GatewaySeizureWarning})
                 if (kind == eventKindName(candidate)) parsed = candidate;
             require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
                     (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
                     ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
-                     version >= 28) && item.at("sequence").is_number_unsigned());
+                     version >= 28) && (!seizure || version >= 36) && item.at("sequence").is_number_unsigned());
             return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
-                *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt};
+                *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt,
+                seizure ? std::optional(seizureValue(item.at("seizure"), version,
+                    *parsed == WorldEventKind::GatewaySeizureWarning)) : std::nullopt};
         })};
     result.validate();
     return result;
@@ -796,6 +831,8 @@ Json stateJson(const SessionState &state) {
     if (state.personNames) result["person_names"] = {{"forenames", state.personNames->forenames},
         {"surnames", state.personNames->surnames}, {"aliases", state.personNames->aliases}};
     if (state.gateway.instanceId) result["gateway"]["instance_id"] = *state.gateway.instanceId;
+    if (state.gateway.proximity) result["gateway"]["proximity"] = *state.gateway.proximity;
+    if (state.obituary) result["obituary"] = obituaryJson(*state.obituary);
     return result;
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
@@ -810,7 +847,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             version >= 23 ? "financial" : nullptr,
             version >= 28 && value.contains("npc_world") ? "npc_world" : nullptr,
             version >= 32 && value.contains("actor_world") ? "actor_world" : nullptr,
-            version >= 35 && value.contains("person_names") ? "person_names" : nullptr);
+            version >= 35 && value.contains("person_names") ? "person_names" : nullptr,
+            version >= 36 && value.contains("obituary") ? "obituary" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -829,6 +867,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"},
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
+    if (version >= 36 && value.contains("obituary") && !value.at("obituary").is_null())
+        result.obituary = obituaryValue(value.at("obituary"), version);
     result.profile = std::move(profile);
     if (version >= 35 && value.contains("person_names") && !value.at("person_names").is_null()) {
         const auto &names = value.at("person_names");
@@ -874,12 +914,15 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     result.creditRating = unsigned32(ratings.at("credit"));
     const auto &gateway = value.at("gateway");
     fields(gateway, {"definition", "cpus", "modem", "memory", "security", "upgrades", legacy ? "software" : "files"},
-        version >= 34 && gateway.contains("instance_id") ? "instance_id" : nullptr);
+        version >= 34 && gateway.contains("instance_id") ? "instance_id" : nullptr,
+        version >= 36 && gateway.contains("proximity") ? "proximity" : nullptr);
     result.gateway = {string(gateway.at("definition")), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
         unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
         legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
     if (gateway.contains("instance_id") && !gateway.at("instance_id").is_null())
         result.gateway.instanceId = signed32(gateway.at("instance_id"));
+    if (gateway.contains("proximity") && !gateway.at("proximity").is_null())
+        result.gateway.proximity = signed32(gateway.at("proximity"));
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
     result.account = {string(account.at("bank")), unsigned32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
     if (version >= 4) result.account.logs = array(account.at("logs"), [version](const Json &item) {
@@ -950,7 +993,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 35}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 36}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -971,7 +1014,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 35))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 36))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

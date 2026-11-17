@@ -10,9 +10,9 @@ execution, annotation or binary mutation was performed.
 
 This extends the [passive caught boundary](npc-trace-publication.md#passive-caught-consequences).
 Body 34 stores only the optional current gateway identity. Selected gateway-seizure
-policy now prepares private schedule/warning/outcome candidates. Seizure event
-publication, proximity storage, replacement/destruction and game-over presentation
-remain separate.
+policy prepares private schedule/warning/outcome candidates. Body 36 now preserves
+pending captures, proximity and terminal snapshots. Seizure execution,
+replacement/destruction and game-over presentation remain separate.
 
 ## Native gateway identity
 
@@ -74,10 +74,18 @@ rating/progress values into the obituary when GameOver runs. Its Print method
 (`0x0805be00`) labels the captured values as money, Uplink, Neuromancer, special
 missions, people's lives ruined, systems destroyed and high-security hacks, plus
 the derived score and reason. Evaluate caps captured money above 10000000 and
-computes a score using additional Player, gateway and plot facts. The exact field
-and numeric mapping, obituary Save/Load and terminal presentation remain pending.
+computes a score using additional Player, gateway and plot facts. The exact live
+input/arithmetic mapping and terminal presentation remain pending.
 These are snapshot facts, not a reason to recompute the obituary from later world
 state when displaying it after another due event or reload.
+
+GameObituary::Save (`0x0805bf00`) writes the bounded handle, eight separate four-byte
+values at offsets 0x88..0xa4, demo/warez bytes at 0xa8/0xa9 and the dynamic reason.
+GameObituary::Load (`0x0805c0b0`) reads those saved values without Evaluate; failed
+required reads fail loading. SetGameOverReason (`0x0805c750`) replaces its owned
+string with a copy. Evaluate's three recovered callers are the normal, demo and
+warez GameOver methods. These establish a retained result, not an instruction to
+recompute values whenever an obituary is viewed.
 
 ## Standalone mapping and checks
 
@@ -108,3 +116,22 @@ and the same custom vectors over ID/proximity extremes, unknown identity and dat
 bounds. It verifies ordered/empty schedules, supported outcome/score changes,
 fresh-query state and provider/phase/result/budget/cancellation failure handling.
 These results establish the policy API, not saved event execution or terminal UI.
+
+## Body-36 state boundary
+
+[Saved seizure/terminal state](../content/sessions.md#saved-seizures-and-terminal-results)
+now preserves raw gateway proximity, independent seizure/warning payloads and the
+complete obituary result fields. The explicit fatal-processing date and catalog
+references are standalone representations of captured narrative data; native
+obituaries save a rendered reason string. A warning can retain its wrapped
+seizure's nominal date independently of its own due date. No native pointer alias
+is needed across serialization, and raw captured names are resolved only when a
+future executor runs.
+
+C++ owns these values, numeric/reference validation and atomic slot publication.
+Lua policy still owns deadlines, increments and outcomes. The codec executes no
+rule and invents no ID, proximity, victim or score. Normal opening rejects a
+captured terminal result before world preparation, and due legal events reject
+the entire private update while execution is unavailable. Record/slot/restart,
+opening and security checks establish these boundaries. No seizure event or
+terminal presenter is enabled by accepting its stored data.

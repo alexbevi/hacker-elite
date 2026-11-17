@@ -350,6 +350,8 @@ bool SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBre
         for (const auto &event : due) {
             if (event.kind == WorldEventKind::NpcMissionDispatch || event.kind == WorldEventKind::NpcMissionAttempt)
                 throw std::runtime_error("NPC event execution is unavailable");
+            if (event.kind == WorldEventKind::GatewaySeizure || event.kind == WorldEventKind::GatewaySeizureWarning)
+                throw std::runtime_error("Gateway seizure execution is unavailable");
             try {
                 if (event.kind == WorldEventKind::LoanInterest) {
                     after.loanInterestNext = event.date;

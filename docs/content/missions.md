@@ -457,6 +457,10 @@ Body 11 introduced optional `world_schedule`, containing `next_sequence` and ord
 `events` with `kind`, `date` and `sequence`. Bodies 12/13 support `mission-generation`,
 `offer-expiry` and `loan-interest`; body 11 accepts only generation/interest.
 Body 19 also supports [security-reset](security.md#scheduled-security-resets).
+Body 28 adds the [saved NPC dispatch/attempt forms](npc.md#npc-status-queues-and-attempt-storage).
+Body 36 adds [captured seizure/warning forms](sessions.md#saved-seizures-and-terminal-results)
+with independent owned payloads. These captured forms have no default seed or
+executor yet; encountering a due unsupported form discards the private update.
 Arbitrary callback/module names are invalid. Dates are
 nonzero uint32 seconds; insertion sequences are distinct nonzero uint64 values
 below next_sequence. The queue holds at most 256 events, with exactly one interest
