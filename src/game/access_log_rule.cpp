@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/access_log_rule.h"
+#include <algorithm>
+#include <array>
+#include <set>
+
+namespace HackerElite {
+namespace {
+constexpr std::string_view target = "org.hackerelite.base:world.access-logs";
+void require(bool value) { if (!value) throw std::runtime_error("Invalid access-log policy operation"); }
+std::int32_t integer(const ScriptValue &value) {
+    const auto n = std::get<std::int64_t>(value);
+    require(n >= INT32_MIN && n <= INT32_MAX); return static_cast<std::int32_t>(n);
+}
+std::size_t index(const ScriptValue &value, std::size_t size) {
+    const auto n = std::get<std::int64_t>(value);
+    require(n >= 0 && std::uint64_t(n) < size); return static_cast<std::size_t>(n);
+}
+} // namespace
+AccessLogRule::AccessLogRule(const ContentSet &content, ScriptCancellation cancellation)
+    : _content(&content), _cancellation(std::move(cancellation)) {
+    const auto selected = content.behavior(target); _provider = selected.provider;
+    const auto signature = [&](std::string_view name, std::vector<ScriptKind> arguments, ScriptKind result) {
+        const auto found = selected.declaration.exports.find(name);
+        return found != selected.declaration.exports.end() && found->second.arguments == arguments && found->second.result == result;
+    };
+    require(selected.requirements.contains("access-logs-v1") && !selected.declaration.stateSchema &&
+        selected.declaration.exports.size() == 4 && signature("prepare", {}, ScriptKind::Nil) &&
+        signature("connect", {}, ScriptKind::Boolean) &&
+        signature("login", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean) &&
+        signature("disconnect", {ScriptKind::Boolean, ScriptKind::Boolean}, ScriptKind::Boolean));
+}
+bool AccessLogRule::checkActive() {
+    if (_cancellation && _cancellation->load()) _failed = true;
+    return !_failed;
+}
+bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context) {
+    if (!checkActive()) throw std::runtime_error("Access-log rule is inactive");
+    const bool preparation = event == AccessLogEvent::Prepare;
+    require(preparation || (state.connected && state.route.size() >= 2));
+    const char *stage = "snapshot";
+    try {
+        auto candidate = state;
+        const auto count = candidate.companyWorld ? candidate.companyWorld->computers.size() : 0;
+        bool active = false;
+        std::set<std::pair<std::size_t, std::size_t>> appended;
+        const auto running = [&] { require(active && checkActive()); };
+        const auto at = [&](const ScriptValue &value) { running(); return index(value, count); };
+        const auto &route = state.route;
+        const auto writable = [&](std::size_t c) {
+            require(!preparation);
+            const auto &address = candidate.companyWorld->computers[c].address;
+            require(event == AccessLogEvent::Connect ? std::ranges::find(route, address) != route.end() : address == route.back());
+        };
+        const auto bank = [&](std::size_t c) -> AccessLogBank & {
+            auto &logs = candidate.companyWorld->computers[c].logs; require(logs.has_value()); return *logs;
+        };
+        const auto log = [&](std::span<const ScriptValue> a) -> const AccessLog & {
+            const auto &entries = bank(at(a[0])).entries();
+            const auto &pair = entries[index(a[1], entries.size())];
+            require(pair.visible.has_value()); return *pair.visible;
+        };
+        std::vector<ScriptHostFunction> hosts{
+            {"computer_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { running(); return std::int64_t(count); }},
+            {"computer_address", {ScriptKind::Integer}, ScriptKind::String,
+                [&](std::span<const ScriptValue> a) -> ScriptValue { return candidate.companyWorld->computers[at(a[0])].address; }},
+            {"known", {ScriptKind::Integer}, ScriptKind::Boolean,
+                [&](std::span<const ScriptValue> a) -> ScriptValue { return candidate.companyWorld->computers[at(a[0])].logs.has_value(); }},
+            {"capture_empty", {ScriptKind::Integer}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto c = at(a[0]); auto &logs = candidate.companyWorld->computers[c].logs;
+                    require(preparation && !logs); logs.emplace(); return {};
+                }},
+            {"route_count", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { running(); return std::int64_t(route.size()); }},
+            {"route_address", {ScriptKind::Integer}, ScriptKind::String,
+                [&](std::span<const ScriptValue> a) -> ScriptValue { running(); return route[index(a[0], route.size())]; }},
+            {"route_computer", {ScriptKind::Integer}, ScriptKind::Integer,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    running(); const auto &address = route[index(a[0], route.size())];
+                    if (!candidate.companyWorld) return std::int64_t(-1);
+                    const auto &computers = candidate.companyWorld->computers;
+                    const auto found = std::ranges::find(computers, address, &SessionComputer::address);
+                    return found == computers.end() ? std::int64_t(-1) : std::int64_t(found - computers.begin());
+                }},
+            {"now", {}, ScriptKind::Integer, [&](auto) -> ScriptValue { running(); return std::int64_t(state.date); }},
+            {"count", {ScriptKind::Integer}, ScriptKind::Integer,
+                [&](std::span<const ScriptValue> a) -> ScriptValue { return std::int64_t(bank(at(a[0])).entries().size()); }},
+            {"present", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Boolean,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto &entries = bank(at(a[0])).entries(); return entries[index(a[1], entries.size())].visible.has_value();
+                }},
+            {"append", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String, ScriptKind::String,
+                        ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Integer,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto c = at(a[0]); writable(c);
+                    const auto date = std::get<std::int64_t>(a[1]); require(date > 0 && date <= UINT32_MAX);
+                    auto &logs = bank(c); const auto slot = logs.entries().size();
+                    logs.append({std::uint32_t(date), std::get<std::string>(a[2]), std::get<std::string>(a[3]),
+                                 integer(a[4]), integer(a[5]), {}});
+                    appended.emplace(c, slot); return std::int64_t(slot);
+                }},
+            {"set_data", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto c = at(a[0]); writable(c); const auto slot = index(a[1], bank(c).entries().size());
+                    require(appended.contains({c, slot}));
+                    bank(c).setData(slot, index(a[2], 3), std::get<std::string>(a[3])); return {};
+                }},
+            {"mark_suspicious", {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    const auto c = at(a[0]); writable(c); require(event == AccessLogEvent::Disconnect);
+                    bank(c).setSuspicious(index(a[1], bank(c).entries().size()), integer(a[2])); return {};
+                }},
+            {"login_text", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::String,
+                [&](std::span<const ScriptValue> a) -> ScriptValue {
+                    running(); require(event == AccessLogEvent::Login);
+                    return _content->format(target, "en", "org.hackerelite.base:access-log.login",
+                        {{"name", std::get<std::string>(a[0])}, {"level", std::to_string(integer(a[1]))}}).message.text;
+                }}
+        };
+        const auto field = [&](std::string name, ScriptKind kind, auto read) {
+            hosts.push_back({std::move(name), {ScriptKind::Integer, ScriptKind::Integer}, kind,
+                [&, read](std::span<const ScriptValue> a) -> ScriptValue { return read(log(a)); }});
+        };
+        field("date", ScriptKind::Integer, [](const auto &entry) -> ScriptValue { return std::int64_t(entry.date); });
+        field("type", ScriptKind::Integer, [](const auto &entry) -> ScriptValue { return std::int64_t(entry.type); });
+        field("source", ScriptKind::String, [](const auto &entry) -> ScriptValue { return entry.source; });
+        field("owner", ScriptKind::String, [](const auto &entry) -> ScriptValue { return entry.owner; });
+        stage = "activation";
+        auto instance = _content->activate(target, std::move(hosts), _cancellation); active = true;
+        stage = preparation ? "prepare" : event == AccessLogEvent::Connect ? "connect" : event == AccessLogEvent::Login ? "login" : "disconnect";
+        ScriptValue result;
+        switch (event) {
+        case AccessLogEvent::Prepare: result = instance->invoke("prepare", {}, _cancellation); break;
+        case AccessLogEvent::Connect: result = instance->invoke("connect", {}, _cancellation); break;
+        case AccessLogEvent::Login: {
+            const std::array<ScriptValue, 2> args{context.name, std::int64_t(context.security)};
+            result = instance->invoke("login", args, _cancellation); break;
+        }
+        case AccessLogEvent::Disconnect: {
+            const std::array<ScriptValue, 2> args{context.tracing, context.traced};
+            result = instance->invoke("disconnect", args, _cancellation); break;
+        }
+        }
+        active = false; require(checkActive());
+        stage = "validation";
+        if (preparation && candidate.companyWorld)
+            for (const auto &computer : candidate.companyWorld->computers) require(computer.logs.has_value());
+        candidate.validate(*_content);
+        const bool handled = preparation || std::get<bool>(result);
+        state.companyWorld.swap(candidate.companyWorld);
+        return handled;
+    } catch (...) {
+        _failed = true; throw std::runtime_error("Access-log policy " + std::string(stage) + " failed: " + _provider);
+    }
+}
+SessionState prepareComputerLogs(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation) {
+    auto candidate = state;
+    AccessLogRule rule(content, std::move(cancellation));
+    rule.evaluate(candidate, AccessLogEvent::Prepare);
+    return candidate;
+}
+} // namespace HackerElite

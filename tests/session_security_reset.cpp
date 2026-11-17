@@ -132,6 +132,10 @@ void runSchedule(const fs::path &dataPath,const fs::path &base,const fs::path &r
                 require(std::ranges::none_of(after.worldSchedule->events,[](const auto &e){return e.kind==WorldEventKind::SecurityReset;}),
                         "Body-18 decode executed a reset rule");
                 after.worldSchedule->insert(WorldEventKind::SecurityReset,after.date+28800);
+                for(auto &c:after.companyWorld->computers) {
+                    require(!c.logs,"Body-18 inspection fabricated an access-log bank");
+                    c.logs.emplace();
+                }
             }
             auto opening=prepareSession(storage,chosen,profile,{}, {},nullptr,reader(root));GameSession session;session.publish(opening,chosen);
             require(encodeSessionRecord(*session.state(),chosen)==encodeSessionRecord(after,chosen),"Restore reseeded a known event or changed banks/RNG");
@@ -281,6 +285,7 @@ void run(const fs::path &dataPath,const fs::path &base,const fs::path &root,bool
         Fixture f(content,root/"disconnect",root);f.connect();f.login();
         require(!f.session.security()->progress.tracing,"Reader unexpectedly started a trace");
         auto after=*f.session.state();expectedReset(after,expected.at("default"));after.route={"127.0.0.1"};after.connected=false;
+        computer(after).logs->append({after.date,"127.0.0.1","PLAYER",3,0,{}});
         const auto before=f.record();auto change=f.session.prepareConnection({"127.0.0.1"},false,content);
         require(change.lostLogins()==std::vector<std::string>{Test::companyInternal} && f.record()==before && change.state() &&
                     encodeSessionRecord(*change.state(),content)==encodeSessionRecord(after,content),"Inactive-trace disconnect reset order/preview differs");

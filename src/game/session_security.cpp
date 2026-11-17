@@ -68,6 +68,12 @@ struct SessionSecurity::Connection {
     SessionSecuritySnapshot snapshot;
 };
 struct SessionSecurityChange::Data {
+    struct LogOperation {
+        AccessLogEvent event;
+        std::string target;
+        bool handled;
+        std::size_t appended = 0, marked = 0;
+    };
     struct Inputs {
         AgentRegistration registration;
         std::vector<std::string> route;
@@ -120,9 +126,30 @@ struct SessionSecurityChange::Data {
     // Caught disconnect preparation replaces the terminal result with teardown.
     std::optional<SessionSecuritySnapshot> terminalTrace;
     std::optional<SecurityEvent> traceTrigger;
+    std::vector<LogOperation> logs;
+    void prepareLogs(AccessLogEvent event, const AccessLogContext &context = {});
     void logTrace(std::optional<SessionSecuritySnapshot> previous,
                   const SessionSecurity::Connection *accepted) const noexcept;
 };
+void SessionSecurityChange::Data::prepareLogs(AccessLogEvent event, const AccessLogContext &context) {
+    const auto previous = after->companyWorld;
+    LogOperation operation{event, after->route.back(), owner->_logs.evaluate(*after, event, context)};
+    if (after->companyWorld) {
+        for (std::size_t c = 0; c < after->companyWorld->computers.size(); ++c) {
+            const auto &bank = after->companyWorld->computers[c].logs;
+            if (!bank) continue;
+            const auto &old = previous->computers[c].logs;
+            const auto extent = old ? old->entries().size() : 0;
+            operation.appended += bank->entries().size() - extent;
+            for (std::size_t i = 0; i < extent; ++i) {
+                const auto &a = old->entries()[i], &b = bank->entries()[i];
+                if ((a.visible && b.visible && a.visible->suspicious != b.visible->suspicious) ||
+                    (a.original && b.original && a.original->suspicious != b.original->suspicious)) ++operation.marked;
+            }
+        }
+    }
+    logs.push_back(std::move(operation));
+}
 void SessionSecurityChange::Data::logTrace(std::optional<SessionSecuritySnapshot> previous,
                                          const SessionSecurity::Connection *accepted) const noexcept {
     // A rejected destination publishes disconnection, not its prepared trace.
@@ -172,7 +199,7 @@ SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &
                                  Resources::Reader resources)
     : _cancellation(std::move(cancellation)), _rule(content, _cancellation), _content(&content),
       _mail(content, _cancellation), _loanTerms(content, _cancellation), _interest(content, _loanTerms, _cancellation),
-      _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation),
+      _generation(content, _cancellation), _expiry(content, _cancellation), _reset(content, _cancellation), _logs(content, _cancellation),
       _resources(std::move(resources)), _bank(state.account.bank), _initializedWorld(state.initializedWorld) {
     for (const auto &host : state.hosts) {
         const auto *facts = state.findComputer(host.address);
@@ -362,7 +389,7 @@ bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
         !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
         d.epoch != _security->_epoch || d.access != _accessEpoch || !d.inputs.matches(*_state))
         return false;
-    if ((d.world || d.computers) && !_state->sameWorld(*d.before)) return false;
+    if ((d.world || d.computers || !d.logs.empty()) && !_state->sameWorld(*d.before)) return false;
     if (!d.dispatchAllowed && d.event == SecurityEvent::Update &&
         ((_state->mail && !_state->mail->pending.empty()) ||
          (_state->worldSchedule && !_state->worldSchedule->events.empty() &&
@@ -606,6 +633,11 @@ SessionSecurityChange GameSession::prepareSecurityReset(std::optional<std::int32
     data->before = std::make_unique<SessionState>(*_state); data->after = std::make_unique<SessionState>(*_state);
     if (_state->connected) data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
     if (cursor) data->accounts = securityAccounts(*data->before);
+    if (cursor) {
+        const auto &progress = _security->_connection->snapshot.progress;
+        data->prepareLogs(AccessLogEvent::Disconnect, {.tracing = progress.tracing,
+            .traced = progress.tracing && std::size_t(progress.cursor) == data->before->route.size() - 1});
+    }
     const auto lost = _security->prepareReset(*data->after,cursor,data->accounts);
     SessionSecurityChange change(std::move(data));
     prepareComputerPublication(change,std::move(cancellation),true);
@@ -665,6 +697,7 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
     candidate.validate(content);
     if (securityChange) {
         *securityChange->_data->after = candidate;
+        if (connected && outcome == ConnectionOutcome::Allowed) securityChange->_data->prepareLogs(AccessLogEvent::Connect);
         if (!currentSecurity(*securityChange)) throw std::runtime_error("Connection reset preparation is stale");
     }
     auto result = SessionConnectionChange(this,_revision,_accessEpoch,_state->route,std::move(candidate.route),_state->connected,candidate.connected);
@@ -743,7 +776,7 @@ SessionSecurityChange GameSession::prepareSystemDisable(SecurityDisableRequest r
     return change;
 }
 SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const SessionState &source, std::string login,
-                                                  SecurityPreparation preparation) {
+                                                  SecurityPreparation preparation, std::optional<std::int32_t> loginSecurity) {
     const bool world = preparation != SecurityPreparation::SecurityOnly;
     if (!_state || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
         !_security->_rule.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX ||
@@ -783,6 +816,10 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
         } else data->progress = SessionSecurityChange::Data::Progress{random, nextUpdate};
     };
     if (preparation != SecurityPreparation::WorldUpdate) snapshot();
+    if (loginSecurity) {
+        if (event != SecurityEvent::Login) throw std::logic_error("Login evidence requires an authentication candidate");
+        data->prepareLogs(AccessLogEvent::Login, {.name = login, .security = *loginSecurity});
+    }
     data->dispatchAllowed = world;
     bool scheduledReset = false;
     std::optional<std::vector<std::string>> lost;
@@ -846,6 +883,8 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
     if (data->outcome == SecurityCaughtOutcome::Disconnect) {
         data->after->randomSeed = result.random.state();
         data->after->worldNextUpdate = result.state.nextUpdate;
+        data->prepareLogs(AccessLogEvent::Disconnect, {.tracing = result.state.tracing,
+            .traced = result.state.tracing && std::size_t(result.state.cursor) == before.route.size() - 1});
         lost = owner->prepareReset(*data->after,result.state.cursor,data->accounts);
         result.random = SessionRandom(data->after->randomSeed);
         result = owner->_rule.evaluate(SecurityEvent::Disconnect, context, result.state, result.random);
@@ -861,7 +900,7 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const Se
 }
 void GameSession::commitSecurity(SessionSecurityChange &change) {
     if (!currentSecurity(change) || !_authentication || !_authentication->checkActive() ||
-        !_security->_rule.checkActive() ||
+        !_security->_rule.checkActive() || (!change._data->logs.empty() && !_security->_logs.checkActive()) ||
         (change._data->computers && change._data->computers->reset && !_security->_reset.checkActive()) ||
         (change._data->dispatchAllowed && (!_security->_mail.active() || !_security->_interest.checkActive() ||
                                 !_security->_generation.checkActive() || !_security->_expiry.checkActive()))) {
@@ -870,6 +909,11 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     }
     auto &d = *change._data;
     const auto previous = _security->_connection ? std::optional(_security->_connection->snapshot) : std::nullopt;
+    if (!d.logs.empty() && d.after->companyWorld) {
+        static_assert(std::is_nothrow_swappable_v<std::optional<AccessLogBank>>);
+        for (std::size_t c = 0; c < _state->companyWorld->computers.size(); ++c)
+            _state->companyWorld->computers[c].logs.swap(d.after->companyWorld->computers[c].logs);
+    }
     if (d.computers) {
         static_assert(std::is_nothrow_swappable_v<std::optional<SecurityComputer>> &&
                       std::is_nothrow_swappable_v<std::optional<SessionCompanyWorld>>);
@@ -930,6 +974,14 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         revokeAuthentication();
     }
     d.logTrace(previous, _security->_connection.get());
+    for (const auto &operation : d.logs) {
+        const auto event = operation.event == AccessLogEvent::Connect ? "connect" :
+                           operation.event == AccessLogEvent::Login ? "login" : "disconnect";
+        HE_DEBUG(2, Debug::Component::Tracing,
+            "Access logs committed event=%s target=%s appended=%zu marked=%zu scope=%s provider=%s",
+            event, operation.target.c_str(), operation.appended, operation.marked,
+            operation.handled ? "handled" : "unavailable", _security->_logs.provider().c_str());
+    }
     if (d.completed) {
         for (const auto &mission : d.before->missions)
             if (std::ranges::find(_state->missions, mission.id, &SessionMission::id) == _state->missions.end())

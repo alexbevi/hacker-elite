@@ -510,7 +510,8 @@ private:
     void prepareComputerPublication(SessionSecurityChange &change, ScriptCancellation cancellation, bool reset);
     enum class SecurityPreparation { SecurityOnly, WorldSnapshot, WorldUpdate };
     SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {},
-                                         SecurityPreparation preparation = SecurityPreparation::SecurityOnly);
+                                         SecurityPreparation preparation = SecurityPreparation::SecurityOnly,
+                                         std::optional<std::int32_t> loginSecurity = {});
     void revokeAuthentication() noexcept;
     bool contactAccess(const ContentSet &content);
     std::unique_ptr<SessionState> _state;

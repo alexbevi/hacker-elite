@@ -78,6 +78,7 @@ label_test_domain(security
     password-task-contract
     trace-tracker-contract
     session-security-contract
+    session-access-logs-contract
     session-system-security-contract
     proxy-disable-task-contract
     session-security-reset-contract

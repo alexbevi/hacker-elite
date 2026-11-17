@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/session_state.h"
+
+namespace HackerElite {
+enum class AccessLogEvent { Prepare, Connect, Login, Disconnect };
+struct AccessLogContext {
+    std::string name;
+    std::int32_t security = 0;
+    bool tracing = false, traced = false;
+};
+// Stateless selected policy. Every invocation edits a private candidate; the
+// caller owns publication together with connection/authentication/security.
+class AccessLogRule {
+  public:
+    explicit AccessLogRule(const ContentSet &content, ScriptCancellation cancellation = {});
+    bool evaluate(SessionState &state, AccessLogEvent event, const AccessLogContext &context = {});
+    bool checkActive();
+    const std::string &provider() const { return _provider; }
+  private:
+    const ContentSet *_content;
+    ScriptCancellation _cancellation;
+    std::string _provider;
+    bool _failed = false;
+};
+SessionState prepareComputerLogs(const ContentSet &content, const SessionState &state,
+                                 ScriptCancellation cancellation = {});
+} // namespace HackerElite

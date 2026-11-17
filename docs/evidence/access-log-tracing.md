@@ -9,9 +9,9 @@ exact program /Linux/uplink.bin.x86, x86:LE:32:default/gcc, base 0x08048000,
 ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
 These are control-flow findings, not native execution or parity results.
 
-Optional computer access-log banks now have C++ ownership and standalone
-persistence. Automatic writes, Logs controls, Log Deleter and passive investigations
-remain in [the active plan](../TRACING_PLAN.md).
+Optional computer access-log banks have C++ ownership and standalone persistence.
+Selected connection/login/disconnect writes are implemented. Logs controls,
+Log Deleter and passive investigations remain in [the active plan](../TRACING_PLAN.md).
 [Connection tracing](connection-tracing.md) owns the separate active cursor,
 deadline and caught contract.
 
@@ -19,6 +19,7 @@ deadline and caught contract.
 | --- | --- | --- |
 | Connection::Connect | 0x08120520 | Append local/relay routing entries and the target connection entry. |
 | UserIDScreenInterface::ProceedClick | 0x080b75b0 | Append a successful-login entry before the admin trace trigger. |
+| Connection::GetGhost / TraceInProgress / Traced | 0x0811fa80 / 0x0811fa20 / 0x0811fa50 | Previous route host; active flag; active and cursor at final step. |
 | Connection::Disconnect | 0x0811fff0 | Append target disconnect evidence and mark matching recent evidence suspicious. |
 | LogBank::AddLog / LogModified | 0x0811b7b0 / 0x0811bad0 | Paired visible/original ownership and modified comparison. |
 | LogBank::LogBank / Save / Load | 0x0811b230 / 0x0811bbb0 / 0x0811b450 | Construct paired arrays and serialize sparse slots plus modified originals. |
@@ -56,6 +57,60 @@ retain original-only slots and every captured original rather than relying on
 native LogModified to decide which originals to write. Retail save import remains
 unsupported. Record and slot-storage checks cover unknown/empty banks, sparse
 copies, malformed wire, rollback and no-write inspection in a fresh process.
+
+## Connection, login and disconnect writes
+
+Connect resets the active cursor/flag and records the world connection date. It
+checks disabled target security and may begin a trace before traversing the
+route. The log loop visits route indices in increasing order, skips locations
+without computers, and appends local/relay/target evidence to each computer.
+SetProperties uses the connection owner, suspicion 0 and the current world date.
+GetGhost returns route[size-2], not the gateway independently of bounce order.
+
+ProceedClick rejects unknown name/password records without a log. On success it
+sets the remote principal, appends the type-1 log and only then checks the exact
+lowercase admin name to request tracing. The native raw data1 format is
+User [%s] logged on (level %d). The standalone catalog retains that wording,
+with named name/level arguments, independently of developer diagnostics.
+BypassClick at 0x080b7420 is a separate debug bypass producer, not evidence that
+every grant or high-security child should append this UserID record.
+
+Disconnect computes unfinished = TraceInProgress && !Traced before teardown.
+Traced requires the active flag and cursor == route size minus one. It creates a
+type-3 record with the previous source, connection owner, current date and flag 0.
+For an unfinished trace it scans visible slots backwards, skipping holes. A
+populated record whose date plus five minutes is strictly before the disconnect
+date stops the search. The first type-2 record with matching owner/source gets
+suspicion 1, as does its original when present. The disconnect record remains 0.
+If no match survives, the new disconnect record gets 1. Append precedes monitor
+shutdown, compromised-code changes and cursor/active-flag reset. The scan is by
+physical index, so an old populated entry can stop a search even when earlier
+slots have later dates. Equality at five minutes still permits a match.
+
+The [selected standalone API](../CONTENT_PACKS.md#selected-access-log-writes) maps
+this policy to world.access-logs in access_logs.lua and checked SessionSecurity
+publication. prepare fills unknown canonical banks without inventing activity;
+known sparse values survive opening and restore. Record body 25 is unchanged.
+Legacy route adapters without canonical computers produce an explicit partial
+scope, not a second evidence bank. C++ validates permitted owners/slots and raw
+values, formats login metadata through the selected catalog authority and swaps
+only accepted banks. Default writes use no RNG. Provider failure after earlier
+candidate appends discards the entire action and has no fallback.
+
+Native generated background history is separate. GenerateCentralMainframe at
+0x081587f0 and GenerateInternalServicesMachine at 0x08159230 draw RandomNumber(10)
+and append that many type-1 Accessed File records with random source locations,
+owner space, date now and suspicion 0. The standalone does not generate these
+records yet. Other AddLog callers include file/record/security page access, file
+tools, NPC updates, LAN generation/loading, financial transfers and plot events.
+They remain outside this connection-writing contract; no claim of complete native
+log production follows from the shared bank or its preparation.
+
+The focused [session check](../../tests/session_access_logs.cpp) independently
+asserts route fields/copies, login text, 299/300/301-second bounds, holes and
+physical reverse ordering. It covers discarded/stale/failed commands, replacement,
+refusal, terminal teardown, custom writers, logging equality and fresh-process
+retention. These are local synthetic assertions, not native execution parity.
 
 ## Route lookup
 
@@ -123,10 +178,9 @@ They never call TraceLog again, emit raw log contents or infer successful
 chain-breaking from a completed tool caption. Report the actual matched slot,
 recovery operation, next host and stopping branch using safe IDs and counts.
 
-Before implementation, finish recovery of disconnect suspicion/time bounds,
-all access-log write callers, Logs permissions/rendering, deletion arithmetic,
+Before implementing the remaining mechanics, finish recovery of their
+access-log producers, Logs permissions/rendering, deletion arithmetic,
 movement/work ordering, task cancellation, investigator selection/skill,
 appointment deadlines, generation admission and terminal consequences.
-Missing-state live preparation still needs its selected-rule contract and checks.
 Replacement behavior, cycle/depth bounds and unsupported operations require
 documented standalone contracts rather than invented native guarantees.

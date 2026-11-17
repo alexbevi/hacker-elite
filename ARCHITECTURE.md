@@ -81,8 +81,11 @@ canonical computers and financial accounts. SessionComputer's optional bank
 keeps unknown distinct from captured empty state. The codec preserves both owners
 without generating logs; computer evidence participates in complete-world guards.
 [The storage contract](docs/CONTENT_PACKS.md#computer-access-log-storage) defines
-bounds and compatibility. Log-writing decisions and investigation rules follow
-separately through selected providers.
+bounds and compatibility. Selected AccessLogRule owns missing-bank capture and
+connection/login/disconnect decisions. SessionSecurity stages its edits with
+connection/authentication/teardown and publishes only bank values after a complete
+world check. C++ formats login metadata through catalogs. Log UI, deletion and
+investigation rules remain separate work.
 
 Financial banks bind canonical computer credentials to person-owned accounts,
 ordered account references and raw paired logs. The player's current-account

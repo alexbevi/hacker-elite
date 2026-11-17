@@ -44,7 +44,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 28 | Story and news | Open | ARC/Arunmor, plot events and news progression. |
 | 29 | NPC/company simulation and mail | Partial | Generated people/companies and canonical employer delivery; agent competition, economy/plot simulation and incoming attachments absent. |
 | 30 | Other file tools | Partial | Playable File Deleter and Decrypter; Defragmenter and remaining file operations absent. |
-| 31 | Logs and passive tracing | Partial | Shared paired access-log values and optional computer/financial bank storage with save compatibility; automatic remote writes, Logs UI/tools and passive investigations absent. |
+| 31 | Logs and passive tracing | Partial | Shared paired access-log storage, missing-bank preparation and selected connection/login/disconnect writes with paired suspicion; Logs UI/tools and passive investigations absent. |
 | 32 | Other password/network/security tools | Partial | Playable Proxy Disable and Decypher; Dictionary Hacker, IP tools, bypassers and remaining analysis absent. |
 | 33 | LAN systems and tools | Open | Topology, navigation, protection and LAN tools. |
 | 34 | Voice systems | Open | Phone, recording/analysis and voice authentication. |

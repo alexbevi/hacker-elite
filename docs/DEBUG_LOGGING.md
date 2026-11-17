@@ -71,8 +71,10 @@ Trace triggers name the actual security input, not an inferred Lua reason.
 Failed Desktop world/security updates identify the evaluation, presentation or
 publication stage once until an update succeeds. Provider diagnostics under
 scripts retain their separate safe error categories. A stale security command
-reports rejected publication, without a successful trace outcome. Automatic remote
-log writes, Log Deleter and passive investigations remain unimplemented under the
+reports rejected publication, without a successful trace outcome. Accepted access
+log writes report action, target, appended/marked counts, handled/unavailable scope
+and provider at v2. They omit raw log metadata and entered text. Log Deleter and
+passive investigations remain unimplemented under the
 [tracing plan](TRACING_PLAN.md); active hops do not claim log-led discovery.
 
 ## Useful output

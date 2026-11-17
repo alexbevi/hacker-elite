@@ -104,6 +104,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
         *state = prepareFinancialWorld(content, *state, *worldSource, origin == SessionOrigin::Created, cancellation);
     }
     *state = prepareHighSecurityFacts(content, *state, cancellation);
+    *state = prepareComputerLogs(content, *state, cancellation);
     *state = prepareMailState(content, *state, cancellation);
     *state = prepareMissionBoard(content, *state, cancellation);
     if (origin == SessionOrigin::Created && state->companyWorld)
@@ -239,7 +240,8 @@ std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::str
         return {};
     }
     auto security =
-        std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Login, *_state, result->name));
+        std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Login, *_state, result->name,
+            SecurityPreparation::SecurityOnly, result->security));
     auto accepted =
         SessionAuthentication(this, revision, epoch, std::move(registration), std::move(route), std::move(*result));
     accepted._security = std::move(security);

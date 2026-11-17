@@ -34,6 +34,19 @@ void AccessLogBank::append(AccessLog log) {
     AccessLogPair pair{log, std::move(log)};
     _logs.push_back(std::move(pair));
 }
+void AccessLogBank::setData(std::size_t slot, std::size_t field, std::string value) {
+    require(slot < _logs.size() && _logs[slot].visible && field < 3);
+    text(value, maxDataBytes);
+    auto pair = _logs[slot];
+    pair.visible->data[field] = value;
+    pair.original->data[field] = std::move(value);
+    std::swap(_logs[slot], pair);
+}
+void AccessLogBank::setSuspicious(std::size_t slot, std::int32_t value) {
+    require(slot < _logs.size() && _logs[slot].visible);
+    _logs[slot].visible->suspicious = value;
+    _logs[slot].original->suspicious = value;
+}
 void AccessLogBank::validate() const {
     require(_logs.size() <= maxSlots);
     for (const auto &pair : _logs) {

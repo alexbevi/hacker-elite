@@ -93,6 +93,16 @@ stale saves, retry and no-write fresh-process inspection. The corresponding prob
 matrices retain independent wire/compatibility cases. Pair with
 financial-world-contract when changing the shared raw-log owner or codec.
 
+session-access-logs-contract owns selected connection/login/disconnect records,
+the reverse-scan suspicion boundary, original-only holes, refused/replaced/caught
+connections, whole-world stale rejection, late provider failure, logging equality
+and no-write fresh-process opening. Pair session-security-contract and
+session-security-reset-contract for teardown/order changes; financial-access-contract
+covers customer login authority. Feature/VM changes also select
+gameplay-pack-contract; login catalog changes select base-catalog-contract.
+security-reset-schedule-contract checks body-18 unknown banks against live
+preparation and preserves the saved bytes while recurring rules resume.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.

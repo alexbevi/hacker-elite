@@ -6134,13 +6134,74 @@ owners that no longer resolve to live hosts or accounts. These strings are
 stored evidence, not live access grants or developer-log payloads. Financial
 account serialization keeps its existing fields and uses the same bank codec.
 
-This storage boundary adds no Lua host, feature, provider state or runtime-contract
-change. Automatic connection/login/disconnect writes, missing-bank preparation,
-Logs pages, deletion and investigations remain in [the tracing plan](TRACING_PLAN.md).
-A bank's presence does not prove any of those operations. Current new/known worlds
-retain their existing preparation state until a selected log-writing contract is
-implemented. [Native ownership/persistence and adaptations](evidence/access-log-tracing.md#computer-storage)
+The [selected log-writing rule](#selected-access-log-writes) prepares missing banks
+during live opening and records accepted connection/login/disconnect actions.
+Pure decoding still preserves unknown banks. Logs pages, deletion and
+investigations remain in [the tracing plan](TRACING_PLAN.md).
+[Native ownership/persistence and adaptations](evidence/access-log-tracing.md#computer-storage)
 record the recovered computer/account owner and standalone bounds.
+
+### Selected access-log writes
+
+Runtime org.hackerelite.lua-5.5.1.v171 and base 0.177.0 add access-logs-v1 and the
+stateless target org.hackerelite.base:world.access-logs. Its four exports are
+prepare() -> nil, connect() -> boolean, login(name: string, security: integer) ->
+boolean and disconnect(tracing: boolean, traced: boolean) -> boolean. Every call
+activates the selected provider through ContentSet. An error or cancellation
+discards all candidate edits and makes the live writer inactive; there is no
+default fallback. The rule cannot change the clock, RNG, credentials or route.
+Body 25 and all provider-state schemas remain unchanged.
+The base budgets are 8 MiB heap, one million instructions and 32768 host calls,
+covering all 256 computers and a complete 4096-slot bank traversal.
+
+prepare runs after canonical domain/high-security preparation and before live
+owners are created, including on restore without a dataset. It must capture every
+unknown canonical bank as empty and preserve all known banks. It cannot append
+past activity. The default creates empty banks without RNG; native generated
+background logs and other access-log producers remain unsupported.
+
+The per-invocation host API uses zero-based computer, route, slot and data indices:
+
+| Host operation | Result and scope |
+| --- | --- |
+| computer_count(); computer_address(computer); known(computer) | Canonical computer count/address and bank preparation flag. |
+| capture_empty(computer) | nil; preparation only, rejects a known bank. |
+| route_count(); route_address(hop); route_computer(hop) | Captured route; computer index is -1 when the host has no canonical computer. |
+| now() | Current nonzero unsigned-32 game date. |
+| count(computer); present(computer, slot) | Sparse bank extent and visible-slot presence. Missing banks or out-of-range slots reject. |
+| date(computer, slot); type(computer, slot); source(computer, slot); owner(computer, slot) | Visible raw fields; holes reject. |
+| append(computer, date, source, owner, type, suspicious) | Appends independent copies with three null data fields and returns the new slot. Existing raw value bounds apply. |
+| set_data(computer, slot, field, value) | nil; fills a string in both copies of a slot appended during this invocation. Existing evidence cannot be rewritten through this operation. |
+| mark_suspicious(computer, slot, value) | nil; disconnect only, sets both copies' signed-32 flag on a visible slot. |
+| login_text(name, security) | Login only; formats org.hackerelite.base:access-log.login through the selected target's catalog authority. Level uses ungrouped signed decimal text. |
+
+Mutation is limited to route computers for connect and the target for login or
+disconnect. Preparation cannot use append/set_data/mark_suspicious. Boolean
+results report the selected writer's handled/unavailable outcome, independently
+of how many records it chooses to append. The default skips noncanonical route
+hosts and returns false for incomplete connection scope or an unavailable target;
+it does not fabricate a second log owner for legacy adapters. A canonical unknown
+bank rejects live writes instead of silently dropping them.
+
+Default connect writes type 4/source LOCAL at the gateway, type 5/previous source
+at relays and type 2/previous source at the destination, in route order. Routing
+entries store the next host in data[0]. A successful UserID login writes type 1
+with the preceding source and catalog-formatted raw login metadata before the
+admin trace evaluation. Invalid credentials write nothing. Disconnect always
+appends type 3. An unfinished trace scans visible entries backwards until a
+populated entry is more than 300 seconds old. The latest matching PLAYER type-2
+entry/source gets paired suspicion 1; otherwise the new disconnect entry gets 1.
+The equal five-minute boundary matches. Quiet and fully traced disconnects use 0.
+
+GameSession includes all bank edits in the connection/authentication/security
+candidate and complete-world guard. Refused destinations get no connect records;
+replacing an existing connection keeps its disconnect effects in the same
+transaction. Caught teardown captures the terminal trace before selecting its
+disconnect evidence. Publication swaps only banks, preserving canonical computer
+and record-bank addresses. Stale commands and failed presentation publish no logs,
+grant, trace, RNG or route. Accepted writes emit counts/changed slots and selected
+provider at tracing v2, without raw source/owner/data or entered login text.
+[Native contract and adaptations](evidence/access-log-tracing.md#connection-login-and-disconnect-writes).
 
 ### Financial world storage
 

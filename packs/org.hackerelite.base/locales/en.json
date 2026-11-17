@@ -2250,6 +2250,14 @@
       }
     },
     "missions.financial.money_reason": "The data is highly personal, and well protected",
-    "missions.financial.target": "Nobody you would know."
+    "missions.financial.target": "Nobody you would know.",
+    "access-log.login": {
+      "format": "icu-mf1",
+      "text": "User [{name}] logged on (level {level})",
+      "arguments": {
+        "name": "string",
+        "level": "string"
+      }
+    }
   }
 }

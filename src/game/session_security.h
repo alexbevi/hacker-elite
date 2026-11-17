@@ -7,6 +7,7 @@
 #include "game/mission_generation.h"
 #include "game/mission_expiry.h"
 #include "game/security_reset.h"
+#include "game/access_log_rule.h"
 #include "resources/resources.h"
 #include <map>
 #include <span>
@@ -53,6 +54,7 @@ class SessionSecurity {
     MissionGeneration _generation;
     MissionExpiry _expiry;
     SecurityResetRule _reset;
+    AccessLogRule _logs;
     Resources::Reader _resources;
     std::string _bank;
     std::optional<SessionInitializedWorld> _initializedWorld;

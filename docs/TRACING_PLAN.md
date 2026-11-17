@@ -26,25 +26,18 @@ names alone do not prove the rule.
 
 ## Remaining slices
 
-1. Implement selected connection/login/disconnect log writes and missing-bank
-   preparation using the shared canonical AccessLogBank owner. Finish recovery of
-   write ordering and disconnect suspicion before defining the host API. Preserve
-   known evidence and unknown versus prepared-empty banks on opening and restore.
-   Test default/custom writes and atomic rollback through the real session before
-   adding the UI. [Storage and save compatibility](CONTENT_PACKS.md#computer-access-log-storage)
-   are implemented; storage alone does not create evidence.
-2. Implement authenticated remote Logs access and Log Deleter. Recover target
+1. Implement authenticated remote Logs access and Log Deleter. Recover target
    admission, monitor-triggered tracing, work/cancellation and version-specific
    marker/replacement/removal/compaction. C++ owns the Logs page and tool window;
    English catalogs own display text. Diagnostics distinguish rejected targeting,
    interrupted work, committed modification and retained recoverable originals.
-3. Implement passive investigations from their native trigger through scheduled
+2. Implement passive investigations from their native trigger through scheduled
    attempt, log-chain matching/recovery and terminal outcome. Save deadlines and
    investigation state needed for deterministic continuation. Report matched log,
    recovered evidence, next hop and the actual stopping/failure reason. Never
    rerun a mutating lookup for logging or derive passive progress from the active
    route. Keep unsupported legal outcomes explicit until implemented.
-4. Verify the combined default/custom journey. Bounce through real hosts, leave
+3. Verify the combined default/custom journey. Bounce through real hosts, leave
    logs, disconnect before an active trace completes, and let a due investigation
    follow them. Compare recoverable deletion with a broken chain. Save/reload
    across due boundaries and compare world, RNG, schedule, event order and

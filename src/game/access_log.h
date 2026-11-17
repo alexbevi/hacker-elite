@@ -27,6 +27,9 @@ class AccessLogBank {
     const auto &entries() const { return _logs; }
     // Appends at the array extent and owns an independent original copy.
     void append(AccessLog log);
+    // Edits of newly captured metadata keep the independent copies equal.
+    void setData(std::size_t slot, std::size_t field, std::string value);
+    void setSuspicious(std::size_t slot, std::int32_t value);
     void validate() const;
     bool operator==(const AccessLogBank &) const = default;
 
