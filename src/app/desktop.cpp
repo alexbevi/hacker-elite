@@ -161,6 +161,7 @@ Desktop::~Desktop() {
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
+    _transfer.reset();
     _gateways.reset();
     _help.reset();
     _board.reset();
@@ -391,7 +392,7 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             stageMessage("desktop.destination.unavailable");
         else if (action == "done" && _bankCustomer)
             _effect = Effect::PublicService;
-        else if (action == "account" || action == "menu" || (action == "statement" && _bankCustomer)) {
+        else if (action == "account" || action == "menu" || ((action == "statement" || action == "transfer") && _bankCustomer)) {
             _nextBank = action;
             _effect = Effect::BankPage;
         } else
@@ -844,7 +845,7 @@ void Desktop::installCustomerBank(std::uint32_t now) {
     replacement.commit();
 }
 bool Desktop::bankAvailable() const {
-    if (live() && _bankCustomer && (_bank || _account || (_logs && _logs->isStatement())))
+    if (live() && _bankCustomer && (_bank || _account || _transfer || (_logs && _logs->isStatement())))
         return _bankCustomer->current(*_session);
     if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || (!_bank && !_account))
         return false;
@@ -873,8 +874,13 @@ void Desktop::installBankPage(std::uint32_t now) {
     std::unique_ptr<BankAccountPage> account;
     std::unique_ptr<BankAccountView> accountView;
     std::unique_ptr<LogScreenPage> statement;
+    std::unique_ptr<BankTransferPage> transfer;
     const auto &shared = *_shared;
-    if (_nextBank == "statement") {
+    if (_nextBank == "transfer") {
+        if (!customer) throw std::logic_error("Transfers require a canonical customer login");
+        transfer = std::make_unique<BankTransferPage>(*_renderer, shared, _buttons, _messages, *_session, now);
+        transfer->draw();
+    } else if (_nextBank == "statement") {
         if (!customer) throw std::logic_error("Statements require a canonical customer login");
         statement = std::make_unique<LogScreenPage>(*_renderer, shared, _buttons, _messages, *_session, now,
                                                     LogScreenSource::BankStatement);
@@ -908,6 +914,8 @@ void Desktop::installBankPage(std::uint32_t now) {
     _bank = std::move(menu);
     _bankView = std::move(menuView);
     _logs = std::move(statement);
+    _transfer = std::move(transfer);
+    if (_transfer) _transfer->start();
     if (_logs) _logs->start();
     if (_bank)
         _menuImages = _bank->images();
@@ -1105,6 +1113,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     if (_criminalRecords) return _criminalRecords->registrations();
     if (_files) return _files->registrations();
     if (_logs) return _logs->registrations();
+    if (_transfer) return _transfer->registrations();
     if (_board) return _board->registrations();
     if (_contact) return _contact->registrations();
     if (_help) return _help->registrations();
@@ -1123,6 +1132,7 @@ void Desktop::clearRemote() {
     _criminalRecords.reset();
     _files.reset();
     _logs.reset();
+    _transfer.reset();
     _help.reset();
     _board.reset();
     _market.reset();
@@ -2171,6 +2181,10 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error=_records->takeError()) { record("desktop.records",*error); _fileFailure=true; }
         if (_records->takeMenuRequest()) request(_records->kind()==PersonRecordKind::Academic?"academic":"social-security","menu",now);
     }
+    if (_transfer) {
+        if (auto error = _transfer->takeError()) { record("desktop.bank-transfer", *error); _fileFailure = true; }
+        if (_transfer->takeMenuRequest()) request("bank", "menu", now);
+    }
     if (_logs) {
         if (auto error = _logs->takeError()) { record("desktop.logs", *error); _logsFailure = true; }
         if (_logs->takeMenuRequest()) request(_logs->isStatement() ? "bank" : "logs", "menu", now);
@@ -2378,6 +2392,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     for (const auto &tool : _fileTools) tool->setEventTime(now);
     if (_criminalRecords && _criminalRecords->event(event,now)) { consume(now); serviceTasks(now); serviceErrors(now); return; }
     if (_records && _records->event(event,now)) { consume(now); serviceErrors(now); return; }
+    if (_transfer && _transfer->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_logs && _logs->event(event, now)) { consume(now); serviceErrors(now); return; }
     if (_files && _files->event(event, now)) {
         consume(now);
@@ -2484,6 +2499,7 @@ void Desktop::update(std::uint32_t now) {
     if (_criminalRecords) _criminalRecords->update(now);
     if (_files) _files->update(now);
     if (_logs) _logs->update(now);
+    if (_transfer) _transfer->update(now);
     if (_board) _board->update(now);
     if (_contact) _contact->update(now);
     if (_help) _help->update(now);
@@ -2694,7 +2710,7 @@ bool Desktop::animating() const {
             (_public && _public->animating()) || (_bank && _bank->animating()) ||
             (_computer && _computer->animating()) || (_highSecurity && _highSecurity->animating()) || (_market && _market->animating()) ||
             (_service && _service->animating()) || (_criminalRecords && _criminalRecords->animating()) ||
-            (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_gateways && _gateways->animating()) ||
+            (_board && _board->animating()) || (_contact && _contact->animating()) || (_help && _help->animating()) || (_records && _records->animating()) || (_transfer && _transfer->animating()) || (_gateways && _gateways->animating()) ||
             (_gateway && _gateway->reveal && _gateway->reveal->active()) || (_links && _links->animating()) ||
             _messages.animating() || _buttons.tooltipAnimating());
 }
@@ -2758,6 +2774,7 @@ void Desktop::draw() {
     else if (_records) _records->draw();
     else if (_files) _files->draw();
     else if (_logs) _logs->draw();
+    else if (_transfer) _transfer->draw();
     else if (_bank)
         _bankView->draw(*_bank);
     else if (_account)
@@ -2822,7 +2839,7 @@ TutorialObservation Desktop::tutorialObservation() const {
                       : _board                         ? TutorialRemotePage::MissionBoard
                       : _help                          ? helpPage
                       : _gateways                      ? TutorialRemotePage::GatewayCatalogue
-                      : (_public || _bank || _account || _logs) ? TutorialRemotePage::Other
+                      : (_public || _bank || _account || _logs || _transfer) ? TutorialRemotePage::Other
                                                        : TutorialRemotePage::None;
     const auto attachment = _composer ? _composer->draft().attachment : std::nullopt;
     return {pane,

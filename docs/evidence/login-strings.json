@@ -1,7 +1,7 @@
 {
   "format_version": 1,
-  "scope": "Linux retail single-player login, retirement text and shared message-box responses",
-  "checked": "2026-11-02",
+  "scope": "Linux retail single-player login, retirement text and shared message-box responses; bank transfer form and results",
+  "checked": "2026-11-17",
   "program": {
     "project": "/Users/alex/Uplink.gpr",
     "path": "/Linux/uplink.bin.x86",
@@ -9,7 +9,7 @@
     "compiler": "gcc",
     "image_base": "0x08048000",
     "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
-    "saved_revision": "1792877132011:770c9b27:3"
+    "saved_revision": "1792877132011:770c9b27:4"
   },
   "functions": {
     "LoginInterface::Create": "0x080eb6f0",
@@ -20,7 +20,10 @@
     "EclRegisterCaptionChange": "0x08178780",
     "LoginInterface::UserNameClick": "0x080ea9a0",
     "WorldGenerator::GenerateUplinkInternalServicesSystem": "0x0815f5e0",
-    "CypherScreenInterface::Create": "0x08096b40"
+    "CypherScreenInterface::Create": "0x08096b40",
+    "WorldGenerator::GeneratePublicBankServer": "0x08157500",
+    "ScriptLibrary::Script10": "0x080623c0",
+    "MessageScreenInterface::Create": "0x080a5400"
   },
   "messages": [
     {
@@ -498,6 +501,174 @@
       "address": "0x0819b679",
       "uses": [
         "CypherScreenInterface::Create"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.subtitle",
+      "native_text": "Transfer money",
+      "address": "0x081ca5da",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.source.label",
+      "native_text": "Acc No. (From)",
+      "address": "0x081ca755",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.source.tooltip",
+      "native_text": "Shows the source account number",
+      "address": "0x081cba68",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.destination-bank.label",
+      "native_text": "Bank IP (To)",
+      "address": "0x081ca76c",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.destination-bank.tooltip",
+      "native_text": "Enter the IP of the target bank here",
+      "address": "0x081cba88",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.destination-account.label",
+      "native_text": "Acc No. (To)",
+      "address": "0x081ca77e",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.destination-account.tooltip",
+      "native_text": "Enter the target account number here",
+      "address": "0x081cbab0",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.amount.label",
+      "native_text": "Amount",
+      "address": "0x081ca793",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.amount.tooltip",
+      "native_text": "Enter the value (in credits) to transfer",
+      "address": "0x081cbad8",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.placeholder",
+      "native_text": "Fill this in",
+      "address": "0x0819421a",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.submit.label",
+      "native_text": "Transfer",
+      "address": "0x081b7f62",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.submit.tooltip",
+      "native_text": "Perform the transaction",
+      "address": "0x081ca7d5",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.cancel.label",
+      "native_text": "Cancel",
+      "address": "0x08199e90",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.cancel.tooltip",
+      "native_text": "Cancel the transfer",
+      "address": "0x081ca7ed",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.ok",
+      "native_text": "OK",
+      "address": "0x08193e3a",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.success.subtitle",
+      "native_text": "Transfer completed",
+      "address": "0x081ca801",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.success.body",
+      "native_text": "The transfer was completed successfully.",
+      "address": "0x081cbb04",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.failure.subtitle",
+      "native_text": "Transfer failed",
+      "address": "0x081ca814",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.failure.body",
+      "native_text": "The transfer was not completed successfully.\nPlease contact the bank administrator.",
+      "address": "0x081cbb30",
+      "uses": [
+        "WorldGenerator::GeneratePublicBankServer"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.error.title",
+      "native_text": "Error",
+      "address": "0x081936d6",
+      "uses": [
+        "ScriptLibrary::Script10"
+      ]
+    },
+    {
+      "id": "desktop.bank.transfer.proxy.body",
+      "native_text": "Denied access by Proxy server",
+      "address": "0x08194353",
+      "uses": [
+        "ScriptLibrary::Script10"
       ]
     }
   ],

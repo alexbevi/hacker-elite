@@ -137,6 +137,18 @@ void run(const std::filesystem::path &root,const IcuData &data,const CatalogSet 
     nextSubmit->on(PointerAction::Up, [&](Button &) { input.reset(); });
     key(SDLK_RETURN);
     require(!input && !SDL_TextInputActive(window.get()),"Configured callback could not destroy its input owner");
+    buttons.remove(nextName); buttons.remove(nextSubmit);
+    auto line = buttons.add("native_form", {100, 100, 200, 20}); line->caption = "Fill this in";
+    buttons.makeEditable(line->id());
+    input = std::make_unique<LoginInput>(*window, *renderer, data, assets.fonts, buttons, messages, catalogs,
+        assets.theme, "en", true, InputConfiguration{{{line->id(), InputFieldStyle::Text}}, {}, InputReturnAction::Newline});
+    key(SDLK_RETURN); require(line->caption == "Fill this in", "Unfocused form Return changed a caption");
+    key(SDLK_TAB); text("A"); require(line->caption == "Fill this inA", "Form focus cleared the placeholder");
+    key(SDLK_RETURN); key(SDLK_KP_ENTER);
+    require(line->caption == "Fill this inA\n\n" && submissions == 3, "Form Return submitted or discarded its newline");
+    draw(); key(SDLK_ESCAPE); text("A\u0301"); key(SDLK_BACKSPACE);
+    require(line->caption.empty(), "Form newline policy broke UTF-8 editing or Escape clearing");
+    input.reset(); require(!SDL_TextInputActive(window.get()), "Form editor retained platform input");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
     std::cout<<"Configured Unicode/IME, field rendering, submission, editor replacement and teardown passed\n";
 }

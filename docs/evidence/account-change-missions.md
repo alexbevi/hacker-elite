@@ -3,8 +3,8 @@
 ## Scope and reference
 
 This recovers ordinary type-7 ChangeAccount generation, completion and its
-required money-transfer investigation. It does not enable type-7 offers, player
-transfer controls or live consequences. Type-3 Balance/Loan/TraceTransfer remains
+required money-transfer investigation. Live type-7 offers/consequences remain
+gated; scoped customer transfers are implemented separately below. Type-3 Balance/Loan/TraceTransfer remains
 covered by [financial missions](financial-missions.md).
 
 Read-only MCP calls identify project Uplink, exact open program
@@ -235,7 +235,8 @@ implemented. Remaining integration does not yet enable live type-7 gameplay:
 - The read-only evaluator, typed persistence and scoped Player settlement
   candidates are implemented. [Transfer-form recovery and candidate checks](financial-missions.md#player-settlement-and-transfer-controls)
   retain the native editable source and actual Player identity. Scoped session
-  authority now binds selected access/Proxy rules; the transfer UI remains next.
+  authority binds selected access/Proxy rules, and the customer form now presents
+  default/custom transfers with exact input and saved continuation.
   Integrate selected money-transfer investigations and
   live completion atomically before exposing ordinary type-7 admission/generation.
   Coordinate saved NPC queue/schema ownership with the tracing task.
@@ -249,6 +250,7 @@ implemented. Remaining integration does not yet enable live type-7 gameplay:
 
 This is native decompilation, disassembly, constant-data and current-source
 mapping evidence with separately checked query, persistence and settlement candidates.
-Mail, admission, transfer controls and default generation still exclude type 7.
+Mail, admission and default generation still exclude type 7. Scoped transfer
+controls are available independently of type-7 mission rewards/investigations.
 It does not establish native execution,
 standalone gameplay, visual/audio parity or another platform's behavior.

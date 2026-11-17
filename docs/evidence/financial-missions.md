@@ -10,8 +10,8 @@ Default/custom paid trace-job and recurring save/reload/UI acceptance use the
 [financial journey](#default-paid-financial-journey).
 Type-7 account-change generation, completion and required investigations are
 [recovered separately](account-change-missions.md); their read-only query and typed
-objective persistence are implemented, while live settlement/completion remain
-unavailable. Bank robbery investigations, account creation/closure UI,
+objective persistence and scoped NPC-account transfer controls are implemented.
+Live type-7 admission, completion and investigations remain unavailable. Bank robbery investigations, account creation/closure UI,
 loan mutations and bank administration remain separate implementation work.
 
 Read-only MCP project, metadata, Program Information, analysis and function calls
@@ -598,13 +598,13 @@ value and then visits target IP/account/amount in registration order. This also
 proves keyboard editing of the source, despite its absent mouse callbacks.
 Without an editable highlight, these keys do not submit/cancel this dialog.
 
-The standalone LoginInput already owns Escape clearing, Tab order and UTF-8
-grapheme editing. Its required submit target and non-TextArea Return activation
-need an explicit C++ input policy for this form. Do not fake a submit control or
-move that policy into Lua. Native Backspace removes one byte; standalone text
-editing retains valid UTF-8 rather than reproducing partial-byte captions.
-The transfer controller still needs focused checks for the default and explicit
-newline/submit paths, placeholder/source editing and page retirement.
+LoginInput owns Escape clearing, Tab order and UTF-8 grapheme editing. Its
+explicit newline Return configuration needs no submit target and preserves
+focused form input; default submission remains unchanged. Native Backspace
+removes one byte; standalone editing retains valid UTF-8. Native byte truncation
+also changes form captions before access/settlement. The controller publishes
+bounded UTF-8 display prefixes while the parser observes the exact raw protocol
+prefix, so incomplete UTF-8 cannot silently resolve a different bank.
 
 The implemented preparePlayerBankTransfer candidate now captures the registered
 Player actor without accepting an arbitrary caller-supplied name or PersonId.
@@ -651,6 +651,36 @@ permission, restores no grant, and keeps profile bytes/mtimes unchanged during
 inspection. The existing settlement oracle checks arithmetic/log mutation. These
 local macOS checks do not exercise the form, physical input or native execution.
 
+### Customer transfer presentation
+
+[BankTransferPage](../../src/app/bank_transfer_page.cpp) presents the recovered
+form and selected session outcomes. The [public controller contract](../content/financial-world.md#customer-transfer-controls)
+defines exact-key missing facts, signed amount parsing, UTF-8 display adaptation,
+caption truncation and explicit unsupported current-account paths. C++ owns all
+navigation, focus, dialogs, controls and presentation timing; no UX Lua behavior
+or new VM operation is introduced.
+
+MessageScreenInterface::Create at `0x080a5400` places the body at 50/120 with a
+400-by-245 extent, reveals it over 2000 ms and centers the acknowledgment using
+20+10*caption-byte-length at y=370. ReturnKeyPressed at `0x080a5890` follows the
+configured next page, so transfer results acknowledge to page 3. The controller
+preflights full result text and controls before publishing money/evidence; a
+failure restores the original field identities, Tab order and callbacks.
+
+The selected controller check covers default/custom access and missing-account
+settlement decisions, edited source, native input/amount boundaries, caption
+truncation, result timing and malformed-result rollback. It compares complete
+accepted records with explicit paired Player evidence. A fresh process retains
+money/evidence, requires login again and uses the newly selected permission rule;
+inspection leaves profile bytes and modification times unchanged. The focused
+Desktop customer case checks management entry/cancel and same-bank grant
+retention. Shared input/settlement/authority and native-text checks retain their
+own contracts. Synthetic and local GOG-asset form/success/failure captures were
+inspected for geometry, clipping and readable native fonts/theme on the macOS
+host. The GOG dataset uses Windows/Linux archive precedence, including patch.dat
+for graphics/theme.txt. No retail executable was run; native pixel parity,
+physical input and audible output are not established.
+
 ### Deferred player-theft gate
 
 TransferMoney schedules BankRobberyEvent two minutes later when the source
@@ -686,7 +716,7 @@ paid generated-trace gameplay acceptance remains planned:
 | Shared log storage | Financial accounts and optional computer logs share AccessLog/AccessLogPair/AccessLogBank values. Body 25 adds optional computer logs; bodies 1..24 retain unknown computer logs without preparation. Financial nested JSON and the current SessionAccount log owner are unchanged. Sparse visible/original values remain independent through record/storage round trips. No automatic writes or statement operation is enabled by this storage boundary. |
 | Selected authentication and C++ authority | Authentication v9 adds bank.statement.read / RemoteOperation::ReadBankStatement. Lua owns the default threshold. GameSession::remoteBankStatement shares the account reader's canonical lookup under current full-principal/connection/credential scope and returns owned raw log pairs or current purchase-log recipes. Missing authority/data differs from a prepared empty bank. Snapshots supply no later editing authority. |
 | C++ log controller and catalogs | LogScreenPage shares physical-slot rows, action/date formatting and scoped callbacks across computer logs, owned account logs and current catalog recipes. remote.logs.statement.subtitle owns Account Statement. Same-bank close and scoped Proxy-gated typed task targeting are implemented; current recipes remain read-only. No Lua presentation behavior is added. |
-| Selected bank.transfer rule | bank-transfer-v1 selects amount/funds/refusal decisions for NPC requests. C++ resolves canonical actor/account facts and prepares atomic wrapping balances and paired raw logs without a second funds policy. Current-account raw writes and registered-Player transfer/theft paths remain unsupported. Candidate publication belongs to the caller; no offer subtype or player UI is enabled here. |
+| Selected bank.transfer rule | bank-transfer-v1 selects amount/funds/refusal decisions for NPC requests. C++ resolves canonical actor/account facts and prepares atomic wrapping balances and paired raw logs without a second funds policy. Current-account raw writes and Player-account transfer/theft paths remain unsupported. Candidate publication belongs to the caller; no offer subtype or player UI is enabled here. |
 | missions.financial-query and missions.board | Body 26 retains captured receiver names with the proven 63-byte bound. Board v5 authors them; query v2 uses ASCII-insensitive matching and requires source facts before matching. Mail v8 owns retry/common rewards. |
 | missions.generate | Generation v9 retains selection, extended amount truncation, pre-credit and unchecked ordinary refusal. The selected NPC settlement candidate, captured name, offer and RNG publish together. Player transfers/legal outcomes remain gated. |
 

@@ -117,7 +117,13 @@ policy. It checks the full world, session/access/security epochs, registry and
 cancellation before swapping the financial domain. Lua owns Proxy/access and
 funds decisions; C++ keeps publication and actor identity consistent. Current-account
 recipes retain their existing owner. Raw current-account writes, theft/legal
-events and transfer controls remain separate.
+events remain separate. BankTransferPage owns customer form/result flow and
+catalogs. It parses exact protocol prefixes, presents selected decisions and
+preflights result controls before session publication. Missing exact account keys
+reach the same selected funds rule as missing canonical accounts, without a
+sentinel identity. The shared input owner has an explicit newline Return policy;
+existing submit flows retain their default. Unfinished forms and commands are
+transient; accepted money and evidence persist.
 
 SessionMission owns typed account-change references and captured signed values.
 The [save contract](docs/content/record-missions.md#account-change-objective-storage) checks

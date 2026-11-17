@@ -34,8 +34,12 @@ std::optional<RemoteBankAccount> GameSession::remoteBankTransferSource() {
 }
 SessionBankTransfer GameSession::prepareBankTransfer(const BankTransferRequest &request, const ContentSet &content,
                                                     ScriptCancellation cancellation) {
+    return prepareBankTransferLookup({request.source, request.destination, request.amount}, content, std::move(cancellation));
+}
+SessionBankTransfer GameSession::prepareBankTransferLookup(const BankTransferLookupRequest &request, const ContentSet &content,
+                                                          ScriptCancellation cancellation) {
     require(_state && _state->bootComplete && usesGameplay(content) && _state->connected &&
-                _state->route.size() > 1 && request.source.bank == _state->route.back(),
+                _state->route.size() > 1 && (!request.source || request.source->bank == _state->route.back()),
             "Bank transfer requires the connected source bank");
     require(!cancellation || !cancellation->load(), "Bank transfer cancelled");
     _state->validate(content);
@@ -53,15 +57,15 @@ SessionBankTransfer GameSession::prepareBankTransfer(const BankTransferRequest &
         const auto *principal = remotePrincipal();
         const auto *security = securityComputer();
         require(principal && security, "Bank transfer requires current customer authority");
-        const bool sourcePlayer = request.source.bank == _state->account.bank && request.source.number >= 0 &&
-                                  std::uint32_t(request.source.number) == _state->account.number;
+        const bool sourcePlayer = request.source && request.source->bank == _state->account.bank && request.source->number >= 0 &&
+                                  std::uint32_t(request.source->number) == _state->account.number;
         const bool proxy = std::ranges::any_of(security->systems,
             [](const auto &system) { return system.type == 1 && system.enabled && !system.bypassed; });
         const auto access = bankTransferAccess(content,
             {.security = principal->security, .sourcePlayer = sourcePlayer, .proxyRunning = proxy}, cancellation);
         if (access == BankTransferAccess::ProxyDenied) data->outcome = SessionBankTransferOutcome::ProxyDenied;
         else if (access == BankTransferAccess::Allowed) {
-            auto transfer = preparePlayerBankTransfer(content, *_state, request, cancellation);
+            auto transfer = preparePlayerBankTransferLookup(content, *_state, request, cancellation);
             switch (transfer.outcome) {
             case BankTransferOutcome::Transferred:
                 data->outcome = SessionBankTransferOutcome::Transferred;

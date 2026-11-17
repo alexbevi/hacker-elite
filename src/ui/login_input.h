@@ -15,9 +15,11 @@ namespace HackerElite {
 
 enum class InputFieldStyle { LoginName, LoginCode, Text, BoxedText, Password, TextArea };
 struct InputFieldBinding { std::string id; InputFieldStyle style; };
+enum class InputReturnAction { Submit, Newline };
 struct InputConfiguration {
     std::vector<InputFieldBinding> fields;
     std::string submit;
+    InputReturnAction returnAction = InputReturnAction::Submit;
 };
 
 class FieldCaptions {
@@ -100,6 +102,7 @@ private:
                                  std::string text, bool composition = false) const;
     struct Colors { Rgb background, text, border; int rightInset; };
     Colors colors(InputFieldStyle style) const;
+    bool multiline(InputFieldStyle style) const;
     Field *focused() const;
     void synchronize();
     void cancelComposition();
@@ -125,6 +128,7 @@ private:
     TextRenderer _text;
     std::vector<std::unique_ptr<Field>> _fields;
     std::string _submit;
+    InputReturnAction _returnAction;
     std::weak_ptr<FieldCaptions::State> _captions;
     std::array<std::shared_ptr<FieldCaptions::State>,2> _committedCaptions;
     std::optional<std::string> _active;

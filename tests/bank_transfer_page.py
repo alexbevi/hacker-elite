@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Bank transfer form, selected outcomes and read-only saved continuation."""
+import copy
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from catalog_fixture import message, write_json
+from gameplay_pack_fixture import gameplay_pack
+from financial_customer import fixtures as customer_fixtures
+
+
+def fixtures(root, base):
+    customer_fixtures(root, base)
+    model = json.loads((base / 'manifest.json').read_text())
+    for name in ['allow', 'deny', 'missing', 'bad-success', 'bad-failure']:
+        folder = root / ('transfer-' + name)
+        pack = gameplay_pack(folder); pack['dependencies'] = {'org.hackerelite.base': model['version']}
+        if name.startswith('bad-'):
+            key = 'desktop.bank.transfer.' + ('success' if name == 'bad-success' else 'failure') + '.subtitle'
+            pack['requires'].append('translations-v1')
+            pack['translations'] = [{'namespace': 'org.hackerelite.base', 'locale': 'en', 'path': 'locales/base-en.json', 'replaces': [key]}]
+            write_json(folder / 'locales/base-en.json', {'format_version': 1, 'locale': 'en', 'messages': {key: message('\U0010ffff')}})
+        else:
+            target = 'bank.transfer' if name == 'missing' else 'bank.transfer-access'
+            pack['requires'].append('bank-transfer-v1' if name == 'missing' else 'bank-transfer-access-v1')
+            rule = copy.deepcopy(model['behaviors'][target]); rule['script'] = 'scripts/flow.lua'
+            pack['behaviors'] = {'rule': rule}; pack['replacements'] = {'org.hackerelite.base:' + target: 'rule'}
+            source = ('return {evaluate=function(amount, world, source, destination) '
+                      'if amount==17 and world and not source and destination then return "unsupported" end '
+                      'error("transfer-ui-private") end}') if name == 'missing' else (
+                      'return {permits=function() return "' + ('allowed' if name == 'allow' else 'access-denied') + '" end}')
+            (folder / 'scripts/flow.lua').write_text(source)
+        write_json(folder / 'manifest.json', pack)
+
+
+if __name__ == '__main__':
+    binary, data, base = [Path(p).resolve() for p in sys.argv[1:4]]
+    with tempfile.TemporaryDirectory(prefix='hacker élite transfer UI ') as directory:
+        root = Path(directory); fixtures(root, base)
+        environment = os.environ.copy()
+        if '--retail' in sys.argv:
+            environment['HE_TRANSFER_RETAIL'] = str(Path(sys.argv[sys.argv.index('--retail') + 1]).resolve(strict=True))
+        if '--capture' in sys.argv:
+            capture = Path(sys.argv[sys.argv.index('--capture') + 1]).resolve(); capture.mkdir(parents=True, exist_ok=True)
+            environment['HE_TRANSFER_CAPTURE'] = str(capture)
+        command = [str(binary), str(root), str(data), str(base), str(Path(__file__).parent / 'fixtures/calendar-fallback.ttf')]
+        for suffix in [[], ['restore']]:
+            before = {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns) for home in root.glob('*-profiles') for p in home.glob('*') if p.is_file()}
+            result = subprocess.run([*command, *suffix], env=environment, capture_output=True, text=True, timeout=180)
+            print(result.stdout, end='', flush=True)
+            assert 'transfer-ui-private' not in result.stdout + result.stderr
+            assert result.returncode == 0, result.stderr
+            if suffix: assert before == {str(p.relative_to(root)): (p.read_bytes(), p.stat().st_mtime_ns) for home in root.glob('*-profiles') for p in home.glob('*') if p.is_file()}

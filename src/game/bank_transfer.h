@@ -9,6 +9,12 @@ struct BankTransferRequest {
     FinancialAccountReference source, destination;
     std::int32_t amount = 0;
 };
+// A missing reference means the submitted exact account key cannot name a
+// canonical signed account. Selected policy still observes a missing account.
+struct BankTransferLookupRequest {
+    std::optional<FinancialAccountReference> source, destination;
+    std::int32_t amount = 0;
+};
 struct NpcBankTransfer {
     FinancialAccountReference source, destination;
     std::int32_t amount = 0;
@@ -27,4 +33,6 @@ BankTransferResult prepareNpcBankTransfer(const ContentSet &content, const Sessi
 // their theft/legal consequences are unsupported. This grants no live authority.
 BankTransferResult preparePlayerBankTransfer(const ContentSet &content, const SessionState &state,
                                             const BankTransferRequest &request, ScriptCancellation cancellation = {});
+BankTransferResult preparePlayerBankTransferLookup(const ContentSet &content, const SessionState &state,
+                                                  const BankTransferLookupRequest &request, ScriptCancellation cancellation = {});
 } // namespace HackerElite

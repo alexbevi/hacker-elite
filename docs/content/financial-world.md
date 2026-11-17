@@ -196,7 +196,7 @@ attempt as an ordinary refused transfer. Replacements cannot bypass that gate.
 NPC-owned endpoints whose owner caption equals the Player remain NPC accounts.
 The candidate supplies no connected-bank, login or Proxy permission. The separate
 [session authority](#player-bank-transfer-authority) below binds those facts;
-transfer controls remain integration work.
+[customer controls](#customer-transfer-controls) present the operation.
 
 C++ returns a BankTransferResult with an owned SessionState candidate only for
 transferred. Refused/unsupported outcomes have no candidate. The caller owns
@@ -221,8 +221,8 @@ Canonical writable targets and value bounds remain mandatory.
 
 The operation uses existing account/log values and adds no persistent field
 or VM state. Saved fingerprints remain diagnostic; current selection owns later
-transfers. TraceTransfer generation composes the NPC operation; the player transfer UI
-remains unavailable.
+transfers. TraceTransfer generation composes the NPC operation; customer transfer
+controls compose the Player operation through the session authority below.
 [Native arithmetic and paired evidence](../evidence/financial-missions.md#settlement-arithmetic-and-original-evidence)
 and the [focused check](../../tests/bank_transfer.py) cover this boundary.
 
@@ -273,8 +273,61 @@ new independent provider; existing bank.transfer's signature is unchanged.
 [The authority check](../../tests/bank_transfer_access.py) covers default/custom
 permissions, Proxy bypass, edited source, private preflight, late/stale failures
 and saved continuation under a changed permission provider with bytes/mtimes
-unchanged during inspection. Transfer form/input/result navigation is not yet
-implemented by this contract.
+unchanged during inspection. Transfer form/input/result navigation is owned
+by the C++ controller below.
+
+### Customer transfer controls
+
+[BankTransferPage](../../src/app/bank_transfer_page.h) opens from the authenticated
+management menu. C++ owns its fields, focus, navigation, dialogs and result reveal;
+the existing selected access and settlement providers own decisions. Numeric
+customer binding supplies the initial source, while the submitted source remains
+editable independently. Cancel and both result acknowledgments return to the same
+management menu without reconnecting or replacing the customer principal.
+
+The form uses native positions and editable order: source account, destination
+bank, destination account, amount. Labels and buttons use the shared backgrounds;
+the source keeps the native passive mouse callbacks but remains reachable by Tab.
+The explicit InputReturnAction::Newline configuration appends a newline to a
+focused field and has no submit target. Escape clears that field. Enter without
+editable focus does nothing. Existing LoginInput submission/IME behavior retains
+its default; result Return acknowledges the message. Display text uses qualified
+desktop.bank.transfer.* catalog IDs; control and bank/account identities remain
+independent of captions. Result bodies reveal over 2000 presentation milliseconds,
+without moving the gameplay clock or RNG.
+
+[The form parser](../../src/app/bank_transfer_form.h) reads exact protocol prefixes:
+23 bytes for destination bank and 15 for source/account/amount fields. A signed
+decimal amount prefix permits ASCII whitespace/sign and trailing text. Failed
+conversion and overflow have no stable native value and show an explicit error
+without settlement. The target-account/amount placeholder guard remains a no-op.
+Native truncation also changes retained form captions; displayed prefixes keep
+UTF-8 complete while lookup still sees the exact protocol bytes.
+
+Account strings are exact keys. Leading zeros, plus signs, whitespace, trailing
+text and out-of-range numbers cannot silently resolve another signed canonical
+account. BankTransferLookupRequest represents an unresolved key with a missing
+reference; prepareBankTransferLookup and the Player candidate expose missing
+facts through the existing selected rule. This introduces no new Lua signature,
+host or VM contract. Default policy refuses the lookup; a replacement can return
+another supported outcome, but cannot publish to an unresolved target. A present
+source still must belong to the connected bank. No sentinel account is invented.
+
+Proxy/access/unsupported outcomes retain the form. Successful/refused settlement
+preflights the complete result text and controls before consuming the session
+command. Failed layout/provider work retains the old fields, Tab order and live
+callbacks without publishing money/evidence. Closed/replaced pages cancel their
+token and retire callbacks/editors. Accepted money/evidence survives ordinary
+save/reload; unfinished forms and commands do not. Current-account recipes,
+general Player-account transfers, theft events and type-7 mission consequences
+remain unsupported.
+
+The controller check covers native parsing/keyboard, default and selected access/
+settlement decisions, result preflight rollback, original Player evidence and a
+fresh saved continuation under changed permission with unchanged profile bytes/
+mtimes. The focused Desktop customer scenario checks menu entry/cancel and renewed
+same-bank navigation. Local synthetic and GOG-asset captures check layout and legibility. They do not
+establish native pixel parity, physical input, audible output or native execution.
 
 ### Financial session opening
 
@@ -292,7 +345,7 @@ all 80 generated people. New bank-company internal servers participate in existi
 supported target selection. The extra phase changes subsequent initial offers and
 RNG; earlier saved offers remain authoritative rather than being regenerated.
 Customer account views use the authenticated read contract above. Initial/live
-Balance/Loan offers use the selected generator. Admin identity and transfers remain unavailable.
+Balance/Loan offers use the selected generator. Bank administration and general Player-account transfers remain unavailable.
 
 Preparation and restored publication perform no implicit storage write. First
 new-world publication saves the complete candidate once. A first-save failure

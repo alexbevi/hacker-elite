@@ -414,6 +414,9 @@ page directly.
 <a id="player-bank-transfer-authority"></a>
 [Player bank transfer authority](content/financial-world.md#player-bank-transfer-authority)
 
+<a id="customer-transfer-controls"></a>
+[Customer transfer controls](content/financial-world.md#customer-transfer-controls)
+
 <a id="financial-session-opening"></a>
 [Financial session opening](content/financial-world.md#financial-session-opening)
 

@@ -443,6 +443,8 @@ public:
     std::optional<RemoteBankAccount> remoteBankTransferSource();
     SessionBankTransfer prepareBankTransfer(const BankTransferRequest &request, const ContentSet &content,
                                             ScriptCancellation cancellation = {});
+    SessionBankTransfer prepareBankTransferLookup(const BankTransferLookupRequest &request, const ContentSet &content,
+                                                  ScriptCancellation cancellation = {});
     void commitBankTransfer(SessionBankTransfer &transfer, const ContentSet &content);
     std::optional<RemoteBankStatement> remoteBankStatement();
     std::optional<RemoteComputerLogs> remoteComputerLogs();

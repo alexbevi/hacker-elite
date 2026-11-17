@@ -339,7 +339,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                : std::vector<std::string>{"default", "custom",   "deny",       "limited",
                                                           "allow",   "bad-menu", "bad-account", "statement-only",
                                                           "statement-denied", "bad-statement", "current"};
+    unsigned checked = 0;
     for (const auto &name : cases) {
+        if (const auto selected = std::getenv("HE_BANK_SCENARIO"); selected && name != selected) continue;
+        ++checked;
         stage = name;
         Fixture f(root, data, base, font, name, restart);
         if (!restart && name != "current") seedStatement(f);
@@ -375,6 +378,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     f.session.remotePrincipal()->name == std::to_string(f.target.number),
                 "Customer menu has the wrong numeric principal");
         t.wait(12);
+        if (name == "default") {
+            const auto before = f.record();
+            t.click("bank_option2");
+            require(t.button("dialogscreen_subtitle")->caption == "Transfer money" &&
+                        t.button("s_accno_value -1 -1")->caption == std::to_string(f.target.number) && f.record() == before,
+                    "Management transfer entry lost numeric source or changed world values");
+            t.click("cancel 3 -1 " + f.target.bank); t.wait(12);
+            require(t.desktop.buttons().get("bank_option2") && f.session.remotePrincipal() && f.record() == before,
+                    "Transfer cancellation lost management authority or changed the world");
+        }
         auto option = t.button("bank_option0");
         if (name == "statement-only" || name == "current") {
             if (name == "statement-only") require(!f.session.remoteBankAccount(), "Statement permission granted Read Account");
@@ -497,10 +510,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Fresh-process customer inspection changed facts beyond its access-log appends");
         }
     }
-    std::cout << (restart
-                      ? "Fresh-process default/custom customer UI required login and retained saved records\n"
-                      : "Default/custom customer login, password work, scopes, polling, permissions and "
-                        "failed-view rollback passed\n");
+    require(checked != 0, "Selected customer scenario does not exist in this phase");
+    std::cout << (restart ? "Fresh-process customer scenarios passed: " : "Customer scenarios passed: ") << checked << '\n';
 }
 } // namespace
 int main(int argc, char **argv) {

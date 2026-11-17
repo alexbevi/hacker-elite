@@ -4,6 +4,7 @@
 #include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/bank_account.h"
+#include "app/bank_transfer_page.h"
 #include "ui/bank_menu.h"
 #include "ui/button_flash.h"
 #include "ui/compact_map.h"
@@ -231,6 +232,7 @@ private:
     std::unique_ptr<SoftwareMarketPage> _market;
     std::unique_ptr<FileServerPage> _files;
     std::unique_ptr<LogScreenPage> _logs;
+    std::unique_ptr<BankTransferPage> _transfer;
     std::unique_ptr<PersonRecordPage> _records;
     std::unique_ptr<CriminalRecordPage> _criminalRecords;
     std::uint32_t _academicScanTick = 0, _socialScanTick = 0;

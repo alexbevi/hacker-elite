@@ -107,7 +107,7 @@ three complete-world/RNG projections and original/reselected rule/catalog
 continuation pass locally. Default/custom retail-asset account, Finance, Status,
 reply and recurring mission views also pass without profile writes. Selected NPC
 transfer candidates retain wrapping money and paired logs through atomic validation.
-Current-account raw writes and registered-Player transfer/legal paths remain unavailable.
+Current-account raw writes and general Player-account transfer/legal paths remain unavailable.
 Typed trace objectives retain captured names through saves and selected deferred
 claims, including native ASCII matching and retry responses. Default TraceTransfer
 generation now publishes pre-credit, selected settlement, paired logs, captured
@@ -126,9 +126,11 @@ now persist on player assignments, offers and NPC queues without rule activation
 Automatic/Contact admission stays unsupported. Scoped Player settlement candidates
 now reuse selected bank.transfer for NPC-owned endpoints with exact Player log
 identity. Selected access/Proxy permission and scoped session authority now stage
-and publish those transfers under full-world and transient-grant checks. Transfer
-controls and complete deferred consequences remain MS8f9 work; live type-7 jobs
-are unavailable.
+and publish those transfers under full-world and transient-grant checks. The
+customer transfer form now preserves exact account keys, signed amount prefixes,
+native keyboard behavior and result presentation with default/custom saved
+continuation. Current-account transfers and complete deferred consequences remain
+MS8f9 work; live type-7 jobs are unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.
 

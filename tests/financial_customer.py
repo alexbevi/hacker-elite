@@ -84,12 +84,18 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='hacker élite customer ') as directory:
         root=Path(directory);fixtures(root,base)
         environment=os.environ.copy()
+        if '--scenario' in sys.argv:
+            scenario=sys.argv[sys.argv.index('--scenario')+1]
+            assert scenario in ('default','custom','deny','limited','allow','bad-menu','bad-account',
+                                'statement-only','statement-denied','bad-statement','current')
+            environment['HE_BANK_SCENARIO']=scenario
         if '--retail' in sys.argv:
             environment['HE_BANK_RETAIL']=str(Path(sys.argv[sys.argv.index('--retail')+1]).resolve(strict=True))
         if '--capture' in sys.argv:
             capture=Path(sys.argv[sys.argv.index('--capture')+1]).resolve();capture.mkdir(parents=True,exist_ok=True);environment['HE_BANK_CAPTURE']=str(capture)
         command=[str(binary),str(root),str(data),str(base),str(Path(__file__).parent/'fixtures/calendar-fallback.ttf')]
-        for suffix in [[],['restart']]:
+        phases=[[],['restart']] if environment.get('HE_BANK_SCENARIO','default') in ('default','custom') else [[]]
+        for suffix in phases:
             before={str(p.relative_to(root)):(p.read_bytes(),p.stat().st_mtime_ns) for home in root.glob('*-profiles') for p in home.glob('*') if p.is_file()}
             result=subprocess.run([*command,*suffix],env=environment,capture_output=True,text=True,timeout=240)
             print(result.stdout,end='',flush=True)

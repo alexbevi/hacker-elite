@@ -43,7 +43,7 @@ if(BUILD_TESTING)
     add_test(NAME compiler-cache-tooling COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/compiler_cache.py")
 endif()
 
-add_library(hacker-elite-frontend STATIC src/app/high_security_page.cpp src/app/public_service_page.cpp src/app/mission_contact_page.cpp src/app/gateway_catalogue_page.cpp src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/log_screen_page.cpp src/app/software_market_page.cpp src/app/person_record_page.cpp src/app/criminal_record_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
+add_library(hacker-elite-frontend STATIC src/app/bank_transfer_form.cpp src/app/bank_transfer_page.cpp src/app/high_security_page.cpp src/app/public_service_page.cpp src/app/mission_contact_page.cpp src/app/gateway_catalogue_page.cpp src/app/help_page.cpp src/app/mission_board_page.cpp src/app/file_server_page.cpp src/app/log_screen_page.cpp src/app/software_market_page.cpp src/app/person_record_page.cpp src/app/criminal_record_page.cpp src/app/remote_computer.cpp src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences hacker-elite-debug PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp)
@@ -290,6 +290,13 @@ if(BUILD_TESTING)
     add_test(NAME criminal-world-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/criminal_world.py"
         "$<TARGET_FILE:criminal-world-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(criminal-world-contract PROPERTIES TIMEOUT 180)
+    add_executable(bank-transfer-page-contract tests/bank_transfer_page.cpp)
+    target_link_libraries(bank-transfer-page-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets bank-transfer-page-contract)
+    add_test(NAME bank-transfer-page-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/bank_transfer_page.py"
+        "$<TARGET_FILE:bank-transfer-page-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(bank-transfer-page-contract PROPERTIES TIMEOUT 240 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
+
     add_executable(financial-customer-contract tests/financial_customer.cpp)
     target_link_libraries(financial-customer-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets financial-customer-contract)

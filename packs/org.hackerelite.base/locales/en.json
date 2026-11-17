@@ -2428,6 +2428,37 @@
     "remote.internal.admin.exit.tooltip": "Return to the Main Menu",
     "remote.internal.cypher.subtitle": "Enter Elliptic-Curve encryption cypher",
     "remote.internal.proceed": "Proceed",
-    "remote.internal.proceed.tooltip": "Click here when done"
+    "remote.internal.proceed.tooltip": "Click here when done",
+    "desktop.bank.transfer.title": {
+      "format": "icu-mf1",
+      "text": "{bank}",
+      "arguments": {
+        "bank": "string"
+      }
+    },
+    "desktop.bank.transfer.subtitle": "Transfer money",
+    "desktop.bank.transfer.placeholder": "Fill this in",
+    "desktop.bank.transfer.source.label": "Acc No. (From)",
+    "desktop.bank.transfer.source.tooltip": "Shows the source account number",
+    "desktop.bank.transfer.destination-bank.label": "Bank IP (To)",
+    "desktop.bank.transfer.destination-bank.tooltip": "Enter the IP of the target bank here",
+    "desktop.bank.transfer.destination-account.label": "Acc No. (To)",
+    "desktop.bank.transfer.destination-account.tooltip": "Enter the target account number here",
+    "desktop.bank.transfer.amount.label": "Amount",
+    "desktop.bank.transfer.amount.tooltip": "Enter the value (in credits) to transfer",
+    "desktop.bank.transfer.submit.label": "Transfer",
+    "desktop.bank.transfer.submit.tooltip": "Perform the transaction",
+    "desktop.bank.transfer.cancel.label": "Cancel",
+    "desktop.bank.transfer.cancel.tooltip": "Cancel the transfer",
+    "desktop.bank.transfer.ok": "OK",
+    "desktop.bank.transfer.success.subtitle": "Transfer completed",
+    "desktop.bank.transfer.success.body": "The transfer was completed successfully.",
+    "desktop.bank.transfer.failure.subtitle": "Transfer failed",
+    "desktop.bank.transfer.failure.body": "The transfer was not completed successfully.\nPlease contact the bank administrator.",
+    "desktop.bank.transfer.error.title": "Error",
+    "desktop.bank.transfer.proxy.body": "Denied access by Proxy server",
+    "desktop.bank.transfer.access.body": "Access denied",
+    "desktop.bank.transfer.unsupported.body": "This transfer is not available.",
+    "desktop.bank.transfer.invalid-amount.body": "Enter a transfer amount."
   }
 }

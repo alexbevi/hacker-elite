@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/bank_transfer_page.h"
+#include "app/bank_transfer_form.h"
+#include "financial_world_fixture.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+std::string stage;
+void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
+void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
+std::string path(const fs::path &p) { const auto s = p.u8string(); return {s.begin(), s.end()}; }
+struct Setup { bool proxy = false, restore = false; };
+struct Fixture {
+    std::unique_ptr<CatalogLoginData> shared;
+    GameSession game;
+    Fixture(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+            const std::string &name, std::string_view selection = {}, Setup setup = {}) {
+        stage = name;
+        const auto home = root / ("transfer-" + name + "-profiles"); fs::create_directory(home);
+        const auto retail = std::getenv("HE_TRANSFER_RETAIL");
+        std::vector<std::string> args{"test", "--login", retail ? "windows-linux" : "macos", path(retail ? fs::path(retail) : root), path(data), path(base),
+            "--profiles", path(home), "--fallback", path(font), "--pack", path(root / "no-offers")};
+        if (!selection.empty()) args.insert(args.end(), {"--pack", path(root / ("transfer-" + std::string(selection)))});
+        std::vector<char *> argv; for (auto &a : args) argv.push_back(a.data());
+        shared = loadCatalogLogin(argv.size(), argv.data(), 1);
+        OnboardingProfile profile{{"Agent", "transfer-ui-private"}, {3, true},
+            OnboardingProfile::Stage::GatewaySelected, captureOnboardingIdentity(*shared->content)};
+        if (setup.restore) require(shared->onboarding->load("Agent", profile).succeeded(), "Missing saved profile");
+        else {
+            require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(), "Cannot create profile");
+            profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        }
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](auto token) {
+            auto state = createSession(*shared->content, profile,
+                {594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345), token);
+            state.account.number = 50; state.codes.clear(); Test::addFinancialWorld(state);
+            state.companyWorld->computers[1].security.systems = {{1, 5, setup.proxy, false}};
+            auto &bank = state.financial->banks.front().accounts; auto entries = bank.entries();
+            for (auto &entry : entries) std::get<OwnedFinancialAccount>(entry.value).balance = entry.number == 50 ? 1000 : entry.number == 6 ? 500 : 200;
+            bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+            return state;
+        }, {}, nullptr, shared->resources->reader());
+        game.publish(opening, *shared->content); game.state()->bootComplete = true;
+        require(!game.remotePrincipal(), "Opening restored transient authority");
+        auto connection = game.prepareConnection({"127.0.0.1", Test::companyInternal}, true, *shared->content);
+        game.commitConnection(connection);
+        auto authentication = game.prepareAuthentication("50", "private-bank-password-50");
+        require(authentication.has_value(), "Cannot authenticate customer"); game.commitAuthentication(*authentication);
+    }
+    auto record() const { return encodeSessionRecord(*game.state(), *shared->content); }
+};
+struct Harness {
+    SDL_Renderer &renderer;
+    Fixture &f;
+    ButtonManager buttons;
+    MessageBox messages;
+    std::unique_ptr<BankTransferPage> page;
+    std::uint32_t now = 0;
+    std::optional<std::string> error;
+    Harness(SDL_Renderer &r, Fixture &fixture) : renderer(r), f(fixture),
+        messages(f.shared->data, buttons, f.shared->assets->fonts, f.shared->content->catalogs(), "en", 640, 480) { reopen(); }
+    void reopen() { page.reset(); page = std::make_unique<BankTransferPage>(renderer, *f.shared, buttons, messages, f.game, now); page->start(); }
+    auto button(std::string_view id) { auto b = buttons.get(id); require(bool(b), "Missing transfer control"); return b; }
+    void step(unsigned elapsed = 1) {
+        page->update(now += elapsed); messages.update(now);
+        if (auto e = page->takeError()) error = std::move(e);
+    }
+    void key(SDL_Keycode key) { SDL_Event e{}; e.type = SDL_EVENT_KEY_DOWN;
+        e.key.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer)); e.key.key = key; page->event(e, ++now); step(); }
+    void type(const std::string &value) { SDL_Event e{}; e.type = SDL_EVENT_TEXT_INPUT;
+        e.text.windowID = SDL_GetWindowID(SDL_GetRenderWindow(&renderer)); e.text.text = value.c_str(); page->event(e, ++now); step(); }
+    void set(std::string_view id, const std::string &value) { buttons.highlight(button(id)); key(SDLK_ESCAPE); type(value); }
+    void fill(std::string source = "6", std::string destination = "3", std::string amount = " +17credits") {
+        set("s_accno_value -1 -1", source); set("t_ip_value 0 0", Test::companyInternal);
+        set("t_accno_value 0 0", destination); set("amount_value 0 0", amount);
+    }
+    void click(std::string_view id) {
+        auto b = button(id); const int x = b->bounds.x + 2, y = b->bounds.y + 2;
+        for (const auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) {
+            if (!messages.visible() || !messages.pointer(action, x, y)) buttons.pointer(action, x, y);
+        }
+        step();
+    }
+    void submit() { click(std::string("transfer 10 -1 ") + Test::companyInternal); }
+    void capture(std::string_view name) {
+        check(SDL_SetRenderDrawColor(&renderer, 0, 0, 0, 255)); check(SDL_RenderClear(&renderer)); page->draw();
+        if (const auto folder = std::getenv("HE_TRANSFER_CAPTURE")) {
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface);
+            check(bool(image)); check(SDL_SaveBMP(image.get(), path(fs::path(folder) / (std::string(name) + ".bmp")).c_str()));
+        }
+    }
+};
+void parsing() {
+    stage = "parsing";
+    for (const auto &[source, destination] : std::array{std::pair{"6", "3"}, std::pair{"06", "3"}, std::pair{"6", "+3"}, std::pair{"6\n", "3"}}) {
+        auto value = parseBankTransferForm(Test::companyInternal, {source, Test::companyInternal, destination, " +17credits"}, "Fill this in");
+        require(value.outcome == BankTransferFormOutcome::Ready && value.request.amount == 17 &&
+            value.request.source.has_value() == (std::string_view(source) == "6") &&
+            value.request.destination.has_value() == (std::string_view(destination) == "3"), "Account keys were normalized or amount prefix changed");
+    }
+    for (const auto &[value, expected] : std::array{std::pair{"-2147483648", INT32_MIN}, std::pair{"2147483647suffix", INT32_MAX}, std::pair{"  -0x", 0}})
+        require(parseBankTransferForm(Test::companyInternal, {"6", Test::companyInternal, "3", value}, "Fill this in").request.amount == expected, "Signed prefix conversion differs");
+    for (const auto value : {"", "invalid", "+", "2147483648", "-2147483649", "999999999999999"})
+        require(parseBankTransferForm(Test::companyInternal, {"6", Test::companyInternal, "3", value}, "Fill this in").outcome == BankTransferFormOutcome::InvalidAmount, "Unstable native conversion invented an amount");
+    require(parseBankTransferForm(Test::companyInternal, {"6", "Fill this in", "Fill this in", "invalid"}, "Fill this in").outcome == BankTransferFormOutcome::Placeholder, "Placeholder guard changed");
+    const auto bounded = parseBankTransferForm(Test::companyInternal, {"6", std::string(23, 'b') + "tail", "3", "17             9"}, "Fill this in");
+    require(bounded.request.destination->bank == std::string(23, 'b') && bounded.request.amount == 17, "Protocol truncation changed");
+    const auto partial = parseBankTransferForm(Test::companyInternal, {"6", std::string(22, 'b') + "é", "3", "17"}, "Fill this in");
+    require(partial.request.destination->bank == std::string(22, 'b') + char(0xc3), "Protocol lookup silently repaired a partial UTF-8 prefix");
+}
+void success(Fixture &f, Harness &h) {
+    auto expected = *f.game.state(); auto &bank = expected.financial->banks.front().accounts; auto entries = bank.entries();
+    for (auto &entry : entries) {
+        auto &a = std::get<OwnedFinancialAccount>(entry.value);
+        if (entry.number == 6) { a.balance -= 17; a.logs.append({expected.date, Test::companyInternal, "Agent", 6, 0,
+            {std::string(Test::companyInternal) + " 3", std::string("17"), std::string("Other owner")}}); }
+        if (entry.number == 3) { a.balance += 17; a.logs.append({expected.date, Test::companyInternal, "Agent", 7, 0,
+            {std::string(Test::companyInternal) + " 6", std::string("17"), std::string("Saved owner é")}}); }
+    }
+    bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
+    h.fill(); h.submit();
+    require(!h.error && h.button("messagescreen_subtitle")->caption == "Transfer completed" &&
+        f.record() == encodeSessionRecord(expected, *f.shared->content), "Form changed the source, amount, evidence or unrelated world values");
+    h.step(2000); require(h.button("messagescreen_message")->caption == "The transfer was completed successfully.", "Result reveal lost its body");
+    h.capture("success"); h.key(SDLK_RETURN); require(h.page->takeMenuRequest(), "Result Return did not request management menu");
+}
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool restore) {
+    parsing(); check(SDL_Init(SDL_INIT_VIDEO)); struct Quit { ~Quit() { SDL_Quit(); } } quit;
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Transfer", 640, 480, 0), SDL_DestroyWindow); check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
+    if (restore) {
+        Fixture f(root, data, base, font, "persist", "deny", {.restore = true}); Harness h(*renderer, f);
+        const auto before = f.record(); require(f.game.state()->financialAccount({Test::companyInternal, 6})->balance == 483, "Saved UI transfer lost money");
+        h.fill(); h.submit(); h.step(5000); require(h.messages.visible() && h.messages.text() == "Access denied" && f.record() == before, "Restored UI ignored current permission or changed facts"); return;
+    }
+    {
+        Fixture f(root, data, base, font, "default"); Harness h(*renderer, f); const auto before = f.record();
+        require(h.button("s_accno_value -1 -1")->caption == "50", "Source did not initialize from numeric login");
+        h.click("s_accno_value -1 -1");
+        require(!h.buttons.highlighted(), "Passive source acquired mouse callbacks");
+        h.capture("initial-form"); h.key(SDLK_RETURN); require(!h.buttons.get("messagescreen_message"), "Unfocused Return submitted the form");
+        h.key(SDLK_TAB); require(h.buttons.highlighted() == h.button("s_accno_value -1 -1"), "Tab skipped editable source");
+        h.type("1"); require(h.button("s_accno_value -1 -1")->caption == "501", "Source typing replaced its initial caption");
+        h.key(SDLK_ESCAPE); h.type("6"); h.key(SDLK_RETURN);
+        require(h.button("s_accno_value -1 -1")->caption == "6\n" && f.record() == before, "Form Return navigated or failed to append newline");
+        h.capture("form"); success(f, h);
+        h.reopen(); h.fill("06"); const auto unchanged = f.record(); h.submit();
+        require(h.button("messagescreen_subtitle")->caption == "Transfer failed" && f.record() == unchanged, "Noncanonical source key transferred money");
+        h.step(2000); h.capture("failure"); h.reopen(); h.fill("6", "3", "invalid"); h.submit();
+        require(h.messages.visible() && h.buttons.get("amount_value 0 0") && f.record() == unchanged, "Invalid amount replaced form or changed world");
+    }
+    for (const auto name : {"proxy", "allow", "deny", "missing", "bad-success", "bad-failure"}) {
+        Fixture f(root, data, base, font, name, std::string_view(name) == "proxy" ? "" : name,
+                  {.proxy = std::string_view(name) == "proxy" || std::string_view(name) == "allow"}); Harness h(*renderer, f);
+        if (std::string_view(name) == "allow") { success(f, h); continue; }
+        h.fill(std::string_view(name) == "missing" ? "06" : "6", "3", std::string_view(name) == "bad-failure" ? "9999" : "17");
+        if (std::string_view(name) == "proxy") {
+            h.set("amount_value 0 0", "17" + std::string(20, ' '));
+            h.set("t_ip_value 0 0", std::string(22, 'b') + "é");
+        }
+        const auto before = f.record(); auto field = h.button("amount_value 0 0"); h.submit(); h.step(5000);
+        require(f.record() == before, "Denied or failed presentation published a transfer");
+        if (std::string_view(name).starts_with("bad-")) {
+            require(h.error && h.button("amount_value 0 0") == field && !h.buttons.get("messagescreen_message"), "Failed result preflight lost the form or committed money");
+            h.key(SDLK_TAB); require(h.buttons.highlighted() == h.button("s_accno_value -1 -1"), "Failed result preflight lost Tab order");
+            h.click(std::string("cancel 3 -1 ") + Test::companyInternal);
+            require(h.page->takeMenuRequest(), "Failed result preflight left unusable callbacks");
+        } else require(h.messages.visible() && h.button("amount_value 0 0") == field, "Denied transfer retired form controls");
+        if (std::string_view(name) == "proxy") require(h.messages.text() == "Denied access by Proxy server" &&
+            h.button("amount_value 0 0")->caption == "17" + std::string(13, ' ') &&
+            h.button("t_ip_value 0 0")->caption == std::string(22, 'b'), "Proxy denial lost native text or complete caption prefixes");
+        if (std::string_view(name) == "missing") require(h.messages.text() == "This transfer is not available.", "Missing account bypassed the selected settlement rule");
+    }
+    Fixture persisted(root, data, base, font, "persist"); Harness h(*renderer, persisted); success(persisted, h);
+    persisted.game.save(*persisted.shared->sessions, *persisted.shared->content);
+    std::cout << "Transfer form parsing, native keyboard, default/custom outcomes, result preflight and saved Player evidence passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try { if (argc != 5 && argc != 6) return 2; run(argv[1], argv[2], argv[3], argv[4], argc == 6); return 0; }
+    catch (const std::exception &why) { std::cerr << "Transfer UI " << stage << ": " << why.what() << '\n'; return 1; }
+}
