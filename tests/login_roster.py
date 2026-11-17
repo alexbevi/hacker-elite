@@ -18,7 +18,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def retired_roster(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.roster"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.180.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.181.0"}
     if feature:
         manifest["requires"].append("login-roster-v1")
     manifest["behaviors"] = {"old.selection": {

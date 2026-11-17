@@ -77,8 +77,10 @@ reply/retry, deferred rewards and disconnected fresh-process inspection without
 storage writes. Custom claim/payment/reward rules, retained typed assignments,
 three complete-world/RNG projections and original/reselected rule/catalog
 continuation pass locally. Default/custom retail-asset account, Finance, Status,
-reply and recurring mission views also pass without profile writes. Transfer
-tracing's settlement, objective and generation effects are next; TraceTransfer
+reply and recurring mission views also pass without profile writes. Selected NPC
+transfer candidates retain wrapping money and paired logs through atomic validation.
+Current-account raw writes and registered-Player transfer/legal paths remain unavailable.
+Transfer tracing's typed objective and generation effects are next; TraceTransfer
 remains unavailable.
 Release signing, notarization,
 installers and online pack distribution remain separate delivery work.

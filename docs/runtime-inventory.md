@@ -2,8 +2,8 @@
 
 ## Runtime checkpoint
 
-The base manifest is 0.180.0 with runtime contract
-`org.hackerelite.lua-5.5.1.v174`, 44 Lua providers/scripts and 91 exports.
+The base manifest is 0.181.0 with runtime contract
+`org.hackerelite.lua-5.5.1.v175`, 45 Lua providers/scripts and 92 exports.
 The English catalogue has 1459 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
 logging configuration is absent from content identity and saves. Record body 25
@@ -48,6 +48,7 @@ none owns a screen, input focus, animation or UI audio.
 | session.initialize | initialize, deliver, initialize_files, message_sender, computer_name | Initial world/data declarations, initial delivery and canonical raw identities. |
 | session.clock | advance | Game-time steps, next-event head shift and forced world admission. |
 | bank.loan-terms | annual_rate | Loan-rate thresholds. |
+| bank.transfer | evaluate | NPC amount/funds/refusal decisions over captured canonical facts. C++ resolves population actors and writable account references, wraps balances and prepares paired logs in one owned world candidate. Current-account raw writes and registered-Player transfers remain unavailable. [Contract](CONTENT_PACKS.md#npc-bank-transfer-candidates), [check](../tests/bank_transfer.py). |
 | world.link-policy | can_remove | Protected-link permission. |
 | tutorial.progression | advance | Three-chapter objectives, retries, lesson IDs and semantic hints. |
 | tasks.cpu-policy | allocate, work, cycle | Priority redistribution, accumulated work and task-cycle admission/budget. |

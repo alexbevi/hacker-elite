@@ -91,6 +91,13 @@ rows never become a second evidence owner. Missing administration entry and
 investigations remain separate work. [The view contract](docs/CONTENT_PACKS.md#remote-computer-logs)
 defines presentation and physical-slot targeting.
 
+Selected bank.transfer policy owns NPC amount/funds/refusal decisions.
+[The candidate mechanism](docs/CONTENT_PACKS.md#npc-bank-transfer-candidates)
+resolves canonical population actors and account references, wraps balances and
+prepares paired raw logs in one owned world candidate. Its caller supplies the
+publication guard. Current-account recipes retain their existing owner; raw
+current-account writes and registered-Player/legal transfers remain separate.
+
 LogDeleterRule evaluates selected admission, work and evidence changes in Lua.
 C++ validates one copied log bank, work values and session RNG candidate; ordered
 edit descriptors carry physical indices without raw evidence. Preparing this

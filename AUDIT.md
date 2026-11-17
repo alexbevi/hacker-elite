@@ -49,7 +49,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 33 | LAN systems and tools | Open | Topology, navigation, protection and LAN tools. |
 | 34 | Voice systems | Open | Phone, recording/analysis and voice authentication. |
 | 35 | Record databases | Partial | Academic/social/criminal banks, authentication and specialized search/edit UIs; generic Records, Logs, Security/admin and Arrest remain unavailable. |
-| 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer views, independently authorized raw/current statement pages and NPC-account log deletion; current-account editing, account creation, transfers, borrowing and repayment absent. |
+| 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer account/statement pages and NPC-account log deletion. Selected NPC settlement candidates preserve wrapping balances and paired logs atomically; current-account editing, player transfers, account creation, borrowing and repayment remain unavailable. |
 | 37 | Stock market | Open | Prices, holdings and trading. |
 | 38 | Gateway/hardware purchasing | Open | Exchange, installation, capacity and delivery effects. |
 | 39 | Legal consequences and endings | Open | Arrest, fines, seizure, gateway nuke, game-over and campaign endings. |

@@ -9,6 +9,7 @@
     "session-initialize-v6",
     "session-clock-v2",
     "bank-loan-terms-v1",
+    "bank-transfer-v1",
     "world-link-policy-v1",
     "tutorial-progression-v6",
     "task-cpu-policy-v1",
@@ -51,7 +52,7 @@
     "log-deleter-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.180.0",
+  "version": "0.181.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -150,6 +151,26 @@
         }
       },
       "state_schema": null
+    },
+    "bank.transfer": {
+      "script": "scripts/bank_transfer.lua",
+      "state_schema": null,
+      "exports": {
+        "evaluate": {
+          "function": "evaluate",
+          "arguments": [
+            "integer",
+            "boolean",
+            "boolean",
+            "boolean",
+            "integer",
+            "integer",
+            "boolean",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      }
     },
     "bank.loan-terms": {
       "script": "scripts/bank_loan_terms.lua",

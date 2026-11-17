@@ -6543,6 +6543,63 @@ RNG parity. [Native evidence and deliberate adaptations](evidence/financial-miss
 define the supported subset. Provider errors, invalid output, limits and cancellation
 discard the whole candidate, including RNG, without fallback or caller mutation.
 
+### NPC bank transfer candidates
+
+`org.hackerelite.base:bank.transfer` requires bank-transfer-v1, behaviors-v1,
+API 1/Lua 5.5 and null state_schema. It exports exactly:
+
+```text
+evaluate(amount: integer, financial_known: boolean,
+         source_known: boolean, destination_known: boolean,
+         source_balance: integer, destination_balance: integer,
+         source_writable: boolean, destination_writable: boolean) -> string
+```
+
+Each request activates a fresh selected VM with no domain hosts. C++ captures
+the facts; the selected rule returns transferred, refused or unsupported.
+Missing account balances are transported as zero;
+the known flags distinguish them from real zero balances. Writable means an
+owned raw account; a valid current-account tag is known but not writable.
+Default Lua returns unsupported for an unknown financial domain. In a known
+domain, missing accounts, amount <=0 or
+source_balance <amount return refused. Otherwise immutable current-account logs
+return unsupported; owned raw account endpoints permit a transfer. Destination balance
+is available to replacement policies and does not affect the native default.
+
+[prepareNpcBankTransfer](../src/game/bank_transfer.h) accepts complete bank/account
+references, a signed-32 amount and a canonical nonzero population PersonId as the
+actor. The registered Player has no identity in this NPC request. A matching human
+caption does not turn a population person into the Player. Invalid actors or worlds
+fail integrity validation. Registered-Player transfers and their theft/legal events
+remain separate mechanisms.
+
+C++ returns a BankTransferResult with an owned SessionState candidate only for
+transferred. Refused/unsupported outcomes have no candidate. The caller owns
+publication and its enclosing world/authority guards. A returned state supplies
+no access grant. This boundary changes no live session, profile or saved file.
+
+The mechanism debits then credits with deliberate signed-32 wrapping. Aliased
+source/destination references keep the balance and still append both logs. Type 6
+and 7 use the captured date, source bank IP and canonical actor name on both sides.
+Data1 is the counterpart bank/account, data2 is the signed decimal amount and
+data3 is the counterpart owner. Each append retains independent visible/original
+copies at the array extent. Loans, order, allocation cursors, credit, other accounts,
+queued events, date and RNG remain unchanged. Current SessionAccount logs keep
+their existing owner and cannot receive these raw writes.
+
+All bank copies remain private until the complete candidate validates. A second
+append/capacity failure, cancellation, bad provider/signature/schema/outcome or
+script limit publishes nothing and has no default fallback. Script failures retain
+their safe category without private payloads. Replacements may allow zero/negative
+amounts or an overdraft; C++ does not repeat the default amount/funds policy.
+Canonical writable targets and value bounds remain mandatory.
+
+The operation uses existing body-25 account/log values and adds no persistent field
+or VM state. Saved fingerprints remain diagnostic; current selection owns later
+transfers. TraceTransfer generation and the player transfer UI remain unavailable.
+[Native arithmetic and paired evidence](evidence/financial-missions.md#settlement-arithmetic-and-original-evidence)
+and the [focused check](../tests/bank_transfer.py) cover this boundary.
+
 ### Financial session opening
 
 With an explicit world source, prepareSession runs financial preparation after

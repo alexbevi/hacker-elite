@@ -248,8 +248,10 @@ facts apart from their checked computer access-log appends and do not rewrite
 profile files. Local macOS retail-asset runs use fixed synthetic rule resources
 and inspect both raw and current statement captures. They verify asset integration,
 not native executable, physical-input or full gameplay parity. Shared log-tool
-targeting and Proxy admission remain a separate integration; row clicks cannot
-claim an edit, and current-account recipes remain immutable.
+targeting now uses selected Proxy admission and typed financial references/physical
+slots. The task contract checks owned-bank deletion, retained originals, foreign
+targets and current-account refusal without money/credential/RNG changes. Current
+recipes remain immutable. [Shared tool contract](../CONTENT_PACKS.md#live-log-deleter).
 
 ## Ordinary financial generation
 
@@ -486,6 +488,43 @@ matches outgoing type 6 and incoming type 7 through counterpart substrings plus
 exact decimal amount; its flag selects either-side versus both-side evidence.
 These are not statement filters or permission checks.
 
+### Selected NPC settlement candidates
+
+The bank.transfer behavior separates native amount/funds decisions from the
+wrapping and paired-log mechanism. prepareNpcBankTransfer accepts complete
+FinancialAccountReference endpoints and a nonzero canonical population PersonId.
+This request cannot name the registered Player object. A population person's
+display name can equal the registered handle without acquiring that identity.
+The native trace factory's source-person call fits this bounded NPC operation;
+general player transfers retain their separate legal and terminal gates.
+
+Default Lua reports unsupported for an unknown financial domain. For a known
+domain it preserves native refusal for missing accounts, nonpositive amounts and
+insufficient signed source balance. Valid current-account references remain
+unsupported because their immutable purchase-log subset cannot own raw transfer
+pairs. Replacements may change refusal policy, including zero/negative amounts
+or overdrafts; canonical writable references remain a C++ integrity requirement.
+
+C++ resolves actor/owner text, captures date, performs debit then credit with
+defined dword wrapping and appends independent type-6/type-7 visible/original
+pairs. Self-transfers preserve balance and append both records. Both log sources
+are the initiating bank IP; data1 is the counterpart reference, data2 the signed
+amount and data3 the counterpart owner. A private copy of every affected bank
+preserves order, allocation cursors, loans and other financial facts. The caller
+receives a complete validated world candidate only for transferred, and owns its
+publication guard. Ordinary refusal returns no candidate and leaves the caller's
+already-prepared world intact, which matters for the trace factory's pre-credit.
+
+[The focused check](../../tests/bank_transfer.py) compares complete encoded states
+against a separate signed-64 normalization and explicit log oracle. It covers
+cross-bank and aliased endpoints, raw/original preservation, canonical actors,
+unknown/empty/missing/current facts, replacement inputs and decisions, typed
+instruction failure, cancellation, incompatible providers and first/second append
+failures. Capacity errors retain the input money, logs and RNG, including a self
+transfer with room for only one pair. These are synthetic macOS candidates;
+live generation, transfer UI, player-theft events and paid TraceTransfer acceptance
+remain separate. [Public contract](../CONTENT_PACKS.md#npc-bank-transfer-candidates).
+
 ### Deferred player-theft gate
 
 TransferMoney schedules BankRobberyEvent two minutes later when the source
@@ -511,15 +550,16 @@ Person; its settlement does not require enabling this player-theft path.
 
 ### Implementation boundary
 
-Shared log storage, scoped statement reads and read-only presentation are integrated.
-Log-task targeting, the transfer rule and TraceTransfer objective remain planned:
+Shared log storage, scoped statement reads, read-only presentation and NPC
+settlement candidates are integrated.
+The TraceTransfer objective remains planned:
 
 | Owner | Contract |
 | --- | --- |
 | Shared log storage | Financial accounts and optional computer logs share AccessLog/AccessLogPair/AccessLogBank values. Body 25 adds optional computer logs; bodies 1..24 retain unknown computer logs without preparation. Financial nested JSON and the current SessionAccount log owner are unchanged. Sparse visible/original values remain independent through record/storage round trips. No automatic writes or statement operation is enabled by this storage boundary. |
 | Selected authentication and C++ authority | Authentication v9 adds bank.statement.read / RemoteOperation::ReadBankStatement. Lua owns the default threshold. GameSession::remoteBankStatement shares the account reader's canonical lookup under current full-principal/connection/credential scope and returns owned raw log pairs or current purchase-log recipes. Missing authority/data differs from a prepared empty bank. Snapshots supply no later editing authority. |
-| C++ log controller and catalogs | LogScreenPage shares physical-slot rows, action/date formatting and scoped callbacks across computer logs, owned account logs and current catalog recipes. remote.logs.statement.subtitle owns Account Statement. Read-only same-bank close is implemented; Proxy-gated typed task targeting remains separate. No Lua presentation behavior is added. |
-| Selected bank.transfer rule | One proposed bank.transfer behavior owns positive-amount, sufficient-funds and supported-consequence decisions. C++ supplies captured canonical facts and one validated settlement operation for balance wrapping and paired log publication. Do not put a second active funds policy in the C++ mechanism. Player-theft outcomes stay explicitly unsupported until their complete path exists. |
+| C++ log controller and catalogs | LogScreenPage shares physical-slot rows, action/date formatting and scoped callbacks across computer logs, owned account logs and current catalog recipes. remote.logs.statement.subtitle owns Account Statement. Same-bank close and scoped Proxy-gated typed task targeting are implemented; current recipes remain read-only. No Lua presentation behavior is added. |
+| Selected bank.transfer rule | bank-transfer-v1 selects amount/funds/refusal decisions for NPC requests. C++ resolves canonical actor/account facts and prepares atomic wrapping balances and paired raw logs without a second funds policy. Current-account raw writes and registered-Player transfer/theft paths remain unsupported. Candidate publication belongs to the caller; no offer subtype or player UI is enabled here. |
 | Existing missions.generate / missions.financial-query | Lua retains selection, numeric/RNG order, pre-credit and unchecked-refusal semantics. Extend the typed objective with captured receiver identity only after proving its native bounds; use a later free record-body version after the reserved computer-log schema. Completion keeps native ASCII-insensitive receiver-name matching. |
 
 Default and replacement rules must use ContentSet::activate. Preparation should
