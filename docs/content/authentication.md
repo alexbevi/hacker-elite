@@ -5,7 +5,7 @@
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,
-world-authentication-v9 and null state_schema. It exports exactly:
+world-authentication-v10 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
@@ -14,6 +14,7 @@ credential(address, name, registered_name, registered_code: string) -> nil
 connection(address, source_address, company, source_company: string,
            running, externally_open: boolean) -> string
 cypher(unlocked: integer) -> nil
+password(code: string) -> nil
 ```
 
 The game-owned [WorldAuthentication](../../src/game/world_authentication.h) activates
@@ -37,18 +38,18 @@ grant(name: string, security: integer) -> nil
 deny() -> nil
 ```
 
-grant is available during authenticate or cypher. deny is available during
-authenticate, credential or cypher. Neither is available during module load,
+grant is available during authenticate, cypher or password. deny is available during
+authenticate, credential, cypher or password. Neither is available during module load,
 permits or connection.
 Names must be nonempty UTF-8, at most 127 bytes, without NUL. Security is an
 integer in 0..INT32_MAX. Input strings are UTF-8/NUL-free and bounded by 65536
-bytes, with addresses at most 23 bytes. These are engine bounds. Default Lua
+bytes, with addresses at most 23 bytes. These are engine bounds. Default account authentication
 preserves native input truncation to 127/63 bytes and semicolon-to-period
 sanitization before case-sensitive comparison. It grants the registered agent
 level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
 level 1; the agent's credentials do not apply there. Ordinary canonical accounts
 use their stored passwords/security and the computer's login difficulty.
-Remote login logs remain unsupported.
+UserID login and password-only acceptance have separate [access-log events](logs.md#selected-access-log-writes).
 
 The credential query shares the same account function as authentication.
 It emits one `credential(name: string, code: string, security: integer,
@@ -67,13 +68,13 @@ query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
 publication. The unknown-phase initialized account adapter does not support mutable
 remote record banks. Known phases use canonical records and role authority below.
-world-authentication-v1/v2/v3/v4/v5/v6/v7/v8 are rejected; examples and checks use v9. Existing standalone saves remain structurally compatible
+world-authentication-v1/v2/v3/v4/v5/v6/v7/v8/v9 are rejected; fixtures and checks use v10. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
 
 ### Customer bank account authority
 
-The v9 operation vocabulary includes `bank.account.read`, `bank.account.manage`
-and `bank.statement.read` without changing exports, hosts or state_schema.
+The operation vocabulary includes `bank.account.read`, `bank.account.manage`
+and `bank.statement.read`, using the permission query above.
 Default Lua permits each at security <=10 on the PlayerBank role and on otherwise unassigned canonical TYPE-8
 computers. Manage controls management-menu navigation independently of account
 reads and statement reads. Other bank operations remain unsupported. Numeric
@@ -175,6 +176,43 @@ authentication remain unsupported. Computer login logs use the separate
 records native destinations, thresholds, binding and lifetime; the
 [customer UI check](../../tests/financial_customer.py) covers supported default/custom
 flows and failure preservation on the local macOS host.
+
+### Password-only authority
+
+The password export receives the complete UTF-8/NUL-free entered caption, bounded
+by 65,536 bytes. Only this phase may call password_known() and password_code().
+The first distinguishes unknown from known-empty challenge facts; the second
+returns the captured secret or rejects unknown metadata. Account/credential and
+cypher hosts are unavailable. Default Lua compares exact bytes without account
+lookup, truncation or semicolon substitution and emits Admin/1 only on equality.
+Every call must emit one grant/deny and return nil. Invalid outcomes, errors and
+cancellation retire the owner, suppress private payloads and never fall back.
+A custom provider may select another condition, identity or level. Secret and
+signed-difficulty edits invalidate captured authority just like account edits.
+
+GameSession::preparePasswordAuthentication currently implements the standalone
+InterNIC screen only, selected by its canonical initialized role. Known metadata
+and a live consistent security connection are required. Unknown/unassigned
+screens and bank administration reject before querying the rule; the bank's
+three-child parent remains unsupported. This capability boundary prevents a
+password-only shortcut to bank Logs. No fixed address or account record supplies
+the role or secret.
+
+Accepted preparation captures a separate selected access-log password event and
+the current authentication/security epochs. Commit rechecks complete world,
+connection, registration, authority and cancellation before publishing the log and
+grant together. Discarded, failed, stale, consumed or competing preparations
+publish neither. This path never evaluates UserID Login, SystemsChanged, Monitor
+or a world tick. Default trace/monitor state, RNG, date, score and schedules remain
+unchanged. InterNIC host.admin and logs.read use the native menu threshold 10;
+other operations deny. The default Admin/1 grant satisfies both. Restoring a save
+restores evidence and secrets, never a live grant. The current selection owns
+subsequent authentication.
+
+The caller must preflight its destination before committing. Live caption
+sampling, password tool targeting, UI audio and navigation remain C++ controller
+work. [Native mapping](../evidence/password-administration.md),
+[default/custom/publication/restart check](../../tests/password_authority.py).
 
 ### Criminal and cypher child authority
 

@@ -24,10 +24,11 @@ AccessLogRule::AccessLogRule(const ContentSet &content, ScriptCancellation cance
         const auto found = selected.declaration.exports.find(name);
         return found != selected.declaration.exports.end() && found->second.arguments == arguments && found->second.result == result;
     };
-    require(selected.requirements.contains("access-logs-v1") && !selected.declaration.stateSchema &&
-        selected.declaration.exports.size() == 4 && signature("prepare", {}, ScriptKind::Nil) &&
+    require(selected.requirements.contains("access-logs-v2") && !selected.declaration.stateSchema &&
+        selected.declaration.exports.size() == 5 && signature("prepare", {}, ScriptKind::Nil) &&
         signature("connect", {}, ScriptKind::Boolean) &&
         signature("login", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Boolean) &&
+        signature("password", {}, ScriptKind::Boolean) &&
         signature("disconnect", {ScriptKind::Boolean, ScriptKind::Boolean}, ScriptKind::Boolean));
 }
 bool AccessLogRule::checkActive() {
@@ -115,7 +116,11 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
                     running(); require(event == AccessLogEvent::Login);
                     return _content->format(target, "en", "org.hackerelite.base:access-log.login",
                         {{"name", std::get<std::string>(a[0])}, {"level", std::to_string(integer(a[1]))}}).message.text;
-                }}
+                }},
+            {"password_text", {}, ScriptKind::String, [&](auto) -> ScriptValue {
+                running(); require(event == AccessLogEvent::Password);
+                return _content->format(target, "en", "org.hackerelite.base:access-log.password", {}).message.text;
+            }}
         };
         const auto field = [&](std::string name, ScriptKind kind, auto read) {
             hosts.push_back({std::move(name), {ScriptKind::Integer, ScriptKind::Integer}, kind,
@@ -127,11 +132,13 @@ bool AccessLogRule::evaluate(SessionState &state, AccessLogEvent event, const Ac
         field("owner", ScriptKind::String, [](const auto &entry) -> ScriptValue { return entry.owner; });
         stage = "activation";
         auto instance = _content->activate(target, std::move(hosts), _cancellation); active = true;
-        stage = preparation ? "prepare" : event == AccessLogEvent::Connect ? "connect" : event == AccessLogEvent::Login ? "login" : "disconnect";
+        stage = preparation ? "prepare" : event == AccessLogEvent::Connect ? "connect" :
+                event == AccessLogEvent::Login ? "login" : event == AccessLogEvent::Password ? "password" : "disconnect";
         ScriptValue result;
         switch (event) {
         case AccessLogEvent::Prepare: result = instance->invoke("prepare", {}, _cancellation); break;
         case AccessLogEvent::Connect: result = instance->invoke("connect", {}, _cancellation); break;
+        case AccessLogEvent::Password: result = instance->invoke("password", {}, _cancellation); break;
         case AccessLogEvent::Login: {
             const std::array<ScriptValue, 2> args{context.name, std::int64_t(context.security)};
             result = instance->invoke("login", args, _cancellation); break;

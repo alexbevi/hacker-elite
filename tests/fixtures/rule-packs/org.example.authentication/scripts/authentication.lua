@@ -8,6 +8,7 @@ local function account(address, name, registered_name, registered_code)
     elseif address == "128.185.0.4" and name == "tester" then return "practice", 7, 30 end
 end
 return {
+    password = function(c) host.deny(); return nil end,
     cypher = function() host.deny(); return nil end,
     connection = function() return "allowed" end,
     authenticate = function(address, name, code, registered_name, registered_code)

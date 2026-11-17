@@ -13,7 +13,7 @@ from gameplay_pack_fixture import gameplay_pack
 def fixtures(root, base):
     manifest = json.loads((base / "manifest.json").read_text())
     source = (base / "scripts/access_logs.lua").read_text()
-    marker = "return {prepare = prepare, connect = connect, login = login, disconnect = disconnect}"
+    marker = "return {prepare = prepare, connect = connect, login = login, password = password, disconnect = disconnect}"
     for name, script in {
         "custom": source.replace('host.route_address(hop - 1), 2, 0', 'host.route_address(hop - 1), 42, 0'),
         "connect-error": source.replace(marker, marker.replace('connect = connect',
@@ -25,7 +25,7 @@ def fixtures(root, base):
     }.items():
         path = root / name
         pack = gameplay_pack(path)
-        pack["requires"].append("access-logs-v1")
+        pack["requires"].append("access-logs-v2")
         pack["dependencies"] = {"org.hackerelite.base": manifest["version"]}
         declaration = copy.deepcopy(manifest["behaviors"]["world.access-logs"])
         declaration["script"] = "scripts/flow.lua"

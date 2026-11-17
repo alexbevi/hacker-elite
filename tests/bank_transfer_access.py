@@ -44,7 +44,7 @@ def fixtures(root, base):
         if name == 'settlement-error':
             target, feature = 'bank.transfer', 'bank-transfer-v1'
         elif name == 'no-manage':
-            target, feature = 'world.authentication', 'world-authentication-v9'
+            target, feature = 'world.authentication', 'world-authentication-v10'
         elif name in ('bypass', 'security-error'):
             target, feature = 'world.security', 'world-security-v9'
         if name != 'feature': manifest['requires'].append(feature)

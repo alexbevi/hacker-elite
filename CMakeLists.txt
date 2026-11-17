@@ -342,6 +342,12 @@ if(BUILD_TESTING)
     add_test(NAME password-challenges-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/password_challenges.py"
         "$<TARGET_FILE:password-challenges-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(password-challenges-contract PROPERTIES TIMEOUT 240)
+    add_executable(password-authority-contract tests/password_authority.cpp)
+    target_link_libraries(password-authority-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets password-authority-contract)
+    add_test(NAME password-authority-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/password_authority.py"
+        "$<TARGET_FILE:password-authority-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(password-authority-contract PROPERTIES TIMEOUT 480)
     add_executable(initialized-computers-contract tests/initialized_computers.cpp)
     target_link_libraries(initialized-computers-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets initialized-computers-contract)

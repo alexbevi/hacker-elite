@@ -58,4 +58,12 @@ local function disconnect(tracing, traced)
     return true
 end
 
-return {prepare = prepare, connect = connect, login = login, disconnect = disconnect}
+local function password()
+    local last = host.route_count() - 1
+    local c = host.route_computer(last)
+    if c == -1 then return false end
+    append(c, host.route_address(last - 1), 1, 0, host.password_text())
+    return true
+end
+
+return {prepare = prepare, connect = connect, login = login, password = password, disconnect = disconnect}

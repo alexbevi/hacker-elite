@@ -53,7 +53,7 @@ host.financial_person(7,-4,0);return nil end}'''
         source=rule.replace('"lua-secret",3,','"lua-secret",11,') if name in ['limited','allow'] else rule
         (folder/'scripts/financial.lua').write_text(source)
         if name in ['deny','allow','statement-only','statement-denied']:
-            pack['requires'].append('world-authentication-v9')
+            pack['requires'].append('world-authentication-v10')
             d=copy.deepcopy(model['behaviors']['world.authentication']);d['script']='scripts/authentication.lua'
             pack['behaviors']['authentication']=d;pack['replacements']['org.hackerelite.base:world.authentication']='authentication'
             body={'deny':'if operation=="bank.account.read" then return false end',

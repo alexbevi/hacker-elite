@@ -28,7 +28,7 @@ stored evidence, not live access grants or developer-log payloads. Financial
 account serialization keeps its existing fields and uses the same bank codec.
 
 The [selected log-writing rule](#selected-access-log-writes) prepares missing banks
-during live opening and records accepted connection/login/disconnect actions.
+during live opening and records accepted connection/login/password/disconnect actions.
 Pure decoding still preserves unknown banks. Logs pages, deletion and
 investigations remain in [the tracing plan](../TRACING_PLAN.md).
 [Native ownership/persistence and adaptations](../evidence/access-log-tracing.md#computer-storage)
@@ -36,10 +36,11 @@ record the recovered computer/account owner and standalone bounds.
 
 ### Selected access-log writes
 
-Runtime org.hackerelite.lua-5.5.1.v171 and base 0.177.0 add access-logs-v1 and the
-stateless target org.hackerelite.base:world.access-logs. Its four exports are
-prepare() -> nil, connect() -> boolean, login(name: string, security: integer) ->
-boolean and disconnect(tracing: boolean, traced: boolean) -> boolean. Every call
+The stateless target org.hackerelite.base:world.access-logs requires access-logs-v2.
+Its five exports are prepare() -> nil, connect() -> boolean, login(name: string,
+security: integer) -> boolean, password() -> boolean and disconnect(tracing:
+boolean, traced: boolean) -> boolean. Runtime v187 defines the separate password
+event; the [runtime inventory](../runtime-inventory.md) owns current selection counts. Every call
 activates the selected provider through ContentSet. An error or cancellation
 discards all candidate edits and makes the live writer inactive; there is no
 default fallback. The rule cannot change the clock, RNG, credentials or route.
@@ -66,9 +67,10 @@ The per-invocation host API uses zero-based computer, route, slot and data indic
 | append(computer, date, source, owner, type, suspicious) | Appends independent copies with three null data fields and returns the new slot. Existing raw value bounds apply. |
 | set_data(computer, slot, field, value) | nil; fills a string in both copies of a slot appended during this invocation. Existing evidence cannot be rewritten through this operation. |
 | mark_suspicious(computer, slot, value) | nil; disconnect only, sets both copies' signed-32 flag on a visible slot. |
+| password_text() | Password only; formats org.hackerelite.base:access-log.password through the selected target's catalog authority. It receives no entered caption or credential. |
 | login_text(name, security) | Login only; formats org.hackerelite.base:access-log.login through the selected target's catalog authority. Level uses ungrouped signed decimal text. |
 
-Mutation is limited to route computers for connect and the target for login or
+Mutation is limited to route computers for connect and the target for login, password or
 disconnect. Preparation cannot use append/set_data/mark_suspicious. Boolean
 results report the selected writer's handled/unavailable outcome, independently
 of how many records it chooses to append. The default skips noncanonical route
@@ -80,7 +82,11 @@ Default connect writes type 4/source LOCAL at the gateway, type 5/previous sourc
 at relays and type 2/previous source at the destination, in route order. Routing
 entries store the next host in data[0]. A successful UserID login writes type 1
 with the preceding source and catalog-formatted raw login metadata before the
-admin trace evaluation. Invalid credentials write nothing. Disconnect always
+admin trace evaluation. PasswordScreen acceptance separately writes type 1,
+suspicion 0, owner PLAYER and the ghost source with data[0] Password authentication
+accepted; the other data fields remain null. It runs without UserID Login or
+Monitor evaluation and without any entered caption/secret in the log. Invalid
+credentials write nothing. Disconnect always
 appends type 3. An unfinished trace scans visible entries backwards until a
 populated entry is more than 300 seconds old. The latest matching PLAYER type-2
 entry/source gets paired suspicion 1; otherwise the new disconnect entry gets 1.

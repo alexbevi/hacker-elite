@@ -555,6 +555,35 @@ void GameSession::prepareComputerPublication(SessionSecurityChange &change, Scri
     d.before->validate(*_security->_content);
     d.computers = std::move(publication);
 }
+std::optional<SessionAuthentication> GameSession::preparePasswordAuthentication(std::string_view code) {
+    if (!security() || !_state->bootComplete || !_authentication->checkActive() ||
+        !_security->_logs.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX)
+        throw std::logic_error("Password authentication requires a live remote connection");
+    const auto *computer = _state->findComputer(_state->route.back());
+    // Bank PasswordScreens return to a three-child parent, which is not supported yet.
+    if (!computer || !computer->passwordChallenge || !_state->initializedWorld ||
+        _state->initializedWorld->role(computer->address) != InitializedComputerRole::InterNic || highSecurityRequired())
+        throw std::logic_error("Password authentication requires a supported standalone screen");
+    const auto revision = _revision, epoch = _accessEpoch;
+    auto principal = _authentication->password(computer->address, code);
+    if (!principal) return {};
+    // PasswordScreen acceptance preserves the connection without a security event.
+    auto data = std::make_unique<SessionSecurityChange::Data>();
+    data->session = this; data->owner = _security; data->revision = revision;
+    data->epoch = _security->_epoch; data->access = epoch;
+    data->event = SecurityEvent::SystemsChanged;
+    data->inputs = SessionSecurityChange::Data::Inputs(*_state);
+    data->before = std::make_unique<SessionState>(*_state);
+    data->after = std::make_unique<SessionState>(*_state);
+    data->connection = std::make_unique<SessionSecurity::Connection>(*_security->_connection);
+    data->prepareLogs(AccessLogEvent::Password);
+    auto logs = std::unique_ptr<SessionSecurityChange>(new SessionSecurityChange(std::move(data)));
+    SessionAuthentication result(this, revision, epoch, _state->profile.registration, _state->route, std::move(*principal));
+    if (!currentAuthentication(result) || !currentSecurity(*logs))
+        throw std::runtime_error("Password authentication became stale");
+    result._security = std::move(logs);
+    return result;
+}
 SessionHighSecurityChange GameSession::prepareHighSecurityChange(std::shared_ptr<HighSecurityPresentation> view,
         ScriptCancellation cancellation, std::unique_ptr<SessionSecurityChange> seed) {
     if (!view || !view->active() || (cancellation && cancellation->load()) || !security() || !_state->bootComplete ||
@@ -1051,7 +1080,8 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
     }
     for (const auto &operation : d.logs) {
         const auto event = operation.event == AccessLogEvent::Connect ? "connect" :
-                           operation.event == AccessLogEvent::Login ? "login" : "disconnect";
+                           operation.event == AccessLogEvent::Login ? "login" :
+                           operation.event == AccessLogEvent::Password ? "password" : "disconnect";
         HE_DEBUG(2, Debug::Component::Tracing,
             "Access logs committed event=%s target=%s appended=%zu marked=%zu scope=%s provider=%s",
             event, operation.target.c_str(), operation.appended, operation.marked,

@@ -17,7 +17,7 @@ def rule(root, base, target, feature, source, identifier="org.example.flow"):
     manifest = gameplay_pack(root)
     manifest["id"] = identifier
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.192.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.193.0"}
     declaration = copy.deepcopy(
         json.loads((base / "manifest.json").read_text())["behaviors"][target]
     )
@@ -42,7 +42,7 @@ def fixtures(root, base):
         root / "auth-error",
         base,
         "world.authentication",
-        "world-authentication-v9",
+        "world-authentication-v10",
         failure,
     )
     accounts = auth.replace(
@@ -61,7 +61,7 @@ def fixtures(root, base):
         root / "accounts",
         base,
         "world.authentication",
-        "world-authentication-v9",
+        "world-authentication-v10",
         accounts,
     )
     security = (base / "scripts/world_security.lua").read_text()
@@ -72,7 +72,7 @@ def fixtures(root, base):
     practice = practice.replace("+ 1 + 0x80000000", "+ 2 + 0x80000000")
     rule(root / "logged-security", base, "world.security", "world-security-v9", practice,
          "org.example.loggedsecurity")
-    rule(root / "refused-connection", base, "world.authentication", "world-authentication-v9",
+    rule(root / "refused-connection", base, "world.authentication", "world-authentication-v10",
          auth.replace('if not running then return "offline" end', 'if true then return "offline" end'),
          "org.example.refused")
     rule(root / "trace-on-connect", base, "world.security", "world-security-v9",

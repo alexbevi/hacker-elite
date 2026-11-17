@@ -30,7 +30,8 @@ names alone do not prove the rule.
    gate leading to computer Logs. [Password recovery](evidence/password-administration.md)
    establishes separate secrets and automatic acceptance. Body 30 stores optional
    challenge facts; selected opening now prepares only missing secrets and preserves
-   known values. Live authority/log publication, tool targeting and UI routes remain.
+   known values. InterNIC authority and its accepted-password log now publish together
+   through the checked session kernel. Tool targeting and UI routes remain.
    Bank entry also requires voice identification and cypher parent review, without
    a password-only shortcut. Uplink's
    cypher-gated administration, company administration and direct

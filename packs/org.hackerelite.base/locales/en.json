@@ -2459,6 +2459,7 @@
     "desktop.bank.transfer.proxy.body": "Denied access by Proxy server",
     "desktop.bank.transfer.access.body": "Access denied",
     "desktop.bank.transfer.unsupported.body": "This transfer is not available.",
-    "desktop.bank.transfer.invalid-amount.body": "Enter a transfer amount."
+    "desktop.bank.transfer.invalid-amount.body": "Enter a transfer amount.",
+    "access-log.password": "Password authentication accepted"
   }
 }

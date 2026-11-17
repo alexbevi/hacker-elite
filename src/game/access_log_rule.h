@@ -3,7 +3,7 @@
 #include "game/session_state.h"
 
 namespace HackerElite {
-enum class AccessLogEvent { Prepare, Connect, Login, Disconnect };
+enum class AccessLogEvent { Prepare, Connect, Login, Password, Disconnect };
 struct AccessLogContext {
     std::string name;
     std::int32_t security = 0;

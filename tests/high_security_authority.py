@@ -24,7 +24,7 @@ def fixtures(root, base):
         "custom": original.replace(normal, 'if host.criminal_known() and host.computer_role()=="criminal" and host.cypher_difficulty()==37 and unlocked==17 then host.grant("Lua Cypher é",4)')
                           .replace("host.account_security(i)", "7"),
         "late-error": original.replace(normal, 'if unlocked==0 then host.grant("Private",1);error("high-authority-private-marker")'),
-        "cypher-missing": original.replace(normal, 'if false then host.grant("Admin",1)').replace("else host.deny() end\n        return nil\n    end,\n    permits", "end\n        return nil\n    end,\n    permits"),
+        "cypher-missing": original.replace(normal, 'if false then host.grant("Admin",1)').replace("else host.deny() end\n        return nil\n    end,\n    password", "end\n        return nil\n    end,\n    password"),
         "cypher-double": original.replace('then host.grant("Admin", 1)', 'then host.grant("Admin",1);host.deny()'),
         "cypher-host": original.replace(normal, 'if host.account_count()==0 then host.grant("Admin",1)'),
         "cypher-budget": original.replace(normal, 'if (function() while true do end end)() then host.grant("Admin",1)'),
@@ -35,7 +35,7 @@ def fixtures(root, base):
     for name, source in sources.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-authentication-v9")
+        manifest["requires"].append("world-authentication-v10")
         manifest["dependencies"] = {"org.hackerelite.base": model["version"]}
         declaration = copy.deepcopy(model["behaviors"]["world.authentication"])
         declaration["script"] = "scripts/flow.lua"

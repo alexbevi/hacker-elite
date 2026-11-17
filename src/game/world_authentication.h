@@ -34,7 +34,7 @@ struct RemoteCredential {
     std::int32_t security, difficulty;
     bool operator==(const RemoteCredential &) const = default;
 };
-// Selected connection/account/permission policy. Canonical facts and initialized
+// Selected connection/account/challenge/permission policy. Canonical facts and initialized
 // roles are copied. Legacy profile adapters apply only to an unknown phase.
 // Neither display text nor known-code convenience strings supply account records.
 class WorldAuthentication {
@@ -52,6 +52,7 @@ class WorldAuthentication {
                                                std::string_view registeredName, std::string_view registeredCode);
     // A selected child identity. The session binds the count to a live C++ grid.
     std::optional<RemotePrincipal> cypher(std::string_view address, unsigned unlocked);
+    std::optional<RemotePrincipal> password(std::string_view address, std::string_view code);
     bool permits(std::string_view address, const RemotePrincipal &principal, RemoteOperation operation);
     ConnectionOutcome connection(std::string_view address, std::string_view sourceAddress);
     bool checkActive();
@@ -78,7 +79,7 @@ class WorldAuthentication {
     const SessionComputer *_computer = nullptr;
     std::vector<SessionComputerAccount> _accounts;
     void selectComputer(std::string_view address);
-    enum class Phase { Idle, Authenticate, Credential, Permits, Connection, Cypher };
+    enum class Phase { Idle, Authenticate, Credential, Permits, Connection, Cypher, Password };
     Phase _phase = Phase::Idle;
     bool _failed = false, _emitted = false;
 };

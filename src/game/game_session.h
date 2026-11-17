@@ -415,6 +415,7 @@ public:
     void commitConnection(SessionConnectionChange &change);
     // No match leaves an existing grant intact. Preparation never grants access.
     std::optional<SessionAuthentication> prepareAuthentication(std::string_view name, std::string_view code);
+    std::optional<SessionAuthentication> preparePasswordAuthentication(std::string_view code);
     CypherTarget openCypherTarget(std::shared_ptr<CypherTargetPresentation> view);
     std::optional<SessionAuthentication> prepareCypherAuthentication(const CypherTarget &target);
     void commitAuthentication(SessionAuthentication &authentication);

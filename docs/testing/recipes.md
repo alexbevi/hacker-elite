@@ -557,3 +557,12 @@ and initialized-authority-contract. Opening integration selects financial-openin
 and session-opening-contract; feature/VM changes select gameplay-pack-contract.
 Use tools/check.py to resolve/build/run these named checks. They do not establish
 password-only authentication, live targeting or UI parity.
+
+password-authority-contract owns raw password-only comparison, independent
+accepted-password log fields, selected replacements, scope/errors, atomic stale
+publication, no UserID/security event, logging-off/on equality and changed-provider
+restart. Select world-authentication-contract and initialized-authority-contract
+for shared authority, high-security-authority-contract for existing child grants,
+session-access-logs-contract for shared log writing, gameplay-pack-contract for
+feature/VM validation and bank-transfer-access-contract for retained bank authority.
+It does not prove live PasswordScreen navigation, tools or native execution.

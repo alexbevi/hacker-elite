@@ -73,7 +73,9 @@ from account records and cypher/parent levels. Storage preserves known secrets a
 signed difficulty; older unknown facts stay unknown without executing a rule.
 Selected opening prepares missing canonical public-service challenges after
 financial facts, using a scoped initializer and staged RNG. Known values skip the
-provider and resources. These facts do not yet grant access or enable a tool/UI route. [The contract](docs/content/records.md#password-only-challenge-storage)
+provider and resources. The selected password query prepares InterNIC authority
+with a separate access-log event in one checked transaction, without a UserID
+security event. Tool/UI routes and the bank parent gate remain separate. [The contract](docs/content/records.md#password-only-challenge-storage)
 keeps persistence separate from missing preparation and live authorization.
 
 Profiles and session records use bounded formats, checksums, identity/reference

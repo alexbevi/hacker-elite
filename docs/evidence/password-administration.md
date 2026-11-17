@@ -58,6 +58,17 @@ caption equality on each update. A match plays login.wav and calls NextPage.
 NextPage at 0x080a9780 sets Admin/1, creates the password-accepted access log and
 runs the configured next page. It makes no UserID account lookup. Remove at
 0x080a93c0 retires the screen's title, panel, field and remembered-code controls.
+
+NextPage calls AccessLog::SetProperties at 0x0811aef0 with the world date,
+Connection::GetGhost, PLAYER, 0 and 1. Following the setter proves its fourth
+argument is suspicion and its fifth is TYPE: the entry is type 1, suspicion 0.
+GetGhost at 0x0811fa80 returns connection element Size()-2, the preceding hop.
+SetData1 at 0x0811add0 copies Password authentication accepted; data2/data3 stay
+null. LogBank::AddLog at 0x0811b7b0 appends at the physical extent and creates an
+independent original copy through AccessLog::SetProperties(AccessLog*) at
+0x0811b000, which copies all properties and three data fields. No entered password
+is passed into this log.
+
 The raw password and entered caption must stay out of diagnostics.
 
 PasswordBreaker::SetTarget at 0x080d6810 distinguishes PasswordScreen object ID
@@ -121,9 +132,22 @@ log evidence, worlds or UX from this scope.
 and final RNG with an independent oracle, including maximum cohort/resource,
 known/relocated scopes, custom empty/UTF-8/signed values, host misuse, limits,
 cancellation, failed opening and fresh-process known-provider replacement.
-The [tracing plan](../TRACING_PLAN.md) retains password-only authority/log
-publication, live targeting, administration navigation and combined save/reload
-acceptance. Capturing secrets enables none of those actions by itself.
+The selected world-authentication-v10 password query compares captured raw secret
+bytes without UserID normalization, emits a selected identity and invalidates on
+secret/difficulty edits. GameSession currently admits only canonical standalone
+InterNIC screens and stages the accepted identity with the selected access-logs-v2
+password event. The default log preserves the native fields above. The mechanism
+copies current trace/monitor state without evaluating a security event or tick;
+commit checks complete world and both epochs before publishing. Bank screens
+remain rejected until their three-child parent is implemented. This is an explicit
+current capability boundary, not a native password difference.
+[Authority checks](../../tests/password_authority.py) cover exact/empty inputs,
+account separation, relocated role, custom identity/logging, forbidden host phases,
+partial failure, stale/competing/cancelled publication, logging-off/on state/RNG
+identity and changed-provider save/restart. They do not exercise the native binary
+or a live PasswordScreen controller. The [tracing plan](../TRACING_PLAN.md) retains
+tool targeting, administration navigation, bank parent authority and combined
+investigation acceptance.
 
 [Record checks](../../tests/session_record.cpp) cover unknown/empty/UTF-8 values,
 signed difficulty boundaries, strict malformed fields, legacy conversion and

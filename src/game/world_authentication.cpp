@@ -44,6 +44,8 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                 throw std::invalid_argument("Invalid authentication computer facts");
             (void)computer.accounts();
             computer.validateHighSecurity();
+            if (computer.passwordChallenge && !text(computer.passwordChallenge->password, 63))
+                throw std::invalid_argument("Invalid password challenge facts");
         }
         _world = *world;
     }
@@ -69,8 +71,9 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
     const auto credential = selected.declaration.exports.find("credential");
     const auto connection = selected.declaration.exports.find("connection");
     const auto cypher = selected.declaration.exports.find("cypher");
-    if (!selected.requirements.contains("world-authentication-v9") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 5 || login == selected.declaration.exports.end() ||
+    const auto password = selected.declaration.exports.find("password");
+    if (!selected.requirements.contains("world-authentication-v10") || selected.declaration.stateSchema ||
+        selected.declaration.exports.size() != 6 || login == selected.declaration.exports.end() ||
         permission == selected.declaration.exports.end() ||
         login->second.arguments != std::vector(5, ScriptKind::String) || login->second.result != ScriptKind::Nil ||
         permission->second.arguments !=
@@ -81,9 +84,11 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
         connection->second.arguments != std::vector{ScriptKind::String, ScriptKind::String, ScriptKind::String,
                                                    ScriptKind::String, ScriptKind::Boolean, ScriptKind::Boolean} ||
         connection->second.result != ScriptKind::String || cypher == selected.declaration.exports.end() ||
-        cypher->second.arguments != std::vector{ScriptKind::Integer} || cypher->second.result != ScriptKind::Nil)
+        cypher->second.arguments != std::vector{ScriptKind::Integer} || cypher->second.result != ScriptKind::Nil ||
+        password == selected.declaration.exports.end() || password->second.arguments != std::vector{ScriptKind::String} ||
+        password->second.result != ScriptKind::Nil)
         throw std::runtime_error(
-            "Authentication requires world-authentication-v9 with authenticate, permits, credential, connection and cypher");
+            "Authentication requires world-authentication-v10 with authenticate, permits, credential, connection, cypher and password");
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"grant",
                      {ScriptKind::String, ScriptKind::Integer},
@@ -91,7 +96,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                      [this](std::span<const ScriptValue> values) -> ScriptValue {
                          const auto &name = std::get<std::string>(values[0]);
                          const auto security = std::get<std::int64_t>(values[1]);
-                         if ((_phase != Phase::Authenticate && _phase != Phase::Cypher) || _emitted || name.empty() || !text(name, 127) ||
+                         if ((_phase != Phase::Authenticate && _phase != Phase::Cypher && _phase != Phase::Password) || _emitted || name.empty() || !text(name, 127) ||
                              security < 0 || security > std::numeric_limits<std::int32_t>::max())
                              throw std::runtime_error("Invalid authentication outcome");
                          _pending = RemotePrincipal{name, static_cast<std::int32_t>(security)};
@@ -99,7 +104,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
                          return {};
                      }});
     hosts.push_back({"deny", {}, ScriptKind::Nil, [this](std::span<const ScriptValue>) -> ScriptValue {
-                         if ((_phase != Phase::Authenticate && _phase != Phase::Credential && _phase != Phase::Cypher) || _emitted)
+                         if ((_phase != Phase::Authenticate && _phase != Phase::Credential && _phase != Phase::Cypher && _phase != Phase::Password) || _emitted)
                              throw std::runtime_error("Invalid authentication outcome");
                          _pending.reset();
                          _credential.reset();
@@ -147,6 +152,15 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
             throw std::runtime_error("Cypher difficulty requires known metadata");
         return std::int64_t(*_computer->cypherDifficulty);
     }});
+    hosts.push_back({"password_known", {}, ScriptKind::Boolean, [this](auto) -> ScriptValue {
+        if (_phase != Phase::Password) throw std::runtime_error("Password facts require a password query");
+        return _computer && _computer->passwordChallenge.has_value();
+    }});
+    hosts.push_back({"password_code", {}, ScriptKind::String, [this](auto) -> ScriptValue {
+        if (_phase != Phase::Password || !_computer || !_computer->passwordChallenge)
+            throw std::runtime_error("Password code requires known challenge metadata");
+        return _computer->passwordChallenge->password;
+    }});
     hosts.push_back({"account_count", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
         if (_phase != Phase::Authenticate && _phase != Phase::Credential)
             throw std::runtime_error("Account facts require an account query");
@@ -190,6 +204,7 @@ bool WorldAuthentication::matchesWorld(const std::optional<SessionCompanyWorld> 
             if (before.address != after.address || before.name != after.name || before.company != after.company ||
                 before.security != after.security || before.loginDifficulty != after.loginDifficulty ||
                 before.cypherDifficulty != after.cypherDifficulty || before.highSecurity != after.highSecurity ||
+                before.passwordChallenge != after.passwordChallenge ||
                 before.running != after.running || before.externallyOpen != after.externallyOpen ||
                 (before.records != after.records && before.accounts() != after.accounts())) return false;
         }
@@ -338,6 +353,23 @@ std::optional<RemotePrincipal> WorldAuthentication::cypher(std::string_view addr
     } catch (...) {
         fail();
         throw std::runtime_error("Cypher authorization failed: " + _instance->provider());
+    }
+}
+std::optional<RemotePrincipal> WorldAuthentication::password(std::string_view address, std::string_view code) {
+    if (address.empty() || !text(address, 23) || !text(code, 65536))
+        throw std::invalid_argument("Invalid password authorization input");
+    if (!checkActive()) throw std::runtime_error("Password authorization is inactive");
+    try {
+        selectComputer(address);
+        _pending.reset(); _emitted = false; _phase = Phase::Password;
+        const std::array<ScriptValue, 1> arguments{std::string(code)};
+        (void)_instance->invoke("password", arguments, _cancellation);
+        _phase = Phase::Idle;
+        if (!_emitted || !checkActive()) throw std::runtime_error("Missing or cancelled password outcome");
+        return std::exchange(_pending, {});
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Password authorization failed: " + _instance->provider());
     }
 }
 } // namespace HackerElite

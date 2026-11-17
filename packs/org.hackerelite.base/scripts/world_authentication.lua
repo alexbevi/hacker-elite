@@ -62,6 +62,11 @@ return {
         else host.deny() end
         return nil
     end,
+    password = function(code)
+        if host.password_known() and code == host.password_code() then host.grant("Admin", 1)
+        else host.deny() end
+        return nil
+    end,
     permits = function(address, name, security, operation)
         local threshold
         local role = host.computer_role()
@@ -69,6 +74,8 @@ return {
         elseif role == "uplink-test" then threshold = test_thresholds[operation]
         elseif role == "criminal" then
             threshold = ({["records.read"]=10, ["logs.read"]=1, ["host.admin"]=1})[operation]
+        elseif role == "internic" then
+            threshold = (operation == "logs.read" or operation == "host.admin") and 10 or nil
         elseif role == "player-bank" then
             threshold = (operation == "bank.account.read" or operation == "bank.account.manage" or operation == "bank.statement.read") and 10 or nil
         elseif role ~= "" then threshold = nil
