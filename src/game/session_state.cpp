@@ -331,6 +331,7 @@ void SessionState::validate(const ContentSet &content) const {
         require(mission.type == 4 || !mission.recordChange);
         require(mission.type == 3 || !mission.financialQuery);
         require(mission.type == 6 || !mission.traceHacker);
+        require(mission.type == 6 || !mission.traceReceiver);
         require(mission.type == 7 || !mission.accountChange);
         if (mission.type == 4) {
             require(mission.recordChange && mission.data.empty() && mission.displayFile.empty() && text(mission.target, 63));
@@ -342,6 +343,7 @@ void SessionState::validate(const ContentSet &content) const {
                     text(mission.target, 23));
             mission.financialQuery->validate();
         } else if (mission.type == 6) {
+            require(!mission.traceReceiver || (!mission.traceReceiver->empty() && text(*mission.traceReceiver, 63)));
             require(mission.traceHacker && !mission.traceHacker->empty() && text(*mission.traceHacker, 63) &&
                     (*mission.traceHacker == "PLAYER" || (population && std::ranges::any_of(population->people,
                         [&](const auto &person) { return person.name == *mission.traceHacker; }))) &&

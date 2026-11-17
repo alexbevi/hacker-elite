@@ -237,6 +237,8 @@ struct SessionMission {
     std::vector<SessionCode> codes{};
     bool npcPriority = false;
     std::optional<AccountChangeObjective> accountChange{};
+    // Captured destination owner, independent of later account/person changes.
+    std::optional<std::string> traceReceiver{};
     bool operator==(const SessionMission &) const = default;
 };
 struct SessionMissionOffer {

@@ -135,6 +135,24 @@ def password_challenge_body(body):
     return body
 
 
+def trace_receiver_body(body):
+    body = password_challenge_body(body)
+    body["version"] = 31
+    state = body["state"]
+    address = state["company_world"]["computers"][0]["address"]
+    for mission in state["missions"]:
+        mission.pop("account_change")
+        mission.update(type=6, target=address, links=[address], trace_hacker="PLAYER",
+                       trace_receiver="Captured Élodie")
+    offer = copy.deepcopy(state["missions"][0])
+    offer["id"] = max(m["id"] for m in state["missions"]) + 1
+    offer["trace_receiver"] = "é" * 31 + "x"
+    state["mission_board"] = {"next_mission_id": offer["id"] + 1, "offers": [{
+        "mission": offer, "date": state["date"], "public_details": offer["description"],
+        "minimum_rating": 0, "accept_rating": 0}]}
+    return body
+
+
 def custom(root, state_schema=None):
     manifest = fixture.pack(root, custom_values=True)
     manifest["requires"].append("messageformat-v1")
@@ -209,6 +227,24 @@ class SessionRecord(unittest.TestCase):
         if (self.body if body is None else body)["version"] < 21 and raw is None:
             self.assertIsNone(restored["criminal"])
         return restored
+
+    def test_captured_trace_receivers_and_older_body_boundaries(self):
+        body = trace_receiver_body(self.body)
+        for owner in ("player", "offer"):
+            for value in (None, False, 1, [], {}, "", "x" * 64, "é" * 32, "x\0y"):
+                with self.subTest(owner=owner, value=value):
+                    invalid = copy.deepcopy(body)
+                    state = invalid["state"]
+                    mission = state["missions"][0] if owner == "player" else state["mission_board"]["offers"][0]["mission"]
+                    mission["trace_receiver"] = value
+                    self.restore(body=invalid, error="invalid-fields")
+        for version in range(27, 31):
+            older = copy.deepcopy(body)
+            older["version"] = version
+            self.restore(body=older, error="invalid-fields")
+            older["state"]["missions"][0].pop("trace_receiver")
+            older["state"]["mission_board"]["offers"][0]["mission"].pop("trace_receiver")
+            self.assertEqual(self.restore(body=older), self.restore(body=body))
 
     def test_password_challenge_fields_and_body_29_boundary(self):
         body = password_challenge_body(self.body)
@@ -513,7 +549,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 31, "version"),
+            ("version", 32, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -615,7 +651,7 @@ if __name__ == "__main__":
             log_path = path.with_name(path.name + ".logs")
             log_bytes = log_path.read_bytes()
             log_body = json.loads(log_bytes[8:-4])
-            assert log_body["version"] == 30
+            assert log_body["version"] == 31
             computers = log_body["state"]["company_world"]["computers"]
             logs = computers[0]["logs"]
             assert len(logs) == 4 and logs[0]["visible"]["type"] == -1 and logs[0]["original"]["type"] == 5
@@ -631,7 +667,7 @@ if __name__ == "__main__":
             assert payload[:8] == MAGIC
             assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
             body = json.loads(payload[8:-4])
-            assert body["version"] == 30
+            assert body["version"] == 31
             assert body["state"]["generation"] == 42
             state = body["state"]
             assert state["world_next_update"] == state["date"] + 2

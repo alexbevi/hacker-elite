@@ -322,6 +322,9 @@ for type-7 player assignments, offers and NPC queues. Earlier bodies reject type
 their existing mission families decode without inventing an objective.
 Body 30 adds [captured password-only challenges](records.md#password-only-challenge-storage).
 Earlier bodies retain unknown challenge facts without generating a secret.
+Body 31 adds the optional [captured investigation receiver](record-missions.md#investigation-receiver-storage)
+to type-6 player assignments, offers and NPC queues. Older bodies preserve absent
+receivers without consulting current financial owners or running rules.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](banking.md#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any

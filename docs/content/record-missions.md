@@ -208,6 +208,29 @@ old-body preservation, malformed fields, failed/stale saves and fresh-process
 inspection under a replacement query that errors if activated. Inspection keeps
 profile bytes and modification times unchanged; later saves retain exact facts.
 
+### Investigation receiver storage
+
+Record body 31 adds optional `SessionMission.traceReceiver`, encoded as
+`trace_receiver` only when present. It is a captured name for type 6, independent
+of `trace_hacker`, current population names and financial-account ownership.
+A present value must be nonempty UTF-8 without NUL, at most 63 bytes. Other
+mission types reject it. Null, empty, overlong and wrongly typed values reject;
+encoding never truncates a name. Omission remains absent.
+
+Player assignments, board offers and ordered NPC queues use the same value and
+codec. Complete-world comparison includes the receiver. Bodies 27..30 retain
+their existing type-6 shape and reject this new key. Decoding them does not infer
+a receiver from a current account, invoke Lua, draw RNG or write a save. Normal
+explicit saves use body 31. The envelope, four-MiB bound, two-slot publication
+and gameplay fingerprint contract are unchanged.
+
+The [native money-transfer factory](../evidence/account-change-missions.md#captured-investigation-receiver)
+captures the destination owner for a distinct receiver-only retry answer.
+This storage contract adds no Lua operation, mission subtype, selected provider
+or enabled mission family. The money-transfer factory, claim consequences and
+receiver-specific reply still require their selected rules. NPC tracing retains
+the shared source-bank Computer-log path.
+
 ### Record-change objective storage
 
 MS8c4a adds C++ SessionRecordChange, owned by an assignment or available offer.

@@ -59,6 +59,7 @@ void run(const ContentSet &content, const fs::path &root) {
     Test::addFinancialWorld(state);
     Test::addNpcWorld(state);
     Test::addAccountChangeObjectives(state);
+    state.npcWorld->people[0].missions[1].traceReceiver = "Captured Élodie";
     state.companyWorld->computers[0].logs = Test::accessLogBank(state.date);
     state.companyWorld->computers[1].logs.emplace();
     state.companyWorld->computers[0].passwordChallenge = SessionPasswordChallenge{"first-gate-private-marker",70};
@@ -88,6 +89,7 @@ void run(const ContentSet &content, const fs::path &root) {
     state.account.balance = 4567; state.bootComplete = true; state.draft.body = "Pending Unicode draft 👩🏽‍💻";
     state.financial->people[0].creditRating = -13;
     state.missions.front().accountChange->destinationBalance = INT32_MIN;
+    state.npcWorld->people[0].missions[1].traceReceiver = "Saved receiver é";
     state.companyWorld->computers[0].passwordChallenge->password = "saved-gate-private-marker";
     state.npcWorld->people[0].status = -3;
     std::ranges::reverse(state.npcWorld->people[0].missions);
@@ -159,6 +161,7 @@ void inspectLogs(const ContentSet &content, const fs::path &root) {
                 state.npcWorld->people[0].status == -3 && state.npcWorld->people[1].status == INT32_MAX &&
                 state.npcWorld->people[0].missions.size() == 2 &&
                 state.npcWorld->people[0].missions[0].type == 6 &&
+                state.npcWorld->people[0].missions[0].traceReceiver == "Saved receiver é" &&
                 state.npcWorld->people[0].missions[1].type == 7 &&
                 state.npcWorld->people[0].missions[1].accountChange &&
                 state.missions.front().accountChange &&

@@ -27,7 +27,7 @@ boundary. Update the current contract in place rather than appending slice logs.
 | Computer logs and deletion | [content/logs.md](content/logs.md) |
 | Financial world and transfers | [content/financial-world.md](content/financial-world.md) |
 | Computer records and permissions | [content/records.md](content/records.md) |
-| Financial and record mission objectives | [content/record-missions.md](content/record-missions.md) |
+| Financial, investigation and record mission objectives | [content/record-missions.md](content/record-missions.md) |
 | World generation and computer storage | [content/world.md](content/world.md) |
 | Record screens and Internal Services | [content/services.md](content/services.md) |
 

@@ -158,6 +158,39 @@ Do not infer a new account-bank walk or subtype timer from the factory name.
 Shared computer-log attempt publication and terminal consequences still need
 their tracing integration before live type-7 completion is enabled.
 
+### Captured investigation receiver
+
+Read-only recovery on 2026-11-17 retained the program identity and revision above.
+Mission::SetCompletion at `0x08104e80` checks each non-null argument's byte length
+is less than `0x40`. It copies A/B/C into 64-byte buffers at mission+`0x184`,
+`0x1c4` and `0x204`, with explicit terminating bytes. Mission::Mission at
+`0x08105ae0` initializes all three buffers to empty. The money-transfer factory
+at `0x081363e0` supplies culprit name, source-bank IP and destination account
+owner as A/B/C. The captured receiver is a name, not an account/person reference.
+
+MissionGenerator::IsMissionComplete_TraceUser at `0x081312c0` lowercases A, C and
+the submitted message body. A culprit substring completes first. Otherwise a
+receiver substring chooses the answer beginning "We've determined that the money
+was transfered into an account owned by that person" and requests the hacker's
+name. The remaining failure says "This person was not responsible." Neither
+failure looks up a current receiver or account. ConsequenceGenerator::MissionCompleted_TraceUser
+at `0x08123be0` resolves the culprit and first link and calls CaughtHacking only
+when culprit status is zero; it does not use C.
+
+LowerCaseString at `0x0804fee0` allocates a copy even for an empty string and
+folds only ASCII A..Z. Native empty C therefore remains an empty substring
+needle, which matches every body after a failed culprit test. The null-pointer
+branch in the evaluator is not an empty-string check. Preserve that distinction
+when implementing the selected query; this storage slice assigns no claim
+outcome to an absent receiver.
+
+C++ [body-31 storage](../content/record-missions.md#investigation-receiver-storage)
+preserves optional `traceReceiver` across assignments, offers and NPC queues.
+Nonempty values retain the native 63-byte bound. Absent stays absent, including
+older records, without inventing a subtype or consulting a current owner.
+The selected factory and receiver-specific claim reply remain unimplemented;
+this recovery does not establish live or native-execution parity.
+
 The separate [BankRobberyEvent gate](financial-missions.md#deferred-player-theft-gate)
 applies to actual Player transfers from an external account into a registered
 Player account. A supported NPC-to-NPC transfer as Player does not satisfy that
