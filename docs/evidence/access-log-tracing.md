@@ -435,6 +435,13 @@ of an older standalone person; that preparation remains an explicit contract.
 GetRandomAgent draws one uniform index from the retained array, or generates an agent when
 empty. GenerateAgent creates the associated computers/person/records and draws
 the Uplink rating through native RandomNormalNumber(7,7) and integer conversion.
+NameGenerator::GeneratePersonName 0x081406a0 removes the selected surname;
+GenerateAgentAlias 0x081405d0 removes the selected alias. LoadNames 0x0813ff40
+refills each empty process list from its resource and removes the last loaded
+token. Initialise 0x0813f440 is empty; Shutdown 0x081409c0 clears these lists and
+is called by World destructors. These findings establish mutable factory inputs,
+not their standalone save/migration contract. Dynamic agent creation still needs
+that contract and the social/criminal/academic/financial record effects.
 
 The skill used by AttemptMission_TraceUser is the Uplink rating, not an additional
 statistic: Person constructs Rating at +0x188 (0x08165250), GenerateAgent passes
@@ -487,6 +494,42 @@ order is generation, breach/reset, NPC uptake, expiry, interest.
 This ordering belongs in the shared saved queue; neither notification supplies
 a separate catch-up loop or per-hop timer. Initial scheduling for restored
 standalone worlds lacking these facts remains an explicit migration decision.
+
+## NPC persistence
+
+Person::Save/Load at 0x08163d60/0x08163f10 persist the four-byte status at +0x224
+beside the existing targetable byte. Agent::Save/Load at 0x080ff870/0x081012b0
+save/load that Person, handle, links at +0x228, code tree at +0x23c and mission
+list at +0x24c. Player::Save/Load at 0x08165ad0/0x08165ba0 delegate to Agent,
+so the player's Person status is persisted too. Agent::Load removes malformed
+or control-containing remembered codes after reading them. GiveCode at 0x08101540 bounds newly copied values to
+127 bytes, keeps exact duplicates unchanged and replaces a same-host entry when
+both parsed account keys match. Distinct account keys may share a host.
+GiveLink at 0x08100cf0 prepends a new link and always reveals its shared location;
+the player UI refresh is conditional, but that location effect is not.
+
+AttemptMissionEvent::Save/Load at 0x08167e20/0x08167e80 persist the base event and
+agent name. Load also has an older fixed-array branch. SetAgentName at 0x08168190
+bounds it to 127 bytes. Run at 0x08168240 resolves World::GetPerson by that name
+before calling Agent::AttemptMission. AttemptMission at 0x08100b10 reads queue
+index zero, dispatches types 1/2/6/7/8 and destroys/removes the head afterward.
+Types 3/4 do not call an attempt implementation, but still lose that head.
+An empty queue has no mission effect. Event identity therefore remains independent
+of the mission that caused scheduling, and more than one event can name a person.
+
+The [standalone body-28 contract](../CONTENT_PACKS.md#npc-status-queues-and-attempt-storage)
+is a deliberate mapping, not native save interoperability. An optional independent
+domain captures every existing person's raw status, grants and queue plus player
+status. It references canonical IDs and shares the board's mission allocator.
+Unknown status stays unknown, including when decoding body 27. Malformed remembered
+codes reject atomically instead of being silently deleted. Ordered vectors retain
+code/queue order; no native pointer/tree layout is serialized. Named attempt events
+share the existing checked date/sequence queue. No Lua contract or base version
+changes. Storage checks cover malformed/legacy records, stale/failed publication,
+read-only restart and clock identity/order. Live preparation, factory, payments,
+grants and execution still need their selected owners and integration checks.
+Unsupported due NPC events reject the full world candidate instead of accidentally
+running offer expiry. Normal opening does not seed those events yet.
 
 ## Investigation attempts and attribution
 
@@ -549,9 +592,10 @@ recovery operation, next host and stopping branch using safe IDs and counts.
 
 Before implementing live passive investigations, define selected target-scan,
 admission/generation and NPC-dispatch boundaries around these recovered actions.
-The current world has no captured person status, NPC mission queue or saved
-attempt identity; do not assume zero status or treat handles as native selection
-proof. Preserve shared board ordering, queue-head dispatch, admission RNG,
+The optional NPC storage domain now captures person status, mission queues
+and named attempt identities. Their selected initialization/execution remains
+unfinished; do not assume zero status or treat handles as native selection proof.
+Preserve shared board ordering, queue-head dispatch, admission RNG,
 credential effects and complete-world publication. Recover the remaining legal
 event owners before enabling their effects. Administration challenges and other
 log producers retain their own recovery boundaries. Replacement behavior,

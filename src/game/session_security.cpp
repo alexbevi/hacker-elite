@@ -348,6 +348,8 @@ bool SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBre
         const auto oldCount = schedule.events.size();
         const auto due = schedule.detachDue(after.date);
         for (const auto &event : due) {
+            if (event.kind == WorldEventKind::NpcMissionDispatch || event.kind == WorldEventKind::NpcMissionAttempt)
+                throw std::runtime_error("NPC event execution is unavailable");
             try {
                 if (event.kind == WorldEventKind::LoanInterest) {
                     after.loanInterestNext = event.date;
@@ -360,9 +362,11 @@ bool SessionSecurity::prepareEvents(SessionState &after, std::vector<SecurityBre
                     (void)prepareReset(after,std::nullopt,{},&breaches);
                     schedule.insert(event.kind,_reset.nextDeadline(event.date));
                     reset = true;
-                } else {
+                } else if (event.kind == WorldEventKind::OfferExpiry) {
                     after = _expiry.expire(after);
                     schedule.insert(event.kind, _expiry.nextDeadline(event.date));
+                } else {
+                    throw std::runtime_error("Unknown scheduled world event");
                 }
             } catch (const ScriptError &error) {
                 throw ScriptError(error.reason, "Scheduled world event evaluation failed");

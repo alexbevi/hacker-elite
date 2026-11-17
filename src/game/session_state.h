@@ -238,6 +238,22 @@ struct SessionMissionBoard {
     std::vector<SessionMissionOffer> offers;
     bool operator==(const SessionMissionBoard &) const = default;
 };
+struct SessionNpcPerson {
+    PersonId person;
+    std::int32_t status;
+    std::vector<std::string> links;
+    std::vector<SessionCode> codes;
+    // Append order is execution order. Attempt events identify the person,
+    // so the head is resolved when the event runs, not when it is scheduled.
+    std::vector<SessionMission> missions;
+    bool operator==(const SessionNpcPerson &) const = default;
+};
+struct SessionNpcWorld {
+    std::int32_t playerStatus;
+    // One entry for every captured person, including ordinary people.
+    std::vector<SessionNpcPerson> people;
+    bool operator==(const SessionNpcWorld &) const = default;
+};
 struct SessionDraft {
     std::string to, subject, body;
     std::optional<FileData> attachment;
@@ -299,6 +315,8 @@ struct SessionState {
     std::optional<std::int32_t> highSecurityHacks{};
     // Independent preparation. Unknown and prepared-empty worlds differ.
     std::optional<SessionFinancialWorld> financial{};
+    // Unknown until selected preparation. Decoding never supplies zero status.
+    std::optional<SessionNpcWorld> npcWorld{};
     // Compare canonical facts without treating a storage-only save as a world change.
     bool sameWorld(const SessionState &other) const;
     // Borrowed until hosts change or this value is replaced.

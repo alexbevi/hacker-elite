@@ -184,6 +184,16 @@ the same-named CTest. Its new feature/runtime also selects gameplay-pack-contrac
 and base-catalog-contract. These checks do not publish saved queues or run an NPC
 attempt; those need the later session integration and restart checks.
 
+Body-28 NPC storage changes select session-record-contract, session-storage-contract,
+session-record-probe, session-storage-probe, session-clock-contract and
+session-security-contract. The codec checks unknown/empty/complete cohorts,
+raw status bounds, grants, typed queue order/IDs/catalog authority, named events,
+legacy rejection and malformed fields. Two-slot storage checks failed/stale saves,
+retry and fresh-process read-only inspection. Clock checks preserve repeated
+named attempts and fast-head ordering without consuming identities on invalid
+insertion. Security checks keep world/queue/RNG/disk unchanged when an unsupported
+NPC event becomes due. These checks do not implement or prove live NPC gameplay.
+
 The session-interest driver accepts `--benchmark` for an opt-in comparison of
 encoded/value guards, snapshot/scoped ordinary updates and dispatch using one
 synthetic world.

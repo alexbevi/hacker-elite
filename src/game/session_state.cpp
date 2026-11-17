@@ -20,7 +20,7 @@ bool SessionState::sameWorld(const SessionState &other) const {
                         s.hosts, s.links, s.route, s.savedRoute, s.codes, s.messages, s.missions,
                         s.draft, s.playerConvictions, s.mail, s.worldSchedule, s.missionBoard,
                         s.companyWorld, s.population, s.socialSecurity, s.initializedWorld, s.criminal,
-                        s.highSecurityHacks, s.financial);
+                        s.highSecurityHacks, s.financial, s.npcWorld);
     };
     return facts(*this) == facts(other);
 }
@@ -157,7 +157,7 @@ void SessionState::validate(const ContentSet &content) const {
     require(!loanInterestNext || *loanInterestNext != 0);
     if (worldSchedule) {
         worldSchedule->validate();
-        unsigned interest = 0, generation = 0, expiry = 0, securityReset = 0;
+        unsigned interest = 0, generation = 0, expiry = 0, securityReset = 0, npcDispatch = 0;
         for (const auto &event : worldSchedule->events) {
             if (event.kind == WorldEventKind::LoanInterest) {
                 require(loanInterestNext == event.date);
@@ -167,12 +167,20 @@ void SessionState::validate(const ContentSet &content) const {
                 ++generation;
             } else if (event.kind == WorldEventKind::SecurityReset) {
                 ++securityReset;
-            } else {
+            } else if (event.kind == WorldEventKind::OfferExpiry) {
                 require(missionBoard.has_value());
                 ++expiry;
+            } else if (event.kind == WorldEventKind::NpcMissionDispatch) {
+                require(npcWorld.has_value());
+                ++npcDispatch;
+            } else if (event.kind == WorldEventKind::NpcMissionAttempt) {
+                require(npcWorld.has_value() && population.has_value());
+                const auto person = std::ranges::find(population->people, *event.agent, &SessionPerson::name);
+                require(person != population->people.end() && std::ranges::any_of(npcWorld->people,
+                        [&](const auto &entry) { return entry.person == person->id; }));
             }
         }
-        require(interest == 1 && generation <= 1 && expiry <= 1 && securityReset <= 1);
+        require(interest == 1 && generation <= 1 && expiry <= 1 && securityReset <= 1 && npcDispatch <= 1);
     }
     const auto display = [&](const SessionText &value) {
         require(!value.behavior.empty() && text(value.behavior, 255) && !value.key.empty() && text(value.key, 255));
@@ -348,6 +356,25 @@ void SessionState::validate(const ContentSet &content) const {
                     display(**answer);
     };
     for (const auto &mission : missions) missionFields(mission);
+    std::set<std::uint32_t> npcMissionIds;
+    if (npcWorld) {
+        require(population && npcWorld->people.size() == population->people.size());
+        std::set<PersonId> people;
+        for (const auto &person : npcWorld->people) {
+            require(people.emplace(person.person).second && std::ranges::any_of(population->people,
+                    [&](const auto &entry) { return entry.id == person.person; }) && person.missions.size() <= 256 &&
+                    (person.missions.empty() || missionBoard));
+            addresses(person.links);
+            accessCodes(person.codes, true);
+            for (const auto &code : person.codes)
+                require(code.value.size() <= 127 && parseAccessCode(code.value).has_value() &&
+                        std::ranges::all_of(code.value, [](unsigned char c) { return c >= 32; }));
+            for (const auto &mission : person.missions) {
+                missionFields(mission);
+                npcMissionIds.emplace(mission.id);
+            }
+        }
+    }
     draft.validate();
     if (mail) {
         require(mail->nextQueueId && mail->nextMessageId && mail->pending.size() <= 256);
@@ -367,7 +394,7 @@ void SessionState::validate(const ContentSet &content) const {
         std::set<std::uint32_t> claims;
         const auto reserveClaims = [&](const SessionDraft &value) {
             for (const auto &claim : value.claims) {
-                require(claim.mission < missionBoard->nextMissionId);
+                require(claim.mission < missionBoard->nextMissionId && !npcMissionIds.contains(claim.mission));
                 claims.insert(claim.mission);
             }
         };

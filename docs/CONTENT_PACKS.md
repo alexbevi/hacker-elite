@@ -1595,7 +1595,7 @@ prepared GameSession. missionOfferVisible checks the current Internal Services
 principal/ListMissions permission and live offer identity before querying rank.
 The authenticated C++ page consumes this result; it never recomputes visibility.
 
-Body 8 introduced mission_board, retained in current body 27, as null for unknown state or an object containing
+Body 8 introduced mission_board, retained in current body 28, as null for unknown state or an object containing
 next_mission_id and offers. Each offer holds the existing mission payload, date,
 public_details, minimum_rating and accept_rating. Offers and assigned missions
 have disjoint IDs; no offer may use a saved draft or queued claim's identity.
@@ -4865,7 +4865,7 @@ body 20 uses the [ordered schedule](#scheduled-world-events) when prepared. Body
 integer. Missing/null/zero/negative/floating/string/boolean/out-of-range values
 reject. Any representable nonzero date is allowed, including overdue dates and
 custom phases. Current-format errors must not be treated as older unknown state.
-The normal encoder rejects an unprepared unknown deadline and writes body 27.
+The normal encoder rejects an unprepared unknown deadline and writes body 28.
 
 Bodies 1..8 retain an unknown deadline on decode. Record decoding and
 SessionStorage::load perform validation/selection only: no Lua, seeding, date
@@ -6122,7 +6122,7 @@ intact, and subsequent saves use the normal two-slot publication path.
 
 Current pack resolution selects the providers for the live session. Known saved
 world values are restored without rerunning initialization or delivery. Structural
-conversion accepts bodies 1..26 and normal saves emit body 27. Bodies 9/10 require
+conversion accepts bodies 1..27 and normal saves emit body 28. Bodies 9/10 require
 a nonzero uint32 loan_interest_next; older bodies retain unknown until preparation.
 Body 11 adds the [ordered event queue](#scheduled-world-events), with that same
 nonzero field only when the queue is unknown. Known queues encode the compatibility
@@ -6164,8 +6164,9 @@ bounds; normal encoding omits empty codes and false priority. Decoding does not
 grant codes, create accounts, draw RNG, admit work or schedule attempts. Checked
 automatic/Contact assignment grants mission-owned codes through rememberCode.
 Recent-hack values retain signed int32 wrapping, including negative results.
-Person status, NPC queues and attempt deadlines have no invented save fields;
-their recovery/preparation belongs to the later scheduling contract.
+Body 28 adds optional [NPC status, queues, grants and named attempt events](#npc-status-queues-and-attempt-storage).
+Older records leave these facts unknown. Decoding never initializes status or
+assigns a pending mission.
 Selected session preparation may initialize explicitly missing domain facts,
 including the board and [interest schedule](#l3b2-persisted-loan-interest-schedule),
 in memory; codec/storage inspection invokes no rules and writes nothing. Any
@@ -6178,6 +6179,45 @@ The gameplay fingerprint covers scripts, gameplay data, relevant manifest/API
 contracts and resolved providers/dependencies. Catalog bytes, chosen locale,
 display metadata and translation-only packs are tracked separately. The live
 session uses a fixed gameplay selection. Pack edits take effect on the next open.
+
+### NPC status, queues and attempt storage
+
+Body 28 optionally carries `npc_world`. Missing or null means unknown; normal
+encoding omits unknown state. A known object has signed int32 `player_status`
+and `people`, with exactly one unique entry for every canonical population person.
+Each entry contains `person`, signed int32 `status`, ordered `links`, remembered
+`codes` and ordered `missions`. Person IDs resolve the existing population; this
+is not another identity/name/rating owner. An empty cohort requires known-empty
+population. Status values are raw captured facts, not a newly defined enum.
+
+Links are distinct known hosts, at most 256. Codes retain host/value order and use
+the existing parsed access-code account key, with no duplicate host/key or exact
+pair. NPC code values are valid UTF-8, at most 127 bytes, parseable and free of
+control bytes. Standalone decoding rejects malformed codes rather than applying
+native Agent::Load's destructive cleanup. Each person has at most 256 queued
+missions, using the same typed payloads and catalog authority as player jobs.
+Queue order survives decoding without payment, grants, RNG or mission execution.
+Nonempty NPC queues require a known mission board. IDs are unique across player
+assignments, pending offers and every NPC queue, below its shared next_mission_id.
+Player draft/pending-mail claims cannot reserve an NPC-owned mission ID.
+
+The canonical world queue gains `npc-dispatch` and `npc-attempt`. Dispatch has
+only the existing kind/date/sequence fields, at most one recurring entry, and
+requires known NPC facts. An attempt additionally requires `agent`, a nonempty
+UTF-8/NUL-free canonical population name of at most 127 bytes with captured NPC
+facts. Other kinds reject that payload. Attempts store no mission ID. Repeated
+attempts for one person and attempts with an empty current queue are valid.
+Date/sequence ordering, strict due boundaries and the fast-clock head shift apply
+unchanged. Bodies 1..27 reject the new domain and tags.
+
+This is C++ storage/mechanism support. Selected legacy status preparation, agent
+creation, mission transfer/payment/grants and live event execution remain separate.
+Opening does not seed NPC events. A due NPC event currently fails the complete
+world preparation atomically; it cannot fall through to offer expiry. The
+[private selected dispatch candidates](#npc-mission-dispatch-candidates) do not
+publish these facts. [Native persistence and adaptations](evidence/access-log-tracing.md#npc-persistence)
+define the recovered source mapping. Runtime181 and the base manifest are unchanged
+because no Lua or exposed VM contract changes.
 
 ### Contact and criminal record storage
 
@@ -6325,7 +6365,7 @@ Bodies 1..21 decode both additions as unknown without inference, Lua, RNG or
 writes. Bodies 22 and later require both keys, even when null; older bodies reject them.
 Unknown kinds, duplicate requirements, missing/extra fields, invalid types/ranges
 and cypher requirements without metadata reject during encoding and decoding.
-Normal saves write body 27 with the existing envelope/checksum and slot-generation
+Normal saves write body 28 with the existing envelope/checksum and slot-generation
 contract. Known fields retain their order and values under provider changes.
 Selected requirement preparation and partial identities are implemented in the
 [child authority contract](#criminal-and-cypher-child-authority), and final grants
@@ -7114,7 +7154,7 @@ never creates a missing Created field or substitutes the restore date.
 
 Bodies 1..19 decode preparation as unknown without Lua, resource reads, inference,
 RNG or writes. The new field under an older body and a missing field under body 20
-reject. Normal saves emit body 27 with the existing envelope/checksum; older
+reject. Normal saves emit body 28 with the existing envelope/checksum; older
 engines reject this version. Read-only probes expose only the preparation/role
 references, without record/password payloads. No provider, VM host, catalog entry
 or gameplay fingerprint changes in this storage-only checkpoint.
@@ -7763,7 +7803,7 @@ records native mappings and the local verification scope.
 
 ### Financial mission objectives and claims
 
-Record body 27 retains the type-3 objective key `financial_query`. It contains
+Record body 28 retains the type-3 objective key `financial_query`. It contains
 signed-32 `account`, raw `mode` and
 `receiver`. Mode is exactly `Balance`, `Loan` or `TraceTransfer`. Balance/Loan require
 null receiver and observe the current numeric value at delivery. TraceTransfer
@@ -7891,7 +7931,7 @@ must handle unavailable facts explicitly rather than silently reporting success.
 
 Bodies 1..13 remain type-1-only and bodies 14..16 admit types 1/2 only. Body-16
 inspection leaves recordChange absent and preserves known state/RNG without
-invoking Lua or writing files. Subsequent explicit saves use body 27. Malformed,
+invoking Lua or writing files. Subsequent explicit saves use body 28. Malformed,
 missing, wrongly typed, extra or cross-family fields reject, without partial
 state publication. Required provider state remains unsupported.
 
@@ -7961,7 +8001,7 @@ rewards and checked removal. Generation follows in MS8c5. See [the evidence](evi
 Typed record authoring uses session-initialize-v6, current mission-board-v6 and
 world-mail-v8. Existing record exports and host signatures retain their contracts;
 the financial additions do not change record predicates. State schemas remain null
-and current saves retain the body-17 objective fields in body 27. These hosts declare
+and current saves retain the body-17 objective fields in body 28. These hosts declare
 or evaluate typed world facts; none controls navigation, focus, presentation timing
 or UI audio.
 

@@ -132,16 +132,21 @@ fresh VM and shares only the candidate and portable RNG. The world publisher
 rechecks the full captured state before adopting all effects and emitting ordered
 diagnostics. Appending a temporary account preserves an unchanged connected
 principal; changing or removing existing credentials still revokes it. Pending
-type-6 missions use the ordinary board and save owner. Live NPC dispatch, saved
-attempt queues, hacked-computer news and legal consequences remain unsupported.
+type-6 missions use the ordinary board and save owner. Live NPC dispatch,
+hacked-computer news and legal consequences remain unsupported.
 
 NpcMissionDispatchRule prepares selected investigator and mission choices from
 captured status/rating and board facts. Lua owns tree-order eligibility, priority,
 age/difficulty selection and game-time deadlines. C++ validates captured indices,
 one assignment request and the returned RNG. Separate fresh exports preserve
 agent-before-board ordering and leave an explicit agent-factory request when the
-eligible cohort is empty. These are private candidates; saved status preparation,
-NPC queues, grants, event publication and attempt execution remain separate.
+eligible cohort is empty. These are private candidates. The independent optional
+[NPC domain](docs/CONTENT_PACKS.md#npc-status-queues-and-attempt-storage) saves raw
+player/person status, grants and ordered mission queues against canonical people.
+Named attempt events share the ordered world queue and resolve its current head
+at execution. Missing status remains unknown. Selected preparation, grants/payment
+and live event publication/execution remain separate; due NPC events explicitly
+reject world preparation until their executor is implemented.
 The [dispatch contract](docs/CONTENT_PACKS.md#npc-mission-dispatch-candidates)
 defines the inputs without assigning a live mission.
 

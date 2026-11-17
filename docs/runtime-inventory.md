@@ -6,13 +6,14 @@ The base manifest is 0.187.0 with runtime contract
 `org.hackerelite.lua-5.5.1.v181`, 47 Lua providers/scripts and 100 exports.
 The English catalogue has 1478 messages. All state schemas are null. Every VM
 has the bounded common `host.debug` binding in addition to its domain hosts. Numeric patches are unchanged by logging;
-logging configuration is absent from content identity and saves. Record body 27
+logging configuration is absent from content identity and saves. Record body 28
 stores canonical company/computer facts, ordered world-event deadlines and
 optional Contact terms/player-conviction/financial data and type-1/2/3/4/6 missions.
 Type 6 retains its captured hacker. Mission-owned codes and NPC priority default
 to empty/false when omitted. Breach sweeps publish selected investigation admission
 with banks, credentials, counters and RNG. Selected NPC investigator/offer choices
-now prepare private candidates; saved status/queues and live dispatch remain unsupported.
+now prepare private candidates. Optional NPC status/queues/grants and named events
+are saved without initialization; live dispatch remains unsupported.
 Type 3 retains bank/account/mode and an optional captured trace receiver. Numeric
 values are observed at delivery; TraceTransfer matches the captured name. Type 4 has
 typed saved record/field/two-fragment objectives and a selected read-only predicate;
@@ -179,6 +180,14 @@ instruction and host-call budgets. The [runtime contract](../src/scripts/contrac
 and numeric patches are part of gameplay identity.
 
 ## State and publication
+
+The optional NPC domain belongs to SessionState. It captures complete person
+status alongside ordered grants/queues and independent player status. Attempt
+events identify a person name, never an assigned mission. Body 28 preserves
+these facts, shared mission allocation and repeated event order without running
+rules. Unknown domains stay unknown; selected preparation and live execution
+remain separate. Due NPC events reject world preparation atomically. See the
+[storage contract](CONTENT_PACKS.md#npc-status-queues-and-attempt-storage).
 
 | Lifetime | Owner and restore contract |
 | --- | --- |

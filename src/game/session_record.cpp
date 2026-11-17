@@ -21,9 +21,10 @@ constexpr std::array<std::uint8_t, 8> magic{'H','E','S','E','S','S','0','1'};
 void require(bool condition) { if (!condition) fail(); }
 void fields(const Json &value, std::initializer_list<const char *> keys, const char *extra = nullptr,
             const char *secondExtra = nullptr, const char *thirdExtra = nullptr, const char *fourthExtra = nullptr,
-            const char *fifthExtra = nullptr, const char *sixthExtra = nullptr) {
+            const char *fifthExtra = nullptr, const char *sixthExtra = nullptr, const char *seventhExtra = nullptr) {
     require(value.is_object() && value.size() == keys.size() + (extra ? 1 : 0) + (secondExtra ? 1 : 0) +
-            (thirdExtra ? 1 : 0) + (fourthExtra ? 1 : 0) + (fifthExtra ? 1 : 0) + (sixthExtra ? 1 : 0));
+            (thirdExtra ? 1 : 0) + (fourthExtra ? 1 : 0) + (fifthExtra ? 1 : 0) + (sixthExtra ? 1 : 0) +
+            (seventhExtra ? 1 : 0));
     for (auto key : keys) require(value.contains(key));
     if (extra) require(value.contains(extra));
     if (secondExtra) require(value.contains(secondExtra));
@@ -31,6 +32,7 @@ void fields(const Json &value, std::initializer_list<const char *> keys, const c
     if (fourthExtra) require(value.contains(fourthExtra));
     if (fifthExtra) require(value.contains(fifthExtra));
     if (sixthExtra) require(value.contains(sixthExtra));
+    if (seventhExtra) require(value.contains(seventhExtra));
 }
 void rejectNuls(const Json &value) {
     if (value.is_string()) require(value.get_ref<const std::string &>().find('\0') == std::string::npos);
@@ -606,13 +608,43 @@ SessionInitializedWorld initializedWorldValue(const Json &value) {
     }
     return result;
 }
+Json npcWorldJson(const SessionNpcWorld &world) {
+    auto people = Json::array();
+    for (const auto &person : world.people) {
+        auto missions = Json::array();
+        for (const auto &mission : person.missions) missions.push_back(missionJson(mission));
+        people.push_back({{"person", person.person}, {"status", person.status}, {"links", person.links},
+                          {"codes", codesJson(person.codes)}, {"missions", std::move(missions)}});
+    }
+    return {{"player_status", world.playerStatus}, {"people", std::move(people)}};
+}
+SessionNpcWorld npcWorldValue(const Json &value, unsigned version) {
+    fields(value, {"player_status", "people"});
+    return {signed32(value.at("player_status")), array(value.at("people"), [version](const Json &item) {
+        fields(item, {"person", "status", "links", "codes", "missions"});
+        return SessionNpcPerson{unsigned32(item.at("person")), signed32(item.at("status")),
+            strings(item.at("links")), codes(item.at("codes"), version),
+            array(item.at("missions"), [version](const Json &mission) { return missionValue(mission, version); })};
+    })};
+}
+std::string_view eventKindName(WorldEventKind kind) {
+    switch (kind) {
+    case WorldEventKind::LoanInterest: return "loan-interest";
+    case WorldEventKind::MissionGeneration: return "mission-generation";
+    case WorldEventKind::OfferExpiry: return "offer-expiry";
+    case WorldEventKind::SecurityReset: return "security-reset";
+    case WorldEventKind::NpcMissionDispatch: return "npc-dispatch";
+    case WorldEventKind::NpcMissionAttempt: return "npc-attempt";
+    }
+    fail();
+}
 Json scheduleJson(const WorldSchedule &schedule) {
     auto events = Json::array();
-    for (const auto &event : schedule.events)
-        events.push_back({{"kind", event.kind == WorldEventKind::LoanInterest ? "loan-interest" :
-                                  event.kind == WorldEventKind::MissionGeneration ? "mission-generation" :
-                                  event.kind == WorldEventKind::SecurityReset ? "security-reset" : "offer-expiry"},
-                          {"date", event.date}, {"sequence", event.sequence}});
+    for (const auto &event : schedule.events) {
+        Json item{{"kind", eventKindName(event.kind)}, {"date", event.date}, {"sequence", event.sequence}};
+        if (event.agent) item["agent"] = *event.agent;
+        events.push_back(std::move(item));
+    }
     return {{"next_sequence", schedule.nextSequence}, {"events", std::move(events)}};
 }
 WorldSchedule scheduleValue(const Json &value, unsigned version) {
@@ -620,15 +652,20 @@ WorldSchedule scheduleValue(const Json &value, unsigned version) {
     require(value.at("next_sequence").is_number_unsigned());
     WorldSchedule result{value.at("next_sequence").get<std::uint64_t>(),
         array(value.at("events"), [version](const Json &item) {
-            fields(item, {"kind", "date", "sequence"});
+            require(item.is_object() && item.contains("kind"));
             const auto kind = string(item.at("kind"));
-            require((kind == "loan-interest" || kind == "mission-generation" ||
-                     (version >= 12 && kind == "offer-expiry") ||
-                     (version >= 19 && kind == "security-reset")) && item.at("sequence").is_number_unsigned());
-            return WorldEvent{kind == "loan-interest" ? WorldEventKind::LoanInterest :
-                              kind == "mission-generation" ? WorldEventKind::MissionGeneration :
-                              kind == "security-reset" ? WorldEventKind::SecurityReset : WorldEventKind::OfferExpiry,
-                              unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>()};
+            fields(item, {"kind", "date", "sequence"}, version >= 28 && kind == "npc-attempt" ? "agent" : nullptr);
+            std::optional<WorldEventKind> parsed;
+            for (const auto candidate : {WorldEventKind::LoanInterest, WorldEventKind::MissionGeneration,
+                    WorldEventKind::OfferExpiry, WorldEventKind::SecurityReset,
+                    WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt})
+                if (kind == eventKindName(candidate)) parsed = candidate;
+            require(parsed && (*parsed != WorldEventKind::OfferExpiry || version >= 12) &&
+                    (*parsed != WorldEventKind::SecurityReset || version >= 19) &&
+                    ((*parsed != WorldEventKind::NpcMissionDispatch && *parsed != WorldEventKind::NpcMissionAttempt) ||
+                     version >= 28) && item.at("sequence").is_number_unsigned());
+            return WorldEvent{*parsed, unsigned32(item.at("date")), item.at("sequence").get<std::uint64_t>(),
+                *parsed == WorldEventKind::NpcMissionAttempt ? std::optional(string(item.at("agent"))) : std::nullopt};
         })};
     result.validate();
     return result;
@@ -657,7 +694,7 @@ Json stateJson(const SessionState &state) {
             {"from", textJson(message.from)}, {"subject", textJson(message.subject)}, {"body", textJson(message.body)},
             {"links", message.links}, {"codes", codesJson(message.codes)}});
     for (const auto &mission : state.missions) missions.push_back(missionJson(mission));
-    return {{"generation", state.generation}, {"random_state", state.randomSeed}, {"date", state.date},
+    Json result{{"generation", state.generation}, {"random_state", state.randomSeed}, {"date", state.date},
         {"remote_files_initialized", state.remoteFilesInitialized},
         {"world_next_update", state.worldNextUpdate}, {"mail", state.mail ? mailJson(*state.mail) : Json(nullptr)},
         {"mission_board", state.missionBoard ? boardJson(*state.missionBoard) : Json(nullptr)},
@@ -679,6 +716,8 @@ Json stateJson(const SessionState &state) {
         {"hosts", std::move(hosts)}, {"links", state.links}, {"codes", codesJson(state.codes)}, {"route", state.route}, {"saved_route", state.savedRoute},
         {"messages", std::move(messages)}, {"missions", std::move(missions)},
         {"draft", draftJson(state.draft)}};
+    if (state.npcWorld) result["npc_world"] = npcWorldJson(*state.npcWorld);
+    return result;
 }
 SessionState state(const Json &value, OnboardingProfile profile, unsigned version) {
     const bool legacy = version == 1;
@@ -689,7 +728,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             "company_world", "world_schedule", "player_convictions"}, version >= 16 ? "population" : nullptr,
             version >= 18 ? "social_security" : nullptr, version >= 20 ? "initialized_world" : nullptr,
             version >= 21 ? "criminal" : nullptr, version >= 22 ? "high_security_hacks" : nullptr,
-            version >= 23 ? "financial" : nullptr);
+            version >= 23 ? "financial" : nullptr,
+            version >= 28 && value.contains("npc_world") ? "npc_world" : nullptr);
     else if (version >= 11)
         fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
             "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft",
@@ -709,6 +749,8 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
         version >= 3 ? "remote_files_initialized" : nullptr);
     SessionState result;
     result.profile = std::move(profile);
+    if (version >= 28 && value.contains("npc_world") && !value.at("npc_world").is_null())
+        result.npcWorld = npcWorldValue(value.at("npc_world"), version);
     if (version >= 23 && !value.at("financial").is_null()) result.financial = financialValue(value.at("financial"));
     if (version >= 22 && !value.at("high_security_hacks").is_null()) result.highSecurityHacks = signed32(value.at("high_security_hacks"));
     if (version >= 21 && !value.at("criminal").is_null()) result.criminal = criminalDatabaseValue(value.at("criminal"));
@@ -816,7 +858,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{
-            {"version", 27}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+            {"version", 28}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -837,7 +879,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 27))
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 28))
             fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());

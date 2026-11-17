@@ -179,6 +179,36 @@ void savedWorldGate(const ContentSet &content, const fs::path &root) {
     f.event(SecurityEvent::Update);
     require(s.state()->worldNextUpdate == now + 5, "Reload lost the next eligible world sweep");
 }
+void unsupportedNpcEvents(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "npc-events");
+    auto &s = f.session;
+    // A known cohort is captured explicitly; an ordinary person can still carry status.
+    s.state()->population = SessionPopulation{2, {{1, "Saved investigator", "127.0.0.1", "128.185.0.4",
+        "127.0.0.1", 30, 0, 0, true, {}}}, {}};
+    s.state()->npcWorld = SessionNpcWorld{0, {}};
+    for (const auto &person : s.state()->population->people)
+        s.state()->npcWorld->people.push_back({person.id, 0, {}, {}, {}});
+    const auto now = s.state()->date;
+    auto stale = s.prepareWorldUpdate();
+    s.state()->npcWorld->people[0].status = -1;
+    rejects([&] { s.commitSecurity(stale); });
+    require(s.state()->worldNextUpdate == 0, "NPC status changes did not invalidate prepared world authority");
+    s.state()->npcWorld->people[0].status = 0;
+    s.state()->worldSchedule->events[0].date = now - 2;
+    s.state()->loanInterestNext = now - 2;
+    for (const auto kind : {WorldEventKind::NpcMissionDispatch, WorldEventKind::NpcMissionAttempt}) {
+        s.state()->worldSchedule->insert(kind, now - 1,
+            kind == WorldEventKind::NpcMissionAttempt ? std::optional(s.state()->population->people[0].name) : std::nullopt);
+        s.state()->worldNextUpdate = 0;
+        s.state()->validate(content);
+        const auto before = *s.state();
+        const auto files = disk(f.home);
+        rejects([&] { s.prepareWorldUpdate(); }, "NPC event execution is unavailable");
+        require(s.state()->sameWorld(before) && disk(f.home) == files && !s.security(),
+                "Unsupported NPC execution consumed a queue, expired offers or published world/RNG effects");
+        std::erase_if(s.state()->worldSchedule->events, [&](const auto &event) { return event.kind == kind; });
+    }
+}
 void lifecycle(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "lifetime");
     auto &s = f.session;
@@ -401,6 +431,7 @@ int main(int argc, char *argv[]) {
         }
         defaults(base, root);
         savedWorldGate(base, root);
+        unsupportedNpcEvents(base, root);
         lifecycle(base, root);
         const auto selected = ContentSet::load({pack, example, root / "accounts"}, &data);
         custom(selected, root);

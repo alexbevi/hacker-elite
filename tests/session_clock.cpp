@@ -121,6 +121,35 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
             SessionClock invalid(selected);
         });
     }
+    {
+        SessionClock npcClock(content);
+        SessionState state;
+        state.date = 100; state.speed = 4;
+        state.worldSchedule.emplace();
+        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, 110, "Saved investigator é");
+        state.worldSchedule->insert(WorldEventKind::NpcMissionAttempt, 110, "Saved investigator é");
+        npcClock.update(state, 151);
+        require(state.date == 112 && state.worldSchedule->events[0].date == 111 &&
+                    state.worldSchedule->events[1].date == 110 &&
+                    state.worldSchedule->events[0].agent == "Saved investigator é" &&
+                    state.worldSchedule->events[1].agent == "Saved investigator é",
+                "Fast clock sorted tied NPC attempts or dropped the captured identity");
+        state.worldSchedule->validate();
+        const auto before = *state.worldSchedule;
+        for (const auto &[kind, name] : std::vector<std::pair<WorldEventKind, std::optional<std::string>>>{
+            {WorldEventKind::NpcMissionAttempt, {}}, {WorldEventKind::NpcMissionAttempt, ""},
+            {WorldEventKind::NpcMissionAttempt, std::string(128, 'x')},
+            {WorldEventKind::NpcMissionAttempt, std::string(1, char(0xff))},
+            {WorldEventKind::NpcMissionAttempt, std::string("bad\0name", 8)},
+            {WorldEventKind::LoanInterest, "unexpected"}, {static_cast<WorldEventKind>(99), {}}}) {
+            rejects([&] { state.worldSchedule->insert(kind, 120, name); });
+            require(*state.worldSchedule == before, "Invalid event insertion consumed an identity or changed the queue");
+        }
+        require(state.worldSchedule->detachDue(111).empty(), "NPC attempts ignored the strict head boundary");
+        const auto due = state.worldSchedule->detachDue(112);
+        require(due == before.events && state.worldSchedule->events.empty(),
+                "Due NPC attempts lost head order, multiplicity or payload");
+    }
     auto cancelled = std::make_shared<std::atomic_bool>(false);
     SessionClock stopped(content, cancelled);
     date = 100;
