@@ -42,7 +42,7 @@ def prepare(root, base):
     folder = root / 'private-bank'
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('world-authentication-v8')
+    manifest['requires'].append('world-authentication-v9')
     declaration = copy.deepcopy(model['behaviors']['world.authentication'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'rule': declaration}

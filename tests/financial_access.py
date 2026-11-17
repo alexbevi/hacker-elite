@@ -15,7 +15,10 @@ def fixtures(root, base):
     model = json.loads((base / 'manifest.json').read_text())
     default = (base / 'scripts/world_authentication.lua').read_text()
     for name, body in {'allow': 'true', 'deny': 'false', 'error': 'error("bank-access-private-marker")'}.items():
-        source = default.replace('local threshold\n', f'if operation == "bank.account.read" then return {body} end\n        local threshold\n')
+        source = default.replace('local threshold\n', f'if operation == "bank.account.read" or operation == "bank.statement.read" then return {body} end\n        local threshold\n')
+        write_pack(root / name, model, source)
+    for name, operation in {'statement-only': 'bank.statement.read', 'account-only': 'bank.account.read'}.items():
+        source = default.replace('local threshold\n', f'if operation == "bank.account.read" or operation == "bank.statement.read" then return operation == "{operation}" end\n        local threshold\n')
         write_pack(root / name, model, source)
     source = default.replace('host.grant(name, security)', 'host.grant("No account", security)')
     write_pack(root / 'alias', model, source)
@@ -24,7 +27,7 @@ def fixtures(root, base):
 def write_pack(folder, model, source):
     manifest = gameplay_pack(folder)
     manifest['dependencies'] = {'org.hackerelite.base': model['version']}
-    manifest['requires'].append('world-authentication-v8')
+    manifest['requires'].append('world-authentication-v9')
     declaration = copy.deepcopy(model['behaviors']['world.authentication'])
     declaration['script'] = 'scripts/flow.lua'
     manifest['behaviors'] = {'authentication': declaration}

@@ -27,6 +27,7 @@
 #include <functional>
 #include <stdexcept>
 #include <utility>
+#include <variant>
 
 namespace HackerElite {
 class GatewayDefinitions;
@@ -37,6 +38,14 @@ struct RemoteBankAccount {
     std::string owner, company;
     std::int32_t balance, loan;
     bool operator==(const RemoteBankAccount &) const = default;
+};
+// Current-account entries retain catalog recipes; raw accounts retain sparse
+// visible/original pairs. Neither snapshot authorizes a later read or edit.
+struct RemoteBankStatement {
+    FinancialAccountReference reference;
+    std::string company;
+    std::variant<AccessLogBank, std::vector<SessionAccountLog>> logs;
+    bool operator==(const RemoteBankStatement &) const = default;
 };
 enum class SessionOrigin { Created, Restored };
 struct SessionOpenResult {
@@ -417,6 +426,7 @@ public:
     // Resolve the authenticated login record's account at the connected bank.
     // Finance's selected current account is never changed by this read.
     std::optional<RemoteBankAccount> remoteBankAccount();
+    std::optional<RemoteBankStatement> remoteBankStatement();
     std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
@@ -469,6 +479,7 @@ public:
     SessionPublication logoff(const SessionStorage &storage, const ContentSet &content,
                               ScriptCancellation cancellation = {});
 private:
+    std::optional<RemoteBankAccount> readRemoteBankAccount(RemoteOperation operation);
     class PasswordTask;
     TaskHandle addPasswordTask(const ContentSet &content, float version);
     class TraceTrackerTask;

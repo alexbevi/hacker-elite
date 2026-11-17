@@ -23,6 +23,16 @@ def fixtures(root, base):
     for name, w, h in [('userid',220,120),('proceed',80,15),('proceed_h',80,15),('proceed_c',80,15)]:
         (root / f'graphics/{name}.tif').write_bytes(tiff(w,h,3,bytes([30,60,90])*w*h))
     model=json.loads((base/'manifest.json').read_text())
+    # The two-person page fixture does not populate every bank for mission generation.
+    folder=root/'no-offers'
+    pack=gameplay_pack(folder);pack['dependencies']={'org.hackerelite.base':model['version']}
+    pack['id']='org.example.customer-offers'
+    pack['requires'].append('mission-generation-v8')
+    d=copy.deepcopy(model['behaviors']['missions.generate']);d['script']='scripts/flow.lua'
+    pack['behaviors']={'generation':d}
+    pack['replacements']={'org.hackerelite.base:missions.generate':'generation'}
+    (folder/'scripts/flow.lua').write_text('return {initialize=function() return nil end, generate=function() return nil end, next_deadline=function(date) return date+3600 end}')
+    write_json(folder/'manifest.json',pack)
     rule='''return {initialize=function(n,initial)
 host.world();host.reference_current()
 local t="org.hackerelite.base:world.population.identity"
@@ -40,7 +50,7 @@ host.financial_person(7,-4,0);return nil end}'''
         source=rule.replace('"lua-secret",3,','"lua-secret",11,') if name in ['limited','allow'] else rule
         (folder/'scripts/financial.lua').write_text(source)
         if name in ['deny','allow']:
-            pack['requires'].append('world-authentication-v8')
+            pack['requires'].append('world-authentication-v9')
             d=copy.deepcopy(model['behaviors']['world.authentication']);d['script']='scripts/authentication.lua'
             pack['behaviors']['authentication']=d;pack['replacements']['org.hackerelite.base:world.authentication']='authentication'
             body='if operation=="bank.account.read" then return false end' if name=='deny' else 'if operation=="bank.account.read" or operation=="bank.account.manage" then return true end'

@@ -17,10 +17,10 @@ def providers(root, base):
     security = (base / 'scripts/world_security.lua').read_text()
     sources = {
         'module-error': ('world.initialized-computers', 'initialized-computers-v1', 'error("Retired initializer must stay inactive")'),
-        'connection-roles': ('world.authentication', 'world-authentication-v8', authentication.replace(
+        'connection-roles': ('world.authentication', 'world-authentication-v9', authentication.replace(
             'if not running then return "offline" end',
             'if host.initialized_known() and host.computer_role() == "uplink-internal" then return "private" end\n        if not running then return "offline" end', 1)),
-        'auth-roles': ('world.authentication', 'world-authentication-v8', authentication.replace(
+        'auth-roles': ('world.authentication', 'world-authentication-v9', authentication.replace(
             'local threshold\n', '''local threshold
         if host.initialized_known() and host.computer_role() == "uplink-internal" then
             return operation == "records.read" and security <= 5

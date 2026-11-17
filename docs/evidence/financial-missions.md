@@ -216,7 +216,10 @@ names, endpoint, credentials and account values. Separate selected permission ca
 deny Read, deny all rows at native security 11, or allow that level. Failure cases
 make menu/account text unrenderable to check preflight preservation. Default/custom
 fresh-process inspection starts disconnected, requires login and compares complete
-saved records plus unchanged profile bytes/mtimes. Pixel review covers the account
+saved records, permitting only the checked connection/login/disconnect computer-log
+appends. Profile bytes/mtimes remain unchanged. Its two-person world selects a no-offer
+rule because it does not populate all banks for ordinary mission generation.
+Pixel review covers the account
 view and enabled/disabled menu rows. These checks do not execute the retail binary
 or establish physical-input, audio or full native gameplay parity.
 
@@ -446,13 +449,13 @@ Person; its settlement does not require enabling this player-theft path.
 
 ### Implementation boundary
 
-Shared log storage is integrated. The remaining API and controller rows describe
-planned extensions, not registered operations:
+Shared log storage and scoped statement reads are integrated. The controller,
+transfer rule and TraceTransfer objective rows remain planned extensions:
 
 | Owner | Contract |
 | --- | --- |
 | Shared log storage | Financial accounts and optional computer logs share AccessLog/AccessLogPair/AccessLogBank values. Body 25 adds optional computer logs; bodies 1..24 retain unknown computer logs without preparation. Financial nested JSON and the current SessionAccount log owner are unchanged. Sparse visible/original values remain independent through record/storage round trips. No automatic writes or statement operation is enabled by this storage boundary. |
-| Selected authentication and C++ authority | Add bank.statement.read / RemoteOperation::ReadBankStatement through the next authentication feature. Lua owns the default threshold; GameSession resolves the current full principal's exact account under connection/credential scope, preserving unknown versus prepared-empty data. Reuse the current-account log adapter. |
+| Selected authentication and C++ authority | Authentication v9 adds bank.statement.read / RemoteOperation::ReadBankStatement. Lua owns the default threshold. GameSession::remoteBankStatement shares the account reader's canonical lookup under current full-principal/connection/credential scope and returns owned raw log pairs or current purchase-log recipes. Missing authority/data differs from a prepared empty bank. Snapshots supply no later editing authority. |
 | C++ log controller and catalogs | Reuse one log-page mechanism for computer and account sources with typed bindings, fifteen physical-slot rows, scoped callbacks, Proxy-gated task targeting and same-bank close. Proposed text prefixes are remote.logs.* and desktop.bank.statement.*; presentation does not need a Lua behavior. |
 | Selected bank.transfer rule | One proposed bank.transfer behavior owns positive-amount, sufficient-funds and supported-consequence decisions. C++ supplies captured canonical facts and one validated settlement operation for balance wrapping and paired log publication. Do not put a second active funds policy in the C++ mechanism. Player-theft outcomes stay explicitly unsupported until their complete path exists. |
 | Existing missions.generate / missions.financial-query | Lua retains selection, numeric/RNG order, pre-credit and unchecked-refusal semantics. Extend the typed objective with captured receiver identity only after proving its native bounds; use a later free record-body version after the reserved computer-log schema. Completion keeps native ASCII-insensitive receiver-name matching. |

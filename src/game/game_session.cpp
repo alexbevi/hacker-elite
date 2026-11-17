@@ -298,13 +298,16 @@ bool GameSession::permitsRemote(const SessionAuthentication &authentication, Rem
     }
 }
 std::optional<RemoteBankAccount> GameSession::remoteBankAccount() {
-    if (!permitsRemote(RemoteOperation::ReadBankAccount)) return {};
+    return readRemoteBankAccount(RemoteOperation::ReadBankAccount);
+}
+std::optional<RemoteBankAccount> GameSession::readRemoteBankAccount(RemoteOperation operation) {
+    if (!permitsRemote(operation)) return {};
     const auto &address = _state->route.back();
     const auto *computer = _state->findComputer(address);
     if (!computer || !_state->findFinancialBank(address)) return {};
     const auto *record = computer->records.first("Name", _remoteAccess->_principal.name);
     const auto *key = record ? record->field("Account Number") : nullptr;
-    if (!key) return {};
+    if (!key || *key != _remoteAccess->_principal.name) return {};
     std::int32_t number;
     const auto parsed = std::from_chars(key->data(), key->data() + key->size(), number);
     if (parsed.ec != std::errc{} || parsed.ptr != key->data() + key->size() || *key != std::to_string(number))
@@ -313,6 +316,15 @@ std::optional<RemoteBankAccount> GameSession::remoteBankAccount() {
     const auto account = _state->financialAccount(reference);
     if (!account) return {};
     return RemoteBankAccount{reference, std::string(account->owner), computer->company, account->balance, account->loan};
+}
+std::optional<RemoteBankStatement> GameSession::remoteBankStatement() {
+    const auto account = readRemoteBankAccount(RemoteOperation::ReadBankStatement);
+    if (!account) return {};
+    const auto *bank = _state->findFinancialBank(account->reference.bank);
+    const auto *entry = bank->find(account->reference.number);
+    if (const auto *owned = std::get_if<OwnedFinancialAccount>(&entry->value))
+        return RemoteBankStatement{account->reference, account->company, owned->logs};
+    return RemoteBankStatement{account->reference, account->company, _state->account.logs};
 }
 TaskHandle GameSession::startTutorial(const ContentSet &content, std::string locale) {
     if (!_state || !_state->bootComplete || !_tasks)

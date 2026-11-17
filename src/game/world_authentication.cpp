@@ -25,7 +25,7 @@ std::string_view remoteOperationName(RemoteOperation operation) {
     constexpr std::array names{"news.read",        "missions.list", "software.purchase", "hardware.purchase",
                                "gateway.exchange", "rankings.read", "help.read",         "host.admin",
                                "files.list",       "logs.read",     "console.open", "records.read", "links.list",
-                               "bank.account.read", "bank.account.manage"};
+                               "bank.account.read", "bank.account.manage", "bank.statement.read"};
     const auto index = static_cast<unsigned>(operation);
     if (index >= names.size()) throw std::invalid_argument("Unknown remote operation");
     return names[index];
@@ -69,7 +69,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
     const auto credential = selected.declaration.exports.find("credential");
     const auto connection = selected.declaration.exports.find("connection");
     const auto cypher = selected.declaration.exports.find("cypher");
-    if (!selected.requirements.contains("world-authentication-v8") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains("world-authentication-v9") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 5 || login == selected.declaration.exports.end() ||
         permission == selected.declaration.exports.end() ||
         login->second.arguments != std::vector(5, ScriptKind::String) || login->second.result != ScriptKind::Nil ||
@@ -83,7 +83,7 @@ WorldAuthentication::WorldAuthentication(const ContentSet &content, ScriptCancel
         connection->second.result != ScriptKind::String || cypher == selected.declaration.exports.end() ||
         cypher->second.arguments != std::vector{ScriptKind::Integer} || cypher->second.result != ScriptKind::Nil)
         throw std::runtime_error(
-            "Authentication requires world-authentication-v8 with authenticate, permits, credential, connection and cypher");
+            "Authentication requires world-authentication-v9 with authenticate, permits, credential, connection and cypher");
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"grant",
                      {ScriptKind::String, ScriptKind::Integer},

@@ -58,7 +58,7 @@ return {generate=f,registered=f}'''
         m['dependencies'] = {'org.hackerelite.base': model['version']}
         m['behaviors'], m['replacements'] = {}, {}
         if name in ['readonly','custom']:
-            m['requires'].append('world-authentication-v8')
+            m['requires'].append('world-authentication-v9')
             d = copy.deepcopy(model['behaviors']['world.authentication']); d['script'] = 'scripts/flow.lua'
             m['behaviors']['auth'] = d; m['replacements']['org.hackerelite.base:world.authentication'] = 'auth'
             (folder / 'scripts/flow.lua').write_text(auth)

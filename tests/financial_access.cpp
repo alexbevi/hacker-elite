@@ -35,6 +35,8 @@ struct Fixture {
             state.account.number = 50;
             state.codes.clear();
             Test::addFinancialWorld(state);
+            state.account.logs.push_back({state.date, "unknown", "Agent", 1, 0,
+                {"org.hackerelite.base:software.market", "org.hackerelite.base:software.market.charge.description", {}}});
             auto &computer = state.companyWorld->computers[1];
             require(computer.records.setField(computer.records.first("Name", "50")->id, "Security",
                                               std::to_string(level)),
@@ -51,12 +53,14 @@ struct Fixture {
     void connect(std::string address = Test::companyInternal) {
         auto connection = game.prepareConnection({"127.0.0.1", std::move(address)}, true, content);
         game.commitConnection(connection);
-        require(!game.remoteBankAccount(), "Connection alone granted account access");
+        require(!game.remoteBankAccount() && !game.remoteBankStatement(),
+                "Connection alone granted account or statement access");
     }
     void login(std::string_view password = "private-bank-password-50") {
         auto prepared = game.prepareAuthentication("50", password);
         require(prepared.has_value(), "Canonical numeric credentials failed");
-        require(!game.remoteBankAccount(), "Unpublished authentication exposed account data");
+        require(!game.remoteBankAccount() && !game.remoteBankStatement(),
+                "Unpublished authentication exposed account or statement data");
         game.commitAuthentication(*prepared);
     }
 };
@@ -78,14 +82,16 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
                 "Read-only restore altered the complete record");
         GameSession game;
         game.publish(opening, changed);
-        require(!game.remoteBankAccount() && !game.remotePrincipal() && !game.state()->connected,
+        require(!game.remoteBankAccount() && !game.remoteBankStatement() &&
+                    !game.remotePrincipal() && !game.state()->connected,
                 "Restore recreated a transient bank grant");
         auto connection = game.prepareConnection({"127.0.0.1", Test::companyInternal}, true, changed);
         game.commitConnection(connection);
         auto login = game.prepareAuthentication("50", "private-bank-password-50");
         require(login.has_value(), "Changed permission provider lost canonical login");
         game.commitAuthentication(*login);
-        require(!game.remoteBankAccount() && storage.load(profile, changed)->record == saved->record,
+        require(!game.remoteBankAccount() && !game.remoteBankStatement() &&
+                    storage.load(profile, changed)->record == saved->record,
                 "Changed live permission was ignored or wrote saved accounts");
         std::cout
             << "Fresh bank restore retained exact financial facts and required new selected authorization\n";
@@ -100,6 +106,12 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     ordinary.login();
     const auto before = encodeSessionRecord(*ordinary.game.state(), content);
     const auto read = ordinary.game.remoteBankAccount();
+    const auto statement = ordinary.game.remoteBankStatement();
+    const auto &rawLogs = std::get<OwnedFinancialAccount>(
+        ordinary.game.state()->findFinancialBank(Test::companyInternal)->find(50)->value).logs;
+    require(statement == std::optional(RemoteBankStatement{
+                {Test::companyInternal, 50}, "Fixture Company", rawLogs}),
+            "Statement lost sparse originals, raw data or canonical bank/account identity");
     require(read == std::optional(RemoteBankAccount{
                         {Test::companyInternal, 50}, "Saved owner é", "Fixture Company", -200, 3000}) &&
                 ordinary.game.bankLoanRate(read->loan) == 20 && ordinary.game.state()->account == finance &&
@@ -108,34 +120,73 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     auto &bank = ordinary.game.state()->financial->banks[0].accounts;
     auto entries = bank.entries();
     std::get<OwnedFinancialAccount>(entries[0].value).balance = -900;
+    std::get<OwnedFinancialAccount>(entries[0].value).logs.append(
+        {ordinary.game.state()->date, Test::companyInternal, "Later actor", 7, 0,
+         {std::string("77.8.9.12 700"), std::string("500"), std::nullopt}});
     bank = FinancialBank::restore(std::move(entries), bank.previousNumber());
     require(ordinary.game.remoteBankAccount()->balance == -900 && read->balance == -200,
             "Account read cached stale money or returned borrowed storage");
+    require(std::get<AccessLogBank>(ordinary.game.remoteBankStatement()->logs).entries().size() == 4 &&
+                std::get<AccessLogBank>(statement->logs).entries().size() == 3,
+            "Statement cached stale logs or returned borrowed storage");
     ordinary.connect(finance.bank);
     ordinary.login("bank-access-private-key");
     const auto current = ordinary.game.remoteBankAccount();
+    const auto currentStatement = ordinary.game.remoteBankStatement();
     require(current && current->reference == FinancialAccountReference{finance.bank, 50} &&
                 current->owner == "Agent" && current->balance == finance.balance &&
                 current->loan == finance.loan && ordinary.game.state()->account == finance,
             "Equal numbers at different banks aliased, or remote access retargeted Finance");
+    require(currentStatement == std::optional(RemoteBankStatement{
+                {finance.bank, 50}, "Fixture Company", finance.logs}),
+            "Current statement duplicated raw log storage or discarded catalog recipes");
     ordinary.game.state()->account.balance += 123;
+    ordinary.game.state()->account.logs.front().source = "changed";
     require(ordinary.game.remoteBankAccount()->balance == finance.balance + 123,
             "Current account tag duplicated live money");
+    require(std::get<std::vector<SessionAccountLog>>(ordinary.game.remoteBankStatement()->logs).front().source == "changed" &&
+                std::get<std::vector<SessionAccountLog>>(currentStatement->logs).front().source == "unknown",
+            "Current statement cached live recipes or returned a borrowed purchase-log entry");
+    ordinary.game.state()->account.logs.clear();
+    const auto emptyCurrent = ordinary.game.remoteBankStatement();
+    require(emptyCurrent && std::get<std::vector<SessionAccountLog>>(emptyCurrent->logs).empty(),
+            "Known-empty current statement was confused with unavailable data");
     ordinary.game.state()->route.back() = Test::companyInternal;
-    require(!ordinary.game.remoteBankAccount(), "Forged route retained a different bank's grant");
+    require(!ordinary.game.remoteBankAccount() && !ordinary.game.remoteBankStatement(),
+            "Forged route retained a different bank's grant");
     for (const auto level : {10, 11}) {
         Fixture boundary(content, root / ("level-" + std::to_string(level)), level);
         boundary.connect();
         boundary.login();
         require(boundary.game.remoteBankAccount().has_value() == (level == 10),
                 "Customer menu threshold is not inclusive 10");
+        require(boundary.game.remoteBankStatement().has_value() == (level == 10),
+                "Statement permission threshold is not inclusive 10");
     }
     for (const auto phase : {0, 1}) {
         Fixture missing(content, root / ("phase-" + std::to_string(phase)), 3, phase);
         missing.connect();
         missing.login();
-        require(!missing.game.remoteBankAccount(),
+        require(!missing.game.remoteBankAccount() && !missing.game.remoteBankStatement(),
                 "TYPE-8 credentials fabricated unknown/empty financial data");
+    }
+    Fixture empty(content, root / "empty");
+    empty.connect();
+    auto emptyLogin = empty.game.prepareAuthentication("3", "private-bank-password-3");
+    require(emptyLogin.has_value(), "Known-empty account could not authenticate");
+    empty.game.commitAuthentication(*emptyLogin);
+    const auto emptyStatement = empty.game.remoteBankStatement();
+    require(emptyStatement && emptyStatement->reference.number == 3 &&
+                std::get<AccessLogBank>(emptyStatement->logs).entries().empty(),
+            "Prepared-empty statement was confused with unavailable data");
+    Fixture malformed(content, root / "malformed");
+    malformed.connect();
+    malformed.login();
+    auto &malformedRecords = malformed.game.state()->companyWorld->computers[1].records;
+    for (const auto *key : {"3", "050", "not-a-number"}) {
+        malformedRecords.setField(malformedRecords.first("Name", "50")->id, "Account Number", key);
+        require(!malformed.game.remoteBankStatement() && !malformed.game.remoteBankAccount(),
+                "Changed/malformed account key selected a foreign account or current fallback");
     }
     Fixture stale(content, root / "stale");
     stale.connect();
@@ -143,18 +194,29 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     const auto epoch = stale.game.remoteAccessEpoch();
     auto &records = stale.game.state()->companyWorld->computers[1].records;
     records.setField(records.first("Name", "50")->id, "Password", "changed");
-    require(!stale.game.remoteBankAccount() && stale.game.remoteAccessEpoch() > epoch,
+    require(!stale.game.remoteBankStatement() && !stale.game.remoteBankAccount() &&
+                stale.game.remoteAccessEpoch() > epoch,
             "Changed canonical credentials retained a bank read grant");
     const auto allowed = selected("allow");
     Fixture custom(allowed, root / "custom", 11);
     custom.connect();
     custom.login();
     require(custom.game.remoteBankAccount().has_value(), "C++ duplicated the default security threshold");
+    require(custom.game.remoteBankStatement().has_value(), "C++ duplicated the statement security threshold");
+    for (const auto *name : {"statement-only", "account-only"}) {
+        const auto independent = selected(name);
+        Fixture scope(independent, root / name, 11);
+        scope.connect();
+        scope.login();
+        require(scope.game.remoteBankAccount().has_value() == (std::string_view(name) == "account-only") &&
+                    scope.game.remoteBankStatement().has_value() == (std::string_view(name) == "statement-only"),
+                "Account and statement permissions were coupled");
+    }
     const auto alias = selected("alias");
     Fixture foreign(alias, root / "foreign");
     foreign.connect();
     foreign.login();
-    require(!foreign.game.remoteBankAccount(),
+    require(!foreign.game.remoteBankAccount() && !foreign.game.remoteBankStatement(),
             "Custom principal without an Account Number resolved another account");
     const auto broken = selected("error");
     Fixture error(broken, root / "failed");
@@ -172,16 +234,32 @@ void run(const fs::path &data, const fs::path &base, const fs::path &root, bool 
     require(failed && !error.game.remotePrincipal() &&
                 encodeSessionRecord(*error.game.state(), broken) == unchanged,
             "Permission error fell back, retained a grant or changed canonical accounts");
+    Fixture statementError(broken, root / "statement-failed");
+    statementError.connect();
+    statementError.login();
+    const auto statementBefore = encodeSessionRecord(*statementError.game.state(), broken);
+    failed = false;
+    try {
+        (void)statementError.game.remoteBankStatement();
+    } catch (const std::exception &e) {
+        require(std::string_view(e.what()).find("bank-access-private-marker") == std::string_view::npos,
+                "Private statement permission payload escaped");
+        failed = true;
+    }
+    require(failed && !statementError.game.remotePrincipal() &&
+                encodeSessionRecord(*statementError.game.state(), broken) == statementBefore,
+            "Statement failure fell back, retained a grant or changed world/RNG");
     Fixture saved(content, root / "persisted");
     saved.connect();
     saved.login();
     require(saved.game.remoteBankAccount().has_value(), "Cannot read account before saving");
     auto disconnected = saved.game.prepareConnection({"127.0.0.1"}, false, content);
     saved.game.commitConnection(disconnected);
-    require(!saved.game.remoteBankAccount(), "Disconnect retained account authority");
+    require(!saved.game.remoteBankAccount() && !saved.game.remoteBankStatement(),
+            "Disconnect retained account authority");
     saved.game.save(saved.storage, content);
     std::cout << "Numeric customer principals, exact bank/account reads, Lua permissions, scope retirement "
-                 "and read-only money passed\n";
+                 "read-only money and raw/current statement snapshots passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

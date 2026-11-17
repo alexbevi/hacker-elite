@@ -3153,7 +3153,7 @@ Decypher uses the task contract above.
 ## Remote authentication and permissions
 
 `org.hackerelite.base:world.authentication` requires behaviors-v1,
-world-authentication-v8 and null state_schema. It exports exactly:
+world-authentication-v9 and null state_schema. It exports exactly:
 
 ```text
 authenticate(address, name, code, registered_name, registered_code: string) -> nil
@@ -3215,23 +3215,23 @@ query creates no grant, discovered code, task target or saved mutation. T8a3
 must bind the returned value to live session/connection/field identity before
 publication. The unknown-phase initialized account adapter does not support mutable
 remote record banks. Known phases use canonical records and role authority below.
-world-authentication-v1/v2/v3/v4/v5/v6/v7 are rejected; examples and checks use v8. Existing standalone saves remain structurally compatible
+world-authentication-v1/v2/v3/v4/v5/v6/v7/v8 are rejected; examples and checks use v9. Existing standalone saves remain structurally compatible
 under the current diagnostic-fingerprint policy.
 
 ### Customer bank account authority
 
-The v8 operation vocabulary includes `bank.account.read` and `bank.account.manage`
-without changing exports, hosts or state_schema. Default Lua permits both at
-security <=10 on the PlayerBank role and on otherwise unassigned canonical TYPE-8
+The v9 operation vocabulary includes `bank.account.read`, `bank.account.manage`
+and `bank.statement.read` without changing exports, hosts or state_schema.
+Default Lua permits each at security <=10 on the PlayerBank role and on otherwise unassigned canonical TYPE-8
 computers. Manage controls management-menu navigation independently of account
-reads. Other bank operations remain unsupported. Numeric customer names/passwords use the canonical
-account/credential queries and each bank's login difficulty. Human owner text is
+reads and statement reads. Other bank operations remain unsupported. Numeric
+customer names/passwords use the canonical account/credential queries and each bank's login difficulty. Human owner text is
 not a login identity. A replacement may change the permission threshold or deny it.
 
 [GameSession::remoteBankAccount](../src/game/game_session.cpp) queries that selected
 permission under a current full remote principal. It then requires a declared
 canonical financial bank at the connected endpoint, looks up the principal's
-exact Record Name, and resolves its Account Number as a canonical signed-32 decimal
+exact Record Name, and resolves its matching Account Number as a canonical signed-32 decimal
 key in that bank. TYPE alone, a remembered code, a public connection, an unpublished
 login or a custom principal without a matching account record supplies no account.
 Unknown/empty financial domains return no result, without an implicit player-account
@@ -3246,6 +3246,31 @@ world storage. Equal account numbers at different banks remain distinct. A curre
 account tag reads SessionAccount; it never duplicates or selects a second money
 owner. This query changes no Finance selection, account, RNG, route, log or save.
 The selected bank.loan-terms query remains the APR authority for the observed loan.
+
+### Customer bank statement authority
+
+[GameSession::remoteBankStatement](../src/game/game_session.cpp) uses the same
+canonical account lookup under the independent `bank.statement.read` permission.
+Read Account or Manage permission alone grants no statement access. Lua owns the
+default security <=10 decision; replacements may deny it or allow a higher level.
+The query requires the current full principal and connection/credential scope,
+with no fallback to Finance's account or a remembered password.
+
+RemoteBankStatement owns the exact bank/account reference, raw company name and
+a variant of `AccessLogBank` or `std::vector<SessionAccountLog>`. Owned accounts return
+complete sparse visible/original pairs, including original-only slots and null
+versus allocated-empty data values. The current-account tag copies its existing
+immutable purchase-log recipes instead of creating another raw log bank or
+formatting catalog text in the game layer. A prepared empty statement returns an
+empty value; unavailable financial data or authority returns no snapshot.
+
+Snapshots are observations, not access grants or editing targets. Controllers
+must retain their own page/access lifetime and requery for later observations.
+Queries consume no RNG and change no account, log, route, Finance selection or
+saved file. Permission errors retire authority and propagate a sanitized failure.
+Body 25 is unchanged. Statement presentation and log-task targeting remain
+unimplemented. [Native binding](evidence/financial-missions.md#account-statement-binding-and-presentation)
+and the [access check](../tests/financial_access.py) cover this boundary.
 
 ### Customer bank pages
 
@@ -3274,9 +3299,10 @@ or changes Finance's current account. The Finance shortcut keeps its existing
 current-account adapter and behavior.
 
 Known financial worlds restore disconnected without grants or tasks. Reauthentication
-and inspection do not rewrite profiles or regenerate saved financial facts. Native
-login logs, statements, transfers, loans, account creation/closure and admin
-authentication remain unsupported. [Evidence](evidence/financial-missions.md#customer-account-access)
+and inspection do not rewrite profiles or regenerate saved financial facts.
+Statement presentation, transfers, loans, account creation/closure and admin
+authentication remain unsupported. Computer login logs use the separate
+[access-log rule](#computer-access-log-storage). [Evidence](evidence/financial-missions.md#customer-account-access)
 records native destinations, thresholds, binding and lifetime; the
 [customer UI check](../tests/financial_customer.py) covers supported default/custom
 flows and failure preservation on the local macOS host.

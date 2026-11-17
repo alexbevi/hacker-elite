@@ -69,14 +69,14 @@ return {
         elseif role == "criminal" then
             threshold = ({["records.read"]=10, ["logs.read"]=1, ["host.admin"]=1})[operation]
         elseif role == "player-bank" then
-            threshold = (operation == "bank.account.read" or operation == "bank.account.manage") and 10 or nil
+            threshold = (operation == "bank.account.read" or operation == "bank.account.manage" or operation == "bank.statement.read") and 10 or nil
         elseif role ~= "" then threshold = nil
         elseif host.computer_type() >= 0 then
             if host.computer_type() == 2 then threshold = company_thresholds[operation]
             elseif host.computer_type() == 0 then
                 threshold = ({["records.read"]=3, ["logs.read"]=1})[operation]
             elseif host.computer_type() == 8 then
-                threshold = (operation == "bank.account.read" or operation == "bank.account.manage") and 10 or nil
+                threshold = (operation == "bank.account.read" or operation == "bank.account.manage" or operation == "bank.statement.read") and 10 or nil
             end
         elseif not host.initialized_known() then
             if address == internal then threshold = thresholds[operation]

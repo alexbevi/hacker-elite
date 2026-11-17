@@ -35,7 +35,8 @@ struct Fixture {
         const auto home = root / (name + "-profiles");
         fs::create_directory(home);
         std::vector<std::string> args{"test",     "--login",    "macos",    path(root),   path(data),
-                                      path(base), "--profiles", path(home), "--fallback", path(font)};
+                                      path(base), "--profiles", path(home), "--fallback", path(font),
+                                      "--pack", path(root / "no-offers")};
         if (name != "default")
             args.insert(args.end(), {"--pack", path(root / name)});
         std::vector<char *> argv;
@@ -228,7 +229,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         stage = name;
         Fixture f(root, data, base, font, name, restart);
         const auto finance = f.session.state()->account;
-        const auto initial = f.record();
+        const auto initial = *f.session.state();
         Tour t(*renderer, f);
         t.connect();
         if (!restart && name == "default") {
@@ -352,7 +353,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             t.click("bank_option4");
             t.wait(12);
             t.home();
-            require(f.record() == initial, "Fresh-process customer inspection changed canonical world/RNG");
+            auto observed = *f.session.state();
+            for (auto &computer : observed.companyWorld->computers) {
+                if (computer.address != f.target.bank) continue;
+                const auto &before = initial.findComputer(computer.address)->logs;
+                require(before && computer.logs, "Customer access lost prepared computer logs");
+                const auto &old = before->entries(), &logs = computer.logs->entries();
+                require(logs.size() == old.size() + 3 && std::equal(old.begin(), old.end(), logs.begin()),
+                        "Customer inspection changed existing evidence or lost connection/login/disconnect logs");
+                const std::array types{2, 1, 3};
+                for (std::size_t i = 0; i < types.size(); ++i) {
+                    const auto &pair = logs[old.size() + i];
+                    require(pair.visible && pair.visible == pair.original && pair.visible->type == types[i] &&
+                                pair.visible->source == "127.0.0.1" && pair.visible->owner == "PLAYER" &&
+                                pair.visible->suspicious == 0,
+                            "Customer inspection produced unexpected access evidence");
+                }
+                computer.logs = before;
+            }
+            require(encodeSessionRecord(observed, *f.shared->content) ==
+                        encodeSessionRecord(initial, *f.shared->content),
+                    "Fresh-process customer inspection changed facts beyond its access-log appends");
         }
     }
     std::cout << (restart
