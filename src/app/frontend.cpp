@@ -4,6 +4,7 @@
 #include "debug/log.h"
 #include "profiles/onboarding_identity.h"
 #include "game/session_creation.h"
+#include "game/terminal_session.h"
 #include "game/company_world.h"
 #include <cstdio>
 #include <utility>
@@ -206,6 +207,7 @@ void Frontend::enterLogin(std::uint32_t now) {
     _musicRequest = true;
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
+        _obituary.reset();
         _pendingDesktop.reset();
         _completion.reset();
         _retryDesktop = false;
@@ -268,6 +270,7 @@ void Frontend::consumeMenu(std::uint32_t now) {
     }
 }
 ButtonManager &Frontend::activeButtons() {
+    if (_obituary) return _obituary->buttons;
     if (_desktop) return _desktop->buttons();
     if (_boot) return _boot->buttons;
     if (_login) return _login->controls.buttons;
@@ -282,6 +285,7 @@ ButtonManager &Frontend::activeButtons() {
     throw std::logic_error("Frontend has no active screen");
 }
 MessageBox &Frontend::activeMessages() {
+    if (_obituary) return _obituary->messages;
     if (_desktop) return _desktop->messages();
     if(_boot)return _boot->messages;
     if(_login)return _login->controls.messages;
@@ -459,6 +463,25 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             throw std::runtime_error("Session storage is not selected");
         }
         if (!_opening) {
+            if (auto terminal = prepareTerminalSession(*_shared->sessions, *_shared->content, profile)) {
+                std::optional<OnboardingProfile> preparedProfile{profile};
+                auto report = std::make_unique<ObituaryScreen>(*_renderer, *_shared, terminal->obituary(), now);
+                report->draw();
+                terminal->verifyCurrent(*_shared->content);
+                _session.reset();
+                _desktop.reset(); _pendingDesktop.reset(); _completion.reset();
+                _bootView.reset(); _boot.reset(); _opening.reset();
+                _autosaveNotice.reset(); _exitSaveFailed = false;
+                _onboardingProfile.swap(preparedProfile); _restoreProfile.reset();
+                _obituary = std::move(report);
+                _login.reset(); _connectionView.reset(); _connection.reset();
+                _musicRequest = true;
+                persistPreference(StartupTransition::Resume);
+                servicePreferences(now);
+                HE_DEBUG(1, Debug::Component::Ui, "Frontend entered view=obituary");
+                if (terminal->recovered()) std::fputs("Hacker Elite: Recovered terminal session record\n", stderr);
+                return;
+            }
             std::optional<Image> mask;
             const CompanyWorldSource worldSource{
                 [&] {
@@ -773,6 +796,11 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     activeButtons().setPressFeedback([this] {
         if (!_close && _audioPreferencesReady) _click.play();
     });
+    if (_obituary) {
+        _obituary->event(event,now);
+        if (_obituary->takeReturnRequest()) enterLogin(now);
+        return;
+    }
     if (_desktop) {
         _desktop->event(event, now);
         consumeDesktop(now);
@@ -830,7 +858,11 @@ void Frontend::update(std::uint32_t now) {
         std::fprintf(stderr, "Hacker Elite: Session clock failed; time is stopped: %s\n", why.what());
         if (_desktop) _desktop->reportClockFailure(now);
     }
-    if (_desktop) {
+    if (_obituary) {
+        _obituary->update(now);
+        if (_obituary->takeReturnRequest()) enterLogin(now);
+    }
+    else if (_desktop) {
         _desktop->update(now);
         consumeDesktop(now);
     }
@@ -856,7 +888,8 @@ void Frontend::update(std::uint32_t now) {
     servicePreferences(now);
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_desktop) _desktop->draw();
+    if (_obituary) _obituary->draw();
+    else if (_desktop) _desktop->draw();
     else if (_boot) _bootView->draw(*_boot);
     else if (_connection) _connectionView->draw(*_connection);
     else if (_explanation) _explanationView->draw(*_explanation);
@@ -869,6 +902,7 @@ void Frontend::draw(std::int64_t unixSeconds) {
     else _membershipView->draw(*_membership);
 }
 bool Frontend::animating() const {
+    if (_obituary) return _obituary->animating();
     if (_desktop) return _desktop->animating();
     if (_boot) return _boot->animating();
     if (_connection) return _connection->animating();

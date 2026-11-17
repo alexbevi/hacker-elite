@@ -52,7 +52,7 @@ recorded checks; Partial means a usable subset; Open means no usable implementat
 | 36 | Full banking | Partial | Canonical multiple/person-owned accounts, scoped customer account/statement pages and NPC-account log deletion. Selected NPC settlement candidates preserve wrapping balances and paired logs atomically; current-account editing, player transfers, account creation, borrowing and repayment remain unavailable. |
 | 37 | Stock market | Open | Prices, holdings and trading. |
 | 38 | Gateway/hardware purchasing | Open | Exchange, installation, capacity and delivery effects. |
-| 39 | Legal consequences and endings | Open | Arrest, fines, seizure, gateway nuke, game-over and campaign endings. |
+| 39 | Legal consequences and endings | Partial | Saved obituary reporting opens without live gameplay or save changes. Arrest, fines, seizure, gateway nuke, live game-over and campaign endings remain open. |
 | 40 | Retail save import | Open | Original save formats and compatibility. |
 | 41 | Options UI | Partial | Preferences storage exists; interactive options remain unavailable. |
 | 42 | IRC | Open | Connection, channels and chat UI. |

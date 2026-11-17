@@ -26,6 +26,9 @@ Arrest and Security remain unavailable.
 Session startup admits the bounded password resource size. Rule-limit failures
 retain explicit Retry and identify the limit through the scripts log and dialog;
 failed preparation publishes no partial session.
+Saved dead profiles open the frozen obituary report and return to Login without
+a live session or save rewrite. Live game-over/seizure publication and its timed
+interstitial remain unfinished. [Report scope](evidence/obituary-ui.md).
 
 ## Open acceptance and reported defects
 

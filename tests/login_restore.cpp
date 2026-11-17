@@ -112,14 +112,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         if (session) {
             const auto map = loadSessionMask(*shared.resources, true);
-            auto state = createSession(*shared.content, profile, map, SessionRandom(12345));
             const CompanyWorldSource source{[&] { return map; },
                 [&](std::string_view key) { return shared.resources->read(key); }};
-            state = prepareCompanyWorld(*shared.content, state, source);
-            state = preparePopulation(*shared.content, state, source);
-            state = prepareInitialMissionOffers(*shared.content, state);
-            // These are known restored worlds; missing-fact upgrade has separate coverage.
-            state = prepareWorldSchedule(*shared.content, state, false);
+            auto opening = prepareSession(*shared.sessions, *shared.content, profile,
+                [&](ScriptCancellation stop) {
+                    return createSession(*shared.content, profile, map, SessionRandom(12345),
+                                         std::move(stop), SessionCreationFacts::PendingWorld);
+                }, {}, &source, shared.resources->reader());
+            // Missing-fact upgrades have separate coverage. Restore a complete
+            // prepared world when asserting no resource reads or state changes.
+            auto state = *opening.state();
             state.age = 123;
             state.account.balance = 4567;
             state.bootComplete = booted;
@@ -289,6 +291,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto saved = shared->sessions->load(profile, *shared->content)->state;
         saved.speed = 0;
         saved.date += 120;
+        // This scenario checks one resumed clock step, without due world work.
+        for (auto &event : saved.worldSchedule->events) {
+            event.date += 86400;
+            if (event.kind == WorldEventKind::LoanInterest) saved.loanInterestNext = event.date;
+        }
+        saved.worldNextUpdate = saved.date + 100000;
         saved.randomSeed ^= 0x1234;
         saved.links.pop_back();
         saved.hosts.front().display = 2;

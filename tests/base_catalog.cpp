@@ -35,7 +35,16 @@ void run(const IcuData &data, const std::filesystem::path &pack, const std::file
             require(fallback.message.text == expected && fallback.message.locale == "en" && fallback.message.usedFallback,
                     id + ": absent locale did not use the native English default");
         };
-        if (entry.contains("arguments")) {
+        if (entry.contains("cases")) {
+            for (const auto &test : entry.at("cases")) {
+                MessageArguments arguments;
+                for (const auto &[name, value] : test.at("arguments").items()) {
+                    if (value.is_string()) arguments.emplace(name, value.get<std::string>());
+                    else arguments.emplace(name, value.get<std::int64_t>());
+                }
+                compare(arguments, test.at("expected").get<std::string>());
+            }
+        } else if (entry.contains("arguments")) {
             const auto placeholder = native.find("%s");
             require(placeholder != native.npos && native.find("%s", placeholder + 2) == native.npos,
                     id + ": native prompt no longer has one string argument");

@@ -313,18 +313,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(shared->onboarding->complete(profile).succeeded(), "Could not prepare saved checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
         const auto map = loadSessionMask(*shared->resources, true);
-        auto saved = createSession(*shared->content, profile, map, SessionRandom(12345));
         const CompanyWorldSource source{[&] { return map; },
             [&](std::string_view key) { return shared->resources->read(key); }};
-        saved = prepareCompanyWorld(*shared->content, saved, source);
-        saved = preparePopulation(*shared->content, saved, source);
-        saved = prepareSocialSecurity(*shared->content, saved, source);
-        saved = prepareInitializedComputers(*shared->content, saved, source.read, false);
-        saved = prepareCriminalWorld(*shared->content, saved, source);
-        saved = prepareFinancialWorld(*shared->content, saved, source, false);
-        saved = prepareHighSecurityFacts(*shared->content, saved);
-        saved = prepareInitialMissionOffers(*shared->content, saved);
-        saved = prepareWorldSchedule(*shared->content, saved, false);
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile,
+            [&](ScriptCancellation stop) {
+                return createSession(*shared->content, profile, map, SessionRandom(12345),
+                                     std::move(stop), SessionCreationFacts::PendingWorld);
+            }, {}, &source, shared->resources->reader());
+        auto saved = *opening.state();
         saved.bootComplete = completed;
         saved.age = 123;
         saved.account.balance = 3456;

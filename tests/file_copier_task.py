@@ -68,7 +68,7 @@ if __name__ == "__main__":
             messages={"file-copier.ui.status.downloading": message("\U0010ffff")},
             replaces=["file-copier.ui.status.downloading"],
         )
-        manifest["dependencies"] = {"org.hackerelite.base": "0.205.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.206.0"}
         write_json(root / "bad-caption/manifest.json", manifest)
         manifest, _ = translation_fixture(
             root / "source-translation",
@@ -77,12 +77,12 @@ if __name__ == "__main__":
             messages={"file-copier.ui.status.source": message("Sélection e\u0301")},
             replaces=["file-copier.ui.status.source"],
         )
-        manifest["dependencies"] = {"org.hackerelite.base": "0.205.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.206.0"}
         write_json(root / "source-translation/manifest.json", manifest)
         for event in ["target", "tick", "instant"]:
             folder = root / ("instant" if event == "instant" else "bad-" + event)
             manifest = gameplay_pack(folder)
-            manifest["dependencies"] = {"org.hackerelite.base": "0.205.0"}
+            manifest["dependencies"] = {"org.hackerelite.base": "0.206.0"}
             manifest["requires"].append("file-copier-v1")
             declaration = copy.deepcopy(
                 json.loads((base / "manifest.json").read_text())["behaviors"][

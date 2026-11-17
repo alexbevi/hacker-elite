@@ -2495,6 +2495,86 @@
     "public-service.internic.admin.exit.label": "Exit",
     "public-service.internic.admin.exit.tooltip": "Return to the main menu",
     "public-service.internic.logs.subtitle": "Log Screen",
-    "remote.password.panel.heading": "Enter Password to continue"
+    "remote.password.panel.heading": "Enter Password to continue",
+    "obituary.agent": {
+      "format": "icu-mf1",
+      "text": "Agent {agent}",
+      "arguments": {
+        "agent": "string"
+      }
+    },
+    "obituary.finances": "Finances",
+    "obituary.uplink": "Uplink Rating",
+    "obituary.neuromancer": "Neuromancer Rating",
+    "obituary.credits": {
+      "format": "icu-mf1",
+      "text": "{credits,number,::precision-integer group-off} credits",
+      "arguments": {
+        "credits": "integer"
+      }
+    },
+    "obituary.awards": "Special Awards",
+    "obituary.awards.count": {
+      "format": "icu-mf1",
+      "text": "({completed,number,::precision-integer group-off} out of {total,number,::precision-integer group-off})",
+      "arguments": {
+        "completed": "integer",
+        "total": "integer"
+      }
+    },
+    "obituary.high_security": {
+      "format": "icu-mf1",
+      "text": "You compromised {count,number,::precision-integer group-off} high security systems",
+      "arguments": {
+        "count": "integer"
+      }
+    },
+    "obituary.systems": {
+      "format": "icu-mf1",
+      "text": "You destroyed {count,number,::precision-integer group-off} computers",
+      "arguments": {
+        "count": "integer"
+      }
+    },
+    "obituary.lives": {
+      "format": "icu-mf1",
+      "text": "You ruined the lives of {count,number,::precision-integer group-off} people",
+      "arguments": {
+        "count": "integer"
+      }
+    },
+    "obituary.score": {
+      "format": "icu-mf1",
+      "text": "Final Score    {score,number,::precision-integer group-off}",
+      "arguments": {
+        "score": "integer"
+      }
+    },
+    "obituary.return.tooltip": "Return to Main Menu",
+    "obituary.makers.tooltip": "???????????Meet the makers",
+    "obituary.award.tooltip": {
+      "format": "icu-mf1",
+      "text": "Completed Special Mission ''{mission}''",
+      "arguments": {
+        "mission": "string"
+      }
+    },
+    "obituary.award.backfire": "Backfire",
+    "obituary.award.tracer": "Tracer",
+    "obituary.award.take_me_to_your_leader": "TakeMeToYourLeader",
+    "obituary.award.arc_infiltration": "ARCInfiltration",
+    "obituary.award.counter_attack": "CounterAttack",
+    "obituary.award.maiden_flight": "MaidenFlight",
+    "obituary.award.darwin": "Darwin",
+    "obituary.award.save_it_for_the_jury": "SaveItForTheJury",
+    "obituary.award.shiny_hammer": "ShinyHammer",
+    "obituary.award.grand_tour": "GrandTour",
+    "obituary.award.mole": "Mole????",
+    "obituary.award.wargames": "Wargames????",
+    "obituary.award.reserved12": "12",
+    "obituary.award.reserved13": "13",
+    "obituary.award.reserved14": "14",
+    "obituary.award.reserved15": "15",
+    "obituary.makers.unavailable": "Credits are unavailable."
   }
 }

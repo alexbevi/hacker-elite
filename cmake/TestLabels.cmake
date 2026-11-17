@@ -160,6 +160,7 @@ label_test_domain(audio
     notification-sounds-contract)
 
 label_test_domain(startup
+    obituary-screen-contract
     startup-routing-contract
     login-restore-contract
     session-startup-contract

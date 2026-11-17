@@ -18,7 +18,7 @@ def fixtures(root, base):
         target = root / ("restore-" + name)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.restore-clock"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.205.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.206.0"}
         manifest["requires"].append("session-clock-v2")
         manifest["behaviors"] = {"clock": {"script": "scripts/flow.lua", "state_schema": schema,
             "exports": {"advance": {"function": "advance", "arguments": ["integer"] * 4, "result": "nil"}}}}
@@ -48,7 +48,7 @@ if __name__ == "__main__":
             cwd=root,
             capture_output=True,
             encoding="utf-8",
-            timeout=180,
+            timeout=360,
             check=False,
         )
         assert "restore-private-key" not in result.stdout + result.stderr

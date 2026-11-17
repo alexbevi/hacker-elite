@@ -328,10 +328,10 @@ Complete-world comparison and checked saves include every captured field.
 Bodies 1..35 reject the new keys/kinds, including null keys. Their prior data retains
 absent facts without Lua, world resources, RNG or writes. Read-only probes report
 known proximity and obituary fields using their existing compact reason inspection
-format. Normal opening rejects a captured terminal result before remote-file or
-world-rule preparation. Due seizure/warning execution is also explicitly unavailable
-and discards the whole private update, including earlier due work. These gates stay
-until the checked executor and C++ terminal presenter are implemented.
+format. Gameplay opening rejects a captured terminal result before remote-file or
+world-rule preparation. Frontend uses the separate saved-report route below. Due
+seizure/warning execution remains unavailable and discards the whole private update,
+including earlier due work, until the checked executor is implemented.
 
 [Native mapping](../evidence/gateway-seizure.md) establishes this data boundary.
 Record, slot/restart, opening and world-update checks cover strict fields, old
@@ -339,6 +339,29 @@ bodies, independent warnings, frozen results, rollback and changed providers.
 This adds no Lua API, provider-state schema or runtime-contract change. The shared
 SessionText value moved to session_text.h for queue/session use; its authority and
 formatting semantics are unchanged.
+
+## Saved obituary presentation
+
+Frontend checks for a captured obituary before preparing a live session. C++
+TerminalSessionOpening copies the frozen report and selected record bytes without
+activating game rules or preparing a world, clock, tasks or autosave. ObituaryScreen
+prepares the native report layout, catalog text and images privately; the opening
+then rechecks checkpoint/slots and exact bytes before replacing Login. Preparation
+or freshness failure retains Login and saves. A different active gameplay selection
+is allowed, but it must remain the same selection throughout this preparation.
+Existing required-provider-state and storage integrity gates remain in effect.
+
+The report reads the captured handle/reason/statistics, never current world values
+or world.obituary. Its low 16 award bits display in order, with the native total 12.
+Unsupported raw rating indices reject presentation; storage preserves them. Return
+opens Login, and closing or updating the report does not save or advance gameplay.
+The native makers icon reports unavailable until its separate credits screen exists.
+
+Text uses the English obituary.* catalog entries and the existing status rating
+labels. This is a C++ UI contract with no new Lua behavior, host, provider schema or
+runtime version. Base 0.206.0 retains v199/body38. Live game-over first uses a separate
+interstitial, which remains unfinished along with seizure execution and terminal
+fact capture/publication. [Native mapping and limits](../evidence/obituary-ui.md).
 
 ## Current progress storage
 
@@ -443,7 +466,7 @@ This adds runtime contract v198. The existing high-security count remains its
 separate owner; its raw creation-time zero in createSession is still C++ policy
 and remains extraction work. This provider does not add a second rule for it.
 Identity advance/exchange, assembling live obituary inputs, seizure execution
-and terminal presentation remain unfinished.
+and live terminal presentation remain unfinished.
 
 [Native mapping](../evidence/gateway-seizure.md#player-runtime-preparation) and
 [focused vectors](../../tests/player_runtime.py) cover new/restore context,

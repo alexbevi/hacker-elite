@@ -18,7 +18,7 @@ def fixtures(root, base):
     for name, feature in [("feature", "desktop-dialler-v1"), ("target", None)]:
         directory = root / ("dialler-retired-" + name)
         manifest = gameplay_pack(directory)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.205.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.206.0"}
         if feature:
             manifest["requires"].append(feature)
         manifest["behaviors"] = {"old.dialler": {

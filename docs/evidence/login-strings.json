@@ -26,7 +26,9 @@
     "MessageScreenInterface::Create": "0x080a5400",
     "WorldGenerator::GenerateInterNIC": "0x0815cb20",
     "PasswordScreenInterface::Create": "0x080a9420",
-    "LogScreenInterface::Create": "0x080a3a90"
+    "LogScreenInterface::Create": "0x080a3a90",
+    "ObituaryInterface::Create": "0x080f00a0",
+    "PlotGenerator::SpecialMissionTitle": "0x08144070"
   },
   "messages": [
     {
@@ -812,6 +814,420 @@
           "instruction": "0x0815cee1",
           "function": "GenerateInterNIC"
         }
+      ]
+    },
+    {
+      "id": "obituary.agent",
+      "native_text": "Agent %s",
+      "address": "0x0819ffbc",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f0192",
+          "function": "ObituaryInterface::Create"
+        }
+      ],
+      "arguments": {
+        "agent": "string"
+      },
+      "cases": [
+        {
+          "arguments": {
+            "agent": "Zoë O’Connor{agent}%s"
+          },
+          "expected": "Agent Zoë O’Connor{agent}%s"
+        }
+      ]
+    },
+    {
+      "id": "obituary.finances",
+      "native_text": "Finances",
+      "address": "0x08197148",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f02a4",
+          "function": "ObituaryInterface::Create"
+        }
+      ]
+    },
+    {
+      "id": "obituary.uplink",
+      "native_text": "Uplink Rating",
+      "address": "0x081aa25b",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f02e0",
+          "function": "ObituaryInterface::Create"
+        }
+      ]
+    },
+    {
+      "id": "obituary.neuromancer",
+      "native_text": "Neuromancer Rating",
+      "address": "0x081aa269",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f031c",
+          "function": "ObituaryInterface::Create"
+        }
+      ]
+    },
+    {
+      "id": "obituary.credits",
+      "native_text": "%d credits",
+      "address": "0x08196b4a",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f015d",
+          "function": "ObituaryInterface::Create"
+        }
+      ],
+      "arguments": {
+        "credits": "integer"
+      },
+      "cases": [
+        {
+          "arguments": {
+            "credits": -2147483648
+          },
+          "expected": "-2147483648 credits"
+        },
+        {
+          "arguments": {
+            "credits": 2147483647
+          },
+          "expected": "2147483647 credits"
+        }
+      ]
+    },
+    {
+      "id": "obituary.awards",
+      "native_text": "Special Awards",
+      "address": "0x081aa27c",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f0536",
+          "function": "ObituaryInterface::Create"
+        }
+      ]
+    },
+    {
+      "id": "obituary.awards.count",
+      "native_text": "(%d out of %d)",
+      "address": "0x081aa28b",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f06fe",
+          "function": "ObituaryInterface::Create"
+        }
+      ],
+      "arguments": {
+        "completed": "integer",
+        "total": "integer"
+      },
+      "cases": [
+        {
+          "arguments": {
+            "completed": 16,
+            "total": 12
+          },
+          "expected": "(16 out of 12)"
+        }
+      ]
+    },
+    {
+      "id": "obituary.high_security",
+      "native_text": "You compromised %d high security systems",
+      "address": "0x081aa338",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f07a0",
+          "function": "ObituaryInterface::Create"
+        }
+      ],
+      "arguments": {
+        "count": "integer"
+      },
+      "cases": [
+        {
+          "arguments": {
+            "count": -2147483648
+          },
+          "expected": "You compromised -2147483648 high security systems"
+        }
+      ]
+    },
+    {
+      "id": "obituary.systems",
+      "native_text": "You destroyed %d computers",
+      "address": "0x081aa29a",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f081c",
+          "function": "ObituaryInterface::Create"
+        }
+      ],
+      "arguments": {
+        "count": "integer"
+      },
+      "cases": [
+        {
+          "arguments": {
+            "count": 2147483647
+          },
+          "expected": "You destroyed 2147483647 computers"
+        }
+      ]
+    },
+    {
+      "id": "obituary.lives",
+      "native_text": "You ruined the lives of %d people",
+      "address": "0x081aa364",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f07de",
+          "function": "ObituaryInterface::Create"
+        }
+      ],
+      "arguments": {
+        "count": "integer"
+      },
+      "cases": [
+        {
+          "arguments": {
+            "count": -1
+          },
+          "expected": "You ruined the lives of -1 people"
+        }
+      ]
+    },
+    {
+      "id": "obituary.score",
+      "native_text": "Final Score    %d",
+      "address": "0x081aa2b5",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f0983",
+          "function": "ObituaryInterface::Create"
+        }
+      ],
+      "arguments": {
+        "score": "integer"
+      },
+      "cases": [
+        {
+          "arguments": {
+            "score": -2147483648
+          },
+          "expected": "Final Score    -2147483648"
+        }
+      ]
+    },
+    {
+      "id": "obituary.return.tooltip",
+      "native_text": "Return to Main Menu",
+      "address": "0x081a8b32",
+      "uses": [
+        "ObituaryInterface::Create"
+      ]
+    },
+    {
+      "id": "obituary.makers.tooltip",
+      "native_text": "???????????Meet the makers",
+      "address": "0x081aa2c7",
+      "uses": [
+        "ObituaryInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f0a96",
+          "function": "ObituaryInterface::Create"
+        }
+      ]
+    },
+    {
+      "id": "obituary.award.tooltip",
+      "native_text": "Completed Special Mission '%s'",
+      "address": "0x08199908",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ],
+      "references": [
+        {
+          "instruction": "0x080f05f8",
+          "function": "ObituaryInterface::Create"
+        }
+      ],
+      "arguments": {
+        "mission": "string"
+      },
+      "cases": [
+        {
+          "arguments": {
+            "mission": "O’Connor{mission}%s"
+          },
+          "expected": "Completed Special Mission 'O’Connor{mission}%s'"
+        }
+      ]
+    },
+    {
+      "id": "obituary.award.backfire",
+      "native_text": "Backfire",
+      "address": "0x081bdf15",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.tracer",
+      "native_text": "Tracer",
+      "address": "0x0819bb9a",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.take_me_to_your_leader",
+      "native_text": "TakeMeToYourLeader",
+      "address": "0x081bdf1e",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.arc_infiltration",
+      "native_text": "ARCInfiltration",
+      "address": "0x081bdf31",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.counter_attack",
+      "native_text": "CounterAttack",
+      "address": "0x081bdf41",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.maiden_flight",
+      "native_text": "MaidenFlight",
+      "address": "0x081bdf4f",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.darwin",
+      "native_text": "Darwin",
+      "address": "0x081bdf5c",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.save_it_for_the_jury",
+      "native_text": "SaveItForTheJury",
+      "address": "0x081bdf63",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.shiny_hammer",
+      "native_text": "ShinyHammer",
+      "address": "0x081bdf74",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.grand_tour",
+      "native_text": "GrandTour",
+      "address": "0x081bdf80",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.mole",
+      "native_text": "Mole????",
+      "address": "0x081bdf8a",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.wargames",
+      "native_text": "Wargames????",
+      "address": "0x081bdf93",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.reserved12",
+      "native_text": "12",
+      "address": "0x081add7c",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.reserved13",
+      "native_text": "13",
+      "address": "0x081b169f",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.reserved14",
+      "native_text": "14",
+      "address": "0x081bdfa0",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
+      ]
+    },
+    {
+      "id": "obituary.award.reserved15",
+      "native_text": "15",
+      "address": "0x081bdfa3",
+      "uses": [
+        "PlotGenerator::SpecialMissionTitle"
       ]
     }
   ],

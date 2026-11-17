@@ -12,7 +12,8 @@ This extends the [passive caught boundary](npc-trace-publication.md#passive-caug
 Body 34 stores only the optional current gateway identity. Selected gateway-seizure
 policy prepares private schedule/warning/outcome candidates. Body 36 now preserves
 pending captures, proximity and terminal snapshots. Seizure execution,
-replacement/destruction and game-over presentation remain separate.
+replacement/destruction and live game-over presentation remain separate.
+[Saved obituary presentation](obituary-ui.md) is implemented independently of live execution.
 
 ## Native gateway identity
 

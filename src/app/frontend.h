@@ -9,6 +9,7 @@
 #include "app/startup_policy.h"
 #include "app/registration_screen.h"
 #include "app/desktop.h"
+#include "app/obituary_screen.h"
 #include "ui/loading_sequence.h"
 #include "ui/nearest_gateway.h"
 #include "ui/gateway_explanation.h"
@@ -50,6 +51,7 @@ public:
     LoadingSequence *connection() const { return _connection.get(); }
     GatewayBoot *boot() const { return _boot.get(); }
     Desktop *desktop() const { return _desktop.get(); }
+    ObituaryScreen *obituary() const { return _obituary.get(); }
     const SessionState *session() const { return _session.state(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
@@ -107,6 +109,7 @@ private:
     std::optional<SessionOpening> _opening;
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;
+    std::unique_ptr<ObituaryScreen> _obituary;
     bool _retryDesktop = false;
     bool _runTutorialPending = false;
     std::optional<OnboardingProfile> _restoreProfile;

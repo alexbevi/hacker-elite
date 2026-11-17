@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/status_pane.h"
+#include "ui/rating_labels.h"
 #include "ui/caption_reveal.h"
 #include <algorithm>
 #include <limits>
@@ -8,36 +9,8 @@
 
 namespace HackerElite {
 namespace {
-constexpr std::array<std::string_view, 17> uplinkLabels{
-    "rating.uplink.unregistered",
-    "rating.uplink.registered",
-    "rating.uplink.beginner",
-    "rating.uplink.novice",
-    "rating.uplink.confident",
-    "rating.uplink.intermediate",
-    "rating.uplink.skilled",
-    "rating.uplink.experienced",
-    "rating.uplink.knowledgeable",
-    "rating.uplink.uber_skilled",
-    "rating.uplink.professional",
-    "rating.uplink.elite",
-    "rating.uplink.mage",
-    "rating.uplink.expert",
-    "rating.uplink.veteran",
-    "rating.uplink.techno_mage",
-    "rating.uplink.terminal"};
-constexpr std::array<std::string_view, 11> neuromancerLabels{
-    "rating.neuromancer.morally_bankrupt",
-    "rating.neuromancer.sociopathic",
-    "rating.neuromancer.indiscriminate",
-    "rating.neuromancer.notorious",
-    "rating.neuromancer.untrustworthy",
-    "rating.neuromancer.neutral",
-    "rating.neuromancer.aggressive",
-    "rating.neuromancer.single_minded",
-    "rating.neuromancer.activist",
-    "rating.neuromancer.anarchic",
-    "rating.neuromancer.revolutionary"};
+using RatingLabels::uplinkLabels;
+using RatingLabels::neuromancerLabels;
 constexpr SDL_Rect panel{725, 187, 296, 480}, title{728, 190, 289, 15}, ratings{778, 227, 80, 20},
     uplink{728, 257, 291, 30}, neuromancer{728, 307, 291, 30}, criminal{778, 377, 80, 20}, legal{733, 407, 281, 60};
 constexpr std::array ids{"localint_background",      "status_title",      "status_ratingstitle", "status_uplinkrating",

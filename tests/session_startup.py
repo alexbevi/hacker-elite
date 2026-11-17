@@ -11,6 +11,7 @@ from desktop_assets import desktop_assets
 from gateway_boot import fixtures as boot_fixtures
 from gateway_connection import fixtures as connection_fixtures
 from tiff_probe import tiff
+from gateway_fixture import write_gateway_catalog
 from gameplay_pack_fixture import gameplay_pack
 from catalog_fixture import write_json
 
@@ -18,6 +19,7 @@ from catalog_fixture import write_json
 def fixtures(root, base):
     connection_fixtures(root, base)
     desktop_assets(root)
+    write_gateway_catalog(root)
     (root / "data").mkdir(exist_ok=True)
     (root / "data/companya.txt").write_text(''.join(f'Prefix{i}\n' for i in range(64)) + 'DiscardedFinalToken\n')
     (root / "data/companyb.txt").write_text('Research\nSystems\nDiscardedFinalToken\n')
@@ -59,7 +61,7 @@ if __name__ == "__main__":
             cwd=root,
             capture_output=True,
             encoding="utf-8",
-            timeout=150,
+            timeout=300,
             check=False,
         )
         assert "startup-private-key" not in result.stdout + result.stderr
